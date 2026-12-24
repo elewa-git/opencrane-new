@@ -1,6 +1,35 @@
-import { expect, it } from 'vitest';
-import { budgetChoicesQuerySchema, budgetCommandSchema } from '../src/budgets.ts';
-import { effectDetailResponseSchema, effectListResponseSchema } from '../src/effects.ts';
+import { assert, it } from 'vitest';
+
+import {
+  effectDetailResponseSchema, effectListResponseSchema, resolutionConflictSchema,
+} from '../src/effects.ts';
+
+// Use values from saved replies so a change to the contract cannot alter the tests.
+const recordedCall = {
+  Unknown: 'outcome_unknown',
+  Pending: 'resolution_pending',
+  Charged: 'settled',
+  Released: 'released',
+  Unsupported: 'confirmed',
+} as const;
+
+const observation = {
+  Success: 'success',
+  Error: 'error',
+} as const;
+
+const evidence = {
+  Provider: 'provider_receipt',
+  Unsent: 'dispatch_record',
+} as const;
+
+const reviewReason = {
+  Timeout: 'settle_timeout',
+  Lost: 'computer_lost',
+  NoPrice: 'unknown_tariff',
+  MissingUsage: 'missing_usage',
+  Transport: 'transport_failure',
+} as const;
 
 const effect = {
   permitId: 'permit-1',
@@ -11,105 +40,108 @@ const effect = {
   model: 'model-a',
   priceTableId: 'anthropic-2026.10',
   sequence: 3,
-  state: 'outcome_unknown',
+  state: recordedCall.Unknown,
   label: 'Outcome unknown',
   conflict: false,
-  reasons: ['settle_timeout'],
+  reasons: [reviewReason.Timeout],
   observations: [],
   resolution: null,
 };
 
-it('accepts price table ids that contain a version dot', () => {
+function acceptsVersionedPriceTable()
+{
   const response = effectListResponseSchema.parse({
     effects: [effect],
   });
 
-  expect(response.effects[0]?.priceTableId).toBe('anthropic-2026.10');
-});
+  assert.strictEqual(response.effects[0]?.priceTableId, 'anthropic-2026.10');
+}
+it('accepts price table ids that contain a version dot', acceptsVersionedPriceTable);
 
-const receipt = { changeRef: 'saved-change', eventId: 'saved-event', position: 4,
-  time: '2026-10-05T08:01:00.000Z', resolvedBy: 'owner', outcome: 'settled', settledCents: 60 };
+const receipt = {
+  changeRef: 'saved-change', eventId: 'saved-event', position: 4,
+  time: '2026-10-05T08:01:00.000Z', resolvedBy: 'owner', outcome: recordedCall.Charged,
+  settledCents: 60,
+};
 
 /** Older records need neither an original receipt nor a replacement field. */
 function acceptsOriginalReceipt(resolutionReceipt: typeof receipt | null | undefined)
 {
   const detail = { ...effect, csrf: 'session-check', resolutionReceipt };
-  expect(effectDetailResponseSchema.parse(detail)).toEqual(detail);
+  assert.deepEqual(effectDetailResponseSchema.parse(detail), detail);
 }
-it.each([receipt, null, undefined])('accepts an original detail receipt: %s', acceptsOriginalReceipt);
+const receiptExamples = it.each([receipt, null, undefined]);
+receiptExamples('accepts an original detail receipt: %s', acceptsOriginalReceipt);
 
-function refusesUnsafeReceipt(settledCents: number) {
+function refusesUnsafeReceipt(settledCents: number)
+{
   const resolutionReceipt = { ...receipt, settledCents };
   const detail = { ...effect, csrf: 'session-check', resolutionReceipt };
-  expect(effectDetailResponseSchema.safeParse(detail).success).toBe(false);
+  assert.isFalse(effectDetailResponseSchema.safeParse(detail).success);
 }
-it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1])('rejects unsafe receipt cents: %s',
-  refusesUnsafeReceipt);
+const unsafeAmounts = it.each([-1, 0.5, Number.MAX_SAFE_INTEGER + 1]);
+unsafeAmounts('rejects unsafe receipt cents: %s', refusesUnsafeReceipt);
 
-function refusesPrivateReceiptFields() {
+function refusesPrivateReceiptFields()
+{
   const resolutionReceipt = { ...receipt, evidence: 'Private evidence canary' };
   const detail = { ...effect, csrf: 'session-check', resolutionReceipt };
-  expect(effectDetailResponseSchema.safeParse(detail).success).toBe(false);
+  assert.isFalse(effectDetailResponseSchema.safeParse(detail).success);
 }
 it('rejects extra private fields in a resolution receipt', refusesPrivateReceiptFields);
 
 /** Pin the server's four spending states independently of the named choices. */
 function readChargeStates()
 {
-  for (const state of ['outcome_unknown', 'resolution_pending', 'settled', 'released'])
+  const supported = [
+    recordedCall.Unknown, recordedCall.Pending, recordedCall.Charged, recordedCall.Released,
+  ];
+  for (const state of supported)
   {
     const row = { ...effect, state };
-    expect(effectListResponseSchema.parse({ effects: [row] })).toEqual({ effects: [row] });
+    assert.deepEqual(effectListResponseSchema.parse({ effects: [row] }), { effects: [row] });
   }
-  const reasons = [
-    'settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure',
-  ];
+  const reasons = Object.values(reviewReason);
   const observations = [
-    { outcome: 'success', eventId: 'charged', costCents: 20 },
-    { outcome: 'error', eventId: 'failed', costCents: 0 },
+    { outcome: observation.Success, eventId: 'charged', costCents: 20 },
+    { outcome: observation.Error, eventId: 'failed', costCents: 0 },
   ];
   const reported = { ...effect, reasons, observations };
-  expect(effectListResponseSchema.parse({ effects: [reported] })).toEqual({ effects: [reported] });
-  const invalid = { ...effect, state: 'confirmed' };
-  expect(effectListResponseSchema.safeParse({ effects: [invalid] }).success).toBe(false);
+  const summary = { effects: [reported] };
+  assert.deepEqual(effectListResponseSchema.parse(summary), summary);
+  const invalid = { ...effect, state: recordedCall.Unsupported };
+  assert.isFalse(effectListResponseSchema.safeParse({ effects: [invalid] }).success);
 }
 
 /** Keep a provider receipt separate from proof that a call was never sent. */
 function checkChargeEvidence()
 {
   const source = { reference: 'record-1', digest: 'a'.repeat(64) };
-  const paid = { ...source, kind: 'provider_receipt', amountCents: 120 };
-  const absent = { ...source, kind: 'dispatch_record', notDispatched: true };
-  const accepted = { outcome: 'settled', settledCents: 120, evidence: [paid] };
-  const released = { outcome: 'released', settledCents: 0, evidence: [absent] };
+  const paid = { ...source, kind: evidence.Provider, amountCents: 120 };
+  const absent = { ...source, kind: evidence.Unsent, notDispatched: true } as const;
+  const accepted = { outcome: recordedCall.Charged, settledCents: 120, evidence: [paid] };
+  const released = { outcome: recordedCall.Released, settledCents: 0, evidence: [absent] };
   for (const resolution of [accepted, released])
   {
     const row = { ...effect, resolution, csrf: 'session-check' };
-    expect(effectDetailResponseSchema.parse(row)).toEqual(row);
+    assert.deepEqual(effectDetailResponseSchema.parse(row), row);
   }
   const extra = { ...absent, amountCents: 0 };
   const resolution = { ...released, evidence: [extra] };
   const invalid = { ...effect, resolution, csrf: 'session-check' };
-  expect(effectDetailResponseSchema.safeParse(invalid).success).toBe(false);
-}
-
-/** Only a group or an assistant needs a named choice. */
-function checkBudgetScopes()
-{
-  const budget = { commandId: 'budget', expectedSequence: 5, ceilingCents: 0 };
-  const global = { ...budget, scope: 'global', dailyCeilingCents: 10 };
-  expect(budgetCommandSchema.parse(global)).toEqual(global);
-  expect(budgetChoicesQuerySchema.safeParse({ kind: 'global' }).success).toBe(false);
-  for (const scope of ['paying_group', 'assistant'])
-  {
-    const choice = { ...budget, scope, scopeId: 'payer' };
-    expect(budgetCommandSchema.parse(choice)).toEqual(choice);
-    expect(budgetCommandSchema.safeParse({ ...budget, scope }).success).toBe(false);
-    expect(budgetChoicesQuerySchema.parse({ kind: scope }).kind).toBe(scope);
-  }
-  expect(budgetCommandSchema.safeParse({ ...budget, scope: 'member' }).success).toBe(false);
+  assert.isFalse(effectDetailResponseSchema.safeParse(invalid).success);
 }
 
 it('keeps the four spending states and rejects other values', readChargeStates);
 it('keeps recorded receipts and unsent call evidence distinct', checkChargeEvidence);
-it('distinguishes organisation limits from named payers', checkBudgetScopes);
+
+function checkResolutionConflict()
+{
+  const hold = 'held';
+  const response = { status: hold, explanation: 'more information needed' };
+  assert.deepEqual(resolutionConflictSchema.parse(response), { status: hold });
+  assert.isFalse(resolutionConflictSchema.safeParse({ status: 409 }).success);
+  assert.isFalse(resolutionConflictSchema.safeParse({}).success);
+}
+
+it('accepts a conflict only with a status and returns just that status', checkResolutionConflict);

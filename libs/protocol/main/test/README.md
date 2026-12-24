@@ -42,7 +42,8 @@ optional fields appear.
 - [`welcome.test.ts`](welcome.test.ts) checks saved welcome, progress and archive replies.
 - [`survey.test.ts`](survey.test.ts) checks the four saved answers through the public exports.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
-- [Saved stops](budget-stop.test.ts) check the reply labels and which call amounts may appear.
+- [Budget limits and saved stops](budget-stop.test.ts) check which payers need a name,
+  how the reply labels a stop and which call amounts may appear.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
 - [`approvals.test.ts`](approvals.test.ts) covers approval messages.
 - [`effects.test.ts`](effects.test.ts) checks replies about action outcomes.
