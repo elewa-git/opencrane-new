@@ -924,7 +924,7 @@ The [Markdown receipt](../../docs/process/chat-markdown-1/receipt.md) records th
 diagrams at both widths with intercepted API replies. Its images are under
 `docs/process/chat-mermaid/`. `scripts/check-chat-mermaid.mjs` runs real Chromium
 regressions for network isolation, lazy loading, protected settings, one-time
-initialisation and limits. `apps/web/test/chat-browser.test.ts` runs it in browser CI.
+initialisation and limits. `apps/web/test/conversations/chat-browser.test.ts` runs it in browser CI.
 The component tests also cover successive deltas, warning results, stale success
 and failure, refused clipboard access, and drawing two replies again. The Chromium
 check covers a removed or stalled renderer, saved replies after reload, and returning
@@ -2032,7 +2032,7 @@ Other tabs disconnect and clear protected content immediately. Focus, pageshow a
 return to visible state check `/auth/me` with `cache: no-store`. New private replies
 are blocked during that read; clearance still discards existing text immediately. A refused, signed-out, failed or timed-out read ends delivery;
 a late successful read cannot undo a sign-out. The read has a five-second timeout.
-`private-reply-browser.test.ts` runs two real Chromium pages with intercepted HTTP and
+`test/conversations/private-reply-browser.test.ts` runs two real Chromium pages with intercepted HTTP and
 WebSocket replies, including a missed broadcast. It checks the rendered reply and
 connection state in a development build. Uploads
 reuse a connected socket so they do not discard an unrelated reply.
@@ -2121,7 +2121,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | Folder | What it contains |
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
-| [test](test/) | `chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [test](test/) | `test/conversations/chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
 | [state/record](state/record/README.md) | History filters, selected evidence and refusal handling. |
 | [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |

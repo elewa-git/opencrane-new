@@ -40,8 +40,8 @@ function partitionsTests() {
     'apps/server/test/journey-integration-fixture.test.ts',
     'apps/server/test/live-view-k3d.test.ts',
     'apps/server/test/provider-login.test.ts',
-    'apps/web/test/chat-browser.test.ts',
-    'apps/web/test/private-reply-browser.test.ts',
+    'apps/web/test/conversations/chat-browser.test.ts',
+    'apps/web/test/conversations/private-reply-browser.test.ts',
   ]);
   verifyFiles(fixtureFiles, [imageFiles, browserFiles]);
   for (const group of ['1', '2', '3', '4']) {
@@ -184,7 +184,7 @@ test('refuses unexpected files', rejectsUnexpectedFile);
 test('checks new fixture use whenever CI verifies file lists', checksFixtureEntriesOnEveryVerification);
 
 function detectsRealChatBrowserScripts() {
-  const file = 'apps/web/test/chat-browser.test.ts';
+  const file = 'apps/web/test/conversations/chat-browser.test.ts';
   const source = readFileSync(file, 'utf8');
   assert.equal(needsFixtures(source, file), true);
   const scripts = [
@@ -202,7 +202,7 @@ function detectsRealChatBrowserScripts() {
 function verifiesRealChatBrowserAssignment() {
   const directory = mkdtempSync(join(tmpdir(), 'ci-chat-files-'));
   const script = resolve('scripts/ci/test-files.mjs');
-  const chatTest = 'apps/web/test/chat-browser.test.ts';
+  const chatTest = 'apps/web/test/conversations/chat-browser.test.ts';
   const files = [...new Set([...fixtureFiles, chatTest])];
   const directoryOptions = { recursive: true };
   const executionOptions = { cwd: directory, encoding: 'utf8' };

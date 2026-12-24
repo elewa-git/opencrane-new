@@ -14,7 +14,7 @@ process or configuration was changed. No push or deployment was performed.
 
 All three cross the browser UI with protocol fixtures at the HTTP/WebSocket boundary.
 Tests are in `scripts/check-chat-browser.mjs` and `scripts/check-chat-production.mjs`,
-invoked by `apps/web/test/chat-browser.test.ts`.
+invoked by `apps/web/test/conversations/chat-browser.test.ts`.
 
 | Blocker | Observed red | Fix and passing assertion |
 | --- | --- | --- |
