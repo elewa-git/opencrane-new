@@ -44,6 +44,7 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
+import type { ProjectionStartup } from './projector/startup.types.ts';
 import { createLiveProjectionRunner } from './projector/projection-reader.ts';
 import type { Handler } from '@opencrane/handlers/registration';
 import type { JetStreamRecoveryStatus } from '@opencrane/handlers-recovery/types';
@@ -138,17 +139,20 @@ let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
 /** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
-async function runProjectionWorker(projection: Projection, store: EventSource) {
-  const run = createLiveProjectionRunner(db.db, store, logger, stop.signal);
+async function runProjectionWorker(
+  projection: Projection, store: EventSource, startup: ProjectionStartup,
+) {
+  const { mode, logger, database, signal, prepareMemorySchema, prepareBudgets } = startup;
+  const run = createLiveProjectionRunner(database, store, logger, signal);
   // Hold the database lock while creating shared tables. Other workers may start together.
   async function initialiseProjection(locked: Db) {
-    if (memoryDatabaseUrl) {
+    if (prepareMemorySchema) {
       await initialiseMemoryProjectionSchema(locked);
     }
     const lockedRunner = new ProjectionRunner(locked, store, logger);
     await lockedRunner.initialise(projection);
   }
-  await db.db.lock!('initialise', initialiseProjection);
+  await database.lock!('initialise', initialiseProjection);
   async function initialiseGroups(locked: Db) {
     const groupRunner = new ProjectionRunner(locked, store, logger);
     await groupRunner.initialise(personalSettings);
@@ -158,7 +162,7 @@ async function runProjectionWorker(projection: Projection, store: EventSource) {
     await groupRunner.initialise(egressPolicy);
   }
   if (mode === 'members') {
-    await db.db.lock!('initialise', initialiseGroups);
+    await database.lock!('initialise', initialiseGroups);
   }
   async function initialiseConnectionProfiles(locked: Db) {
     const profileRunner = new ProjectionRunner(locked, store, logger);
@@ -167,7 +171,7 @@ async function runProjectionWorker(projection: Projection, store: EventSource) {
     await profileRunner.initialise(personalToolPermissions);
   }
   if (mode === 'mcp-catalogue') {
-    await db.db.lock!('initialise', initialiseConnectionProfiles);
+    await database.lock!('initialise', initialiseConnectionProfiles);
   }
   if (mode === 'conversations') {
     // Build this table with the writer account; the server can only read projections.
@@ -175,12 +179,12 @@ async function runProjectionWorker(projection: Projection, store: EventSource) {
       const childRunner = new ProjectionRunner(locked, store, logger);
       await childRunner.initialise(childRequests);
     }
-    await db.db.lock!('initialise', initialiseChildRequests);
+    await database.lock!('initialise', initialiseChildRequests);
   }
   if (mode === 'budgets') {
-    await initialiseBudgetProjection(db.db, store, logger);
+    await prepareBudgets(database, store, logger);
   }
-  while (!stop.signal.aborted) {
+  while (!signal.aborted) {
     await run(projection);
     if (mode === 'mcp-catalogue') {
       await run(connectionProfiles);
@@ -197,7 +201,7 @@ async function runProjectionWorker(projection: Projection, store: EventSource) {
       await run(modelAccess);
       await run(egressPolicy);
     }
-    await delay(100, undefined, { signal: stop.signal });
+    await delay(100, undefined, { signal });
   }
 }
 function contentDatabaseUrl() {
@@ -380,7 +384,11 @@ try {
   } else {
     const projection = workerProjection();
     if (projection) {
-      await runProjectionWorker(projection, store);
+      const startup: ProjectionStartup = {
+        mode, database: db.db, logger, signal: stop.signal,
+        prepareMemorySchema: Boolean(memoryDatabaseUrl), prepareBudgets: initialiseBudgetProjection,
+      };
+      await runProjectionWorker(projection, store, startup);
     }
   }
 } catch (error) {
