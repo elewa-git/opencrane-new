@@ -6,7 +6,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { record } from './codex/http.ts';
 import { wireReport, type BridgeReport } from './report-journal.ts';
 import { parseTurn, type TurnDriver } from './turn-runner.ts';
-import { filePackets } from './files.ts';
+import { filePackets } from './files/files.ts';
 
 export interface BridgeSocketState {
   socket?: WebSocket;

@@ -1,10 +1,10 @@
 /** @file Start the computer supervisor and manage the local agent processes. */
-import { executorOutput } from './executor-output.ts';
-import { terminalWriter } from './terminal-pipe.ts';
+import { executorOutput } from './terminal/output/executor-output.ts';
+import { terminalWriter } from './terminal/output/terminal-pipe.ts';
 import { createInterface } from 'node:readline';
-import type { ExecutorOutputBatch } from './terminal-output.ts';
+import type { ExecutorOutputBatch } from './terminal/output/terminal-output.ts';
 import { acceptPrivateLaunch } from './private/private-launch.ts';
-import { prepareTemporaryDirectory } from './display-lock.ts';
+import { prepareTemporaryDirectory } from './terminal/display-lock.ts';
 // Prepare protected homes and start the computer's separate user processes.
 import {
   mkdirSync, lstatSync, openSync, closeSync, fstatSync, fchmodSync, fchownSync,

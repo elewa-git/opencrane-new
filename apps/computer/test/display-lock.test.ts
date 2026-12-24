@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 import {
   prepareDisplaySocketDirectory, removeStaleDisplayLock, restrictDisplaySocketDirectory,
-} from '../src/display-lock.ts';
+} from '../src/terminal/display-lock.ts';
 
 const temporaryDirectories: string[] = [];
 

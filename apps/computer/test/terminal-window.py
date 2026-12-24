@@ -3,7 +3,7 @@ import importlib.util
 import os
 import tkinter as tk
 
-spec = importlib.util.spec_from_file_location('terminal', '/app/src/terminal-window.py')
+spec = importlib.util.spec_from_file_location('terminal', '/app/src/terminal/terminal-window.py')
 terminal = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(terminal)
 reader, writer = os.pipe()

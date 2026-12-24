@@ -185,7 +185,7 @@ it('delivers the installed brief to new, loaded and resumed model turns',
 async function keepsShellSocketBlockWithWebExchange() {
   const computer = await uploadComputer();
   const script = `
-import { workspaceProcess } from '/app/src/files.ts';
+import { workspaceProcess } from '/app/src/files/files.ts';
 const command = ['/opt/python/bin/python', '/app/src/web/opencrane-web.py', '--session',
   'conversation', 'https://example.com'];
 const refused = await workspaceProcess(command, Buffer.alloc(0));

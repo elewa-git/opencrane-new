@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { executorOutput } from '../src/executor-output.ts';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
-import type { ExecutorOutputBatch } from '../src/terminal-output.ts';
+import { executorOutput } from '../src/terminal/output/executor-output.ts';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
+import type { ExecutorOutputBatch } from '../src/terminal/output/terminal-output.ts';
 import { parseTurn } from '../src/turn-frame.ts';
 
 function fixture(source: 'native' | 'executor' = 'native') {

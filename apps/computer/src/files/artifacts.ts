@@ -1,8 +1,8 @@
-import { record } from './codex/http.ts';
+import { record } from '../codex/http.ts';
 import { workspaceProcess } from './files.ts';
 
 export async function artifactSnapshot() {
-  const args = ['/opt/python/bin/python', '/app/src/artifacts.py', '/workspace', '--snapshot'];
+  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', '--snapshot'];
   const result = await workspaceProcess(args, Buffer.alloc(0));
   if (result.exitCode !== 0) throw new Error('Artifact snapshot unavailable');
   const value = record(JSON.parse(result.output.toString()) as unknown);
@@ -18,7 +18,7 @@ export async function artifactSnapshot() {
 }
 
 export async function artifactList(before: Record<string, string>) {
-  const args = ['/opt/python/bin/python', '/app/src/artifacts.py', '/workspace'];
+  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace'];
   const input = Buffer.from(`${JSON.stringify(before)}\n`);
   const result = await workspaceProcess(args, input);
   if (result.exitCode !== 0) throw new Error('Artifact list unavailable');
@@ -28,7 +28,7 @@ export async function artifactList(before: Record<string, string>) {
 export async function readArtifact(id: string, offset: number) {
   if (!/^[a-f0-9]{64}$/u.test(id) || !Number.isSafeInteger(offset) || offset < 0
     || offset >= 20 * 1024 * 1024) throw new Error('Artifact read refused');
-  const args = ['/opt/python/bin/python', '/app/src/artifacts.py', '/workspace', id, String(offset)];
+  const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', id, String(offset)];
   const result = await workspaceProcess(args, Buffer.alloc(0));
   if (result.exitCode !== 0) throw new Error('Artifact read unavailable');
   return result.output;

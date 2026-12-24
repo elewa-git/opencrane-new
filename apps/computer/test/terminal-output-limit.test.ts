@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 async function checksOversizedChunkWithinComputerMemory() {
   const execute = promisify(execFile);
   const script = `import assert from 'node:assert/strict';
-import { terminalOutputFilter } from './apps/computer/src/terminal-output-filter.ts';
+import { terminalOutputFilter } from './apps/computer/src/terminal/output/terminal-output-filter.ts';
 const environment = {};
 const filter = terminalOutputFilter(environment);
 const text = 'x'.repeat(64 * 1024 * 1024);

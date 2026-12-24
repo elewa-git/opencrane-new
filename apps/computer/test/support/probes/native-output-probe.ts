@@ -73,7 +73,7 @@ function connectObservedExecutor(...args) {
 
 net.connect = connectObservedExecutor;
 syncBuiltinESMExports();
-const { workspaceProcess } = await import('/app/src/files.ts');
+const { workspaceProcess } = await import('/app/src/files/files.ts');
 process.setgroups([]);
 process.setgid(1000);
 process.setuid(1000);

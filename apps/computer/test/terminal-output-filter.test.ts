@@ -1,7 +1,7 @@
-import { terminalOutputFilter, maskTerminalOutput } from '../src/terminal-output-filter.ts';
+import { terminalOutputFilter, maskTerminalOutput } from '../src/terminal/output/terminal-output-filter.ts';
 import { expect, it, vi } from 'vitest';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
-import { executorOutput } from '../src/executor-output.ts';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
+import { executorOutput } from '../src/terminal/output/executor-output.ts';
 import { parseTurn } from '../src/turn-frame.ts';
 
 const emptyEnvironment = {};

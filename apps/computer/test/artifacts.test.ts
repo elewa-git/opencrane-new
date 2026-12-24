@@ -6,7 +6,7 @@ import { assert, expect, it } from 'vitest';
 import { artifactListSchema } from '@opencrane/events/file-events';
 
 const execute = promisify(execFile);
-const scanScript = 'apps/computer/src/artifacts.py';
+const scanScript = 'apps/computer/src/files/artifacts.py';
 const reportName = 'report.txt';
 const maximumBytes = 20 * 1024 * 1024;
 const limitWithRefusal = 17;

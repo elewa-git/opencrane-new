@@ -10,7 +10,7 @@ import { artifactListSchema } from '@opencrane/events/file-events';
 import { fixture } from './bridge-gate-fixture.ts';
 
 const execute = promisify(execFile);
-const scanScript = 'apps/computer/src/artifacts.py';
+const scanScript = 'apps/computer/src/files/artifacts.py';
 const retainedFileBytes = 12 * 1024 * 1024;
 const excessFileCount = 17;
 const newFile = 'new.txt';

@@ -1,9 +1,9 @@
 import { terminalOutputFilter, maskTerminalOutput } from './terminal-output-filter.ts';
 import { outputTail, terminalCommandLimit } from './terminal-output.ts';
-import { commandActivityLabel } from './command-label.ts';
-import { redactCommand } from './command-redaction.ts';
-import { record } from './codex/http.ts';
-import type { Turn } from './turn-frame.ts';
+import { commandActivityLabel } from '../../command-label.ts';
+import { redactCommand } from '../../command-redaction.ts';
+import { record } from '../../codex/http.ts';
+import type { Turn } from '../../turn-frame.ts';
 
 type TerminalCommand = {
   id: string;

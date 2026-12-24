@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { workspaceProcess } from '../src/files.ts';
+import { workspaceProcess } from '../src/files/files.ts';
 import { workspaceOutputExecutor } from './support/sessions/workspace-output-executor.ts';
 import type { WorkspaceReadBatch } from './support/sessions/workspace-output-executor.ts';
 

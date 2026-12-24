@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { terminalProgram, terminalArguments, isTerminalProcess } from '../src/terminal-launch.ts';
+import { terminalProgram, terminalArguments, isTerminalProcess } from '../src/terminal/terminal-launch.ts';
 
 function checksTerminalIdentity(change: string) {
   const prefix = join(tmpdir(), 'terminal-process-');

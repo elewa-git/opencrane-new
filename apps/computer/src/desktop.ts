@@ -1,11 +1,11 @@
-import { startTerminal } from './terminal-desktop.ts';
+import { startTerminal } from './terminal/terminal-desktop.ts';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import {
   prepareDisplaySocketDirectory, removeStaleDisplayLock, restrictDisplaySocketDirectory,
-} from './display-lock.ts';
+} from './terminal/display-lock.ts';
 
 // Clear a lock left in disk-backed /tmp when this container restarts in its Pod.
 removeStaleDisplayLock('/tmp/.X1-lock', '/proc', 1002);

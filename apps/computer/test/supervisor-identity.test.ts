@@ -201,7 +201,7 @@ async function checksWorkerRefusal() {
   try {
     const script = `
 import assert from 'node:assert/strict';
-import { workspaceProcess } from '/app/src/files.ts';
+import { workspaceProcess } from '/app/src/files/files.ts';
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';

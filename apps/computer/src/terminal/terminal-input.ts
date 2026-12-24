@@ -1,7 +1,7 @@
 import { Socket } from 'node:net';
 import { createInterface } from 'node:readline';
-import { record } from './codex/http.ts';
-import { terminalCommandLimit } from './terminal-output.ts';
+import { record } from '../codex/http.ts';
+import { terminalCommandLimit } from './output/terminal-output.ts';
 
 export function terminalInput(descriptor: number, notify: (event: unknown) => void): void {
   // Read only the pipe inherited from the supervisor; shell tools cannot send to it.

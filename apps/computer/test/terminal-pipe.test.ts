@@ -1,7 +1,7 @@
 import { PassThrough } from 'node:stream';
 import { expect, it, vi } from 'vitest';
-import { terminalWriter } from '../src/terminal-pipe.ts';
-import { executorOutput } from '../src/executor-output.ts';
+import { terminalWriter } from '../src/terminal/output/terminal-pipe.ts';
+import { executorOutput } from '../src/terminal/output/executor-output.ts';
 
 function sendsFinalLineBeforeCompletion() {
   vi.useFakeTimers();

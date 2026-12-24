@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { connect } from 'node:net';
 import { createInterface } from 'node:readline';
 import { isSafeFileName, isSafeId, MAX_UPLOAD_BYTES } from './file-rules.ts';
-import { record } from './codex/http.ts';
+import { record } from '../codex/http.ts';
 
 export interface WorkspaceFile {
   conversationId: string;
@@ -108,7 +108,7 @@ export function filePackets(
 /** Use the socket-denied tools executor: the Codex UID cannot write workspace files. */
 export async function receiveFile(file: WorkspaceFile, bytes: Buffer) {
   const result = await workspaceProcess(
-    ['/opt/python/bin/python', '/app/src/receive-file.py', JSON.stringify(file)],
+    ['/opt/python/bin/python', '/app/src/files/receive-file.py', JSON.stringify(file)],
     bytes,
   );
   if (result.exitCode === 10) {

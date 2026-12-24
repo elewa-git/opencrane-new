@@ -1,12 +1,12 @@
 /** @file Connect the agent to Server and start the proxy for approved tool calls. */
-import { terminalInput } from './terminal-input.ts';
-import { terminalMirror } from './terminal-mirror.ts';
-import { terminalPipe } from './terminal-pipe.ts';
+import { terminalInput } from './terminal/terminal-input.ts';
+import { terminalMirror } from './terminal/output/terminal-mirror.ts';
+import { terminalPipe } from './terminal/output/terminal-pipe.ts';
 import { openPrivateSession } from './private/private-session.ts';
 import { launchLine } from './private/private-launch.ts';
-import { artifactSnapshot, artifactList, readArtifact } from './artifacts.ts';
+import { artifactSnapshot, artifactList, readArtifact } from './files/artifacts.ts';
 import { nativeRequests } from './native-requests.ts';
-import { receiveFile } from './files.ts';
+import { receiveFile } from './files/files.ts';
 // Codex process supervision and the authenticated server event channel.
 import { spawn } from 'node:child_process';
 import { createServer as netServer, connect, Socket } from 'node:net';

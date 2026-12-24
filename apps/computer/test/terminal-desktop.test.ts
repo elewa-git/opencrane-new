@@ -4,7 +4,7 @@ import { PassThrough } from 'node:stream';
 import { spawn } from 'node:child_process';
 import { Socket } from 'node:net';
 import { expect, it, vi } from 'vitest';
-import { startTerminal } from '../src/terminal-desktop.ts';
+import { startTerminal } from '../src/terminal/terminal-desktop.ts';
 
 vi.mock('node:child_process');
 vi.mock('node:net');

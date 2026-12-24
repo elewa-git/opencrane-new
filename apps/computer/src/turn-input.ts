@@ -1,8 +1,8 @@
 import { computerSessionConfiguration } from './codex/codex-config.ts';
 import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory/tool-context';
 import { parseTools, type Turn } from './turn-frame.ts';
-import { workspaceProcess } from './files.ts';
-import { isSafeFileName, isSafeId } from './file-rules.ts';
+import { workspaceProcess } from './files/files.ts';
+import { isSafeFileName, isSafeId } from './files/file-rules.ts';
 import { record } from './codex/http.ts';
 
 const MAX_ATTACHMENTS = 100;

@@ -6,7 +6,7 @@ import { itemReport } from '../src/item-reports.ts';
 import { nativeRequests } from '../src/native-requests.ts';
 import { parseTurn, turnRunner, type TurnDriver } from '../src/turn-runner.ts';
 import type { Turn } from '../src/turn-frame.ts';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal-mirror.ts';
+import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
 
 function terminalFixture() {
   const terminalEvents: unknown[] = [];

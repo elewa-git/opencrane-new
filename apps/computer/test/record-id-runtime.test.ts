@@ -37,9 +37,9 @@ async function prepareRuntime(directory: string)
   await copyPackagedEvents(directory);
   const zod = await realpath(join(root, 'node_modules/zod'));
   await symlink(zod, join(directory, 'node_modules/zod'));
-  await mkdir(join(directory, 'src'));
-  await copyFile(join(root, 'apps/computer/src/file-rules.ts'),
-    join(directory, 'src/file-rules.ts'));
+  await mkdir(join(directory, 'src/files'), { recursive: true });
+  await copyFile(join(root, 'apps/computer/src/files/file-rules.ts'),
+    join(directory, 'src/files/file-rules.ts'));
   await writeFile(join(directory, 'package.json'), '{"type":"module"}');
 }
 
@@ -51,7 +51,7 @@ async function checksPackagedRecordIds()
     import { sha256Hex } from '@opencrane/events/digest';
     assert.equal(sha256Hex('abc'),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    import { isSafeId } from './src/file-rules.ts';
+    import { isSafeId } from './src/files/file-rules.ts';
     assert.equal(isSafeId('record-1'), true);
     assert.equal(isSafeId('../record'), false);
     assert.equal(isSafeId('é'), false);

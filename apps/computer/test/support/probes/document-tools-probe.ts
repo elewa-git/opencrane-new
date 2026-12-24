@@ -1,5 +1,5 @@
 export const documentToolsProbe = `
-const computerFilesModule = '/app/src/files.ts';
+const computerFilesModule = '/app/src/files/files.ts';
 const { workspaceProcess } = await import(computerFilesModule);
 
 const shellFlag = process.argv[1];
