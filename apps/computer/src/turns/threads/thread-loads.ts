@@ -4,8 +4,9 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as pause } from 'node:timers/promises';
 import { record } from '../../codex/http.ts';
+import { privateCatalogue, samePrivateTools } from '../../private/recall/catalogue.ts';
 import { parseTools } from '../input/turn-frame.ts';
-import type { Turn } from '../input/turn-frame.types.ts';
+import type { ToolServer, Turn } from '../input/turn-frame.types.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { computerSessionConfiguration, computerSessionInstructions } from '../../codex/codex-config.ts';
 import type { PrivateThreadBinding, RecallOwner, ThreadLoadDriver } from './thread-loads.types.ts';
@@ -22,7 +23,7 @@ interface PrivateLoad {
   loadKey: string;
   turnId: string;
   identity: string;
-  tools: string;
+  tools: ToolServer[];
   thread?: string;
   ended: boolean;
 }
@@ -42,26 +43,10 @@ function privateIdentity(binding: PrivateThreadBinding) {
 function privateTools(input: Turn, binding: Pick<PrivateThreadBinding, 'tools'>) {
   const tools = parseTools(input.tools);
   const expected = parseTools(binding.tools);
-  const server = tools[0];
-  if (tools.length !== 1 || server?.serverId !== 'memory' || server.connectionId !== 'server'
-    || server.definitions.length < 1 || server.definitions.length > 4
-    || JSON.stringify(tools) !== JSON.stringify(expected)) {
-    throw new Error('Private tool list refused');
-  }
-  const names = ['recall', 'remember', 'correct', 'forget'];
-  let previous = -1;
-  for (const encoded of server.definitions) {
-    const definition = record(JSON.parse(encoded));
-    const name = definition['name'];
-    const position = typeof name === 'string' ? names.indexOf(name) : -1;
-    if (position <= previous || typeof name !== 'string' || server.modes[name] !== 'allow') {
-      throw new Error('Private tool list refused');
-    }
-    previous = position;
-  }
-  if (Object.keys(server.modes).length !== server.definitions.length) {
-    throw new Error('Private tool list refused');
-  }
+  const refusal = 'Private tool list refused';
+  if (!samePrivateTools(tools, expected))
+    throw new Error(refusal);
+  privateCatalogue(tools, refusal);
   return tools;
 }
 
@@ -287,7 +272,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     if (!binding) throw new Error('Private binding refused');
     checkPrivateOwner(entry, input, binding);
     if (privateIdentity(binding) !== entry.approvedIdentity
-      || JSON.stringify(privateTools(input, binding)) !== entry.tools) {
+      || !samePrivateTools(privateTools(input, binding), entry.tools)) {
       throw new Error('Private binding refused');
     }
     const thread = record(entry.response?.['thread']);
@@ -310,7 +295,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     if (!driver.catalogue || !driver.dropCatalogue) {
       throw new Error('Private catalogue unavailable');
     }
-    const tools = parseTools(JSON.parse(entry.tools));
+    const tools = structuredClone(entry.tools);
     const generations = { generation: entry.owner.generation,
       inputGeneration: entry.owner.inputGeneration };
     await driver.catalogue(entry.loadKey, input.conversationId, tools,
@@ -373,7 +358,7 @@ export function threadLoads(driver: ThreadLoadDriver, cancelled: ReadonlySet<str
     const entry: PrivateLoad = { owner, registration: owner.registration,
       session: owner.session, loadKey: randomBytes(16).toString('hex'),
       turnId: input.id, identity: privateOwnerIdentity(owner),
-      tools: JSON.stringify(parseTools(input.tools)), ended: false };
+      tools: structuredClone(parseTools(input.tools)), ended: false };
     privateLoads.set(input.id, entry);
     /** Forget the private load when its connection ends. */
     function closed() {

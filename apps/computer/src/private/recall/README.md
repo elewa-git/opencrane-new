@@ -9,6 +9,9 @@ Only the local owner can check the grant. An incoming receipt alone cannot grant
 
 ## Main files
 
+[catalogue.ts](catalogue.ts) checks the same order of tool definitions and permissions
+before discovery and after a wait. Only allowed tools on the built-in Memory server qualify.
+
 [receipts.types.ts](receipts.types.ts) ties the waiting thread to its receipt. The
 [thread owner](../../turns/threads/thread-loads.types.ts) stays on this Computer.
 

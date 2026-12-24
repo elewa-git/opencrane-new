@@ -1,5 +1,8 @@
 /** @file Prepare a private Recall session for the admitted assistant and its current generation. */
 
+import { SessionContext, SessionProcess } from '@opencrane/events/session-configuration/types';
+import { chatTask } from '@opencrane/models/routing';
+import { privateCatalogue, samePrivateTools } from './recall/catalogue.ts';
 import { RecallMessage } from '@opencrane/events/recall-receipt';
 import type { RecallPending } from './recall/receipts.types.ts';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
@@ -16,38 +19,14 @@ import type {
 /** Select the admitted Memory tools and reject an incompatible session. */
 function recallTools(input: Turn) {
   const tools = parseTools(input.tools);
-  const server = tools[0];
   const configuration = computerSessionConfiguration(input);
-  if (configuration.process !== 'fresh_isolated'
-    || configuration.context === 'shared_exchanges' || input.rootId
-    || input.taskKind !== 'chat_turn' || !input.requesterId
-    || tools.length !== 1 || server?.serverId !== 'memory' || server.connectionId !== 'server') {
+  if (configuration.process !== SessionProcess.Isolated
+    || configuration.context === SessionContext.SharedExchanges || input.rootId
+    || input.taskKind !== chatTask || !input.requesterId) {
     throw new Error('Private recall refused');
   }
-  requireRecallDefinitions(server);
+  const server = privateCatalogue(tools, 'Private recall refused');
   return { tools, serverKey: server.key, modes: server.modes, requesterId: input.requesterId };
-}
-
-/** Require only the permitted definitions in the expected order. */
-function requireRecallDefinitions(server: ReturnType<typeof parseTools>[number]) {
-  if (server.definitions.length < 1 || server.definitions.length > 4
-    || Object.keys(server.modes).length !== server.definitions.length) {
-    throw new Error('Private recall refused');
-  }
-  const names = ['recall', 'remember', 'correct', 'forget'];
-  let previousPosition = -1;
-  for (const encoded of server.definitions) {
-    const definition = record(JSON.parse(encoded));
-    const name = definition['name'];
-    if (typeof name !== 'string') {
-      throw new Error('Private recall refused');
-    }
-    const position = names.indexOf(name);
-    if (position <= previousPosition || server.modes[name] !== 'allow') {
-      throw new Error('Private recall refused');
-    }
-    previousPosition = position;
-  }
 }
 
 /** Bind the private Recall thread to the checked session and assistant. */
@@ -58,7 +37,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
   if (identity.assistant !== input.assistantId || identity.generation !== owner.generation) {
     throw new Error('Private recall refused');
   }
-  const encoded = JSON.stringify(tools);
+  const reviewed = structuredClone(tools);
   const local = { ...owner, session };
   let receipt: RecallPending | undefined;
   let used = false;
@@ -88,7 +67,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
         if (name !== 'type' && value[name] !== expected) throw new Error();
       }
       const approved = parseTools(value['tools']);
-      if (JSON.stringify(approved) !== encoded) throw new Error();
+      if (!samePrivateTools(approved, reviewed)) throw new Error();
       const grant = { turnId: input.id, conversation: input.conversationId,
         silo: identity.silo, computerId: identity.computer,
         requesterId, assistantId: input.assistantId,
@@ -97,7 +76,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
       // Check the local caller again after every loader wait. No registry crosses the wire.
       /** Verify that the loaded tools still match the authorised set. */
       function checkTools(candidate: object, binding: RecallToolBinding) {
-        return candidate === approved && JSON.stringify(candidate) === encoded
+        return candidate === approved && samePrivateTools(approved, reviewed)
           && binding.caller === owner.caller && binding.grant === grant
           && input.expiresAt > Date.now() && owner.authority.check(grant);
       }
