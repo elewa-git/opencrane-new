@@ -12,7 +12,8 @@ uses separate from the time of the initial decision.
 
 The [result line](approval-terminal-line.component.ts) opens the details.
 [Result labels](approval-terminal-words.ts) supply the words, symbol and times
-for each saved outcome.
+for each saved outcome. Each [time row](approval-terminal.types.ts) labels
+one step in the review.
 
 ## How it connects
 

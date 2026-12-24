@@ -2,6 +2,7 @@
 
 import type { ApprovalCard } from '@opencrane/protocol';
 import { utcDateTime } from '../../../../../../../state/presentation';
+import type { ApprovalTimeRow } from './approval-terminal.types';
 
 type CancelReason = NonNullable<ApprovalCard['cancelReason']>;
 type TerminalGlyph = 'done' | 'clock' | 'block' | 'dash' | 'failed' | 'closed';
@@ -9,14 +10,6 @@ type TerminalGlyph = 'done' | 'clock' | 'block' | 'dash' | 'failed' | 'closed';
 interface ReasonWords {
   words: string;
   glyph: TerminalGlyph;
-}
-
-/** Show one dated step from a saved approval. */
-export interface ApprovalTimeRow {
-  /** Name the action recorded at this time. */
-  label: string;
-  /** Give the time in the same format as the conversation. */
-  time: string;
 }
 
 const cancellationWords: Record<CancelReason, ReasonWords> = {

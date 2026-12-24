@@ -6,8 +6,9 @@ import {
   ApprovalStatus, type LocalState,
 } from '../../../../../../state/tools/approvals/approval-cards.types';
 import {
-  approvalTimeRows, terminalDetail, terminalUseWords, terminalWords, type ApprovalTimeRow,
+  approvalTimeRows, terminalDetail, terminalUseWords, terminalWords,
 } from './outcome/approval-terminal-words';
+import type { ApprovalTimeRow } from './outcome/approval-terminal.types';
 
 /** Keep visible messages and screen reader announcements in step. */
 export class ApprovalPresentation
