@@ -22,7 +22,7 @@ of refused requests separate from the events that change membership.
 - [Departure](departure/README.md) checks a saved removal and records cleanup changes.
 - [removal.ts](removal.ts) uses [Protocol](../../../../protocol/main/src/members.ts)
   to check the command, verifies the review before removal and checks cleanup progress.
-- [guard.ts](guard.ts) shares the chat ID check and the error for refused member requests.
+- [guard.ts](guard.ts) defines the error returned when a member cannot use a route.
 - [refusals.ts](refusals.ts) records refused invitations and joins.
 - [membership-progress.ts](membership-progress.ts) checks the receipts for a change.
 

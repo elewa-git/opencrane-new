@@ -6,7 +6,8 @@ import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
 import {
   surveyCommand,

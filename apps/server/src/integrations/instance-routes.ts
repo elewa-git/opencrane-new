@@ -7,7 +7,8 @@ import { integrationFailureSchema } from './integration-failure.ts';
 import { McpInstanceRefused, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,
   mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools';
 import { MemberAccessRefused } from '@opencrane/people';
-import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { requireMember, MemberRefusal } from '../members/guard.ts';
 import type { McpInstanceOptions } from './instance.types.ts';
 
 export type { McpInstanceOptions };

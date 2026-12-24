@@ -882,7 +882,7 @@ opening any answer. The first survey save can create a key for an existing membe
 See [onboarding route contracts](src/onboarding/README.robot.md).
 
 `src/members/guard.ts` supplies `requireMember` and `sameOrigin`. It re-exports
-`MemberRefusal` and `idSchema` from `@opencrane/people`. Account, chat, approval,
+`MemberRefusal` from `@opencrane/people`. Account, chat, approval,
 file and personal tool-instance routes use it. Other member routes, screenshots,
 live view and integrations keep their existing checks pending migration in #121.
 
@@ -928,8 +928,8 @@ The exact instance reference identifies saved history. It grants no access.
 These query fields are needed until usable personal profile lookup is available.
 
 `requireMember` checks the session, organisation, silo and mapped member.
-Its `sameOrigin` check protects writes. All ids use `idSchema` with the event
-contract's restrictions. The library loads instance history before its final
+Its `sameOrigin` check protects writes. Routes use `chatIdSchema` from
+`@opencrane/events-conversations/ids` to check identifiers. The library loads instance history before its final
 membership check or short write check. No conversation stream is read or watched.
 Replies use `Cache-Control: no-store`, including malformed or oversized POST bodies.
 Missing or foreign instances return 404 with `status: unknown`; a missing change
