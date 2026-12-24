@@ -1,4 +1,5 @@
-import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';

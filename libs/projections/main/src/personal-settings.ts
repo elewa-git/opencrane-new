@@ -1,8 +1,15 @@
-import { parseEventByType, surveyStepSavedDataSchema, surveyGenerationDataSchema,
-  personaRevisedDataSchema, personaApprovedDataSchema,
-  welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema, onboardingCompletedDataSchema,
+import { parseEventByType } from '@opencrane/events/parse';
+import {
+  surveyStepSavedDataSchema,
+  surveyGenerationDataSchema,
+  personaRevisedDataSchema,
+  personaApprovedDataSchema,
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+  onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

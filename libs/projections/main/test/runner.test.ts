@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { Pool } from "pg";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
-import { parseEventByType } from "@opencrane/events";
+import { parseEventByType } from "@opencrane/events/parse";
 import {
   ProjectionRunner,
   members,

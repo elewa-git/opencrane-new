@@ -1,7 +1,8 @@
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
-import { gatewayConfigurationSchema, gatewayObservationSchema, getEventDefinition,
-  type EventEnvelope } from '@opencrane/events';
+import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
 import type { Query } from './db.ts';

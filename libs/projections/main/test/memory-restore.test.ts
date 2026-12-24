@@ -4,7 +4,8 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/pr
 import { resolve } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope, MemoryIdentity } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { MemoryIdentity } from '@opencrane/events';
 import { memoryKeys, memoryScopeId, readMemoryFactIds } from '../src/index.ts';
 import { collectEventBackup } from '../../../../infra/package/event-backup.ts';
 import { restoreEventBackup } from '../../../../infra/package/event-restore.ts';

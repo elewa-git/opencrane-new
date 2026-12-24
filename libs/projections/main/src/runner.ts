@@ -1,4 +1,4 @@
-import type { EventEnvelope } from "@opencrane/events";
+import type { EventEnvelope } from "@opencrane/events/envelope";
 import type { EventStore, StoredEvent } from "@opencrane/event-store";
 import { runHandler, type Logger } from "@opencrane/observability";
 import type { Db, Query } from "./db.ts";

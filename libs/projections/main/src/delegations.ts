@@ -1,7 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema,
-  delegationStartedDataSchema, delegationCompletedDataSchema,
-  parseEventByType, type EventEnvelope } from '@opencrane/events';
+import {
+  computerTurnStartedDataSchema,
+  computerTurnClosedDataSchema,
+  delegationStartedDataSchema,
+  delegationCompletedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

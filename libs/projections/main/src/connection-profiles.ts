@@ -1,4 +1,5 @@
-import { personalConnectionCreation, type EventEnvelope } from '@opencrane/events';
+import { personalConnectionCreation } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

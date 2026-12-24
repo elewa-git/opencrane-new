@@ -1,7 +1,12 @@
 import { isDeepStrictEqual } from 'node:util';
-import { foldRoutine, parseEventByType, routineRecordIdentitySchema, routineMissedSchema,
-  type EventEnvelope,
-  type RoutineState } from '@opencrane/events';
+import {
+  foldRoutine,
+  routineRecordIdentitySchema,
+  routineMissedSchema,
+  type RoutineState,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

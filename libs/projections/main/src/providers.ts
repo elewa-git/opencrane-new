@@ -1,6 +1,11 @@
 import { z } from 'zod';
-import { parseEventByType, providerBindingSchema, providerDrainSchema, providerRetiredSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import {
+  providerBindingSchema,
+  providerDrainSchema,
+  providerRetiredSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Projection } from './runner.ts';
 import type { Query } from './db.ts';
 
