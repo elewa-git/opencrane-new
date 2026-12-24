@@ -33,7 +33,8 @@ The [route](../../../apps/server/src/chat/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
 Only then does Server ask the [computer](../../../apps/server/src/chat/bridge-retained-call.ts)
-for a `RetainedCall`. The [callback](src/requests.types.ts) takes the approval,
+for a `RetainedCall`. Import `ReadRetainedCall` from `@opencrane/tools-approvals/types`.
+The [callback](src/requests.types.ts) takes the approval,
 assistant and computer ids. Missing evidence leaves retry uncertain.
 `approvalRetryStatus` checks the requester and conversation before calling
 `updateLiveStatus`. A status read appends no event.

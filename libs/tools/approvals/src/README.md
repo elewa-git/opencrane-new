@@ -9,7 +9,7 @@ reached the service and whether the same call can still be retried.
 
 ## Main files
 
-- [index.ts](index.ts) exports the reader and the computer reply and callback types.
+- [requests.types.ts](requests.types.ts) describes the settings and the callback from Server.
 - [requests.ts](requests.ts) checks the audit index against saved events, includes
   newer requests and asks about waiting calls through the
   [callback](requests.types.ts) that Server supplies.
