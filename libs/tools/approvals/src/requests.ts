@@ -107,8 +107,7 @@ function requireApprovalRequestEvent(event: StoredEvent, silo: string,
 async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: string,
   memberId: string, conversationId: string,
   readOptions: ApprovalReadOptions) {
-  const original = await readOriginalCallStatus(options.store, options.silo,
-    approvalId, undefined, readOptions);
+  const original = await readOriginalCallStatus(options, approvalId, undefined, readOptions);
   if (original.conversationId !== conversationId ||
       original.status.requesterId !== memberId) {
     return 'refused';

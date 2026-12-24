@@ -47,6 +47,9 @@ export type ApprovalRequestOptions = {
   retainedCall?: ReadRetainedCall;
 };
 
+/** Scope every history read to one installation and its event store. */
+export type ApprovalHistory = Pick<ApprovalRequestOptions, 'store' | 'silo'>;
+
 /** Allow a deadline alone or the chat reader that shares that deadline. */
 export type ApprovalReadOptions = number | ActivityReadOptions;
 

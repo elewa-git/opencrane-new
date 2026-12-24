@@ -20,8 +20,10 @@ time. The two SQL queries have no separate deadline.
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
 The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
-The [reader](src/original-call-status.ts) accepts a deadline or
-`ActivityReadOptions`, with a ten-second default. It reads the approval,
+The [reader](src/original-call-status.ts) needs `ApprovalHistory` with the
+event store and silo, the request id and any live computer reply. Pass a
+deadline or `ActivityReadOptions` to share the caller’s time limit.
+Without either the reader uses ten seconds. It reads the approval,
 then the decision stream for each valid permit id, then the turn activity.
 A missing or mismatched observation leaves that attempt without a proven outcome.
 Use [the participant contract](../../protocol/tools/call-status/README.robot.md)

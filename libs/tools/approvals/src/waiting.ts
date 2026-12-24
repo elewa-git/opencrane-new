@@ -51,8 +51,8 @@ function rememberPositions(entry: Waiting, positions: CheckedApprovalPositions, 
 /** Require a single refusal before dispatch for this same live turn. */
 async function hasSavedNonDispatch(store: EventStore, silo: string,
   entry: Waiting, deadline: number) {
-  const original = await readOriginalCallStatus(store, silo, entry.approvalId,
-    undefined, deadline);
+  const source = { store, silo };
+  const original = await readOriginalCallStatus(source, entry.approvalId, undefined, deadline);
   const attempt = original.status.attempts[0];
   return original.conversationId === entry.conversationId &&
     original.status.turnId === entry.turnId &&

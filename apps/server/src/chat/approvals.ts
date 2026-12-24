@@ -111,8 +111,7 @@ function registerOriginalCallStatusRoute(app: FastifyInstance,
       let result: Awaited<ReturnType<typeof readOriginalCallStatus>> | undefined;
       let access: ApprovalMember;
       try {
-        result = await readOriginalCallStatus(options.store, options.silo,
-          logicalRequestId, undefined, readOptions);
+        result = await readOriginalCallStatus(options, logicalRequestId, undefined, readOptions);
       } catch (error) {
         if (!(error instanceof ApprovalNotFound))
           throw error;

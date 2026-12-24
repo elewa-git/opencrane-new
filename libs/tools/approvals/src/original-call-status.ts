@@ -18,7 +18,7 @@ import {
 } from '@opencrane/models';
 import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
-import type { ApprovalReadOptions, RetainedCall } from './requests.types.ts';
+import type { ApprovalHistory, ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
 const permitIdSchema = z.uuid();
 
@@ -170,9 +170,15 @@ function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
 }
 
 /** Read saved attempts and turn activity before Server checks current access. */
-export async function readOriginalCallStatus(store: EventStore, silo: string,
-  logicalRequestId: string, retained: RetainedCall | undefined,
-  value: ApprovalReadOptions = performance.now() + 10_000, now?: Date) {
+export async function readOriginalCallStatus(
+  source: ApprovalHistory,
+  logicalRequestId: string,
+  retained: RetainedCall | undefined,
+  value: ApprovalReadOptions = performance.now() + 10_000,
+  now?: Date,
+)
+{
+  const { store, silo } = source;
   const options = activityReadOptions(value);
   const deadline = options.deadline;
   // Read saved work before the caller's final access check. This read never writes.

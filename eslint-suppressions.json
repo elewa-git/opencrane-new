@@ -686,7 +686,7 @@
   },
   "libs/tools/approvals/src/original-call-status.ts": {
     "max-params": {
-      "count": 2
+      "count": 1
     }
   },
   "libs/people/main/src/membership/paying-group.ts": {

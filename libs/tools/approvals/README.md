@@ -79,7 +79,8 @@ import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 
 export function inspectCall(store: EventStore, silo: string, approvalId: string)
 {
-  return readOriginalCallStatus(store, silo, approvalId, undefined);
+  const source = { store, silo };
+  return readOriginalCallStatus(source, approvalId, undefined);
 }
 ```
 
