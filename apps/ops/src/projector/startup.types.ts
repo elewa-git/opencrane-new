@@ -3,13 +3,16 @@ import type { Logger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import type { EventSource } from '@opencrane/projections/runner';
 
-import type { workerMode } from '../worker/modes.ts';
+import type { workerMode, WorkerMode } from '../worker/modes.ts';
+
+/** A dispatcher reacts to events and never runs as a table projector. */
+export type ProjectionMode = Exclude<ReturnType<typeof workerMode>, typeof WorkerMode.Dispatcher>;
 
 /** Keep ownership of connections and process shutdown in the launcher. */
 export interface ProjectionStartup
 {
   /** Select the extra tables that must stay in step with the main projection. */
-  readonly mode: ReturnType<typeof workerMode>;
+  readonly mode: ProjectionMode;
   /** Initialise and update tables on the database opened for this worker. */
   readonly database: Db;
   /** Record progress under the same service name as the launcher. */
