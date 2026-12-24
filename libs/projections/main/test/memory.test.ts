@@ -75,6 +75,42 @@ type MetadataRow = {
 type GenerationRow = { name: string; generation: string };
 type ProcessedRow = { projection: string; event_id: string };
 
+// Keep these examples independent of the production values checked by replay.
+const MemoryExample = {
+  Owner: 'alice',
+  Text: 'Deliveries café 東京',
+  FirstErasureId: 'forget-first',
+  Appended: 'appended',
+  Written: 'memory.written',
+  Forgotten: 'memory.forgotten',
+  Person: 'person',
+  Fact: 'fact',
+} as const;
+
+/** Check the stored search state independently of the operation that produced it. */
+const ContentState = {
+  Available: 'available',
+  Erased: 'erased',
+  Unavailable: 'unavailable',
+  Quarantined: 'quarantined',
+} as const;
+
+/** Distinguish the recorded change from the current availability of the text. */
+const ChangeOutcome = {
+  Written: 'written',
+  Forgotten: 'forgotten',
+  Quarantined: 'quarantined',
+} as const;
+
+/** Exercise each invalid field, dependency or key independently during replay. */
+const Damage = {
+  Field: 'invalid',
+  RepeatedLink: 'dependencies',
+  KeyMismatch: 'key',
+  KeyDamage: 'damaged',
+  AuthenticationTag: 'tag',
+} as const;
+
 const execute = promisify(execFile);
 const logger = createLogger('memory-test');
 
@@ -109,28 +145,28 @@ function checkMemoryReplay()
   });
 
   async function append(
-    memoryId: string, ownerId = 'alice', text = 'Deliveries café 東京',
+    memoryId: string, ownerId: string = MemoryExample.Owner, text: string = MemoryExample.Text,
     dependsOn: { scopeId: string; memoryId: string; revision: number }[] = [],
   )
   {
-    const scopeId = memoryScopeId('test', 'person', ownerId);
+    const scopeId = memoryScopeId('test', MemoryExample.Person, ownerId);
     const identity: MemoryIdentity = {
-      silo: 'test', scopeId, scopeKind: 'person', ownerId, memoryId, revision: 1,
+      silo: 'test', scopeId, scopeKind: MemoryExample.Person, ownerId, memoryId, revision: 1,
     };
     keys.provision(identity);
     const encrypted = keys.encrypt(identity, text);
     const data = {
-      schemaVersion: 1, ...identity, kind: 'fact', pinned: false, expiresAt: null,
+      schemaVersion: 1, ...identity, kind: MemoryExample.Fact, pinned: false, expiresAt: null,
       sources: [{ memberId: ownerId, commandId: memoryId }], dependsOn, ...encrypted,
     };
     // Keep silo in the envelope, as required by the saved event contract.
     const { silo: _silo, ...payload } = data;
     const envelope = { ...event(memoryId), subject: `scope-${scopeId}`,
-      type: 'memory.written', data: payload };
+      type: MemoryExample.Written, data: payload };
     const expectedSequence = positions.get(scopeId) ?? 0;
     const result = await nats.store.append({ event: envelope, expectedSequence });
-    assert.equal(result.status, 'appended');
-    if (result.status !== 'appended') {
+    assert.equal(result.status, MemoryExample.Appended);
+    if (result.status !== MemoryExample.Appended) {
       throw new Error('Fixture append failed');
     }
     positions.set(scopeId, result.sequence);
@@ -138,11 +174,11 @@ function checkMemoryReplay()
   }
 
 
-  async function tombstone(identity: MemoryIdentity, changeId = 'forget-first')
+  async function tombstone(identity: MemoryIdentity, changeId: string = MemoryExample.FirstErasureId)
   {
     const { silo: _silo, ...fields } = identity;
     const data = { schemaVersion: 1, ...fields, expectedRevision: 1, revision: 2 };
-    const envelope = { ...event(changeId), type: 'memory.forgotten',
+    const envelope = { ...event(changeId), type: MemoryExample.Forgotten,
       subject: `scope-${identity.scopeId}`, data };
     await nats.seed([envelope]);
   }
@@ -159,15 +195,15 @@ function checkMemoryReplay()
     {
       const root = await append('root');
       const source = [{ scopeId: root.scopeId, memoryId: root.memoryId, revision: 1 }];
-      const child = await append('child', 'alice', 'Derived private text', source);
+      const child = await append('child', MemoryExample.Owner, 'Derived private text', source);
       const childSource = [{ scopeId: child.scopeId, memoryId: child.memoryId, revision: 1 }];
-      await append('grandchild', 'alice', 'Another private copy', childSource);
+      await append('grandchild', MemoryExample.Owner, 'Another private copy', childSource);
       await append('unrelated', 'bob', 'Independent text');
       await tombstone(root);
       const files = await readdir(directory);
       function decryptVisible(identity: MemoryIdentity, value: Parameters<typeof keys.decrypt>[1])
       {
-        if (identity.ownerId === 'alice') {
+        if (identity.ownerId === MemoryExample.Owner) {
           throw new Error('Hidden text must never be decrypted');
         }
         return keys.decrypt(identity, value);
@@ -175,23 +211,23 @@ function checkMemoryReplay()
       const pending = memoryProjection({ decrypt: decryptVisible });
       await runner.run(pending);
       const expected = [
-        { memory_id: 'child', content_status: 'erased', search_text: null, search_vector: null },
-        { memory_id: 'grandchild', content_status: 'erased', search_text: null, search_vector: null },
-        { memory_id: 'root', content_status: 'erased', search_text: null, search_vector: null },
-        expect.objectContaining({ memory_id: 'unrelated', search_text: 'Independent text' }),
+        { memory_id: 'child', content_status: ContentState.Erased, search_text: null, search_vector: null },
+        { memory_id: 'grandchild', content_status: ContentState.Erased, search_text: null, search_vector: null },
+        { memory_id: 'root', content_status: ContentState.Erased, search_text: null, search_vector: null },
+        { memory_id: 'unrelated', search_text: 'Independent text' },
       ];
       const hiddenCheck = expect(await hiddenRows());
-      hiddenCheck.toEqual(expected);
+      hiddenCheck.toMatchObject(expected);
       const visibleIdsCheck = expect(await readMemoryFactIds(storage.db, root.silo, root.scopeId));
       visibleIdsCheck.toEqual([]);
       await storage.reopen();
       runner = new ProjectionRunner(storage.db, nats.reader, logger);
       await runner.rebuild(pending);
       const replayedRows = expect(await hiddenRows());
-      replayedRows.toEqual(expected);
+      replayedRows.toMatchObject(expected);
       const keyFilesCheck = expect(await readdir(directory));
       keyFilesCheck.toEqual(files);
-      assert.equal(keys.status(root), 'available');
+      assert.equal(keys.status(root), ContentState.Available);
     });
 
   it('removes root and dependent search text atomically, then recovers after an index failure',
@@ -199,7 +235,7 @@ function checkMemoryReplay()
     {
       const root = await append('root');
       const source = [{ scopeId: root.scopeId, memoryId: root.memoryId, revision: 1 }];
-      await append('child', 'alice', 'Private copy', source);
+      await append('child', MemoryExample.Owner, 'Private copy', source);
       await runner.run(projection);
       const before = await state();
       await tombstone(root);
@@ -222,12 +258,12 @@ function checkMemoryReplay()
       await runner.run(projection);
       const hiddenCheck = expect(await hiddenRows());
       hiddenCheck.toEqual([
-        { memory_id: 'child', content_status: 'erased', search_text: null, search_vector: null },
-        { memory_id: 'root', content_status: 'erased', search_text: null, search_vector: null },
+        { memory_id: 'child', content_status: ContentState.Erased, search_text: null, search_vector: null },
+        { memory_id: 'root', content_status: ContentState.Erased, search_text: null, search_vector: null },
       ]);
       const changes = (await state()).changes;
       const changesCheck = expect(changes);
-      changesCheck.toContainEqual(expect.objectContaining({ outcome: 'forgotten', revision: '2' }));
+      changesCheck.toContainEqual(expect.objectContaining({ outcome: ChangeOutcome.Forgotten, revision: '2' }));
       const encodedChanges = expect(JSON.stringify(changes));
       encodedChanges.not.toContain('Private');
     });
@@ -237,7 +273,7 @@ function checkMemoryReplay()
     {
       const root = await append('root');
       const source = [{ scopeId: root.scopeId, memoryId: root.memoryId, revision: 1 }];
-      await append('child', 'alice', 'Private copy', source);
+      await append('child', MemoryExample.Owner, 'Private copy', source);
       await runner.run(projection);
       await tombstone(root);
       await tombstone(root);
@@ -267,7 +303,7 @@ function checkMemoryReplay()
       const root = await append('root');
       const child = await append('child');
       const childSource = [{ scopeId: child.scopeId, memoryId: child.memoryId, revision: 1 }];
-      await append('grandchild', 'alice', 'Existing private copy', childSource);
+      await append('grandchild', MemoryExample.Owner, 'Existing private copy', childSource);
       await runner.run(projection);
       await tombstone(root);
       await runner.run(projection);
@@ -289,11 +325,11 @@ function checkMemoryReplay()
   it('indexes whole invoice numbers and their words across replay', async function invoice()
   {
     const text = 'Send INV-12 to Café Nord';
-    const invoice = await append('invoice', 'alice', text);
-    await append('longer', 'alice', 'Send INV-12-001 to Café Nord');
+    const invoice = await append('invoice', MemoryExample.Owner, text);
+    await append('longer', MemoryExample.Owner, 'Send INV-12-001 to Café Nord');
     await append('private', 'bob', text);
     const oversized = `${'part-'.repeat(425)}tail`;
-    await append('oversized', 'alice', oversized);
+    await append('oversized', MemoryExample.Owner, oversized);
     await runner.run(projection);
     async function readExact()
     {
@@ -330,7 +366,7 @@ function checkMemoryReplay()
     {
       const origin = await append('source');
       const parent = { scopeId: origin.scopeId, memoryId: 'source', revision: 1 };
-      await append('derived', 'alice', 'Earlier order', [parent]);
+      await append('derived', MemoryExample.Owner, 'Earlier order', [parent]);
       await runner.run(projection);
       async function counts()
       {
@@ -382,7 +418,7 @@ function checkMemoryReplay()
       'SELECT content_status, search_text, search_vector FROM memory_facts');
     const returnedRows = expect(rows.rows);
     returnedRows.toEqual([
-      { content_status: 'quarantined', search_text: null, search_vector: null },
+      { content_status: ContentState.Quarantined, search_text: null, search_vector: null },
     ]);
     await runner.rebuild(earlier);
     assert.equal(await runner.checkpoint(earlier), 1);
@@ -410,7 +446,7 @@ function checkMemoryReplay()
       const first = await append('first');
       await append('foreign', 'bob', 'Private banana');
       const dependencies = [{ scopeId: first.scopeId, memoryId: 'first', revision: 1 }];
-      await append('last', 'alice', 'Deliveries café 東京', dependencies);
+      await append('last', MemoryExample.Owner, MemoryExample.Text, dependencies);
       await runner.run(projection);
       const before = await state();
       const beforeFactsCheck = expect(before.facts);
@@ -423,9 +459,9 @@ function checkMemoryReplay()
       const metadata = await storage.db.query<MetadataRow>(`SELECT owner_id, revision, kind, pinned,
         expires_at, sources, content_status FROM memory_facts WHERE memory_id = 'first'`);
       const metadataRowsCheck = expect(metadata.rows);
-      metadataRowsCheck.toEqual([{ owner_id: 'alice', revision: '1', kind: 'fact',
-        pinned: false, expires_at: null, sources: [{ memberId: 'alice', commandId: 'first' }],
-        content_status: 'available' }]);
+      metadataRowsCheck.toEqual([{ owner_id: MemoryExample.Owner, revision: '1', kind: MemoryExample.Fact,
+        pinned: false, expires_at: null, sources: [{ memberId: MemoryExample.Owner, commandId: 'first' }],
+        content_status: ContentState.Available }]);
       const encodedChanges = expect(JSON.stringify(before.changes));
       encodedChanges.not.toContain('ciphertext');
       encodedChanges.not.toContain('Deliveries');
@@ -443,7 +479,7 @@ function checkMemoryReplay()
       excludedCheck.toEqual([]);
       const foreignMatchesCheck = expect(await readMemoryFactIds(storage.db, 'other', first.scopeId));
       foreignMatchesCheck.toEqual([]);
-      const bobScope = memoryScopeId('test', 'person', 'bob');
+      const bobScope = memoryScopeId('test', MemoryExample.Person, 'bob');
       const bobMatchesCheck = expect(await readMemoryFactIds(storage.db, 'test', bobScope, 'banana'));
       bobMatchesCheck
         .toEqual([{ memory_id: 'foreign' }]);
@@ -491,7 +527,7 @@ function checkMemoryReplay()
       await runner.run(projection);
       const before = await state();
       const dependency = [{ scopeId: first.scopeId, memoryId: 'first', revision: 1 }];
-      await append('second', 'alice', 'Deliveries café 東京', dependency);
+      await append('second', MemoryExample.Owner, MemoryExample.Text, dependency);
       async function prepare(envelope: EventEnvelope)
       {
         const apply = await projection.prepare!(envelope);
@@ -530,7 +566,7 @@ function checkMemoryReplay()
       );
       const unavailableRowsCheck = expect(unavailable.rows);
       unavailableRowsCheck.toEqual([
-        { content_status: 'unavailable', search_text: null, search_vector: null },
+        { content_status: ContentState.Unavailable, search_text: null, search_vector: null },
       ]);
       const live = await append('live');
       const encrypted = keys.encrypt(live, 'fixture');
@@ -564,7 +600,7 @@ function checkMemoryReplay()
       const returnedRows = expect(rows.rows);
       returnedRows.toEqual([
         { memory_id: 'destroyed', search_text: null },
-        { memory_id: 'live', search_text: 'Deliveries café 東京' },
+        { memory_id: 'live', search_text: MemoryExample.Text },
       ]);
     });
 
@@ -573,26 +609,26 @@ function checkMemoryReplay()
     {
       const data = { scopeId: 'old', memoryId: 'legacy', ciphertext: 'AAAAAAAAAAAAAAAAAAAA',
         keyId: 'key:old' };
-      const envelope = { ...event('legacy'), type: 'memory.written', subject: 'scope-old', data };
+      const envelope = { ...event('legacy'), type: MemoryExample.Written, subject: 'scope-old', data };
       await nats.seed([envelope]);
       await runner.run(projection);
       const rows = await storage.db.query<LegacyRow>(`SELECT scope_kind, owner_id, revision, ciphertext,
         key_id, content_status, search_text, search_vector FROM memory_facts`);
       const returnedRows = expect(rows.rows);
       returnedRows.toEqual([{ scope_kind: null, owner_id: null, revision: null,
-        ciphertext: data.ciphertext, key_id: 'key:old', content_status: 'quarantined',
+        ciphertext: data.ciphertext, key_id: 'key:old', content_status: ContentState.Quarantined,
         search_text: null, search_vector: null }]);
       await runner.rebuild(projection);
       const stateChangesCheck = expect((await state()).changes);
       stateChangesCheck.toEqual([
-        expect.objectContaining({ outcome: 'quarantined' }),
+        expect.objectContaining({ outcome: ChangeOutcome.Quarantined }),
       ]);
       const keyFilesCheck = expect(await readdir(directory));
       keyFilesCheck.toEqual([]);
       assert.equal(await runner.checkpoint(projection), 1);
     });
 
-  const oldEntries = it.each(['memory.corrected', 'memory.forgotten', 'memory.consolidated']);
+  const oldEntries = it.each(['memory.corrected', MemoryExample.Forgotten, 'memory.consolidated']);
 oldEntries(
     '%s stops replay without changing rows or the checkpoint', async function unsupported(type)
     {
@@ -602,7 +638,7 @@ oldEntries(
       const saved = event('unsupported');
       const definition = getEventDefinition(type)!;
       let data = definition.example;
-      if (type === 'memory.forgotten') {
+      if (type === MemoryExample.Forgotten) {
         data = { scopeId: 'old', memoryId: 'first' };
       }
       const envelope = { ...saved, type, subject: 'scope-old', data };
@@ -624,7 +660,8 @@ oldEntries(
     assert.equal(await runner.checkpoint(projection), 0);
   });
 
-  const damagedEntries = it.each(['invalid', 'dependencies', 'key', 'damaged', 'tag']);
+  const damageCases = Object.values(Damage);
+  const damagedEntries = it.each(damageCases);
 damagedEntries(
     '%s stops preparation without a transaction or checkpoint advance', async function refused(kind)
     {
@@ -635,14 +672,14 @@ damagedEntries(
       const dependency = { scopeId: identity.scopeId, memoryId: 'parent', revision: 1 };
       const data: Record<string, EventPayload[string]> = { ...original.data };
       let message = 'Invalid saved memory event';
-      if (kind === 'invalid') {
+      if (kind === Damage.Field) {
         data['pinned'] = 'invalid';
-      } else if (kind === 'dependencies') {
+      } else if (kind === Damage.RepeatedLink) {
         data['dependsOn'] = [dependency, dependency];
-      } else if (kind === 'key') {
+      } else if (kind === Damage.KeyMismatch) {
         data['keyId'] = `key:${'b'.repeat(64)}`;
         message = 'Memory key identity mismatch';
-      } else if (kind === 'damaged') {
+      } else if (kind === Damage.KeyDamage) {
         await writeFile(`${directory}/${encrypted.keyId.slice(4)}`, Buffer.alloc(31));
         message = 'Memory key store damaged';
       } else {
@@ -682,9 +719,9 @@ damagedEntries(
   it('keeps a newer row and its dependencies when a stale or repeated write arrives',
     async function revisions()
     {
-      const scopeId = memoryScopeId('test', 'person', 'alice');
+      const scopeId = memoryScopeId('test', MemoryExample.Person, MemoryExample.Owner);
       const dependencies = [{ scopeId, memoryId: 'original-parent', revision: 1 }];
-      const first = await append('first', 'alice', 'Original text', dependencies);
+      const first = await append('first', MemoryExample.Owner, 'Original text', dependencies);
       await runner.run(projection);
       const saved = await readEventAt(nats.reader, `scope-${first.scopeId}`, 1, Infinity);
       const original = memoryWrittenEventSchema.parse(saved!.event);
@@ -724,14 +761,14 @@ damagedEntries(
       await runner.run(projection);
       const before = (await state()).changes;
       const beforeCheck = expect(before);
-      beforeCheck.toEqual([expect.objectContaining({ outcome: 'written' })]);
+      beforeCheck.toEqual([expect.objectContaining({ outcome: ChangeOutcome.Written })]);
       keys.delete(first);
       await runner.rebuild(projection);
       const stateChangesCheck = expect((await state()).changes);
       stateChangesCheck.toEqual(before);
       const stateFactsCheck = expect((await state()).facts);
       stateFactsCheck.toEqual([
-        expect.objectContaining({ content_status: 'unavailable', search_text: null }),
+        expect.objectContaining({ content_status: ContentState.Unavailable, search_text: null }),
       ]);
     });
 
