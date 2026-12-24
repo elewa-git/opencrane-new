@@ -3,94 +3,127 @@
  * Budget, Agent Gateway and Approver so Server need not import another application.
  */
 
-import type { ApproverServices, BudgetLease, PrivateListeners, RunBudget, StartListeners } from './models-main.types.ts';
-import type { Binding } from '@opencrane/authz';
-import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
-import { memoryModelRoute } from './models-memory.ts';
-import { routineLifecycle } from './routine-lifecycle.ts';
-import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
-import { closeServices } from '@opencrane/models-lifecycle/shutdown';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
-import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
-import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
-import { readDeploymentQualification } from './qualification/reader.ts';
-// The lease chooses which process runs this worker. Budget decisions still only
-// append events to NATS.
-import { readFile, mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
-import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
-import { connectProjectionDb, type Db } from '@opencrane/projections';
-import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
-import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { personalOAuthRefresh } from '@opencrane/tools';
-import type { BudgetActor } from '@opencrane/models/budget-actor';
-import { ingestUsage,
-  managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
-  from '@opencrane/models';
-import { startEgress } from '@opencrane/models/egress';
-import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
-import { createLogger } from '@opencrane/observability';
-import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
+
 import type { JSONWebKeySet } from 'jose';
-import { tokenIssuer } from '@opencrane/auth';
+
+import { tokenIssuer } from '@opencrane/auth/tokens';
+import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
+import type { Binding } from '@opencrane/authz';
+import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
+import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
+import {
+  decisionConversationReader,
+  ingestUsage,
+  managedProviderCallsEnabled,
+  type ChildStartRequest,
+} from '@opencrane/models';
+import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { startEgress } from '@opencrane/models/egress';
 import type { RelayHost } from '@opencrane/models/egress-types';
 import type { RunningGateway, StartGateway } from '@opencrane/models/gateway-types';
+import { closeServices } from '@opencrane/models-lifecycle/shutdown';
+import { createLogger } from '@opencrane/observability';
+import { connectProjectionDb, type Db } from '@opencrane/projections';
+import { connectionCustodyFromFile, providerSecrets } from '@opencrane/secrets';
+import { oauthConfigurationFromFile, personalOAuthRefresh } from '@opencrane/tools';
+import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/delivery';
+import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+
+import type {
+  ApproverServices, BudgetLease, PrivateListeners, RunBudget, StartListeners,
+} from './models-main.types.ts';
+import { memoryModelRoute } from './models-memory.ts';
+import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
+import { readDeploymentQualification } from './qualification/reader.ts';
+import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
+import { routineLifecycle } from './routine-lifecycle.ts';
+
+const catalogueCheck = 'models.catalogue_watch';
+const budgetCheck = 'models.budget_tick';
+const databaseConnection = 'models.database';
+const gatewayUpdate = 'models.gateway_configuration';
+const startupModeTimeoutMs = 10_000;
+const providerModeTimeoutMs = 2_000;
+const routineLeaseTimeoutMs = 2_000;
+const servicePollIntervalMs = 100;
 
 /** Refuse to start when a required setting is missing. */
-function required(name: string): string {
+function required(name: string): string
+{
   const value = process.env[name];
-  if (!value) throw new Error(`Missing ${name}`);
+  if (!value)
+    throw new Error(`Missing ${name}`);
   return value;
 }
 const stop = new AbortController();
 const logger = createLogger('models');
 
 /** Report unavailable catalogue checks while tool calls stay on hold. */
-function watchFailed(error: unknown) {
-  logger.error({ err: error, operation: 'models.catalogue_watch' },
+function watchFailed(error: Error)
+{
+  logger.error({ err: error, operation: catalogueCheck },
     'MCP catalogue watch unavailable; calls remain held');
 }
 // Exit before NATS exhausts its reconnect attempts, so the supervisor can reconnect cleanly.
 const MAX_EVENT_STORE_OUTAGE_MS = 15_000;
 
 /** Keep the first failed tick so a prolonged outage restarts the process. */
-function trackEventStoreOutage(error: unknown, unavailableSince: number | undefined,
-  previousErrorName: string | undefined) {
-  if (!isEventStoreUnavailable(error)) throw error;
+function trackEventStoreOutage(error: Error, unavailableSince: number | undefined,
+  previousErrorName: string | undefined)
+{
+  if (!isEventStoreUnavailable(error))
+    throw error;
   if (unavailableSince === undefined) {
-    const errorName = error instanceof Error ? error.name : typeof error;
-    logger.warn({ operation: 'models.budget_tick', errorName }, 'Event store outage started');
+    const errorName = error.name;
+    logger.warn({ operation: budgetCheck, errorName }, 'Event store outage started');
     return { unavailableSince: Date.now(), errorName };
   }
-  if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS) throw error;
+  if (Date.now() - unavailableSince > MAX_EVENT_STORE_OUTAGE_MS)
+    throw error;
   return { unavailableSince, errorName: previousErrorName };
 }
+
 /** Keep personal credential refreshes on a separate database pool. */
 async function personalDispatchOptions(database: ReturnType<typeof connectProjectionDb>['db'],
-  actor: BudgetActor, binding: Binding) {
+  actor: BudgetActor, binding: Binding)
+{
   const custodyFile = process.env['CONNECTION_CUSTODY_FILE'];
   const oauthFile = process.env['MCP_OAUTH_CONFIGURATION_FILE'];
-  if (!custodyFile) return {};
+  if (!custodyFile)
+    return {};
   const custody = await connectionCustodyFromFile(custodyFile);
-  if (!custody) return {};
+  if (!custody)
+    return {};
   const credentialDispatch = { db: database, custody,
     loadConfiguration: oauthConfigurationFromFile(oauthFile) };
   const refreshOptions = { ...credentialDispatch, store: actor.store, binding };
   const preparePersonalOAuth = personalOAuthRefresh(refreshOptions);
   return { credentialDispatch: { ...credentialDispatch, preparePersonalOAuth } };
 }
+
 /** Stop the worker if a database connection fails. */
-function databaseFailed(error: Error) {
-  logger.error({ err: error, operation: 'models.database' }, 'Database connection failed');
+function databaseFailed(error: Error)
+{
+  logger.error({ err: error, operation: databaseConnection }, 'Database connection failed');
   stop.abort();
 }
 
 /** Open the two existing pools and the silo event store only when the service starts. */
 async function openServices()
 {
+  /** Let the current worker close its listeners before releasing the lease. */
+  function requestStop()
+  {
+    stop.abort();
+  }
+
   for (const signal of ['SIGINT', 'SIGTERM'])
-    process.once(signal, () => stop.abort());
+    process.once(signal, requestStop);
   const databaseAddress = required('DATABASE_URL');
   const db = connectProjectionDb(databaseAddress, databaseFailed);
   // Keep provider waits and private credential reads away from ordinary chat database reads.
@@ -122,7 +155,11 @@ async function runAsLeader(
   const issuer = required('TOKEN_ISSUER');
   const signingFile = process.env['TOKEN_SIGNING_KEY_FILE'];
   let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
-  if (signingFile) memory = await tokenIssuer({ privateKeyPath: signingFile, issuer });
+  if (signingFile)
+  {
+    const issuerOptions = { privateKeyPath: signingFile, issuer };
+    memory = await tokenIssuer(issuerOptions);
+  }
   const conversationHistory = decisionConversationReader(events.store, db.db, silo);
   const identity = { jwks, issuer, conversationHistory, ...await personalPlanOptions(process.env),
     ...(memory ? { memory, egress: memory } : {}) };
@@ -130,20 +167,22 @@ async function runAsLeader(
     storeId: required('OPENFGA_STORE_ID'),
     authorizationModelId: required('OPENFGA_MODEL_ID') };
   /** Read the recorded provider mode before choosing a gateway route. */
-  async function readManagedMode(timeoutMs: number) {
+  async function readManagedMode(timeoutMs: number)
+  {
     try {
       return await managedProviderCallsEnabled(events.store, silo, performance.now() + timeoutMs);
-    } catch {
-      throw new Error('Recorded provider mode is unavailable');
+    } catch (cause) {
+      throw new Error('Recorded provider mode is unavailable', { cause });
     }
   }
-  const managedCalls = await readManagedMode(10_000);
+  const managedCalls = await readManagedMode(startupModeTimeoutMs);
   const providerSecretDirectory = process.env['PROVIDER_SECRETS_DIR'];
   const modelRoute = modelGatewayRoute(managedCalls, providerSecretDirectory,
     process.env['MODEL_KEY_FILE']);
   /** Stop a legacy process when the installation switches to managed providers. */
-  async function requireCurrentMode() {
-    if ('keyFile' in modelRoute && !managedCalls && await readManagedMode(2000)) {
+  async function requireCurrentMode()
+  {
+    if ('keyFile' in modelRoute && !managedCalls && await readManagedMode(providerModeTimeoutMs)) {
       throw new Error('Managed provider calls were switched on; restart required');
     }
   }
@@ -157,8 +196,10 @@ async function runAsLeader(
   const controlPort = Number(required('MODEL_GATEWAY_CONTROL_PORT'));
   const gatewayBinary = required('AGENTGATEWAY_BINARY');
   /** Check the original database session before using its writer lease. */
-  async function requireDispatchLeader(deadline?: number) {
-    if (stop.signal.aborted) throw new Error('Models process stopped');
+  async function requireDispatchLeader(deadline?: number)
+  {
+    if (stop.signal.aborted)
+      throw new Error('Models process stopped');
     if (deadline === undefined) {
       await locked.query('SELECT 1');
     } else {
@@ -170,16 +211,19 @@ async function runAsLeader(
   const routineOptions = { enabled: true };
   const routines = routineLifecycle(actor, requireRoutineBudgetLeader, routineOptions);
   /** Require the existing owner before recovering an unfinished routine. */
-  async function requireRoutineBudgetLeader() {
-    await routineBudgetOwner.requireCurrent(performance.now() + 2000);
+  async function requireRoutineBudgetLeader()
+  {
+    await routineBudgetOwner.requireCurrent(performance.now() + routineLeaseTimeoutMs);
   }
   // Reuse the leadership session so a personal credential cannot starve catalogue reads.
   const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
   let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
   /** Read the last configuration accepted by the running gateway. */
-  function acknowledged() {
+  function acknowledged()
+  {
     return configurationWorker?.acknowledged() ?? null;
   }
+
   /** Confirm leadership before asking Computers to recover the saved child start. */
   async function childStart(value: ChildStartRequest)
   {
@@ -187,18 +231,21 @@ async function runAsLeader(
     const options = { store: events.store, silo, db: db.db, binding };
     return startRecordedChild(options, actor, value);
   }
+
   /** Confirm leadership before preparing the saved nightly request. */
-  async function maintenancePrepare(scopeId: string, nightId: string) {
+  async function maintenancePrepare(scopeId: string, nightId: string)
+  {
     await requireDispatchLeader();
     /** Keep a background preparation separate from interactive member sessions. */
-    function unavailableMemberId() {
+    function unavailableMemberId()
+    {
       return Promise.resolve(undefined);
     }
     const options = { silo, store: events.store, db: db.db, binding,
       feed: { memberId: unavailableMemberId } };
     return prepareNightlyMaintenance(options, scopeId, nightId,
       undefined, { actor, secrets: verification?.secrets,
-        managedCalls: await readManagedMode(2000),
+        managedCalls: await readManagedMode(providerModeTimeoutMs),
         qualification: readDeploymentQualification });
   }
   const credentialOptions = await personalDispatchOptions(personalDb.db, actor, binding);
@@ -207,12 +254,14 @@ async function runAsLeader(
   Object.assign(dispatchOptions, credentialOptions);
   const maintenanceDispatchOptions = { ...dispatchOptions, maintenancePrepare };
   /** Report a refused network receipt without disclosing its destination. */
-  function egressReceiptRefused() {
+  function egressReceiptRefused()
+  {
     logger.error('egress_receipt_refused');
   }
   const egress = await startEgress(events.store, silo, directory, egressReceiptRefused, relayHost);
   /** Interrupt outstanding network relays when the process stops. */
-  function closeRelays() {
+  function closeRelays()
+  {
     egress.registry.closeAll('unavailable');
   }
   stop.signal.addEventListener('abort', closeRelays, { once: true });
@@ -259,15 +308,18 @@ async function runAsLeader(
     };
     decision = await startListeners(services);
     /** Identify a failed gateway update without logging credentials. */
-    function configurationFailed(error: unknown) {
-      const errorName = error instanceof Error ? error.name : typeof error;
-      logger.error({ operation: 'models.gateway_configuration', errorName });
+    function configurationFailed(error: Error)
+    {
+      const errorName = error.name;
+      logger.error({ operation: gatewayUpdate, errorName });
     }
+
     /** Track configuration changes for this gateway process only. */
-    function spawned(child: ChildProcess) {
+    function spawned(child: ChildProcess)
+    {
       const options = { db: db.db, store: events.store, silo, child, settings: gatewayOptions,
         configFile: gatewayOptions.configFile,
-        controlPort, mode: 'live' as const,
+        controlPort, mode: GatewayDeliveryMode.Live,
         requireLeader: requireDispatchLeader };
       configurationWorker = gatewayConfigurationWorker(options);
     }
@@ -290,7 +342,8 @@ async function runAsLeader(
       await locked.query('SELECT 1'); // Lease connection loss must stop admission.
       watch.tick(watchFailed);
       configurationWorker!.tick(configurationFailed);
-      if (!gateway.healthy()) throw new Error('Gateway stopped');
+      if (!gateway.healthy())
+        throw new Error('Gateway stopped');
       let budgetTickSucceeded = false;
       try {
         // Check NATS availability even when no new usage needs recording.
@@ -302,18 +355,20 @@ async function runAsLeader(
         await routines.poll();
         budgetTickSucceeded = true;
       } catch (error) {
+        if (!(error instanceof Error))
+          throw error;
         const outage = trackEventStoreOutage(error, eventStoreUnavailableSince,
           eventStoreUnavailableErrorName);
         eventStoreUnavailableSince = outage.unavailableSince;
         eventStoreUnavailableErrorName = outage.errorName;
       }
       if (budgetTickSucceeded && eventStoreUnavailableSince !== undefined) {
-        logger.info({ operation: 'models.budget_tick', errorName: eventStoreUnavailableErrorName },
+        logger.info({ operation: budgetCheck, errorName: eventStoreUnavailableErrorName },
           'Event store outage ended');
         eventStoreUnavailableSince = undefined;
         eventStoreUnavailableErrorName = undefined;
       }
-      await delay(100, undefined, { signal: stop.signal });
+      await delay(servicePollIntervalMs, undefined, { signal: stop.signal });
     }
   } finally {
     const shutdown = [stopWatch, stopRelay, stopConfiguration, stopGateway, stopListeners];
