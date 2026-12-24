@@ -16,7 +16,7 @@ export type JetStreamRecoveryOptions = {
   operation: JetStreamRecoveryStatus['operation'];
   signal: AbortSignal;
   logger: Logger;
-  isUnavailable: (error: unknown) => boolean;
+  isUnavailable: (error: Error) => boolean;
   report?: JetStreamRecoveryReporter | undefined;
 };
 

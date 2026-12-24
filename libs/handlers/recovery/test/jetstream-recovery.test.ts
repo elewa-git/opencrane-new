@@ -11,7 +11,7 @@ const logger = createLogger('recovery-test', { level: 'silent' });
 function fixture() {
   mock.timers.enable({ apis: ['setTimeout'] });
   const stop = new AbortController();
-  function isUnavailable(error: unknown) {
+  function isUnavailable(error: Error) {
     return error === unavailable;
   }
   const report = vi.fn();
