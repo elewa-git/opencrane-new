@@ -1,4 +1,4 @@
-import { Overlay } from '../../../elements/dialogs/overlay';
+import { Overlay } from '../../../elements/dialogs/overlay/overlay';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output,
   type OnDestroy, type OnInit } from '@angular/core';

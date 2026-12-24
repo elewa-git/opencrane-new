@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
-import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
 import { ChatIconComponent } from '../../elements/chat-icon.component';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { ConversationList } from '../../../../state/conversations/conversation-list.store';

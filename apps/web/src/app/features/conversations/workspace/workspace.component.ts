@@ -4,7 +4,7 @@ import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal
 import { SignOutComponent } from '../../identity/elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../core/organisation-menu';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';

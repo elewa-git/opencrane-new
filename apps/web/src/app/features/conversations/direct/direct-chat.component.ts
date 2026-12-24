@@ -6,7 +6,7 @@ import type { ChatRow } from '@opencrane/protocol';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PaperSurface } from '../../../elements/appearance/paper';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
-import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';

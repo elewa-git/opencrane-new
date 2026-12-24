@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
-import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
 import { PaperSurface } from '../../elements/appearance/paper';
 import { BrandMarkComponent } from '../../elements/appearance/brand-mark.component';
 import {

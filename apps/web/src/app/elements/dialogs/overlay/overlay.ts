@@ -1,3 +1,5 @@
+/** @file Manage keyboard focus and dismissal for the browser’s nested dialogs. */
+
 import {
   Directive, ElementRef, afterRenderEffect, inject, input, output, type OnDestroy,
 } from '@angular/core';
@@ -70,6 +72,7 @@ function dismissChildren(dialog: HTMLDialogElement): void {
   }
 }
 
+/** Coordinate native dialog events with Angular inputs and outputs. */
 @Directive({
   selector: 'dialog[ocOverlay]',
   exportAs: 'ocOverlay',
@@ -80,11 +83,17 @@ function dismissChildren(dialog: HTMLDialogElement): void {
   },
 })
 export class Overlay implements OnDestroy {
+  /** Follow the visible state requested by the host after rendering. */
   readonly ocOverlay = input(false);
+  /** Return keyboard focus here when the panel closes, if the control is still visible. */
   readonly returnFocusTo = input<HTMLElement>();
+  /** Keep the dialog open when the host prevents dismissal. */
   readonly dismissDisabled = input(false);
+  /** Notify the host once when the dialog closes. */
   readonly overlayClosed = output<void>();
+  /** Link this dialog to its own heading. */
   readonly titleId = `oc-overlay-title-${++nextOverlayId}`;
+  /** Link this dialog to its supporting text when present. */
   readonly descriptionId = `${this.titleId}-description`;
   private readonly element = inject<ElementRef<HTMLDialogElement>>(ElementRef);
   private opener: HTMLElement | undefined;

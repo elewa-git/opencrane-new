@@ -1,19 +1,26 @@
+/** @file Keep keyboard navigation inside the open menu on a small screen. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, inject, input, output,
 } from '@angular/core';
-import { Overlay } from './overlay';
+import { Overlay } from '../overlay/overlay';
 
+/** Show the page links in a modal menu and let the host handle navigation. */
 @Component({
   selector: 'oc-navigation-menu',
   imports: [Overlay],
   templateUrl: './navigation-menu.component.html',
-  styleUrls: ['./overlay.css', './navigation-menu.component.css'],
+  styleUrls: ['../overlay/overlay.css', './navigation-menu.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavigationMenuComponent {
+  /** Show the panel while its page asks for it. */
   readonly open = input(false);
+  /** Give the menu an accessible name. */
   readonly label = input.required<string>();
+  /** Return keyboard focus here when the panel closes, if the control is still visible. */
   readonly returnFocusTo = input<HTMLElement>();
+  /** Tell the host to clear its open state after dismissal. */
   readonly closed = output<void>();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 

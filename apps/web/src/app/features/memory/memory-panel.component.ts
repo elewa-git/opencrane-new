@@ -22,7 +22,7 @@ import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.st
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/save/memory-save.types';
-import { Overlay } from '../../elements/dialogs/overlay';
+import { Overlay } from '../../elements/dialogs/overlay/overlay';
 import {
   factContextLabel,
   factKindLabel,
