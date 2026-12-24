@@ -1,7 +1,7 @@
-import type { SessionConfigurationInput } from '@opencrane/events';
+import type { SessionConfigurationInput } from '@opencrane/events/session-configuration';
 import type { EventStore } from '@opencrane/event-store';
-import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
-  from '@opencrane/events';
+import { conversationCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { creationEvent } from '../sessions/private-session.ts';
 
 type ReportKind = { type: string; executionMode?: string | undefined;

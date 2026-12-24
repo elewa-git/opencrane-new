@@ -66,11 +66,14 @@ constants, so their limits agree. No event type or field changes.
 and expected event position. The event actor and time identify who saved it and when.
 It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
 
-`@opencrane/events/memory-text` exports the existing `memoryTextSchema` without the
-event registry. The computer uses it to check an approved persona at its bridge
-boundary. Memory and onboarding keep the same schema through their existing
-exports: 1–4,096 UTF-8 bytes, exact UTF-8 round trip, and no control characters
-other than tab and newline. No event type or data shape changes.
+Import `memoryTextSchema` from `@opencrane/events/memory-text`. The Computer,
+onboarding, Memory, Protocol and projection readers all use this module directly.
+It accepts 1–4,096 UTF-8 bytes, requires an exact UTF-8 round trip and refuses
+control characters other than tab and newline.
+
+Import `CommandActivityLabel` from `@opencrane/events/command-activity-label`.
+This module gives the Computer and the command event schema the same list of
+permitted labels without loading the registry.
 
 `check-hosted-image` subscribes to `mcp.server_registered` and
 `mcp.image_check_requested`. The worker checks the saved event and current attempt
@@ -337,8 +340,9 @@ qualification.
 It never reads a stream, checks access, writes an event or accepts a remote policy.
 Callers with partial saved facts use only fields independent of the missing facts;
 for example, sharing class depends only on conversation creation or the signed turn class.
-The computer imports the independent `@opencrane/events/session-configuration`
-entry point for settings derived from admitted turn mode and saved sharing facts.
+Use `@opencrane/events/session-configuration` for the function and both types.
+The Computer and turn admission code import that module directly so they can
+agree on settings without loading the event registry.
 The browser works out its default mode through the `sessionDefaults` helper in
 `libs/protocol`, so it does not import the event library or repeat the decision.
 The gateway first matches signed claims to the saved computer start. It derives its

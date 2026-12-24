@@ -23,6 +23,8 @@ producers and readers.
 - [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
 - [Chat event names](chat-event-type.ts) identify conversation creation, decisions
   and tool results in the registry and in the messages sent to a browser.
+- [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Command labels](command-activity-label.ts) list the activities a Computer can report.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.

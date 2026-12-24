@@ -1,8 +1,8 @@
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { egressDestinationSchema, optionalProviderTurnBindingSchema,
-  sessionConfiguration } from '@opencrane/events';
+import { egressDestinationSchema, optionalProviderTurnBindingSchema } from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFile } from 'node:fs/promises';
 import { createPublicKey, randomUUID } from 'node:crypto';
 import { createLocalJWKSet, exportJWK, importPKCS8, importSPKI, jwtVerify, SignJWT, type JSONWebKeySet, type JWTPayload } from 'jose';

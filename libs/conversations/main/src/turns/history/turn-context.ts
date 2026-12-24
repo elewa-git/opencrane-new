@@ -1,4 +1,5 @@
-import { readConversationProse, sessionConfiguration } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import { privateContext } from '../../sessions/private-context.ts';
 import { creationEvent } from '../../sessions/private-session.ts';

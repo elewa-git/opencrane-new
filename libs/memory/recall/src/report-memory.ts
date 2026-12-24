@@ -1,5 +1,5 @@
-import { conversationCreatedDataSchema, sessionAssistantSchema, sessionConfiguration }
-  from '@opencrane/events';
+import { conversationCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { EventStore } from '@opencrane/event-store';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';

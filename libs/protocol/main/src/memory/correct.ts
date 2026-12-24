@@ -1,8 +1,5 @@
-import {
-  memoryTextSchema,
-  memoryWrittenDataSchema,
-  recordIdSchema as identifier,
-} from '@opencrane/events';
+import { memoryWrittenDataSchema, recordIdSchema as identifier } from '@opencrane/events';
+import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { z } from 'zod';
 
 const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresAt: true });

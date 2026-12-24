@@ -3,8 +3,11 @@ import { randomUUID } from 'node:crypto';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
-import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema,
-  readEventFields, sessionAssistantSchema, sessionConfiguration } from '@opencrane/events';
+import {
+  conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema, readEventFields,
+  sessionAssistantSchema,
+} from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';

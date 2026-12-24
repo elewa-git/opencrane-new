@@ -1,4 +1,3 @@
-export { memoryTextSchema } from './memory-text.ts';
 import { recordIdSchema } from './ids.ts';
 /// <reference lib="dom" />
 import { z } from 'zod';

@@ -61,12 +61,11 @@ export { assistantGrantSchema, assistantCreatedDataSchema,
 
 export { agentOutputLostDataSchema, agentTurnStopRequestedDataSchema } from './data.ts';
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';
-export { type CommandActivityLabel } from './command-activity-label.ts';
 export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from './data.ts';
 
 export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './data.ts';
 
-export { memoryWrittenDataSchema, memoryWrittenIdentity, memoryWrittenEventSchema, memoryRevisionIdentitySchema, memoryTextSchema,
+export { memoryWrittenDataSchema, memoryWrittenIdentity, memoryWrittenEventSchema, memoryRevisionIdentitySchema,
   type MemoryIdentity } from './memory.ts';
 
 export { conversationEventId, chatIdSchema, groupConversationCommandSchema } from './conversation.ts';
@@ -154,8 +153,6 @@ export { childActivatedDataSchema, childActivatedEventSchema } from './child-act
 
 export { artifactListSchema } from './file-events.ts';
 
-export { sessionConfiguration, type SessionConfiguration,
-  type SessionConfigurationInput } from './session-configuration.ts';
 export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
 
 export { recordIdPattern, recordIdSchema } from './ids.ts';
