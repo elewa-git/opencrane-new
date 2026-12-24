@@ -44,7 +44,7 @@ flowchart LR
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
   each payer and any current personal usage reading.
-- Choose the [default chat mode](src/session-defaults.ts) for a personal or shared assistant.
+- Use [conversation defaults](../conversations/main/src/session-defaults.ts) for the initial chat mode.
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
 - Check the list of shared assistants and the outcome of creating one for a group.

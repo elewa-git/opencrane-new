@@ -14,6 +14,17 @@ from `@opencrane/protocol-conversations/modes`. Web reads their `enum` values.
 [The choices](src/modes.ts) use the [saved modes](../../../events/conversations/main/src/modes.ts)
 and [assistant kinds](../../../events/agents/src/kinds.ts).
 
+## Composer defaults
+
+Import `sessionDefaults` and `sessionDefaultsSchema` from
+`@opencrane/protocol-conversations/session-defaults`.
+The [helper](src/session-defaults.ts) uses
+[session configuration](../../../events/main/src/session-configuration.ts)
+with Memory disabled. It returns only `executionMode`. A personal assistant
+starts with `memory_free` and a shared assistant with `restricted`.
+[Turn fields](../../../events/conversations/turns/src/fields.ts) define those values.
+The browser cannot infer access rights from either one.
+
 ## Variants
 
 All rows require `conversationId` and `createdAt` strings. Direct chats and assistant

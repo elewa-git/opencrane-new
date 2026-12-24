@@ -9,7 +9,8 @@ Check the fields exchanged when a member opens the conversation list.
 
 ## Main files
 
-[Chat list checks](main/README.md) describes each kind of conversation row.
+[Chat list checks](main/README.md) describe each kind of conversation row.
+[Session defaults](main/src/session-defaults.ts) choose the initial mode for the composer.
 
 ## How it connects
 

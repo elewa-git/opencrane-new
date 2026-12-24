@@ -4,7 +4,7 @@ import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@a
 import {
   chatListSchema, chatMessageRefusalSchema, type ChatConversation,
 } from '@opencrane/protocol';
-import { sessionDefaults } from '@opencrane/protocol/session-defaults';
+import { sessionDefaults } from '@opencrane/protocol-conversations/session-defaults';
 
 import { WebSocketStore } from '../../connection/websocket.store';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';

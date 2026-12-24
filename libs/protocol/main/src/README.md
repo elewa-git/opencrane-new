@@ -24,7 +24,7 @@ reader may do now.
 - [Saved receipts](../../record/receipts/src/append-receipt.ts) check chat and tool changes. Import
   `@opencrane/protocol-record-receipts` directly for the position and file checks.
   It also checks the file id and optional scan warning for uploads and screenshots.
-- [Session defaults](session-defaults.ts) give the browser the initial Memory choice for an assistant.
+- [Session defaults](../../conversations/main/src/session-defaults.ts) give the browser the initial Memory choice for an assistant.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
   model choices and changes. A member's view leaves out administrative grants.

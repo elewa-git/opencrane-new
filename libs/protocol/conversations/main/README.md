@@ -4,7 +4,8 @@
 
 Check the conversation rows that Server sends to the chat list.
 A direct chat needs two different participants. An assistant session identifies
-the assistant and can name the group paying for it.
+the assistant and can name the group paying for it. Web uses the kind
+of assistant on that row to choose the initial mode for the next message.
 
 ## Where it fits
 
@@ -17,6 +18,8 @@ makes no call to the database, the event log or the agent gateway.
 ```mermaid
 flowchart LR
   server["Server<br/>member access"] -->|chat list| web["Web<br/>recent conversations"]
+  web -.-> defaults["Composer<br/>initial mode"]
+  defaults -.-> settings["Session settings<br/>assistant kind and Memory"]
   web -.-> list["Protocol<br/>page and welcome"]
   list -.-> rows["Conversation rows<br/>participants and mode"]
   rows -.-> agents["Assistant records<br/>personal or shared"]
@@ -29,6 +32,8 @@ flowchart LR
 - Check each row against its conversation mode.
 - Require two different people, including the creator, in a direct conversation.
 - Read earlier assistant sessions that did not record a mode.
+- Give the [Web store](../../../../apps/web/state/conversations/session/chat-session.store.ts)
+  the initial Memory choice. Server still checks permission before starting a turn.
 
 ## Processes it handles
 

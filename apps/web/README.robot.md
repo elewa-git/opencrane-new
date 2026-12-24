@@ -755,7 +755,8 @@ DM Sans/DM Mono font files from Fontsource (OFL-1.1). Playwright is build-time o
 See the [repository architecture](../../README.md) and [plan](../../plan.md).
 
 `ChatSessionStore.select` derives the composer default from the authorised row's
-`assistantKind` through `sessionDefaults` in `libs/protocol`. That helper calls the
+`assistantKind` through [session defaults](../../libs/protocol/conversations/main/src/session-defaults.ts).
+That helper calls the
 shared event-library configuration with memory disabled. Personal sessions default
 to memory-free; shared assistant sessions default to restricted. Turn admission
 checks deployment qualification and the requested mode separately.

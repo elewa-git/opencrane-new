@@ -198,7 +198,7 @@ member to the authenticated session; the request accepts no member or assistant 
 as ready, starting, recovering or not applicable. They may include the time of
 the latest computer loss. `sessionSlug` formats the first message consistently for
 the server list, rail and header. Read `sessionDefaults(assistantKind)` and
-`sessionDefaultsSchema` from `@opencrane/protocol/session-defaults`. The schema
+`sessionDefaultsSchema` from `@opencrane/protocol-conversations/session-defaults`. The schema
 uses the [saved turn modes](../../events/conversations/turns/src/fields.ts) and accepts
 only `executionMode`. The default is memory-free for personal sessions and restricted
 for team sessions. Only the server can authorise a turn.

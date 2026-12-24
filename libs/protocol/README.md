@@ -10,7 +10,8 @@ The same rules on both sides give each reply a clear meaning.
 ## Where it fits
 
 [Conversation messages](conversations/README.md) include the
-[chat list checks](conversations/main/README.md) used when a person opens a conversation.
+[chat list checks](conversations/main/README.md) and
+[composer defaults](conversations/main/src/session-defaults.ts) for assistant sessions.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 The [JSON validator](json/README.md) keeps extra details intact for the receiving message check.
 The [main package](main/README.md) publishes checks for messages across the

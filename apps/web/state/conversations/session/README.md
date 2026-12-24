@@ -10,6 +10,8 @@ resending. Clear private data when access ends, even if a previous read has yet 
 ## Main files
 
 The [session store](chat-session.store.ts) connects the current selection to its messages and files.
+It asks [Protocol](../../../../../libs/protocol/conversations/main/src/session-defaults.ts)
+for the initial mode after loading the kind of assistant on a saved conversation.
 
 The [session list](session-list.store.ts) keeps the checked titles, the current page and
 the outcome of following a saved link. History can refresh titles after a new message.
