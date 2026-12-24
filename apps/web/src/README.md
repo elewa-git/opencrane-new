@@ -14,7 +14,7 @@ typography and motion rules.
 - [index.html](index.html) supplies the opening document.
 - [main.ts](main.ts) loads [csp.ts](csp.ts) so validation works when the browser blocks generated code.
 - [Browser startup](bootstrap/README.md) starts Angular and reports failures before a page can open.
-- [styles.css](styles.css), [chat-motion.css](chat-motion.css) and [overlay-motion.css](overlay-motion.css) define shared appearance and motion.
+- [Shared styles](styles.css) load the [motion rules](motion/README.md) for chat and dialogs.
 - [Pages and controls](app/README.md) choose the view and handle interaction.
 
 ## How it connects
