@@ -14,6 +14,7 @@ import type { ComputerReport as Report } from '@opencrane/conversations/computer
 import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { computerTurnClosedDataSchema } from '@opencrane/events';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
@@ -180,12 +181,14 @@ export async function recordReport<Frame extends ComputerFrame>(store: EventStor
   const command: AppendCommand = { expectedSequence: facts.sequence, historyChecked: true, event };
   const append = store.append.bind(store, command);
   const result = await chatWrite(store, subject, ChatWriteKind.Report, append);
-  if (result.status === 'conflict' && performance.now() < deadline) {
+  if (result.status === AppendStatus.Conflict && performance.now() < deadline) {
     // Reload after a competing append, including memory evidence. Never repeat an uncertain append.
     return recordReport(store, context, value, batch, deadline);
   }
-  if (result.status === 'rejected') throw new ReportRejected('Report append rejected');
-  if (result.status !== 'appended') throw new Error('Report append unavailable');
+  if (result.status === AppendStatus.Rejected)
+    throw new ReportRejected('Report append rejected');
+  if (result.status !== AppendStatus.Appended)
+    throw new Error('Report append unavailable');
   const committed = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
   verifyDigest(committed, digest, event.id);
   if (batch) {
