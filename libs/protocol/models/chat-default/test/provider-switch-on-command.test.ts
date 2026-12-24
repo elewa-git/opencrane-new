@@ -26,6 +26,8 @@ function checksFirstRevision()
 
 it('accepts a first revision with zero provider and pause positions', checksFirstRevision);
 
+// Use the pause action independently to prove a switch-on command rejects extra fields.
+const pauseWire = { Start: 'start' } as const;
 const invalid = [
   { ...command, commandId: 'bad id' },
   { ...command, expectedRevision: 0 },
@@ -34,7 +36,7 @@ const invalid = [
   { ...command, expectedProviderSequence: 1.25 },
   { ...command, expectedDrainSequence: undefined },
   { ...command, expectedRevision: '1' },
-  { ...command, action: 'start' },
+  { ...command, action: pauseWire.Start },
 ];
 
 /** Do not turn a pause command or an incomplete position into permission to start calls. */
