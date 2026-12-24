@@ -2,6 +2,9 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, type OnDestroy } from '@angular/core';
 import { PersonaReviewStore } from '../../../../../../state/onboarding/persona/persona-review.store';
 import { focusById, focusEdit, focusRestart, keepFocusInDialog } from './persona-review-focus';
+import { ReviewState } from '../../../../../../state/onboarding/persona/persona-review.types';
+
+const dismissKey = 'Escape';
 
 /** Show the current revision and forward edit, approval and restart choices. */
 @Component({
@@ -12,6 +15,7 @@ import { focusById, focusEdit, focusRestart, keepFocusInDialog } from './persona
 })
 export class PersonaReviewComponent implements OnDestroy
 {
+  protected readonly ReviewState = ReviewState;
   protected readonly review = new PersonaReviewStore(focusEdit, focusRestart);
 
   /** Wait for the review screen to appear before loading saved answers. */
@@ -70,7 +74,7 @@ export class PersonaReviewComponent implements OnDestroy
   /** Keep keyboard focus inside the dialog and support cancellation with Escape. */
   protected dialogKeydown(event: KeyboardEvent): void
   {
-    if (event.key === 'Escape') {
+    if (event.key === dismissKey) {
       event.preventDefault();
       this.review.cancelDialog();
     }

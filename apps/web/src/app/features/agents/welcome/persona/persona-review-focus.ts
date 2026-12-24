@@ -1,4 +1,6 @@
 /** @file Keep keyboard focus in the private review dialog and return it after dismissal. */
+const nextControlKey = 'Tab';
+
 /** Place the cursor in the draft when editing opens or another version arrives. */
 export function focusEdit(): void
 {
@@ -23,7 +25,7 @@ export function focusById(id: string | null): void
 /** Wrap Tab and Shift+Tab so keyboard focus stays inside the open dialog. */
 export function keepFocusInDialog(event: KeyboardEvent): void
 {
-  if (event.key !== 'Tab')
+  if (event.key !== nextControlKey)
     return;
   const dialog = event.currentTarget;
   if (!(dialog instanceof HTMLElement))

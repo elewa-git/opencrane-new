@@ -6,11 +6,14 @@ import {
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
   unknownSurveyStatusSchema, type PersonaCommand,
 } from '@opencrane/protocol';
+import { emptyDraft, surveyStepCount, WelcomeStatus } from '../onboarding.types';
+import { ProgressKind } from '../progress/onboarding-progress.types';
+import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
-import { pendingStates, type PendingKind, type ReviewState } from './persona-review.types';
+import { pendingStates, PendingKind, ReviewState, RevisionMode } from './persona-review.types';
 
 /** Keep the reviewed revision, unsaved words and active command together for one visit. */
 export class PersonaReviewStore
@@ -23,7 +26,7 @@ export class PersonaReviewStore
   private hasUnsavedConflict = false;
   private request = new AbortController();
 
-  private readonly stateValue = signal<ReviewState>('loading');
+  private readonly stateValue = signal<ReviewState>(ReviewState.Loading);
   private readonly detailValue = signal<PersonaDetail | null>(null);
   private readonly changedValue = signal(false);
   private readonly approvalTimeValue = signal<string | null>(null);
@@ -109,21 +112,21 @@ export class PersonaReviewStore
     this.hasUnsavedConflict = false;
     this.onboarding.clear();
     this.commandId = null;
-    this.stateValue.set(status === 401 ? 'signed_out' : 'refused');
+    this.stateValue.set(status === 401 ? ReviewState.SignedOut : ReviewState.Refused);
   }
 
   /** A late access refusal still clears private text. Ignore other superseded replies. */
   private async readProgress(request: AbortController): Promise<PersonaProgress | null>
   {
     const reply = await this.onboarding.refresh(request.signal);
-    if (reply.kind === 'refused') {
+    if (reply.kind === ProgressKind.Refused) {
       if (reply.status === 401 || reply.status === 403)
         this.clearAccess(reply.status);
       else if (this.active(request))
-        this.stateValue.set('unavailable');
+        this.stateValue.set(ReviewState.Unavailable);
       return null;
     }
-    if (reply.kind === 'cancelled')
+    if (reply.kind === ProgressKind.Cancelled)
       return null;
     return reply.progress;
   }
@@ -138,15 +141,15 @@ export class PersonaReviewStore
     this.approvalTimeValue.set(null);
     this.approvedRevisionValue.set(null);
     this.onboarding.clear();
-    this.stateValue.set('loading');
+    this.stateValue.set(ReviewState.Loading);
     try {
       const progress = await this.readProgress(request);
       if (!progress || !this.active(request))
         return;
       if (!await this.checkAssistantAvailability(request))
         return;
-      if (progress.survey.steps.length !== 4) {
-        this.stateValue.set('absent');
+      if (progress.survey.steps.length !== surveyStepCount) {
+        this.stateValue.set(ReviewState.Absent);
         return;
       }
       this.approvedRevisionValue.set(progress.approval?.revision ?? null);
@@ -155,14 +158,14 @@ export class PersonaReviewStore
         if (allowGeneration) {
           await this.generateFirstRevision(progress, request);
         } else {
-          this.stateValue.set('stale');
+          this.stateValue.set(ReviewState.Stale);
         }
         return;
       }
       await this.loadCurrentRevision(progress, request);
     } catch {
       if (this.active(request))
-        this.stateValue.set('unavailable');
+        this.stateValue.set(ReviewState.Unavailable);
     }
   }
 
@@ -175,14 +178,14 @@ export class PersonaReviewStore
     const availability = welcomeAvailabilitySchema.parse(await response.json());
     if (!this.active(request))
       return false;
-    if (availability.status !== 'not_started')
+    if (availability.status !== WelcomeStatus.NotStarted)
       return true;
     if (availability.assistantAssigned === false) {
-      this.stateValue.set('no_assistant');
+      this.stateValue.set(ReviewState.NoAssistant);
       return false;
     }
     if (availability.assistantAssigned !== true) {
-      this.stateValue.set('unavailable');
+      this.stateValue.set(ReviewState.Unavailable);
       return false;
     }
     return true;
@@ -204,7 +207,7 @@ export class PersonaReviewStore
     }
     const selected = list.revisions.find(matchesRevision);
     if (!selected || list.currentRevision !== progress.currentRevision) {
-      this.stateValue.set('stale');
+      this.stateValue.set(ReviewState.Stale);
       return;
     }
     const detailUrl = `/api/onboarding/persona/revisions/${selected.revisionId}`;
@@ -215,15 +218,15 @@ export class PersonaReviewStore
     if (!this.active(request))
       return;
     if (!matchesCurrentRevision(detail, selected.revisionId, progress)) {
-      this.stateValue.set('stale');
+      this.stateValue.set(ReviewState.Stale);
       return;
     }
     this.detailValue.set(detail);
     if (progress.approval?.revisionId === detail.revisionId &&
         progress.approval.revision === detail.revision) {
-      this.stateValue.set('approved');
+      this.stateValue.set(ReviewState.Approved);
     } else {
-      this.stateValue.set('ready');
+      this.stateValue.set(ReviewState.Ready);
     }
   }
 
@@ -231,7 +234,7 @@ export class PersonaReviewStore
   private async generateFirstRevision(progress: PersonaProgress, request: AbortController): Promise<void>
   {
     const command: PersonaCommand = {
-      operation: 'revise', mode: 'generate',
+      operation: SetupAction.Revise, mode: RevisionMode.Generate,
       commandId: crypto.randomUUID(),
       generation: progress.survey.generation, expectedPosition: progress.survey.position,
     };
@@ -269,40 +272,40 @@ export class PersonaReviewStore
       // Keep private text out of logs when a response cannot be decoded.
       const cause = failure instanceof Error ? failure.name : typeof failure;
       console.warn('Could not confirm the persona change', { cause });
-      this.stateValue.set(states.unknown);
+      this.stateValue.set(states.unconfirmed);
     }
   }
 
   /** Separate the two revision modes so a conflict never overwrites a private edit. */
   private commandKind(command: PersonaCommand): PendingKind
   {
-    if (command.operation !== 'revise')
+    if (command.operation !== SetupAction.Revise)
       return command.operation;
-    if (command.mode === 'generate')
-      return 'generation';
-    return 'edit';
+    if (command.mode === RevisionMode.Generate)
+      return PendingKind.Generation;
+    return PendingKind.Edit;
   }
 
   /** Recover a competing save without repeating a revision or a restart. */
   private async reviewConflict(kind: PendingKind): Promise<void>
   {
-    const approval = kind === 'approve';
+    const approval = kind === PendingKind.Approve;
     if (!approval)
       this.commandId = null;
     this.changedValue.set(true);
     await this.load(approval);
-    if (kind === 'edit')
+    if (kind === PendingKind.Edit)
       this.showEditConflict();
   }
 
   /** Confirm the requested operation with its own receipt and matching identifiers. */
   private confirmAction(kind: PendingKind, response: Response, request: AbortController)
   {
-    if (kind === 'generation')
+    if (kind === PendingKind.Generation)
       return this.confirmGeneration(response, request);
-    if (kind === 'edit')
+    if (kind === PendingKind.Edit)
       return this.confirmEdit(response, request);
-    if (kind === 'restart')
+    if (kind === PendingKind.Restart)
       return this.confirmRestart(response, request);
     return this.confirm(response, request);
   }
@@ -313,9 +316,9 @@ export class PersonaReviewStore
     const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
     if (!this.active(request))
       return;
-    if (!unconfirmed && kind === 'generation')
+    if (!unconfirmed && kind === PendingKind.Generation)
       this.commandId = null;
-    this.stateValue.set(unconfirmed ? pendingStates[kind].unknown : 'unavailable');
+    this.stateValue.set(unconfirmed ? pendingStates[kind].unconfirmed : ReviewState.Unavailable);
   }
 
   /** Reload after a matching receipt without issuing another generation request. */
@@ -325,7 +328,7 @@ export class PersonaReviewStore
     if (!this.active(request))
       return;
     if (!receipt || receipt.commandId !== this.commandId) {
-      this.stateValue.set('generation_unknown');
+      this.stateValue.set(ReviewState.GenerationUnconfirmed);
       return;
     }
     this.commandId = null;
@@ -342,13 +345,13 @@ export class PersonaReviewStore
   openEdit(returnFocus: () => void): void
   {
     const detail = this.detail();
-    if (!detail || (this.state() !== 'ready' && this.state() !== 'approved'))
+    if (!detail || (this.state() !== ReviewState.Ready && this.state() !== ReviewState.Approved))
       return;
     this.returnFocus = returnFocus;
     if (!this.hasUnsavedConflict)
       this.draftValue.set(detail.replacement);
     this.editErrorValue.set('');
-    this.stateValue.set(this.hasUnsavedConflict ? 'edit_conflict' : 'editing');
+    this.stateValue.set(this.hasUnsavedConflict ? ReviewState.EditConflict : ReviewState.Editing);
     setTimeout(this.focusEdit);
   }
 
@@ -362,24 +365,24 @@ export class PersonaReviewStore
   /** Show the consequences before accepting a request to start the survey again. */
   openRestart(returnFocus: () => void): void
   {
-    if (!this.detail() || (this.state() !== 'ready' && this.state() !== 'approved'))
+    if (!this.detail() || (this.state() !== ReviewState.Ready && this.state() !== ReviewState.Approved))
       return;
     this.returnFocus = returnFocus;
-    this.stateValue.set('restart_review');
+    this.stateValue.set(ReviewState.ReviewRestart);
     setTimeout(this.focusRestart);
   }
 
   /** Restore the reviewed revision and keep a conflicting draft only when requested. */
   cancelDialog(discardConflict = true): void
   {
-    if (this.state() !== 'editing' && this.state() !== 'edit_conflict' &&
-        this.state() !== 'restart_review')
+    if (this.state() !== ReviewState.Editing && this.state() !== ReviewState.EditConflict &&
+        this.state() !== ReviewState.ReviewRestart)
       return;
-    if (this.state() === 'edit_conflict' && discardConflict) {
+    if (this.state() === ReviewState.EditConflict && discardConflict) {
       this.draftValue.set('');
       this.hasUnsavedConflict = false;
     }
-    this.stateValue.set(this.approvedRevision() === this.detail()?.revision ? 'approved' : 'ready');
+    this.stateValue.set(this.approvedRevision() === this.detail()?.revision ? ReviewState.Approved : ReviewState.Ready);
     if (this.returnFocus)
       setTimeout(this.returnFocus);
   }
@@ -387,14 +390,14 @@ export class PersonaReviewStore
   /** Allow editing both a current revision and unsaved text after a conflict. */
   private editIsOpen(): boolean
   {
-    return this.state() === 'editing' || this.state() === 'edit_conflict';
+    return this.state() === ReviewState.Editing || this.state() === ReviewState.EditConflict;
   }
 
   /** Explain why the current draft cannot be submitted before saving a revision. */
   private validEdit(): boolean
   {
     const error = personaEditError(this.draft());
-    this.editErrorValue.set(error ?? '');
+    this.editErrorValue.set(error ?? emptyDraft);
     return error === null;
   }
 
@@ -409,7 +412,7 @@ export class PersonaReviewStore
       return;
     }
     const command: PersonaCommand = {
-      operation: 'revise', mode: 'replace',
+      operation: SetupAction.Revise, mode: RevisionMode.Replace,
       commandId: crypto.randomUUID(),
       generation: progress.survey.generation, expectedPosition: progress.survey.position,
       replacement: this.draft(),
@@ -420,10 +423,10 @@ export class PersonaReviewStore
   /** Present unsaved words beside the latest version after another device saved first. */
   private showEditConflict(): void
   {
-    if (!this.detail() || (this.state() !== 'ready' && this.state() !== 'approved'))
+    if (!this.detail() || (this.state() !== ReviewState.Ready && this.state() !== ReviewState.Approved))
       return;
     this.hasUnsavedConflict = true;
-    this.stateValue.set('edit_conflict');
+    this.stateValue.set(ReviewState.EditConflict);
     setTimeout(this.focusEdit);
   }
 
@@ -434,7 +437,7 @@ export class PersonaReviewStore
     if (!this.active(request))
       return;
     if (!receipt || receipt.commandId !== this.commandId) {
-      this.stateValue.set('edit_unknown');
+      this.stateValue.set(ReviewState.EditUnconfirmed);
       return;
     }
     this.commandId = null;
@@ -447,10 +450,10 @@ export class PersonaReviewStore
   async restart(): Promise<void>
   {
     const progress = this.onboarding.progress();
-    if (this.state() !== 'restart_review' || !progress)
+    if (this.state() !== ReviewState.ReviewRestart || !progress)
       return;
     const command: PersonaCommand = {
-      operation: 'restart',
+      operation: SetupAction.Restart,
       commandId: crypto.randomUUID(),
       generation: progress.survey.generation, expectedPosition: progress.survey.position,
     };
@@ -464,13 +467,13 @@ export class PersonaReviewStore
     if (!this.active(request))
       return;
     if (!receipt || receipt.commandId !== this.commandId) {
-      this.stateValue.set('restart_unknown');
+      this.stateValue.set(ReviewState.RestartUnconfirmed);
       return;
     }
     this.commandId = null;
     this.detailValue.set(null);
     this.draftValue.set('');
-    this.stateValue.set('restarted');
+    this.stateValue.set(ReviewState.Restarted);
   }
 
   /** Bind approval to the displayed revision and the survey position it came from. */
@@ -478,10 +481,10 @@ export class PersonaReviewStore
   {
     const progress = this.onboarding.progress();
     const detail = this.detail();
-    if (this.state() !== 'ready' || !progress || !detail)
+    if (this.state() !== ReviewState.Ready || !progress || !detail)
       return;
     const command: PersonaCommand = {
-      operation: 'approve',
+      operation: SetupAction.Approve,
       commandId: crypto.randomUUID(),
       generation: progress.survey.generation, expectedPosition: progress.survey.position,
       revision: detail.revision, revisionId: detail.revisionId,
@@ -498,14 +501,14 @@ export class PersonaReviewStore
     if (!receipt || receipt.commandId !== this.commandId ||
         receipt.revision !== this.detail()?.revision ||
         receipt.revisionId !== this.detail()?.revisionId) {
-      this.stateValue.set('unknown');
+      this.stateValue.set(ReviewState.Unconfirmed);
       return;
     }
     this.commandId = null;
     this.changedValue.set(false);
     this.approvalTimeValue.set(receipt.time);
     this.approvedRevisionValue.set(receipt.revision);
-    this.stateValue.set('approved');
+    this.stateValue.set(ReviewState.Approved);
   }
 
   /** Check the original command without repeating creation, editing, restart or approval. */
@@ -528,7 +531,7 @@ export class PersonaReviewStore
       }
     } catch {
       if (this.active(request))
-        this.stateValue.set(pendingStates[kind].unknown);
+        this.stateValue.set(pendingStates[kind].unconfirmed);
     }
   }
 
@@ -536,29 +539,29 @@ export class PersonaReviewStore
   private pendingKind(): PendingKind | null
   {
     const state = this.state();
-    if (state === 'generation_unknown')
-      return 'generation';
-    if (state === 'edit_unknown')
-      return 'edit';
-    if (state === 'restart_unknown')
-      return 'restart';
-    if (state === 'unknown')
-      return 'approve';
+    if (state === ReviewState.GenerationUnconfirmed)
+      return PendingKind.Generation;
+    if (state === ReviewState.EditUnconfirmed)
+      return PendingKind.Edit;
+    if (state === ReviewState.RestartUnconfirmed)
+      return PendingKind.Restart;
+    if (state === ReviewState.Unconfirmed)
+      return PendingKind.Approve;
     return null;
   }
 
   /** Keep incomplete generation and approval checks pending until a matching receipt arrives. */
   private async checkReceipt(kind: PendingKind, response: Response, request: AbortController)
   {
-    const requireSuccess = kind === 'generation' || kind === 'approve';
+    const requireSuccess = kind === PendingKind.Generation || kind === PendingKind.Approve;
     const states = pendingStates[kind];
     if (requireSuccess && !response.ok)
     {
-      this.stateValue.set(states.unknown);
+      this.stateValue.set(states.unconfirmed);
       return;
     }
     await this.confirmAction(kind, response, request);
     if (requireSuccess && this.state() === states.busy)
-      this.stateValue.set(states.unknown);
+      this.stateValue.set(states.unconfirmed);
   }
 }

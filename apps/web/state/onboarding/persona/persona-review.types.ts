@@ -1,17 +1,77 @@
-/** @file Relate each persona command to the screen shown while its result is pending. */
-/** Choose which actions the member can take on the current revision. */
-export type ReviewState = 'loading' | 'generating' | 'generation_unknown' | 'ready'
-  | 'absent' | 'stale' | 'saving' | 'unknown'
-  | 'unavailable' | 'signed_out' | 'refused' | 'approved' | 'editing' | 'edit_conflict'
-  | 'edit_saving' | 'edit_unknown' | 'restart_review' | 'restarting'
-  | 'restart_unknown' | 'restarted' | 'no_assistant';
+/** @file Relate each persona command to its progress and recovery actions. */
+import { SetupState } from '../onboarding.types';
+import { SetupAction } from '../requests/onboarding-command.types';
 
-/** Remember which command to check after losing its reply. */
-export type PendingKind = 'generation' | 'edit' | 'restart' | 'approve';
-/** Keep each pending action on its own saving and status screens. */
-export const pendingStates: Record<PendingKind, { busy: ReviewState; unknown: ReviewState }> = {
-  generation: { busy: 'generating', unknown: 'generation_unknown' },
-  edit: { busy: 'edit_saving', unknown: 'edit_unknown' },
-  restart: { busy: 'restarting', unknown: 'restart_unknown' },
-  approve: { busy: 'saving', unknown: 'unknown' },
-};
+/** Choose the actions available for the current revision. */
+export const ReviewState = {
+  ...SetupState,
+  /** Wait for the first draft based on the saved answers. */
+  Generating: 'generating',
+  /** Check creation by id before requesting a new version. */
+  GenerationUnconfirmed: 'generation_unknown',
+  /** Return to the survey for missing answers. */
+  Absent: 'absent',
+  /** Read the current version before offering approval. */
+  Stale: 'stale',
+  /** Show the saved approval and the next step. */
+  Approved: 'approved',
+  /** Edit the selected revision in a private draft. */
+  Editing: 'editing',
+  /** Keep unsaved text beside the newer version. */
+  EditConflict: 'edit_conflict',
+  /** Wait for a replacement revision. */
+  SavingEdit: 'edit_saving',
+  /** Check whether the replacement was saved. */
+  EditUnconfirmed: 'edit_unknown',
+  /** Show what the member will lose before restarting. */
+  ReviewRestart: 'restart_review',
+  /** Wait for confirmation that a new survey has begun. */
+  Restarting: 'restarting',
+  /** Check the restart without repeating it. */
+  RestartUnconfirmed: 'restart_unknown',
+  /** Link to the new survey. */
+  Restarted: 'restarted',
+  /** Skip persona creation when no assistant is assigned. */
+  NoAssistant: 'no_assistant',
+} as const;
+
+/** Limit the review screen to known states. */
+export type ReviewState = typeof ReviewState[keyof typeof ReviewState];
+
+/** Distinguish an initial version from a private edit. */
+export const RevisionMode = {
+  /** Build a draft from confirmed answers. */
+  Generate: 'generate',
+  /** Use the text the member supplied. */
+  Replace: 'replace',
+} as const;
+
+/** Identify which action needs a matching receipt. */
+export const PendingKind = {
+  /** Check the generated version before opening it. */
+  Generation: 'generation',
+  /** Keep the private draft until the replacement is confirmed. */
+  Edit: 'edit',
+  /** Check the original restart request. */
+  Restart: SetupAction.Restart,
+  /** Match the approval with the reviewed version. */
+  Approve: SetupAction.Approve,
+} as const;
+
+/** Select the pending action when recovering a lost reply. */
+export type PendingKind = typeof PendingKind[keyof typeof PendingKind];
+
+/** Keep a busy state and its corresponding status check together. */
+export const pendingStates = {
+  /** Generating a draft leaves no revision to edit until it succeeds. */
+  [PendingKind.Generation]: {
+    busy: ReviewState.Generating,
+    unconfirmed: ReviewState.GenerationUnconfirmed,
+  },
+  /** Editing retains the unsaved text during a check. */
+  [PendingKind.Edit]: { busy: ReviewState.SavingEdit, unconfirmed: ReviewState.EditUnconfirmed },
+  /** Restarting retains the reviewed answers until confirmation. */
+  [PendingKind.Restart]: { busy: ReviewState.Restarting, unconfirmed: ReviewState.RestartUnconfirmed },
+  /** Approving always refers to the displayed revision. */
+  [PendingKind.Approve]: { busy: ReviewState.Saving, unconfirmed: ReviewState.Unconfirmed },
+} as const;
