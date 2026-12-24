@@ -1,5 +1,9 @@
 /** @file Describe one admitted turn and the tool permissions that arrive with it. */
 
+import type { AssistantKind } from '@opencrane/events-agents/kinds';
+import type { sharedOnly, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import type { ToolMode } from '@opencrane/events-tools-catalogue/modes';
+
 /** Tool server offered to Codex for this turn. */
 export interface ToolServer {
   /** Short name used to address the server inside Codex. */
@@ -18,19 +22,19 @@ export interface ToolServer {
   /** Encoded tool definitions admitted for this turn. */
   definitions: string[];
   /** Whether each tool may run immediately or must ask first. */
-  modes: Record<string, 'allow' | 'ask'>;
+  modes: Record<string, typeof ToolMode.Allow | typeof ToolMode.Ask>;
 }
 
 /** One admitted assistant turn with its conversation and execution permissions. */
 export interface Turn {
   /** Kind of assistant receiving the request. */
-  assistantKind?: 'personal' | 'team' | undefined;
+  assistantKind?: typeof AssistantKind[keyof typeof AssistantKind] | undefined;
   /** Approved identity text to include in the assistant instructions. */
   approvedPersona?: string | undefined;
   /** Whether the session must restrict access to private context. */
-  executionMode: 'restricted' | 'memory_free';
+  executionMode: typeof TurnExecutionMode[keyof typeof TurnExecutionMode];
   /** Constraint limiting the turn to shared conversation data. */
-  sharingClass?: 'shared_only';
+  sharingClass?: typeof sharedOnly;
   /** Message delivered by an unattended routine. */
   messageId?: string;
   /** Routine's original conversation message. */
