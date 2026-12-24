@@ -3,7 +3,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
 import { sharedContext } from '@opencrane/conversations';
 import { chatHistory } from '@opencrane/conversations/commands';
 

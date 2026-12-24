@@ -647,7 +647,7 @@ admitted start.
 
 `test/bridge-control.test.ts` uses NATS, PostgreSQL and OpenFGA to check waiting
 inputs, repeat passes, legacy close detection, terminal repair, Stop retry and a
-lost computer. `test/shared-assistant.test.ts` checks the delayed shared start and
+lost computer. `test/conversations/shared/shared-assistant.test.ts` checks the delayed shared start and
 terminal failure on a real bridge, followed by another chat on that connection. Spend
 reservations still follow their existing call reports; cleanup writes no budget
 event. Fresh-install qualification: NOT RUN.
@@ -765,7 +765,7 @@ The saved start supplies the class for later output.
 Reports use the computer summary with a separate ten-second history deadline.
 They add no conversation stream to an access check. Exact saved report retries
 keep their digest check and can be acknowledged after the computer turn closes.
-`test/shared-child-reports.test.ts` covers these refusals and closure retries.
+`test/conversations/shared/shared-child-reports.test.ts` covers these refusals and closure retries.
 
 ## Computer credential delivery
 
@@ -3412,7 +3412,7 @@ The participation reader recognises shared-child initial joins and returns a sep
 Effective inherited access and participant commands are described below.
 Inherited access checks the saved parent joins. Internal child creation is available;
 public child commands remain later work.
-`test/shared-child.test.ts` checks real NATS/PostgreSQL/OpenFGA replay and delayed creation.
+`test/conversations/shared/shared-child.test.ts` checks real NATS/PostgreSQL/OpenFGA replay and delayed creation.
 
 ## Private turn memory preview
 

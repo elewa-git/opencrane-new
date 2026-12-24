@@ -95,7 +95,7 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/provider-bindings.test.ts`
 - `apps/server/test/provider-drain.test.ts`
 - `apps/server/test/realtime.test.ts`
-- `apps/server/test/shared-assistant.test.ts`
+- `apps/server/test/conversations/shared/shared-assistant.test.ts`
 - `apps/server/test/spending-effects.test.ts`
 - `apps/server/test/spending.test.ts`
 

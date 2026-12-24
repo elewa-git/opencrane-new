@@ -7,21 +7,21 @@ import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tokenIssuer } from '@opencrane/auth';
-import { bridgeChannel } from '../../computer/test/server.ts';
-import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
+import { bridgeChannel } from '../../../../computer/test/server.ts';
+import { connectBridge, watchBridges } from '../../../src/chat/bridge.ts';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import {
   assistantReply, type AssistantReply, conversationList, isTurnAppend, threadRequest, turnStarted,
-} from './support/shared-assistant-messages.ts';
-import { socketInbox } from './support/socket-inbox.ts';
-import { socketClose } from './support/socket-close.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
+} from '../../support/shared-assistant-messages.ts';
+import { socketInbox } from '../../support/socket-inbox.ts';
+import { socketClose } from '../../support/socket-close.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -38,14 +38,14 @@ import {
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { lifecycleHandlers } from '@opencrane/computers';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
 import * as privateHistory from '@opencrane/conversations';
 import { turnMessage, type AgentSession } from '@opencrane/conversations/bridge-input';
-import { assistantSnapshot } from '../src/chat/bridge-conversation.ts';
-import { cleanClosedConversation } from '../src/chat/close-cleanup.ts';
+import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';
+import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

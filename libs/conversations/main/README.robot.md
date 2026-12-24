@@ -510,7 +510,7 @@ Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether
 to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/tool-reports.test.ts)
-cover forged reports and [shared chat tests](../../../apps/server/test/shared-child-reports.test.ts)
+cover forged reports and [shared chat tests](../../../apps/server/test/conversations/shared/shared-child-reports.test.ts)
 check the admitted turn.
 
 [Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
@@ -547,7 +547,7 @@ server where the fixtures can create and remove disposable databases.
 
 - [Saved command test](../../../apps/server/test/conversations/summary/chat-summary.test.ts) checks repeated requests and reports.
 - [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
-- [Group assistant test](../../../apps/server/test/shared-assistant.test.ts) checks private access and payer removal.
+- [Group assistant test](../../../apps/server/test/conversations/shared/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
 - [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
 

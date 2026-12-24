@@ -24,6 +24,9 @@ memory used to keep those facts available.
 
 [Turns](turns/README.md) cover starting work, tool access and failure reports.
 
+[Shared assistant access](shared/README.md) covers group permissions, session
+isolation and the reports that a requester can read.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the

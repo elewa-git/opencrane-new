@@ -54,11 +54,11 @@ Run [the assignment tests](../../../../../apps/server/test/conversations/access/
 to check when an assistant appears in chat and when access is lost.
 Run [the private context test](../../../../../apps/server/test/private-context.test.ts)
 from the repository root. This test uses in-memory exchanges.
-The [group assistant test](../../../../../apps/server/test/shared-assistant.test.ts)
+The [group assistant test](../../../../../apps/server/test/conversations/shared/shared-assistant.test.ts)
 uses the [local test services](../../README.robot.md#tests).
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/private-context.test.ts
 nice -n 10 npx vitest run apps/server/test/personal-chat-setup.test.ts
-nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/shared/shared-assistant.test.ts
 ```

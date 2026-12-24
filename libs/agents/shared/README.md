@@ -56,7 +56,7 @@ Run from the repository root with Docker, PostgreSQL and NATS available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/agents-shared
-nice -n 10 npx vitest run apps/server/test/shared-assistant.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/shared/shared-assistant.test.ts
 ```
 
 The [assistant route](../../../apps/server/src/assistants/routes.ts) supplies the

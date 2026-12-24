@@ -1110,7 +1110,7 @@ function _allowsMessageDelivery()
   _bridgeMessageFixture();
   write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
   write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
-  write('apps/server/test/shared-assistant.test.ts', bridgeMessageImport);
+  write('apps/server/test/conversations/shared/shared-assistant.test.ts', bridgeMessageImport);
   write('apps/server/test/conversations/turns/tools/turn-tools.test.ts', bridgeMessageImport);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
   expect(ruleNames(['apps'], testConfig)).toEqual([]);

@@ -245,7 +245,7 @@ const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
     'apps/server/src/chat/bridge-conversation.ts',
     'apps/server/test/saved-upload-guards.test.ts',
-    'apps/server/test/shared-assistant.test.ts',
+    'apps/server/test/conversations/shared/shared-assistant.test.ts',
     'apps/server/test/conversations/turns/tools/turn-tools.test.ts',
   ]);
 
