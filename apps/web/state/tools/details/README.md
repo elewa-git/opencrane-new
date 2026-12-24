@@ -14,6 +14,9 @@ The [details store](integration-detail.store.ts) coordinates the reads. The [fac
 list](facts/integration-facts-map.ts) explains each result. [Publication
 status](integration-status.ts) supplies the message and the next available action.
 
+The [page callbacks](integration-detail.types.ts) coordinate focus after a refusal. The
+[publication states](integration-status.types.ts) identify which request needs a check.
+
 ## How it connects
 
 The [detail

@@ -12,26 +12,19 @@ import { canReviewUnpublished } from '../policy/tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from '../publication/publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
-import { buildIntegrationFacts, type ToolsReadState } from './facts/integration-facts-map';
+import { buildIntegrationFacts } from './facts/integration-facts-map';
 import { findIntegrationRow, needsReview } from '../register/integration-filters';
 import { publicationMessage, publicationHeading, publicationKind,
-  publicationStatusMessage, type PublicationChangeState } from './integration-status';
+  publicationStatusMessage } from './integration-status';
+import type { PublicationChangeState } from './integration-status.types';
+import type { IntegrationDetailEvents } from './integration-detail.types';
+import type { ToolsReadState } from './facts/integration-facts.types';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from '../comparison/tool-changes';
 import type { AccountReviewChoice } from '../policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from '../publication/review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
-
-/** Let the page remove protected content and restore focus after a failed read. */
-export type IntegrationDetailEvents = {
-  /** Pass the original access refusal to the containing page. */
-  accessEnded: (response: Response) => void;
-  /** Move focus to the notice that replaced protected details. */
-  focusAccessHeading: () => void;
-  /** Restore focus after the temporary retry control disappears. */
-  focusHeaderRefresh: () => void;
-};
 
 /** Read one server and follow its current review through publication or refusal. */
 export class IntegrationDetailStore {

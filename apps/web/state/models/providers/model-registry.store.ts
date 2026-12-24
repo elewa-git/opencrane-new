@@ -8,7 +8,7 @@ import { Denial } from './model-table.types';
 import { ProviderKind } from './provider.types';
 import { SetupProgress, SetupStep, type PendingChange } from './provider-setup.types';
 import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
-import type { IntegrationFact } from '../../tools/details/facts/integration-facts-map';
+import type { IntegrationFact } from '../../tools/details/facts/integration-facts.types';
 
 /** Keep provider setup, model selection and the command references for one Models visit. */
 export class ModelRegistryStore extends ProviderChecksStore

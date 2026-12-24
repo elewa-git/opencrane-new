@@ -13,6 +13,8 @@ missing while its catalogue changes.
 The [fact builder](integration-facts-map.ts) turns a register entry and the checked policy
 into the four rows on the card.
 
+The [fact types](integration-facts.types.ts) describe the checked rows on tool and model cards.
+
 ## How it connects
 
 The [integration store](../integration-detail.store.ts) supplies both replies and their read
