@@ -1,3 +1,5 @@
+/** @file Start the display and read-only terminal for the assistant's computer. */
+
 import { startTerminal } from './terminal/terminal-desktop.ts';
 // Run the desktop with temporary passwords under its own trusted user ID.
 import { spawn, execFileSync } from 'node:child_process';
@@ -29,10 +31,12 @@ child.on('error', () => process.exit(1));
 child.on('exit', () => process.exit(1));
 process.on('SIGTERM', () => child.kill('SIGTERM'));
 
+/** Wait until the display can serve the desktop. */
 function wait(milliseconds: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, milliseconds));
 }
 
+/** Restrict the display socket directory while starting the server. */
 async function protectDisplaySocketDirectory(): Promise<void> {
   const socketPath = '/tmp/.X11-unix/X1';
   const deadline = Date.now() + 5000;
@@ -46,12 +50,14 @@ async function protectDisplaySocketDirectory(): Promise<void> {
   permissionTimer.unref();
 }
 
+/** Restore the expected access mode once the display socket exists. */
 function restoreDisplaySocketPermissions(): void {
   restrictDisplaySocketDirectory('/tmp/.X11-unix');
 }
 
 protectDisplaySocketDirectory().catch(stopDisplayServer);
 
+/** Terminate the display server when the required desktop process stops. */
 function stopDisplayServer(): void {
   child.kill('SIGTERM');
   process.exit(1);

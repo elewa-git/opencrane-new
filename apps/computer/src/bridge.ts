@@ -24,6 +24,7 @@ import { proxyControl, proxyGrants } from './gateway/proxy-control.ts';
 import { json, record } from './codex/http.ts';
 import type { GateIdentity } from './bridge/bridge-gate-authority.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
+/** Stop on unhandled errors and report only a checked error name. */
 function stopped(error: unknown) {
   const name = error instanceof Error ? error.name : 'Error';
   const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';
@@ -36,15 +37,18 @@ process.umask(0o077);
 await startBridgeProtection();
 const gateway = new URL(process.env['GATEWAY'] ?? 'http://127.0.0.1:3000');
 if (gateway.protocol !== 'http:' || gateway.username || gateway.password || gateway.pathname !== '/') throw new Error('Invalid gateway');
+/** Notify Server that a tool request is waiting for a decision. */
 function waiting(thread: string, approvalId: string) {
   return channel.approvalWaiting(thread, approvalId);
 }
+/** Ask Server to renew permission for the current thread. */
 function renew(thread: string) { return channel.renew(thread); }
 const approvalDriver = { waiting, renew };
 const launchPipe = new Socket({ fd: 3 });
 const launchKey = await launchLine(launchPipe);
 launchPipe.destroy();
 if (!/^[a-f0-9]{64}$/u.test(launchKey)) throw new Error('Private launch unavailable');
+/** Send an authenticated command to the local proxy. */
 function control(path: string, input: unknown) {
   return proxyControl(path, input, '/run/codex/control.sock', launchKey);
 }
@@ -71,23 +75,27 @@ process.on('SIGTERM', () => child.kill('SIGTERM'));
 let initialised = false;
 let reported = false;
 let client: Socket | undefined;
+/** Answer native requests or forward ordinary events to the active conversation. */
 function memoryFreeMessage(message: Record<string, unknown>, line: string) {
   if (answerNativeRequest(message)) return;
   channel.notification(message);
   if (client) client.write(line + '\n');
 }
+/** Stop the bridge if Codex emits malformed output. */
 function invalidMemoryFreeOutput() {
   process.stderr.write('Codex output was not valid JSON\n');
   process.exit(1);
 }
 const persistent = codexConnection(child.stdin, child.stdout,
   { message: memoryFreeMessage, failed: invalidMemoryFreeOutput });
+/** Report a native permission request to the active runner. */
 function reportNativeRequest(message: Record<string, unknown>) { channel.notification(message); }
 const answerNativeRequest = nativeRequests(persistent.respond, reportNativeRequest);
 const initialiseParams = {
   clientInfo: { name: 'opencrane-computer', version: '1' },
   capabilities: { experimentalApi: true },
 };
+/** Prepare the persistent session before reporting the bridge ready. */
 async function initialise() {
   await persistent.rpc('initialize', initialiseParams);
   persistent.notify('initialized', {});
@@ -95,12 +103,14 @@ async function initialise() {
 }
 void initialise().catch(invalidMemoryFreeOutput);
 
+/** Request a dedicated child for a restricted turn. */
 function privateSession() {
   const saved = record(JSON.parse(readFileSync('/run/executor/credentials/computer.json', 'utf8')));
   const options = { runtimeProxy, generation: Number(saved['generation']), launchKey,
     initialiseParams, notification: reportNativeRequest };
   return openPrivateSession(options);
 }
+/** Prepare Codex instructions from this turn and the approved identity. */
 function sessionInstructions(turn: Turn) {
   const session = sha256Hex(turn.conversationId);
   const path = writeSessionSoul(turn.approvedPersona, `/run/codex/briefs/${session}`);
@@ -118,6 +128,7 @@ const server = createServer((req, res) => {
   if (req.url !== '/health' || req.method !== 'GET') { json(res, { error: 'path' }, 404); return; }
   const desktop = connect(6901, '127.0.0.1');
   let answered = false;
+  /** Reply to a health check and record when the bridge first becomes ready. */
   const reply = (ready: boolean) => {
     if (answered) return;
     answered = true; desktop.destroy();
@@ -133,6 +144,7 @@ const server = createServer((req, res) => {
 }).listen(8081, '0.0.0.0');
 
 let computerCredential = '';
+/** Use the current authenticated credential for a proxy grant. */
 function grantCredential() {
   const path = '/run/executor/credentials/computer.json';
   const saved = record(JSON.parse(readFileSync(path, 'utf8')));
@@ -150,6 +162,7 @@ const channel = bridgeChannel(server, {
   artifactList,
   readArtifact,
   journal: '/home/agent/codex/bridge-reports.jsonl',
+  /** Read the expected credential digest and installed identity before a connection. */
   credential() {
     const path = '/run/executor/credentials/computer.json';
     const saved = record(JSON.parse(readFileSync(path, 'utf8')) as unknown);
@@ -174,6 +187,7 @@ const channel = bridgeChannel(server, {
     }
     return { digest: saved['digest'], expiresAt: saved['expiresAt'], gateIdentity };
   },
+  /** Retain the authenticated credential in memory for gateway calls. */
   authenticated(value) {
     // Retain the authenticated server's pass only in memory for gateway requests.
     computerCredential = value;
@@ -183,13 +197,16 @@ const channel = bridgeChannel(server, {
   rpc: persistent.rpc,
   instructions: sessionInstructions,
   privateSession,
+  /** Register this turn's tool catalogue with the local proxy. */
   catalogue(loadKey, conversation, tools, thread, turnId, generations) {
     const input = { loadKey, conversation, tools, thread, turnId, ...generations };
     return control('/catalogue', input);
   },
+  /** Wait for the proxy to confirm discovery of the registered tools. */
   discovered(loadKey) {
     return control('/catalogue/ready', { loadKey });
   },
+  /** Release a catalogue when the thread no longer needs it. */
   dropCatalogue(loadKey) {
     return control('/catalogue/drop', { loadKey });
   },

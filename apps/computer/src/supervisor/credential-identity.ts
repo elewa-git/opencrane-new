@@ -1,6 +1,9 @@
+/** @file Bind an installed credential to a verified computer and lifecycle identity. */
+
 import { createPublicKey, verify } from 'node:crypto';
 import { record } from '../codex/http.ts';
 
+/** Require the public verification key supplied by the installer. */
 function publicVerifier(value: unknown) {
   const jwk = record(value);
   const allowed = new Set(['kty', 'crv', 'x', 'y', 'kid', 'alg', 'use']);
@@ -18,6 +21,7 @@ function publicVerifier(value: unknown) {
   return jwk;
 }
 
+/** Read a bounded credential reference or reject the installation. */
 function reference(value: unknown): string {
   if (typeof value !== 'string' || value.length < 1 || value.length > 200) {
     throw new Error('Invalid credential');
@@ -25,6 +29,7 @@ function reference(value: unknown): string {
   return value;
 }
 
+/** Verify the signed credential and retain the identity needed for later gate checks. */
 export function credentialIdentity(value: string, suppliedVerifier: unknown,
   claims: Record<string, unknown>) {
   // Trust keys only from root Pod exec. Public keys cannot be used to sign a gate.

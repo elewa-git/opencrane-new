@@ -1,8 +1,12 @@
+/** @file Check Linux process and thread identities before reporting that execution stopped. */
+
 import { isTerminalProcess } from '../terminal/terminal-launch.ts';
 import fs from 'node:fs';
 
+/** Workspace and private user IDs whose tasks must stop. */
 export const EXECUTION_UIDS: readonly number[] = [1001, 1003];
 
+/** Read a task start time after checking the process number. */
 function startTime(path: string, pid: string) {
   const contents = fs.readFileSync(`${path}/stat`, 'utf8');
   const nameStart = contents.indexOf('(');
@@ -21,10 +25,12 @@ function startTime(path: string, pid: string) {
   return started;
 }
 
+/** Refuse a result if Linux reused the process number. */
 function requireSameTask(path: string, pid: string, started: string) {
   if (startTime(path, pid) !== started) throw new Error('Task identity changed');
 }
 
+/** Check whether a running thread has one of the monitored user IDs. */
 function isLiveTask(status: string, uids: readonly number[]) {
   const identities = /^Uid:[ \t]+(\d+)[ \t]+(\d+)[ \t]+(\d+)[ \t]+(\d+)[ \t]*$/mu.exec(status);
   if (!identities) throw new Error('Task identity unavailable');
@@ -37,15 +43,18 @@ function isLiveTask(status: string, uids: readonly number[]) {
   return false;
 }
 
+/** Select numeric task directories in the process listing. */
 function isTaskNumber(name: string) {
   return /^\d+$/u.test(name);
 }
 
+/** List task numbers before inspecting their identities. */
 function taskNumbers(directory: string) {
   const names = fs.readdirSync(directory);
   return names.filter(isTaskNumber);
 }
 
+/** Require the inspected set of tasks to remain stable. */
 function requireSameMembers(directory: string, before: readonly string[]) {
   const after = taskNumbers(directory);
   const members = new Set(after);
@@ -57,6 +66,7 @@ function requireSameMembers(directory: string, before: readonly string[]) {
 
 type AllowedTask = (path: string, pid: string, started: string, status: string) => boolean;
 
+/** Find a live matching thread without trusting a recycled process number. */
 function hasLiveThread(directory: string, pid: string, uids: readonly number[],
   allowed?: AllowedTask) {
   const processStarted = startTime(directory, pid);
@@ -79,6 +89,7 @@ function hasLiveThread(directory: string, pid: string, uids: readonly number[],
   return liveTask;
 }
 
+/** Inspect the process tree for any unexpected work by the monitored users. */
 function hasLiveTasks(processRoot: string, uids: readonly number[], allowed?: AllowedTask) {
   const processes = taskNumbers(processRoot);
   for (const pid of processes) {
@@ -89,15 +100,18 @@ function hasLiveTasks(processRoot: string, uids: readonly number[], allowed?: Al
   return false;
 }
 
+/** Check whether the workspace or private user still has live work. */
 export function hasLiveExecutionTasks(processRoot = '/proc') {
   return hasLiveTasks(processRoot, EXECUTION_UIDS);
 }
 
+/** Bind desktop checks to the launcher that started this display. */
 export function desktopInventory(launcherPid: number) {
   const launcher = String(launcherPid);
   const launcherPath = `/proc/${launcher}`;
   const launcherStarted = startTime(launcherPath, launcher);
 
+  /** Recognise only the expected desktop processes and relays. */
   function allowed(path: string, pid: string, started: string, status: string) {
     const processName = fs.readFileSync(`/proc/${pid}/comm`, 'utf8');
     const name = processName.trim();
@@ -116,6 +130,7 @@ export function desktopInventory(launcherPid: number) {
     return parent === '0' && name === 'node' && children.trim() === '';
   }
 
+  /** Verify the launcher before and after checking that no unexpected desktop task is live. */
   function quiet() {
     requireSameTask(launcherPath, launcher, launcherStarted);
     const unexpected = hasLiveTasks('/proc', [1002], allowed);

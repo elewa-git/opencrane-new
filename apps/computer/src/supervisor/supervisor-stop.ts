@@ -1,3 +1,5 @@
+/** @file Close executor access and verify that work has stopped before returning a receipt. */
+
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import {
@@ -25,6 +27,7 @@ interface Gate extends StopRequest {
   epoch: string;
 }
 
+/** Require a valid identifier for a stop request. */
 function identifier(value: unknown): string {
   if (typeof value !== 'string' || value.length < 1 || value.length > 200) {
     throw new Error('Invalid stop reference');
@@ -32,6 +35,7 @@ function identifier(value: unknown): string {
   return value;
 }
 
+/** Reject an incomplete or unexpected supervisor command. */
 function readStopRequest(value: unknown): StopRequest {
   const input = record(value);
   const generation = input['generation'];
@@ -50,6 +54,7 @@ function readStopRequest(value: unknown): StopRequest {
   return { generation, podUid, takeoverId, affectedTurnIds };
 }
 
+/** Run the stop helper within the remaining deadline. */
 async function stopProcesses(deadline: number) {
   for (const uid of EXECUTION_UIDS) {
     // Ignore tool-owned Python settings when running the termination helper.
@@ -62,6 +67,7 @@ async function stopProcesses(deadline: number) {
   }
 }
 
+/** Require the execution inventory to stay empty before confirming the stop. */
 async function proveExecutionStopped() {
   const deadline = performance.now() + EXIT_LIMIT_MS;
   while (true) {
@@ -74,6 +80,7 @@ async function proveExecutionStopped() {
   }
 }
 
+/** Persist the refusal of new work across restarts. */
 function saveGate(gate: Gate) {
   // Save denial before stopping work. A crash must never reopen executor admission.
   const descriptor = openSync(GATE_FILE, 'wx', 0o600);
@@ -91,6 +98,7 @@ function saveGate(gate: Gate) {
   }
 }
 
+/** Own the local stop socket and the decision to admit executor connections. */
 export function supervisorStop() {
   // Keep even a damaged saved gate closed. This file records denial, never permission.
   let denied = existsSync(GATE_FILE);
@@ -99,17 +107,20 @@ export function supervisorStop() {
   let desktopQuiet: (() => boolean) | undefined;
   const sockets = new Set<Socket>();
 
+  /** Remember the actual desktop launcher for subsequent inventory checks. */
   function desktopStarted(pid: number | undefined) {
     if (pid === undefined) throw new Error('Desktop unavailable');
     desktopQuiet = desktopInventory(pid);
   }
 
+  /** Track an admitted connection or reject it once stopping begins. */
   function admit(socket: Socket) {
     if (denied) {
       socket.destroy();
       return false;
     }
     sockets.add(socket);
+    /** Forget an executor socket when it closes. */
     function closed() {
       sockets.delete(socket);
     }
@@ -117,18 +128,21 @@ export function supervisorStop() {
     return true;
   }
 
+  /** Load any stored stop decision before taking new work. */
   function restoreGate() {
     const saved = record(JSON.parse(readFileSync(GATE_FILE, 'utf8')) as unknown);
     const input = readStopRequest(saved);
     return { ...input, epoch: identifier(saved['epoch']) };
   }
 
+  /** Match a repeated request against the saved operation. */
   function sameRequest(input: StopRequest, saved: Gate) {
     const previous = { generation: saved.generation, podUid: saved.podUid,
       takeoverId: saved.takeoverId, affectedTurnIds: saved.affectedTurnIds };
     return JSON.stringify(input) === JSON.stringify(previous);
   }
 
+  /** Close access and return proof only after the required checks succeed. */
   async function stop(input: StopRequest) {
     if (denied && !gate) gate = restoreGate();
     if (gate && !sameRequest(input, gate)) throw new Error('Different stop request');
@@ -156,6 +170,7 @@ export function supervisorStop() {
       desktopInventory: desktopTasks, quietProof, controlEnabled: false };
   }
 
+  /** Read the local stop command and return its receipt. */
   async function receive(request: IncomingMessage, response: ServerResponse) {
     if (request.method !== 'POST' || request.url !== '/stop') throw new Error('Unknown request');
     const input = readStopRequest(await body(request));
@@ -163,7 +178,9 @@ export function supervisorStop() {
     json(response, receipt);
   }
 
+  /** Handle a control connection without exposing internal errors. */
   function incoming(request: IncomingMessage, response: ServerResponse) {
+    /** Report that execution could not be proved quiet. */
     function failed() {
       const refusal = { error: 'Stop proof unavailable', controlEnabled: false };
       json(response, refusal, 400);

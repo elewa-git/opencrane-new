@@ -21,6 +21,7 @@ import { workerExecutor } from './workers/worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
 import { startSupervisorProtection } from './supervisor/service-protection.ts';
 
+/** Save the supervisor identity for later process checks. */
 function recordSupervisorLaunch(): void {
   const pid = process.pid;
   if (pid !== 1) {
@@ -57,6 +58,7 @@ function recordSupervisorLaunch(): void {
   }
 }
 
+/** Record the actual bridge child for lifecycle verification. */
 function recordBridgeLaunch(child: ChildProcess): void {
   const pid = child.pid;
   if (pid === undefined) {
@@ -80,6 +82,7 @@ function recordBridgeLaunch(child: ChildProcess): void {
 }
 
 // Resolve each child through an open parent; mutate only the checked descriptor.
+/** Open and check the child directory before updating its ownership and mode. */
 function directory(parent: number, name: string, uid: number, mode: number, gid = uid) {
   const path = `/proc/self/fd/${parent}/${name}`;
   const before = lstatSync(path, { throwIfNoEntry: false });
@@ -97,12 +100,14 @@ function directory(parent: number, name: string, uid: number, mode: number, gid 
     return fd;
   } catch (error) { closeSync(fd); throw error; }
 }
+/** Require a trusted parent before preparing shared process directories. */
 function trustedParent(path: string) {
   const fd = openSync(path, constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW);
   const st = fstatSync(fd);
   if (st.uid !== 0 || (st.mode & 0o022)) { closeSync(fd); throw new Error(`Unsafe parent: ${path}`); }
   return fd;
 }
+/** Create a separate home for a private Codex child. */
 function preparePrivateHome(privateHome: string) {
   const directories = [privateHome, `${privateHome}/codex`,
     `${privateHome}/tmp`, `${privateHome}/work`];
@@ -162,6 +167,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   const privateChildren = new Set<ChildProcess>();
   let privateCounter = 0;
 
+  /** Start and supervise one private child for the authorised socket. */
   function startPrivateCodex(socket: Socket, caller: string) {
     const privateHome = `/home/private/turn-${++privateCounter}`;
     let child: ChildProcess | undefined;
@@ -190,6 +196,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
 
   const children = new Set<ChildProcess>();
   let stopping = false;
+  /** Stop the supervised process when its required peer exits. */
   const stop = (code: number) => {
     if (stopping) return;
     stopping = true;
@@ -197,6 +204,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
     for (const child of privateChildren) child.stdin?.destroy();
     setTimeout(() => process.exit(code), 500).unref();
   };
+  /** Observe required child processes for errors or an unexpected exit. */
   const watch = (child: ChildProcess, required: boolean) => {
     children.add(child);
     child.on('error', () => stop(1));
@@ -209,6 +217,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   }
   for (const name of ['control', 'app']) rmSync(`/run/codex/${name}.sock`, { force: true });
   let publishOutput: ((batch: ExecutorOutputBatch, immediate?: boolean) => void) | undefined;
+  /** Publish a batch of filtered executor output to the terminal. */
   function publish(batch: ExecutorOutputBatch, immediate = false) {
     publishOutput?.(batch, immediate);
   }
@@ -220,11 +229,13 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   // Keep supervisor secrets in its filter without giving them to the bridge process.
   const outputEnvironment = { ...process.env, ...bridgeEnvironment };
   const output = executorOutput(publish, outputEnvironment);
+  /** Provide the executor connection admitted by the supervisor. */
   const executor = (args: string[]) => createServer(socket => {
     if (!supervisor.admit(socket)) return;
     const child = watch(spawn('/usr/local/bin/tool-user', args, { stdio: ['pipe', 'pipe', 'inherit'] }), false);
     if (!child.stdin || !child.stdout) throw new Error('Missing executor pipes');
     if (args.length === 0) {
+      /** Reply to the caller over the active executor socket. */
       function reply(value: unknown) {
         const frame = `${JSON.stringify(value)}\n`;
         if (socket.writableLength + Buffer.byteLength(frame) > 65_536) {
@@ -233,6 +244,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
         }
         socket.write(frame);
       }
+      /** Close an executor connection that sent an invalid frame. */
       function refuseFrame() { socket.destroy(); }
       const owner = Symbol();
       const observeRequest = output.request.bind(undefined, owner);
@@ -244,6 +256,7 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
       socket.on('close', closeOutput);
       const input = workerExecutor(reply, observeRequest);
       input.on('error', refuseFrame);
+      /** Stop reading executor requests when the connection ends. */
       function closeInput() { input.destroy(); }
       socket.on('close', closeInput);
       socket.pipe(input);
@@ -258,12 +271,15 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   });
   // Only UID 1000 can traverse this root-owned directory. No path-based socket chmod/chown.
   process.umask(0o111);
+  /** Verify a private launch request on its own local connection. */
   function privateConnection(socket: Socket) {
     if (!supervisor.admit(socket)) return;
+    /** Start a private child after checking its caller. */
     function launch(caller: string) {
       if (socket.destroyed) return;
       startPrivateCodex(socket, caller);
     }
+    /** Close a private connection that failed the launch check. */
     function refused() { socket.destroy(); }
     void acceptPrivateLaunch(socket, launchKey).then(launch, refused);
   }

@@ -1,3 +1,5 @@
+/** @file Install the short-lived credential that authenticates Server to the running computer. */
+
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { chmodSync, chownSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -6,6 +8,7 @@ import { credentialIdentity } from './supervisor/credential-identity.ts';
 
 const DIRECTORY = '/run/executor/credentials';
 
+/** Check the supplied identity before saving its credential digest and expiry. */
 async function install() {
   // Require authenticated Pod exec as root, including for the first delivery.
   if (process.getuid?.() !== 0) throw new Error('Root required');
@@ -47,6 +50,7 @@ async function install() {
   }
 }
 
+/** Require the expiry allowed by the issuing service. */
 function checkIssuerExpiry(value: string, id: string, expiresAt: number) {
   // Trust the authenticated issuer, but never lengthen the expiry it signed.
   const parts = value.split('.');
@@ -65,6 +69,7 @@ function checkIssuerExpiry(value: string, id: string, expiresAt: number) {
   return claims;
 }
 
+/** Fail the installation without exposing the supplied credential. */
 function refused() {
   process.stderr.write('Credential delivery refused\n');
   process.exitCode = 1;
