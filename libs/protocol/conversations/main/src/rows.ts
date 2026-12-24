@@ -4,30 +4,62 @@ import { z } from 'zod';
 import { hasDirectParticipants } from '@opencrane/events-conversations/groups';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 
+import {
+  assistantKindSchema,
+  conversationModeSchema,
+  conversationStatusSchema,
+} from './modes.ts';
+
+const conversationRow = 'conversation';
+const rowKind = z.literal(conversationRow);
+const text = z.string();
+const flag = z.boolean();
+const integer = z.int();
+const position = integer.nonnegative();
 const conversationDisplay = {
-  kind: z.literal('conversation').optional(),
-  conversationId: z.string(), createdBy: z.string(), createdAt: z.string(),
-  title: z.string().optional(),
-  status: z.enum(['open', 'working', 'done', 'closed', 'failed', 'stopped', 'lost']).optional(),
-  joinEventId: chatIdSchema.optional(), archived: z.boolean().optional(),
-  archivePosition: z.int().nonnegative().optional(),
-  throughPosition: z.int().nonnegative().optional(), throughEventId: chatIdSchema.optional(),
-  canClose: z.boolean().optional(),
+  kind: rowKind.optional(),
+  conversationId: text,
+  createdBy: text,
+  createdAt: text,
+  title: text.optional(),
+  status: conversationStatusSchema.optional(),
+  joinEventId: chatIdSchema.optional(),
+  archived: flag.optional(),
+  archivePosition: position.optional(),
+  throughPosition: position.optional(),
+  throughEventId: text.optional(),
+  canClose: flag.optional(),
 };
+
+const mode = conversationModeSchema.enum;
+const assistantMode = z.literal(mode.Assistant);
+const assistantRow = z.strictObject({
+  ...conversationDisplay,
+  assistantId: text,
+  payingGroupId: text.optional(),
+  assistantKind: assistantKindSchema.optional(),
+  mode: assistantMode.default(mode.Assistant),
+});
+
+const participantIds = z.array(text);
+const directChatSize = 2;
+const directRow = z.strictObject({
+  ...conversationDisplay,
+  mode: z.literal(mode.Colleague),
+  participantIds: participantIds.length(directChatSize),
+});
+const groupRow = z.strictObject({
+  ...conversationDisplay,
+  mode: z.literal(mode.Group),
+  createdBy: text.optional(),
+  participantIds,
+  groupId: text.optional(),
+  groupSnapshotPosition: position.optional(),
+});
+
 /** Check how the selected assistant or participants fit the saved conversation mode. */
 export const chatConversationSchema = z.union([
-  z.object({
-    ...conversationDisplay, assistantId: z.string(), payingGroupId: z.string().optional(),
-    assistantKind: z.enum(['personal', 'team']).optional(),
-    mode: z.literal('agent_session').default('agent_session'),
-  }).strict(),
-  z.object({
-    ...conversationDisplay, mode: z.literal('direct'),
-    participantIds: z.array(z.string()).length(2),
-  }).strict().refine(hasDirectParticipants),
-  z.object({
-    ...conversationDisplay, mode: z.literal('group'), createdBy: z.string().optional(),
-    participantIds: z.array(z.string()),
-    groupId: z.string().optional(), groupSnapshotPosition: z.int().nonnegative().optional(),
-  }).strict(),
+  assistantRow,
+  directRow.refine(hasDirectParticipants),
+  groupRow,
 ]);
