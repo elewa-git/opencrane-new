@@ -3,7 +3,8 @@ import { connect, createServer, Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { egressCloseSchema } from '@opencrane/events';
-import { EgressRelayRegistry, type EgressCloseRecord } from '../src/admission/egress-relay.ts';
+import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
+import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };

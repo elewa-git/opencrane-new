@@ -1105,6 +1105,10 @@ prepared receipt and reports the refusal, so no empty receipt remains for retrie
 Closing captures the record through that receipt. Shutdown closes all relays as unavailable and waits up to two seconds
 for receipt saves. Restart scans evidence only; it never registers a relay.
 
+The [relay types](egress-relay.types.ts) take the close record and its six possible
+reasons from the [event contract](../../../../events/main/src/egress-observation.ts).
+The receipt writer still checks the address, byte counts and times before saving.
+
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted
 claims and the histories and positions of the exact member, assistant and team streams.
 The organisation domain setting is read from its latest event, without replaying its history. Later checks read their heads and new events only. They reuse

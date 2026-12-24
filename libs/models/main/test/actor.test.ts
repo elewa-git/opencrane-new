@@ -1,4 +1,5 @@
-import { EgressRelayRegistry, type EgressCloseRecord } from '../src/admission/egress-relay.ts';
+import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
+import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';

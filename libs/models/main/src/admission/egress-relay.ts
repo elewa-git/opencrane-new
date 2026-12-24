@@ -2,36 +2,17 @@ import { once } from 'node:events';
 import { createServer, type Socket } from 'node:net';
 import { egressDestinationSchema } from '@opencrane/events';
 import { connectEgressDestination, systemTransport, type EgressTransport } from '@opencrane/isolation';
-
-type Destination = { host: string; port: number };
-type Registration = Destination & {
-  permitId: string;
-  expiresAt: number;
-  proofStartedAt?: number;
-  recheck?: () => Promise<void>;
-  confirm?: () => Promise<void>;
-};
-type CloseReason = 'finished' | 'failed' | 'refused' | 'expired' | 'revoked' | 'unavailable';
-export type EgressCloseRecord = Destination & {
-  permitId: string;
-  address: string | null;
-  reason: CloseReason;
-  bytesSent: number;
-  bytesReceived: number;
-  registeredAt: number;
-  connectedAt: number | null;
-  closedAt: number;
-};
-type CloseRecord = (record: EgressCloseRecord) => void;
-type Prepare = (request: Registration) => Promise<void | (() => void)>;
+import type {
+  CloseReason, CloseRecord, Destination, EgressCloseRecord, Prepare, RecheckReason, Registration,
+} from './egress-relay.types.ts';
 
 // Leave time for socket teardown inside the two-second outage limit.
 const proofLifetimeMs = 1900;
 
 export class EgressRecheckFailure extends Error {
-  readonly reason: 'revoked' | 'unavailable';
+  readonly reason: RecheckReason;
   /** Preserve why an access check ended a connection. */
-  constructor(reason: 'revoked' | 'unavailable', cause: unknown) {
+  constructor(reason: RecheckReason, cause: unknown) {
     super('egress_recheck_failed', { cause });
     this.reason = reason;
   }
@@ -296,7 +277,7 @@ export class EgressRelayRegistry {
   }
 
   /** Stop all relays and retain any checks still in progress. */
-  closeAll(reason: 'revoked' | 'unavailable' = 'revoked') {
+  closeAll(reason: RecheckReason = 'revoked') {
     this.stopped = true;
     for (const relay of this.relays.values()) {
       const pending = relay.stop(reason);

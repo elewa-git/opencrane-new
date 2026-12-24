@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
 import { egressObservationId } from '@opencrane/events';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
-import { EgressRelayRegistry, type EgressCloseRecord } from './egress-relay.ts';
+import { EgressRelayRegistry } from './egress-relay.ts';
+import type { EgressCloseRecord } from './egress-relay.types.ts';
 import type { EgressTransport } from '@opencrane/isolation';
 
 /** Recover retained observations before opening new relays. */
