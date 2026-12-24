@@ -86,6 +86,7 @@ async function checkIdentity(input: BearerIdentityInput) {
   return { toolName: tool.name, toolRevision: tool.revision, account };
 }
 
+/** Build a request for the reviewed identity tool. Keep its bearer value out of logs and events. */
 function identityRequest(toolName: string, revision: string | undefined, material: string) {
   const id = randomUUID();
   const version = '2026-07-28';

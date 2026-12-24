@@ -36,7 +36,7 @@ interface ApprovalCardsOptions extends ApprovalReadOptions {
   readOnly?: boolean;
 }
 
-// Build the id before writing so a mismatched retry cannot create another card.
+/** Check every argument and bind the approval id before a retry can create another card. */
 function prepareApproval(silo: string, bound: Binding,
   policy: Policy) {
   const args = policy.args.value;
@@ -98,6 +98,7 @@ function approvalAccount(policy: Policy) {
   return 'No account · profile: none (credential-free connection)';
 }
 
+/** Show the argument as the caller supplied it and flag a missing or empty target for review. */
 function reviewTarget(args: Map<string, JsonValue>, targetArgument: string, missingFields: string[]) {
   const target = args.get(targetArgument);
   let targetText: unknown = target?.canonical ?? '';

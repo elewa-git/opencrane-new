@@ -20,6 +20,7 @@ import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
 
+/** Match the signed turn to the saved tool policy and refuse an unavailable account or tool. */
 export async function mcpPolicy(store: EventStore, silo: string, server: string,
   connection: string, parsed: ReturnType<typeof parseMcpCall>,
   headers: IncomingHttpHeaders, deadline = Infinity,
@@ -143,6 +144,7 @@ const correctFields = rememberInput.pick({ text: true, kind: true, pinned: true,
   expiresAt: true, dependsOn: true });
 const correctInput = forgetInput.extend(correctFields.shape);
 
+/** Check a Memory operation or discovery request and bind the original body to its digest. */
 export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
   if (Buffer.byteLength(raw) > 16384 || headers['mcp-session-id'] !== undefined) {
     throw new Error('Memory request refused');
@@ -175,6 +177,7 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
   return { request, input, bodyDigest: parsed.digest, headers };
 }
 
+/** Refuse turn headers that offer a tool in a mode the gateway cannot honour. */
 function requireOfferedMode(mode: IncomingHttpHeaders['x-opencrane-tool-mode']) {
   if (mode !== undefined && mode !== '' && mode !== 'allow' && mode !== 'ask') {
     throw new Error('MCP turn mode refused');

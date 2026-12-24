@@ -13,8 +13,11 @@ import type { ModelCall } from './budgets/state.ts';
 import type { mcpPolicy } from './mcp.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 
-/** Allow a remote locator only after checking the published destination. */
-export type Route = z.infer<typeof mcpDispatchRouteSchema> & { locator?: string };
+/** Bind an approved request to its tool server and connection. */
+export type Route = z.infer<typeof mcpDispatchRouteSchema> & {
+  /** Use the reviewed HTTPS destination for a remote call. Local routes use the upstream address. */
+  locator?: string;
+};
 
 /** Recheck current access just before sending a permitted call. */
 export interface McpAccessCheck {
