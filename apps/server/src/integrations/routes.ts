@@ -7,7 +7,10 @@ import { writeCompanyOptIn } from './company-opt-in-write.ts';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
 import { readPublication, publicationChange } from '@opencrane/projections';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { requestHostedCheck } from '@opencrane/tools-catalogue/hosted-request';
+import { AppendStatus } from '@opencrane/event-store-receipts';
+import {
+  hostedCheckCommandSchema, missingHostedImage, requestHostedCheck,
+} from '@opencrane/tools-catalogue/hosted-request';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { registerHosted, hostedRegistrationChange } from '@opencrane/tools';
 import { AuthorityApplying } from '@opencrane/people';
@@ -347,26 +350,32 @@ async function setBudget(request: FastifyRequest, reply: FastifyReply, config: A
 }
 
 async function requestImageCheck(request: FastifyRequest, reply: FastifyReply,
-  config: AuthConfig, options: IntegrationOptions, memberId: string) {
+  config: AuthConfig, options: IntegrationOptions, memberId: string)
+{
   if (request.headers.origin !== new URL(config.redirectUri).origin) {
     return reply.code(403).send({ status: 'refused' });
   }
-  if (!options.store) return reply.code(503).send({ status: 'unavailable' });
+  if (!options.store)
+  {
+    const unavailable = reply.code(503);
+    return unavailable.send({ status: AppendStatus.Unavailable });
+  }
   const params = z.object({ serverId: recordIdSchema });
   const { serverId } = params.parse(request.params);
+  const command = hostedCheckCommandSchema.parse(request.body);
   const result = await requestHostedCheck(options.store, options.binding, memberId,
-    serverId, request.body);
+    serverId, command);
   let statusCode = 409;
-  if (result.status === 'appended') {
+  if (result.status === AppendStatus.Appended) {
     statusCode = 202;
   }
-  if (result.status === 'not_found') {
+  if (result.status === missingHostedImage) {
     statusCode = 404;
   }
-  if (result.status === 'unavailable') {
+  if (result.status === AppendStatus.Unavailable) {
     statusCode = 503;
   }
-  if (result.status !== 'appended') {
+  if (result.status !== AppendStatus.Appended) {
     return reply.code(statusCode).send({ status: result.status });
   }
   return reply.code(statusCode).send(result);
