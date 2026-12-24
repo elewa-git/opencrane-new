@@ -22,9 +22,10 @@ import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-sto
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
-import { BudgetActor, startGateway, startEgress, ingestUsage,
+import { BudgetActor, startGateway, ingestUsage,
   managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
   from '@opencrane/models';
+import { startEgress } from '@opencrane/models/egress';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';

@@ -26,7 +26,6 @@ export { BudgetActor, migrateBudgetDefault } from './budgets/actor.ts';
 export type { DecisionListener, DecisionServiceIdentity, DispatchOptions }
   from './admission/decision-listener.types.ts';
 export type { DecisionConversationReader } from './admission/decision-conversation.ts';
-export type { EgressRelayRegistry } from './admission/egress-relay.ts';
 export type { ChildStartRequest } from './admission/decision-operations.types.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './admission/gateway.ts';
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
@@ -97,10 +96,6 @@ export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } fro
 export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './budgets/root-budget.ts';
 
 export { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
-
-
-export { startEgress } from './admission/egress-startup.ts';
-
 export { prepareMemoryReads, prepareMemoryReceipts } from './memory-preparation.ts';
 
 export { changeConnectionSelection, SelectionInputInvalid, SelectionConflict }

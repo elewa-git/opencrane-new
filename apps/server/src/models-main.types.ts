@@ -3,8 +3,9 @@
 import type { Binding } from '@opencrane/authz';
 import type {
   BudgetActor, DecisionListener, DecisionServiceIdentity, DispatchOptions,
-  EgressRelayRegistry, ProviderVerificationOptions,
+  ProviderVerificationOptions,
 } from '@opencrane/models';
+import type { EgressRelayRegistry } from '@opencrane/models/egress-relay';
 
 /** Reuse the leader's writer and the same credentials on all private routes. */
 export interface ApproverServices
