@@ -38,8 +38,9 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type RequestListener, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { computerCredentials, tokenVerifier } from '@opencrane/auth';
-import type { DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions }
-  from './admission/decision-listener.types.ts';
+import type {
+  DecisionHandlerOptions, DecisionServiceIdentity, DispatchOptions, InternalRouteOptions,
+} from './admission/decision-listener.types.ts';
 import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
@@ -107,6 +108,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
   const mcpSender = mcpDispatch(actor, dispatchOptions);
   const childStart = dispatchOptions?.childStart;
   const maintenancePrepare = dispatchOptions?.maintenancePrepare;
+  const routes: InternalRouteOptions = {
+    identity, binding, providers, childStart, maintenancePrepare,
+  };
   const credentials = computerCredentials(actor.store, tokenVerifier(identity.jwks, identity.issuer), actor.silo);
   const handleEgress = egressRequests(actor, identity, binding, egress);
   return (req, res) => {
@@ -160,8 +164,8 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         await personalPlanRoute(req, res, actor, identity, binding);
         return;
       }
-      if (await internalRoutes(req, res, actor, identity, binding, providers,
-        childStart, maintenancePrepare)) return;
+      if (await internalRoutes(req, res, actor, routes))
+        return;
       const memoryRoute = req.url === '/authorize/mcp/memory/server';
       const managedRoute = req.url === '/authorize/models/managed';
       const destination = decisionRoute(req.url, identity.chatGptGrants, confirmation);

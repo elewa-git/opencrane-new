@@ -6,6 +6,7 @@ import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
 import type { EgressServiceIdentity } from './egress-capability.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
+import type { ProviderRouteOptions } from './providers/provider-routes.types.ts';
 import type { ProviderVerificationOptions } from './providers/provider-verification.ts';
 
 /** Use the same installation credentials and history reader throughout the decision. */
@@ -24,4 +25,11 @@ export interface DecisionHandlerOptions {
   dispatchOptions?: DispatchOptions | undefined;
   egress?: EgressRelayRegistry | undefined;
   logger: Pick<Logger, 'warn'>;
+}
+
+/** Limit private operations to the installation services configured for this listener. */
+export interface InternalRouteOptions extends ProviderRouteOptions
+{
+  childStart: ChildStartHandler | undefined;
+  maintenancePrepare: MaintenancePrepare | undefined;
 }

@@ -578,11 +578,6 @@
       "count": 1
     }
   },
-  "libs/models/main/src/admission/decision-internal.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/models/main/src/admission/egress-admission.ts": {
     "max-lines-per-function": {
       "count": 1

@@ -1,5 +1,4 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Binding } from '@opencrane/authz';
 import { z } from 'zod';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
@@ -7,12 +6,10 @@ import { respondBudgetRefusal } from '../budgets/budget-scope.ts';
 import { LoadedMemoryRefused } from '../loaded-memory.ts';
 import type { mcpDispatch } from '../mcp-dispatch.ts';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
-import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
-  from './decision-operations.types.ts';
+import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from './decision-request-body.ts';
 import { legacyTurnSchema } from './decision-turn-token.ts';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
-import type { ProviderVerificationOptions } from './providers/provider-verification.ts';
 
 const id = legacyTurnSchema.shape.assistant;
 
@@ -33,10 +30,10 @@ export async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
 /** Handle trusted service requests separately from an assistant's model or tool call. */
 export async function internalRoutes(
   req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
-  identity: DecisionIssuer, binding: Binding,
-  providers?: ProviderVerificationOptions, childStart?: ChildStartHandler,
-  maintenancePrepare?: MaintenancePrepare,
-) {
+  routes: InternalRouteOptions,
+)
+{
+  const { identity, binding, providers, childStart, maintenancePrepare } = routes;
   if (req.url === '/jwks.json' && req.method === 'GET') { res.end(JSON.stringify(identity.jwks)); return true; }
   if (req.url === '/budgets' && req.method === 'POST') {
     try {
