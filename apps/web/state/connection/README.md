@@ -29,7 +29,7 @@ can be retried. Cancelling a read also stops the pending wait.
 
 - [Read retry](reads/README.md) spaces attempts and shares one deadline across them.
 
-- [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
+- [WebSocket service](websocket.store.ts) manages the connection, retries and delivery.
 - [Socket types](websocket.types.ts) describe browser frames and the connection
   states used by the workspace, direct chat and the account card.
 - [Private frames](private-frame.ts) identify the two messages that the service
@@ -48,7 +48,7 @@ only for the expected member.
 
 ## How to run or test it
 
-Run the [wait tests](reads/read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
+Run the [wait tests](reads/read-retry.spec.ts), [connection tests](websocket.store.spec.ts) and
 [private delivery tests](../conversations/personal/private-reply.spec.ts) from the repository root.
 
 ```sh

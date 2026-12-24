@@ -15,7 +15,7 @@ import { fixtureElement as root } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from '../../state/connection/socket-factory';
-import { WebSocketService } from '../../state/connection/websocket.service';
+import { WebSocketService } from '../../state/connection/websocket.store';
 
 const row = (serverId: string, kind: IntegrationRow['status']['kind'], detail: string): IntegrationRow => ({
   serverId, name: serverId[0]!.toUpperCase() + serverId.slice(1),

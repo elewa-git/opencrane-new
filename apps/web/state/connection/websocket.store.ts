@@ -1,9 +1,11 @@
+/** @file Keep the active WebSocket connected and deliver checked messages to Web stores. */
+
 // Use the shared protocol schemas for messages on /ws. Reconnect after a
 // dropped connection with longer, varied waits so clients do not all retry
 // at once after a server restart.
 import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { BrowserSession } from '../identity/browser-session';
+import { BrowserSession } from '../identity/browser-session.store';
 import { isPrivateFrame } from './private-frame';
 import { privateReplySchema, serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
 import {
@@ -33,6 +35,7 @@ function socketUrlFor(location: PageLocation): string {
   return `${scheme}://${location.host}/ws`;
 }
 
+/** Report connection changes and discard private messages after delivery. */
 @Injectable({ providedIn: 'root' })
 export class WebSocketService implements OnDestroy {
   private readonly session = inject(BrowserSession);

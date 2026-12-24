@@ -7,7 +7,7 @@ import {
   type PageLocation,
   type SocketLike,
 } from './socket-factory';
-import { WebSocketService } from './websocket.service';
+import { WebSocketService } from './websocket.store';
 import type { SocketMessage } from './websocket.types';
 
 // A fake socket the tests drive by hand: no real connection is opened, and

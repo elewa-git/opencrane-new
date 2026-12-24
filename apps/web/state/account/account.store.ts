@@ -2,7 +2,7 @@
 
 import { afterNextRender, computed, inject, signal } from '@angular/core';
 import { accountResponseSchema } from '@opencrane/protocol-people-members';
-import { BrowserSession } from '../identity/browser-session';
+import { BrowserSession } from '../identity/browser-session.store';
 import { AccountRead, AccountStage, type AccountState } from './account.types';
 
 /** Treat a hidden tab or a page entering the browser cache as private. */

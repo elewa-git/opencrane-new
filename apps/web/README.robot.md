@@ -359,8 +359,8 @@ request. Repeated events do not add duplicate rows.
 The direct/group connection effect watches history readiness before starting
 catch-up. This lets it subscribe when that read finishes even while an uncertain
 send keeps its existing notice on screen.
-The [socket service](state/connection/websocket.service.ts) and
-[connection tests](state/connection/websocket.service.spec.ts) use the same
+The [socket service](state/connection/websocket.store.ts) and
+[connection tests](state/connection/websocket.store.spec.ts) use the same
 [factory](state/connection/socket-factory.ts) as direct chat and the account card.
 [Conversation subscriptions](state/conversations/direct/updates/direct-update.ts) use the same
 request fields for assistant sessions and direct chats. Each screen chooses when to
@@ -834,7 +834,7 @@ after a lost reply, a malformed reply or a conflicting HTTP status.
 
 Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
 [SignInStore](state/identity/sign-in/sign-in.store.ts). Both this store and
-[BrowserSession](state/identity/browser-session.ts) check only the
+[BrowserSession](state/identity/browser-session.store.ts) check only the
 `authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
 On a readable but invalid reply, the card focuses single sign-on. A tab
 returning to private content instead ends delivery. A closed card ignores
@@ -2025,7 +2025,7 @@ Stop, failure, closure, access loss, projection replacement, socket loss/replace
 navigation and destruction discard it. HTTP completions cannot restore it.
 `oc-sign-out` shares one native `POST /auth/logout` form with `text/plain` encoding
 between the sign-in screen, workspace rail footer and phone menu. It calls
-[`BrowserSession.signOut()`](state/identity/browser-session.ts) before navigation, which broadcasts sign-out.
+[`BrowserSession.signOut()`](state/identity/browser-session.store.ts) before navigation, which broadcasts sign-out.
 `ChatSessionStore` keeps the optional role from `chatContextSchema` in a signal and
 clears it on access refusal. Settings links use `isOwnerOrAdmin`, shared with
 organisation navigation; a missing role hides them. Server access checks still

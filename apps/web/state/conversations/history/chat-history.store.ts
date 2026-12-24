@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol';
 
 import { isPrivateFrame } from '../../connection/private-frame';
-import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
+import { ConnectionState, type WebSocketService } from '../../connection/websocket.store';
 import { shortTime } from '../../presentation';
 import { toolTransitionAnnouncement } from '../turns/chat-announcement';
 import type { ChatHistorySession } from './chat-history.types';

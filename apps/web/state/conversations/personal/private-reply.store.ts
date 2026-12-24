@@ -6,7 +6,7 @@ import { chatUpdateKind, privateOutputClearedSchema, type ServerMessage, type Ch
 import { ConversationEvent } from '../conversation-event.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
-import { WebSocketService } from '../../connection/websocket.service';
+import { WebSocketService } from '../../connection/websocket.store';
 
 interface PersonalSession
 {

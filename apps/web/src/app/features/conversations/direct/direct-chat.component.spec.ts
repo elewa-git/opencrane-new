@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { DirectChatComponent } from './direct-chat.component';
-import { WebSocketService } from '../../../../../state/connection/websocket.service';
+import { WebSocketService } from '../../../../../state/connection/websocket.store';
 import {
   readSubscription, reply, requestId, requestText,
 } from '../../../../../test/support/conversations/direct/direct-chat-http';

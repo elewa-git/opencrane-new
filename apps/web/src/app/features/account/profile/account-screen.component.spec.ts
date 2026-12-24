@@ -3,7 +3,7 @@ import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { exampleAccount as account, idleAccountSocket } from '../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { AccountScreenComponent } from './account-screen.component';
-import { BrowserSession } from '../../../../../state/identity/browser-session';
+import { BrowserSession } from '../../../../../state/identity/browser-session.store';
 import { SOCKET_FACTORY } from '../../../../../state/connection/socket-factory';
 
 const invalidRole = { ...account, role: 'manager', email: 'stale@example.test' } as const;

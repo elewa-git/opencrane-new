@@ -59,7 +59,7 @@ import { DraftWelcomeComponent } from './welcome/draft-welcome.component';
 import { CloseReviewStore } from '../../../../../state/conversations/controls/close-review.store';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
-import { WebSocketService } from '../../../../../state/connection/websocket.service';
+import { WebSocketService } from '../../../../../state/connection/websocket.store';
 import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
 import { FilePreviewComponent } from '../../files/preview/file-preview.component';
 import { LiveViewComponent } from '../../computers/live-view/live-view.component';

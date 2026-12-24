@@ -5,7 +5,7 @@ import { ChatEndpoint } from '../../../../../../test/support/conversations/chat-
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 
 import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
-import { BrowserSession } from '../../../../../../state/identity/browser-session';
+import { BrowserSession } from '../../../../../../state/identity/browser-session.store';
 import { idleAccountSocket } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement as root } from '../../../../../../test/support/fixture-element';

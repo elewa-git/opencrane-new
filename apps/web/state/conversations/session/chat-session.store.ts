@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol';
 import { sessionDefaults } from '@opencrane/protocol/session-defaults';
 
-import { WebSocketService } from '../../connection/websocket.service';
+import { WebSocketService } from '../../connection/websocket.store';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { workspaceLink } from '../../navigation/personal-pages';
 import { pageIsVisible } from '../../viewport';

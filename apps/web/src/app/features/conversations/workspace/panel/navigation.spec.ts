@@ -3,7 +3,7 @@ import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { WorkspaceReadReply } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { emptyApprovalPage } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { BrowserSession } from '../../../../../../state/identity/browser-session';
+import { BrowserSession } from '../../../../../../state/identity/browser-session.store';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';

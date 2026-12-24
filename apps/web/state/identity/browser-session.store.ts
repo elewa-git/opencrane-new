@@ -1,3 +1,5 @@
+/** @file Confirm a returning tab still has permission to receive private replies. */
+
 import { Injectable, type OnDestroy } from '@angular/core';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import { Subject } from 'rxjs';
@@ -9,6 +11,7 @@ const signedOutMessage = 'signed-out';
 /** Keep private replies on hold for at most five seconds before closing the session. */
 const sessionDeadlineMs = 5_000;
 
+/** Notify open views and other tabs when the browser signs out. */
 @Injectable({ providedIn: 'root' })
 export class BrowserSession implements OnDestroy
 {

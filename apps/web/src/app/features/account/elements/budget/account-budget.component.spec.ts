@@ -6,7 +6,7 @@ import { exampleAccount } from '../../../../../../test/support/shell/account-fix
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AccountBudgetComponent } from './account-budget.component';
 import { AccountScreenComponent } from '../../profile/account-screen.component';
-import { BrowserSession } from '../../../../../../state/identity/browser-session';
+import { BrowserSession } from '../../../../../../state/identity/browser-session.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 
 let socket: SocketLike | undefined;

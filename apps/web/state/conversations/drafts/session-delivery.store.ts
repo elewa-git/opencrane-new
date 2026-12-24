@@ -3,7 +3,7 @@
 import { computed, signal } from '@angular/core';
 
 import { waitForRead } from '../../connection/reads/read-retry';
-import type { WebSocketService } from '../../connection/websocket.service';
+import type { WebSocketService } from '../../connection/websocket.store';
 import { checkUploadSize } from '../../files/uploads/upload';
 import { sessionById } from '../conversations-data';
 import { canStartUpload } from '../files/chat-session-upload';

@@ -7,7 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { ChatSessionStore } from '../session/chat-session.store';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
-import { WebSocketService } from '../../connection/websocket.service';
+import { WebSocketService } from '../../connection/websocket.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
 
 const wire = {

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
-import { BrowserSession } from './browser-session';
+import { BrowserSession } from './browser-session.store';
 
 function restore() {
   vi.unstubAllGlobals();
