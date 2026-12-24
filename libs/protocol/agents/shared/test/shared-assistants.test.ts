@@ -1,4 +1,4 @@
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import {
   sessionAssistantListSchema,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
@@ -6,61 +6,91 @@ import {
 } from '@opencrane/protocol-agents-shared';
 import type { SharedAssistantCreateCommand } from '@opencrane/protocol-agents-shared/types';
 
+// Keep wire examples independent of the choices used by the validators.
+const example = {
+  Model: 'model',
+  ToolServer: 'mcp_server',
+  Team: 'team',
+  Personal: 'personal',
+  Starting: 'starting',
+  Appended: 'appended',
+  Current: 'current',
+  Applying: 'applying',
+  Unsupported: 'unknown',
+} as const;
+
 const command: SharedAssistantCreateCommand = {
   commandId: 'test-command', assistantId: 'team-assistant', groupId: 'sales',
   payingGroupId: 'support', name: 'Proposal assistant',
-  grants: [{ resourceType: 'model', resourceId: 'active-model' }],
+  grants: [{ resourceType: example.Model, resourceId: 'active-model' }],
 };
 const row = {
-  assistantId: command.assistantId, ownerId: command.groupId, kind: 'team',
-  computerId: null, generation: 1, status: 'starting', changedAt: '2026-10-26T16:12:00Z',
+  assistantId: command.assistantId, ownerId: command.groupId, kind: example.Team,
+  computerId: null, generation: 1, status: example.Starting, changedAt: '2026-10-26T16:12:00Z',
   grants: command.grants, canStartSession: false, busy: false, extra: 'retained',
 };
 
 /** A session picker does not need administration data, even when the same route supplies it. */
-function _readSessionChoices(): void
+function readSessionChoices()
 {
   const rows = [{ ...row, grants: 'unreadable', payingGroupId: command.payingGroupId }];
   const session = sessionAssistantListSchema.parse({ rows });
-  expect(session.rows[0]?.payingGroupId).toBe(command.payingGroupId);
-  expect(session.rows[0]).not.toHaveProperty('grants');
-  expect(session.rows[0]).not.toHaveProperty('extra');
-  expect(sharedAssistantListSchema.safeParse({ rows }).success).toBe(false);
+  const choice = session.rows[0];
+  assert.isDefined(choice);
+  assert.equal(choice.payingGroupId, command.payingGroupId);
+  assert.notProperty(choice, 'grants');
+  assert.notProperty(choice, 'extra');
+  const administration = sharedAssistantListSchema.safeParse({ rows });
+  assert.isFalse(administration.success);
   const invalid = [{ ...row, canStartSession: 'yes' }];
-  expect(sessionAssistantListSchema.safeParse({ rows: invalid }).success).toBe(false);
+  const rejected = sessionAssistantListSchema.safeParse({ rows: invalid });
+  assert.isFalse(rejected.success);
 }
 
-function readAssistantChoices() {
+/** Keep extra fields from newer servers and refuse a personal assistant on this list. */
+function readAssistantChoices()
+{
   const rows = [row];
-  expect(sharedAssistantListSchema.parse({ rows })).toEqual({ rows });
-  const privateRow = { ...row, kind: 'personal' };
-  expect(sharedAssistantListSchema.safeParse({ rows: [privateRow] }).success).toBe(false);
+  const choices = sharedAssistantListSchema.parse({ rows });
+  assert.deepEqual(choices, { rows });
+  const privateRow = { ...row, kind: example.Personal };
+  const rejected = sharedAssistantListSchema.safeParse({ rows: [privateRow] });
+  assert.isFalse(rejected.success);
   const models = [{ id: 'active-model', extra: 1 }, { id: 'old-model', retired: true }];
-  expect(sharedAssistantModelsSchema.parse({ models })).toEqual({ models });
+  const options = sharedAssistantModelsSchema.parse({ models });
+  assert.deepEqual(options, { models });
 }
 
-function distinguishStatus() {
+/** Check the initial receipt separately from the later progress reply. */
+function distinguishStatus()
+{
   const receipt = {
-    assistantId: command.assistantId, changeId: command.commandId, status: 'appended', sequence: 1,
+    assistantId: command.assistantId,
+    changeId: command.commandId,
+    status: example.Appended,
+    sequence: 1,
   };
-  expect(sharedAssistantReceiptSchema.parse(receipt)).toEqual(receipt);
-  expect(sharedAssistantChangeSchema.safeParse(receipt).success).toBe(false);
-  const projection = { content: 'current', iam: 'applying' };
+  const saved = sharedAssistantReceiptSchema.parse(receipt);
+  assert.deepEqual(saved, receipt);
+  const incomplete = sharedAssistantChangeSchema.safeParse(receipt);
+  assert.isFalse(incomplete.success);
+  const projection = { content: example.Current, iam: example.Applying };
   const change = { ...receipt, projection };
-  expect(sharedAssistantChangeSchema.parse(change)).toEqual(change);
-  const unknown = { ...receipt, projection: { ...projection, iam: 'unknown' } };
-  expect(sharedAssistantChangeSchema.safeParse(unknown).success).toBe(false);
+  const progress = sharedAssistantChangeSchema.parse(change);
+  assert.deepEqual(progress, change);
+  const invalid = { ...receipt, projection: { ...projection, iam: example.Unsupported } };
+  const rejected = sharedAssistantChangeSchema.safeParse(invalid);
+  assert.isFalse(rejected.success);
 }
 
 it('checks shared assistant and model lists without dropping extra row fields', readAssistantChoices);
 it('requires content and permission progress only for a status reply', distinguishStatus);
-it('checks the session fields and drops private administration data', _readSessionChoices);
+it('checks the session fields and drops private administration data', readSessionChoices);
 
 /** Show a saved grant even when its identifier cannot be used to grant access today. */
 function readsEarlierGrantIds()
 {
-  const toolServer = 'mcp_server';
-  const olderGrant = { resourceType: toolServer, resourceId: 'legacy.server' } as const;
+  const olderGrant = { resourceType: example.ToolServer, resourceId: 'legacy.server' } as const;
   const assistant = { ...row, grants: [olderGrant] };
   const list = sharedAssistantListSchema.parse({ rows: [assistant] });
   const saved = list.rows[0]?.grants;
