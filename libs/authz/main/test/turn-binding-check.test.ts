@@ -1,3 +1,5 @@
+import { damageEventData } from '@opencrane/event-store/testing/damaged-data';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
@@ -16,7 +18,7 @@ const original = {
 const bound = { ...original, ...provider, model: 'model', computerId: 'computer' };
 
 /** Allow the tests to supply earlier event shapes and malformed saved fields. */
-function start(data: z.core.util.JSONType, source = server): StoredEvent
+function start(data: EventPayload, source = server): StoredEvent
 {
   const event = {
     id: 'start', subject: 'computer-assistant', type: 'computer.turn_started', silo: 'test',
@@ -67,8 +69,10 @@ function refusesMissingFields()
 /** Check the saved source and closure before interpreting any event payload. */
 function checksStatusFirst()
 {
-  const malformed = start(null);
-  const foreign = start(null, 'computer');
+  const malformed = start(bound);
+  const foreign = start(bound, 'computer');
+  damageEventData(malformed.event, null);
+  damageEventData(foreign.event, null);
   const check = requireRecordedActiveTurn.bind(undefined, signed);
   expect(check.bind(undefined, undefined, undefined)).toThrow(refusal);
   expect(check.bind(undefined, malformed, { sequence: 2 })).toThrow(refusal);

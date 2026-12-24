@@ -11,7 +11,8 @@
     "./first-event": "./src/read-first-event.ts",
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
-    "./testing": "./test/testing.ts"
+    "./testing": "./test/testing.ts",
+    "./testing/damaged-data": "./test/damaged-data.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

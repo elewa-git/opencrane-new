@@ -1,3 +1,4 @@
+import { damageEventData } from '@opencrane/event-store/testing/damaged-data';
 import { afterEach, expect, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -175,12 +176,17 @@ async function exactAccessReceipts() {
 it('requires seed and target ownership receipts but ignores other members and unsupported events',
   exactAccessReceipts);
 
-async function invalidMemberData(data: unknown) {
+async function invalidMemberData(data: null | number)
+{
   const context = access();
-  context.events.push({ ...joinedMember('alice'), id: 'invalid', data });
-  expect(await context.read()).toEqual(unavailable);
+  const damaged = { ...joinedMember('alice'), id: 'invalid' };
+  damageEventData(damaged, data);
+  context.events.push(damaged);
+  const result = expect(await context.read());
+  result.toEqual(unavailable);
 }
-it.each([null, 7])('refuses non-object member history: %s', invalidMemberData);
+const invalidMembers = it.each([null, 7]);
+invalidMembers('refuses non-object member history: %s', invalidMemberData);
 
 async function sanitisedReply(relation: string) {
   const context = access();
