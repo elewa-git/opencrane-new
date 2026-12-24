@@ -5,15 +5,26 @@ import {
 } from '@angular/core';
 import { Overlay } from '../overlay/overlay';
 
+/** Match browser key names to the directions offered by this menu. */
+const MenuKey = {
+  Down: 'ArrowDown',
+  Right: 'ArrowRight',
+  Up: 'ArrowUp',
+  Left: 'ArrowLeft',
+  First: 'Home',
+  Last: 'End',
+} as const;
+
 /** Show the page links in a modal menu and let the host handle navigation. */
 @Component({
   selector: 'oc-navigation-menu',
   imports: [Overlay],
   templateUrl: './navigation-menu.component.html',
-  styleUrls: ['../overlay/overlay.css', './navigation-menu.component.css'],
+  styleUrl: './navigation-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NavigationMenuComponent {
+export class NavigationMenuComponent
+{
   /** Show the panel while its page asks for it. */
   readonly open = input(false);
   /** Give the menu an accessible name. */
@@ -25,30 +36,33 @@ export class NavigationMenuComponent {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Keep arrow navigation in the menu when a control opens its own dialog. */
-  protected move(event: KeyboardEvent): void {
+  protected move(event: KeyboardEvent): void
+  {
     const active = document.activeElement;
-    if (!(active instanceof HTMLElement)) return;
+    if (!(active instanceof HTMLElement))
+      return;
     const dialog = active.closest('dialog');
     const controls = this.element.nativeElement.querySelectorAll<HTMLElement>('nav button, nav a');
     const links: HTMLElement[] = [];
     for (const control of controls) {
-      if (control.closest('dialog') === dialog) links.push(control);
+      if (control.closest('dialog') === dialog)
+        links.push(control);
     }
     const current = links.indexOf(active);
     let next: number;
     switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowRight':
+      case MenuKey.Down:
+      case MenuKey.Right:
         next = (current + 1) % links.length;
         break;
-      case 'ArrowUp':
-      case 'ArrowLeft':
+      case MenuKey.Up:
+      case MenuKey.Left:
         next = (current - 1 + links.length) % links.length;
         break;
-      case 'Home':
+      case MenuKey.First:
         next = 0;
         break;
-      case 'End':
+      case MenuKey.Last:
         next = links.length - 1;
         break;
       default:
