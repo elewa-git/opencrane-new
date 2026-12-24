@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type {
   memberHeaderSchema, memberDetailSchema, memberAccessSchema, memberDepartureSchema,
+  MemberAccessRow,
   memberRoleCommandSchema, memberRoleReceiptSchema, memberRoleStatusSchema, MemberRemovalReceipt,
 } from '@opencrane/protocol';
 
@@ -10,6 +11,10 @@ export type Header = z.output<typeof memberHeaderSchema>;
 export type Detail = z.output<typeof memberDetailSchema>;
 /** Keep the access check separate from the member detail read. */
 export type Access = z.output<typeof memberAccessSchema>;
+/** Show where a grant came from on both the member and tool pages. */
+export type MemberAccessSource = MemberAccessRow['sources'][number];
+/** Distinguish a refused grant from one the service could not check. */
+export type MemberGrantStatus = MemberAccessRow['eligibility']['person'];
 /** Match a removal to the access and responsibilities the administrator reviewed. */
 export type Departure = z.output<typeof memberDepartureSchema>;
 /** Limit a role command to the checked role, position and command id. */

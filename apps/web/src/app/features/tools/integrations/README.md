@@ -49,7 +49,9 @@ keeps search text and filters with the current list. The
 [web access store](../../../../../state/tools/web-domains.store.ts) checks the
 saved revision before another edit. The
 [explanation store](../../../../../state/tools/tool-access-explanation.store.ts)
-checks the person, assistant and tool against the reply. The
+checks the person, assistant and tool against the reply. The page uses
+[member access types](../../../../../state/people/members.types.ts) for the
+same grants shown on a person's profile. The
 [confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
 requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)

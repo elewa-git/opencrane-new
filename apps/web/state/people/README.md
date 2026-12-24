@@ -61,6 +61,8 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/read-retry.ts).
+Both the member and tool pages use the [same types](members.types.ts) to
+show where access came from and whether the service could check it.
 The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
 lookup to identify the owner and paying group. A failed refresh keeps a draft.
 A refusal from any read clears the group and assistant choices, even if

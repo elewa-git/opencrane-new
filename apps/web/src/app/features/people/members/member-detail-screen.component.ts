@@ -6,12 +6,10 @@ import { GrainLoaderComponent } from '../../../elements/status/grain-loader.comp
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
-import type { Access, Departure, Detail } from '../../../../../state/people/members.types';
+import type {
+  Departure, Detail, MemberAccessSource, MemberGrantStatus,
+} from '../../../../../state/people/members.types';
 import { MemberDetailStore } from '../../../../../state/people/member-detail.store';
-
-type Row = Access['rows'][number];
-type Source = Row['sources'][number];
-type Check = Row['eligibility']['person'];
 
 @Component({
   selector: 'oc-member-detail-screen',
@@ -118,7 +116,7 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy {
 }
 
 /** Distinguish a denied permission from a check that could not be completed. */
-function checkLabel(check: Check): string {
+function checkLabel(check: MemberGrantStatus): string {
   if (check === 'allowed') return 'Allowed';
   if (check === 'denied') return 'Not allowed';
   return "Couldn't check";
@@ -130,7 +128,7 @@ function groupSource(source: Detail['groups'][number]): string {
 }
 
 /** Explain which grant, assistant or group supplied a permission. */
-function sourceLabel(source: Source): string {
+function sourceLabel(source: MemberAccessSource): string {
   if (source.kind === 'direct') return 'Direct grant';
   if (source.kind === 'assistant') return 'Assistant grant';
   return `Via ${source.groupName || source.groupId || 'a group'}`;

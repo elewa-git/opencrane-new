@@ -1,11 +1,10 @@
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
 } from '@angular/core';
-import type { MemberAccessRow, ToolAccessExplanation } from '@opencrane/protocol';
+import type {
+  MemberAccessSource, MemberGrantStatus,
+} from '../../../../../state/people/members.types';
 import { ToolAccessExplanationStore } from '../../../../../state/tools/tool-access-explanation.store';
-
-type Grant = ToolAccessExplanation['person'];
-type Source = MemberAccessRow['sources'][number];
 
 const reasonText: Record<string, string> = {
   missing_requester_grant: 'This person needs access to this integration.',
@@ -64,14 +63,14 @@ export class ToolAccessExplanationComponent implements OnInit, OnDestroy {
   }
 
   /** Distinguish a grant from a missing permission or an unknown result. */
-  protected grantStatus(grant: Grant): string {
+  protected grantStatus(grant: MemberGrantStatus): string {
     if (grant === 'allowed') return 'Granted';
     if (grant === 'denied') return 'Missing';
     return "Couldn't check";
   }
 
   /** Match the visible state to the checked permission. */
-  protected grantClass(grant: Grant): string {
+  protected grantClass(grant: MemberGrantStatus): string {
     if (grant === 'allowed') return 'granted';
     if (grant === 'denied') return 'missing';
     return 'unknown';
@@ -140,17 +139,17 @@ function scheduleFocus(): void {
 }
 
 /** Accept a direct or group permission as a source for the person. */
-function isRequesterSource(source: Source): boolean {
+function isRequesterSource(source: MemberAccessSource): boolean {
   return source.kind === 'direct' || source.kind === 'group';
 }
 
 /** Keep the assistant’s permission separate from the requester’s. */
-function isAssistantSource(source: Source): boolean {
+function isAssistantSource(source: MemberAccessSource): boolean {
   return source.kind === 'assistant';
 }
 
 /** Use the group name when known and explain a direct grant otherwise. */
-function sourceLabel(source: Source): string {
+function sourceLabel(source: MemberAccessSource): string {
   if (source.kind === 'group') return `Via ${source.groupName || 'a group'}`;
   return 'Direct grant';
 }
