@@ -15,7 +15,7 @@ one at a time leaves room for the sender by allowing up to 96 others.
 
 - [The picker](recipient-picker.component.ts) forwards choices and moves keyboard focus.
 - [The template](recipient-picker.component.html) shows the people and the review dialog.
-- [The store](../../../../../state/conversations/recipient-picker.store.ts) reads group
+- [The store](../../../../../state/conversations/direct/recipients/recipient-picker.store.ts) reads group
   pages and keeps the chosen people and the position of the reviewed membership together.
 
 ## How it connects
@@ -31,11 +31,11 @@ individual selection available. Closing the picker cancels outstanding reads.
 ## How to run or test it
 
 Run the [selection tests](recipient-picker.component.spec.ts) and
-[request tests](../../../../../state/conversations/recipient-picker.store.spec.ts)
+[request tests](../../../../../state/conversations/direct/recipients/recipient-picker.store.spec.ts)
 from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='app/features/conversations/recipients/*.spec.ts' \
-  --include='../state/conversations/recipient-picker.store.spec.ts'
+  --include='../state/conversations/direct/recipients/recipient-picker.store.spec.ts'
 ```

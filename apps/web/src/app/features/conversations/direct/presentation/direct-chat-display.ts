@@ -8,7 +8,7 @@ import { DirectEvent } from '../../../../../../state/conversations/direct/reques
 import {
   directColleagueById, otherParticipant,
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
-import type { Colleague } from '../../../../../../state/conversations/recipient-picker.types';
+import type { Colleague } from '../../../../../../state/conversations/direct/recipients/recipient-picker.types';
 import { phoneMaxWidth } from '../../../../../../state/viewport';
 
 const directTitle = 'Direct conversation';

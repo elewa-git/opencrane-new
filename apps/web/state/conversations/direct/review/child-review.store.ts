@@ -11,7 +11,7 @@ import { ConversationMode } from '../../conversation-list.types';
 import { DirectEvent } from '../requests/chat-api.types';
 import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
-import type { Colleague } from '../../recipient-picker.types';
+import type { Colleague } from '../recipients/recipient-picker.types';
 import {
   ChildAssistantState, type PendingChild, type ReviewedChild,
 } from './child-review.types';

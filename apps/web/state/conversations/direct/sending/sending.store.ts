@@ -1,7 +1,7 @@
 /** @file Keep creation and its first message together until the member has a receipt. */
 
 import { computed, signal } from '@angular/core';
-import type { Colleague } from '../../recipient-picker.types';
+import type { Colleague } from '../recipients/recipient-picker.types';
 import {
   type DirectSendScreen, type PendingChange, type RecipientSend, SendPhase, SendState,
 } from './sending.types';

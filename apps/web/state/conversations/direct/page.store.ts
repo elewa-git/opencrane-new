@@ -8,7 +8,7 @@ import { ConnectionState, type WebSocketService } from '../../connection/websock
 import { CloseReview } from '../close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
 import { ReadMarker } from '../read-marker.store';
-import type { Colleague } from '../recipient-picker.types';
+import type { Colleague } from './recipients/recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
 import { ConversationMode } from '../conversation-list.types';

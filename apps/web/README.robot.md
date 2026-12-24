@@ -686,7 +686,7 @@ The recipient picker shows up to three chips. When more people are selected, Rev
 opens a full-screen native dialog with every recipient. The dialog starts focus on its
 heading. Back to recipients closes it and returns focus to its opener. The chips wrap at
 phone width, and each remove button has a 44px target. Group choices load in pages of 50
-using the server's `next` cursor. The [recipient store](state/conversations/recipient-picker.store.ts)
+using the server's `next` cursor. The [recipient store](state/conversations/direct/recipients/recipient-picker.store.ts)
 checks the live group choice before reading a reply and after checking the returned members.
 A stale reply or refusal cannot replace a newer selection. Closing the picker cancels both
 reads. The picker and composer count the sender once, allowing 96 individual recipients or

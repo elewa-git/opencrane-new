@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecipientPickerStore } from './recipient-picker.store';
-import { ReadState } from './read-state.types';
+import { ReadState } from '../../read-state.types';
 import type { RecipientSelection } from './recipient-picker.types';
 
 const group = { groupId: 'sales/ops', name: 'Sales' };

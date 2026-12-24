@@ -1,7 +1,7 @@
 import { signal, type Signal } from '@angular/core';
 import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { z } from 'zod';
-import type { Colleague } from './recipient-picker.types';
+import type { Colleague } from './direct/recipients/recipient-picker.types';
 import type { PendingClose } from './close-review.types';
 import { checkDirectChange, closeConversation } from './direct/requests/chat-api';
 import { DirectResult } from './direct/requests/chat-api.types';

@@ -1,6 +1,6 @@
 import type {
   Colleague, GroupPage, OwnGroup,
-} from '../../../../../state/conversations/recipient-picker.types';
+} from '../../../../../state/conversations/direct/recipients/recipient-picker.types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';

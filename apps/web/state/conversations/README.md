@@ -120,9 +120,9 @@ as it was. A removed viewer loses access before the row can appear.
 The [read states](read-state.types.ts) track one list, transcript or
 colleague search request. A failed request can be retried while the page still has access.
 
-[Recipient types](recipient-picker.types.ts) describe the selected people,
+[Recipient types](direct/recipients/recipient-picker.types.ts) describe the selected people,
 the group list and the membership the sender reviewed.
-The [recipient store](recipient-picker.store.ts) loads each page of groups and
+The [recipient store](direct/recipients/recipient-picker.store.ts) loads each page of groups and
 keeps individual choices if it cannot confirm a group. It cancels pending
 reads when the member leaves.
 

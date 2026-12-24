@@ -10,7 +10,7 @@ import { PaperSurface } from '../../../elements/appearance/paper';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
-import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
+import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
