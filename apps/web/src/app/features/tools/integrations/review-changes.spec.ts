@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   toolPolicySchema, toolPublicationCommandSchema, type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
-import { reviewCommand } from '../../../../../state/tools/review-command';
+import { reviewCommand } from '../../../../../state/tools/publication/review-command';
 import { fixtureElement as content } from '../../../../../test/support/fixture-element';
 import type { ReviewReply } from '../../../../../test/support/tool-publication.types';
 import { IntegrationDetailComponent } from './integration-detail.component';

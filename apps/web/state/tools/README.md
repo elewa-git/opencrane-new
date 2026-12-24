@@ -23,7 +23,7 @@ looks for tools and checks who can use them.
 | [Web access](access/web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](register/addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
 | [Audience](access/tool-audience.store.ts) | Checks membership and follows the original permission change. |
-| [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
+| [First review](publication/initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](policy/tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
@@ -43,13 +43,13 @@ order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](policy/tool-policy-choices.ts) keep each mode with its tool revision.
 The [policy types](policy/tool-policy.types.ts) take the available modes from the checked
 reply. A review also includes the name and digest of the exact tool definition.
-The [review command](review-command.ts) records the exact definitions reviewed.
+The [review command](publication/review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
-[original reference](publication-reference.ts),
+[original reference](publication/publication-reference.ts),
 [its identifier check](../../../../libs/protocol/record/ids/README.md) and the
 [gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
 It lets a person review a newer policy when the
-[previous publication](publication-ready.ts) belongs to an older revision.
+[previous publication](publication/publication-ready.ts) belongs to an older revision.
 
 [Integration facts](integration-facts-map.ts) and [status messages](integration-status.ts)
 keep installation, connection and access separate. The

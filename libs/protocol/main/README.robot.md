@@ -440,7 +440,7 @@ command ID and action. A receipt identifies the server, command and operation.
 First publication needs current content and permissions. Each grant carries
 a current permission result and a recognised membership status or null.
 This check has no limit of 100 grants. The
-[confirmation store](../../../apps/web/state/tools/initial-review-confirmation.store.ts)
+[confirmation store](../../../apps/web/state/tools/publication/initial-review-confirmation.store.ts)
 also requires a complete reply for this server before accepting confirmation.
 
 A tool name in an explanation link contains 1 to 100 ASCII letters, digits,

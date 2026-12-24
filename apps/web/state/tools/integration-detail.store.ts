@@ -9,9 +9,9 @@ import {
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { canReviewUnpublished } from './policy/tool-policy-choices';
-import { isOlderPublication, publicationRecordSchema } from './publication-ready';
+import { isOlderPublication, publicationRecordSchema } from './publication/publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
-  from './publication-reference';
+  from './publication/publication-reference';
 import { buildIntegrationFacts, type ToolsReadState } from './integration-facts-map';
 import { findIntegrationRow, needsReview } from './register/integration-filters';
 import { publicationMessage, publicationHeading, publicationKind,
@@ -19,7 +19,7 @@ import { publicationMessage, publicationHeading, publicationKind,
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from './comparison/tool-changes';
 import type { AccountReviewChoice } from './policy/tool-policy.types';
-import { reviewCommand, bindInitialToolModes } from './review-command';
+import { reviewCommand, bindInitialToolModes } from './publication/review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
 

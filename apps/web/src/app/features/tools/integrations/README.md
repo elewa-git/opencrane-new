@@ -52,7 +52,7 @@ saved revision before another edit. The
 checks the person, assistant and tool against the reply. The page uses
 [member access types](../../../../../state/people/members/members.types.ts) for the
 same grants shown on a person's profile. The
-[confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
+[confirmation store](../../../../../state/tools/publication/initial-review-confirmation.store.ts)
 requires a fresh acknowledgement each time the first review opens.
 [Add an integration](../installation/README.md) registers servers; [Tools & access](../policy/README.md)
 sets tool rules and initial permissions. [Models](../../models/providers/README.md) uses the same

@@ -8,7 +8,7 @@ An invalid reference in that tab must never become a status request.
 
 ## Where it fits
 
-[Web](../../../../apps/web/state/tools/publication-reference.ts) owns browser storage.
+[Web](../../../../apps/web/state/tools/publication/publication-reference.ts) owns browser storage.
 [Account navigation](../../../../apps/web/state/navigation/personal-pages.ts) reads query parameters.
 This package checks the identifier using the [Events rule](../../../events/fields/src/ids.ts).
 Only Server can decide whether the member may read the record.

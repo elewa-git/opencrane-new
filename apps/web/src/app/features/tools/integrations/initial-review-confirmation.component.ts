@@ -6,7 +6,7 @@ import { ChangeDetectionStrategy, Component, input, output,
   type OnDestroy, type OnInit } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import { InitialReviewConfirmationStore }
-  from '../../../../../state/tools/initial-review-confirmation.store';
+  from '../../../../../state/tools/publication/initial-review-confirmation.store';
 
 /** Show the saved policy and ask for confirmation before publishing. */
 @Component({

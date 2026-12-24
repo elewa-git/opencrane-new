@@ -386,7 +386,7 @@ group chat with a checked read body at two widths using intercepted API replies.
 phone check measures each header action's full box and the lock notice after rendering.
 The [audience store](state/tools/access/tool-audience.store.ts) checks the original
 permission change by ID after a lost reply. The
-[confirmation store](state/tools/initial-review-confirmation.store.ts)
+[confirmation store](state/tools/publication/initial-review-confirmation.store.ts)
 checks the complete audience separately. Both use the
 [Protocol checks](../../libs/protocol/main/README.robot.md#tool-audience-and-first-review).
 Closing an editor cancels its own reads. A refusal clears protected details
@@ -1568,7 +1568,7 @@ until publication.
 The fresh policy must match the staged sequence, catalogue, connection and saved account mode.
 At review, `account-review.component.*` offers Needs no key or Needs a personal key. The latter
 requires an explicitly chosen read-only identity tool.
-The [review command](state/tools/review-command.ts) includes
+The [review command](state/tools/publication/review-command.ts) includes
 that choice in the saved review. The publication confirmation names the chosen mode.
 Definitions and declarations are escaped text. Allow and Ask require declared zero cost
 and approval details. The audience GET must return a complete, current list before
