@@ -50,6 +50,21 @@ export function recallProofBytes(secret: string, context: MemoryContext, limit: 
   const proof = recallProof(secret, context, facts, inputGeneration);
   return Buffer.byteLength(JSON.stringify({ recallProof: proof })) - 2 + 1;
 }
+/** Distinguish malformed JSON from a readable proof with invalid fields. */
+function readProof(bytes: Buffer)
+{
+  try
+  {
+    return proofSchema.safeParse(JSON.parse(bytes.toString()));
+  }
+  catch (error)
+  {
+    if (error instanceof SyntaxError)
+      throw new MemoryRefused('Recall proof JSON invalid');
+    throw error;
+  }
+}
+
 /** Check the signed page and the turn before accepting any claimed dependencies. */
 export function checkRecallProof(secret: string, context: MemoryContext, proof: string,
   dependencies: Dependency[], inputGeneration: string, target?: Dependency) {
@@ -70,13 +85,7 @@ export function checkRecallProof(secret: string, context: MemoryContext, proof: 
   if (bytes.length > 7500) {
     throw new MemoryRefused('Recall proof byte limit exceeded');
   }
-  let payload: unknown;
-  try {
-    payload = JSON.parse(bytes.toString());
-  } catch {
-    throw new MemoryRefused('Recall proof JSON invalid');
-  }
-  const parsed = proofSchema.safeParse(payload);
+  const parsed = readProof(bytes);
   if (!parsed.success) {
     throw new MemoryRefused('Recall proof payload invalid');
   }
