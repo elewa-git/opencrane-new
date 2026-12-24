@@ -13,6 +13,7 @@ without running any reactions.
 
 - [Dispatcher database](dispatcher-database.ts) reserves connections for
   reactions and a dispatcher lock. It closes both pools on shutdown.
+- [Upgrade options](upgrade-options.ts) lists the command and the flags the operator can use.
 - [Subscription upgrade](upgrade-handlers.ts) checks the command arguments
   before opening a database or connecting to the event log.
 
