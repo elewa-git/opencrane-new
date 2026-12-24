@@ -12,9 +12,10 @@ The same rules on both sides give each reply a clear meaning.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four
-answers people can reopen during setup. [Memory reads](memory/reads/README.md)
-checks the facts and source links the website may show. These packages run in
-the caller’s memory. They need no separate service or database.
+answers people can reopen during setup. [Memory messages](memory/README.md)
+include [read checks](memory/reads/README.md) for facts and links Web may show
+and [receipt checks](memory/receipts/README.md) to confirm a change. These
+packages run in the caller’s memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
 before sending it. The [website](../../apps/web/state/account/account.store.ts)
 checks what arrived before it displays the result.

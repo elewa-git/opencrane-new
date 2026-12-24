@@ -114,6 +114,7 @@
                 "@opencrane/protocol-computers-viewing",
                 "@opencrane/protocol-identity-sessions",
                 "@opencrane/protocol-memory-reads",
+                "@opencrane/protocol-memory-receipts",
                 "@opencrane/protocol-people-ownership",
                 "@opencrane/secrets",
                 "@opencrane/server",

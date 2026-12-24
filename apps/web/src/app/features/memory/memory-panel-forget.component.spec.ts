@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryPanelComponent } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 import { MemoryForgetComponent } from './memory-forget.component';
-import { memoryForgetCommandSchema, memoryForgetResultSchema } from '@opencrane/protocol';
+import { memoryForgetCommandSchema } from '@opencrane/protocol';
+import { memoryForgetResultSchema } from '@opencrane/protocol-memory-receipts';
 import type {
   MemoryDetail,
   MemoryFact,

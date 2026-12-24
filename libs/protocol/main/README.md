@@ -7,9 +7,9 @@ Import the checks from `@opencrane/protocol`. A schema describes what a
 message must contain. Callers can check a reply before using its contents.
 For example, [tool approvals](src/approvals.ts) describe the cards a person
 can see, the decision they send and the reply that confirms it was recorded.
-[Memory changes](src/memory/README.md) share one check for the scope and fact
-ids when a member corrects or forgets a fact. [Memory reads](../memory/reads/README.md)
-checks the facts and links the member may still see.
+[Memory commands](src/memory/README.md) share one check for the scope and fact ids.
+[Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
+[Memory receipts](../memory/receipts/README.md) check the result of each change.
 [Desktop viewing](../computers/viewing/README.md) defines the ticket that opens a view and
 the short period for which Web may keep showing the picture.
 

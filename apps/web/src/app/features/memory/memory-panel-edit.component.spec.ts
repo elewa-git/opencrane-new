@@ -2,12 +2,9 @@ import { By } from '@angular/platform-browser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryEditComponent } from './memory-edit.component';
-import {
-  memoryCorrectionCommandSchema,
-  memoryCorrectionResultSchema,
-  memoryForgetCommandSchema,
-  type MemoryCorrectionResult,
-} from '@opencrane/protocol';
+import { memoryCorrectionCommandSchema, memoryForgetCommandSchema } from '@opencrane/protocol';
+import { memoryCorrectionResultSchema } from '@opencrane/protocol-memory-receipts';
+import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact as Fact } from '@opencrane/protocol-memory-reads/types';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { MemoryPanelComponent } from './memory-panel.component';

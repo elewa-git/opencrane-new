@@ -28,7 +28,8 @@ check the original command without creating another fact.
 [The Forget store](memory-forget.store.ts) tracks the exact revision being
 reviewed. A receipt for an earlier revision leaves the request unconfirmed.
 [The request helper](memory-change.ts) checks replies with the validator
-for that operation. It sends the command only on the first request and
+from [Protocol](../../../../libs/protocol/memory/receipts/README.md) for
+that operation. It sends the command only on the first request and
 uses its id for later status checks.
 
 [The editor store](memory-edit.store.ts) keeps the draft and revision together

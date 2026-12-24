@@ -912,15 +912,7 @@ Use `memoryAgentCorrectionCommandSchema` for assistant corrections. It
 requires `dependsOn`, even for an empty list. A human correction refuses
 this field. The [target tests](test/memory-target.test.ts) cover both forms.
 
-The [result checks](src/memory/changes.ts) keep only fields that Web uses.
-A save needs a scope, a fact, a positive revision and the time it was saved.
-A correction needs an acceptance time. Removing a fact requires `hidden: true`.
-Only completed removal requires a removal time. Only an explicit `memory_busy`
-503 lets a save use the same command again. The [receipt tests](test/memory-changes.test.ts)
-separate all three operations and cover missing evidence.
-
-## Memory reads
-
-Use [the read contracts](../memory/reads/README.robot.md) for scopes, fact
-lists, details and permission delays. This package owns only the change
-commands and their receipts for Memory.
+Use [the receipt contracts](../memory/receipts/README.robot.md) to check
+which fact changed and whether cleanup is complete. Use
+[the read contracts](../memory/reads/README.robot.md) for scopes, fact
+lists, details and permission delays.

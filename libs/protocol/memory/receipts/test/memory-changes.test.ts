@@ -4,7 +4,7 @@ import {
   memoryCorrectionResultSchema,
   memoryForgetResultSchema,
   memorySaveResultSchema,
-} from '../src/index.ts';
+} from '../src/receipts.ts';
 
 const target = { scopeId: 'scope', memoryId: 'fact', revision: 4 };
 const acceptedAt = '2026-10-20T10:00:00Z';

@@ -12,7 +12,8 @@ what the member may read. Web stores decide when to use a checked reply.
 
 [Reads](reads/README.md) checks the list of collections, each page of facts
 and the details of one fact. [Changes](../main/src/memory/README.md)
-checks requests and receipts for saving, correcting and forgetting facts.
+checks commands for saving, correcting and forgetting facts.
+[Receipts](receipts/README.md) checks the replies to those commands.
 
 ## How it connects
 
@@ -21,4 +22,5 @@ They do not read the event store or change access rights.
 
 ## How to run or test it
 
-Run the [read contract tests](reads/README.md#how-to-run-or-test-it) from the root.
+Run the [read tests](reads/README.md#how-to-run-or-test-it) and
+[receipt tests](receipts/README.md#how-to-run-or-test-it) from the root.

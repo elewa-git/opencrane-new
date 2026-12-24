@@ -1,6 +1,7 @@
 /** @file Keep a draft and its receipt together until the save is confirmed or access changes. */
 import { computed, signal } from '@angular/core';
-import { memorySaveResultSchema, type MemorySaveResult } from '@opencrane/protocol';
+import { memorySaveResultSchema } from '@opencrane/protocol-memory-receipts';
+import type { MemorySaveResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
 import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, requestChange } from './memory-change';

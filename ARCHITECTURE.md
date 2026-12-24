@@ -133,6 +133,8 @@ and fact to the current request. A member can still read a fact after losing
 access to its source. Both the label and the link must then disappear.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
+Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
+the change the member requested before confirming it.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
 revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
 when they change, expire or the person loses access. Server sends Stop to

@@ -1434,7 +1434,8 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 
 [MemorySaveStore](state/memory/memory-save.store.ts) posts facts to
 `/api/memory/:scopeId/facts`. It checks both the write and the status reply with
-`memorySaveResultSchema`. A receipt for another scope leaves the command unconfirmed.
+[the save validator](../../libs/protocol/memory/receipts/src/receipts.ts).
+A receipt for another scope leaves the command unconfirmed.
 The store counts UTF-8 bytes
 and applies the server's text rules before enabling Store. Preference is available
 only in person memory. Trusted source references come only from an authorised fact

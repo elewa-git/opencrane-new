@@ -1,10 +1,8 @@
 /** @file Track the draft and confirm a correction against the fact revision the member saw. */
 import { computed, signal } from '@angular/core';
-import {
-  memoryCorrectionResultSchema,
-  type MemoryCorrectionCommand,
-  type MemoryCorrectionResult,
-} from '@opencrane/protocol';
+import type { MemoryCorrectionCommand } from '@opencrane/protocol';
+import { memoryCorrectionResultSchema } from '@opencrane/protocol-memory-receipts';
+import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, followsReview, requestChange } from './memory-change';

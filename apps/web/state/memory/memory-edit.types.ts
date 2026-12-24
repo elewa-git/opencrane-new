@@ -1,6 +1,6 @@
 /** @file Define how an editor follows one correction from review to a checked detail. */
 import type { Signal } from '@angular/core';
-import type { MemoryCorrectionResult } from '@opencrane/protocol';
+import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import type { DetailRead } from './memory-panel-reads.types';
 

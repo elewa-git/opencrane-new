@@ -15,7 +15,7 @@ reader may do now.
 - [Message fields](message-json.ts) check JSON without removing event keys or
   changing the extra details sent by newer servers.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
-- [Memory changes](memory/README.md) check commands and receipts for saved facts.
+- [Memory changes](memory/README.md) check commands for saving and changing facts.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`append-receipt.ts`](append-receipt.ts) checks saved positions for chat and tool changes.
