@@ -46,3 +46,8 @@ Import `savedEventFields` from `@opencrane/events-envelope/testing` in tests. It
 saved JSON object and copies its nested fields. Keep production checks on the
 event's own schema. The fixture intentionally permits edits that make an event
 invalid for its type.
+
+Use `damageEventData` from `@opencrane/events-envelope/testing` to test
+how a reader responds to a missing object in saved history. It replaces the
+payload on the supplied test event. Pass a fresh copy. Keep these events out
+of the normal writer and the shared catalogue examples.

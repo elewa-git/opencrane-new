@@ -1,4 +1,4 @@
-import { damageEventData } from '@opencrane/event-store/testing/damaged-data';
+import { damageEventData } from '@opencrane/events-envelope/testing';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it } from 'vitest';
 import { ZodError } from 'zod';

@@ -13,6 +13,8 @@ They cover missing fields, defaults, extra fields and invalid times.
 
 [Saved fields](saved-fields.ts) gives replay tests a copy of a JSON object so they can
 change one field without changing the example used by other cases.
+Use `damageEventData` on a fresh event to check how a reader handles a missing or
+malformed payload after storage.
 
 ## How it connects
 

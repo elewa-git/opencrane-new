@@ -37,11 +37,6 @@ Advancing time wakes sleeps whose target time has arrived; cancellation removes 
 pending sleep. `natsFixture({ clock })` uses it for both command and reader stores.
 The fixture keeps real time unless a test supplies a clock.
 
-Use `damageEventData` from `@opencrane/event-store/testing/damaged-data` to test
-how a reader responds to a missing object in saved history. It replaces the
-payload on the supplied test event. Pass a fresh copy. Keep these events out
-of the normal writer and the shared catalogue examples.
-
 For people, read [README.md](README.md) first.
 
 `@opencrane/event-store` owns the JetStream adapter for the silo's `EVENTS`

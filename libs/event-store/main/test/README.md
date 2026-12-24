@@ -12,7 +12,6 @@ Test duplicate detection, ambiguous writes and recovery when a server in the clu
 - [`append-outcomes.test.ts`](append-outcomes.test.ts) checks how uncertain and duplicate writes are reported.
 - [`cluster-fixture.ts`](cluster-fixture.ts) sets up a NATS cluster for tests.
 - [`cluster-failover.test.ts`](cluster-failover.test.ts) covers loss of a cluster member.
-- [`damaged-data.ts`](damaged-data.ts) simulates damaged records for tests of replay readers.
 - [`event-restore.test.ts`](event-restore.test.ts) checks recovery from a saved copy.
 
 ## How it connects

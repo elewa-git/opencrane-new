@@ -1,4 +1,4 @@
-import { damageEventData } from '@opencrane/event-store/testing/damaged-data';
+import { damageEventData } from '@opencrane/events-envelope/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
