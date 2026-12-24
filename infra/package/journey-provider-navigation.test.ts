@@ -507,14 +507,19 @@ const membershipRefusals = 6;
 const membershipRefusal = '{"status":"refused"}';
 // Load the real browser request and its validator without serving unrelated application code.
 const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
-const onboardingPackage = import.meta.resolve('@opencrane/protocol-agents-onboarding');
-const progressSource = new URL('./progress.ts', onboardingPackage);
+const entryTypes = new URL('./entry.types.ts', welcomeEntrySource);
+const progressSource = new URL(import.meta.resolve('@opencrane/protocol-agents-onboarding/progress'));
+const surveySource = new URL('./survey.ts', progressSource);
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 
 function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
   if (path === '/fixture-welcome-entry.js') {
     return stripTypeScriptTypes(readFileSync(welcomeEntrySource, 'utf8'));
   }
+  if (path === '/entry.types')
+    return stripTypeScriptTypes(readFileSync(entryTypes, 'utf8'));
+  if (path === '/survey.ts')
+    return stripTypeScriptTypes(readFileSync(surveySource, 'utf8'));
   if (path === '/fixture-progress.js')
   {
     return stripTypeScriptTypes(readFileSync(progressSource, 'utf8'));
