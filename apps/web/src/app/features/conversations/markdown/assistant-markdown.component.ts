@@ -5,7 +5,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { DogEar } from '../../../elements/paper';
 import { MermaidDiagramComponent } from './diagrams/mermaid-diagram.component';
-import { parseMarkdown, type MarkdownBlock } from './parsing/markdown-parser';
+import { parseMarkdown } from './parsing/markdown-parser';
+import type { MarkdownBlock } from './parsing/markdown.types';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';

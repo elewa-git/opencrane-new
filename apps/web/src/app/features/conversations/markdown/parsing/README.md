@@ -11,7 +11,7 @@ in this conversation.
 
 ## Main files
 
-The [parser](markdown-parser.ts) separates blocks and inline text.
+The [parser](markdown-parser.ts) separates [blocks and inline text](markdown.types.ts).
 The [link tests](chat-links.spec.ts) check how the resulting links behave
 with keyboard navigation and the browser’s origin.
 

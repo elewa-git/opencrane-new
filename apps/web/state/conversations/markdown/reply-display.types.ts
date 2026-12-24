@@ -1,7 +1,10 @@
 /** @file Describe the browser operations and feedback used by formatted replies. */
 
 /** Draw the completed source, with cancellation for private replies. */
-export type RenderMermaid = (code: string, signal?: AbortSignal) => Promise<{ svg: string }>;
+export type RenderMermaid = (code: string, signal?: AbortSignal) => Promise<{
+  /** Return a drawing for the store to display as image data. */
+  svg: string;
+}>;
 
 /** Show the copy result only next to the block whose text the member copied. */
 interface BlockFeedback
