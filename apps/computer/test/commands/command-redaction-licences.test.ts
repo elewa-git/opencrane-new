@@ -1,50 +1,46 @@
 import { readFileSync } from 'node:fs';
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
+import { z } from 'zod';
 
-function readJson(path: string): unknown {
-  const text = readFileSync(new URL(path, import.meta.url), 'utf8');
-  return JSON.parse(text) as unknown;
+import { messageJsonSchema } from '@opencrane/protocol-json';
+
+const namedFields = z.record(z.string(), messageJsonSchema);
+const lockSchema = z.object({ packages: namedFields });
+const packageSchema = z.object({ license: z.string(), dependencies: z.optional(namedFields) });
+const licenceList = z.array(z.string());
+
+function readJson<Value>(path: string, schema: z.ZodType<Value>): Value
+{
+  const source = new URL(path, import.meta.url);
+  const text = readFileSync(source, 'utf8');
+  return schema.parse(JSON.parse(text));
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isString(value: unknown): value is string {
-  return typeof value === 'string';
-}
-
-const lock = readJson('../../../../package-lock.json');
-const approvedList = readJson('../../../../infra/package/osi-licences.json');
-if (!Array.isArray(approvedList) || !approvedList.every(isString)) {
-  throw new Error('Invalid OSI licence list');
-}
+const lock = readJson('../../../../package-lock.json', lockSchema);
+const approvedList = readJson('../../../../infra/package/osi-licences.json', licenceList);
 const approved = new Set(approvedList);
 
-function checkDependency(name: string, visited: Set<string>): void {
-  if (visited.has(name)) return;
+function checkDependency(name: string, visited: Set<string>): void
+{
+  if (visited.has(name))
+    return;
   visited.add(name);
-  if (!isRecord(lock) || !isRecord(lock['packages'])) {
-    throw new Error('Invalid package lock');
-  }
-  const entry = lock['packages'][`node_modules/${name}`];
-  expect(isRecord(entry), `${name} must be in the lockfile`).toBe(true);
-  if (!isRecord(entry)) return;
-  const licence = entry['license'];
-  expect(isString(licence) && approved.has(licence),
-    `${name} must have an OSI licence`).toBe(true);
-  const dependencies = entry['dependencies'];
-  if (dependencies !== undefined && !isRecord(dependencies)) {
-    throw new Error(`Invalid dependencies for ${name}`);
-  }
-  for (const dependency of Object.keys(dependencies ?? {})) {
+
+  const entry = lock.packages[`node_modules/${name}`];
+  assert.isDefined(entry, `${name} must be in the lockfile`);
+  const checked = packageSchema.parse(entry);
+  assert.isTrue(approved.has(checked.license), `${name} must have an OSI licence`);
+  const dependencies = Object.keys(checked.dependencies ?? {});
+  for (const dependency of dependencies) {
     checkDependency(dependency, visited);
   }
 }
 
-it('checks the redactor and its installed rule set against the OSI list', () => {
+function checksRedactorDependencies()
+{
   const visited = new Set<string>();
   checkDependency('@secretlint/core', visited);
   checkDependency('@secretlint/secretlint-rule-preset-recommend', visited);
-  expect(visited.size).toBeGreaterThan(2);
-});
+  assert.isAbove(visited.size, 2);
+}
+it('checks the redactor and its installed rule set against the OSI list', checksRedactorDependencies);
