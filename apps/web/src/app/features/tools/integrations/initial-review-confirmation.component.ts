@@ -1,3 +1,5 @@
+/** @file Review who can use a tool and its connection before the first publication. */
+
 import { Overlay } from '../../../elements/dialogs/overlay/overlay';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output,
@@ -6,6 +8,7 @@ import type { ToolPolicy } from '@opencrane/protocol';
 import { InitialReviewConfirmationStore }
   from '../../../../../state/tools/initial-review-confirmation.store';
 
+/** Show the saved policy and ask for confirmation before publishing. */
 @Component({
   selector: 'oc-initial-review-confirmation',
   imports: [JsonPipe, Overlay],
@@ -14,10 +17,15 @@ import { InitialReviewConfirmationStore }
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InitialReviewConfirmationComponent implements OnInit, OnDestroy {
+  /** Check the audience for the policy under review. */
   readonly policy = input.required<ToolPolicy>();
+  /** Name the tool server the administrator is reviewing. */
   readonly name = input.required<string>();
+  /** Accept confirmation only when the parent page permits publication. */
   readonly enabled = input(false);
+  /** Ask the containing page to publish the reviewed settings. */
   readonly confirmed = output();
+  /** Forward a refusal so the page can remove protected details. */
   readonly accessEnded = output<Response>();
   protected readonly store = new InitialReviewConfirmationStore(
     this.policy, this.enabled, this.publish.bind(this), this.refuseAccess.bind(this),

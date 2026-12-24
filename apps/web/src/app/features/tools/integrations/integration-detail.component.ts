@@ -1,3 +1,5 @@
+/** @file Show a tool server and the policy changes awaiting review. */
+
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
@@ -12,6 +14,7 @@ import { AccountReviewComponent } from './account-review.component';
 import { InitialReviewConfirmationComponent } from './initial-review-confirmation.component';
 import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-view';
 
+/** Keep the selected tool server in view while a saved publication is checked. */
 @Component({
   selector: 'oc-integration-detail',
   imports: [
@@ -23,9 +26,13 @@ import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-vie
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IntegrationDetailComponent implements OnInit, OnDestroy {
+  /** Read details for this tool server only. */
   readonly serverId = input.required<string>();
+  /** Use the saved policy supplied by the page when available. */
   readonly initialPolicy = input<ToolPolicy>();
+  /** Close the protected review when a read is refused. */
   readonly accessEnded = output<Response>();
+  /** Choose the server details or the changes awaiting review. */
   readonly view = input<'detail' | 'changes'>('detail');
   protected readonly skeletonWidths = ['78%', '52%', '66%', '44%'];
   protected readonly store = new IntegrationDetailStore(
