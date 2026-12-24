@@ -1,3 +1,4 @@
+/** @file Start disposable event logs and databases for dispatcher and queue tests. */
 import { randomUUID } from "node:crypto";
 import { execFile, fork, type ChildProcess } from "node:child_process";
 import { promisify } from "node:util";
@@ -12,7 +13,45 @@ import { HandlerRuntime, type Handler, type HandlerAttempt } from "../src/index.
 import { dispatch } from "../src/dispatcher.ts";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 
+/** Keep ordinary test output quiet while exercising the real job handlers. */
 export const logger = createLogger("handler-tests", { level: "silent" });
+
+/** Use PostgreSQL's scalar, array and JSON values when forwarding queue statements. */
+type QueueValue = string | number | boolean | Date | null | QueueValue[] | QueueRow;
+type QueueRow = { [column: string]: QueueValue };
+
+/**
+ * Apply the pg-boss test clock on the same connection as each queue statement.
+ * Share the fixture pool across schedulers and return the connection on failure.
+ */
+export function clockDatabase(pool: Pool)
+{
+  let sessionStatements: string[] = [];
+
+  /** Remember the commands that set the current time for one PostgreSQL session. */
+  function setSessionStatements(statements: string[])
+  {
+    sessionStatements = statements;
+    return Promise.resolve();
+  }
+
+  /** Run the clock commands before the operation, even on a reused connection. */
+  async function executeSql(sql: string, values?: QueueValue[])
+  {
+    const client = await pool.connect();
+    try {
+      for (const statement of sessionStatements) {
+        await client.query(statement);
+      }
+      return await client.query<QueueRow>(sql, values);
+    } finally {
+      client.release();
+    }
+  }
+
+  return { executeSql, setSessionStatements };
+}
+
 export async function effect(
   event: EventEnvelope,
   tx: Query,

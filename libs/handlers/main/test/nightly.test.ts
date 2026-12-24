@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
-import { PgBoss, TestClock, type Db } from 'pg-boss';
+import { PgBoss, TestClock } from 'pg-boss';
 import { scheduleNightly } from '../src/queue.ts';
-import { fixture, until } from './helpers.ts';
+import { clockDatabase, fixture, until } from './helpers.ts';
 
 let services: Awaited<ReturnType<typeof fixture>>;
 const schedulers: PgBoss[] = [];
@@ -16,23 +16,7 @@ afterEach(close);
 async function nativeBoundary() {
     services = await fixture();
     const clock = new TestClock('2030-10-12T01:59:59Z');
-    let sessionStatements: string[] = [];
-    function setSessionStatements(statements: string[]) {
-      sessionStatements = statements;
-      return Promise.resolve();
-    }
-    async function executeSql(sql: string, values?: unknown[]) {
-      const client = await services.pool.connect();
-      try {
-        for (const statement of sessionStatements) {
-          await client.query(statement);
-        }
-        return await client.query(sql, values);
-      } finally {
-        client.release();
-      }
-    }
-    const adapter: Db = { executeSql, setSessionStatements };
+    const adapter = clockDatabase(services.pool);
     for (let index = 0; index < 2; index++) {
       const options = { db: adapter, clock,
         cronMonitorIntervalSeconds: 1, supervise: false };

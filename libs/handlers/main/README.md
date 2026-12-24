@@ -116,6 +116,8 @@ const handler = registerHandler('claim-computer', checkEvent);
 ```
 
 Tests that need a real queue can import `fixture` from `@opencrane/handlers/testing`.
+Use `clockDatabase` from the same module to apply the test clock to jobs
+without opening a second connection pool.
 The [nightly memory tests](../../../apps/ops/test/memory/maintenance/nightly-memory.test.ts) import
 `scheduleNightly` from [the queue module](src/queue.ts) through
 `@opencrane/handlers/queue`. This lets them check how Ops retries a missed

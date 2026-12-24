@@ -9,6 +9,8 @@ Verify dispatch readiness and recovery separately from the business effect of ea
 
 ## Main files
 
+- [Queue fixtures](helpers.ts) start PostgreSQL and NATS, and apply the test clock.
+- [Scheduling](nightly.test.ts) checks that two schedulers deliver a single job at 02:00 UTC.
 - [dispatcher-handlers.test.ts](dispatcher-handlers.test.ts) checks the order of optional jobs.
 - [event-input.test.ts](event-input.test.ts) distinguishes interrupted reads from other failures.
 - [`dispatcher-readiness.test.ts`](dispatcher-readiness.test.ts) checks when dispatch can start.

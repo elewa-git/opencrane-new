@@ -8,6 +8,10 @@ Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
 [`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
 Tests import the shared PostgreSQL and NATS fixtures from
 [`@opencrane/handlers/testing`](test/helpers.ts).
+`clockDatabase(pool)` returns the pg-boss test adapter. Pass the fixture pool
+and share one adapter between schedulers using the same clock. It applies
+the clock statements before each query on that same client and returns
+the client to the pool even if a statement fails. The fixture closes the pool.
 Commands still append only to the
 [event store](../../event-store/README.md); business rules remain TypeScript.
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.

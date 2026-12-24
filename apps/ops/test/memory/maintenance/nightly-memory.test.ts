@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PgBoss, TestClock, type Db } from 'pg-boss';
+import { PgBoss, TestClock } from 'pg-boss';
 import { scheduleNightly } from '@opencrane/handlers/queue';
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { memoryWrittenExample } from '@opencrane/events/memory';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
-import { fixture, logger, until } from '@opencrane/handlers/testing';
+import { clockDatabase, fixture, logger, until } from '@opencrane/handlers/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 
@@ -531,23 +531,7 @@ async function exhaustedTrigger() {
     data: pausedFact,
   });
   const clock = new TestClock('2026-10-12T02:00:00Z');
-  let sessionStatements: string[] = [];
-  function setSessionStatements(statements: string[]) {
-    sessionStatements = statements;
-    return Promise.resolve();
-  }
-  async function executeSql(sql: string, values?: unknown[]) {
-    const client = await services.pool.connect();
-    try {
-      for (const statement of sessionStatements) {
-        await client.query(statement);
-      }
-      return await client.query(sql, values);
-    } finally {
-      client.release();
-    }
-  }
-  const adapter: Db = { executeSql, setSessionStatements };
+  const adapter = clockDatabase(services.pool);
   const options = { db: adapter, clock, schedule: false };
   const boss = new PgBoss(options);
   function selectionTime() {
