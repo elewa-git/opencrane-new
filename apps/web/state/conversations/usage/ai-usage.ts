@@ -1,7 +1,7 @@
 /** @file Keep the displayed assistant allowance in sync with the selected payment choice. */
 
 import { computed, inject, Injectable } from '@angular/core';
-import { chatGptPlanRefusalSchema } from '@opencrane/protocol';
+import { chatContextSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol';
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { UsageMode } from './ai-usage.types';
 import { currentPlanUsage } from '../../account/plan/current-plan-usage';
@@ -27,6 +27,8 @@ export class AiUsage
   readonly exhausted = computed(this.limitReached.bind(this));
   /** Prevent payment changes during a send, an access loss or a plan check. */
   readonly locked = computed(this.selectionLocked.bind(this));
+  /** Expose a confirmed organisation limit even when this member has not spent anything. */
+  readonly organisationBlocked = computed(this.checkOrganisationLimit.bind(this));
   /** Allow a switch only when organisation spending is available. */
   readonly canSwitch = computed(this.maySwitch.bind(this));
 
@@ -48,6 +50,14 @@ export class AiUsage
   {
     return this.chat.busy() || this.chat.queued() || this.assignment.checking()
       || Boolean(this.chat.active()) || this.chat.denied();
+  }
+
+  /** Treat a refusal during setup in the same way as a limit on the current offer. */
+  private checkOrganisationLimit(): boolean
+  {
+    const issues = chatContextSchema.shape.personalChatIssue.unwrap().enum;
+    return this.assignment.plan()?.organisationLimitReached === true
+      || this.chat.setupIssue() === issues.spending;
   }
 
   /** Require a confirmed organisation allowance before enabling the switch. */

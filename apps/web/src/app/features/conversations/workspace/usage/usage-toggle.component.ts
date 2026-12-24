@@ -3,7 +3,6 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, input, viewChild,
 } from '@angular/core';
-import { chatContextSchema } from '@opencrane/protocol';
 import { UsageMode } from '../../../../../../state/conversations/usage/ai-usage.types';
 import { AccountBudgetComponent } from '../../../account/elements/budget/account-budget.component';
 import { PlanUsageComponent } from '../../../account/elements/usage/plan-usage.component';
@@ -12,7 +11,6 @@ import { UsageDialogStore } from '../../../../../../state/conversations/controls
 import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage-recovery.component';
 
-const setupIssue = chatContextSchema.shape.personalChatIssue.unwrap().enum;
 const usageLabels = {
   personal: 'ChatGPT plan',
   organisation: 'Organisation budget',
@@ -52,8 +50,7 @@ export class UsageToggleComponent
   {
     if (this.source.mode() !== UsageMode.Organisation)
       return false;
-    return this.source.assignment.plan()?.organisationLimitReached === true
-      || this.source.chat.setupIssue() === setupIssue.spending || this.currentBudget()?.limitCents === 0;
+    return this.source.organisationBlocked() || this.currentBudget()?.limitCents === 0;
   }
 
   /** Company receipts measure this member's spending, never the group's available balance. */
