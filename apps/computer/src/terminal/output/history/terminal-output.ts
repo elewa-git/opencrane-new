@@ -4,7 +4,8 @@
 export const terminalCommandLimit = 12;
 
 /** Keep the most recent characters and mark any omitted prefix. */
-export function outputTail(output: string): string {
+export function outputTail(output: string): string
+{
   if (output.length <= 16_384) {
     return output;
   }

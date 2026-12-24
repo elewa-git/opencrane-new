@@ -9,7 +9,8 @@ export const terminalProgram = '/usr/bin/python3';
 export const terminalArguments = ['/app/src/terminal/terminal-window.py'];
 
 /** Match the parent process and full terminal command before accepting a display task. */
-export function isTerminalProcess(directory: string, parent: string, launcher: string): boolean {
+export function isTerminalProcess(directory: string, parent: string, launcher: string): boolean
+{
   if (parent !== launcher) {
     return false;
   }

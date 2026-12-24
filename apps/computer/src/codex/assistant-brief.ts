@@ -7,7 +7,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { sha256Hex } from '@opencrane/events/digest';
 
 /** Read one named instruction template from the installed prompts. */
-export function briefTemplate(name: string) {
+export function briefTemplate(name: string)
+{
   const path = new URL(`../prompts/${name}.md`, import.meta.url);
   const template = readFileSync(path, 'utf8');
   return template.trim();
@@ -17,7 +18,8 @@ export function briefTemplate(name: string) {
 export const defaultSoulFile = new URL('../prompts/soul.md', import.meta.url).pathname;
 
 /** Append the approved identity only for a personalised session. */
-export function renderSoul(persona?: string) {
+export function renderSoul(persona?: string)
+{
   const soul = briefTemplate('soul');
   if (!persona) {
     return soul;
@@ -27,7 +29,8 @@ export function renderSoul(persona?: string) {
 }
 
 /** Write the session identity outside the workspace under its content digest. */
-export function writeSessionSoul(persona: string | undefined, directory: string) {
+export function writeSessionSoul(persona: string | undefined, directory: string)
+{
   const soul = renderSoul(persona);
   const digest = sha256Hex(soul);
   const path = `${directory}/${digest}.md`;
