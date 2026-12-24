@@ -1,7 +1,9 @@
+/** @file Save the first Computer binding and final outcome for each admitted turn. */
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
+import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
@@ -17,6 +19,14 @@ import {
   type WriteAuthority,
 } from '@opencrane/conversations/admission';
 export { requiredExecutionMode, type ExecutionMode } from '@opencrane/conversations/admission';
+
+/** Keep the execution choice on a start and the outcome on a close. */
+type LifecycleDetails = {
+  /** Preserve the restrictions agreed at admission. */
+  executionMode?: ExecutionMode;
+  /** Accept only terminal values when the Computer reports an outcome. */
+  status?: Exclude<TurnInput['status'], typeof TurnStatus.Started>;
+};
 
 type ContextClass = 'shared_only';
 
@@ -57,9 +67,9 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   }
   const type = status === 'started' ? 'computer.turn_started' : 'computer.turn_closed';
   const id = sha256Hex(`${context.computerId}:${input.turnId}:${type}`);
-  const eventData: TurnBinding & {
-    assistantId: string; computerId: string; status?: 'completed' | 'failed';
-    executionMode?: ExecutionMode; sharingClass?: ContextClass | undefined;
+  const eventData: TurnBinding & LifecycleDetails & {
+    assistantId: string; computerId: string;
+    sharingClass?: ContextClass | undefined;
     budgetStopId?: string; nativeTermination?: 'turn_completed';
   } = { ...data, assistantId: context.assistantId, computerId: context.computerId };
   addNativeTermination(eventData, input, facts);
@@ -208,7 +218,7 @@ function verifyBinding(saved: StoredEvent | undefined, expected: TurnBinding) {
 }
 
 /** Keep execution mode on the start and the outcome on closure. */
-function addLifecycleDetails(data: { executionMode?: ExecutionMode; status?: 'completed' | 'failed' },
+function addLifecycleDetails(data: LifecycleDetails,
   status: TurnInput['status'], executionMode: ExecutionMode | undefined) {
   if (status === 'started') {
     if (executionMode !== undefined) data.executionMode = executionMode;
