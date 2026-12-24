@@ -1,3 +1,5 @@
+/** @file Check incoming WebSocket messages with the validator supplied by each Server test. */
+
 import type { ZodType } from 'zod';
 
 /** Validate the payload before the listener records or acknowledges a message. */
@@ -5,7 +7,8 @@ export function readSocketMessage<Output, Input>(
   bytes: Buffer, validator: ZodType<Output, Input>,
 ): Output
 {
-  return validator.parse(JSON.parse(bytes.toString()));
+  const text = bytes.toString();
+  return validator.parse(JSON.parse(text));
 }
 
 /** Keep the checked result so assertions see the same fields as the receiver. */
