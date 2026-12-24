@@ -17,30 +17,36 @@ export function verifiedActorId(actor: AuditRecord['actor']): string | null | un
   return actor?.id;
 }
 
+/** Omit a malformed reference instead of displaying its unchecked value. */
 export function safeAuditId(value: unknown): string | undefined {
   return auditIdentifier.safeParse(value).data;
 }
 
+/** Use the public reference for a private maintenance record. */
 export function visibleEventId(event: EventEnvelope,
   data: Record<string, unknown>): string {
   if (event.type === 'memory.maintenance_recorded') return String(data['publicReference']);
   return event.id;
 }
 
+/** Hash a command reference and omit it altogether for private maintenance. */
 export function commandRef(event: EventEnvelope): string | undefined {
   if (event.type === 'memory.maintenance_recorded' || !event.commandId) return undefined;
   return sha256Hex(event.commandId);
 }
 
+/** Check the first supplied identifier without falling back from a malformed value. */
 function firstId(...values: unknown[]): string | undefined {
   const selected = values.find(value => value !== undefined);
   return safeAuditId(selected);
 }
 
+/** Recognise the two dispatch records that must use their own request references. */
 export function isDispatchEvent(type: string): boolean {
   return type === 'tool.dispatch_started' || type === 'tool.dispatch_recorded';
 }
 
+/** Distinguish a missing outcome from a dispatch that never started. */
 export function dispatchStatus(outcome: unknown): AuditRecord['status'] {
   if (outcome === 'outcome_unknown') {
     return 'unknown';
@@ -51,6 +57,7 @@ export function dispatchStatus(outcome: unknown): AuditRecord['status'] {
   return 'recorded';
 }
 
+/** Select permitted links without attaching private tasks to unrelated evidence. */
 export function auditLinks(event: EventEnvelope, data: Record<string, unknown>) {
   if (event.type.startsWith('routine.')) {
     return { request: routineOccurrenceKey(event, data), permit: undefined,

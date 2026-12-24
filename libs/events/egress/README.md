@@ -14,16 +14,16 @@ website choices through Event Store. [Isolation](../../isolation/main/README.md)
 reads the list. [Models](../../models/main/src/admission/egress-admission.ts)
 checks a proposed connection before the relay opens it. The
 [audit filters](../../projections/main/src/audit-filters.ts) distinguish an
-administrator’s changes from a report that a connection ran. Parsing a saved record
+administrator’s changes from an observed connection. Parsing a saved record
 grants no access and starts no network connection.
 
 ```mermaid
 flowchart LR
   admin["Admin API<br/>website settings"] -->|checks the list| commands["Computers<br/>save the list"]
   commands -->|appends a change| store["Event Store<br/>append one change"]
-  commands -.-> domains["Egress<br/>website list"]
-  isolation["Isolation<br/>read the list"] -.-> domains
-  domains -.-> host["Egress<br/>public destination"]
+  commands -.-> host["Egress<br/>website lists and rules"]
+  isolation["Isolation<br/>read the list"] -.-> host
+  history["Projections<br/>audit history"] -.-> host
   relay["Models<br/>relay a connection"] -.-> result["Egress<br/>connection result"]
   result -.-> host
 ```
