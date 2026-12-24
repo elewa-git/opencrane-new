@@ -37,3 +37,14 @@ export const WorkspaceTab = {
 
 /** Limit saved tab selections to the panels available in this workspace. */
 export type WorkspaceTab = typeof WorkspaceTab[keyof typeof WorkspaceTab];
+
+/** Preserve a visible message while the browser inserts an earlier page above it. */
+export interface TranscriptPosition
+{
+  /** Remember the height in pixels before the next page arrives. */
+  height: number;
+  /** Keep the distance in pixels from the top of the transcript. */
+  top: number;
+  /** Discard the saved position if a different conversation opens. */
+  conversationId: string;
+}

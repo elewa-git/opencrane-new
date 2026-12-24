@@ -43,7 +43,7 @@ import { turnLabel } from '../../../../../state/conversations/turns/chat-announc
 import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name.store';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace/workspace-panel.store';
-import { WorkspaceTab } from '../../../../../state/conversations/workspace/workspace.types';
+import { WorkspaceTab, type TranscriptPosition } from '../../../../../state/conversations/workspace/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
 import {
   budgetStoppedTurnIds, isAgentTurn,
@@ -123,7 +123,7 @@ export class WorkspaceComponent implements OnInit
   protected readonly readState = ReadState;
   protected readonly toolKind = getToolKind;
   protected readonly transcriptElement = viewChild<ElementRef<HTMLElement>>('transcript');
-  private olderScroll: { height: number; top: number; conversationId: string } | undefined;
+  private olderScroll: TranscriptPosition | undefined;
   protected readonly toolDetails = this.activityPanel.details;
   protected readonly nativeDetailState = this.activityPanel.detailState;
   protected toolOpener: HTMLElement | undefined;
@@ -421,7 +421,7 @@ export class WorkspaceComponent implements OnInit
   /** Keep the same message visible after prepending an older page. */
   private restoreOlderScroll(
     element: HTMLElement,
-    snapshot: NonNullable<WorkspaceComponent['olderScroll']>,
+    snapshot: TranscriptPosition,
   ): void {
     if (this.olderScroll !== snapshot) return;
     this.olderScroll = undefined;
