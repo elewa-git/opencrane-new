@@ -1,3 +1,5 @@
+/** @file Check the overview reply before Web shows tasks or offers organisation links. */
+
 import { z } from 'zod';
 import { memberHeaderSchema } from '@opencrane/protocol-people-members';
 import {

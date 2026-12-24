@@ -1,4 +1,4 @@
-import { overviewReplySchema } from '@opencrane/protocol';
+import { overviewReplySchema } from '@opencrane/protocol-organisation-overview';
 import { expect, it } from 'vitest';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleMemberId, permittedOrganisationPages, toolExplanationServerId } from './organisation-pages';

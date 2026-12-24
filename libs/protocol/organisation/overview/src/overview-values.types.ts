@@ -1,3 +1,5 @@
+/** @file Name the available actions and the outcomes an overview can report. */
+
 /** Distinguish a completed check from an unresolved task. */
 export const OverviewPriority = {
   /** The source could not confirm what happened. */

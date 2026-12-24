@@ -90,12 +90,6 @@ export type {
   PersonalConnectionNeed, PersonalProfileDetail, PersonalProfileRow,
 } from './personal-connections.types.ts';
 
-export { overviewReplySchema } from './overview.ts';
-export {
-  OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
-} from './overview-values.types.ts';
-export type { OverviewReply, OverviewRow, OverviewSource } from './overview.types.ts';
-
 export { chatContextSubscribeSchema } from './chat-context.ts';
 
 

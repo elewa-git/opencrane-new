@@ -19,8 +19,6 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
-  unsupported organisation task replies.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.

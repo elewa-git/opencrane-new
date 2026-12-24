@@ -28,9 +28,6 @@ reader may do now.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
   model choices and changes. A member's view leaves out administrative grants.
-- [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
-  [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
-  describe each part of a checked page.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.

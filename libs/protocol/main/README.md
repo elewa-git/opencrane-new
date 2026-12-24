@@ -18,7 +18,7 @@ the short period for which Web may keep showing the picture.
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
 use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
 read chat rows. [Members](../people/members/README.md) supplies the role check
-used by chat and the organisation menu. Web uses [assistant messages](../agents/README.md)
+used by chat. [Organisation](../organisation/overview/README.md) checks the menu. Web uses [assistant messages](../agents/README.md)
 directly. Server controls access to the records.
 
 ```mermaid

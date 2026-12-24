@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { overviewReplySchema } from '../src/index.ts';
+import { overviewReplySchema } from '../src/overview.ts';
 
 /** Require both menu fields while allowing an empty set of destinations. */
 function _checkPage()

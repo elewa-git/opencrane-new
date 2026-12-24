@@ -26,6 +26,8 @@ before sending it. The [website](../../apps/web/state/account/account.store.ts)
 checks what arrived before it displays the result. Both use
 [Members](people/members/README.md) for the same fields as the directory.
 
+[Organisation](organisation/README.md) checks what an owner or administrator
+can see on the [overview](organisation/overview/README.md).
 [Identity sessions](identity/sessions/README.md) checks the sign-in flag,
 a suggested display name and the reply to a first-owner claim.
 [Ownership](people/ownership/README.md) checks later appointments and

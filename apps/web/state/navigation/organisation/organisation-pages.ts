@@ -1,6 +1,6 @@
 /** @file Match browser addresses and access decisions to organisation menu entries. */
 
-import type { OverviewReply } from '@opencrane/protocol';
+import type { OverviewReply } from '@opencrane/protocol-organisation-overview/types';
 import { isOwnerOrAdmin } from '../../../src/app/core/organisation-menu';
 import { OrganisationPage } from './organisation-pages.types';
 
