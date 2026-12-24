@@ -20,15 +20,23 @@ type PendingOwnershipChange = {
   receiptSeen: boolean;
 };
 
+/** Keep focus changes and wording in the ownership screen. */
 export type OwnershipView = {
+  /** Stop returning focus to a control that is no longer available. */
   forgetOpener: () => void;
+  /** Return to the owner list when a review ends. */
   focusOwnersHeading: () => void;
+  /** Return to the control that starts another appointment. */
   focusAppointmentButton: () => void;
+  /** Announce the new review when its dialog appears. */
   focusDialogTitle: () => void;
+  /** Check whether a change would move focus away from the active button. */
   buttonHasFocus: () => boolean;
+  /** Name the new owner using the confirmed change and the latest list. */
   transferSuccessMessage: (change: OwnershipChange | undefined, owners: OwnershipOwner[]) => string;
 };
 
+/** Keep the selected successor and the last checked owners during a review. */
 export class OwnershipStore {
   private readonly view: OwnershipView;
   private readonly request = new AbortController();
@@ -53,21 +61,37 @@ export class OwnershipStore {
   private readonly transferErrorValue = signal('');
   private readonly refusedSuccessorIdValue = signal('');
 
+  /** Tell the screen which owner details are available. */
   readonly state = this.stateValue.asReadonly();
+  /** List the current owners returned by the service. */
   readonly owners = this.ownersValue.asReadonly();
+  /** Identify the caller's role in the last checked response. */
   readonly viewer = this.viewerValue.asReadonly();
+  /** Match an appointment or step-down to the reviewed list. */
   readonly sequence = this.sequenceValue.asReadonly();
+  /** Wait until the service allows an ownership change to be reviewed. */
   readonly ownershipReady = this.ownershipReadyValue.asReadonly();
+  /** Determine which change is being considered. */
   readonly review = this.reviewValue.asReadonly();
+  /** Identify the member proposed as a new owner. */
   readonly successorId = this.successorIdValue.asReadonly();
+  /** Select the appropriate result or recovery action. */
   readonly statusKind = this.statusKindValue.asReadonly();
+  /** Explain what happened to the ownership change. */
   readonly statusMessage = this.statusMessageValue.asReadonly();
+  /** Describe how the result affects the caller. */
   readonly statusDetail = this.statusDetailValue.asReadonly();
+  /** Retain the confirmed change while the owner list catches up. */
   readonly recordedChange = this.recordedChangeValue.asReadonly();
+  /** Prevent overlapping requests for the same result. */
   readonly checking = this.checkingValue.asReadonly();
+  /** Indicate when the current owners are being refreshed. */
   readonly reading = this.readingValue.asReadonly();
+  /** Keep another submission from replacing the active command. */
   readonly sending = this.sendingValue.asReadonly();
+  /** Explain what must change before an appointment can proceed. */
   readonly transferError = this.transferErrorValue.asReadonly();
+  /** Remember which proposed successor the service refused. */
   readonly refusedSuccessorId = this.refusedSuccessorIdValue.asReadonly();
 
   /** Let the page restore keyboard focus and display the confirmed successor. */

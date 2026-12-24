@@ -1,12 +1,16 @@
+/** @file Keep the selected directory tab and an unfinished group creation across searches. */
+
 import { computed, signal } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
 import { fetchGroups, followChange, sendCreateGroup } from './groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
+/** Choose the directory view for members, groups or invitations. */
 export type Tab = 'members' | 'groups' | 'invitations';
 type PendingCreate = { commandId: string; groupId: string; name: string; receiptSeen: boolean };
 
+/** Filter groups and follow one creation request for the directory visit. */
 export class PeopleStore {
   private readonly clearInvitation: () => void;
   private readonly rowsValue = signal<GroupRow[]>([]);
@@ -28,24 +32,43 @@ export class PeopleStore {
   private readonly accessDetailValue = signal('');
   private readonly retryAfterNotFoundValue = signal(false);
 
+  /** Hold the groups returned by the last permitted read. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Choose which groups or recovery options the directory can display. */
   readonly state = this.stateValue.asReadonly();
+  /** Show the directory view selected by the visitor. */
   readonly selectedTab = this.selectedTabValue.asReadonly();
+  /** Keep the current filter for group names. */
   readonly query = this.queryValue.asReadonly();
+  /** Show when the service last returned the groups. */
   readonly loadedAt = this.loadedAtValue.asReadonly();
+  /** Show the form for a new group. */
   readonly drawerOpen = this.drawerOpenValue.asReadonly();
+  /** Keep the proposed group name separate from saved rows. */
   readonly draftName = this.draftNameValue.asReadonly();
+  /** Limit the drawer to one submission at a time. */
   readonly sending = this.sendingValue.asReadonly();
+  /** Explain the current group request to the visitor. */
   readonly operation = this.operationValue.asReadonly();
+  /** Choose the status or recovery action for that request. */
   readonly operationKind = this.operationKindValue.asReadonly();
+  /** Preserve the reference needed to check a pending group. */
   readonly changeReference = this.changeReferenceValue.asReadonly();
+  /** Draw attention to the newly confirmed group in the list. */
   readonly highlightedGroupId = this.highlightedGroupIdValue.asReadonly();
+  /** Show when the latest change was checked. */
   readonly checkTime = this.checkTimeValue.asReadonly();
+  /** Explain what needs correcting before submission. */
   readonly draftError = this.draftErrorValue.asReadonly();
+  /** Use the invitation permission from the current member search. */
   readonly inviteAllowed = this.inviteAllowedValue.asReadonly();
+  /** Explain why directory access ended. */
   readonly accessDetail = this.accessDetailValue.asReadonly();
+  /** Permit another attempt only after the expected result is missing. */
   readonly retryAfterNotFound = this.retryAfterNotFoundValue.asReadonly();
+  /** List the groups that match the current filter. */
   readonly visibleRows = computed(this.filteredRows.bind(this));
+  /** Warn when a proposed name already appears in the directory. */
   readonly duplicate = computed(this.duplicateName.bind(this));
 
   private readonly request = new AbortController();

@@ -1,3 +1,5 @@
+/** @file Check sign-in and follow one acceptance through to the next page. */
+
 import { signal, type Signal } from '@angular/core';
 import { InvitationJoinStatus, invitationJoinReplySchema } from '@opencrane/protocol';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';

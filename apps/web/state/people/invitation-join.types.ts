@@ -1,11 +1,23 @@
+/** @file Describe invitation links, acceptance attempts and their visible states. */
+
 /** Return to the same invitation screen after sign-in. */
 export const invitationRoute = 'join';
 
 /** Keep both parts of the invitation address through sign-in. */
-export type InvitationLink = { memberId: string; invitationId: string };
+export type InvitationLink = {
+  /** Identify the account named by the invitation. */
+  memberId: string;
+  /** Check the invitation sent to that account. */
+  invitationId: string
+};
 
 /** Reuse a command only while retrying the same trimmed display name. */
-export type JoinAttempt = { displayName: string; commandId: string };
+export type JoinAttempt = {
+  /** Keep the name submitted with this acceptance. */
+  displayName: string;
+  /** Recover this attempt without accepting the invitation twice. */
+  commandId: string
+};
 
 /** Choose the invitation controls to show during this visit. */
 export const InvitationState = {

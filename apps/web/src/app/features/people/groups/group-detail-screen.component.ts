@@ -1,3 +1,5 @@
+/** @file Connect one group page to its membership reviews and search panel. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
@@ -10,12 +12,14 @@ import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';
 import { grantResourceLabel } from '../../../../../state/people/group-wording';
 
+/** Pass additions and reviewed removals to one store for the visit. */
 @Component({ selector: 'oc-group-detail-screen',
   imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, ModalSheetComponent, GrainLoaderComponent],
   templateUrl: './group-detail-screen.component.html',
   styleUrls: ['../elements/people.css', '../elements/group-add-panel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetailScreenComponent implements OnInit, OnDestroy {
+  /** Read the group selected by the current page address. */
   readonly groupId = input.required<string>();
   private readonly headingElement = viewChild<ElementRef<HTMLElement>>('detailHeading');
   private readonly addPanel = viewChild(GroupAddPanelComponent);

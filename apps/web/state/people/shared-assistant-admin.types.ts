@@ -1,3 +1,5 @@
+/** @file Connect the assistant draft, checked choices and pending command to the review screen. */
+
 import { z } from 'zod';
 import {
   sharedAssistantListSchema, sharedAssistantModelsSchema,
@@ -7,7 +9,9 @@ import {
 /** Keep HTTP failures distinct from checked lists even if a reply contains both fields. */
 export const readFailure = z.object({ httpStatus: z.number() });
 const listOnly = { httpStatus: z.never().optional() };
+/** Accept only an assistant list without an HTTP failure. */
 export const assistantReply = sharedAssistantListSchema.extend(listOnly);
+/** Accept only a model list without an HTTP failure. */
 export const modelReply = sharedAssistantModelsSchema.extend(listOnly);
 
 /** Only the checked lists can supply assistant and model options. */
@@ -27,15 +31,24 @@ export const PendingStage = {
   Uncertain: 'unknown',
 } as const;
 
+/** Name the stages of sending and confirming a creation request. */
 export type PendingStage = typeof PendingStage[keyof typeof PendingStage];
 
-export type PendingCreate = SharedAssistantCreateCommand & { stage: PendingStage };
+/** Preserve the original command when checking a lost reply. */
+export type PendingCreate = SharedAssistantCreateCommand & {
+  /** Indicate which confirmation action is safe next. */
+  stage: PendingStage
+};
 
 /** Combine all four reads before replacing the choices for this group. */
 export type AdminChoices = {
+  /** Supply the owning group if the caller may see it. */
   group: GroupRow | undefined;
+  /** List the available groups for the payer choice. */
   groups: GroupRow[];
+  /** List shared assistants returned with these choices. */
   assistants: SharedAssistantRow[];
+  /** List the models available to the group. */
   models: string[];
 };
 
@@ -51,15 +64,35 @@ export const ChoiceState = {
   Aborted: 'aborted',
 } as const;
 
-export type AdminChoicesResult = { kind: typeof ChoiceState.Ready; value: AdminChoices }
-  | { kind: typeof ChoiceState.Access }
-  | { kind: typeof ChoiceState.Unavailable }
-  | { kind: typeof ChoiceState.Aborted };
+/** Replace protected choices only when all required reads succeeded. */
+export type AdminChoicesResult =
+  {
+    /** Allow a complete set of choices to replace the previous one. */
+    kind: typeof ChoiceState.Ready;
+    /** Supply all checked options for the form together. */
+    value: AdminChoices
+  }
+  | {
+    /** Clear previous choices because one of the reads lost access. */
+    kind: typeof ChoiceState.Access
+  }
+  | {
+    /** Preserve the draft while offering another read. */
+    kind: typeof ChoiceState.Unavailable
+  }
+  | {
+    /** Ignore the result after the administrator has left. */
+    kind: typeof ChoiceState.Aborted
+  };
 
 /** Keep focus handling and clearing the name field in the component. */
 export type SharedAssistantView = {
+  /** Remove the visible draft name after a reset. */
   clearNameField: () => void;
+  /** Direct the administrator to an unconfirmed request. */
   focusPendingStatus: () => void;
+  /** Return to the page heading when a control disappears. */
   focusHeading: () => void;
+  /** Return to the field when editing the assistant name. */
   focusNameField: () => void;
 };

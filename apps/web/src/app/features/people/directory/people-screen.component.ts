@@ -1,3 +1,5 @@
+/** @file Guide a directory visit from member search to groups and invitations. */
+
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
   viewChild,
@@ -11,6 +13,7 @@ import { GroupsListComponent } from '../elements/groups-list.component';
 import { MembersListComponent } from '../elements/members-list.component';
 import { InvitePanelComponent } from '../elements/invite-panel.component';
 
+/** Connect the selected tab and open drawers to the directory store. */
 @Component({
   selector: 'oc-people-screen',
   imports: [SharedStateComponent, HingeDrawerComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
@@ -18,6 +21,7 @@ import { InvitePanelComponent } from '../elements/invite-panel.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeopleScreenComponent implements OnInit, OnDestroy {
+  /** Show the organisation whose directory the visitor is browsing. */
   readonly organisationName = input.required<string>();
   protected readonly invitePanel = viewChild(InvitePanelComponent);
   protected readonly people = new PeopleStore(

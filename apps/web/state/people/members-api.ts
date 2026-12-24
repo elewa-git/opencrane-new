@@ -1,3 +1,5 @@
+/** @file Read member access and follow role changes and removals by command ID. */
+
 import { memberAccessSchema, memberDepartureSchema, memberDetailSchema,
   memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,

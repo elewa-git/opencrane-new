@@ -1,3 +1,5 @@
+/** @file Match an invitation draft and its command to a checked reply. */
+
 import type { z } from 'zod';
 import type {
   invitationChangeSchema, invitationCommandSchema, invitationEmailInputSchema,
@@ -15,6 +17,7 @@ export const InviteStage = {
   Refused: 'refused',
 } as const;
 
+/** Name the visible steps of the invitation drawer. */
 export type InviteStage = typeof InviteStage[keyof typeof InviteStage];
 
 /** Explain only recognised refusal reasons to the administrator. */
@@ -38,4 +41,11 @@ export type Address = z.output<typeof invitationEmailInputSchema>;
 /** Read the saved result before displaying the link. */
 export type Change = z.output<typeof invitationChangeSchema>;
 /** Preserve status even when a response body is missing or fails validation. */
-export type InviteReply<T> = { ok: boolean; status: number; body: T | undefined };
+export type InviteReply<T> = {
+  /** Record whether the service accepted the HTTP request. */
+  ok: boolean;
+  /** Preserve the response code even when the body is unusable. */
+  status: number;
+  /** Supply the checked value when the reply can be read. */
+  body: T | undefined
+};

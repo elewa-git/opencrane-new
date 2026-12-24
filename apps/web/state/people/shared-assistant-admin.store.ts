@@ -1,3 +1,5 @@
+/** @file Keep a group assistant draft available until creation and access are confirmed. */
+
 import { bothProjectionsCurrent } from '../projections';
 import { signal, type Signal } from '@angular/core';
 import {
@@ -12,6 +14,7 @@ import {
   PendingStage, ChoiceState, type AdminChoices, type PendingCreate, type SharedAssistantView,
 } from './shared-assistant-admin.types';
 
+/** Review one assistant's model, payer and grants before creating it. */
 export class SharedAssistantAdminStore
 {
   private readonly groupId: Signal<string>;
@@ -35,22 +38,39 @@ export class SharedAssistantAdminStore
   private readonly pendingValue = signal<PendingCreate | undefined>(undefined);
   private readonly grantChoicesValue = signal<SharedAssistantGrant[]>([]);
 
+  /** Identify the group that will own this assistant. */
   readonly group = this.groupValue.asReadonly();
+  /** Offer the checked groups available to the current administrator. */
   readonly groups = this.groupsValue.asReadonly();
+  /** Show the shared assistants returned by the latest read. */
   readonly assistants = this.assistantsValue.asReadonly();
+  /** Offer the models available for the new assistant. */
   readonly models = this.modelsValue.asReadonly();
+  /** List the group permissions included in the draft. */
   readonly selectedGrants = this.selectedGrantsValue.asReadonly();
+  /** Identify the group proposed to pay for usage. */
   readonly selectedPayer = this.selectedPayerValue.asReadonly();
+  /** Keep the draft name separate from saved assistants. */
   readonly name = this.nameValue.asReadonly();
+  /** Wait for the initial group and assistant choices. */
   readonly loading = this.loadingValue.asReadonly();
+  /** Preserve the draft while choices are refreshed. */
   readonly refreshing = this.refreshingValue.asReadonly();
+  /** Offer another read after a temporary failure. */
   readonly failed = this.failedValue.asReadonly();
+  /** Clear protected choices when a read loses permission. */
   readonly accessChanged = this.accessChangedValue.asReadonly();
+  /** Show the choices that would be submitted. */
   readonly reviewOpen = this.reviewOpenValue.asReadonly();
+  /** Explain what happened to the creation request. */
   readonly notice = this.noticeValue.asReadonly();
+  /** Describe why the administrator cannot select from the current list. */
   readonly loadMessage = this.loadMessageValue.asReadonly();
+  /** Tell the administrator what needs correcting in the draft. */
   readonly error = this.errorValue.asReadonly();
+  /** Retain the original request until its outcome is confirmed. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Offer the grants available from the owning group. */
   readonly grantChoices = this.grantChoicesValue.asReadonly();
 
   /** Keep the current owner group and focus controls tied to this visit. */

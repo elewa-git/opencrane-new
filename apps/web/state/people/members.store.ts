@@ -1,3 +1,5 @@
+/** @file Keep each visit to the Members tab independent of earlier searches. */
+
 import { signal } from '@angular/core';
 import { searchMembers } from './member-search-api';
 import type { MemberDirectory } from './member-search.types';
@@ -5,6 +7,7 @@ import type { MemberDirectory } from './member-search.types';
 type Member = MemberDirectory['rows'][number];
 type State = 'loading' | 'ready' | 'failed' | 'access' | 'applying';
 
+/** Request pages for the current search and report permission changes. */
 export class MembersStore {
   private readonly accessLost: (status: number) => void;
   private readonly invitePermission: (allowed: boolean) => void;
@@ -16,12 +19,19 @@ export class MembersStore {
   private readonly loadingMoreValue = signal(false);
   private readonly countValue = signal<number | undefined>(undefined);
 
+  /** Present members matching the most recent search. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Show the latest read outcome or offer another check. */
   readonly state = this.stateValue.asReadonly();
+  /** Keep the query used for the current result list. */
   readonly search = this.searchValue.asReadonly();
+  /** Locate the next page for this search. */
   readonly next = this.nextValue.asReadonly();
+  /** Show when the service returned these results. */
   readonly loadedAt = this.loadedAtValue.asReadonly();
+  /** Prevent a second request for the same page. */
   readonly loadingMore = this.loadingMoreValue.asReadonly();
+  /** Report the number of matching members. */
   readonly count = this.countValue.asReadonly();
 
   private readonly request = new AbortController();

@@ -1,3 +1,5 @@
+/** @file Follow one group's membership changes until the directory and access agree. */
+
 import { computed, signal, type Signal } from '@angular/core';
 import type { GroupRow, SharedStateKind } from '@opencrane/protocol';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './groups-api';
@@ -18,6 +20,7 @@ const MEMBERSHIP_CHANGED_DETAIL =
   'The person may have left the organisation, or their membership may now come from ' +
   'your identity provider.';
 
+/** Keep the last checked group and its pending command together for this visit. */
 export class GroupDetailStore {
   private readonly groupId: Signal<string>;
   private readonly focusHeading: () => void;
@@ -38,24 +41,43 @@ export class GroupDetailStore {
   private readonly postInFlightValue = signal(false);
   private readonly retryAfterNotFoundValue = signal(false);
 
+  /** Expose the latest group while the caller retains access. */
   readonly group = this.groupValue.asReadonly();
+  /** Choose between group details, a retry, a missing record and lost access. */
   readonly state = this.stateValue.asReadonly();
+  /** Describe the current stage of a membership change. */
   readonly actionState = this.actionStateValue.asReadonly();
+  /** Choose how the page should present the result. */
   readonly statusKind = this.statusKindValue.asReadonly();
+  /** Explain whether the requested change is confirmed. */
   readonly statusMessage = this.statusMessageValue.asReadonly();
+  /** Give the administrator guidance for the next step. */
   readonly detail = this.detailValue.asReadonly();
+  /** Show the removal review only for a selected member. */
   readonly reviewOpen = this.reviewOpenValue.asReadonly();
+  /** Show the search panel for an addition. */
   readonly addOpen = this.addOpenValue.asReadonly();
+  /** Identify the person the administrator intends to remove. */
   readonly reviewMember = this.reviewMemberValue.asReadonly();
+  /** Keep the selected person and command together until confirmation. */
   readonly pendingChange = this.pendingChangeValue.asReadonly();
+  /** Hide membership while the latest list cannot be confirmed. */
   readonly membersUnavailable = this.membersUnavailableValue.asReadonly();
+  /** Show the reference needed to follow this change. */
   readonly changeReference = this.changeReferenceValue.asReadonly();
+  /** Avoid a second status check during the current read. */
   readonly pollInFlight = this.pollInFlightValue.asReadonly();
+  /** Block resending while the original submission is in flight. */
   readonly postInFlight = this.postInFlightValue.asReadonly();
+  /** Offer the same request again only after a missing status. */
   readonly retryAfterNotFound = this.retryAfterNotFoundValue.asReadonly();
+  /** Prevent a second membership change while the first remains open. */
   readonly changesBlocked = computed(this.isChangeBlocked.bind(this));
+  /** Give the group page its current title. */
   readonly heading = computed(this.groupHeading.bind(this));
+  /** Name the member involved in the removal review. */
   readonly reviewTitle = computed(this.removalTitle.bind(this));
+  /** Show the access affected by leaving this group. */
   readonly reviewGrants = computed(this.removalGrants.bind(this));
 
   private readonly request = new AbortController();

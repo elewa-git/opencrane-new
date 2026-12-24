@@ -1,3 +1,5 @@
+/** @file Show a member's details and guide role and departure reviews. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
@@ -11,6 +13,7 @@ import type {
 } from '../../../../../state/people/members.types';
 import { MemberDetailStore } from '../../../../../state/people/member-detail.store';
 
+/** Send each review to the current member store and restore focus on close. */
 @Component({
   selector: 'oc-member-detail-screen',
   imports: [GrainLoaderComponent, HingeDrawerComponent, ModalSheetComponent],
@@ -19,7 +22,9 @@ import { MemberDetailStore } from '../../../../../state/people/member-detail.sto
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemberDetailScreenComponent implements OnInit, OnDestroy {
+  /** Read the member selected by the page address. */
   readonly memberId = input.required<string>();
+  /** Name the organisation the member would leave. */
   readonly organisationName = input('the organisation');
   private readonly accessHeading = viewChild<ElementRef<HTMLElement>>('accessHeading');
   protected readonly details = new MemberDetailStore(

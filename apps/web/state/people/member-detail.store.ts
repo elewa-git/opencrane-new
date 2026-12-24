@@ -1,3 +1,5 @@
+/** @file Keep role changes and departure reviews separate during one member visit. */
+
 import { bothProjectionsCurrent } from '../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { MemberRemovalReceipt } from '@opencrane/protocol';
@@ -8,6 +10,7 @@ import {
   type Detail, type Header, type MemberReply, type RoleStatus, type ScreenState,
 } from './members.types';
 
+/** Read a person's details and coordinate one change at a time. */
 export class MemberDetailStore
 {
   private readonly memberId: Signal<string>;
@@ -37,30 +40,55 @@ export class MemberDetailStore
   private readonly commandId = signal<string | undefined>(undefined);
   private readonly roleCommandId = signal<string | undefined>(undefined);
 
+  /** Show the available member details, including a restricted header. */
   readonly member = this.memberValue.asReadonly();
+  /** Expose full details only after a permitted read. */
   readonly detail = this.detailValue.asReadonly();
+  /** List the grants returned by the separate access check. */
   readonly access = this.accessValue.asReadonly();
+  /** Decide whether the person can still be shown. */
   readonly state = this.stateValue.asReadonly();
+  /** Allow a failed grant check to be retried independently. */
   readonly accessState = this.accessStateValue.asReadonly();
+  /** Show when the member details were last read. */
   readonly memberLoadedAt = this.memberLoadedAtValue.asReadonly();
+  /** Show when the access list was last read. */
   readonly accessLoadedAt = this.accessLoadedAtValue.asReadonly();
+  /** Distinguish a lost session from denied access. */
   readonly denialStatus = this.denialStatusValue.asReadonly();
+  /** Show the departure review for this member. */
   readonly drawerOpen = this.drawerOpenValue.asReadonly();
+  /** Describe the consequences checked for this removal. */
   readonly departure = this.departureValue.asReadonly();
+  /** Tell the drawer whether the review is ready. */
   readonly departureState = this.departureStateValue.asReadonly();
+  /** Indicate whether a removal may be submitted or needs a check. */
   readonly removalState = this.removalStateValue.asReadonly();
+  /** Explain the result of the departure request. */
   readonly removalNotice = this.removalNoticeValue.asReadonly();
+  /** Keep the confirmed removal available after the member disappears. */
   readonly removalReceipt = this.removalReceiptValue.asReadonly();
+  /** Avoid overlapping checks of the same removal. */
   readonly checkingStatus = this.checkingStatusValue.asReadonly();
+  /** Explain loss of access after the command was submitted. */
   readonly lostAfterRemoval = this.lostAfterRemovalValue.asReadonly();
+  /** Show the role review for this person. */
   readonly roleOpen = this.roleOpenValue.asReadonly();
+  /** Show the proposed role separately from the saved role. */
   readonly chosenRole = this.chosenRoleValue.asReadonly();
+  /** Track the role request through submission and confirmation. */
   readonly roleState = this.roleStateValue.asReadonly();
+  /** Explain which role change was saved or refused. */
   readonly roleNotice = this.roleNoticeValue.asReadonly();
+  /** Disable duplicate checks for the same role command. */
   readonly roleChecking = this.roleCheckingValue.asReadonly();
+  /** Label the person using the details the viewer may see. */
   readonly name = computed(this.memberName.bind(this));
+  /** Allow a departure review only when the current details permit it. */
   readonly canRemove = computed(this.removalAllowed.bind(this));
+  /** Block a competing removal until the role request is resolved. */
   readonly rolePending = computed(this.hasRoleCommand.bind(this));
+  /** Block a competing role change until the removal is resolved. */
   readonly removalPending = computed(this.hasRemovalCommand.bind(this));
 
   private readonly request = new AbortController();

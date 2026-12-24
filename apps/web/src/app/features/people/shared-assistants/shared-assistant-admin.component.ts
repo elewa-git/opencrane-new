@@ -1,3 +1,5 @@
+/** @file Guide the creation of a shared assistant for one group. */
+
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protocol';
@@ -8,11 +10,13 @@ import { PendingStage, type SharedAssistantView }
 import { SharedAssistantAdminStore }
   from '../../../../../state/people/shared-assistant-admin.store';
 
+/** Connect the assistant form and review dialog to the group draft. */
 @Component({ selector: 'oc-shared-assistant-admin', imports: [SharedStateComponent, ModalSheetComponent],
   templateUrl: './shared-assistant-admin.component.html', styleUrl: './shared-assistant-admin.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class SharedAssistantAdminComponent implements OnInit, OnDestroy {
   protected readonly stages = PendingStage;
+  /** Identify the group that will own the assistant. */
   readonly groupId = input.required<string>();
   protected readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
   protected readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');

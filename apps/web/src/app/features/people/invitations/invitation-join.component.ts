@@ -20,6 +20,7 @@ export function invitationLink(pathname: string): InvitationLink | undefined
   return { memberId, invitationId };
 }
 
+/** Collect a display name and report the result of accepting an invitation. */
 @Component({
   selector: 'oc-invitation-join',
   imports: [SignOutComponent],
@@ -31,6 +32,7 @@ export class InvitationJoinComponent implements OnInit, OnDestroy
 {
   /** Use the same choices in the form as in the store. */
   protected readonly viewState = InvitationState;
+  /** Identify the member and invitation selected by the checked link. */
   readonly invitation = input.required<InvitationLink>();
   protected readonly store = new InvitationJoinStore(this.invitation, inject(NAVIGATE));
 

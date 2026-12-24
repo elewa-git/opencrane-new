@@ -1,3 +1,5 @@
+/** @file Explain ownership changes using the latest owner list and the saved change. */
+
 import { ownerMatchesMemberId } from '../../../../../state/people/ownership.store';
 import type { OwnershipChange, OwnershipOwner } from '@opencrane/protocol-people-ownership/types';
 

@@ -1,12 +1,17 @@
+/** @file List groups and their shared assistants in the directory. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../../state/people/group-wording';
 
+/** Render the groups that match the directory filter. */
 @Component({ selector: 'oc-groups-list', imports: [SharedStateComponent], templateUrl: './groups-list.component.html',
   styleUrls: ['./people.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupsListComponent {
+  /** Display only the groups supplied by the current visit. */
   readonly rows = input.required<GroupRow[]>();
+  /** Draw attention to the group just created. */
   readonly highlightedGroupId = input<string>();
   protected readonly memberCountLabel = memberCountLabel;
   protected readonly sourceLabel = sourceLabel;

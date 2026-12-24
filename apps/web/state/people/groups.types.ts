@@ -1,3 +1,5 @@
+/** @file Match membership commands with their checked replies and status readings. */
+
 import type { z } from 'zod';
 import {
   addMemberCommandSchema, removeMemberCommandSchema, type createGroupCommandSchema,
@@ -21,7 +23,10 @@ export const MembershipAction = {
 } as const;
 
 /** Remember the selected person while waiting for the original command. */
-export type PendingChange = MembershipChange & { displayName: string };
+export type PendingChange = MembershipChange & {
+    /** Name the selected person while their membership change is pending. */
+    displayName: string
+  };
 /** Keep the saved reference even before access has caught up. */
 export type Receipt = z.output<typeof groupReceiptSchema>;
 /** Match the saved reference to the current content and access records. */
@@ -49,15 +54,41 @@ export const GroupReply = {
   Applying: 'still_applying',
 } as const;
 
+/** Distinguish loss of access from other unconfirmed or refused changes. */
 export type FailureKind =
   | typeof GroupReply.AccessChanged | typeof GroupReply.Refused | typeof GroupReply.Invalid
   | typeof GroupReply.Conflict | typeof GroupReply.NotFound | typeof GroupReply.Unavailable;
 
 /** Use a value only when it passes the Protocol check for this request. */
-export type Outcome<T> = { kind: typeof GroupReply.Ok; value: T }
-  | { kind: FailureKind; status?: number };
+export type Outcome<T> =
+  {
+    /** The reply passed the checks for this request. */
+    kind: typeof GroupReply.Ok;
+    /** Supply the checked group, list or receipt. */
+    value: T
+  }
+  | {
+    /** Identify why the request returned no usable value. */
+    kind: FailureKind;
+    /** Preserve an HTTP refusal when the service supplies one. */
+    status?: number
+  };
 
 /** Confirm membership only when the group and access records are current. */
-export type ChangeCheck = { kind: typeof GroupReply.Current; checkedAt: string }
-  | { kind: typeof GroupReply.Applying | typeof GroupReply.NotFound | typeof GroupReply.Unavailable }
-  | { kind: typeof GroupReply.AccessChanged; status?: number };
+export type ChangeCheck =
+  {
+    /** Both membership and access now reflect the change. */
+    kind: typeof GroupReply.Current;
+    /** Report when the latest records were checked. */
+    checkedAt: string
+  }
+  | {
+    /** Wait for confirmation or offer another status read. */
+    kind: typeof GroupReply.Applying | typeof GroupReply.NotFound | typeof GroupReply.Unavailable
+  }
+  | {
+    /** Stop showing the group when access is withdrawn. */
+    kind: typeof GroupReply.AccessChanged;
+    /** Distinguish a lost session from refused access when possible. */
+    status?: number
+  };

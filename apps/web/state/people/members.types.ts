@@ -1,3 +1,5 @@
+/** @file Connect member details, access and departure reviews to their checked replies. */
+
 import type { z } from 'zod';
 import type {
   memberHeaderSchema, memberDetailSchema, memberAccessSchema, memberDepartureSchema,
@@ -40,11 +42,31 @@ export const MemberResult = {
   Invalid: 'invalid',
 } as const;
 
-export type ReadResult<T> = { kind: typeof MemberResult.Ok; value: T }
-  | { kind: typeof MemberResult.Denied; status: number }
-  | { kind: typeof MemberResult.Missing | typeof MemberResult.Failed };
+/** Distinguish a checked read from a refusal or an unsuccessful lookup. */
+export type ReadResult<T> =
+  {
+    /** Allow a checked reply to replace the current details. */
+    kind: typeof MemberResult.Ok;
+    /** Supply only the result permitted for this read. */
+    value: T
+  }
+  | {
+    /** Clear protected details when access is denied. */
+    kind: typeof MemberResult.Denied;
+    /** Tell an expired session from a permission refusal. */
+    status: number
+  }
+  | {
+    /** Clear missing members and offer retries for temporary failures. */
+    kind: typeof MemberResult.Missing | typeof MemberResult.Failed
+  };
 type Conflict = { kind: typeof MemberResult.Conflict; reason: string };
-export type RoleResult<T> = ReadResult<T> | { kind: typeof MemberResult.Invalid } | Conflict;
+/** Allow a role change to require corrected fields or a fresh review. */
+export type RoleResult<T> = ReadResult<T> | {
+  /** Indicate that the service rejected the proposed change. */
+  kind: typeof MemberResult.Invalid
+} | Conflict;
+/** Check the removal receipt or ask the caller to renew the review. */
 export type RemovalResult = ReadResult<MemberRemovalReceipt> | Conflict;
 
 /** Track a member or group read, including missing records and lost access. */

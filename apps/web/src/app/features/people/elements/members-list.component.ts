@@ -1,3 +1,5 @@
+/** @file Present member search results and paging controls in the directory. */
+
 import {
   ChangeDetectionStrategy, Component, output, type OnDestroy, type OnInit,
 } from '@angular/core';
@@ -9,6 +11,7 @@ import type { MemberDirectory } from '../../../../../state/people/member-search.
 
 type Member = MemberDirectory['rows'][number];
 
+/** Give each visit to Members a separate search. */
 @Component({
   selector: 'oc-members-list',
   imports: [SharedStateComponent, GrainLoaderComponent],
@@ -17,7 +20,9 @@ type Member = MemberDirectory['rows'][number];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MembersListComponent implements OnInit, OnDestroy {
+  /** Tell the directory to clear its rows after a refusal. */
   readonly accessLost = output<number>();
+  /** Report whether the latest directory read permits invitations. */
   readonly invitePermission = output<boolean>();
   protected readonly members = new MembersStore(
     this.accessLost.emit.bind(this.accessLost), this.invitePermission.emit.bind(this.invitePermission),

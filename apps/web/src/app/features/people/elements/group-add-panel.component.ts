@@ -1,3 +1,5 @@
+/** @file Let an administrator find a member to add to the open group. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnDestroy,
@@ -8,6 +10,7 @@ import type { MemberDirectory } from '../../../../../state/people/member-search.
 
 type Candidate = MemberDirectory['rows'][number];
 
+/** Show search results and pass one selection to the group screen. */
 @Component({
   selector: 'oc-group-add-panel',
   templateUrl: './group-add-panel.component.html',
@@ -15,9 +18,13 @@ type Candidate = MemberDirectory['rows'][number];
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupAddPanelComponent implements OnDestroy {
+  /** Check current membership before offering to add anyone. */
   readonly group = input.required<GroupRow>();
+  /** Keep the panel read-only while a change awaits confirmation. */
   readonly pending = input(false);
+  /** Ask the screen to start an addition for this person. */
   readonly addRequested = output<Candidate>();
+  /** Tell the screen when a search withdraws access to the group. */
   readonly accessLost = output<number>();
   protected readonly search = new GroupSearchStore(this.accessLost.emit.bind(this.accessLost));
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('searchField');

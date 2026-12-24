@@ -1,3 +1,5 @@
+/** @file Search for members while the add panel is open and discard stale results. */
+
 import { signal } from '@angular/core';
 import { searchMembers } from './member-search-api';
 import type { MemberDirectory } from './member-search.types';
@@ -5,6 +7,7 @@ import type { MemberDirectory } from './member-search.types';
 type Candidate = MemberDirectory['rows'][number];
 type SearchState = 'idle' | 'loading' | 'ready' | 'failed';
 
+/** Wait for typing to pause before requesting another page of matches. */
 export class GroupSearchStore {
   private readonly accessLost: (status: number) => void;
   private readonly queryValue = signal('');
@@ -13,10 +16,15 @@ export class GroupSearchStore {
   private readonly stateValue = signal<SearchState>('idle');
   private readonly resultsVisibleValue = signal(true);
 
+  /** Keep the search text accepted by the panel. */
   readonly query = this.queryValue.asReadonly();
+  /** List distinct people from the current search. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Identify the next page when more results are available. */
   readonly next = this.nextValue.asReadonly();
+  /** Tell the panel whether it can display or retry the current search. */
   readonly state = this.stateValue.asReadonly();
+  /** Let Escape hide results without discarding the query. */
   readonly resultsVisible = this.resultsVisibleValue.asReadonly();
   private readonly request = new AbortController();
   private generation = 0;

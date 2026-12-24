@@ -1,3 +1,5 @@
+/** @file Guide an administrator through requesting and copying an invitation link. */
+
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy,
 } from '@angular/core';
@@ -7,6 +9,7 @@ import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.com
 import { InviteStage } from '../../../../../state/people/invite.types';
 import { InviteStore } from '../../../../../state/people/invite.store';
 
+/** Handle the invitation drawer and pass edits to its store. */
 @Component({
   selector: 'oc-invite-panel',
   imports: [HingeDrawerComponent, SharedStateComponent],
@@ -17,14 +20,19 @@ import { InviteStore } from '../../../../../state/people/invite.store';
 export class InvitePanelComponent implements OnDestroy
 {
   protected readonly stages = InviteStage;
+  /** Show invitation actions when the directory grants permission. */
   readonly allowed = input(false);
+  /** Keep the pending invitation available across tab changes. */
   readonly selectedTab = input('members');
+  /** Tell the directory when the caller can no longer see protected rows. */
   readonly accessLost = output<number>();
+  /** Ask the directory to display the Invitations tab. */
   readonly showInvitations = output<void>();
   protected readonly invitation = new InviteStore(
     this.allowed, this.accessLost.emit.bind(this.accessLost),
     this.showInvitations.emit.bind(this.showInvitations),
   );
+  /** Tell the opener when the invitation action cannot be used. */
   readonly unavailable = this.invitation.unavailable;
   protected opener?: HTMLButtonElement;
 

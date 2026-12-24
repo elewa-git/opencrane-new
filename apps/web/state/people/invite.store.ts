@@ -1,3 +1,5 @@
+/** @file Keep an invitation draft and recover the original link after a lost reply. */
+
 import { signal, type Signal } from '@angular/core';
 import {
   invitationChangeSchema, invitationCommandSchema, invitationEmailInputSchema,
@@ -13,6 +15,7 @@ const changeStatus = invitationChangeSchema.shape.status.enum;
 const role = invitationCommandSchema.shape.role.enum;
 const assistant = invitationCommandSchema.shape.personalAssistant.enum;
 
+/** Validate the address and follow one invitation while the drawer is open. */
 export class InviteStore
 {
   private readonly allowed: Signal<boolean>;
@@ -33,19 +36,33 @@ export class InviteStore
   private readonly statusMessageValue = signal('');
   private readonly commandReferenceValue = signal('');
 
+  /** Indicate when the invitation action cannot be used. */
   readonly unavailable = this.unavailableValue.asReadonly();
+  /** Indicate when the drawer should be visible. */
   readonly opened = this.openedValue.asReadonly();
+  /** Choose between the form, link, refusal and recovery actions. */
   readonly stage = this.stageValue.asReadonly();
+  /** Show the address currently being edited. */
   readonly email = this.emailValue.asReadonly();
+  /** Show which role the invitation would grant. */
   readonly role = this.roleValue.asReadonly();
+  /** Explain which field needs correction before sending. */
   readonly error = this.errorValue.asReadonly();
+  /** Explain a refusal the administrator can act on. */
   readonly refusal = this.refusalValue.asReadonly();
+  /** Expose the confirmed link for copying. */
   readonly link = this.linkValue.asReadonly();
+  /** Show when the saved invitation will expire. */
   readonly expiresAt = this.expiresAtValue.asReadonly();
+  /** Explain the result of a copy request. */
   readonly copyMessage = this.copyMessageValue.asReadonly();
+  /** Keep status requests from overlapping. */
   readonly checking = this.checkingValue.asReadonly();
+  /** Disable repeated submissions while sending. */
   readonly sending = this.sendingValue.asReadonly();
+  /** Explain what remains to be checked after submission. */
   readonly statusMessage = this.statusMessageValue.asReadonly();
+  /** Show the original reference for an unconfirmed invitation. */
   readonly commandReference = this.commandReferenceValue.asReadonly();
 
   private pending: Pending | undefined;

@@ -1,3 +1,5 @@
+/** @file Check every list for lost access before replacing shared assistant choices. */
+
 import type { z } from 'zod';
 import { classifyStatus, fetchGroup, fetchGroups } from './groups-api';
 import { GroupReply, type Outcome } from './groups.types';

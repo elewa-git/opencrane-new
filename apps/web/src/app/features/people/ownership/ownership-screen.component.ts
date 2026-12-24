@@ -1,3 +1,5 @@
+/** @file Present owner appointments and step-down reviews for one organisation. */
+
 import { ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit }
   from '@angular/core';
 import type { OwnershipChange } from '@opencrane/protocol-people-ownership/types';
@@ -7,6 +9,7 @@ import { OwnershipStore, type OwnershipView } from '../../../../../state/people/
 import { ownershipOwnerSummary, ownershipRecordedAt,
   transferSuccessMessage } from './ownership-screen-view';
 
+/** Connect the ownership store to the review dialog and keyboard controls. */
 @Component({
   selector: 'oc-ownership-screen',
   imports: [SharedStateComponent, ModalSheetComponent],
@@ -15,6 +18,7 @@ import { ownershipOwnerSummary, ownershipRecordedAt,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OwnershipScreenComponent implements OnInit, OnDestroy {
+  /** Identify the organisation whose owners are shown. */
   readonly organisationName = input.required<string>();
   private readonly view: OwnershipView = {
     forgetOpener: this.forgetOpener.bind(this),
