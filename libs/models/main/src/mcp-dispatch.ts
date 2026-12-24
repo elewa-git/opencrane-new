@@ -7,7 +7,7 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEv
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 /* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
-import { privateDecisionReason } from './admission/decision-refusal.ts';
+import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
@@ -108,6 +108,7 @@ function dispatchLifetimeMs(policy: Policy) {
   return 2_000;
 }
 
+/** Keep each single-use permit in the process that approved the tool call. */
 export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
@@ -178,6 +179,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     res.setHeader('x-opencrane-mcp-permit', permit);
   }
 
+  /** Send only the approved body to the route that still matches the permit. */
   async function handle(req: IncomingMessage, res: ServerResponse, body: string) {
     const startedAt = performance.now();
     const permit = consumePermit(req, body, consumer);
@@ -207,8 +209,11 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     if (personal) {
       try {
         await personal.send(observe!);
-      } catch (error) {
-        await reportRefusal(permit, observe, startedAt, 'credential_release', deadline, error);
+      }
+      catch (error)
+      {
+        const failure = decisionFailureSchema.safeParse(error).data;
+        await reportRefusal(permit, observe, startedAt, 'credential_release', deadline, failure);
         throw error;
       }
       return;
@@ -220,6 +225,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     forward(route, permit, body, res, memoryContext);
   }
 
+  /** Check spending and current access before the tool receives the request. */
   async function admitCall(req: IncomingMessage, res: ServerResponse, permit: Permit,
     route: Route, position: number, deadline: number, startedAt: number) {
     const dispatch = { callId: permit.requestId, decisionId: permit.budget.decisionId,
@@ -265,15 +271,20 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       // at that read, then check local state and send without another read or a lock.
       requireCurrentRoute(permit);
       requireFreshDispatch(req, res, permit);
-    } catch (error) {
-      await reportRefusal(permit, observe, startedAt, stage, deadline, error);
+    }
+    catch (error)
+    {
+      const failure = decisionFailureSchema.safeParse(error).data;
+      await reportRefusal(permit, observe, startedAt, stage, deadline, failure);
       throw error;
     }
     return observe;
   }
 
+  /** Record why the call stopped without disclosing its contents or masking the failure. */
   async function reportRefusal(permit: Permit, observe: RemoteObserver | undefined,
-    startedAt: number, stage: string, deadline: number, error: unknown) {
+    startedAt: number, stage: string, deadline: number, error: Error | undefined)
+  {
     const diagnostic = { stage, reason: privateDecisionReason(error),
       elapsedMs: Math.ceil(performance.now() - startedAt),
       accessRemainingMs: Math.max(0, Math.floor(deadline - performance.now())) };

@@ -8,7 +8,8 @@ import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './admission/decision-refusal.ts';
+import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
+  from './admission/decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import type { EgressRelayRegistry } from './admission/egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';
@@ -381,9 +382,11 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       {
         await decision;
       }
-      catch (error)
+      catch (failure)
       {
-        if (refuseCallRetry(error, res, auditAttempted)) return;
+        if (refuseCallRetry(failure, res, auditAttempted))
+          return;
+        const error = decisionFailureSchema.safeParse(failure).data;
         const capped = error instanceof BudgetRefused;
         const routineRefused = error instanceof RoutineDispatchRefused;
         const accessRefused = error instanceof AuthorityRefused;

@@ -28,19 +28,31 @@ const permissionCases: PermissionCase[] = [
     deniedIndex: 3, unavailableIndex: 4, reason: 'model_access_refused' },
 ];
 
-function distinguishesModelAccess(testCase: PermissionCase) {
+/** Return the actual denial so callers can check its public reply and private reason. */
+function permissionRefusal(permissions: Parameters<typeof requirePermissions>[0], resourceType: string)
+{
+  try
+  {
+    requirePermissions(permissions, resourceType);
+  }
+  catch (error)
+  {
+    if (error instanceof Error)
+      return error;
+    throw error;
+  }
+  throw new Error('Expected a permission refusal');
+}
+
+function distinguishesModelAccess(testCase: PermissionCase)
+{
   const permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[] = [];
   for (let index = 0; index < 5; index++) {
     const unavailable = index === testCase.unavailableIndex;
     const denied = index === testCase.deniedIndex;
     permissions.push({ status: unavailable ? 'unavailable' : 'ok', allowed: !denied });
   }
-  let refusal: unknown;
-  try {
-    requirePermissions(permissions, testCase.resourceType);
-  } catch (error) {
-    refusal = error;
-  }
+  const refusal = permissionRefusal(permissions, testCase.resourceType);
   expect(refusal).toBeInstanceOf(Error);
   expect(privateDecisionReason(refusal)).toBe(testCase.reason);
 }
@@ -70,7 +82,8 @@ for (const [generalIndex, label] of generalLabels.entries()) {
   }
 }
 
-function keepsModelDenialPrivate(testCase: CombinedDenialCase) {
+function keepsModelDenialPrivate(testCase: CombinedDenialCase)
+{
   const permissions: { status: 'ok' | 'unavailable'; allowed: boolean }[] = [];
   for (let index = 0; index < 5; index++) {
     const permission = { status: 'ok' as const, allowed: true };
@@ -81,12 +94,7 @@ function keepsModelDenialPrivate(testCase: CombinedDenialCase) {
     allowed: false,
   };
   permissions[testCase.modelIndex] = { status: 'ok', allowed: false };
-  let refusal: unknown;
-  try {
-    requirePermissions(permissions, 'model');
-  } catch (error) {
-    refusal = error;
-  }
+  const refusal = permissionRefusal(permissions, 'model');
   expect(refusal).toBeInstanceOf(Error);
   const body = decisionRefusalBody(refusal, 'request');
   expect.soft(body).toEqual({

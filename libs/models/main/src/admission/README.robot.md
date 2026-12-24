@@ -240,6 +240,11 @@ caught refusal. Each line contains its generated `requestId`, route, check stage
 elapsed milliseconds and a fixed reason label. The request id joins the private log
 to `decision.recorded`. Unverified turn ids are never copied from request headers.
 Only explicitly listed exception messages and known error classes select a label.
+Keep the original error and its cause for classification. A directly constructed
+`ZodError` also means `invalid_request`. An object with only a matching
+`message` cannot claim a known failure. The dispatcher rethrows the original
+value after logging. [Failure tests](../../test/decision-error.test.ts) check
+the reply and log for the same request.
 Unknown errors use `decision_unavailable`; raw errors, stacks, headers, credentials
 and request bodies are never included. The public response and event contract stay
 unchanged. Operators find these lines in the models process log, beside the gateway.
