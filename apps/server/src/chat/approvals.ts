@@ -3,7 +3,6 @@ import { recordIdSchema } from '@opencrane/events';
 import { approvalDecisionSchema } from '@opencrane/protocol';
 import { readStoredApprovalReview, decisionConversationReader } from '@opencrane/models';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -11,14 +10,14 @@ import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
   approvalActivity }
   from '@opencrane/models';
-import { readOriginalCallStatus, type RetainedCall } from '@opencrane/tools';
+import { readOriginalCallStatus } from '@opencrane/tools';
 import { currentAuthority } from '@opencrane/authz';
-import { readEvents } from '@opencrane/projections';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
 import type { ChatOptions } from './routes.ts';
-import type { ApprovalRequestOptions } from './approval-requests.types.ts';
+import { updateLiveStatus, approvalRequestEvents, approvalRetryStatus }
+  from '@opencrane/tools-approvals/requests';
 
 const conversationFields = { conversationId: recordIdSchema };
 const conversationParameters = z.object(conversationFields);
@@ -46,28 +45,6 @@ function originalCallFailure(reply: FastifyReply, error: unknown) {
   }
   reply.code(503);
   return reply.send(unavailableStatus);
-}
-
-async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
-  options: ApprovalRequestOptions, logicalRequestId: string) {
-  let retained: RetainedCall | undefined;
-  if (result.status.retry === 'unknown' && result.retainedComputerId) {
-    try {
-      retained = await options.retainedCall?.(logicalRequestId, result.assistantId,
-        result.retainedComputerId);
-    } catch {
-      // A missing live reply cannot prove that the original call still waits.
-    }
-    result.status.retry = result.retryWithRetained(retained, new Date());
-  }
-  if (result.status.retry === 'eligible' &&
-      Date.parse(result.status.expiresAt) <= Date.now()) {
-    result.status.retry = 'ended';
-  }
-  if (result.status.retry === 'eligible' &&
-      (!retained || Date.parse(retained.expiresAt) <= Date.now())) {
-    result.status.retry = 'unknown';
-  }
 }
 
 function registerOriginalCallStatusRoute(app: FastifyInstance,
@@ -184,74 +161,6 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
   }
 }
 
-async function approvalRequestEvents(options: ApprovalRequestOptions, conversationId: string,
-  historyPosition: number, deadline: number) {
-  const head = await options.store.head(undefined, deadline);
-  const checkpoint = await options.db.query<{ sequence: string }>(
-    `SELECT sequence FROM projection_checkpoints WHERE name = 'audit'`);
-  const projectedSequence = Number(checkpoint.rows[0]?.sequence);
-  if (!Number.isSafeInteger(projectedSequence) || projectedSequence < 0) {
-    throw new Error('Audit projection position is unavailable');
-  }
-  const indexedEvents = await indexedApprovalEvents(options, conversationId,
-    historyPosition, Math.min(projectedSequence, head), deadline);
-  const tailStart = Math.max(historyPosition, projectedSequence + 1);
-  const unprojectedEvents = await unprojectedApprovalEvents(options, conversationId,
-    tailStart, head, deadline);
-  return [...indexedEvents, ...unprojectedEvents];
-}
-
-async function indexedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
-  historyPosition: number, projectedHead: number, deadline: number) {
-  const indexed = await options.db.query<{ position: string; event_id: string }>(
-    `SELECT position, event_id FROM audit_entries
-      WHERE silo = $1 AND conversation_id = $2 AND metadata->>'type' = $3
-        AND position >= $4 AND position <= $5 ORDER BY position`,
-    [options.silo, conversationId, 'tool.approval_requested', historyPosition,
-      projectedHead]);
-  const events: StoredEvent[] = [];
-  for (const reference of indexed.rows) {
-    const event = await options.store.readEvent(Number(reference.position), deadline);
-    requireApprovalRequestEvent(event, options.silo, conversationId, reference.event_id);
-    events.push(event);
-  }
-  return events;
-}
-
-async function unprojectedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
-  tailStart: number, head: number, deadline: number) {
-  const remaining = Math.max(0, Math.ceil(deadline - performance.now()));
-  const signal = AbortSignal.timeout(remaining);
-  const events: StoredEvent[] = [];
-  for await (const event of readEvents(options.store, tailStart, head, signal)) {
-    if (!isApprovalRequestFor(event, options.silo, conversationId)) {
-      continue;
-    }
-    events.push(event);
-  }
-  return events;
-}
-
-function isApprovalRequestFor(event: StoredEvent, silo: string, conversationId: string) {
-  if (event.event.silo !== silo || event.event.type !== 'tool.approval_requested') {
-    return false;
-  }
-  const request = toolApprovalRequestedDataSchema.parse(event.event.data);
-  return request.conversationId === conversationId &&
-    event.event.subject === `approval-${request.approvalId}`;
-}
-
-function requireApprovalRequestEvent(event: StoredEvent, silo: string,
-  conversationId: string, eventId: string) {
-  const request = toolApprovalRequestedDataSchema.parse(event.event.data);
-  if (event.event.id !== eventId || event.event.silo !== silo ||
-      event.event.subject !== `approval-${request.approvalId}` ||
-      event.event.type !== 'tool.approval_requested' ||
-      request.conversationId !== conversationId) {
-    throw new Error('Approval history changed');
-  }
-}
-
 type ApprovalMember = Awaited<ReturnType<typeof requireMember<ChatOptions>>>;
 
 /** Check the requester's current authority before recording a decision on the reviewed call. */
@@ -314,22 +223,6 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   reply.code(statusCode);
   const response = { status: result.status };
   return reply.send(response);
-}
-
-async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: string,
-  memberId: string, conversationId: string,
-  readOptions: NonNullable<Parameters<typeof readOriginalCallStatus>[4]>) {
-  const original = await readOriginalCallStatus(options.store, options.silo,
-    approvalId, undefined, readOptions);
-  if (original.conversationId !== conversationId ||
-      original.status.requesterId !== memberId) {
-    return 'refused';
-  }
-  await updateLiveStatus(original, options, approvalId);
-  if (original.status.retry !== 'eligible') {
-    return 'conflict';
-  }
-  return 'eligible';
 }
 
 async function readDecisionApproval(options: ChatOptions, approvalId: string,

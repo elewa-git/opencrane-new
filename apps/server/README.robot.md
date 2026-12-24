@@ -3961,8 +3961,8 @@ A valid explicit child join does not depend on parent or creator membership.
 Retained shared history starts at child creation; access still uses the current join.
 File reads keep their separate file restrictions and do not grant parent file access.
 Child approval reads omit other requesters before loading or decrypting their reviews.
-They use checked approval event positions from the audit projection and read every
-event after its saved position up to the captured log position. Each listing fetches
+The [Tools reader](../../libs/tools/approvals/src/requests.ts) checks indexed positions
+and reads the events after the audit checkpoint up to the captured log position. Each listing fetches
 one saved request event per indexed approval, then reads its approval stream for
 current state. This keeps earlier unrelated silo events out of approval discovery.
 

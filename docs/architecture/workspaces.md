@@ -55,6 +55,6 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `protocol-agents-onboarding` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
-| [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `protocol` |
+| [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-approvals`, `tools-catalogue` |

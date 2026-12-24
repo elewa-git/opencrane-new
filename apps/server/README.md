@@ -91,8 +91,8 @@ Not built yet:
 3. **An assistant makes a call.** The AI gateway asks the models process whether
    access and spending rules allow it. Charges count when usage is reported.
    A call can take spending over the limit. New paid calls then pause.
-   Tool approvals use saved event positions so earlier chat messages do not
-   need to be replayed.
+   [Tools](../../libs/tools/approvals/README.md) finds approval requests by saved
+   event position so earlier chat messages do not need to be replayed.
    With a connected provider, the process reads its private key for an admitted call.
    An admin can choose a reachable connection with a passing model test as the chat default.
 4. **A person uses a tool.** A reviewed tool may need their approval before it runs.

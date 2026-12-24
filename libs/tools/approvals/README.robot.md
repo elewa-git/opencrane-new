@@ -1,5 +1,21 @@
 # Saved tool calls
 
+## Listing approval requests
+
+Only the [chat route](../../../apps/server/src/chat/approvals.ts) imports
+`@opencrane/tools-approvals/requests`. After checking membership, it passes
+the first position the member may read and a ten-second deadline to
+[approvalRequestEvents](src/requests.ts). Server still asks Models for the
+current state of each request and limits shared child cards to the requester.
+
+Capture the end of the log before reading the audit checkpoint in PostgreSQL.
+Read positions from `audit_entries` up to the earlier of those two positions.
+Check the event id, silo, type, approval subject and conversation against the
+saved event. Refuse an invalid checkpoint or mismatched reference. Then read
+the events after the checkpoint up to the captured position, starting no
+earlier than the member’s history allows. The event reads use the remaining
+time. The two SQL queries have no separate deadline.
+
 ## Read order
 
 Use `readOriginalCallStatus` through `@opencrane/tools`.
@@ -14,7 +30,10 @@ The [route](../../../apps/server/src/chat/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
 Only then does Server ask the [computer](../../../apps/server/src/chat/bridge-retained-call.ts)
-for a `RetainedCall`. A status read appends no event.
+for a `RetainedCall`. The [callback](src/requests.types.ts) takes the approval,
+assistant and computer ids. Missing evidence leaves retry uncertain.
+`approvalRetryStatus` checks the requester and conversation before calling
+`updateLiveStatus`. A status read appends no event.
 
 ## Retry conditions
 
@@ -45,6 +64,8 @@ sends any saved Stop and rechecks the computer before sending a retry.
 ## Tests
 
 Use the local PostgreSQL, NATS and OpenFGA test fixtures.
+[Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
+a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,
 a different recorded call, a missing decision and a retry across two tabs.
 [Bridge tests](../../../apps/server/test/bridge-approvals.test.ts) cover

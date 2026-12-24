@@ -1,6 +1,6 @@
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
-import type { RetainedCall } from '@opencrane/tools';
+import type { RetainedCall } from './original-call-status.ts';
 
 /** Ask the original computer whether it still holds this assistant's call. */
 export type ReadRetainedCall = (approvalId: string, assistantId: string,

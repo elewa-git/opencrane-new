@@ -172,6 +172,13 @@ for [new work](bridge-conversation.ts), [polls](bridge-poll.ts) and
 tracks sends on this connection. Wait at least one second between attempts for a turn.
 A successful send cannot prove the computer stopped.
 
+## Approval cards
+
+[The route](approvals.ts) checks membership and passes the first visible position
+to [Tools](../../../../libs/tools/approvals/src/requests.ts). The listing and the
+card reads share one ten-second deadline. Server sets `requesterOnly` for a
+shared child conversation and keeps the origin and CSRF checks on POST.
+
 ## Original call status
 
 `GET /api/conversations/:conversationId/tool-requests/:logicalRequestId` reads
@@ -184,8 +191,9 @@ including a failed read. A removed or foreign caller receives the same refusal f
 saved and missing calls. The reply excludes tool arguments and results, and the
 route never saves an event, wakes a bridge or releases a credential. An authorised
 reader receives 503 after a failed saved-history read. A missing bridge connection,
-receipt or live signal leaves retry unknown. The server asks only the original
-computer over its authenticated bridge socket after the person's access check.
+receipt or live signal leaves retry unknown. After the person's access check,
+Tools uses the callback from Server to ask only the original computer over its
+authenticated bridge socket.
 It checks the reply's computer id and
 generation, then compares the saved turn, tool, connection, native call id and original
 approval expiry. Two readers see the same private hold. The bridge reply contains no

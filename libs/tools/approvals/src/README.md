@@ -1,15 +1,18 @@
-# Status of an approved tool call
+# Approval requests and waiting calls
 
-A member needs to know what happened after they approved a tool call.
+A member needs to see requests in their chat and know what happened after approving one.
 
 ## What it is responsible for
 
-Check whether the last attempt reached the service and whether the same call
-can still be retried.
+Find requests in the member’s visible history. Check whether the last attempt
+reached the service and whether the same call can still be retried.
 
 ## Main files
 
-- [index.ts](index.ts) exports the reader and the computer reply type.
+- [index.ts](index.ts) exports the reader and the computer reply and callback types.
+- [requests.ts](requests.ts) checks the audit index against saved events, includes
+  newer requests and asks about waiting calls through the
+  [callback](requests.types.ts) that Server supplies.
 - [waiting.ts](waiting.ts) matches a waiting call and checks the proof for a retry.
 - [original-call-status.ts](original-call-status.ts) matches the decision,
   recorded outcome and computer before reporting that a retry is possible.
