@@ -8,14 +8,14 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { mcpInstanceObservedSchema, mcpInstanceStopSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { mcpInstanceCommand, mcpInstanceStatus, mcpAdminInstanceStop,
   stopMcpInstanceHandler } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { mcpInstanceId, mcpInstances, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { database } from '../../../libs/projections/main/test/database.ts';

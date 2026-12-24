@@ -5,7 +5,8 @@ import {
 } from '@opencrane/events-people-membership/records';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';
 import { field } from '@opencrane/computers';

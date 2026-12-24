@@ -1,4 +1,4 @@
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 
 const silo = process.env['SILO_ID']?.trim();

@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import * as observability from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it, vi } from 'vitest';
 import { fakeKubectl } from '../fake-kubectl.ts';

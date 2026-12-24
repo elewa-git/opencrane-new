@@ -1,9 +1,10 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, ownershipWriteAccess } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineMissedSchema, routineRecordIdentitySchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

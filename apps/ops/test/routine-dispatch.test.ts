@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineMissedSchema } from '@opencrane/events/routines';

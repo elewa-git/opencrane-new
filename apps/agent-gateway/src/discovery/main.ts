@@ -1,7 +1,7 @@
 /** @file Run catalogue discovery privately for the lifetime of the gateway's tool listener. */
 import Fastify, { LogController, type FastifyBaseLogger } from 'fastify';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import { createLogger } from '@opencrane/observability';
 

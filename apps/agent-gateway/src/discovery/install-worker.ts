@@ -3,9 +3,11 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyBodyParser, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import {
-  envelope, history, isEventStoreUnavailable, type AppendResult, type EventStore,
-} from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import type { AppendResult } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';

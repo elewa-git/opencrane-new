@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { expect, it, onTestFinished } from 'vitest';
 
 import { databases, until } from '@opencrane/authz/testing';
-import { envelope, history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { ToolAccountMode, ToolMode } from '@opencrane/events-tools-catalogue/modes';

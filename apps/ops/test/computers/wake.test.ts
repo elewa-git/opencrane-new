@@ -8,7 +8,7 @@ import { computerTokenAudience, tokenIssuer, type IssuedToken } from '@opencrane
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { SandboxClient } from '@opencrane/isolation';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { history, resumeComputer, watchComputers } from '@opencrane/computers';
 

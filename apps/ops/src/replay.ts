@@ -6,7 +6,7 @@ import {
   rebuildMembers,
   type Binding,
 } from "@opencrane/authz";
-import { connectEventStore } from "@opencrane/event-store";
+import { connectEventStore } from "@opencrane/event-store/jetstream";
 import { createLogger } from "@opencrane/observability";
 import {
   connectProjectionDb,

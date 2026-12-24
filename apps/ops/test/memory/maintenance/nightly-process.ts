@@ -1,7 +1,7 @@
 /** @file Align two nightly memory scans at the same saved position in the event log. */
 import { once } from 'node:events';
 
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { connectProjectionDb } from '@opencrane/projections';
 
 import { scanNightlyMemory } from '../../../src/nightly-memory.ts';

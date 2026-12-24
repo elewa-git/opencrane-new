@@ -2,7 +2,8 @@
 import { expect, it, vi } from 'vitest';
 
 import { until } from '@opencrane/authz/testing';
-import { envelope, history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';

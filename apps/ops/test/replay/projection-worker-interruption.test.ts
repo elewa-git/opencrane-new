@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, TimeoutError } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { members, ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections';

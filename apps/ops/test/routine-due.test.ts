@@ -5,12 +5,12 @@ import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineControlSchema } from '@opencrane/events/routines';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { TupleClient, objectId } from '../../../libs/authz/main/src/client.ts';
 import { openfga } from '../../../libs/authz/main/test/services.ts';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/duplicate-window.ts';
 import { HandlerRuntime } from '@opencrane/handlers';

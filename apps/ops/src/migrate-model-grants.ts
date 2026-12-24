@@ -1,4 +1,4 @@
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { migrateModelGrants } from '@opencrane/models';
 
 const silo = process.env['SILO_ID']?.trim();

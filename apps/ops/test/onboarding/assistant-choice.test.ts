@@ -3,7 +3,7 @@ import { fork, type ForkOptions } from 'node:child_process';
 import { once } from 'node:events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { database } from '../../../../libs/projections/main/test/database.ts';
 import { history, lifecycleHandlers } from '@opencrane/computers';
 
