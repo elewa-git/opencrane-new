@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
@@ -20,7 +21,7 @@ let count = 0;
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   apply?: boolean;
 }
 

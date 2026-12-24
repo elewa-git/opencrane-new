@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { conversations, members, routines, computers, pgDb, ProjectionRunner,
@@ -23,7 +24,7 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let runner: ProjectionRunner;
 let counter = 0;
 let options: GroupOptions;
-async function append(subject: string, type: string, data: unknown, apply = true) {
+async function append(subject: string, type: string, data: EventPayload, apply = true) {
   const record = { ...event(`inventory-${++counter}`, subject, type), silo: 'acme', data };
   const command = { event: record, expectedSequence: await nats.store.head(subject) };
   expect((await nats.store.append(command)).status).toBe('appended');

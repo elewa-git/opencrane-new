@@ -3,6 +3,7 @@ import { once } from 'node:events';
 import { expect, it } from 'vitest';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { currentMembership, currentOwnershipMembership,
   seedOwnership } from '@opencrane/people';
@@ -35,7 +36,7 @@ async function coordinates(order: 'removal_first' | 'confirmation_first' | 'role
     await once(child, 'message');
     return child;
   }
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: EventPayload) {
     const record = { ...event(`${type}-${subject}`, subject, type), data };
     const expectedSequence = await nats.store.head(subject);
     expect((await nats.store.append({ event: record, expectedSequence })).status).toBe('appended');
