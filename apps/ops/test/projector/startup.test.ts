@@ -40,7 +40,7 @@ function restore()
 }
 afterEach(restore);
 
-function recordStartup(mode: string, prepareMemorySchema = false)
+function recordStartup(mode: ProjectionStartup['mode'], prepareMemorySchema = false)
 {
   const calls: string[] = [];
   const stop = new AbortController();
@@ -101,7 +101,7 @@ function recordStartup(mode: string, prepareMemorySchema = false)
   return { calls, setup, start };
 }
 
-async function firstPoll(mode: string, prepareMemorySchema = false)
+async function firstPoll(mode: ProjectionStartup['mode'], prepareMemorySchema = false)
 {
   const recording = recordStartup(mode, prepareMemorySchema);
   const operation = recording.start();
