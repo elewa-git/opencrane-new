@@ -1,5 +1,6 @@
 
 
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
@@ -22,7 +23,7 @@ async function close() {
 }
 afterEach(close);
 
-async function setup<Start extends object>(start: Start | undefined, source = 'opencrane-server') {
+async function setup(start: EventPayload | undefined, source = 'opencrane-server') {
   nats = await natsFixture();
 
 

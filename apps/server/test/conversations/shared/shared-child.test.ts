@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
@@ -14,7 +15,7 @@ async function replaysChildParticipation() {
   const db = pgDb(storage.queue);
   const binding = await createStore(fga.apiUrl, 'test');
   const authorisation = memberAuthorisation(binding, nats.store);
-  async function save(id: string, subject: string, type: string, data: unknown) {
+  async function save(id: string, subject: string, type: string, data: EventPayload) {
     const saved = { ...event(id, subject, type), data };
     const expectedSequence = await nats.store.head(subject);
     const command = { event: saved, expectedSequence };
