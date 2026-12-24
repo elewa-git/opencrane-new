@@ -4,7 +4,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
 import { z } from 'zod';
-import type { WebFetchResult } from './web-fetch.ts';
+import type { WebFetchResult } from '../web-fetch.ts';
 import { webResponses, type WebReply } from './web-responses.ts';
 
 const inputSchema = z.strictObject({

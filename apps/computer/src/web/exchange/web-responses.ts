@@ -2,7 +2,7 @@
 
 import { statSync } from 'node:fs';
 import { open, readdir, rename, rm } from 'node:fs/promises';
-import type { WebFetchResult } from './web-fetch.ts';
+import type { WebFetchResult } from '../web-fetch.ts';
 
 /** Reasons that a Web command may receive a refusal. */
 export type WebRefusalReason = 'invalid_request' | 'fetch_failed' | 'storage_full' | 'storage_failed';

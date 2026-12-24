@@ -947,7 +947,7 @@ oldest reply is removed to make room for the latest refusal. The shell reads rep
 the bridge owns the mode-0755 replies directory. The bridge removes replies after one minute. A failed write removes
 its partial file before returning `storage_failed`. Invalid shell files return
 `invalid_request`; failed fetches return `fetch_failed`. These are `WebRefusalReason`
-values from [the Web response contract](src/web/web-responses.ts).
+values from [the Web response contract](src/web/exchange/web-responses.ts).
 `test/web-storage.test.ts` checks maximum replies, the actual 8 MiB Docker memory
 volume, partial writes after ENOSPC and recovery. `test/web-requests.test.ts` holds
 four fetches open and checks that a fifth finishes after a slot opens.

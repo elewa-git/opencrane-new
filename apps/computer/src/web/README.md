@@ -11,8 +11,7 @@ replies through their shared directory.
 
 - [web-access.ts](web-access.ts) associates web requests with the current grant.
 - [web-fetch.ts](web-fetch.ts) asks the gateway to reach an approved site.
-- [web-requests.ts](web-requests.ts) reads and validates request files.
-- [web-responses.ts](web-responses.ts) publishes replies within the storage limit.
+- [File exchange](exchange/README.md) checks incoming requests and publishes bounded replies.
 - [opencrane-web.py](opencrane-web.py) provides the installed opencrane-web command.
 
 ## How it connects

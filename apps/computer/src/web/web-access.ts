@@ -2,7 +2,7 @@
 
 import type { ProxyGrant } from '../gateway/mcp-proxy.ts';
 import { fetchThroughGateway } from './web-fetch.ts';
-import { webRequests, type WebRequest } from './web-requests.ts';
+import { webRequests, type WebRequest } from './exchange/web-requests.ts';
 
 /** Watch the request directory while the computer accepts Web work. */
 export function webAccess(directory: string, gateway: string, turns: Map<string, ProxyGrant>,

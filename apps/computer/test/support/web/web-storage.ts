@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { watch } from 'node:fs';
 import { mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
-import { webRequests } from '../../../src/web/web-requests.ts';
+import { webRequests } from '../../../src/web/exchange/web-requests.ts';
 import { publishWebRequest } from './publish-web-request.ts';
 
 const directory = '/exchange';
