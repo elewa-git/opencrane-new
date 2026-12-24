@@ -58,8 +58,10 @@ for lost output and private process exits.
 ## Chat events
 
 Use [conversation contracts](../conversations/main/README.robot.md) to check identifiers,
-groups, child conversations and saved read or archive settings. The
-[subject checks](src/conversation.ts) compare those records with the surrounding event.
+groups, child conversations and saved read or archive settings. Import
+[`conversationEventId`](src/conversation.ts) from `@opencrane/events/conversation` to
+check the subject against its recorded conversation. Only joins, removals and close
+events can also use the participation stream.
 
 Use [ConversationEventType](src/chat-event-type.ts) for a conversation start.
 Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`

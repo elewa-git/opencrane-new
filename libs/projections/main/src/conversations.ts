@@ -1,9 +1,9 @@
 import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
-  conversationEventId,
   messagePostedDataSchema,
 } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events/conversation';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

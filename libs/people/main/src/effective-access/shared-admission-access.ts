@@ -1,5 +1,5 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { conversationEventId } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events/conversation';
 import { conversationParticipation } from './initial-joins.ts';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events/envelope';

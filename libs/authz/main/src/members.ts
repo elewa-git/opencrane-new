@@ -10,8 +10,8 @@ import {
   ownershipSteppedDownSchema,
   conversationParticipantIds,
   conversationCreatedDataSchema,
-  conversationEventId,
 } from "@opencrane/events";
+import { conversationEventId } from "@opencrane/events/conversation";
 import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";

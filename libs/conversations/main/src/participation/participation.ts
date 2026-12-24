@@ -1,6 +1,7 @@
 import { readFirstEvent, FirstEventRefused } from '@opencrane/event-store';
 import { conversationParticipation } from '@opencrane/people/initial-joins';
-import { conversationEventId, conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events/conversation';
+import { conversationCreatedDataSchema } from '@opencrane/events';
 import { readStreamSummary, WrongSiloError, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';

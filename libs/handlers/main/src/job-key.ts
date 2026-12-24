@@ -1,4 +1,4 @@
-import { conversationEventId } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events/conversation';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { HandlerName } from '@opencrane/events/handlers';
 

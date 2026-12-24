@@ -32,8 +32,6 @@ export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from 
 
 export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './data.ts';
 
-export { conversationEventId } from './conversation.ts';
-
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
 export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';

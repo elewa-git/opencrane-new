@@ -5,10 +5,10 @@ import { z } from 'zod';
 import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
 import {
   conversationCreatedDataSchema,
-  conversationEventId,
   messagePostedDataSchema,
   sessionAssistantSchema,
 } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events/conversation';
 import { readEventFields } from '@opencrane/events/envelope';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
