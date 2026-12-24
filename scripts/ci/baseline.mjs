@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 export function baseCommit() {
@@ -41,4 +41,33 @@ export function formerLibraryPath(file) {
   const original = file.replace(/^(libs\/[^/]+)\/main\/(src|test)\//, '$1/$2/');
   if (original !== file && !existsSync(original)) return original;
   return file;
+}
+
+/** Start new rules at the last commit before adoption on the long-running migration branch. */
+const firstInventory = 'c0e04f7f0d271216f0f2bbf50ee7f0c4f89f5917';
+
+/** A clone or a squash merge can have a different history from the migration branch. */
+function isAncestor(older, newer)
+{
+  const args = ['merge-base', '--is-ancestor', older, newer];
+  const comparison = spawnSync('git', args, { encoding: 'utf8' });
+  if (comparison.error)
+    throw comparison.error;
+  if (comparison.status === 0)
+    return true;
+  if (comparison.status === 1 || comparison.status === 128)
+    return false;
+  throw new Error(comparison.stderr);
+}
+
+/** Honour later bases so fixing a finding permanently removes its allowance. */
+export function qualityBase()
+{
+  const requested = process.env.QUALITY_BASE_SHA || baseCommit() || 'HEAD';
+  const args = ['rev-parse', '--verify', '--end-of-options', requested + '^{commit}'];
+  const revision = execFileSync('git', args, { encoding: 'utf8', stdio: 'pipe' });
+  const base = revision.trim();
+  if (isAncestor(firstInventory, 'HEAD') && isAncestor(base, firstInventory))
+    return firstInventory;
+  return base;
 }

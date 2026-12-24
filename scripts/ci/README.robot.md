@@ -323,3 +323,13 @@ as source even after its package has moved to `libs/auth/main`.
 The script prints Markdown and a final `size-report:` JSON line, and appends the
 same output to `GITHUB_STEP_SUMMARY`. Collection and summary-write errors retain
 the cause in the log and exit zero. The report sets no size or ratio threshold.
+
+## Comparing new quality rules
+
+`qualityBase()` verifies the comparison commit. On the original migration branch,
+the initial inventory is the last commit before the new rules were recorded.
+A later pull request base takes precedence. A clone without that history uses
+its own merge base with main, or HEAD for local edits. Supply `QUALITY_BASE_SHA`
+for a push with a known previous revision. An invalid explicit revision fails.
+Existing read, writer, dependency and documentation checks still use their
+original base and limits.
