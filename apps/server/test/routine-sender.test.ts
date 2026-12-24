@@ -30,7 +30,7 @@ import { routineLifecycle } from '../src/routine-lifecycle.ts';
 import { routineBridge } from '../src/routine-bridge.ts';
 import { applyRoutineStop } from '../src/routine-stop-budget.ts';
 import { requestRoutineStop } from '../src/routine-stop.ts';
-import { createRoutineSender } from '../src/routine-sender.ts';
+import { createRoutineSender, inspectRoutineSender } from '../src/routine-sender.ts';
 import { createStore, foldRoutineHistory, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event, type ManualClock }
   from '@opencrane/event-store/testing';
@@ -46,7 +46,6 @@ import * as routineSession from '../src/routine-session.ts';
 import * as credentials from '../src/chat/turn-credentials.ts';
 import { prepareRoutineComputer } from '../src/routine-computer.ts';
 import { admitRoutineActivation, readRoutineActivation } from '../src/routine-activation.ts';
-import { inspectRoutineSender } from '../src/routine-sender.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
