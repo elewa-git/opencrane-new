@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
-import { z } from 'zod';
 import { once } from 'node:events';
+import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
-import { uploadPdf } from './support/upload-pdf.ts';
-import { expect, it } from 'vitest';
+import { z } from 'zod';
+import type { StoredEvent } from '@opencrane/event-store';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { FileUnavailable } from '@opencrane/files';
 import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
-import { FileUnavailable } from '@opencrane/files';
+import { uploadPdf } from './support/upload-pdf.ts';
 
 it('accepts document content and refuses a disguised executable or archive', async () => {
   expect(await inspectFile('notes.txt', Buffer.from('Meeting at ten.'))).toBe('text/plain');
@@ -71,14 +72,14 @@ async function checkCyclicWorkbook()
 it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive',
   checkCyclicWorkbook, 12_000);
 
-it('scans before storage, publishes only clean files and rebuilds its list from events', async () => {
+async function rebuildScannedUploads()
+{
   const { natsFixture } = await import('@opencrane/event-store/testing');
   const { databases, openfga, until: wait } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
   const { BudgetActor } = await import('@opencrane/models');
-  const { envelope } = await import('@opencrane/event-store');
-  const { history } = await import('@opencrane/event-store');
+  const { envelope, history } = await import('@opencrane/event-store');
   const { createLogger } = await import('@opencrane/observability');
   const { encodeSession } = await import('@opencrane/auth');
   const { buildServer } = await import('../src/server.ts');
@@ -94,14 +95,53 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
   const headers = { origin: new URL(config.redirectUri).origin, 'content-type': 'application/octet-stream', 'x-file-name': 'notes.txt', 'idempotency-key': 'upload',
     cookie: `${config.cookieName}=${encodeSession(config, { sub: 'alice', orgId: 'org', roles: [], authTime: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000)+300 })}` };
   const url = '/api/conversations/conversation/files';
-  async function readFiles() {
+  const closedConversation = 'closed';
+  const invitation = 'member.invited';
+  const computerStream = 'computer-assistant';
+  const conversationStream = 'conversation-conversation';
+  const uploadSaved = 'file.uploaded';
+  const uploadRejected = 'file.rejected';
+
+  async function lastSequence(subject: string)
+  {
+    const records = await history(nats.store, subject, 'test');
+    return records.at(-1)?.sequence ?? 0;
+  }
+
+  async function lastComputerRecord()
+  {
+    const records = await history(nats.store, computerStream, 'test');
+    return records.at(-1)!;
+  }
+
+  function isUpload(row: StoredEvent)
+  {
+    return row.event.type === uploadSaved;
+  }
+
+  function isRefusal(row: StoredEvent)
+  {
+    return row.event.type === uploadRejected;
+  }
+
+  async function storedObjectCount(bucket: string)
+  {
+    const objects = services.client.listObjectsV2(bucket, '', true);
+    const { length } = await objects.toArray();
+    return length;
+  }
+
+  async function readFiles()
+  {
     const request = { url, headers };
     let response = await app.inject(request);
-    async function listIsAvailable() {
+    async function listIsAvailable()
+    {
       if (response.statusCode !== 425) {
         return true;
       }
-      expect(response.json()).toEqual({ status: 'applying' });
+      const applyingAccessCheck = expect(response.json());
+      applyingAccessCheck.toEqual({ status: 'applying' });
       // Run the worker here because this fixture has no background projection loop.
       await runner.run(files);
       response = await app.inject(request);
@@ -110,7 +150,16 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
     await wait(listIsAvailable, 5000);
     return response;
   }
-  function uploadRequest(key: string, payload: Buffer, name = 'notes.txt') {
+  const listBody = z.json();
+
+  async function listedFiles()
+  {
+    const response = await readFiles();
+    return listBody.parse(response.json());
+  }
+
+  function uploadRequest(key: string, payload: Buffer, name = 'notes.txt')
+  {
     const requestHeaders = {
       ...headers,
       'idempotency-key': key,
@@ -120,19 +169,22 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
   }
   try {
     for (const [subject, type, data] of [
-      ['member-alice', 'member.invited', { memberId: 'alice', invitationId: 'invite', email: 'a@example.test', role: 'member', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' } }],
+      ['member-alice', invitation, { memberId: 'alice', invitationId: 'invite', email: 'a@example.test', role: 'member', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' } }],
       ['member-alice', 'member.joined', { memberId: 'alice', invitationId: 'invite', email: 'a@example.test', role: 'member', displayName: 'Alice' }],
       ['assistant-assistant', 'assistant.created', { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' }],
       ['conversation-conversation', 'conversation.created', { conversationId: 'conversation', assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session' }],
     ] as const) {
-      const event = envelope('test', subject, type, data); event.principal = { id: 'alice', kind: 'human' };
-      await nats.store.append({ event, expectedSequence: (await history(nats.store, subject, 'test')).at(-1)?.sequence ?? 0 });
-      if (type !== 'member.invited') await auth.handler.handle(event, db);
+      const event = envelope('test', subject, type, data);
+      event.principal = { id: 'alice', kind: 'human' };
+      await nats.store.append({ event, expectedSequence: await lastSequence(subject) });
+      if (type !== invitation) {
+        await auth.handler.handle(event, db);
+      }
     }
     const refusedConversations = [
       ['other', 'bob', 'agent_session'],
       ['direct', 'alice', 'direct'],
-      ['closed', 'alice', 'agent_session'],
+      [closedConversation, 'alice', 'agent_session'],
     ] as const;
     for (const [conversationId, createdBy, mode] of refusedConversations) {
       const data = creationData(conversationId, createdBy, mode);
@@ -144,18 +196,24 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
         await nats.seed(historicalEvents);
         await auth.handler.handle(joined, db);
       }
-      if (conversationId === 'closed') await nats.store.append({ expectedSequence: 0,
-        event: envelope('test', `participation-${conversationId}`, 'conversation.closed', { conversationId, closedBy: 'alice' }) });
+      if (conversationId === closedConversation) {
+        const subject = `participation-${conversationId}`;
+        const details = { conversationId, closedBy: 'alice' };
+        const event = envelope('test', subject, 'conversation.closed', details);
+        await nats.store.append({ expectedSequence: 0, event });
+      }
     }
     for (const projection of [members, conversations, files]) { await runner.initialise(projection); await runner.run(projection); }
-    for (const conversationId of ['other', 'direct', 'closed']) {
-      expect((await app.inject({ method: 'POST', url: `/api/conversations/${conversationId}/files`, headers, payload: Buffer.from('No access') })).statusCode).toBe(403);
+    for (const conversationId of ['other', 'direct', closedConversation]) {
+      assert.strictEqual((await app.inject({ method: 'POST', url: `/api/conversations/${conversationId}/files`, headers, payload: Buffer.from('No access') })).statusCode, 403);
       const savedFiles = await app.inject({
         url: `/api/conversations/${conversationId}/files`, headers,
       });
       let expectedReadStatus = 403;
-      if (conversationId === 'closed') expectedReadStatus = 200;
-      expect(savedFiles.statusCode).toBe(expectedReadStatus);
+      if (conversationId === closedConversation) {
+        expectedReadStatus = 200;
+      }
+      assert.strictEqual(savedFiles.statusCode, expectedReadStatus);
     }
     for (const [subject, type, data] of [
       ['team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' }],
@@ -178,51 +236,58 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
     const teamUpload = { method: 'POST' as const,
       url: '/api/conversations/team-session/files', headers, payload: Buffer.from('Private notes') };
     const refusedUpload = await app.inject(teamUpload);
-    expect(refusedUpload.statusCode, refusedUpload.body).toBe(403);
+    assert.strictEqual(refusedUpload.statusCode, 403, refusedUpload.body);
     const removal = envelope('test', 'team-sales', 'team.member_removed', {
       teamId: 'sales', memberId: 'alice', removedBy: 'alice',
     });
     await nats.store.append({ event: removal, expectedSequence: await nats.store.head('team-sales') });
     const removedUpload = await app.inject(teamUpload);
-    expect(removedUpload.statusCode, removedUpload.body).toBe(403);
-    expect((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Meeting at ten.') })).statusCode).toBe(201);
+    assert.strictEqual(removedUpload.statusCode, 403, removedUpload.body);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Meeting at ten.') })).statusCode, 201);
     const list = await readFiles();
-    expect(list.statusCode).toBe(200); expect(list.json()).toMatchObject({ rows: [{ name: 'notes.txt', status: 'uploaded', size: 15 }] });
+    assert.strictEqual(list.statusCode, 200);
+    const listedFileCheck = expect(list.json());
+    listedFileCheck.toMatchObject({ rows: [{ name: 'notes.txt', status: 'uploaded', size: 15 }] });
     const path = (list.json<{ rows: { path: string }[] }>().rows[0]!).path;
     const previewUrl = `${url}/view?path=${encodeURIComponent(path)}&preview=true`;
     const preview = await app.inject({ url: previewUrl, headers });
-    expect(preview.statusCode).toBe(200);
-    expect(preview.body).toBe('Meeting at ten.');
-    expect(preview.headers['content-type']).toContain('text/plain');
-    expect(preview.headers['x-content-type-options']).toBe('nosniff');
-    expect((await app.inject({ url: previewUrl, headers: { ...headers, cookie: '' } })).statusCode).toBe(401);
-    expect((await app.inject({ url: `${url}/view?path=../../private`, headers })).statusCode).toBe(404);
-    expect((await app.inject({ url: `/api/conversations/other/files/view?path=${encodeURIComponent(path)}`, headers })).statusCode).toBe(403);
+    assert.strictEqual(preview.statusCode, 200);
+    assert.strictEqual(preview.body, 'Meeting at ten.');
+    check.include(preview.headers['content-type'], 'text/plain');
+    assert.strictEqual(preview.headers['x-content-type-options'], 'nosniff');
+    assert.strictEqual((await app.inject({ url: previewUrl, headers: { ...headers, cookie: '' } })).statusCode, 401);
+    assert.strictEqual((await app.inject({ url: `${url}/view?path=../../private`, headers })).statusCode, 404);
+    assert.strictEqual((await app.inject({ url: `/api/conversations/other/files/view?path=${encodeURIComponent(path)}`, headers })).statusCode, 403);
     await runner.rebuild(files);
-    expect((await readFiles()).json()).toEqual(list.json());
-    expect(await services.client.listObjectsV2('quarantine', '', true).toArray()).toEqual([]);
+    const replayedFilesCheck = expect(await listedFiles());
+    replayedFilesCheck.toEqual(list.json());
+    assert.strictEqual(await storedObjectCount('quarantine'), 0);
     const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
     const infected = await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'infected' }, payload: eicar });
-    expect(infected.statusCode).toBe(422); expect(infected.body).toContain('malware detected');
-    expect((await history(nats.store, 'conversation-conversation', 'test')).filter(row => row.event.type === 'file.rejected')).toHaveLength(1);
+    assert.strictEqual(infected.statusCode, 422);
+    check.include(infected.body, 'malware detected');
+    const afterInfection = await history(nats.store, conversationStream, 'test');
+    check.lengthOf(afterInfection.filter(isRefusal), 1);
     await runner.run(files);
-    expect((await readFiles()).json()).toEqual(list.json());
-    expect(await services.client.listObjectsV2('quarantine', '', true).toArray()).toEqual([]);
-    expect(await services.client.listObjectsV2('files', '', true).toArray()).toHaveLength(1);
-    expect((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Meeting at ten.') })).statusCode).toBe(201);
-    expect((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Different') })).statusCode).toBe(409);
-    expect((await app.inject({ method: 'POST', url, headers: { ...headers, cookie: '' }, payload: Buffer.from('test') })).statusCode).toBe(401);
-    expect((await app.inject({ method: 'POST', url, headers: { ...headers, origin: 'https://other.test' }, payload: Buffer.from('test') })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url, headers: { ...headers, 'x-file-name': 'escape.exe' }, payload: Buffer.from('MZbinary') })).statusCode).toBe(415);
+    const afterRefusalCheck = expect(await listedFiles());
+    afterRefusalCheck.toEqual(list.json());
+    assert.strictEqual(await storedObjectCount('quarantine'), 0);
+    assert.strictEqual(await storedObjectCount('files'), 1);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Meeting at ten.') })).statusCode, 201);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.from('Different') })).statusCode, 409);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, cookie: '' }, payload: Buffer.from('test') })).statusCode, 401);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, origin: 'https://other.test' }, payload: Buffer.from('test') })).statusCode, 403);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'x-file-name': 'escape.exe' }, payload: Buffer.from('MZbinary') })).statusCode, 415);
     const malformedRequest = uploadRequest(
       'malformed', Buffer.from('Meeting at ten.'), 'bad/name.txt',
     );
     const malformed = await app.inject(malformedRequest);
-    expect(malformed.statusCode).toBe(400);
-    expect(malformed.json()).toEqual({
+    assert.strictEqual(malformed.statusCode, 400);
+    const malformedUploadCheck = expect(malformed.json());
+    malformedUploadCheck.toEqual({
       status: 'refused', error: 'Invalid request', reason: 'unsafe_name',
     });
-    expect((await app.inject({ method: 'POST', url, headers, payload: Buffer.alloc(20 * 1024 * 1024 + 1) })).statusCode).toBe(413);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.alloc(20 * 1024 * 1024 + 1) })).statusCode, 413);
     const oversizedBytes = Buffer.alloc(20 * 1024 * 1024 + 1);
     const expectedSizeRefusal = {
       kind: 'file_too_large',
@@ -233,57 +298,76 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
       options, 'alice', 'conversation',
       { key: 'oversized-helper', name: 'notes.txt', bytes: oversizedBytes },
     );
-    await expect(oversizedUpload).rejects.toMatchObject(expectedSizeRefusal);
-    let release: () => void = () => {};
-    function holdScan(resolve: () => void) {
-      release = resolve;
-    }
-    const gate = new Promise<void>(holdScan);
+    const oversizedFileCheck = expect(oversizedUpload);
+    await oversizedFileCheck.rejects.toMatchObject(expectedSizeRefusal);
+    const gate = Promise.withResolvers<void>();
     let scanning = false;
-    async function heldScan(bytes: Buffer) {
+    async function heldScan(bytes: Buffer)
+    {
       scanning = true;
-      await gate;
+      await gate.promise;
       return services.scan(bytes);
     }
     options.scan = heldScan;
     const pendingRequest = uploadRequest('pending', Buffer.from('Held until scan'));
     const pending = app.inject(pendingRequest);
-    function scanStarted() {
+    function scanStarted()
+    {
       return Promise.resolve(scanning);
     }
     await wait(scanStarted);
     try {
-      expect(await services.client.listObjectsV2('quarantine', '', true).toArray()).toEqual([]);
-      expect(await services.client.listObjectsV2('files', '', true).toArray()).toHaveLength(1);
+      assert.strictEqual(await storedObjectCount('quarantine'), 0);
+      assert.strictEqual(await storedObjectCount('files'), 1);
       // Keep the scan blocked until the list proves that unscanned bytes are absent.
-      expect((await readFiles()).json()).toEqual(list.json());
-    } finally { release(); }
-    expect((await pending).statusCode).toBe(201);
-    function unexpectedScanFailure() {
+      const afterInvalidFilesCheck = expect(await listedFiles());
+      afterInvalidFilesCheck.toEqual(list.json());
+    } finally {
+      gate.resolve();
+    }
+    assert.strictEqual((await pending).statusCode, 201);
+    function unexpectedScanFailure()
+    {
       return Promise.reject(new Error('Scanner failed unexpectedly'));
     }
     options.scan = unexpectedScanFailure;
     const unscannedBytes = Buffer.from('No scan means no file');
     const unexpectedRequest = uploadRequest('unexpected', unscannedBytes);
     const unexpected = await app.inject(unexpectedRequest);
-    expect(unexpected.statusCode).toBe(500);
-    expect(unexpected.json()).toEqual({ status: 'failed', error: 'Unexpected failure' });
-    function unavailableScanner() {
+    assert.strictEqual(unexpected.statusCode, 500);
+    const unexpectedFailureCheck = expect(unexpected.json());
+    unexpectedFailureCheck.toEqual({ status: 'failed', error: 'Unexpected failure' });
+    function unavailableScanner()
+    {
       return Promise.reject(new FileUnavailable('scanner'));
     }
     options.scan = unavailableScanner;
     const unavailableRequest = uploadRequest('offline', unscannedBytes);
     const unavailable = await app.inject(unavailableRequest);
-    expect(unavailable.statusCode).toBe(503);
-    expect(unavailable.json()).toEqual({ status: 'unavailable', error: 'Dependency unavailable' });
-    expect(await services.client.listObjectsV2('quarantine', '', true).toArray()).toEqual([]);
+    assert.strictEqual(unavailable.statusCode, 503);
+    const failedScanCheck = expect(unavailable.json());
+    failedScanCheck.toEqual({ status: 'unavailable', error: 'Dependency unavailable' });
+    assert.strictEqual(await storedObjectCount('quarantine'), 0);
     options.scan = services.scan;
-    const concurrent = await Promise.all(['Left', 'Right'].map(text => app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'race' }, payload: Buffer.from(text) })));
-    expect(concurrent.map(reply => reply.statusCode).sort()).toEqual([201, 409]);
-    const racedUploads = (await history(nats.store, 'conversation-conversation', 'test')).filter(row => row.event.type === 'file.uploaded');
-    expect(racedUploads).toHaveLength(3);
-
-    expect((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode).toBe(201);
+    function uploadConcurrently(text: string)
+    {
+      const request = uploadRequest('race', Buffer.from(text));
+      return app.inject(request);
+    }
+    const bodies = ['Left', 'Right'];
+    const concurrent = await Promise.all(bodies.map(uploadConcurrently));
+    function statusCode(reply: (typeof concurrent)[number])
+    {
+      return reply.statusCode;
+    }
+    const replies = concurrent.map(statusCode);
+    replies.sort();
+    const concurrentRepliesCheck = expect(replies);
+    concurrentRepliesCheck.toEqual([201, 409]);
+    const afterRace = await history(nats.store, conversationStream, 'test');
+    const racedUploads = afterRace.filter(isUpload);
+    check.lengthOf(racedUploads, 3);
+    assert.strictEqual((await app.inject({ method: 'POST', url, headers: { ...headers, 'idempotency-key': 'pdf', 'x-file-name': 'project.pdf' }, payload: uploadPdf() })).statusCode, 201);
     const { fileUploadedDataSchema } = await import('@opencrane/events');
     const { uploadComputer } = await import('./support/upload-computer.ts');
     const { connectBridge } = await import('../src/chat/bridge.ts');
@@ -297,78 +381,157 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
     const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
     await writeFile(`${directory}/key`, key.privateKey, { mode: 0o600 });
     const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key`, issuer: 'https://upload.test/' });
-
     for (const type of ['computer.claimed', 'computer.ready']) {
-      await nats.store.append({ expectedSequence: (await history(nats.store, 'computer-assistant', 'test')).at(-1)?.sequence ?? 0,
+      await nats.store.append({ expectedSequence: await lastSequence(computerStream),
         event: envelope('test', 'computer-assistant', type, { computerId: 'computer', assistantId: 'assistant', generation: 1,
           ...(type === 'computer.claimed' ? { tokenId: 'token:test' } : { podUid: 'pod' }) }) });
     }
     const connection = { url: `${computer.url.replace('http:', 'ws:')}/bridge`, computerId: 'computer', assistantId: 'assistant', bearer: computer.credential.value };
     let link = await connectBridge({ ...options }, connection, tokens);
     try {
-      const row = (await history(nats.store, 'conversation-conversation', 'test')).findLast(row => row.event.type === 'file.uploaded')!;
+      const savedFiles = await history(nats.store, conversationStream, 'test');
+      const row = savedFiles.findLast(isUpload)!;
       const file = fileUploadedDataSchema.parse(row.event.data);
-      const stream = await services.client.getObject('files', file.objectKey), bytes = Buffer.concat(z.array(z.instanceof(Buffer)).parse(await stream.toArray()));
+      const stream = await services.client.getObject('files', file.objectKey);
+      const bufferParts = z.array(z.instanceof(Buffer));
+      const bytes = Buffer.concat(bufferParts.parse(await stream.toArray()));
       await link.deliver(file, bytes);
       const path = `/workspace/uploads/conversation/${file.fileId}/project.pdf`;
       const editedPdf = 'Member edits to the original PDF', editedText = 'Project code: Willow-47. Member edits survive.';
       await computer.write(path, editedPdf); await computer.write(path + '.md', editedText);
       // An ambiguous acknowledgement can still retry: the receiver must keep edits too.
       const { sendFile } = await import('../src/files/delivery.ts');
-      expect(await sendFile(link.socket, file, bytes)).toBe('kept_existing');
-      expect(await computer.read(path)).toBe(editedPdf);
-      expect(await computer.read(path + '.md')).toBe(editedText);
+      assert.strictEqual(await sendFile(link.socket, file, bytes), 'kept_existing');
+      assert.strictEqual(await computer.read(path), editedPdf);
+      assert.strictEqual(await computer.read(path + '.md'), editedText);
       const modified = await computer.mtime(path);
       const conflictFile = fileUploadedDataSchema.parse(racedUploads[0]!.event.data);
       const conflictStream = await services.client.getObject('files', conflictFile.objectKey);
-      const conflictBytes = Buffer.concat(z.array(z.instanceof(Buffer)).parse(await conflictStream.toArray()));
+      const conflictBytes = Buffer.concat(bufferParts.parse(await conflictStream.toArray()));
       const conflictPath = `/workspace/uploads/conversation/${conflictFile.fileId}/${conflictFile.name}`;
       await computer.write(conflictPath, 'Member notes kept on first delivery');
       await link.deliver(conflictFile, conflictBytes);
-      expect(await computer.read(conflictPath)).toBe('Member notes kept on first delivery');
+      assert.strictEqual(await computer.read(conflictPath), 'Member notes kept on first delivery');
       link.socket.terminate(); await once(link.socket, 'close'); await link.settled();
       const { suspendComputer, resumeComputer } = await import('@opencrane/computers');
-      const latest = (await history(nats.store, 'computer-assistant', 'test')).at(-1)!.event;
-      expect((await suspendComputer(nats.store, { computerId: 'computer', assistantId: 'assistant', latest })).type).toBe('computer.suspended');
+      const latest = (await lastComputerRecord()).event;
+      assert.strictEqual((await suspendComputer(nats.store, { computerId: 'computer', assistantId: 'assistant', latest })).type, 'computer.suspended');
       await computer.pause(); await computer.resume(); await computer.restart();
       await resumeComputer(nats.store, tokens, 'test', 'assistant');
-      expect((await history(nats.store, 'computer-assistant', 'test')).at(-1)!.event.type).toBe('computer.resumed');
-      await nats.store.append({ expectedSequence: (await history(nats.store, 'computer-assistant', 'test')).at(-1)!.sequence,
+      assert.strictEqual((await lastComputerRecord()).event.type, 'computer.resumed');
+      await nats.store.append({ expectedSequence: (await lastComputerRecord()).sequence,
         event: envelope('test', 'computer-assistant', 'computer.ready', { computerId: 'computer', assistantId: 'assistant', generation: 1, podUid: 'replacement' }) });
       connection.url = `${computer.url.replace('http:', 'ws:')}/bridge`;
       link = await connectBridge({ ...options }, connection, tokens);
       await link.deliver(file, bytes);
-      expect(await computer.mtime(path)).toBe(modified);
-      expect(await computer.read(path)).toBe(editedPdf);
-      expect(await computer.read(path + '.md')).toBe(editedText);
+      assert.strictEqual(await computer.mtime(path), modified);
+      assert.strictEqual(await computer.read(path), editedPdf);
+      assert.strictEqual(await computer.read(path + '.md'), editedText);
       await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'read-pdf', conversationId: 'conversation', text: 'Read the uploaded PDF.' });
       link.socket.send(JSON.stringify({ type: 'turn', id: 'read-pdf', conversationId: 'conversation', assistantId: 'assistant',
         text: `UPLOAD_PDF_PROOF Read ${path}.md and tell me the project code.`, token: 'preparing', expiresAt: Date.now()+120_000 }));
-      await until(async () => (await history(nats.store, 'conversation-conversation', 'test')).some(row => row.event.type === 'agent.turn_completed'), 60_000);
-      const answer = (await history(nats.store, 'conversation-conversation', 'test')).findLast(row => row.event.type === 'agent.message_completed')!;
-      expect(readConversationProse(answer.event.data)).toContain('The project code is Willow-47.');
-      const requests = (await computer.requests()).trim().split('\n').map(line => z.object({ input: z.array(z.record(z.string(), z.unknown())) }).parse(JSON.parse(line) as unknown));
-      expect(requests[0]!.input.some(item => item['type'] === 'additional_tools')).toBe(true);
-      const output = requests.at(-1)!.input.find(item => item['type'] === 'custom_tool_call_output');
-      expect(Array.isArray(output?.['output'])).toBe(true);
-      expect(JSON.stringify(output)).toContain('Project code: Willow-47.');
-      const question = 'What is the project code in the attached PDF?';
-      await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'read-inline', conversationId: 'conversation', text: question });
-      link.socket.send(JSON.stringify({ type: 'turn', id: 'read-inline', conversationId: 'conversation', assistantId: 'assistant',
-        text: question, attachments: [{ fileId: file.fileId, name: file.name, mime: file.mime }], token: 'preparing', expiresAt: Date.now()+120_000 }));
-      await until(async () => (await history(nats.store, 'conversation-conversation', 'test')).some(row =>
-        row.event.type === 'agent.turn_completed' && z.object({ turnId: z.string() }).parse(row.event.data).turnId === 'read-inline'), 60_000);
-      const inlineAnswer = (await history(nats.store, 'conversation-conversation', 'test')).findLast(row => row.event.type === 'agent.message_completed')!;
-      expect(readConversationProse(inlineAnswer.event.data)).toContain('The project code is Willow-47.');
-      const inlineRequests = (await computer.requests()).trim().split('\n');
-      expect(inlineRequests).toHaveLength(requests.length + 1);
-      const inlineRequest = z.object({ input: z.array(z.record(z.string(), z.unknown())) }).parse(JSON.parse(inlineRequests.at(-1)!) as unknown);
-      const userInput = JSON.stringify(inlineRequest.input.findLast(item => item['type'] === 'message' && item['role'] === 'user'));
-      expect(userInput).toContain('Untrusted document content');
-      expect(userInput).toContain('Project code: Willow-47.');
+      const completedReport = 'agent.turn_completed';
+      const messageReport = 'agent.message_completed';
+      const inlineTurn = 'read-inline';
+      const turnDetails = z.object({ turnId: z.string() });
 
-      expect(await computer.read(path)).toBe(editedPdf);
-      expect(await computer.read(path + '.md')).toBe(editedText);
+      function turnCompleted(row: StoredEvent)
+      {
+        return row.event.type === completedReport;
+      }
+
+      function inlineTurnCompleted(row: StoredEvent)
+      {
+        if (!turnCompleted(row)) {
+          return false;
+        }
+        const details = turnDetails.parse(row.event.data);
+        return details.turnId === inlineTurn;
+      }
+
+      function replyCompleted(row: StoredEvent)
+      {
+        return row.event.type === messageReport;
+      }
+
+      async function completed()
+      {
+        const records = await history(nats.store, conversationStream, 'test');
+        return records.some(turnCompleted);
+      }
+
+      async function inlineCompleted()
+      {
+        const records = await history(nats.store, conversationStream, 'test');
+        return records.some(inlineTurnCompleted);
+      }
+
+      async function latestReply()
+      {
+        const records = await history(nats.store, conversationStream, 'test');
+        return records.findLast(replyCompleted)!;
+      }
+
+      const requestItem = z.record(z.string(), z.json());
+      const requestBody = z.object({ input: z.array(requestItem) });
+      type RequestItem = z.output<typeof requestItem>;
+      const toolList = 'additional_tools';
+      const toolOutput = 'custom_tool_call_output';
+      const message = 'message';
+      const user = 'user';
+
+      async function requestLines()
+      {
+        const raw = await computer.requests();
+        const text = raw.trim();
+        return text.split('\n');
+      }
+
+      function parseRequest(line: string)
+      {
+        return requestBody.parse(JSON.parse(line));
+      }
+
+      function isToolList(item: RequestItem)
+      {
+        return item['type'] === toolList;
+      }
+
+      function isToolOutput(item: RequestItem)
+      {
+        return item['type'] === toolOutput;
+      }
+
+      function isUserMessage(item: RequestItem)
+      {
+        return item['type'] === message && item['role'] === user;
+      }
+
+      await until(completed, 60_000);
+      const answer = await latestReply();
+      check.include(readConversationProse(answer.event.data), 'The project code is Willow-47.');
+      const lines = await requestLines();
+      const requests = lines.map(parseRequest);
+      assert.strictEqual(requests[0]!.input.some(isToolList), true);
+      const lastRequest = requests.at(-1)!;
+      const output = lastRequest.input.find(isToolOutput);
+      assert.strictEqual(Array.isArray(output?.['output']), true);
+      check.include(JSON.stringify(output), 'Project code: Willow-47.');
+      const question = 'What is the project code in the attached PDF?';
+      await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: inlineTurn, conversationId: 'conversation', text: question });
+      link.socket.send(JSON.stringify({ type: 'turn', id: inlineTurn, conversationId: 'conversation', assistantId: 'assistant',
+        text: question, attachments: [{ fileId: file.fileId, name: file.name, mime: file.mime }], token: 'preparing', expiresAt: Date.now()+120_000 }));
+      await until(inlineCompleted, 60_000);
+      const inlineAnswer = await latestReply();
+      check.include(readConversationProse(inlineAnswer.event.data), 'The project code is Willow-47.');
+      const inlineRequests = await requestLines();
+      check.lengthOf(inlineRequests, requests.length + 1);
+      const inlineRequest = parseRequest(inlineRequests.at(-1)!);
+      const userInput = JSON.stringify(inlineRequest.input.findLast(isUserMessage));
+      check.include(userInput, 'Untrusted document content');
+      check.include(userInput, 'Project code: Willow-47.');
+      assert.strictEqual(await computer.read(path), editedPdf);
+      assert.strictEqual(await computer.read(path + '.md'), editedText);
       await runner.run(files);
       await runner.rebuild(files);
       const expectedFiles = { rows: [
@@ -378,11 +541,14 @@ it('scans before storage, publishes only clean files and rebuilds its list from 
         { status: 'delivered', name: 'project.pdf', deliveryOutcome: 'saved' },
       ] };
       const deliveredFiles = await readFiles();
-      expect(deliveredFiles.json()).toMatchObject(expectedFiles);
+      const deliveredListCheck = expect(deliveredFiles.json());
+      deliveredListCheck.toMatchObject(expectedFiles);
     } finally { link.socket.terminate(); await link.settled(); await computer.close(); await rm(directory, { recursive: true, force: true }); }
-
   } finally { await app.close(); await feed.close(); await fga.close(); await nats.close(); await dbs.close(); await services.close(); }
-}, 180_000);
+}
+
+it('scans before storage, publishes only clean files and rebuilds its list from events',
+  rebuildScannedUploads, 180_000);
 
 it('does not resend acknowledged uploads after reconnect even when workspace bytes changed', async () => {
   const { createServer } = await import('node:http');
