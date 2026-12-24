@@ -11,7 +11,8 @@ Computer still refuses worker execution.
 ## Main files
 
 [The request reader](worker-request.ts) matches a bounded frame against a
-registration supplied by the supervisor.
+registration supplied by the supervisor. The [registration types](worker-request.types.ts)
+keep the caller and the approval tied to that operation.
 
 ## How it connects
 

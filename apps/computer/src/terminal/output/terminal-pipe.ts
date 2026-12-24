@@ -2,7 +2,7 @@
 
 import { Socket } from 'node:net';
 import type { Writable } from 'node:stream';
-import type { ExecutorOutputBatch } from './history/terminal-output.ts';
+import type { ExecutorOutputBatch } from './history/terminal-output.types.ts';
 import type { TerminalSnapshot } from './terminal-mirror.ts';
 
 // Keep only the newest screen while the desktop pipe is busy. Never delay assistant work.

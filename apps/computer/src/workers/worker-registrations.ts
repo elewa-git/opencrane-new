@@ -1,7 +1,8 @@
 /** @file Keep one-use worker approvals local to a live executor generation. */
 
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { connectionBinding, type Binding, type Registration } from './requests/worker-request.ts';
+import { connectionBinding } from './requests/worker-request.ts';
+import type { Binding, Registration } from './requests/worker-request.types.ts';
 
 type Owner = Pick<Binding, 'siloId' | 'computerId' | 'generation'>;
 type Entry = { registration: Registration; input: string; consumed: boolean };

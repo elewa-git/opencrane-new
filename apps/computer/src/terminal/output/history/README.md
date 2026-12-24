@@ -10,6 +10,8 @@ Mark where earlier text was omitted.
 ## Main files
 
 [Output limits](terminal-output.ts) bound both command history and displayed text.
+[Output types](terminal-output.types.ts) keep command identity and completion
+flags with each snapshot.
 
 ## How it connects
 

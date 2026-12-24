@@ -1,7 +1,8 @@
 /** @file Coordinate a registered operation with a supplied isolated worker launcher. */
 
 import { prepareWorkerInput } from './worker-input.ts';
-import { workerRequest, type Binding, type Lookup } from './requests/worker-request.ts';
+import { workerRequest } from './requests/worker-request.ts';
+import type { Binding, Lookup } from './requests/worker-request.types.ts';
 
 type Plan = ReturnType<typeof workerRequest>;
 type WorkerProcess = { exit: Promise<number>; kill: () => void };

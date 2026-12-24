@@ -3,8 +3,8 @@
 import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
 import { record } from '../../codex/http.ts';
-import { outputTail, terminalCommandLimit, type ExecutorCommandOutput,
-  type ExecutorOutputBatch } from './history/terminal-output.ts';
+import { outputTail, terminalCommandLimit } from './history/terminal-output.ts';
+import type { ExecutorCommandOutput, ExecutorOutputBatch } from './history/terminal-output.types.ts';
 
 type Command = {
   owner: symbol;
