@@ -26,7 +26,12 @@ import { participationClosed } from '../../participation/participation.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');
-const appendOperation = 'chat.command_append';
+
+/** Identify the chat operation in a structured log without including the message. */
+const ChatLogOperation = {
+  /** Record that the store could not confirm the command's event. */
+  AppendUnconfirmed: 'chat.command_append',
+} as const;
 
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 
@@ -232,7 +237,7 @@ function reportUnavailableAppend(result: AppendResult)
   if (result.status !== AppendStatus.Unavailable)
     return;
   const err = logCauseSchema.parse(result.cause);
-  const details = { err, operation: appendOperation };
+  const details = { err, operation: ChatLogOperation.AppendUnconfirmed };
   logger.error(details, 'Chat append unavailable');
 }
 
