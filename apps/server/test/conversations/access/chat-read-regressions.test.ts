@@ -1,3 +1,4 @@
+/** @file Check access to long histories while membership and live turns change. */
 import { completeWelcome } from '../../support/completed-welcome.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -25,6 +26,12 @@ import { createLogger } from '@opencrane/observability';
 import { buildServer } from '../../../src/server.ts';
 
 import { testAuthConfig } from '../../support/test-auth-config.ts';
+import {
+  AccessRole, ActorId, AssistantKind, HttpMethod, MessageField, SessionContext, SessionFrame,
+  SharedEvent, WorkStatus,
+} from '../examples.ts';
+
+const personalComputer = 'computer-personal';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const socketMessageSchema = z.object({
@@ -49,9 +56,9 @@ async function appendAndAuthorise(options: AuthorisedFixtureOptions) {
   const { subject, type, data } = options;
   const record = envelope('test', subject, type, data, `read-fixture-${++counter}`);
   record.source = 'opencrane-server';
-  if (type === 'member.joined') {
+  if (type === SharedEvent.MemberJoined) {
     const joined = z.object({ memberId: z.string() }).parse(data);
-    record.principal = { kind: 'human', id: joined.memberId };
+    record.principal = { kind: MessageField.Human, id: joined.memberId };
   }
   const saved = await appendEvent(nats.store, {
     silo: record.silo, subject, type, data: record.data, id: record.id,
@@ -71,7 +78,7 @@ type ChatRequest =
   | { id: string; text: string }
   | { id: string; stopTurnId: string };
 
-function request(method: 'GET' | 'POST', url: string, payload?: ChatRequest, sub = 'owner') {
+function request(method: typeof HttpMethod[keyof typeof HttpMethod], url: string, payload?: ChatRequest, sub: string = ActorId.Owner) {
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: sessionCookie(config, { sub, orgId: 'org-test',
@@ -92,30 +99,30 @@ async function initialise() {
   await runner.initialise(computers);
   await runner.initialise(conversations);
   await appendAndAuthorise({
-    subject: 'member-alice', type: 'member.invited', data: {
-      memberId: 'alice', role: 'member', email: 'alice@example.test', invitedBy: 'owner',
+    subject: 'member-alice', type: SharedEvent.MemberInvited, data: {
+      memberId: 'alice', role: AccessRole.Member, email: 'alice@example.test', invitedBy: 'owner',
       invitationId: 'invite-alice', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' },
     }
   });
   await appendAndAuthorise({
-    subject: 'member-alice', type: 'member.joined', data: {
-      memberId: 'alice', role: 'member', email: 'alice@example.test', displayName: 'Alice',
+    subject: 'member-alice', type: SharedEvent.MemberJoined, data: {
+      memberId: 'alice', role: AccessRole.Member, email: 'alice@example.test', displayName: 'Alice',
       invitationId: 'invite-alice',
     }
   });
   await appendAndAuthorise({
-    subject: 'assistant-personal', type: 'assistant.created', data: {
-      assistantId: 'personal', ownerId: 'alice', kind: 'personal',
+    subject: 'assistant-personal', type: SharedEvent.AssistantCreated, data: {
+      assistantId: 'personal', ownerId: 'alice', kind: AssistantKind.Personal,
     }
   });
   await appendAndAuthorise({
-    subject: 'computer-personal', type: 'computer.claimed', data: {
+    subject: 'computer-personal', type: SharedEvent.ComputerClaimed, data: {
       assistantId: 'personal', computerId: 'personal-computer', generation: 1,
       tokenId: 'token:test',
     }
   });
   await appendAndAuthorise({
-    subject: 'computer-personal', type: 'computer.ready', data: {
+    subject: 'computer-personal', type: SharedEvent.ComputerReady, data: {
       assistantId: 'personal', computerId: 'personal-computer', generation: 1, podUid: 'pod',
     }
   });
@@ -140,19 +147,19 @@ let stalePublicationPosition = 0;
 
 async function prepareStalePublicationHistory() {
   await appendAndAuthorise({
-    subject: 'conversation-stale-publication', type: 'conversation.created', data: {
-      conversationId: 'stale-publication', mode: 'agent_session',
+    subject: 'conversation-stale-publication', type: SharedEvent.ConversationCreated, data: {
+      conversationId: 'stale-publication', mode: SessionContext.Agent,
       assistantId: 'personal', createdBy: 'alice',
     },
   });
   await appendAndAuthorise({
-    subject: 'conversation-stale-publication', type: 'message.posted', data: {
-      conversationId: 'stale-publication', authorId: 'alice', authorKind: 'human',
-      contentType: 'text', utterance: 'Keep this message readable.',
+    subject: 'conversation-stale-publication', type: SharedEvent.MessagePosted, data: {
+      conversationId: 'stale-publication', authorId: 'alice', authorKind: MessageField.Human,
+      contentType: MessageField.Text, utterance: 'Keep this message readable.',
     },
   });
   const publication = await appendAndAuthorise({
-    subject: 'conversation-stale-publication', type: 'agent.file_publication_started', data: {
+    subject: 'conversation-stale-publication', type: SharedEvent.PublicationStarted, data: {
       conversationId: 'stale-publication', turnId: 'old-turn', digest: 'a'.repeat(64),
     },
   });
@@ -165,19 +172,19 @@ async function prepareStalePublicationHistory() {
 }
 
 async function readsPastStalePublication(query: string) {
-  const response = await request('GET', `/api/conversations/stale-publication/messages${query}`,
+  const response = await request(HttpMethod.Read, `/api/conversations/stale-publication/messages${query}`,
     undefined, 'alice');
   expect(response.statusCode, response.body).toBe(200);
   const feed = chatFeedSchema.parse(response.json());
   function rowType(row: (typeof feed.rows)[number]) {
     return row.type;
   }
-  expect(feed.rows.map(rowType)).toEqual(['conversation.created', 'message.posted']);
+  expect(feed.rows.map(rowType)).toEqual([SharedEvent.ConversationCreated, SharedEvent.MessagePosted]);
   expect(feed.rows[1]?.data.text).toBe('Keep this message readable.');
   expect(feed.position).toBe(stalePublicationPosition);
   expect(response.body).not.toContain('old-turn');
   expect(response.body).not.toContain('a'.repeat(64));
-  const denied = await request('GET', `/api/conversations/stale-publication/messages${query}`,
+  const denied = await request(HttpMethod.Read, `/api/conversations/stale-publication/messages${query}`,
     undefined, 'owner');
   expect(denied.statusCode).toBe(403);
 }
@@ -187,7 +194,7 @@ async function listsSixtySessions() {
   for (let index = 0; index < 60; index++) {
     const conversationId = `personal-${index}`;
     const input = { id: `create-${index}`, conversationId, assistantId: 'personal' };
-    const response = await request('POST', '/api/conversations', input, 'alice');
+    const response = await request(HttpMethod.Write, '/api/conversations', input, 'alice');
     expect(response.statusCode, response.body).toBe(200);
     const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
     await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
@@ -198,7 +205,7 @@ async function listsSixtySessions() {
   do {
     let url = '/api/conversations';
     if (nextCursor) url += `?cursor=${encodeURIComponent(nextCursor)}`;
-    const response = await request('GET', url, undefined, 'alice');
+    const response = await request(HttpMethod.Read, url, undefined, 'alice');
     expect(response.statusCode, response.body).toBe(200);
     const result = response.json<{ rows: { conversationId: string }[];
       nextCursor: string | null }>();
@@ -223,12 +230,12 @@ async function readsDuringTurnChanges() {
     while (!stopped) {
       const turnId = `http-turn-${++turn}`;
       await appendAndAuthorise({
-        subject: 'conversation-personal-0', type: 'agent.turn_started', data: {
+        subject: 'conversation-personal-0', type: SharedEvent.TurnStarted, data: {
           conversationId: 'personal-0', turnId, assistantId: 'personal',
         }
       });
       await appendAndAuthorise({
-        subject: 'conversation-personal-0', type: 'agent.turn_completed', data: {
+        subject: 'conversation-personal-0', type: SharedEvent.TurnCompleted, data: {
           conversationId: 'personal-0', turnId,
         }
       });
@@ -238,7 +245,7 @@ async function readsDuringTurnChanges() {
   const reporting = reportTurns();
   try {
     for (let index = 0; index < 20; index++) {
-      const response = await request('GET', '/api/conversations/personal-0/messages',
+      const response = await request(HttpMethod.Read, '/api/conversations/personal-0/messages',
         undefined, 'alice');
       expect(response.statusCode, response.body).toBe(200);
     }
@@ -251,12 +258,12 @@ it('reads a transcript while turns start and end', readsDuringTurnChanges);
 
 async function reportSocketTurn(turnId: string) {
   await appendAndAuthorise({
-    subject: 'conversation-personal-1', type: 'agent.turn_started', data: {
+    subject: 'conversation-personal-1', type: SharedEvent.TurnStarted, data: {
       conversationId: 'personal-1', turnId, assistantId: 'personal',
     }
   });
   await appendAndAuthorise({
-    subject: 'conversation-personal-1', type: 'agent.turn_completed', data: {
+    subject: 'conversation-personal-1', type: SharedEvent.TurnCompleted, data: {
       conversationId: 'personal-1', turnId,
     }
   });
@@ -284,13 +291,13 @@ async function streamsDuringTurnChanges() {
     return messages.some(isReady) || socket.readyState === WebSocket.CLOSED;
   }
   function isReady(message: typeof messages[number]) {
-    return message.type === 'ready';
+    return message.type === SessionFrame.Ready;
   }
   function receivedCompletion() {
     return messages.some(isCompletion) || socket.readyState === WebSocket.CLOSED;
   }
   function isCompletion(message: typeof messages[number]) {
-    return message.row?.type === 'agent.turn_completed';
+    return message.row?.type === SharedEvent.TurnCompleted;
   }
   let stopped = false;
   async function reportTurns() {
@@ -305,7 +312,7 @@ async function streamsDuringTurnChanges() {
   let reporting: Promise<void> | undefined;
   try {
     await once(socket, 'open');
-    const subscription = { type: 'subscribe', topic: 'conversation',
+    const subscription = { type: SessionFrame.Subscribe, topic: 'conversation',
       conversationId: 'personal-1', since: 0 };
     socket.send(JSON.stringify(subscription));
     await until(receivedReady);
@@ -313,8 +320,8 @@ async function streamsDuringTurnChanges() {
     await delay(500);
     expect(socket.readyState).toBe(WebSocket.OPEN);
     await appendAndAuthorise({
-      subject: 'member-alice', type: 'member.role_changed', data: {
-        memberId: 'alice', previousRole: 'member', newRole: 'member', changedBy: 'owner',
+      subject: 'member-alice', type: SharedEvent.MemberRoleChanged, data: {
+        memberId: 'alice', previousRole: AccessRole.Member, newRole: AccessRole.Member, changedBy: 'owner',
       }
     });
     await delay(200);
@@ -341,17 +348,17 @@ it('keeps a live transcript socket open while turns start and end', streamsDurin
 async function usesLongPersonalConversation() {
   await completeWelcome(nats.store);
   if (!chat) throw new Error('Missing chat fixture');
-  const posted = await request('POST', '/api/conversations/personal-2/messages',
+  const posted = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-message', text: 'A long answer' }, 'alice');
   expect(posted.statusCode, posted.body).toBe(200);
   const events: ReturnType<typeof envelope>[] = [];
   for (let index = 0; index < 1500; index++) {
     const data = { conversationId: 'personal-2', turnId: 'long-message', messageId: 'answer',
-      contentType: 'text', ...({ utterance: `Part ${index}` }) };
-    const record = envelope('test', 'conversation-personal-2', 'agent.message_delta',
+      contentType: MessageField.Text, ...({ utterance: `Part ${index}` }) };
+    const record = envelope('test', 'conversation-personal-2', SharedEvent.MessageDelta,
       data, `long-delta-${index}`);
     record.source = 'computer-bridge';
-    record.principal = { kind: 'agent', id: 'personal' };
+    record.principal = { kind: MessageField.Agent, id: 'personal' };
     events.push(record);
   }
   for (let offset = 0; offset < events.length; offset += 100) {
@@ -360,13 +367,13 @@ async function usesLongPersonalConversation() {
   }
   const context = { silo: 'test', assistantId: 'personal', computerId: 'personal-computer' };
   const input = { conversationId: 'personal-2', turnId: 'long-message',
-    threadId: 'long-thread', status: 'started' as const };
+    threadId: 'long-thread', status: WorkStatus.Started };
   const admitted = await turnCommand(nats.store, context, input);
   expect(admitted?.turnId).toBe('long-message');
-  const followUp = await request('POST', '/api/conversations/personal-2/messages',
+  const followUp = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-follow-up', text: 'Another question' }, 'alice');
   expect(followUp.statusCode, followUp.body).toBe(200);
-  const stopped = await request('POST', '/api/conversations/personal-2/messages',
+  const stopped = await request(HttpMethod.Write, '/api/conversations/personal-2/messages',
     { id: 'long-stop', stopTurnId: 'long-message' }, 'alice');
   expect(stopped.statusCode, stopped.body).toBe(200);
 }
@@ -376,20 +383,20 @@ it('admits, posts and stops a personal conversation with 1500 events',
 // Reuse the follow-up probe to check that messages do not change personal turn access.
 async function admitsWhilePostingFollowUp() {
   await completeWelcome(nats.store);
-  const created = await request('POST', '/api/conversations',
+  const created = await request(HttpMethod.Write, '/api/conversations',
     { id: 'create-follow-up', conversationId: 'follow-up', assistantId: 'personal' }, 'alice');
   expect(created.statusCode, created.body).toBe(200);
   const rows = await history(nats.store, 'conversation-follow-up', 'test');
   await auth.handler.handle(rows[0]!.event, pgDb(dbs.queue));
-  const message = await request('POST', '/api/conversations/follow-up/messages',
+  const message = await request(HttpMethod.Write, '/api/conversations/follow-up/messages',
     { id: 'initial-message', text: 'Start work' }, 'alice');
   expect(message.statusCode, message.body).toBe(200);
   const original = nats.store.readStream.bind(nats.store);
   let injected = false;
   async function* readWithFollowUp(subject: string, from?: number, deadline?: number) {
-    if (subject === 'computer-personal' && !injected) {
+    if (subject === personalComputer && !injected) {
       injected = true;
-      const followUp = await request('POST', '/api/conversations/follow-up/messages',
+      const followUp = await request(HttpMethod.Write, '/api/conversations/follow-up/messages',
         { id: 'concurrent-follow-up', text: 'And also this' }, 'alice');
       expect(followUp.statusCode, followUp.body).toBe(200);
     }
@@ -400,7 +407,7 @@ async function admitsWhilePostingFollowUp() {
   try {
     const context = { silo: 'test', assistantId: 'personal', computerId: 'personal-computer' };
     const input = { conversationId: 'follow-up', turnId: 'initial-message',
-      threadId: 'follow-up-thread', status: 'started' as const };
+      threadId: 'follow-up-thread', status: WorkStatus.Started };
     const admitted = await turnCommand(nats.store, context, input);
     expect(admitted?.turnId).toBe('initial-message');
   } finally {

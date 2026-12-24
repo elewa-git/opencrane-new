@@ -72,6 +72,20 @@ export const SharedEvent = {
   CommandRan: 'agent.command_ran',
   /** Save the Computer assigned to the turn. */
   ComputerStarted: 'computer.turn_started',
+  /** Invite a new member. */
+  MemberInvited: 'member.invited',
+  /** Apply an updated role. */
+  MemberRoleChanged: 'member.role_changed',
+  /** Create the assistant for this session. */
+  AssistantCreated: 'assistant.created',
+  /** Reserve the Computer. */
+  ComputerClaimed: 'computer.claimed',
+  /** Confirm the Computer can receive requests. */
+  ComputerReady: 'computer.ready',
+  /** Open the conversation. */
+  ConversationCreated: 'conversation.created',
+  /** Begin publishing a file. */
+  PublicationStarted: 'agent.file_publication_started',
 } as const;
 
 /** Distinguish acknowledgements from commands on the live connection. */
@@ -86,6 +100,8 @@ export const SessionFrame = {
   Turn: 'turn',
   /** Rejoin a running session. */
   Resume: 'resume',
+  /** Confirm the listener can receive live events. */
+  Ready: 'ready',
 } as const;
 
 /** Compare the saved state with the reply to a command. */
