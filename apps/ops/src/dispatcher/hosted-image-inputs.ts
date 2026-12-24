@@ -1,41 +1,17 @@
-/** @file Load private scanner settings and bind them to the saved hosted tool request. */
-import { sha256Hex as hash } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events-fields/ids';
-import { readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+/** @file Bind operator settings to the current saved attempt before a hosted scan can start. */
+import { z } from 'zod';
+
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
-import { verifyHostedImage } from '@opencrane/tools-images-verification';
-import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import type { Inputs } from '@opencrane/tools-images-contracts/scan';
+import { digest, attemptSchema } from '@opencrane/tools-images-contracts/settings';
+import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
+import { prepareImage } from '@opencrane/tools-images-inputs/bundle';
+import { independentChecks } from '@opencrane/tools-images-inputs/checks';
 import {
-  digest, blob, attemptSchema, configurationSchema, manifestSchema, imageConfigSchema,
-} from '@opencrane/tools-images-contracts/settings';
-import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
-import { z } from 'zod';
-
-const refusal = 'Trusted image inputs unavailable';
-
-/** Reject invalid input without including private settings in the error. */
-function requireInput(condition: unknown): asserts condition {
-  if (!condition) throw new Error(refusal);
-}
-
-/** Load the operator settings and remember the file digest for later checks. */
-async function configuration(path: string, silo: string) {
-  const bytes = await readFile(path);
-  let parsed: Configuration;
-  try {
-    const raw: unknown = JSON.parse(bytes.toString());
-    parsed = configurationSchema.parse(raw);
-  } catch {
-    throw new Error(refusal);
-  }
-  requireInput(parsed.silo === silo);
-  return { parsed, digest: hash(bytes) };
-}
+  refusal, requireInput, configuration, scannerReady,
+} from '@opencrane/tools-images-inputs/operator';
 
 /** Match the saved installation and image digest to the registered repository. */
 async function registeredRepository(store: EventStore, silo: string, serverId: string,
@@ -51,128 +27,6 @@ async function registeredRepository(store: EventStore, silo: string, serverId: s
     return data['locator'].slice(0, -suffix.length);
   }
   throw new Error(refusal);
-}
-
-/** Read a file only after checking its size against the permitted limit. */
-async function boundedFile(path: string, maximum: number) {
-  const details = await stat(path);
-  requireInput(details.isFile() && details.size <= maximum);
-  return readFile(path);
-}
-
-/** Check the scanner address and local credentials before preparing the image. */
-async function scannerReady(config: Configuration) {
-  const endpoint = new URL(config.scanner.url);
-  requireInput(endpoint.protocol === 'https:' && !endpoint.username && !endpoint.password &&
-    !endpoint.search && !endpoint.hash && endpoint.pathname === '/scan/image-part');
-  const ca = await stat(config.scanner.caFile);
-  const signingKey = await stat(config.scanner.privateKeyPath);
-  requireInput(ca.isFile() && signingKey.isFile());
-}
-
-/** Select the local image directory for this silo and digest. */
-function bundlePath(config: Configuration, attempt: Attempt) {
-  requireInput(attempt.silo === config.silo && digest.test(attempt.imageDigest) &&
-    recordIdPattern.test(attempt.serverId));
-  return join(config.bundleDirectory, config.silo, attempt.imageDigest);
-}
-
-/** Read the bounded manifest and layers for this specific scan attempt. */
-async function prepareImage(config: Configuration, attempt: Attempt) {
-  const directory = bundlePath(config, attempt);
-  const manifest = await boundedFile(join(directory, 'manifest.json'), 1024 * 1024);
-  const configBytes = await boundedFile(join(directory, 'config.json'), 1024 * 1024);
-  const descriptor = manifestSchema.parse(JSON.parse(manifest.toString()) as unknown);
-  const imageConfig = imageConfigSchema.parse(JSON.parse(configBytes.toString()) as unknown);
-  requireInput(
-    imageConfig.rootfs.diff_ids.length === descriptor.layers.length);
-  let total = 0;
-  const layers = [];
-  for (let index = 0; index < descriptor.layers.length; index++) {
-    const layer = descriptor.layers[index]!;
-    requireInput(blob.test(layer.digest) && layer.size <= 32 * 1024 * 1024);
-    const bytes = await boundedFile(join(directory, 'blobs', layer.digest.slice(7)),
-      32 * 1024 * 1024);
-    total += bytes.length;
-    requireInput(total <= 128 * 1024 * 1024);
-    layers.push({ bytes, digest: layer.digest, mediaType: layer.mediaType,
-      diffId: imageConfig.rootfs.diff_ids[index] });
-  }
-  return { ...attempt, manifest, config: configBytes, layers };
-}
-
-/** Record when the evidence was checked and when it expires. */
-function datedReceipt(evidence: unknown, engineVersion: string) {
-  const checkedAt = new Date();
-  const expiresAt = new Date(checkedAt.getTime() + 120_000);
-  return { checkedAt: checkedAt.toISOString(),
-    expiresAt: expiresAt.toISOString(), engineVersion,
-    reportDigest: hash(JSON.stringify(evidence)) };
-}
-
-/** Associate a successful check with the tool and evidence behind it. */
-function passedReceipt(evidence: unknown, engineVersion: string) {
-  const dated = datedReceipt(evidence, engineVersion);
-  return { ...dated, verdict: 'pass' as const };
-}
-
-/** Retain the reason for a failed check without copying the full report. */
-function failedReceipt(outcome: { reasonCode: string }, engineVersion: string) {
-  const dated = datedReceipt(outcome, engineVersion);
-  return { ...dated, verdict: 'fail' as const, reasonCodes: [outcome.reasonCode] };
-}
-
-const notRun = { verdict: 'not_run' as const };
-
-/** Run publisher, licence and vulnerability checks in order on the same image. */
-async function independentChecks(config: Configuration, attempt: Attempt, repository: string) {
-  const directory = bundlePath(config, attempt);
-  /** Limit each request to the registered repository and local image files. */
-  async function read(_repository: string, resource: string, _signal: AbortSignal) {
-    requireInput(_repository === repository);
-    if (resource === 'signature') {
-      return boundedFile(join(directory, 'signature.json'), 64 * 1024);
-    }
-    requireInput(blob.test(resource));
-    if (resource === `sha256:${attempt.imageDigest}`) {
-      return boundedFile(join(directory, 'manifest.json'), 1024 * 1024);
-    }
-    return boundedFile(join(directory, 'blobs', resource.slice(7)), 32 * 1024 * 1024);
-  }
-  const request = { repository, imageDigest: attempt.imageDigest, platform: attempt.platform };
-  const signature = await verifyHostedImage(request, config.trust, read, config.tools.cosign);
-  if (signature.verdict !== 'pass') {
-    if (signature.verdict !== 'fail') return;
-    return { signature: failedReceipt(signature, 'cosign-2.6.1'),
-      licence: notRun, vulnerability: notRun };
-  }
-  const licence = await inspectHostedLicences(request, config.trust, read, config.tools);
-  if (licence.verdict !== 'pass') {
-    if (licence.verdict !== 'fail') return;
-    return { signature: passedReceipt(signature.evidence, 'cosign-2.6.1'),
-      licence: failedReceipt(licence, 'syft-1.54.0'), vulnerability: notRun };
-  }
-  const vulnerability = await inspectHostedVulnerabilities(request, config.trust, read,
-    config.tools);
-  if (vulnerability.verdict === 'fail' && !('receipt' in vulnerability)) {
-    // Keep failures from checks repeated before Grype with the check that refused them.
-    if (vulnerability.reasonCode === 'signature_refused') {
-      const failure = { ...vulnerability, reasonCode: 'signature_refused' };
-      return { signature: failedReceipt(failure, 'cosign-2.6.1'),
-        licence: notRun, vulnerability: notRun };
-    }
-    if (vulnerability.reasonCode === 'licence_refused') {
-      const failure = { ...vulnerability, reasonCode: 'licence_refused' };
-      return { signature: passedReceipt(signature.evidence, 'cosign-2.6.1'),
-        licence: failedReceipt(failure, 'syft-1.54.0'), vulnerability: notRun };
-    }
-  }
-  if (vulnerability.verdict !== 'pass' && vulnerability.verdict !== 'fail') return;
-  if (!('receipt' in vulnerability) || !vulnerability.receipt) return;
-  if (vulnerability.receipt['verdict'] !== vulnerability.verdict) return;
-  return { signature: passedReceipt(signature.evidence, 'cosign-2.6.1'),
-    licence: passedReceipt(licence.evidence, 'syft-1.54.0'),
-    vulnerability: vulnerability.receipt };
 }
 
 /** Read only operator-owned files. The saved event selects the exact digest and repository. */

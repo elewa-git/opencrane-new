@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/tools-images-inputs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Prepare local image files and evidence for the scanner.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./operator": "./src/operator.ts",
+    "./bundle": "./src/bundle.ts",
+    "./checks": "./src/checks.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-fields": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-images-contracts": "0.1.0",
+    "@opencrane/tools-images-verification": "0.1.0"
+  }
+}

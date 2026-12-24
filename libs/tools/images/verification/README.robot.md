@@ -2,7 +2,7 @@
 
 ## Inputs, trust and evidence
 
-[Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) calls the
+The [input reader](../inputs/src/checks.ts) calls the
 [image verifier](src/hosted-verification.ts) with the current image.
 It has no event writer.
 It accepts an operator trust snapshot separately from the image request. Trust names

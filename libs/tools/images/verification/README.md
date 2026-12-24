@@ -7,7 +7,7 @@ A signature for another repository, image or platform does not qualify.
 
 ## Where it fits
 
-The [Ops worker](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
+The [image input reader](../inputs/src/checks.ts) in Ops
 provides the operator's public key and the local image files. The
 [Catalogue licence checker](../../catalogue/src/hosted/hosted-licences.ts)
 checks the signature again on the bytes it inspects. This package runs
