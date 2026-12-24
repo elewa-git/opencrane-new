@@ -12,7 +12,15 @@ import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import * as gatewayServices from '../../src/discovery/remote-catalogue-watch.ts';
+import { remoteCatalogueWatch } from '../../src/discovery/remote-catalogue-watch.ts';
+
+const serverName = z.string();
+const remoteRow = z.strictObject({
+  silo: z.literal('test'),
+  server_id: serverName.min(1),
+  source_kind: z.literal('remote'),
+});
+const catalogueResult = z.object({ rows: z.array(remoteRow) });
 
 async function fixture(ttlMs = 600_000) {
   const nats = await natsFixture();
@@ -59,7 +67,7 @@ async function fixture(ttlMs = 600_000) {
   }
   const requireLeader = vi.fn();
   requireLeader.mockResolvedValue(undefined);
-  const watch = gatewayServices.remoteCatalogueWatch(
+  const watch = remoteCatalogueWatch(
     db, nats.store, 'test', requireLeader, remote.network);
   async function cleanup() {
     watch.close();
@@ -84,7 +92,7 @@ async function fixture(ttlMs = 600_000) {
   return { nats, db, remote, watch, register, requireLeader, change };
 }
 
-function expectHeld(watch: ReturnType<typeof gatewayServices.remoteCatalogueWatch>, serverId: string) {
+function expectHeld(watch: ReturnType<typeof remoteCatalogueWatch>, serverId: string) {
   function requireCurrent() {
     watch.requireCurrent(serverId);
   }
@@ -138,8 +146,7 @@ async function boundedRows() {
   const reader = vi.spyOn(setup.nats.store, 'readStream');
   const query = vi.spyOn(setup.db, 'query');
   await expect(setup.watch.check()).rejects.toThrow();
-  const rowResult = z.object({ rows: z.array(z.unknown()) });
-  const rows = rowResult.parse(await query.mock.results[0]!.value);
+  const rows = catalogueResult.parse(await query.mock.results[0]!.value);
   expect(rows.rows).toHaveLength(32);
   const subjects = new Set<string>();
   for (const call of reader.mock.calls) {
@@ -174,7 +181,7 @@ async function heldWatch(mode: 'zero' | 'drift' | 'cost' | 'details' | 'leader' 
   }
   if (mode === 'restart') {
     setup.watch.close();
-    const replacement = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+    const replacement = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
       setup.requireLeader, setup.remote.network);
     onTestFinished(replacement.close);
     expectHeld(replacement, 'held');
