@@ -1,6 +1,7 @@
 /** @file Describe the services a Computer bridge supplies to a running turn. */
 
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
+import type { RetainedCallSignal } from '../gateway/mcp-proxy.ts';
 import type { ThreadLoadDriver } from './threads/thread-loads.ts';
 import type { WorkspaceFile } from '../files/metadata/files.types.ts';
 import type { BridgeReport } from '../reports/report-journal.ts';
@@ -17,7 +18,7 @@ export interface TurnDriver extends ThreadLoadDriver {
   /** Finish the terminal display for a turn. */
   terminalEnd?(turnId: string): void;
   /** Read the status of an approval whose request is still held. */
-  retainedCall?(approvalId: string): import('../gateway/mcp-proxy.ts').RetainedCallSignal | undefined;
+  retainedCall?(approvalId: string): RetainedCallSignal | undefined;
   /** Capture the current workspace state before a turn begins. */
   artifactSnapshot?(): Promise<Record<string, string>>;
   /** Compare completed work with the earlier workspace snapshot. */
