@@ -20,12 +20,15 @@ export const nativeDelegationBindingSchema = z.object({
   dataClass: z.enum(['shared', 'private']), sharingClass: z.literal('shared_only').optional(), scopes,
 }).strict().refine(hasDistinctDelegationChild, 'A child cannot be its own parent or root');
 
-/** Reject a child that reuses its parent’s identity or the root turn or thread. */
-export function hasDistinctDelegationChild(data: {
+/** Identify the child and its ancestors when checking that a record cannot refer to itself. */
+type DelegationLineage = {
   delegationId: string; parentDelegationId?: string | undefined;
   parentTurnId: string; turnId: string; parentThreadId: string; threadId: string;
   rootTurnId: string; rootThreadId: string;
-}): boolean {
+};
+
+/** Reject a child that reuses its parent’s identity or the root turn or thread. */
+export function hasDistinctDelegationChild(data: DelegationLineage): boolean {
   return data.parentDelegationId !== data.delegationId && data.parentTurnId !== data.turnId &&
     data.parentThreadId !== data.threadId && data.rootTurnId !== data.turnId &&
     data.rootThreadId !== data.threadId;
