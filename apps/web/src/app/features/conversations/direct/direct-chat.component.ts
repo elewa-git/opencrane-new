@@ -3,10 +3,10 @@ import {
   viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
-import { SharedState } from '../../../shared-state/shared-state';
-import { PaperSurface } from '../../../ui/paper';
-import { ModalSheet } from '../../../ui/modal-sheet';
-import { NavigationMenu } from '../../../ui/navigation-menu';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { PaperSurface } from '../../../elements/paper';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { NavigationMenu } from '../../../elements/dialogs/navigation-menu.component';
 import { CloseReviewDialog } from '../../../chat/close-review-dialog';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';

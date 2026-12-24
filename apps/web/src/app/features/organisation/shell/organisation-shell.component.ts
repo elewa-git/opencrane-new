@@ -3,16 +3,16 @@ import {
   organisationPageLabel, type OrganisationPage,
 } from '../../../../../state/navigation/organisation-pages';
 import { OrganisationShellStore } from '../../../../../state/organisation/organisation-shell.store';
-import { BrandMark } from '../../../ui/brand-mark';
-import { NavigationMenu } from '../../../ui/navigation-menu';
-import { PaperSurface } from '../../../ui/paper';
+import { BrandMark } from '../../../elements/brand-mark.component';
+import { NavigationMenu } from '../../../elements/dialogs/navigation-menu.component';
+import { PaperSurface } from '../../../elements/paper';
 
 /** Frame the active organisation page with desktop and phone navigation. */
 @Component({
   selector: 'oc-organisation-shell',
   imports: [NavigationMenu, PaperSurface, BrandMark],
   templateUrl: './organisation-shell.component.html',
-  styleUrls: ['../../../ui/shell.css', './organisation-shell.component.css'],
+  styleUrls: ['../../../elements/shell.css', './organisation-shell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'store.menu.resized()' },
 })

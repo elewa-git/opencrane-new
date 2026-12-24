@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { DogEar } from '../ui/paper';
+import { DogEar } from '../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption, shortTime,
   type ScreenshotFacts,

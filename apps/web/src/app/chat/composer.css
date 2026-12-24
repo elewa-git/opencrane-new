@@ -1,4 +1,4 @@
-@import '../ui/controls.css';
+@import '../elements/controls.css';
 
 /* Copied from OpenCrane 1; commit 10abd0ef6. */
 :host { display: block; min-width: 0; }

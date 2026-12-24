@@ -33,7 +33,7 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 | Change an account or organisation | [Personal settings](features/account/README.md), [My tools](features/tools/personal/README.md), [organisation](features/organisation/README.md), [people](features/people/README.md), [ownership](features/people/ownership/README.md), [change history](features/record/history/README.md) |
 | Choose a model or manage costs | [Models](features/models/providers/README.md), [spending](features/models/spending/README.md) |
 | Add and manage tools | [Integrations](features/tools/integrations/README.md), [tool installation](features/tools/installation/README.md), [tool policy](features/tools/policy/README.md) |
-| Reuse page behaviour | [Core services](core/README.md), [shared state](shared-state/README.md), [sign-out and entry forms](elements/README.md), [controls](ui/README.md) |
+| Reuse page behaviour | [Core services](core/README.md), [controls and styles](elements/README.md), [dialogs](elements/dialogs/README.md), [status messages](elements/status/README.md) |
 
 [Website startup](../README.md) explains how Angular loads the first page.
 

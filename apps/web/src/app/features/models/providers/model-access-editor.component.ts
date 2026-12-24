@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
-import { HingeDrawer } from '../../../ui/hinge-drawer';
+import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
 import { GranteeKind, type TaskRouting } from '../../../../../state/models/providers/provider.types';
 import { isGranted } from '../../../../../state/models/providers/model-usage';
 import { ModelAccessStore } from '../../../../../state/models/providers/model-access.store';

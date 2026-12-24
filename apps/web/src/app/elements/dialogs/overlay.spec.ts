@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { LiveView } from '../features/computers/live-view/live-view.component';
+import { LiveView } from '../../features/computers/live-view/live-view.component';
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement } from '../../../test/support/fixture-element';
-import { HingeDrawer } from './hinge-drawer';
-import { ModalSheet } from './modal-sheet';
+import { fixtureElement } from '../../../../test/support/fixture-element';
+import { HingeDrawer } from './hinge-drawer.component';
+import { ModalSheet } from './modal-sheet.component';
 
 function showModal(this: HTMLDialogElement): void {
   this.setAttribute('open', '');

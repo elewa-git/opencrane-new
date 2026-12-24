@@ -4,8 +4,8 @@ import { IntegrationFactsComponent } from '../../../elements/integration-facts.c
 import { ModelAccessEditor } from './model-access-editor.component';
 import { ProviderSetupAccess } from './provider-setup-access.component';
 import { ModelTable } from './model-table.component';
-import { ModalSheet } from '../../../ui/modal-sheet';
-import { SharedState } from '../../../shared-state/shared-state';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';

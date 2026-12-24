@@ -7,8 +7,8 @@ import { organisationName } from '../../../core/organisation-name';
 import { SignOutComponent } from '../../../elements/sign-out.component';
 import { SignInPath } from '../../../../../state/identity/sign-in.types';
 import { SignInStore } from '../../../../../state/identity/sign-in.store';
-import { DogEar, PaperSurface } from '../../../ui/paper';
-import { SharedState } from '../../../shared-state/shared-state';
+import { DogEar, PaperSurface } from '../../../elements/paper';
+import { SharedState } from '../../../elements/status/shared-state.component';
 
 /** The browser receives a reason code. Only show wording supplied by the application. */
 const SignInRejection = {

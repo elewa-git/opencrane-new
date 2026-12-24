@@ -9,8 +9,8 @@ import {
 } from '../../../../../state/models/spending/spending-view';
 import { OrgOpenAiConnection } from '../providers/org-openai-connection.component';
 import { ChatGptConnection } from '../../account/elements/chatgpt-connection.component';
-import { SharedState } from '../../../shared-state/shared-state';
-import { GrainLoader } from '../../../ui/grain-loader';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { GrainLoader } from '../../../elements/status/grain-loader.component';
 import { BudgetLimitEditor } from './budget-limit-editor.component';
 import { EffectResolutionDrawer } from './effect-resolution-drawer.component';
 import { HeldEffectsList } from './held-effects-list.component';

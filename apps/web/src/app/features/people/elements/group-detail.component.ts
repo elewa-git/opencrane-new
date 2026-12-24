@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState } from '../../../shared-state/shared-state';
-import { DogEar } from '../../../ui/paper';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { DogEar } from '../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
   sharedAssistantIds, sourceLabel, useGrants } from '../../../../../state/people/group-wording';
 

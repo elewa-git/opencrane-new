@@ -25,6 +25,7 @@ export class Crease implements OnChanges {
   readonly ocCrease = input(false);
   protected readonly animateCompletion = signal(false);
 
+  /** Animate a new completion once and keep previously saved work still. */
   ngOnChanges(changes: SimpleChanges): void {
     const completion = changes['ocCrease'];
     if (!completion) return;

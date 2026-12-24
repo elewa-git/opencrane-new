@@ -8,7 +8,7 @@ import {
 } from '../../../../state/account/account.types';
 import { AccountStore } from '../../../../state/account/account.store';
 import { organisationName } from '../../core/organisation-name';
-import { SharedState } from '../../shared-state/shared-state';
+import { SharedState } from '../../elements/status/shared-state.component';
 import { AccountBudget } from './elements/account-budget.component';
 import { ChatGptConnection } from './elements/chatgpt-connection.component';
 import { workspaceLink } from '../../../../state/navigation/personal-pages';

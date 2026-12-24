@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { PresentationState } from '../../../state/presentation';
-export type { PresentationState } from '../../../state/presentation';
+import type { PresentationState } from '../../../../state/presentation';
+export type { PresentationState } from '../../../../state/presentation';
 
 type StateGlyph = 'not_configured' | 'dot' | 'spinner' | 'check' | 'failed'
   | 'unknown' | 'access_changed' | 'paused' | 'block' | 'dash' | 'clock';
@@ -30,8 +30,8 @@ const STATE_GLYPHS: Record<PresentationState, StateGlyph> = {
 
 @Component({
   selector: 'oc-shared-state',
-  templateUrl: './shared-state.html',
-  styleUrl: './shared-state.css',
+  templateUrl: './shared-state.component.html',
+  styleUrl: './shared-state.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SharedState {
@@ -56,6 +56,7 @@ export class SharedState {
   protected readonly evidenceTime = computed(this.formatEvidenceTime.bind(this));
   protected readonly stateTime = computed(this.formatStateTime.bind(this));
 
+  /** Say that nothing changed only when the caller confirms a safe retry. */
   private stateMessage(): string {
     if (this.kind() === 'failed' && this.safeToRetry() && this.message() === 'Failed') {
       return 'Failed — nothing changed';
@@ -63,10 +64,12 @@ export class SharedState {
     return this.message();
   }
 
+  /** Give each message the symbol that matches the reported result. */
   private stateGlyph(): StateGlyph {
     return STATE_GLYPHS[this.kind()];
   }
 
+  /** Distinguish checking an uncertain result from repeating an operation safely. */
   private actionText(): string | undefined {
     if (!this.showAction() && !this.actionBusy()) return undefined;
     if (this.glyph() === 'spinner') return undefined;
@@ -81,19 +84,23 @@ export class SharedState {
     return label;
   }
 
+  /** Ignore another click while the caller handles the current action. */
   protected runAction(): void {
     if (this.actionBusy()) return;
     this.action.emit();
   }
 
+  /** Show when the result was last checked. */
   private formatEvidenceTime(): string | undefined {
     return this.formatTime(this.evidenceAt());
   }
 
+  /** Show when the current state takes effect. */
   private formatStateTime(): string | undefined {
     return this.formatTime(this.timestamp());
   }
 
+  /** Show valid times in UTC and leave out missing or invalid values. */
   private formatTime(value: string | undefined): string | undefined {
     if (!value) return undefined;
     const date = new Date(value);

@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { AccountBudgetStore } from '../../../../../state/account/account-budget.store';
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
-import { SharedState } from '../../../shared-state/shared-state';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { money } from '../../../elements/spending-money';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {

@@ -14,7 +14,7 @@ while they open a member, group or tool.
 
 [The frame](organisation-shell.component.ts) receives the active page and any
 restrictions from its parent. [The template](organisation-shell.component.html)
-shares the [navigation menu](../../../ui/navigation-menu.ts) with other screens.
+shares the [navigation menu](../../../elements/dialogs/navigation-menu.component.ts) with other screens.
 [The styles](organisation-shell.component.css) adapt it to organisation pages.
 
 ## How it connects

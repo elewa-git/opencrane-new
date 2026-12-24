@@ -5,6 +5,7 @@ import {
 let nextOverlayId = 0;
 const overlays = new WeakMap<HTMLDialogElement, Overlay>();
 
+/** Find visible controls in this dialog so Tab skips hidden and nested controls. */
 function focusableElements(dialog: HTMLDialogElement): HTMLElement[] {
   const selector = [
     'button', 'a[href]', 'input', 'select', 'textarea', 'iframe', 'summary',
@@ -22,12 +23,14 @@ function focusableElements(dialog: HTMLDialogElement): HTMLElement[] {
   return elements;
 }
 
+/** Return focus to the opener only if it is still visible and accepts focus. */
 function focusOpener(opener: HTMLElement | undefined): boolean {
   if (!opener?.isConnected || opener.getClientRects().length === 0) return false;
   opener.focus();
   return document.activeElement === opener;
 }
 
+/** Try the last open dialog when the original control has disappeared. */
 function focusParentTitle(): boolean {
   const candidates = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
   const panels = Array.from(candidates);
@@ -38,6 +41,7 @@ function focusParentTitle(): boolean {
   return document.activeElement === title;
 }
 
+/** Give keyboard users a place to continue if no dialog or opener remains. */
 function focusPageHeading(): void {
   const heading = document.querySelector<HTMLElement>('h1');
   if (!heading) return;
@@ -45,6 +49,7 @@ function focusPageHeading(): void {
   heading.focus();
 }
 
+/** Keep keyboard navigation on the visible page after a panel closes. */
 function restoreFocus(opener: HTMLElement | undefined): void {
   // Return focus to the opener, or the parent dialog, or the page heading if needed.
   if (focusOpener(opener)) return;
@@ -52,6 +57,7 @@ function restoreFocus(opener: HTMLElement | undefined): void {
   focusPageHeading();
 }
 
+/** Close nested panels from the inside out so their connections can shut down. */
 function dismissChildren(dialog: HTMLDialogElement): void {
   const candidates = dialog.querySelectorAll<HTMLDialogElement>('dialog[open]');
   const children = Array.from(candidates);
@@ -84,11 +90,13 @@ export class Overlay implements OnDestroy {
   private opener: HTMLElement | undefined;
   private shown = false;
 
+  /** Register this dialog for nested closes and follow its open state after rendering. */
   constructor() {
     overlays.set(this.element.nativeElement, this);
     afterRenderEffect(this.synchronise.bind(this));
   }
 
+  /** Close the dialog and its children unless the caller has disabled dismissal. */
   dismiss(): void {
     if (this.dismissDisabled()) return;
     dismissChildren(this.element.nativeElement);
@@ -96,6 +104,7 @@ export class Overlay implements OnDestroy {
     this.finishClose();
   }
 
+  /** Treat Escape like the back action and prevent the native form action. */
   protected cancel(event: Event): void {
     // Handle Escape like Back, without submitting a form.
     event.preventDefault();
@@ -103,6 +112,7 @@ export class Overlay implements OnDestroy {
     this.dismiss();
   }
 
+  /** Restore focus and notify the caller once, ignoring delayed closes after a reopen. */
   protected finishClose(): void {
     if (!this.shown || this.element.nativeElement.open) return;
     dismissChildren(this.element.nativeElement);
@@ -111,6 +121,7 @@ export class Overlay implements OnDestroy {
     this.overlayClosed.emit();
   }
 
+  /** Wrap Tab within this dialog while leaving a nested dialog to manage its own focus. */
   protected trapFocus(event: KeyboardEvent): void {
     if (event.key !== 'Tab') return;
     const dialog = this.element.nativeElement;
@@ -132,6 +143,7 @@ export class Overlay implements OnDestroy {
     }
   }
 
+  /** Remove the dialog from the registry and release its children and keyboard focus. */
   ngOnDestroy(): void {
     dismissChildren(this.element.nativeElement);
     overlays.delete(this.element.nativeElement);
@@ -141,6 +153,7 @@ export class Overlay implements OnDestroy {
     restoreFocus(this.opener);
   }
 
+  /** Follow the open input after rendering and remember where to return focus. */
   private synchronise(): void {
     const dialog = this.element.nativeElement;
     if (this.ocOverlay() && !dialog.open) {
@@ -156,6 +169,7 @@ export class Overlay implements OnDestroy {
     }
   }
 
+  /** Start at the heading when a panel opens or has no available controls. */
   private focusTitle(): void {
     const title = this.element.nativeElement.querySelector<HTMLElement>(`#${this.titleId}`);
     title?.focus();

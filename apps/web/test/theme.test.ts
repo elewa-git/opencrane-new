@@ -71,15 +71,15 @@ describe('state text contrast', () => {
 });
 
 it('uses the accessible state text colour for checking, actions and the specimen', () => {
-  const stateCss = readCss('../src/app/shared-state/shared-state.css');
-  const specimenCss = readCss('../src/app/shared-state/state-specimen.css');
+  const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
+  const specimenCss = readCss('../src/app/elements/status/state-specimen.component.css');
   expect(stateCss).toMatch(/\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
   expect(stateCss).toMatch(/\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
   expect(specimenCss).toMatch(/\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);
 });
 
 it('keeps paused text readable and uses amber only for its glyph', () => {
-  const stateCss = readCss('../src/app/shared-state/shared-state.css');
+  const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
   const pausedText = luminance('#8a5d1f');
   const white = luminance('#ffffff');
   const raised = luminance('#f6f8f8');

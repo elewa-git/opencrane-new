@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
+import { SharedState } from '../elements/status/shared-state.component';
 
 @Component({
   selector: 'oc-memory-free-notice',

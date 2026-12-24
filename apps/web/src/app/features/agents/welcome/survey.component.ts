@@ -3,7 +3,7 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { NAVIGATE } from '../../../core/navigate';
-import { SharedState } from '../../../shared-state/shared-state';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { SurveyStore } from '../../../../../state/onboarding/survey.store';
 
 @Component({

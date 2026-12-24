@@ -6,8 +6,8 @@ import { Overlay } from './overlay';
 @Component({
   selector: 'oc-navigation-menu',
   imports: [Overlay],
-  templateUrl: './navigation-menu.html',
-  styleUrls: ['./overlay.css', './navigation-menu.css'],
+  templateUrl: './navigation-menu.component.html',
+  styleUrls: ['./overlay.css', './navigation-menu.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavigationMenu {

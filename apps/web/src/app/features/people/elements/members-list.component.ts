@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, output, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { SharedState } from '../../../shared-state/shared-state';
-import { GrainLoader } from '../../../ui/grain-loader';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { GrainLoader } from '../../../elements/status/grain-loader.component';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { MembersStore } from '../../../../../state/people/members.store';
 import type { MemberDirectory } from '../../../../../state/people/member-search.types';

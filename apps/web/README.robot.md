@@ -1608,7 +1608,7 @@ the chip and Send both say Preparing files…. The saved message command keeps t
 ready file ids with its text.
 An uncertain message reply checks the same command id before resending. A confirmed
 send removes every chip and the earlier upload status line no longer appears.
-Retry and Remove reuse `ui/controls.css` for a minimum 44 × 44 pixel touch target at
+Retry and Remove reuse `elements/controls.css` for a minimum 44 × 44 pixel touch target at
 both widths. Remove also cancels the active upload. `npm run visual:chat` measures
 both controls, including cancellation, and checks named-file status, Retry and Send
 with multiple chips against an intercepted API.
@@ -2097,7 +2097,9 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [src/app](src/app/README.md) | Selects pages and puts them inside shared menus. |
 | [History](src/app/features/record/history/README.md) | Organisation changes and conversation action history. |
 | [chat](src/app/chat/README.md) | Assistant sessions, colleague chats, files and conversation lists. |
-| [elements](src/app/elements/README.md) | Fact cards, sign-out button and shared form styles. |
+| [elements](src/app/elements/README.md) | Sign-out, chat setup, fact cards, branding and shared styles. |
+| [elements/dialogs](src/app/elements/dialogs/README.md) | Shared drawers, sheets, menus and focus handling. |
+| [elements/status](src/app/elements/status/README.md) | Messages, activity animations and examples. |
 | [claim](src/app/features/identity/claim/README.md) | First-owner setup for a new installation. |
 | [core](src/app/core/README.md) | Browser navigation and the live server connection. |
 | [features/agents/welcome](src/app/features/agents/welcome/README.md) | Survey steps, saved answers, private persona review and welcome chat. |
@@ -2111,12 +2113,9 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | [organisation](src/app/features/organisation/README.md) | Shared navigation for organisation settings. |
 | [My tools](src/app/features/tools/personal/README.md) | The app catalogue, accounts and permissions. |
 | [account](src/app/features/account/README.md) | Account identity and settings navigation. |
-| [shared-state](src/app/shared-state/README.md) | Reusable progress, result and access messages. |
 | [sign-in](src/app/features/identity/sign-in/README.md) | Company sign-in and its waiting and rejection pages. |
 | [spending](src/app/features/models/spending/README.md) | Budgets, charges and review of unresolved calls. |
 | [features/tools/policy](src/app/features/tools/policy/README.md) | Tool rules and initial person and assistant access. |
-| [ui](src/app/ui/README.md) | Shared dialogs, menus and paper effects. |
-| [ui/fold-loader](src/app/ui/fold-loader/README.md) | Folding-paper activity animation. |
 | [public](public/README.md) | Files the browser loads directly. |
 | [public/chat](public/chat/README.md) | The paper background texture. |
 

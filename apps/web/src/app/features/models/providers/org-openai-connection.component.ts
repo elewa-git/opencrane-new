@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { ModalSheet } from '../../../ui/modal-sheet';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
 import {
   OrgOpenAiConnectionStore,
 } from '../../../../../state/models/providers/org-openai-connection.store';

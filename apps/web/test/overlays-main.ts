@@ -1,8 +1,8 @@
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { _WatchStartup } from '../src/startup-error';
-import { HingeDrawer } from '../src/app/ui/hinge-drawer';
-import { ModalSheet } from '../src/app/ui/modal-sheet';
+import { HingeDrawer } from '../src/app/elements/dialogs/hinge-drawer.component';
+import { ModalSheet } from '../src/app/elements/dialogs/modal-sheet.component';
 
 // Standalone shared-panel captures qualify the desktop frames that chat opens only on phones.
 @Component({

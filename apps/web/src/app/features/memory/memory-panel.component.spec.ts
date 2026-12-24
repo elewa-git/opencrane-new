@@ -4,7 +4,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { MemoryPanel } from './memory-panel.component';
 import { fixtureElement } from '../../../../test/support/fixture-element';
-import { Overlay } from '../../ui/overlay';
+import { Overlay } from '../../elements/dialogs/overlay';
 
 @Directive({ selector: 'dialog[ocOverlay]', exportAs: 'ocOverlay', standalone: true })
 class OverlayStub {

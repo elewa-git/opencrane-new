@@ -3,7 +3,7 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { DogEar } from '../ui/paper';
+import { DogEar } from '../elements/paper';
 import { MermaidDiagram } from './mermaid-diagram';
 import { parseMarkdown, type MarkdownBlock } from './markdown-parser';
 import { fileName } from './file-presentation';

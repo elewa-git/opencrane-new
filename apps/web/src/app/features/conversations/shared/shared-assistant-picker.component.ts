@@ -8,8 +8,8 @@ import { SessionAssistantStatus, type SessionAssistant } from '@opencrane/protoc
 import { SharedSessionStore } from '../../../../../state/conversations/shared-session.store';
 import { SessionStage } from '../../../../../state/conversations/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
-import { SharedState } from '../../../shared-state/shared-state';
-import { ModalSheet } from '../../../ui/modal-sheet';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
 
 /** Let the member check which group pays before starting a private conversation. */
 @Component({

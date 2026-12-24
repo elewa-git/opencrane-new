@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
+import { SharedState } from '../elements/status/shared-state.component';
 import { shortTime } from './file-presentation';
 
 @Component({

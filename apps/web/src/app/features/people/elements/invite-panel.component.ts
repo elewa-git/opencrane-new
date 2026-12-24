@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy,
 } from '@angular/core';
-import { SharedState } from '../../../shared-state/shared-state';
-import { HingeDrawer } from '../../../ui/hinge-drawer';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
 import { InviteStage } from '../../../../../state/people/invite.types';
 import { InviteStore } from '../../../../../state/people/invite.store';
 

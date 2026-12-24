@@ -1,4 +1,4 @@
-@import './controls.css';
+@import '../controls.css';
 
 :host { display: contents; }
 dialog {

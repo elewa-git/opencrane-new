@@ -3,7 +3,7 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { ToolAudienceStore } from '../../../../../state/tools/tool-audience.store';
-import { SharedState } from '../../../shared-state/shared-state';
+import { SharedState } from '../../../elements/status/shared-state.component';
 
 @Component({
   selector: 'oc-tool-audience', imports: [SharedState], templateUrl: './tool-audience.component.html',

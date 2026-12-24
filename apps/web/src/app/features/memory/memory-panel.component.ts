@@ -21,7 +21,7 @@ import {
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/memory-save.types';
-import { Overlay } from '../../ui/overlay';
+import { Overlay } from '../../elements/dialogs/overlay';
 import { focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
 import { MemoryEdit } from './memory-edit.component';
 import { MemoryForget } from './memory-forget.component';

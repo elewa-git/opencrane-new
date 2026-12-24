@@ -8,8 +8,8 @@ import {
   ApprovalStatus, Decision,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
-import { HingeDrawer } from '../../../ui/hinge-drawer';
-import { SharedState } from '../../../shared-state/shared-state';
+import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { ApprovalLedger } from './approval-ledger.component';
 import { ApprovalTerminalLine } from './approval-terminal-line.component';
 import { ApprovalPresentation } from './approval-presentation';

@@ -160,7 +160,7 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 The [file preview](../features/files/preview/README.md) displays files the member may open.
 The [personal connection notice](../features/tools/personal/README.md) links to My tools.
 The workspace embeds [Memory](../features/memory/README.md) and [Live view](../features/computers/live-view/README.md),
-and uses [shared controls](../ui/README.md).
+and uses [shared controls](../elements/README.md).
 Uploads are unavailable in private shared-assistant sessions. Keyboard shortcuts, phone
 menus, focus restoration and reduced motion are supported.
 [Detailed behaviour and checks](../../../README.robot.md#chat-workspace) include retry

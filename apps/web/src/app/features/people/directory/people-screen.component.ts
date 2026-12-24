@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
   viewChild,
 } from '@angular/core';
-import { SharedState } from '../../../shared-state/shared-state';
-import { HingeDrawer } from '../../../ui/hinge-drawer';
-import { GrainLoader } from '../../../ui/grain-loader';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
+import { GrainLoader } from '../../../elements/status/grain-loader.component';
 import { PeopleStore, type Tab } from '../../../../../state/people/people.store';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { GroupsListComponent } from '../elements/groups-list.component';

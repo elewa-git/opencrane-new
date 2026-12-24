@@ -6,8 +6,8 @@ type Issue = NonNullable<ChatContext['personalChatIssue']>;
 
 @Component({
   selector: 'oc-chat-setup',
-  templateUrl: './chat-setup.html',
-  styleUrl: './chat-setup.css',
+  templateUrl: './chat-setup.component.html',
+  styleUrl: './chat-setup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChatSetup {

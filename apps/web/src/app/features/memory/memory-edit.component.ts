@@ -13,7 +13,7 @@ import type { MemoryFact } from '@opencrane/protocol';
 import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
 import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
-import { ModalSheet } from '../../ui/modal-sheet';
+import { ModalSheet } from '../../elements/dialogs/modal-sheet.component';
 
 /** Keep the actions visible above a phone's on-screen keyboard. */
 function visibleHeight(): string

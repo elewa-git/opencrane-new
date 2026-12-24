@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { MemoryForgetStore } from '../../../../state/memory/memory-forget.store';
 import { ForgetState } from '../../../../state/memory/memory-forget.types';
-import { ModalSheet } from '../../ui/modal-sheet';
+import { ModalSheet } from '../../elements/dialogs/modal-sheet.component';
 import type { ForgetTarget } from './memory-forget.types';
 
 @Component({

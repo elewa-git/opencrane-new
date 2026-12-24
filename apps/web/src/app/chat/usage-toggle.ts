@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { AccountBudget } from '../features/account/elements/account-budget.component';
 import { PlanUsage } from '../features/account/elements/plan-usage.component';
-import { Overlay } from '../ui/overlay';
+import { Overlay } from '../elements/dialogs/overlay';
 import { AiUsage } from './ai-usage';
 import { UsageRecovery } from './usage-recovery';
 

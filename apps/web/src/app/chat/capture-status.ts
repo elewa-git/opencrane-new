@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
+import { SharedState } from '../elements/status/shared-state.component';
 import type { CaptureViewModel } from '../../../state/files/screenshot-capture';
 
 @Component({

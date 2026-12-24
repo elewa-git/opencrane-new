@@ -4,12 +4,12 @@ import { PersonalConnectionNoticeComponent } from '../features/tools/personal/pe
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
 import { SignOutComponent } from '../elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../state/navigation/organisation-pages';
-import { HingeDrawer } from '../ui/hinge-drawer';
-import { NavigationMenu } from '../ui/navigation-menu';
-import { PaperSurface, DogEar } from '../ui/paper';
-import { GrainLoader } from '../ui/grain-loader';
-import { FlutterLoader } from '../ui/flutter-loader';
-import { SharedState } from '../shared-state/shared-state';
+import { HingeDrawer } from '../elements/dialogs/hinge-drawer.component';
+import { NavigationMenu } from '../elements/dialogs/navigation-menu.component';
+import { PaperSurface, DogEar } from '../elements/paper';
+import { GrainLoader } from '../elements/status/grain-loader.component';
+import { FlutterLoader } from '../elements/status/flutter-loader.component';
+import { SharedState } from '../elements/status/shared-state.component';
 import { ApprovalCards } from '../features/tools/approvals/approvals.component';
 import { AssistantMarkdown } from './assistant-markdown';
 import { BudgetStopNotice } from '../features/models/spending/budget-stop-notice.component';
@@ -28,7 +28,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChatIcon } from './icon';
-import { BrandMark } from '../ui/brand-mark';
+import { BrandMark } from '../elements/brand-mark.component';
 import { findSessions, personalSessions, teamSessions } from './session-search';
 import { isTeamConversation, workspaceTitle } from './conversations-data';
 import { AiUsage } from './ai-usage';
@@ -44,13 +44,13 @@ import {
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from '../../../state/conversations/chat-state';
 import { ChatComposer, composerReason } from './composer';
-import { ChatSetup } from '../ui/chat-setup';
+import { ChatSetup } from '../elements/chat-setup.component';
 import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from '../../../state/conversations/close-review.store';
 import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
 import { WebSocketService } from '../../../state/connection/websocket.service';
-import { FoldLoader } from '../ui/fold-loader/fold-loader';
+import { FoldLoader } from '../elements/status/fold-loader.component';
 import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
 import { LiveView } from '../features/computers/live-view/live-view.component';
 import { organisationName } from '../core/organisation-name';

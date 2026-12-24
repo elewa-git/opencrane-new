@@ -21,7 +21,7 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 ## How it connects
 
 [Chat](../../../chat/README.md) opens the viewer and handles screenshot saving.
-[Shared dialogs](../../../ui/README.md) provide its window and focus behaviour.
+[Shared dialogs](../../../elements/dialogs/README.md) provide its window and focus behaviour.
 [The server](../../../../../../server/README.md) forwards desktop images to current chat
 participants with read access. Losing chat access closes the view within two seconds.
 

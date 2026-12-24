@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Overlay } from './overlay';
-import { DogEar, PaperSurface } from './paper';
+import { DogEar, PaperSurface } from '../paper';
 
 @Component({
   selector: 'oc-modal-sheet',
   imports: [Overlay, DogEar, PaperSurface],
   templateUrl: './overlay-panel.html',
-  styleUrls: ['./overlay.css', './modal-sheet.css'],
+  styleUrls: ['./overlay.css', './modal-sheet.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModalSheet {

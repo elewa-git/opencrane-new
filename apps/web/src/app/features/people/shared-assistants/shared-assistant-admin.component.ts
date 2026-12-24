@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protocol';
-import { SharedState } from '../../../shared-state/shared-state';
-import { ModalSheet } from '../../../ui/modal-sheet';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
 import { PendingStage, type SharedAssistantView }
   from '../../../../../state/people/shared-assistant-admin.types';
 import { SharedAssistantAdminStore }

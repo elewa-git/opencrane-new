@@ -33,7 +33,7 @@ unavailable message. Refused access and other errors appear straight away.
 [Chat](../../chat/README.md) supplies the current session context.
 The [Memory stores](../../../../state/memory/README.md) own each visit and its
 requests. They clear the previous person's data before reading another scope.
-[Shared dialogs](../../ui/README.md) contain the forms.
+[Shared dialogs](../../elements/dialogs/README.md) contain the forms.
 [The server](../../../../../server/README.md) decides which facts may be read or changed.
 Undo and group or assistant-notes editing and forgetting have no controls here.
 

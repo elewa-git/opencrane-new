@@ -5,7 +5,7 @@ import {
 import type { ToolPolicy } from '@opencrane/protocol';
 import { ToolPolicyStore } from '../../../../../state/tools/tool-policy.store';
 import { TOOL_MODE_OPTIONS } from '../../../../../state/tools/tool-policy-choices';
-import { SharedState } from '../../../shared-state/shared-state';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { IntegrationDetailComponent } from '../integrations/integration-detail.component';

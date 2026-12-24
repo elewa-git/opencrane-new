@@ -13,8 +13,8 @@ import { Workspace } from './chat/workspace';
 import { DirectChat } from './features/conversations/direct/direct-chat.component';
 import { Conversations } from './chat/conversations';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
-import { SharedState } from './shared-state/shared-state';
-import { StateSpecimen } from './shared-state/state-specimen';
+import { SharedState } from './elements/status/shared-state.component';
+import { StateSpecimen } from './elements/status/state-specimen.component';
 import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage, OrganisationPage,

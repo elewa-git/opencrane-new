@@ -1,10 +1,10 @@
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, viewChild, type OnDestroy }
   from '@angular/core';
-import { ChatSetup } from '../../../ui/chat-setup';
-import { BrandMark } from '../../../ui/brand-mark';
+import { ChatSetup } from '../../../elements/chat-setup.component';
+import { BrandMark } from '../../../elements/brand-mark.component';
 import { DatePipe } from '@angular/common';
-import { NavigationMenu } from '../../../ui/navigation-menu';
+import { NavigationMenu } from '../../../elements/dialogs/navigation-menu.component';
 import { WelcomeChatStore } from '../../../../../state/onboarding/welcome-chat.store';
 
 @Component({

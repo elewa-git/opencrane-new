@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { GrainLoader } from '../../../ui/grain-loader';
-import { HingeDrawer } from '../../../ui/hinge-drawer';
-import { ModalSheet } from '../../../ui/modal-sheet';
+import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type { Access, Departure, Detail } from '../../../../../state/people/members.types';
 import { MemberDetailStore } from '../../../../../state/people/member-detail.store';

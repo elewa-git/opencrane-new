@@ -1,4 +1,4 @@
-import { SharedState } from '../../../shared-state/shared-state';
+import { SharedState } from '../../../elements/status/shared-state.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { RegistrySearchComponent } from './registry-search.component';

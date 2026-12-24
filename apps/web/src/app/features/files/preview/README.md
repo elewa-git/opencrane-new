@@ -22,7 +22,7 @@ check access again. The [file store](../../../../../state/files/README.md)
 limits the read to 20 MiB and releases local copies. The
 [file route](../../../../../../server/src/files/README.md) checks permission
 before returning bytes. The dialog uses the
-[shared controls](../../../ui/README.md) for keyboard access and focus.
+[shared controls](../../../elements/README.md) for keyboard access and focus.
 
 ## How to run or test it
 

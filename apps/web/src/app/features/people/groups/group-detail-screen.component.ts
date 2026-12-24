@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { SharedState } from '../../../shared-state/shared-state';
-import { GrainLoader } from '../../../ui/grain-loader';
-import { ModalSheet } from '../../../ui/modal-sheet';
+import { SharedState } from '../../../elements/status/shared-state.component';
+import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
 import { GroupDetailStore } from '../../../../../state/people/group-detail.store';
 import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';

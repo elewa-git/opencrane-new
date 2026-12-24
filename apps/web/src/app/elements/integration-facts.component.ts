@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { SharedState } from '../shared-state/shared-state';
-import { DogEar } from '../ui/paper';
+import { SharedState } from './status/shared-state.component';
+import { DogEar } from './paper';
 import type { IntegrationFact } from '../../../state/tools/integration-facts-map';
 
 @Component({
