@@ -1,22 +1,29 @@
 import { z } from 'zod';
 import { memberHeaderSchema } from './members.ts';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
-import { chatIdSchema, providerModelIdSchema, conversationCreatedDataSchema, hasDirectParticipants,
-  toolDispatchRecordedDataSchema, agentNativeConsentRefusedDataSchema,
-  commandActivityLabelSchema } from '@opencrane/events';
+import {
+  agentNativeConsentRefusedDataSchema, agentToolCallFinishedDataSchema, chatIdSchema,
+  commandActivityLabelSchema, ComputerReportType, conversationCreatedDataSchema,
+  ConversationEventType, decisionRecordedDataSchema, DecisionEventType, hasDirectParticipants,
+  providerModelIdSchema, toolDispatchRecordedDataSchema,
+} from '@opencrane/events';
+
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);
 export type ComputerState = z.infer<typeof computerStateSchema>;
 export const chatSubscribeSchema = z.object({ type: z.literal('subscribe'), topic: z.literal('conversation'),
   conversationId: chatIdSchema, since: z.int().nonnegative(), generation: z.int().nonnegative().optional() }).strict();
-function validateCreationRow(row: { type: string; data: unknown }, context: z.RefinementCtx) {
-  if (row.type !== 'conversation.created') return;
-  const parsed = conversationCreatedDataSchema.safeParse(row.data);
-  if (!parsed.success) {
-    context.addIssue({ code: 'custom', message: 'Invalid conversation mode', path: ['data'] });
-  }
-}
-const toolRowDataSchema = z.object({ status: z.enum(['completed', 'failed']).optional() });
-const decisionRowDataSchema = z.object({ outcome: z.enum(['allow', 'ask', 'deny']).optional() });
+
+// Only the display fields are optional. A saved decision still needs an outcome.
+const toolRowDataSchema = z.object({
+  status: agentToolCallFinishedDataSchema.shape.status.optional(),
+});
+const decisionRowDataSchema = z.object({
+  outcome: decisionRecordedDataSchema.shape.outcome.optional(),
+});
+const commandRowDataSchema = z.object({
+  activityLabel: commandActivityLabelSchema.optional(),
+  preview: z.string().max(16_384).optional(),
+});
 const dispatchFields = toolDispatchRecordedDataSchema.shape;
 // Check only display fields here. Keep adapter evidence checks on the full stored event.
 const toolDispatchDisplayDataSchema = z.strictObject({
@@ -34,34 +41,7 @@ const toolDispatchDisplayDataSchema = z.strictObject({
   evidence: dispatchFields.evidence,
 });
 
-function validateRowFields(row: { type: string; data: unknown }, context: z.RefinementCtx) {
-  validateCreationRow(row, context);
-  let fieldsSchema;
-  if (row.type === 'agent.native_consent_refused') {
-    fieldsSchema = agentNativeConsentRefusedDataSchema;
-  } else if (row.type === 'agent.command_ran') {
-    fieldsSchema = z.object({ activityLabel: commandActivityLabelSchema.optional(),
-      preview: z.string().max(16_384).optional() });
-  } else if (row.type === 'tool.dispatch_recorded') {
-    fieldsSchema = toolDispatchDisplayDataSchema;
-  } else if (row.type === 'agent.tool_call_started' || row.type === 'agent.tool_call_finished') {
-    fieldsSchema = toolRowDataSchema;
-  } else if (row.type === 'decision.recorded') {
-    fieldsSchema = decisionRowDataSchema;
-  } else {
-    return;
-  }
-  const parsed = fieldsSchema.safeParse(row.data);
-  if (parsed.success) {
-    return;
-  }
-  for (const issue of parsed.error.issues) {
-    const rowIssue = { ...issue, path: ['data', ...issue.path] };
-    context.addIssue(rowIssue);
-  }
-}
-
-export const chatRowSchema = z.object({
+const chatDisplayRow = z.object({
   id: z.string(),
   position: z.int().nonnegative(),
   type: z.string(),
@@ -90,13 +70,66 @@ export const chatRowSchema = z.object({
     publicationKind: z.enum(['final', 'interim']).optional(),
     path: z.string().optional(),
     exitCode: z.number().optional(),
-    activityLabel: commandActivityLabelSchema.optional(),
-    preview: z.string().max(16_384).optional(),
+    activityLabel: commandRowDataSchema.shape.activityLabel,
+    preview: commandRowDataSchema.shape.preview,
     commandDigest: z.string().optional(),
     reason: z.string().optional(),
     contentType: z.string().optional(),
   }).passthrough(),
-}).superRefine(validateRowFields);
+});
+type DisplayRow = z.output<typeof chatDisplayRow>;
+
+/** Keep the original error for a chat whose membership does not match its mode. */
+function validateCreationRow(row: DisplayRow, context: z.RefinementCtx): void
+{
+  const parsed = conversationCreatedDataSchema.safeParse(row.data);
+  if (parsed.success)
+    return;
+  const issue = { code: 'custom' as const, message: 'Invalid conversation mode', path: ['data'] };
+  context.addIssue(issue);
+}
+
+/** Apply extra rules only to the event that owns the field. */
+function displayValidator(type: string)
+{
+  switch (type)
+  {
+    case ComputerReportType.NativeConsentRefused:
+      return agentNativeConsentRefusedDataSchema;
+    case ComputerReportType.CommandRan:
+      return commandRowDataSchema;
+    case DecisionEventType.ToolDispatchRecorded:
+      return toolDispatchDisplayDataSchema;
+    case ComputerReportType.ToolCallStarted:
+    case ComputerReportType.ToolCallFinished:
+      return toolRowDataSchema;
+    case DecisionEventType.Recorded:
+      return decisionRowDataSchema;
+    default:
+      return undefined;
+  }
+}
+
+/** Retain the path below data so a feed or socket reply identifies the invalid field. */
+function validateRowFields(row: DisplayRow, context: z.RefinementCtx): void
+{
+  if (row.type === ConversationEventType.Created)
+    return validateCreationRow(row, context);
+  const validator = displayValidator(row.type);
+  if (!validator)
+    return;
+  const parsed = validator.safeParse(row.data);
+  if (parsed.success)
+    return;
+  for (const issue of parsed.error.issues)
+  {
+    const rowIssue = { ...issue, path: ['data', ...issue.path] };
+    context.addIssue(rowIssue);
+  }
+}
+
+export const chatRowSchema = chatDisplayRow.superRefine(validateRowFields);
+
 const chatUpdateSchema = z.object({ version: z.literal(1), topic: z.literal('conversation'), conversationId: z.string(),
   type: z.enum(['event', 'ready', 'resync', 'refused']), position: z.int().nonnegative(), generation: z.int().nonnegative(),
   row: chatRowSchema.optional(),
