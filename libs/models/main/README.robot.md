@@ -154,6 +154,10 @@ without that id use the current personal choice.
 
 Check the [release fields](../../events/tools/credentials/README.robot.md#release-for-one-request)
 before confirming the selected account. Earlier audit records cannot authorise a new call.
+Issuing a personal release, checking its duration and limiting the permit all use
+[the same 30-second limit](../../events/tools/credentials/README.robot.md#stored-values).
+An earlier account expiry shortens the release. The broker checks the remaining
+time before handing the credential to the tool.
 
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the

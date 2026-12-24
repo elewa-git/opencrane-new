@@ -1,3 +1,5 @@
+/** @file Check each request against the active turn before granting a model or tool call. */
+
 import { personalPlanRoute } from './chatgpt/route.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
@@ -44,6 +46,8 @@ import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields } from '@opencrane/events';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }
+  from '@opencrane/events-tools-credentials/values';
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
@@ -287,8 +291,8 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
           const selected = policy.personal;
           const issuedAt = Date.now();
           release = {
-            requestId, permitId: requestId, leaseId: randomUUID(), purpose: 'tool_call',
-            userId: turnToken.requester, ownerId: turnToken.requester, ownerKind: 'personal',
+            requestId, permitId: requestId, leaseId: randomUUID(), purpose: toolCallPurpose,
+            userId: turnToken.requester, ownerId: turnToken.requester, ownerKind: CredentialOwner.Personal,
             assistantId: computer.assistant, computerId: computer.computer,
             computerGeneration: computer.generation, conversationId: turnToken.conversation,
             turnId: turnToken.turn, threadId: turnToken.thread, serverId: match[1]!,
@@ -298,7 +302,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
             selectionRevision: selected.selectionRevision, generation: selected.generation,
             policyRevision: selected.policyRevision, accountDigest: selected.accountDigest,
             scopeDigest: selected.scopeDigest, issuedAt,
-            expiresAt: Math.min(issuedAt + 30_000, selected.expiresAt),
+            expiresAt: Math.min(issuedAt + maximumReleaseLifetimeMs, selected.expiresAt),
           };
         }
         const permitId = outcome === 'allow' && (approvalId || release)

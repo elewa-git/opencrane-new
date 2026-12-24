@@ -1,9 +1,14 @@
+/** @file Match the saved decision to current access and record each credential release. */
+
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
-import type { CredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
+import type { CompanyCredentialRelease, CredentialRelease as Release }
+  from '@opencrane/events-tools-credentials/types';
+import { CredentialOwner, maximumReleaseLifetimeMs }
+  from '@opencrane/events-tools-credentials/values';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
@@ -25,14 +30,16 @@ type Activation = NonNullable<ReturnType<typeof foldConnection>['data']>['activa
 function refuse(): never {
   throw new Error('Release unavailable');
 }
+/** Refuse a future, expired or overlong release before reading its decision. */
 function requireLifetime(release: Release) {
   const now = Date.now();
   if (release.issuedAt > now || release.expiresAt <= now ||
-      release.expiresAt - release.issuedAt > 30_000 ||
+      release.expiresAt - release.issuedAt > maximumReleaseLifetimeMs ||
       release.expiresAt <= release.issuedAt) {
     refuse();
   }
 }
+/** Match the approved tool and its lease to the first saved decision. */
 function requireDecision(rows: StoredEvent[], decisionId: string, release: Release) {
   const event = rows[0]?.event;
   const parsed = decisionRecordedDataSchema.safeParse(event?.data);
@@ -48,7 +55,7 @@ function requireDecision(rows: StoredEvent[], decisionId: string, release: Relea
   if (!isDeepStrictEqual(decision, expected)) {
     refuse();
   }
-  if (release.ownerKind === 'company' && !companyDecisionMatches(event, decision, release)) {
+  if (release.ownerKind === CredentialOwner.Company && !companyDecisionMatches(event, decision, release)) {
     refuse();
   }
   return event;
@@ -62,12 +69,14 @@ function validDecisionEvent(rows: StoredEvent[], decisionId: string, release: Re
     event.type === 'decision.recorded' && event.source === 'models' &&
     event.principal?.kind === 'system' && event.principal.id === 'models';
 }
+/** Require the decision to use the approval named by the company release. */
 function companyDecisionMatches(event: EventEnvelope,
   decision: ReturnType<typeof decisionRecordedDataSchema.parse>,
-  release: Extract<Release, { ownerKind: 'company' }>) {
+  release: CompanyCredentialRelease) {
   return decision.reason === 'approval_used' &&
     event.correlation.approval === release.approvalId;
 }
+/** Collect current account and permission records with the positions to check before use. */
 export async function credentialReleaseEvidence(store: EventStore, silo: string,
   decisionId: string, release: Release, loadConfiguration?: OAuthConfigurationLoader,
   readCompanyProfile?: CompanyProfileReader) {
@@ -81,7 +90,7 @@ export async function credentialReleaseEvidence(store: EventStore, silo: string,
   }
   const decisions = await read(`decision-${release.requestId}`);
   const decision = requireDecision(decisions, decisionId, release);
-  if (release.ownerKind === 'company') {
+  if (release.ownerKind === CredentialOwner.Company) {
     if (!loadConfiguration || !readCompanyProfile) {
       refuse();
     }
@@ -233,8 +242,11 @@ async function prepareEvidence(store: EventStore, silo: string, requesterId: str
     return null;
   }
 }
+/** Keep the checked lease and the evidence collected for that request together. */
 export interface PreparedCredentialRelease {
+  /** Identify the single tool call authorised to use the account. */
   release: Release;
+  /** Retain the observed positions so a later change can invalidate this permission. */
   evidence: Awaited<ReturnType<typeof credentialReleaseEvidence>>;
 }
 

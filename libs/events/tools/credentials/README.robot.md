@@ -48,6 +48,10 @@ tool could not specify one requirement. It remains readable for refusal.
 The startup contract accepts only a short-lived, renewable credential delivered
 in memory. The two startup refusal reasons remain distinct during replay.
 
+A release for one tool call lasts at most `maximumReleaseLifetimeMs` (30,000 ms).
+The personal permit follows the same limit. The broker refuses an expired release,
+even if the permit still has time left.
+
 ## Verification
 
 [Independent declarations](test/startup.test.ts) pin both lifetime limits and renewal methods.

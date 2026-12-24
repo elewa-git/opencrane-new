@@ -76,3 +76,6 @@ export const CredentialOwner = {
 
 /** Reserve credential release for an approved tool call. */
 export const toolCallPurpose = 'tool_call';
+
+/** Limit a single tool release to thirty seconds, even if the account lasts longer. */
+export const maximumReleaseLifetimeMs = 30_000;

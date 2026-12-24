@@ -1,3 +1,5 @@
+/** @file Use one permitted tool call and record whether it reached its destination. */
+
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
@@ -16,7 +18,8 @@ import { requireGatewayAcknowledgement, requireGatewayPosition } from './admissi
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz';
 import { preparePersonalCredential, type PersonalCredentialDispatch }
   from './personal-mcp-dispatch.ts';
@@ -44,8 +47,9 @@ function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) 
     hasCredentialDispatch;
 }
 
+/** Reject a call if the release names a different account or selection revision. */
 function requirePersonalRelease(policy: Policy,
-  release: z.infer<typeof toolCredentialReleaseSchema> | undefined) {
+  release: PersonalCredentialRelease | undefined) {
   if (!policy.personal) return;
   if (!release || release.profileId !== policy.personal.profileId ||
       release.generation !== policy.personal.generation ||
@@ -98,12 +102,13 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
     revisionHeader: 'x-opencrane-mcp-revision' as const };
 }
 
+/** Limit each permit according to the tool and the credential it needs. */
 function dispatchLifetimeMs(policy: Policy) {
   if (isBuiltInMemory(policy)) {
     return memoryContextLifetimeMs(policy.name);
   }
   if (policy.personal) {
-    return 30_000;
+    return maximumReleaseLifetimeMs;
   }
   return 2_000;
 }
@@ -126,9 +131,10 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     return { ...policy, dispatchBinding };
   }
 
+  /** Sign one request for the approved route and retain its unused permit in memory. */
   function issue(policy: Policy, body: string, requestId: string,
     confirmAccess: McpAccessCheck, accessDeadline: number, budget: BudgetBinding,
-    memory?: MemorySend, release?: z.infer<typeof toolCredentialReleaseSchema>) {
+    memory?: MemorySend, release?: PersonalCredentialRelease) {
     const route = requireContract(policy, options);
     if (policy.gatewayBinding) {
       requireGatewayAcknowledgement(policy.gatewayBinding, acknowledged);
@@ -167,10 +173,11 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     return token;
   }
 
+  /** Attach a single-use permit only when the tool call was authorised. */
   function setPermit(res: ServerResponse, outcome: string, policy: Policy, body: string,
     requestId: string, confirmAccess: McpAccessCheck, accessDeadline: number,
     budget: BudgetBinding, memory?: MemorySend,
-    release?: z.infer<typeof toolCredentialReleaseSchema>) {
+    release?: PersonalCredentialRelease) {
     if (outcome !== 'allow') {
       return;
     }
