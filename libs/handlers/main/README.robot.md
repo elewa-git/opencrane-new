@@ -291,7 +291,7 @@ subscription changes, parked jobs, resume, timeouts, locks, connected sessions,
 failed-job reports, cancellation and ordering with live jobs. It also checks
 incompatible resume records, foreign-silo history, retry exhaustion and SIGKILL
 inside a chunk, inside final publication and just after publication commits.
-The worker process check is `apps/ops/test/worker-subscriptions.test.ts`. Million-event throughput and
+The worker process check is `apps/ops/test/workers/dispatch/worker-subscriptions.test.ts`. Million-event throughput and
 fresh-install upgrade qualification are NOT RUN.
 
 The package's `upgrade-recovery*.test.ts` files reuse the committed-chunk crash

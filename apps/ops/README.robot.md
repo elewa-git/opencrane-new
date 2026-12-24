@@ -767,7 +767,7 @@ Preflight results retain that reference. The deterministic night and event ids
 remain in the private event stream for idempotency, never in organisation replies.
 
 Tests: `apps/ops/test/memory/maintenance/nightly-memory.test.ts` uses real PostgreSQL and NATS,
-including two child processes. `test/worker-reactions.test.ts` runs the wired callback
+including two child processes. `test/workers/dispatch/worker-reactions.test.ts` runs the wired callback
 with separate jobs/content databases and a read-only content role. It checks refused,
 missed and no_changes results, duplicates, restart, unavailable checkpoints and retained
 trigger recovery. Live dreaming and fresh-install qualification remain NOT RUN.
@@ -817,7 +817,7 @@ The target command was:
 
 ```sh
 nice -n 10 node node_modules/vitest/vitest.mjs run \
-  apps/ops/test/worker-reactions.test.ts --maxWorkers=1
+  apps/ops/test/workers/dispatch/worker-reactions.test.ts --maxWorkers=1
 ```
 
 Expected for every target run: all eight tests pass, including both checkpoint cases,
@@ -993,7 +993,7 @@ uses the jobs transaction to read projection checkpoints or saved facts.
 No projection tables are created in jobs. Connection cleanup and scans take the same
 content profile lock as staging, through separate clients. Custody stays optional;
 this binding does not configure or enable it.
-`test/worker-gateway.test.ts` starts the real dispatcher with two disposable databases
+`test/workers/dispatch/worker-gateway.test.ts` starts the real dispatcher with two disposable databases
 and a content read role. It pauses real delivery and preparation in both orders, checks
 configuration refusal and connection loss, and checks that jobs stay separate.
 `test/memory/worker-memory-cleanup.test.ts` retains correction and forget jobs across dispatcher

@@ -17,7 +17,7 @@ have additional prerequisites in the [operations guide](../README.md).
 - [Onboarding](onboarding/README.md) checks how joining starts an assistant and saves welcome answers.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
-- [worker-reactions.test.ts](worker-reactions.test.ts) checks how workers respond to saved changes.
+- [Dispatcher tests](workers/dispatch/README.md) check how workers respond to saved changes.
 - [kubernetes.test.ts](kubernetes.test.ts) checks which Pod can receive a computer credential.
 - [mcp-kubernetes.test.ts](mcp-kubernetes.test.ts) checks that a personal tool server
   with a running Pod can stop only when the Pod belongs to the expected workload.

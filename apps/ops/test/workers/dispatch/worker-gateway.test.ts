@@ -14,9 +14,9 @@ import { publicationEntry, readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { expect, it, onTestFinished } from 'vitest';
-import { gatewayFixture } from '../../../libs/models/main/test/gateway-delivery-fixture.ts';
+import { gatewayFixture } from '@opencrane/models/testing/gateway';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
-import { WorkerFault, WorkerSignal } from './workers/worker-controls.ts';
+import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 
 type PausedConnection = typeof WorkerFault.Pull | typeof WorkerFault.Watcher;
 
@@ -75,12 +75,12 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   if (pausedConnection === WorkerFault.Pull) {
     env.WORKER_TEST_FAULT = WorkerFault.Pull;
   }
-  const preload = new URL('./workers/worker-faults.ts', import.meta.url);
+  const preload = new URL('../worker-faults.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types', '--experimental-test-module-mocks',
     '--import', preload.href];
   const options: ForkOptions = { env, execArgv, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] };
   await provisionDispatcher(nats.connection);
-  const filename = new URL('../src/worker.ts', import.meta.url);
+  const filename = new URL('../../../src/worker.ts', import.meta.url);
   const child = fork(filename, ['dispatcher'], options);
   const exited = once(child, 'exit');
   const preparing = Promise.withResolvers<void>();

@@ -793,5 +793,5 @@ The [custody tests](../../models/main/test/connection-custody.test.ts)
 and [key tests](../../models/main/test/bearer-connections.test.ts)
 use the test entry point `@opencrane/tools-accounts/testing/maintenance`
 for individual stages and pages. Use the [Models test services](../../models/main/README.robot.md#run-and-test).
-The [worker tests](../../../apps/ops/test/worker-subscriptions.test.ts)
+The [worker tests](../../../apps/ops/test/workers/dispatch/worker-subscriptions.test.ts)
 check startup and shutdown when scanning is enabled.

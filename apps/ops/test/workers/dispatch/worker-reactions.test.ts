@@ -3,13 +3,13 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
+import { memoryWrittenExample } from '@opencrane/events/memory';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
-import { reactionWorker } from './workers/reaction-worker.ts';
-import { WorkerSignal } from './workers/worker-controls.ts';
+import { reactionWorker } from '../reaction-worker.ts';
+import { WorkerSignal } from '../worker-controls.ts';
 
 function memoryEvent(subject: string, type: string, data: EventPayload, id: string, time: Date) {
   const base = fixtureEvent(id, subject, type);

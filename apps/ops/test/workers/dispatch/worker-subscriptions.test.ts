@@ -9,7 +9,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until, databases } from '@opencrane/authz/testing';
-import { WorkerFault, WorkerSignal } from './workers/worker-controls.ts';
+import { WorkerFault, WorkerSignal } from '../worker-controls.ts';
 
 async function workerWaitsBeforeStartingReactions(scenario: string) {
   const changed = scenario.includes('changed');
@@ -93,10 +93,10 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
       operationId: 'abandoned', generation: 1, expectedSequence: 0, appendUntil: 1,
       reason: 'append_deadline_passed' } };
   await nats.seed([event]);
-  const filename = new URL('../src/worker.ts', import.meta.url);
+  const filename = new URL('../../../src/worker.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types'];
   if (hanging || scanFailure) {
-    const faults = new URL('./workers/worker-faults.ts', import.meta.url);
+    const faults = new URL('../worker-faults.ts', import.meta.url);
     execArgv.push('--experimental-test-module-mocks', '--import', faults.href);
   }
   const options: ForkOptions = { env, execArgv,

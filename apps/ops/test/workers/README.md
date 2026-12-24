@@ -10,6 +10,7 @@ Record the order of shutdown and let a test release a paused operation.
 
 ## Main files
 
+- [Dispatcher tests](dispatch/README.md) check startup, recovery and shutdown.
 - [Registration checks](registration/README.md) verify which jobs run on a private installation.
 - [Database checks](database/README.md) count connections and keep capacity for queue reads.
 - [Reaction worker](reaction-worker.ts) starts the dispatcher in the test
@@ -21,11 +22,11 @@ Record the order of shutdown and let a test release a paused operation.
 
 ## How it connects
 
-[Reaction tests](../worker-reactions.test.ts) use the in-process dispatcher.
-[Gateway](../worker-gateway.test.ts) and [subscription](../worker-subscriptions.test.ts)
+[Reaction tests](dispatch/worker-reactions.test.ts) use the in-process dispatcher.
+[Gateway](dispatch/worker-gateway.test.ts) and [subscription](dispatch/worker-subscriptions.test.ts)
 tests load the fault controls before starting the [worker](../../src/worker.ts).
 
 ## How to run or test it
 
 With the [Ops test services](../../README.md) ready, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/worker-reactions.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/workers/dispatch/worker-reactions.test.ts`.
