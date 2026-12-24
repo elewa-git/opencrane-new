@@ -388,7 +388,7 @@ refusals leave the effect stream without `effect.resolved`.
 ## Budget stop state (P3-14 PR 1, part of #55)
 
 The actor and projection use the same [budget rules](../../../../budgets/replay/src/state.ts). Both use
-[the reservation schemas](../../../../budgets/replay/src/reservation.ts) to check the original call, its
+[the reservation schemas](../../../../budgets/reservations/src/reservation.ts) to check the original call, its
 provider choice and the reported usage. The reservation's paying group overrides
 the copy in an older call. A receipt must name an existing reservation before
 its charge is checked. The larger exact charge is kept even when a later

@@ -3,7 +3,7 @@ import type { z } from 'zod';
 
 import type { modelUsageSchema } from '@opencrane/events-models-usage';
 
-import type { callSchema } from './reservation.ts';
+import type { callSchema } from '@opencrane/budgets-reservations';
 import type { stateSchema } from './state.ts';
 
 /** Preserve the counts reported for each kind of token on a saved receipt. */

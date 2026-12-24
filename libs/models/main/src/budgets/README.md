@@ -11,7 +11,7 @@ paid call from starting.
 ## Main files
 
 - [state.ts](../../../../budgets/replay/src/state.ts) rebuilds holds, spending limits and charges from saved events.
-- [reservation.ts](../../../../budgets/replay/src/reservation.ts) checks the original call and its recorded charge.
+- [reservation.ts](../../../../budgets/reservations/src/reservation.ts) checks the original call and its recorded charge.
 - [actor.ts](actor.ts) handles holds, charges and releases in the order they arrive.
 - [budget-migration.ts](../../../../budgets/ceilings/src/budget-migration.ts) sets the missing default payer on older installations.
 - [budget-writer.ts](budget-writer.ts) orders spending changes for the active writer.

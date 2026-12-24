@@ -280,6 +280,7 @@
             "libs/budgets/choices/src/",
             "libs/budgets/pages/src/",
             "libs/budgets/replay/src/",
+            "libs/budgets/reservations/src/",
             "libs/models/main/src/budgets/",
             "libs/models/spending/cursors/src/"
           ]

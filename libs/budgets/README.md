@@ -27,6 +27,8 @@ flowchart LR
   limits -.-> replay["Budget replay"]
   writer -.-> replay
   accounts["Spending projection"] -.-> replay
+  replay -.-> reservations["Reservations"]
+  writer -.-> reservations
   replay -.-> events["Budget events"]
   replay -.-> pricing["Model pricing"]
 ```
@@ -39,6 +41,7 @@ The [choice reader](choices/README.md) checks which groups and shared
 assistants an administrator can select.
 The [page reader](pages/README.md) reads the saved snapshot and can apply newer
 events before returning the balance.
+[Reservations](reservations/README.md) matches a hold to the original payer and call.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
 

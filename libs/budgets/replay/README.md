@@ -19,6 +19,7 @@ order. Replay works in memory and never connects to NATS or PostgreSQL.
 flowchart LR
   writer["Budget writer"] -.-> replay["Budget replay"]
   accounting["Spending projection"] -.-> replay
+  replay -.-> reservations["Reservations · call and payer"]
   replay -.-> checks["Budget events"]
   replay -.-> fields["Event fields · payer and record names"]
   replay -.-> prices["Model pricing"]

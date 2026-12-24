@@ -15,7 +15,7 @@ import {
 import type { BudgetState, ModelCall } from './state.types.ts';
 import {
   readCharge, readOutcome, readReservation, reservationSchema,
-} from './reservation.ts';
+} from '@opencrane/budgets-reservations';
 import { periodUsage, receiptUnits, safeTotal, settledUnits, wholeCents } from './totals.ts';
 
 

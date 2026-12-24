@@ -8,13 +8,13 @@
   "exports": {
     ".": "./src/state.ts",
     "./types": "./src/state.types.ts",
-    "./totals": "./src/totals.ts",
-    "./reservation": "./src/reservation.ts"
+    "./totals": "./src/totals.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/budgets-reservations": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-fields": "0.1.0",

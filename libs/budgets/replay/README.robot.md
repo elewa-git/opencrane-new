@@ -17,7 +17,7 @@ if replay fails. Non-budget events have no effect.
 
 ## Holds and charges
 
-Use `@opencrane/budgets-replay/reservation` to read the call, reservation,
+Use `@opencrane/budgets-reservations` to read the call, reservation,
 charge and final outcome. Both provider fields may be absent on an older
 call. A partial choice is invalid. Retain the payer recorded on the hold
 when an older call has no payer field of its own.
