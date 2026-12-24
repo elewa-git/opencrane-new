@@ -80,6 +80,9 @@ for memory cleanup.
 The remaining shared fixtures control a [routine clock](test/support/routine-clock.ts),
 [claim due work](test/support/routine-claim.ts) or exercise
 [scheduler handover](test/support/routine-handoff.ts).
+The [test dependency rules](../../.dependency-cruiser-tests.mjs) allow these
+three helpers only in the Server tests that already use each one. Run
+`nice -n 10 npm run lint:deps` to check imports between apps.
 The replay tests also start the Ops command with
 [checks for unexpected live work](test/support/routine-effects.ts).
 

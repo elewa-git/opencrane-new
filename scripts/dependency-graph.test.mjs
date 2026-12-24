@@ -571,3 +571,70 @@ function _rejectsExplanationTests()
   expect(ruleNames(['apps'], testConfig)).toEqual(['tool-explanation-only-in-checked-route']);
 }
 test('refuses a direct tool explanation import in tests', _rejectsExplanationTests);
+// Ops tests own these controls. Only the existing routine scenarios also need them in Server.
+const clockFixture = "import '../../ops/test/support/routine-clock.ts';";
+const claimFixture = "import '../../ops/test/support/routine-claim.ts';";
+const handoffFixture = "import '../../ops/test/support/routine-handoff.ts';";
+
+/** Model the shared fixtures and a worker's private test helper. */
+function _opsFixtures()
+{
+  write('apps/ops/test/support/routine-clock.ts', 'export function freeze() {}');
+  write('apps/ops/test/support/routine-claim.ts', 'export function claim() {}');
+  write('apps/ops/test/support/routine-handoff.ts', 'export function scan() {}');
+  write('apps/ops/test/support/local.ts', 'export type State = string;');
+}
+
+/** Keep local Ops helpers and the exact cross-app fixtures available. */
+function _allowsOpsFixtures()
+{
+  _opsFixtures();
+  library('computers/main', '@opencrane/computers');
+  library('isolation/main', '@opencrane/isolation');
+  write('apps/ops/test/own.test.ts', "import './support/local.ts';");
+  write('apps/server/test/memory-delivery.test.ts', clockFixture);
+  write('apps/server/test/routine-composition.test.ts', clockFixture);
+  write('apps/server/test/routine-sender.test.ts', clockFixture);
+  write('apps/server/test/routine-session.test.ts', clockFixture + '\n' + claimFixture);
+  write('apps/server/test/routine-handoff.test.ts', handoffFixture);
+  write('apps/server/test/support/routine-dispatch-observation.ts',
+    "import '../../../ops/test/support/routine-handoff.ts';");
+  write('apps/server/test/lifecycle.test.ts',
+    "import '@opencrane/isolation'; await import('@opencrane/computers');");
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('allows the current routine fixtures and the public computer libraries', _allowsOpsFixtures);
+
+/** A new app, a dynamic import or a type export must obey the same boundary. */
+function _refusesOpsImports()
+{
+  _opsFixtures();
+  write('apps/ops/test/server.ts', "export * from './support/local.ts';");
+  write('apps/server/test/bridge.test.ts', "import '../../ops/test/server.ts';");
+  write('apps/decisions/test/client.test.ts', "await import('../../ops/test/server.ts');");
+  write('apps/server/test/support/worker.ts',
+    "export type { State } from '../../../ops/test/support/local.ts';");
+  write('apps/server/test/routine-session.test.ts', "import '../../ops/test/support/local.ts';");
+  const rule = 'apps-do-not-import-ops-tests';
+  expect(ruleNames(['apps'], testConfig)).toEqual([rule, rule, rule, rule]);
+}
+test('rejects Ops test imports including dynamic and type-only imports', _refusesOpsImports);
+
+/** Each exception belongs to a particular helper and caller. */
+function _refusesCopiedFixtures()
+{
+  _opsFixtures();
+  write('apps/server/test/routine-session-copy.test.ts', clockFixture);
+  write('apps/server/test/routine-handoff.test.ts', claimFixture);
+  write('apps/decisions/test/routine-handoff.test.ts', handoffFixture);
+  write('apps/server/test/support/routine-dispatch-observation-copy.ts',
+    "await import('../../../ops/test/support/routine-handoff.ts');");
+  const names = ruleNames(['apps'], testConfig);
+  expect(names.sort()).toEqual([
+    'ops-routine-claim-only-in-existing-tests',
+    'ops-routine-clock-only-in-existing-tests',
+    'ops-routine-handoff-only-in-existing-tests',
+    'ops-routine-handoff-only-in-existing-tests',
+  ]);
+}
+test('refuses copied, swapped or new users of the routine fixtures', _refusesCopiedFixtures);

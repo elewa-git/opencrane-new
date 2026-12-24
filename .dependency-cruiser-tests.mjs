@@ -13,12 +13,51 @@ function _checksRestrictedOperations(rule)
 
 const restrictedOperations = production.forbidden.filter(_checksRestrictedOperations);
 
+const ownOpsFiles = '^apps/ops/';
+
+/** Limit each shared fixture to the Server tests that use that particular helper. */
+function _opsRoutineFixture(name, callers)
+{
+  return {
+    name: 'ops-routine-' + name + '-only-in-existing-tests',
+    severity: 'error',
+    from: { path: '^apps/', pathNot: [ownOpsFiles, ...callers] },
+    to: { path: '^apps/ops/test/support/routine-' + name + '\\.ts$' },
+  };
+}
+
+const session = '^apps/server/test/routine-session\\.test\\.ts$';
+const opsRoutineFixtures = [
+  _opsRoutineFixture('clock', [
+    session,
+    '^apps/server/test/(memory-delivery|routine-composition|routine-sender)\\.test\\.ts$',
+  ]),
+  _opsRoutineFixture('claim', [session]),
+  _opsRoutineFixture('handoff', [
+    '^apps/server/test/routine-handoff\\.test\\.ts$',
+    '^apps/server/test/support/routine-dispatch-observation\\.ts$',
+  ]),
+];
+
+/** Keep the list of exceptions identical to the helper rules above. */
+function _fixturePath(rule)
+{
+  return rule.to.path;
+}
+
+const privateOpsTests = {
+  name: 'apps-do-not-import-ops-tests',
+  severity: 'error',
+  from: { path: '^apps/', pathNot: ownOpsFiles },
+  to: { path: '^apps/ops/test/', pathNot: opsRoutineFixtures.map(_fixturePath) },
+};
+
 export default {
   forbidden: [{
     name: 'tests-do-not-import-other-app-source',
     severity: 'error',
     from: { path: '^apps/([^/]+)/(test/|.*\\.(test|spec)\\.ts$)' },
     to: { path: '^apps/[^/]+/(src|state)/', pathNot: '^apps/$1/(src|state)/' },
-  }, ...restrictedOperations],
+  }, privateOpsTests, ...opsRoutineFixtures, ...restrictedOperations],
   options,
 };
