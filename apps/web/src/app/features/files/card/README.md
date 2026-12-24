@@ -15,7 +15,7 @@ The [template](conversation-file-card.component.html) decides which buttons to s
 
 ## How it connects
 
-The [thumbnail store](../../../../../state/files/thumbnail.store.ts) retries the image.
+The [thumbnail store](../../../../../state/files/preview/thumbnail.store.ts) retries the image.
 The [workspace](../../conversations/workspace/README.md) opens the
 [preview](../preview/README.md). Server checks access again for every download.
 

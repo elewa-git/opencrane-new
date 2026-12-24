@@ -16,8 +16,8 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
-The [workspace file store](workspace-files.store.ts) matches assistant files and
-screenshots to the current [session](workspace-files.types.ts). It opens Files
+The [workspace file store](workspace/README.md) matches assistant files and
+screenshots to the current [session](workspace/workspace-files.types.ts). It opens Files
 after a successful status check. An ordinary upload is for its sender. A
 screenshot can be read by other participants, and an assistant file needs a
 matching saved attachment before the conversation creator can preview it.
@@ -27,7 +27,7 @@ A [capture phase](screenshot-capture.types.ts) describes the browser request.
 A saved file id, a rejection and a reply that needs a history check each
 offer a different action. The file creator label is for display only.
 
-Each card keeps its own [thumbnail](thumbnail.store.ts) retry count.
+Each card keeps its own [thumbnail](preview/thumbnail.store.ts) retry count.
 The next attempt gets a fresh address without changing the file path.
 
 [File details](file-presentation.ts) match a screenshot to its saved id and
@@ -46,8 +46,8 @@ files the assistant could not publish. A reason the reader does not recognise
 uses the caller's fallback.
 
 [File addresses](file-url.ts) build the original and preview links.
-The [preview store](file-preview.store.ts) reads the file and chooses a
-[viewer or recovery action](file-preview.types.ts). HTML is available only
+The [preview store](preview/README.md) reads the file and chooses a
+[viewer or recovery action](preview/file-preview.types.ts). HTML is available only
 as a download. An SVG image stays on Server's protected route.
 
 ## How it connects
@@ -62,8 +62,8 @@ the member can still read the file.
 
 Run the [upload](upload.spec.ts), [batch](upload-batch.spec.ts),
 [screenshot](screenshot-capture.spec.ts), [address](file-url.spec.ts)
-and [preview](file-preview.store.spec.ts) checks from the repository root.
+and [preview](preview/file-preview.store.spec.ts) checks from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/files/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/files/**/*.spec.ts'
 ```

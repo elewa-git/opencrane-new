@@ -42,7 +42,7 @@ import { PayingGroupName } from '../../../../../state/conversations/paying-group
 import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
-import { WorkspaceFilesStore } from '../../../../../state/files/workspace-files.store';
+import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
 import {
   budgetStoppedTurnIds, isAgentTurn,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,

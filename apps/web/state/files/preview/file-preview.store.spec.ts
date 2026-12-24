@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { FilePreviewStore } from './file-preview.store';
 import { PreviewAction, PreviewKind } from './file-preview.types';
 

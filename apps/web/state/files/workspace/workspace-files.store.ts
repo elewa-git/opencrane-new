@@ -1,3 +1,5 @@
+/** @file Match visible files to the current chat and resolve uncertain screenshot requests. */
+
 import { computed, signal } from '@angular/core';
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
@@ -5,16 +7,16 @@ import {
   isAgentTurn,
   rejectedScreenshotIds,
   type ChatAttachment,
-} from '../conversations/chat-state';
-import type { Turn } from '../conversations/chat-state.types';
+} from '../../conversations/chat-state';
+import type { Turn } from '../../conversations/chat-state.types';
 import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,
   isScreenshotAttachment, screenshotFacts, screenshotIdFromFile,
-} from './file-presentation';
-import { captureView, type ScreenshotCapture } from './screenshot-capture';
+} from '../file-presentation';
+import { captureView, type ScreenshotCapture } from '../screenshot-capture';
 import {
   CapturePhase, FileCreator, type ScreenshotCreator,
-} from './screenshot-capture.types';
+} from '../screenshot-capture.types';
 import type { WorkspaceFileSession } from './workspace-files.types';
 
 /** Exclude tool output and screenshots from the list of member uploads. */

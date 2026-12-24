@@ -6,7 +6,7 @@ import {
   capturedByLine, fileName, fileType, screenshotCaption,
 } from '../../../../../state/files/file-presentation';
 import type { FileCreator, ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
-import { ThumbnailStore } from '../../../../../state/files/thumbnail.store';
+import { ThumbnailStore } from '../../../../../state/files/preview/thumbnail.store';
 import { shortTime } from '../../../../../state/presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 

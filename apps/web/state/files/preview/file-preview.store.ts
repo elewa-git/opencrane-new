@@ -1,10 +1,12 @@
+/** @file Read a conversation attachment and release private preview data on close. */
+
 import { computed, signal } from '@angular/core';
 
 import {
   PreviewAction, PreviewKind, PreviewStatus,
   type FilePreview, type PreviewFailure,
 } from './file-preview.types';
-import { fileUrl } from './file-url';
+import { fileUrl } from '../file-url';
 
 const previewLimitBytes = 20 * 1024 * 1024;
 const rasterTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
@@ -20,12 +22,19 @@ export class FilePreviewStore
   private readonly failure = signal<PreviewFailure | undefined>(undefined);
   private readonly readAt = signal<string | undefined>(undefined);
 
+  /** Say when the member last opened this file successfully. */
   readonly evidenceAt = this.readAt.asReadonly();
+  /** Offer another read or a fresh access check after a failed preview. */
   readonly action = computed(() => this.failure()?.action);
+  /** Select a viewer only after checking the file response. */
   readonly kind = computed(() => this.preview()?.kind);
+  /** Provide plain text to the dialog without treating it as markup. */
   readonly text = computed(this.previewText.bind(this));
+  /** Give the viewer an image or PDF address for the current file. */
   readonly url = computed(this.previewUrl.bind(this));
+  /** Select the shared notice that matches this read. */
   readonly statusKind = computed(this.readStatus.bind(this));
+  /** Tell the member what happened and how to recover. */
   readonly status = computed(this.statusMessage.bind(this));
 
   /** Ignore a stale response even if the browser finished downloading it before cancellation. */

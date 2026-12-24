@@ -13,10 +13,10 @@ import {
 import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
 import { fileUrl } from '../../../../../state/files/file-url';
 
-import { FilePreviewStore } from '../../../../../state/files/file-preview.store';
+import { FilePreviewStore } from '../../../../../state/files/preview/file-preview.store';
 import {
   PreviewAction, PreviewKind, PreviewStatus,
-} from '../../../../../state/files/file-preview.types';
+} from '../../../../../state/files/preview/file-preview.types';
 
 /** Show a checked preview and ask the workspace for a fresh access check when needed. */
 @Component({

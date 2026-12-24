@@ -1977,7 +1977,7 @@ captures at 1280 and 390 pixels against the built app with ordinary browser fixt
 
 ## Assistant files
 
-The [preview store](state/files/file-preview.store.ts) counts bytes as it reads.
+The [preview store](state/files/preview/file-preview.store.ts) counts bytes as it reads.
 It cancels the stream above 20 MiB even without a length header. A retry or
 close cancels the old read and discards text, the read time and the local URL.
 The [dialog](src/app/features/files/preview/file-preview.component.ts) only

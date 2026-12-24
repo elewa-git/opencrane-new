@@ -161,7 +161,7 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 ## How it connects
 
 [The connection service](../../../../../state/connection/README.md) carries live updates from [the server](../../../../../../server/README.md).
-The [workspace file store](../../../../../state/files/workspace-files.store.ts) checks which
+The [workspace file store](../../../../../state/files/workspace/workspace-files.store.ts) checks which
 attachments can be offered. The workspace opens the Files tab, handles focus and
 replaces broken thumbnails. The [file preview](../../files/preview/README.md) displays files the member may open.
 The [personal connection notice](../../tools/personal/README.md) links to My tools.
