@@ -469,6 +469,9 @@ check command and revision matching and late replies.
 
 `ToolModeCommand` identifies the command, connection, selected tool and
 revision, requested mode and expected sequence.
+[Catalogue modes](../../events/tools/catalogue/src/modes.ts) define the account
+choice and the saved mode. A review can suggest only Allow or Ask, even when
+the saved mode is Block.
 `toolPolicyReplySchema` checks the outer reply. It does not confirm a save.
 [`readSavedToolPolicy`](src/integrations.ts) requires an `appended` reply
 and checks the saved policy with `toolPolicySchema` before returning it.
