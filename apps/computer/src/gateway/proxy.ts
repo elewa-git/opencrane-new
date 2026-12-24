@@ -5,12 +5,17 @@ import { webAccess } from '../web/web-access.ts';
 import { createServer, request } from 'node:http';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { body, json, record } from '../codex/http.ts';
+import { body, json } from '../codex/http.ts';
+import { jsonObject } from '../json/message.ts';
+import type { JsonObject } from '../json/message.types.ts';
+import { ProxyControlPath } from './proxy-control.ts';
 import { approvalHolds } from '../turns/approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
 import { proxyRequests } from './proxy-requests.ts';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { modelGatewayRequest, responsesPath } from '@opencrane/models/routing';
+
+const absentCredential = '';
 
 // Let Codex use the computer for ten minutes before it needs a new turn grant.
 const CALLER_CREDENTIAL_LIFETIME_MS = 600_000;
@@ -90,22 +95,26 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         json(res, { error: 'control' }, 401);
         return;
       }
-      const input = record(await body(req));
+      const input = jsonObject(await body(req));
       if (req.method !== 'POST') throw new Error('Bad request');
-      if (req.url === '/catalogue') {
-        if (cancelledTurns.has(String(input['turnId']))) throw new Error('Turn ended');
+      if (req.url === ProxyControlPath.Catalogue) {
+        const turnId = input['turnId'];
+        if (typeof turnId !== 'string')
+          throw new Error('Bad request');
+        if (cancelledTurns.has(turnId))
+          throw new Error('Turn ended');
         const restricted = privateAuthority.check(input);
         mcp.catalogue(input, restricted);
         deadline = Date.now() + CALLER_CREDENTIAL_LIFETIME_MS;
         json(res, { ok: true });
         return;
       }
-      if (req.url === '/catalogue/ready') {
+      if (req.url === ProxyControlPath.Ready) {
         await mcp.discovered(input);
         json(res, { ok: true });
         return;
       }
-      if (req.url === '/catalogue/drop') {
+      if (req.url === ProxyControlPath.DropCatalogue) {
         mcp.drop(input);
         json(res, { ok: true });
         return;
@@ -113,13 +122,13 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
       if (typeof input['thread'] !== 'string' || typeof input['turnId'] !== 'string') {
         throw new Error('Bad request');
       }
-      if (req.url === '/drop') {
+      if (req.url === ProxyControlPath.Drop) {
         privateAuthority.remove(input['turnId']);
         // Remove access before acknowledging Stop, including work that is still fetching a page.
         dropTurnAccess(input['turnId'], input['thread']);
         mcp.dropThread(input['thread'], input['turnId']);
       }
-      else if (req.url === '/grant') {
+      else if (req.url === ProxyControlPath.Grant) {
         if (cancelledTurns.has(input['turnId'])) throw new Error('Turn ended');
         privateAuthority.check(input);
         const grant = readGrant(input, input['turnId']);
@@ -136,7 +145,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   });
   const server = createServer((req, res) => {
     void (async () => {
-      const privateTurn = privateAuthority.identify(req.headers.authorization ?? '');
+      const privateTurn = privateAuthority.identify(req.headers.authorization ?? absentCredential);
       const ordinary = ordinaryCaller(req.headers.authorization, caller, deadline);
       if (!privateTurn && !ordinary) {
         json(res, { error: 'caller' }, 401); return;
@@ -160,7 +169,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         json(res, { error: 'route' }, 404);
         return;
       }
-      const payload = record(await body(req));
+      const payload = jsonObject(await body(req));
       // Recheck after reading the body: Stop may have removed this pass while it arrived.
       if (turns.get(String(thread)) !== grant || Date.now() >= grant.expires
         || !privateAuthority.permits(privateTurn, grant.turnId, String(thread))) {
@@ -202,7 +211,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
 }
 
 /** Read the grant fields needed to route an authorised request. */
-function readGrant(input: Record<string, unknown>, turnId: string): ProxyGrant {
+function readGrant(input: JsonObject, turnId: string): ProxyGrant {
   if (typeof input['computer'] !== 'string' || typeof input['token'] !== 'string'
     || typeof input['expires'] !== 'number' || !Number.isSafeInteger(input['expires'])
     || input['expires'] <= Date.now()
@@ -219,7 +228,7 @@ function readGrant(input: Record<string, unknown>, turnId: string): ProxyGrant {
 
 /** Check the ordinary caller credential and its deadline. */
 function ordinaryCaller(authorization: string | undefined, caller: string, deadline: number) {
-  const supplied = Buffer.from(authorization ?? '');
+  const supplied = Buffer.from(authorization ?? absentCredential);
   const expected = Buffer.from(`Bearer ${caller}`);
   return Date.now() < deadline && supplied.length === expected.length
     && timingSafeEqual(supplied, expected);
