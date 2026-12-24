@@ -1,6 +1,5 @@
 /** @file Verify the paths and checked messages shared by Web and Server for add-on requests. */
-import { strictEqual } from 'node:assert/strict';
-import { expect, expectTypeOf, it } from 'vitest';
+import { assert, expect, expectTypeOf, it } from 'vitest';
 import {
   addonDecisionInputSchema as eventDecision,
   addonRequestInputSchema as eventRequest,
@@ -20,11 +19,11 @@ import type {
 /** Keep the member list and admin review URLs compatible with installed clients. */
 function checksRoutes()
 {
-  strictEqual(addonSubmission.path, '/api/my/addon-requests');
-  strictEqual(addonReview.queue, '/api/org/addon-requests');
-  strictEqual(addonReview.route, '/api/org/addon-requests/:requestId/decision');
+  assert.strictEqual(addonSubmission.path, '/api/my/addon-requests');
+  assert.strictEqual(addonReview.queue, '/api/org/addon-requests');
+  assert.strictEqual(addonReview.route, '/api/org/addon-requests/:requestId/decision');
   const address = addonReview.path('a/b?c');
-  strictEqual(address, '/api/org/addon-requests/a%2Fb%3Fc/decision');
+  assert.strictEqual(address, '/api/org/addon-requests/a%2Fb%3Fc/decision');
 }
 
 it('keeps the two audiences separate and encodes a request ID as one segment', checksRoutes);
@@ -32,8 +31,8 @@ it('keeps the two audiences separate and encodes a request ID as one segment', c
 /** Check the trimmed command fields that Server sends to Tools. */
 function checksCommandOutputs()
 {
-  strictEqual(addonSubmission.input, eventRequest);
-  strictEqual(addonReview.input, eventDecision);
+  assert.strictEqual(addonSubmission.input, eventRequest);
+  assert.strictEqual(addonReview.input, eventDecision);
   const input = {
     requestId: '00000000-0000-4000-8000-000000000001',
     name: ' Calendar ',
