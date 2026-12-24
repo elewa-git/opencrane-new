@@ -3,7 +3,7 @@ import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import { expect, it, onTestFinished } from 'vitest';
 import { fixture } from '@opencrane/models/testing';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { personalConnectionNeeds } from '@opencrane/tools';
 
 async function missingKeyExplainsConnection() {

@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from '../src/websocket.ts';
-import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from './support/test-auth-config.ts';
+import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth/testing/fixtures';
 
 const authConfig = testAuthConfig({ expectedOrgId: 'org-1' });
 const nowSeconds = Math.floor(Date.now() / 1000);

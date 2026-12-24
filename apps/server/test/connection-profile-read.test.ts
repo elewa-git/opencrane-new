@@ -9,7 +9,7 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const privateCanary = 'private-custody-canary';

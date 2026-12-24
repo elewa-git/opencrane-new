@@ -18,7 +18,7 @@ import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 /** A server without credentials cannot claim a lasting startup credential. */

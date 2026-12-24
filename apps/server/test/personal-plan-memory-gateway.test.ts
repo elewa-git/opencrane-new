@@ -10,7 +10,7 @@ import { registerMemoryMcp } from '../src/memory/mcp.ts';
 import { privatePlanMessages } from './support/private-plan-chats.ts';
 import { memoryTools, privateRecallProvider, readRecallCall } from './support/private-recall-provider.ts';
 import { privatePlanMemory, signedPrivateMemoryTurn } from './support/private-plan-memory.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type Fixture = Awaited<ReturnType<typeof privatePlanMessages>>;
 type Memory = Awaited<ReturnType<typeof privatePlanMemory>>;

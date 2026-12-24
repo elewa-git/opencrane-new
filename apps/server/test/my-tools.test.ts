@@ -10,7 +10,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const receiptSchema = z.object({ sequence: z.int().positive() });
 

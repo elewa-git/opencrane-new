@@ -29,7 +29,7 @@ import { scanFile as scanDaemon } from './support/uploads/clamd.ts';
 import { scanFile } from '@opencrane/files';
 import { buildServer } from '../src/server.ts';
 import { refusalReasons, refusedFile } from './support/refused-files.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org' };
 const bytes = Buffer.from('Meeting at ten.');

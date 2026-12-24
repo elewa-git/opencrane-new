@@ -17,7 +17,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
 import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 const grantSubject = grantStream('mcp_server', 'fixture');

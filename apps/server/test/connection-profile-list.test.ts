@@ -11,7 +11,7 @@ import { ProjectionRunner, connectionProfiles } from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('connection-list-test', { level: 'silent' });

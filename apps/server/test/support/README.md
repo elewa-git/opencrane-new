@@ -32,7 +32,7 @@ conditions, keeping each expected result with its scenario.
 - [Onboarding](onboarding/README.md) signs in a test member or saves their welcome.
 - [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
 - [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
-- [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
+- [Auth fixtures](../../../../libs/auth/main/test/fixtures.ts) supply sign-in settings and cookies.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
 - [Bridge replay](bridge-replay.ts) checks which text, model and thread reached the

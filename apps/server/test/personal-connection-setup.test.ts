@@ -10,7 +10,7 @@ import { emptyToolPolicy } from '@opencrane/projections';
 import { myToolsSchema, personalConnectionNeedsSchema } from '@opencrane/protocol';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
 import { personalConnectionMethod } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const target = { serverId: 'orders', connectionId: 'installed' };
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

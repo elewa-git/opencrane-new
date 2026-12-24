@@ -15,7 +15,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';
 import { registerMemoryCommands } from '../src/memory/commands-routes.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { memoryClock, startMemoryFixture } from './support/memory-clock.ts';
 import { z } from 'zod';
 import { Client } from 'pg';

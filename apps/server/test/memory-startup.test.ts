@@ -9,7 +9,7 @@ import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projecti
 import { buildServer } from '../src/server.ts';
 import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const imageDigest = 'a'.repeat(64);
 const memoryLocator = `registry.example.test/opencrane/server@sha256:${imageDigest}`;

@@ -13,7 +13,7 @@ import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fix
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
 import { conversationListCursor } from '@opencrane/conversations';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('routine-runs-test', { level: 'silent' });

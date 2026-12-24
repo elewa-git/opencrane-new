@@ -29,7 +29,7 @@ import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.
 import { holdMaintenanceRead, trackMaintenanceQueries } from './memory/maintenance-queries.ts';
 import { interruptMessageReads } from './memory/source-outage.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 vi.mock('node:fs', { spy: true });
 

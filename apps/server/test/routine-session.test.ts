@@ -27,7 +27,7 @@ import { attachWebSocketServer } from '../src/websocket.ts';
 import { summary } from '@opencrane/conversations/list-summary';
 import { chatRows } from '../src/chat/history.ts';
 import { chatSubscriptionAccess } from '@opencrane/conversations/access';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { execFile } from 'node:child_process';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { promisify } from 'node:util';

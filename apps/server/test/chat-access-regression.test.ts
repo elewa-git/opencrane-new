@@ -34,7 +34,7 @@ import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/acce
 import { chatCommand } from '@opencrane/conversations/commands';
 import { completeChatWelcome } from './support/onboarding/completed-welcome.ts';
 import { reviewedRemoval } from './support/people/reviewed-removal.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationParticipationReader } from '@opencrane/conversations/access';
 import * as chatAccess from '@opencrane/conversations/access';

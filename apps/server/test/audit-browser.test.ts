@@ -19,7 +19,7 @@ import { createLogger } from '@opencrane/observability';
 import { auditTrail, members, connectMemberFeed, pgDb, ProjectionRunner } from '@opencrane/projections';
 
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 // Keep these examples independent of the event definitions and response validators.
 const savedAction = {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { remoteFixture } from "@opencrane/models/testing/remote-mcp";
 import { afterEach, expect, it, vi } from 'vitest';
 import Fastify from 'fastify';

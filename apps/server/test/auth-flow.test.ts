@@ -4,7 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { decodeSession, encodeSession, loadAuthConfig, type AuthConfig } from '@opencrane/auth';
 import { buildServer } from '../src/server.ts';
 import { DEFAULT_MOCK_USER, startMockOidcProvider, type MockOidcProvider } from './support/mock-oidc-provider.ts';
-import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from './support/test-auth-config.ts';
+import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth/testing/fixtures';
 
 type Response = Awaited<ReturnType<FastifyInstance['inject']>>;
 type MockProviderOptions = Parameters<typeof startMockOidcProvider>[0];

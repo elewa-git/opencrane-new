@@ -15,7 +15,7 @@ import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../src/server.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let setup: Awaited<ReturnType<typeof fixture>>;

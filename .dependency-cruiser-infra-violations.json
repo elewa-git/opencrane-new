@@ -453,20 +453,6 @@
   },
   {
     "type": "dependency",
-    "from": "apps/server/test/support/test-auth-config.ts",
-    "to": "libs/auth/main/test/fixtures.ts",
-    "unresolvedTo": "../../../../libs/auth/main/test/fixtures.ts",
-    "dependencyTypes": [
-      "local",
-      "export"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-auth"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "infra/dev-stack/workspace-journey.ts",
     "to": "libs/auth/main/src/config.ts",
     "unresolvedTo": "../../libs/auth/main/src/config.ts",

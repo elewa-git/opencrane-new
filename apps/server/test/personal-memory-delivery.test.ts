@@ -12,7 +12,7 @@ import Fastify from 'fastify';
 import { registerMemoryReads } from '../src/memory/routes.ts';
 import { recallBackend, factText, scopeId, threadId } from './support/recall-backend.ts';
 import { memoryClock } from './support/memory-clock.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import * as refusalLog from '@opencrane/memory/operations';
 import * as memoryContext from '../../../libs/models/main/src/memory-context.ts';

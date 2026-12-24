@@ -11,7 +11,7 @@ import { providerDefaultHandler, providerSecretRef,
   providerTurnAdmission } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
 import { chatVerification } from './support/chat-default.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

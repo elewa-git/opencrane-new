@@ -10,7 +10,7 @@ import { createLogger } from '@opencrane/observability';
 import { providerSecretRef } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';
 import { chatModel, chatVerification } from './support/chat-default.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 afterEach(vi.restoreAllMocks);
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

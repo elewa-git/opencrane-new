@@ -3,7 +3,7 @@ import { fixture } from '@opencrane/models/testing';
 import { seedOwnership } from '@opencrane/people';
 import { computers, conversations, members, readEvents } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { reviewedRemoval } from './support/people/reviewed-removal.ts';
 
 async function refusesRemovedGatewayRequester() {

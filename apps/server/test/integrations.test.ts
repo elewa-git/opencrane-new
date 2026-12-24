@@ -45,7 +45,7 @@ import {
 import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 let fga: Awaited<ReturnType<typeof openfga>>;

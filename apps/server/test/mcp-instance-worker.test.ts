@@ -6,7 +6,7 @@ import { history } from '@opencrane/event-store';
 import { applyMcpInstance, mcpInstanceId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { registerMcpInstanceWorkerRoutes } from '../src/integrations/instance-worker.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 // Keep real promise timers except when a test controls the retry backoff.
 async function promiseTimers(importOriginal: () => Promise<typeof import('node:timers/promises')>) {

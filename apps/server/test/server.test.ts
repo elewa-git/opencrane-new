@@ -11,7 +11,7 @@ import {
   errorMessageSchema,
   eventValidationResultSchema,
 } from '@opencrane/protocol-connection-checks';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 // Configure the session's organisation so these tests exercise WebSocket messages.
 const authConfig = testAuthConfig({ expectedOrgId: 'org-1' });

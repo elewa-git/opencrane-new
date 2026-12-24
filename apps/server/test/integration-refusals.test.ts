@@ -3,7 +3,7 @@ import { McpInstanceRefused } from '@opencrane/tools';
 import { z } from 'zod';
 import * as membership from '../src/members/guard.ts';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const explanation = '/api/org/integrations/calendar/access/explanation';
 const instance = '/api/my/tools/calendar/profiles/main/instance';

@@ -32,7 +32,7 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { memoryCleanupRecordedEventSchema } from '@opencrane/events/memory';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
 import * as correctionCommands from '@opencrane/memory-changes/correct';
 import * as commandHistory from '@opencrane/memory-changes/command-history';

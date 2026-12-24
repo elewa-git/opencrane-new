@@ -7,7 +7,7 @@ import { emptyToolPolicy } from '@opencrane/projections';
 import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const headers = integrationSessionHeaders(config);

@@ -14,7 +14,7 @@ import { groups, members, modelAccess, mcpCatalogue, pgDb,
   ProjectionRunner } from '@opencrane/projections';
 import { integrationFactsSchema } from '@opencrane/protocol';
 import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 const logger = createLogger('facts-test', { level: 'silent' });
