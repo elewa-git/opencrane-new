@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { oauthConfigurationDigest, oauthConfigurationSchema } from '@opencrane/models';

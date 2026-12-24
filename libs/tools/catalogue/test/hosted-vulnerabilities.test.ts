@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { hostedImageCheckedSchema } from '@opencrane/events';
+import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { beforeAll, expect, it } from 'vitest';
 import { inspectHostedVulnerabilities, scanPinnedHostedSbom }
   from '../src/hosted/hosted-vulnerabilities.ts';

@@ -11,7 +11,7 @@ import { readDecisionGrants, type Binding } from '@opencrane/authz';
 import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools }
   from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';

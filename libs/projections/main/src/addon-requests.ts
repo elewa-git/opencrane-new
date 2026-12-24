@@ -1,4 +1,4 @@
-import { addonRequestedDataSchema, addonDecidedDataSchema } from '@opencrane/events';
+import { addonRequestedDataSchema, addonDecidedDataSchema } from '@opencrane/events/addon-requests';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
 import type { Query } from './db.ts';

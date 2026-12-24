@@ -8,7 +8,7 @@ import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
   conversationCreatedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';

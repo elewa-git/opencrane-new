@@ -1,7 +1,7 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import { listOpenConversations, type Query } from '@opencrane/projections';

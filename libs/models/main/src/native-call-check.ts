@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { readStreamSummary, type EventStore } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { admissions, descendantAccess, readDescendantAgreement, requireParent, requireRoot,
   requireRootActivity, requireSavedAdmission } from './admission/descendant-admission.ts';
 import { decisionActivity } from './decision-activity.ts';

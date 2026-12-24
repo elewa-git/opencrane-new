@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { hostedImageCheckedSchema } from '@opencrane/events';
+import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import {
   mcpHostedRunSchema,
   mcpHostedStartObservedSchema,

@@ -7,7 +7,7 @@ import {
 } from '@opencrane/events-tools-permissions';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readToolPolicy } from './tool-policy.ts';
-import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import type { z } from 'zod';
 
 /** Find the private permission stream for one member, server and tool. */

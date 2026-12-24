@@ -3,7 +3,7 @@ import {
   mcpInstanceStartSchema,
   mcpInstanceStopSchema,
   mcpInstanceObservedSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from './runner.ts';
 

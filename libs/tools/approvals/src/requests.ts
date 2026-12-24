@@ -1,6 +1,6 @@
 /** @file List visible requests and check a live retry against the original requester and chat. */
 import type { StoredEvent } from '@opencrane/event-store';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import { readEvents } from '@opencrane/projections';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';

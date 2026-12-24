@@ -3,7 +3,10 @@ import type { EventStore } from '@opencrane/event-store';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { hostedImageCheckedSchema, hostedImageScanClaimedSchema } from '@opencrane/events';
+import {
+  hostedImageCheckedSchema,
+  hostedImageScanClaimedSchema,
+} from '@opencrane/events/hosted-image';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { writeHostedAdmission as rawWriter, readHostedAdmission, readHostedImageScanAttempt,

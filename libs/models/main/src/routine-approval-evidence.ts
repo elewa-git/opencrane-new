@@ -8,8 +8,8 @@ import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/root
 import {
   conversationCreatedDataSchema,
   toolApprovalRequestedDataSchema,
-  type RoutineState,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { data } from '@opencrane/events-envelope/fields';

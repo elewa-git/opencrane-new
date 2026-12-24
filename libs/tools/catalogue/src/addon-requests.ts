@@ -2,7 +2,7 @@ import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, serverEvent, type EventStore, type ServerEventFields }
   from '@opencrane/event-store';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestedDataSchema }
-  from '@opencrane/events';
+  from '@opencrane/events/addon-requests';
 import { isToolReviewCurrent } from '@opencrane/projections';
 import { activeMember } from '@opencrane/people';
 import type {

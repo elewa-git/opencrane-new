@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { tokenVerifier } from '@opencrane/auth';
 import { createEventStore } from '@opencrane/event-store';
 import { admitDescendant, descendantId, readDescendantAgreement } from '../src/index.ts';

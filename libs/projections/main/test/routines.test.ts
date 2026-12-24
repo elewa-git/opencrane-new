@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineDefinitionSchema } from '@opencrane/events';
+import { routineDefinitionSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';

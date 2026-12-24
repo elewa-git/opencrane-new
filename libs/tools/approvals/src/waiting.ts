@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { EventSource } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';

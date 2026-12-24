@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { childActivatedDataSchema } from '@opencrane/events';
+import { childActivatedDataSchema } from '@opencrane/events/child-activation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { childRequests } from '../src/index.ts';
 import { database } from './database.ts';

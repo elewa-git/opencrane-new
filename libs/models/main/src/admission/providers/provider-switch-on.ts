@@ -8,7 +8,10 @@ import {
   budgetReservedDataSchema,
 } from '@opencrane/events/budget-reservations';
 import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
+import {
+  computerTurnStartedDataSchema,
+  computerTurnClosedDataSchema,
+} from '@opencrane/events/data';
 import {
   providerBindingSchema,
   providerDrainSchema,

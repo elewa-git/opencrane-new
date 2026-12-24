@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { mcpInstanceStartSchema, mcpInstanceObservedSchema } from '@opencrane/events';
+import { mcpInstanceStartSchema, mcpInstanceObservedSchema } from '@opencrane/events/mcp-instance';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';

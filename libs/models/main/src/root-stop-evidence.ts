@@ -8,8 +8,8 @@ import {
   routineActivationSchema,
   routineControlSchema,
   routineStopSchema,
-  type RoutineState,
-} from '@opencrane/events';
+} from '@opencrane/events/routines';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';

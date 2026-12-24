@@ -11,7 +11,7 @@ import {
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';

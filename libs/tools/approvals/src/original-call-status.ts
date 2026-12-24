@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { EventSource } from '@opencrane/events-envelope';
-import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import {

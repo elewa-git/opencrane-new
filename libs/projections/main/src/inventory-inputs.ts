@@ -1,4 +1,4 @@
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 

@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { StoredEvent } from '@opencrane/event-store';
-import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 
 /** Keep the saved conversation and the position covered by that read together. */
 export type ApprovalConversationSnapshot = {
