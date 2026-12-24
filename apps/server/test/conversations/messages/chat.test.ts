@@ -1,4 +1,5 @@
 /** @file Check access, message replay and admission across Server, OpenFGA and the event log. */
+import assertStrict from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -28,7 +29,8 @@ const computerReady = 'computer.ready';
 const computerTurnStarted = 'computer.turn_started';
 const assistantSessionOnWire = 'agent_session';
 
-async function reservesProviderConversationPrefix() {
+async function reservesProviderConversationPrefix()
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/chat-provider-prefix-`);
   try {
@@ -36,8 +38,9 @@ async function reservesProviderConversationPrefix() {
     const input = { id: 'create-reserved', conversationId: 'provider-primary',
       assistantId: 'assistant' };
 
-    await expect(chatCommand(nats.store, context, input)).rejects.toThrow();
-    expect(await nats.store.head('conversation-provider-primary')).toBe(0);
+    const chatResultCheck = expect(chatCommand(nats.store, context, input));
+    await chatResultCheck.rejects.toThrow();
+    assertStrict.equal(await nats.store.head('conversation-provider-primary'), 0);
   } finally {
     await nats.close();
     await rm(directory, { recursive: true, force: true });
@@ -405,7 +408,8 @@ const batchRaces = [
   { split: true, changed: true },
   { split: true, changed: false },
 ];
-async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
+async function checksConcurrentBatchOriginals(test: typeof batchRaces[number])
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/batch-race-`);
   const release = Promise.withResolvers<void>();
@@ -422,11 +426,13 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
     const originals = [batchReport(1, 'first '), batchReport(2, 'middle '),
       batchReport(3, 'last')];
     const submitted = [...originals];
-    if (test.changed) submitted[0] = batchReport(1, 'never saved ');
+    if (test.changed)
+      submitted[0] = batchReport(1, 'never saved ');
     const entered = Promise.withResolvers<void>();
     const append = nats.store.append.bind(nats.store);
     let held = false;
-    async function holdFirstAppend(command: Parameters<typeof append>[0]) {
+    async function holdFirstAppend(command: Parameters<typeof append>[0])
+    {
       if (!held) {
         held = true;
         entered.resolve();
@@ -434,7 +440,8 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
       }
       return append(command);
     }
-    vi.spyOn(nats.store, 'append').mockImplementation(holdFirstAppend);
+    const spy = vi.spyOn(nats.store, 'append');
+    spy.mockImplementation(holdFirstAppend);
     pending = recordReports(nats.store, context, submitted);
     await entered.promise;
     if (test.split) {
@@ -444,8 +451,12 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
       await recordReports(nats.store, context, originals);
     }
     release.resolve();
-    if (test.changed) await expect(pending).rejects.toThrow('Report sequence reused');
-    else await expect(pending).resolves.toBe('recorded');
+    const pendingCheck = expect(pending);
+    if (test.changed) {
+      await pendingCheck.rejects.toThrow('Report sequence reused');
+    } else {
+      await pendingCheck.resolves.toBe('recorded');
+    }
     const rows = await chatHistory(nats.store, 'test', 'race');
     let text = '';
     for (const row of rows) {
@@ -453,8 +464,8 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
         text += conversationUtteranceSchema.parse(row.event.data);
       }
     }
-    expect(text).toBe('first middle last');
-    expect(await reportPosition(nats.store, 'test', 'computer')).toBe(3);
+    assertStrict.equal(text, 'first middle last');
+    assertStrict.equal(await reportPosition(nats.store, 'test', 'computer'), 3);
   } finally {
     release.resolve();
     await Promise.allSettled(pending ? [pending] : []);
@@ -462,11 +473,13 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
     await rm(directory, { recursive: true, force: true });
   }
 }
-function batchReport(sequence: number, text: string) {
+function batchReport(sequence: number, text: string)
+{
   return { sequence, previousSequence: sequence - 1, conversationId: 'race',
     turnId: 'message', assistantId: 'assistant', type: ComputerReportType.MessageDelta,
     messageId: 'reply', text };
 }
-it.each(batchRaces)(
+const batchChecks = it.each(batchRaces);
+batchChecks(
   'checks every concurrent batch original in real NATS (split $split, changed $changed)',
   checksConcurrentBatchOriginals);
