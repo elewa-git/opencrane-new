@@ -1,3 +1,4 @@
+/** @file Follow saved Computer changes and reconcile each assistant with its Kubernetes Pod. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -152,10 +153,15 @@ export interface ComputerState {
   assistantId: string; computerId: string; latest: EventEnvelope; ready?: EventEnvelope;
 }
 /** Use the last saved Pod identity to detect a replacement. */
-function readyPodUid(state: ComputerState): string | undefined {
+function readyPodUid(state: ComputerState): string | undefined
+{
   const data = state.ready?.data;
-  return typeof data === 'object' && data !== null && 'podUid' in data && typeof data.podUid === 'string'
-    ? data.podUid : undefined;
+  if (typeof data !== 'object' || data === null || !('podUid' in data))
+    return undefined;
+  const podUid = data['podUid'];
+  if (typeof podUid === 'string')
+    return podUid;
+  return undefined;
 }
 interface ComputerWatchState {
   position: number;
