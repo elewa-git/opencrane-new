@@ -221,7 +221,7 @@ class TurnRunner {
   }
 
   /** Stop admitting work after accepting a verified transfer of control. */
-  stopBridge(value: Record<string, unknown>, accept: (value: JsonObject) => void) {
+  stopBridge(value: JsonObject, accept: (value: JsonObject) => void) {
     const credential = this.driver.credential();
     const identity = credential.expiresAt > Date.now() ? credential.gateIdentity : undefined;
     const accepted = this.gate.close(value, identity);

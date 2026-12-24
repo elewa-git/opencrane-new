@@ -1,6 +1,7 @@
 /** @file Keep private launch permission tied to the asynchronous work that received it. */
 
 import { AsyncLocalStorage } from 'node:async_hooks';
+import type { JsonObject } from '../json/message.types.ts';
 import type { turnRunner } from '../turns/turn-runner.ts';
 import { requiredString } from '../turns/input/turn-frame.ts';
 import type { Turn } from '../turns/input/turn-frame.types.ts';
@@ -15,7 +16,7 @@ export const privateLaunchContext = new AsyncLocalStorage<Launch>();
 export function launchBoundRunner(runner: ReturnType<typeof turnRunner>) {
   const pending = new Set<Launch>();
   /** Run one operation with its launch details and remove them when it finishes. */
-  async function run<Result>(input: Record<string, unknown>, work: () => Promise<Result>) {
+  async function run<Result>(input: JsonObject, work: () => Promise<Result>) {
     const launch: Launch = { turnId: requiredString(input, 'id'),
       conversation: requiredString(input, 'conversationId'), expires: Number(input['expiresAt']),
       abort: new AbortController() };
@@ -32,7 +33,7 @@ export function launchBoundRunner(runner: ReturnType<typeof turnRunner>) {
     return run(identity, work);
   }
   /** Carry launch details into routine preparation. */
-  function prepareRoutine(input: Record<string, unknown>) {
+  function prepareRoutine(input: JsonObject) {
     const work = runner.prepareRoutine.bind(runner, input);
     return run(input, work);
   }
@@ -46,7 +47,7 @@ export function launchBoundRunner(runner: ReturnType<typeof turnRunner>) {
     runner.connectionLost();
   }
   /** Withdraw the targeted launch before interrupting the runner. */
-  function interrupt(input: Record<string, unknown>, cleared?: () => void) {
+  function interrupt(input: JsonObject, cleared?: () => void) {
     for (const launch of pending) {
       if (launch.turnId === input['turnId'] && launch.conversation === input['conversationId']
         && (input['threadId'] === undefined || input['threadId'] === launch.thread)) {
@@ -56,7 +57,7 @@ export function launchBoundRunner(runner: ReturnType<typeof turnRunner>) {
     return runner.interrupt(input, cleared);
   }
   /** Cancel pending starts when the bridge accepts a stop. */
-  function stopBridge(input: Record<string, unknown>, accept: (value: Record<string, unknown>) => void) {
+  function stopBridge(input: JsonObject, accept: (value: JsonObject) => void) {
     const receipt = runner.stopBridge(input, accept);
     cancelAll();
     return receipt;
