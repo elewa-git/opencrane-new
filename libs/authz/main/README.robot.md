@@ -24,6 +24,14 @@ grantee id. A missing or non-string kind applies to members, assistants and
 teams. Keep the 16 MiB summary limit, previous team grantees and the check for
 a stream that has fallen behind. Return the original position for the final access check.
 
+[Tool positions](src/checks/mcp-position.ts) use the deadline supplied by Models.
+`requireTrackedPosition` checks the latest position of each stream. Only the
+selected server's `mcp-<server>` stream may advance. `requireOnlyAdmissions`
+reads from the next position through the requested one and accepts only
+`mcp.dispatch_admitted` events for this silo. Reject an earlier position,
+a missing final event, a policy change or another silo. The
+[position tests](test/mcp-position.test.ts) cover each case.
+
 `confirmCatalogueRenewal` checks all saved changes through the requested position.
 Reject an expired policy, a changed revision or a missed deadline. Models still
 prepares Memory history and records its duration. Both readers use the same

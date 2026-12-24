@@ -9,6 +9,7 @@ preserve those decisions.
 
 ## Main files
 
+- [Tool checks](mcp-position.test.ts) distinguish a concurrent call from a change to policy.
 - [Turn access](turn-binding-check.test.ts) rejects a closed turn or a changed start.
 - [Permission fields](member-fields.test.ts) check a grant and its receipt before another write.
 - [Grant receipts](decision-grants.test.ts) check saved identifiers and earlier team membership.

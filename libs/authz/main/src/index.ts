@@ -11,6 +11,7 @@ export { foldRoutineHistory } from './routines.ts';
 export {
   requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnTools, requireTurnDelegation,
 } from './checks/turn-binding-check.ts';
+export { requireOnlyAdmissions, requireTrackedPosition } from './checks/mcp-position.ts';
 export { memberStateTypes } from './checks/member-state-types.ts';
 export {
   readDecisionGrants, type DecisionGrantRow, type DecisionGrants,

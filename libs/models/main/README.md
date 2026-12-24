@@ -45,6 +45,8 @@ flowchart LR
 - Report [provider readiness and saved changes](src/selection/providers/provider-change.ts)
   when an administrator opens settings or checks a lost reply.
 - Check current membership, model grants, permissions and the payer for the turn.
+- Ask [Authz](../../authz/main/src/checks/mcp-position.ts) to check for changes before
+  releasing a tool credential or sending a call.
 - Keep earlier [prices](src/selection/pricing.ts) for calls made before a model was retired.
 - Hold money before paid work, count reported usage once and show spending in euro cents.
 - List [groups and assistants](src/budgets/budget-choices.ts) an administrator

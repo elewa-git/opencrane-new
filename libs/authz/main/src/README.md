@@ -10,7 +10,7 @@ relationships from saved events when needed.
 
 ## Main files
 
-- [Checks](checks/README.md) reads membership changes and model grants.
+- [Checks](checks/README.md) check membership, model grants and tool access.
 - [`client.ts`](client.ts) connects to OpenFGA and loads the permission rules.
 - [`members.ts`](members.ts) handles changes to membership.
 - [`routines.ts`](routines.ts) tracks access to routines.

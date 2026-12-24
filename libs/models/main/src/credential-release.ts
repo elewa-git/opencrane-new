@@ -17,7 +17,7 @@ import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { routineCompanyAskFacts, routineCompanyReleaseFacts }
   from './routine-company-release.ts';
 import type { CompanyProfileReader } from './company-selection.ts';
-import { requireTrackedPosition } from './mcp-position.ts';
+import { requireTrackedPosition } from '@opencrane/authz';
 
 type Release = z.infer<typeof credentialReleaseSchema>;
 type Access = { deadline: number; checkAccess: () => Promise<void> };
