@@ -11,6 +11,7 @@ page test choose a successful read, missing access or an incomplete reply.
 ## Main files
 
 - [Account fixture](account-fixture.ts) supplies a profile and an idle connection.
+  It waits for the page to display account details after a reply.
 - [Page replies](app-reply.types.ts) describe the data and failures the application
   can receive during these checks.
 
