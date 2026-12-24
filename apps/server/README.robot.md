@@ -4437,7 +4437,7 @@ body limit, check the signed-in member and return the
 Only these routes call
 [`@opencrane/conversations/child-publication`](../../libs/conversations/main/src/turns/children/publications.ts)
 to load both conversations, review the text and save it in the parent chat.
-`test/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
+`test/conversations/children/delivery/child-publication.test.ts` covers real NATS, PostgreSQL and OpenFGA,
 retries, access refusals, closure, HTTP/socket display and projection replay.
 Turn lifecycle events share the conversation stream; there is no separate result stream.
 Publication samples the global log position before reading new child and parent events.

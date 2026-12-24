@@ -436,7 +436,7 @@ the checked parent position and the checked global position.
 Retry only a definite conflict, within the original ten seconds. Check the
 stored event before reporting success. A changed or failed source, a closed
 parent or a different audience can stop a new write. See
-[publication cases](../../../apps/server/test/child-publication.test.ts) and
+[publication cases](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts) and
 [replay and visibility checks](../../../apps/server/test/audit-child-publication.test.ts).
 
 ### Recovering an unfinished request

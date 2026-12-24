@@ -123,7 +123,7 @@ nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/t
 nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
 
-The [publication tests](../../../apps/server/test/child-publication.test.ts)
+The [publication tests](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts)
 also need PostgreSQL and OpenFGA. They check a repeated request after a lost
 reply and a change of access while the person reviews their answer.
 

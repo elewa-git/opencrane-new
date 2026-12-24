@@ -1,0 +1,30 @@
+# Starting and sharing a side conversation
+
+Check when an assistant may start work and what another chat can see
+when a person shares an answer.
+
+## What it is responsible for
+
+Refuse an unapproved start before asking for a spending limit. Check the
+reviewed answer and access to both chats before saving a publication in
+the original conversation.
+
+## Main files
+
+- [Admission](child-turn-admission.test.ts) checks the execution mode
+  and who can start the first turn.
+- [Starting](child-start.test.ts) checks that retrying the first message
+  starts the assistant's Computer once.
+- [Publication](child-publication.test.ts) checks which messages may be
+  shared and what happens when a chat closes during the request.
+
+## How it connects
+
+[Server chat handlers](../../../../src/chat/README.md) check the request
+against the [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md).
+The tests read the events in NATS to check what was actually shared.
+
+## How to run or test it
+
+With the [Server test services](../../../README.md) available, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/children/delivery/`.

@@ -73,7 +73,7 @@ saved events. Conversations checks the activation and prepares the spending
 limit. Ask Models for the current provider and available budget before
 calling `turnCommand`. A saved start stays final when a reply goes missing.
 
-Run the [side chat start tests](../../../apps/server/test/child-start.test.ts)
+Run the [side chat start tests](../../../apps/server/test/conversations/children/delivery/child-start.test.ts)
 and [bridge retry tests](../../../apps/server/test/child-bridge-retry.test.ts).
 
 ## Activity

@@ -70,5 +70,5 @@ from the repository root with the [test services](../../../README.robot.md#tests
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/conversations/children/requests/child-summon.test.ts
-nice -n 10 npx vitest run apps/server/test/child-publication.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/children/delivery/child-publication.test.ts
 ```

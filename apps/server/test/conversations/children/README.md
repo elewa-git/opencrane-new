@@ -17,6 +17,9 @@ participant can see the information they receive.
 - [Activation](activation/README.md) checks the first message and the
   spending limit before a turn can start.
 
+- [Starting and sharing](delivery/README.md) checks a turn on the
+  assistant's Computer and the reviewed answer sent back to the original chat.
+
 ## How it connects
 
 [Server](../../../src/chat/README.md) handles incoming requests.
