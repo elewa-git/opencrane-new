@@ -31,9 +31,13 @@ export async function internalRoutes(
       res.writeHead(result.status === 'appended' ? 200 : 409);
       res.end(JSON.stringify(result));
     }
-    catch (error)
+    catch (cause)
     {
-      respondBudgetRefusal(res, error);
+      // A Zod validation error can have its own prototype without extending Error.
+      const failure: Error = cause instanceof Error || cause instanceof z.ZodError
+        ? cause
+        : new Error('Budget change failed', { cause });
+      respondBudgetRefusal(res, failure);
     }
     return true;
   }
