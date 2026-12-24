@@ -4,8 +4,63 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startServer, TEST_OIDC_ENV, parseJsonLines, loggedUrls, sendRaw, type RunningServer } from './support/process.ts';
 import { afterEach, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { event, natsFixture } from '@opencrane/event-store/testing';
+import { invitationJoinReceiptSchema } from '@opencrane/protocol';
+
+const joinedReceipt = z.strictObject({
+  ...invitationJoinReceiptSchema.shape, sequence: z.int().positive(),
+});
+// Keep extra fields so the redaction checks can detect an unexpected request identifier.
+const logEntry = z.object({
+  msg: z.string().optional(),
+  request_id: z.string().optional(),
+}).catchall(z.json());
+
+/** Include entries without a message when counting complete lines. */
+function messageOf(entry: z.output<typeof logEntry>) {
+  return entry.msg;
+}
+
+function hasRequestId(entry: z.output<typeof logEntry>) {
+  return typeof entry.request_id === 'string';
+}
+
+function hasLegacyRequestId(entry: z.output<typeof logEntry>) {
+  return 'reqId' in entry;
+}
+
+/** A validator that drops extra fields would make the legacy name invisible. */
+function keepsUnexpectedLogFields() {
+  const stdout = '{"request_id":"expected","reqId":"unexpected"}';
+  const lines = parseJsonLines(stdout, logEntry);
+  expect(lines.some(hasRequestId)).toBe(true);
+  expect(lines.some(hasLegacyRequestId)).toBe(true);
+}
+it('keeps both request id spellings visible to the log checks', keepsUnexpectedLogFields);
+
+/** Keep only the requested log records and use the values produced by the validator. */
+function readsCheckedLines() {
+  const signal = z.object({
+    msg: z.literal('server shutdown started'),
+    signalReceivedAtMs: z.coerce.number<string | number>().int(),
+  });
+  const stdout = [
+    '{"msg":"unrelated"}',
+    '{"msg":"server shutdown started","signalReceivedAtMs":"123","private":"omit"}',
+    '{"msg":"server shutdown started","signalReceivedAtMs":"invalid"}',
+    'not json',
+    '{"msg":"server shutdown started","signalReceivedAtMs":456}',
+    '{"msg":"server shutdown',
+  ].join('\n');
+  const records = parseJsonLines(stdout, signal);
+  expect(records).toStrictEqual([
+    { msg: 'server shutdown started', signalReceivedAtMs: 123 },
+    { msg: 'server shutdown started', signalReceivedAtMs: 456 },
+  ]);
+}
+it('keeps checked log lines in order and skips incomplete output', readsCheckedLines);
 
 describe('main.ts under the real Node runtime', () => {
   let server: RunningServer | undefined;
@@ -37,7 +92,7 @@ describe('main.ts under the real Node runtime', () => {
           cookie: `${config.cookieName}=${cookie}` },
         body: JSON.stringify({ memberId: 'alice', invitationId: 'invite-process', commandId: 'join-process', displayName: 'Alice' }),
       });
-      const body: unknown = await response.json();
+      const body = joinedReceipt.parse(await response.json());
       expect({ status: response.status, body }).toEqual({ status: 200, body: { status: 'joined', memberId: 'alice', sequence: 4 } });
       expect(await nats.store.head()).toBe(4);
     } finally {
@@ -80,8 +135,8 @@ describe('main.ts under the real Node runtime', () => {
 
     const stdout = server.stdout();
     expect(stdout).not.toContain('SECRET_MAIN_');
-    const lines = parseJsonLines(stdout);
-    const messages = lines.map((line) => line['msg']);
+    const lines = parseJsonLines(stdout, logEntry);
+    const messages = lines.map(messageOf);
     // Check that every line is JSON and that the logged URLs have been redacted.
     expect(lines).toHaveLength(stdout.split('\n').filter(Boolean).length);
     expect(loggedUrls(stdout)).toEqual(expect.arrayContaining(['/healthz', '/nope', '/auth/callback', '//[x']));
@@ -89,8 +144,8 @@ describe('main.ts under the real Node runtime', () => {
     expect(messages).toContain('Route GET:/nope not found');
     expect(messages).toContain('Route GET:/ws not found');
     // Use the same request id field name as the rest of the logs.
-    expect(lines.some((line) => typeof line['request_id'] === 'string')).toBe(true);
-    expect(lines.some((line) => 'reqId' in line)).toBe(false);
+    expect(lines.some(hasRequestId)).toBe(true);
+    expect(lines.some(hasLegacyRequestId)).toBe(false);
   }, 40_000);
 });
 

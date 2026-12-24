@@ -1,5 +1,6 @@
 import { connect } from 'node:net';
 import { once } from 'node:events';
+import { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
@@ -34,7 +35,9 @@ async function exit(running: RunningServer, code: number) {
   return result.exitedAtMs;
 }
 function signalReceivedAt(running: RunningServer, message: string) {
-  const value = parseJsonLines(running.stdout()).find((line) => line['msg'] === message)?.['signalReceivedAtMs'];
+  const matching = z.object({ msg: z.literal(message), signalReceivedAtMs: z.json().optional() });
+  const [first] = parseJsonLines(running.stdout(), matching);
+  const value = first?.signalReceivedAtMs;
   if (typeof value !== 'number') throw new Error(`Missing signal receipt time for ${message}`);
   return value;
 }

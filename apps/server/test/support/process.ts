@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { connect } from 'node:net';
-import { record as asRecord } from '../record.ts';
+import { z } from 'zod';
 export const TEST_OIDC_ENV = {
   OIDC_ISSUER_URL: 'https://issuer.example.test',
   OIDC_CLIENT_ID: 'opencrane-test',
@@ -15,23 +15,35 @@ export const TEST_OIDC_ENV = {
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Parse every complete JSON line on `text`; a partial trailing line (still being written) is skipped. */
-export function parseJsonLines(text: string): Record<string, unknown>[] {
-  return text.split('\n').flatMap((line) => {
+/** Read a snapshot while the process may still be writing the final line. */
+export function parseJsonLines<Output, Input>(
+  text: string, validator: z.ZodType<Output, Input>,
+): Output[] {
+  const records: Output[] = [];
+  for (const line of text.split('\n')) {
+    if (!line) continue;
     try {
-      return [asRecord(JSON.parse(line))];
-    } catch {
-      return [];
+      const parsed = validator.safeParse(JSON.parse(line));
+      if (parsed.success) records.push(parsed.data);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
     }
-  });
+  }
+  return records;
 }
+
+const requestEntry = z.object({ req: z.json().optional() });
+const requestDetails = z.object({ url: z.json().optional() });
 
 /** The `req.url` of every line that has one. */
 export function loggedUrls(text: string): string[] {
-  return parseJsonLines(text).flatMap((line) => {
-    const url = asRecord(line['req'] ?? {})['url'];
-    return typeof url === 'string' ? [url] : [];
-  });
+  const urls: string[] = [];
+  const entries = parseJsonLines(text, requestEntry);
+  for (const entry of entries) {
+    const details = requestDetails.parse(entry.req ?? {});
+    if (typeof details.url === 'string') urls.push(details.url);
+  }
+  return urls;
 }
 
 /** Send raw bytes and return the reply, so a request line `fetch` would refuse to build can be tested. */
@@ -53,6 +65,9 @@ export interface RunningServer {
   stdout: () => string;
   stop: (output?: 'exit-only') => Promise<void>;
 }
+
+const listeningMessage = z.string().startsWith('opencrane-server listening on ');
+const listeningEntry = z.object({ msg: listeningMessage });
 
 /** Launch main.ts as a child process and wait until /healthz answers. */
 export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<RunningServer> {
@@ -96,9 +111,8 @@ export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<Run
       await stop();
       throw new Error(`${failure}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
     }
-    const ready = parseJsonLines(stdout).find((line) => typeof line['msg'] === 'string'
-      && line['msg'].startsWith('opencrane-server listening on '));
-    if (ready) port = Number(/http:\/\/127\.0\.0\.1:(\d+)/.exec(String(ready['msg']))?.[1]);
+    const [ready] = parseJsonLines(stdout, listeningEntry);
+    if (ready) port = Number(/http:\/\/127\.0\.0\.1:(\d+)/.exec(ready.msg)?.[1]);
     if (port && await fetch(`http://127.0.0.1:${port}/healthz`).then(async (response) => {
       await response.arrayBuffer();
       return response.ok;
@@ -109,21 +123,18 @@ export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<Run
   }
 }
 
-const shutdownStages = new Set([
+const shutdownStages = z.enum([
   'server shutdown started', 'server shutdown forced', 'server shutdown timed out',
   'server shutdown failed',
 ]);
+const shutdownEntry = z.object({ msg: shutdownStages });
 
+/** Only expose fixed shutdown messages. Other process output may contain private data. */
 function safeShutdownError(result: Awaited<RunningServer['exited']>, stdout: string) {
   const code = result.code ?? 'none';
   const signal = result.signal ?? 'none';
   const error = new Error(`Server did not stop cleanly (exit code ${code}, signal ${signal})`);
-  // Use only fixed shutdown messages. Child output can contain a session or private data.
-  const lines = parseJsonLines(stdout);
-  function isShutdownStage(line: Record<string, unknown>) {
-    const message = line['msg'];
-    return typeof message === 'string' && shutdownStages.has(message);
-  }
-  const last = lines.findLast(isShutdownStage);
-  return Object.assign(error, { shutdownStage: last?.['msg'] });
+  const entries = parseJsonLines(stdout, shutdownEntry);
+  const last = entries.at(-1);
+  return Object.assign(error, { shutdownStage: last?.msg });
 }

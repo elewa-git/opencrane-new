@@ -419,12 +419,9 @@ async function processRecoversAndStops(fault: string) {
   try {
     if (fault === 'fail') {
       expect(await server.exited).toMatchObject({ code: 1, signal: null });
-      const lines = parseJsonLines(server.stdout());
       const stopped = z.object({ msg: z.literal('Child recovery stopped; restarting the server') });
-      function fatal<Line>(line: Line) {
-        return stopped.safeParse(line).success;
-      }
-      expect(lines.filter(fatal)).toHaveLength(1);
+      const failures = parseJsonLines(server.stdout(), stopped);
+      expect(failures).toHaveLength(1);
     } else {
       for (let attempt = 0; attempt < 100; attempt++) {
         const child = await chatHistory(context.nats.store, 'test', intent.childConversationId);

@@ -31,6 +31,8 @@ conditions, keeping each expected result with its scenario.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
+- [process.ts](process.ts) starts Server and reads its output. Pass a validator to
+  `parseJsonLines` to collect only the checked fields needed by a test.
 - [memory-dispatch-changes.ts](memory-dispatch-changes.ts) saves Memory changes during
   dispatch and checks the scope history read positions.
 - [stalled-storage.ts](stalled-storage.ts) delays a storage operation.
