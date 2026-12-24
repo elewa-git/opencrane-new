@@ -175,7 +175,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
     }
     // Keep every decision outcome on the same audit and refusal path.
     // eslint-disable-next-line complexity
-    void (async () => {
+    const decision = (async () => {
       res.setHeader('content-type', 'application/json');
       if (req.url === '/personal-plan' && req.method === 'POST') {
         await personalPlanRoute(req, res, actor, identity, binding);
@@ -389,38 +389,50 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       res.setHeader('x-request-id', requestId);
       if (credential !== undefined) res.setHeader('x-provider-key', credential);
       res.setHeader('x-reservation-id', reservation); res.end('{}');
-    })().catch(async (error: unknown) => {
-      if (refuseCallRetry(error, res, auditAttempted)) return;
-      const capped = error instanceof BudgetRefused;
-      const routineRefused = error instanceof RoutineDispatchRefused;
-      const accessRefused = error instanceof AuthorityRefused;
-      const reason = capped ? 'budget_exhausted' : privateDecisionReason(error);
-      const elapsedMs = Math.round(performance.now() - started);
-      const diagnostic = { requestId, route, stage, reason, elapsedMs };
-      logger.warn(diagnostic, 'Gateway request refused');
-      try {
-        if (!auditAttempted) await audit('deny', capped ? 'budget_exhausted' : 'request_refused');
-        else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
-          res.writeHead(503);
-          res.end('{"error":"Decision audit unavailable"}');
-          return;
-        }
+    })();
+
+    /** Wait for the same decision before reporting a refusal, including a failed audit. */
+    async function respond()
+    {
+      try
+      {
+        await decision;
       }
-      catch {
-        // Preserve confirmed access and routine refusals when their deny audit cannot be saved.
-        if (!routineRefused && !accessRefused) {
-          res.writeHead(503);
-          res.end('{"error":"Decision audit unavailable"}');
-          return;
+      catch (error)
+      {
+        if (refuseCallRetry(error, res, auditAttempted)) return;
+        const capped = error instanceof BudgetRefused;
+        const routineRefused = error instanceof RoutineDispatchRefused;
+        const accessRefused = error instanceof AuthorityRefused;
+        const reason = capped ? 'budget_exhausted' : privateDecisionReason(error);
+        const elapsedMs = Math.round(performance.now() - started);
+        const diagnostic = { requestId, route, stage, reason, elapsedMs };
+        logger.warn(diagnostic, 'Gateway request refused');
+        try {
+          if (!auditAttempted) await audit('deny', capped ? 'budget_exhausted' : 'request_refused');
+          else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
+            res.writeHead(503);
+            res.end('{"error":"Decision audit unavailable"}');
+            return;
+          }
         }
+        catch {
+          // Preserve confirmed access and routine refusals when their deny audit cannot be saved.
+          if (!routineRefused && !accessRefused) {
+            res.writeHead(503);
+            res.end('{"error":"Decision audit unavailable"}');
+            return;
+          }
+        }
+        res.setHeader('x-request-id', requestId);
+        if (respondDecisionUnavailable(res, error, requestId)) return;
+        res.setHeader('x-opencrane-decision', 'refused');
+        res.writeHead(capped ? 402 : 403);
+        const refusal = decisionRefusalBody(error, requestId);
+        res.end(JSON.stringify(refusal));
       }
-      res.setHeader('x-request-id', requestId);
-      if (respondDecisionUnavailable(res, error, requestId)) return;
-      res.setHeader('x-opencrane-decision', 'refused');
-      res.writeHead(capped ? 402 : 403);
-      const refusal = decisionRefusalBody(error, requestId);
-      res.end(JSON.stringify(refusal));
-    });
+    }
+    void respond();
   };
 }
 
