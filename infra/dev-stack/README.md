@@ -132,21 +132,11 @@ infra/dev-stack/status.sh
 infra/dev-stack/down.sh
 ```
 
-`claim.sh --id 1` checks only slot 1 when the other slot needs to stay available.
-
 A fresh start replaces that stack's data and credentials. Always stop the claimed
 stack when finished, including after a failure.
 [README.robot.md](README.robot.md#starting-and-stopping-the-stack) explains readiness,
-restart behaviour and focused tests. Type checks run with
+restart behaviour and the [wake timing check](README.robot.md#computer-wake-timing). Type checks run with
 `nice -n 10 npm run typecheck:dev-stack`.
-
-[Wake timing](wake-latency.ts) adds [timestamps](wake-bridge.ts) to copies of the
-Computer bridge, Codex connection and socket for a disposable test image.
-Check that every timestamp still matches one action without starting a cluster.
-
-```sh
-nice -n 10 node --experimental-strip-types --test infra/dev-stack/wake-bridge.test.ts
-```
 
 ## Where to read more
 

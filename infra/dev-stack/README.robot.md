@@ -594,6 +594,16 @@ The screenshots are saved directly in `docs/process/work-links-1225-s1/`, outsid
 the stack directory, so teardown cannot remove them. This check does not fetch
 link previews or contact a real model provider.
 
+## Computer wake timing
+
+[Wake timing](wake-latency.ts) adds [timestamps](wake-bridge.ts) to copies of the
+Computer bridge, Codex connection and socket for a disposable test image.
+Check that every timestamp still matches one action without starting a cluster.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/wake-bridge.test.ts
+```
+
 ## Starting and stopping the stack
 
 On `ocn-dev`, with Node 22, installed workspaces (`npm ci`), Docker Compose,
