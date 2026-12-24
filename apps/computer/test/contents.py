@@ -21,6 +21,7 @@ assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected
 # Check the individual files reached through the exact workspace links Node follows.
 for package, module in [
     ('events-agents', 'kinds.ts'),
+    ('events-computers-viewing', 'stop-proof.ts'),
     ('events-conversations-turns', 'fields.ts'),
     ('events-tools-catalogue', 'modes.ts'),
     ('protocol-tools-call-status', 'frames.ts'),

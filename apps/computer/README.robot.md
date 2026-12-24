@@ -798,6 +798,8 @@ licence. The Computer reads only the required source files from each package.
 - `@opencrane/events-agents/kinds`, `@opencrane/events-conversations-turns/fields`
   and `@opencrane/events-tools-catalogue/modes` identify assistant kinds, execution modes
   and tool permissions. The reports package supplies only Computer report names.
+- `@opencrane/events-computers-viewing/stop-proof` names the supervisor receipt, the
+  desktop checks and the maximum number of turns allowed in a signed stop request.
 - `@opencrane/protocol-json` checks messages. `@opencrane/protocol-tools-call-status/frames`
   names the approval messages. The image does not include the rest of the tool catalogue.
 
@@ -2056,9 +2058,9 @@ loading the models library's server dependencies in the computer image.
 The disabled server recall assembler uses the same checks before preparing a tool list.
 The bridge connects private launches to these checks; see the launch contract below.
 
-`test/supervisor-identity.test.ts` starts the packaged proxy without source mounts
+`test/supervision/supervisor-identity.test.ts` starts the packaged proxy without source mounts
 and checks that an unauthenticated request is refused. Run it and
-`test/supervisor-stop.test.ts` after building `test/upload-bake.hcl`, as CI does.
+`test/supervision/supervisor-stop.test.ts` after building `test/upload-bake.hcl`, as CI does.
 Set `COMPUTER_TEST_IMAGE` to test a separate local image tag.
 
 The proxy has an in-process `privateCaller` method. It returns a fresh random caller,
