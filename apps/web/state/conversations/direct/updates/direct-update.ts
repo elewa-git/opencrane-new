@@ -1,3 +1,5 @@
+/** @file Check access and message order before updating a direct or group chat. */
+
 import {
   chatSubscribeSchema, chatUpdateKind,
   type ChatRow, type ServerMessage,

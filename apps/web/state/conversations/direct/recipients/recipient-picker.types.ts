@@ -1,3 +1,5 @@
+/** @file Describe the people and selection state available to the recipient picker. */
+
 import type { z } from 'zod';
 import type {
   chatColleaguesSchema, chatGroupSnapshotSchema, chatGroupsSchema,

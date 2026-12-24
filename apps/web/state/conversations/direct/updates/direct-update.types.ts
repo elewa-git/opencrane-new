@@ -1,3 +1,5 @@
+/** @file Tell the chat display when to append a checked row, refresh or clear private data. */
+
 import type { ChatRow } from '@opencrane/protocol';
 
 /** Changes to the people who can read a direct or group conversation. */
@@ -30,7 +32,23 @@ export const DirectUpdateKind = {
 
 /** Attach a participant change only to the accepted row that carried it. */
 export type DirectUpdate =
-  | { kind: typeof DirectUpdateKind.Ignore }
-  | { kind: typeof DirectUpdateKind.AccessChanged }
-  | { kind: typeof DirectUpdateKind.Reload }
-  | { kind: typeof DirectUpdateKind.Append; row: ChatRow; participant?: ParticipantChange };
+  | {
+    /** The message needs no change to the current conversation. */
+    kind: typeof DirectUpdateKind.Ignore;
+  }
+  | {
+    /** Remove protected content before handling another update. */
+    kind: typeof DirectUpdateKind.AccessChanged;
+  }
+  | {
+    /** Refresh history when the next row cannot be confirmed. */
+    kind: typeof DirectUpdateKind.Reload;
+  }
+  | {
+    /** Accept the next row from the current conversation. */
+    kind: typeof DirectUpdateKind.Append;
+    /** Include the checked row in the transcript. */
+    row: ChatRow;
+    /** Update the list of people only for a recorded addition or removal. */
+    participant?: ParticipantChange;
+  };
