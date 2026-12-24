@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
+import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 
 import { accountModeSchema } from './modes.ts';
 
@@ -34,7 +35,7 @@ export const mcpCatalogueCheckedDataSchema = z.discriminatedUnion('outcome', [
 
 /** Identify the exact container and workload generation that returned this catalogue. */
 export const mcpHostedRunSchema = z.strictObject({
-  imageDigest: digestSchema, platform: z.enum(['linux/amd64', 'linux/arm64']),
+  imageDigest: digestSchema, platform: hostedImagePlatformSchema,
   podUid: id, workloadSpecDigest: digestSchema, runGeneration: z.int().positive(),
 });
 /** Bind a hosted run to its server and the expiry of its admission. */

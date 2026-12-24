@@ -1,12 +1,13 @@
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { createPublicKey } from 'node:crypto';
 import { z } from 'zod';
+import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 import { verifyPublisherSignature } from './hosted-cosign.ts';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const requestSchema = z.strictObject({
   repository: z.string().regex(/^[a-z0-9.-]+(?::[0-9]+)?\/[a-z0-9._/-]+$/u).max(512),
-  imageDigest: digest, platform: z.enum(['linux/amd64', 'linux/arm64']),
+  imageDigest: digest, platform: hostedImagePlatformSchema,
 });
 const trustSchema = z.strictObject({ version: z.number().int().positive(),
   repository: requestSchema.shape.repository, publicKey: z.string().max(16_384),

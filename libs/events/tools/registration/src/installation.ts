@@ -3,13 +3,11 @@ import { z } from 'zod';
 
 import { egressDestinationDataSchema } from '@opencrane/events-egress';
 
-import { HostedImagePlatform } from './platform.ts';
-
-const supportedPlatforms = Object.values(HostedImagePlatform);
+import { hostedImagePlatformSchema } from './platform.ts';
 
 /** Require the first attempt to name the platform and the exact upstream host and port. */
 export const hostedImageInstallationSchema = z.strictObject({
   attemptId: z.literal(1),
-  platform: z.enum(supportedPlatforms),
+  platform: hostedImagePlatformSchema,
   upstream: egressDestinationDataSchema.pick({ host: true, port: true }),
 });

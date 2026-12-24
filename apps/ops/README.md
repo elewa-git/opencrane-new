@@ -42,6 +42,7 @@ flowchart LR
 - Record confirmed model costs and stop affected work at a spending limit.
 - Use [Tools](../../libs/tools/README.md) to prepare reviewed gateway settings in saved order.
 - Run [image checks](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)
+  for [supported platforms](../../libs/events/tools/registration/src/platform.ts)
   with the operator’s settings and restore missing jobs after a restart.
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.

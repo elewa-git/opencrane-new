@@ -1,5 +1,6 @@
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events-fields/ids';
+import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
@@ -17,7 +18,7 @@ const digestSchema = z.string().regex(digest);
 const pathSchema = z.string().min(1);
 const attemptSchema = z.object({ silo: z.string(), serverId: z.string(),
   attemptId: z.number().int().positive(), imageDigest: digestSchema,
-  platform: z.enum(['linux/amd64', 'linux/arm64']) });
+  platform: hostedImagePlatformSchema });
 type Attempt = z.infer<typeof attemptSchema>;
 const configurationSchema = z.object({
   silo: pathSchema, bundleDirectory: pathSchema,

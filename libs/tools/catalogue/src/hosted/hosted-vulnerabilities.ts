@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
-import type { HostedImagePlatform } from '@opencrane/events-tools-registration/platform';
+import {
+  type HostedImagePlatform,
+  hostedImagePlatformSchema,
+} from '@opencrane/events-tools-registration/platform';
 import { inspectHostedLicences } from './hosted-licences.ts';
 
 const execute = promisify(execFile);
@@ -124,11 +127,13 @@ function inspectReport(bytes: string, status: Object,
 }
 
 /** Check the supplied inventory and scanner settings before staging any files. */
-function validateInput(input: Input, settings: Settings) {
+function validateInput(input: Input, settings: Settings)
+{
   if (!sha.test(input.imageDigest) || !sha.test(input.sbomDigest) ||
       hash(input.sbom) !== input.sbomDigest || !sha.test(settings.databaseDigest) ||
-      !['linux/amd64', 'linux/arm64'].includes(input.platform) ||
-      input.sbom.length > 16 * 1024 * 1024) throw new Error();
+      !hostedImagePlatformSchema.options.includes(input.platform) ||
+      input.sbom.length > 16 * 1024 * 1024)
+    throw new Error();
   return packagesIn(input);
 }
 

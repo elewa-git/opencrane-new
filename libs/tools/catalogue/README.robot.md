@@ -487,7 +487,8 @@ one exact repository, a positive version, a PEM public key and a revocation flag
 The signature reader supplies a detached Cosign simple-signing payload and signature.
 Cosign verifies that payload with the operator key. The verifier checks its exact
 subject digest, repository and signature type before reading the manifest.
-Only a single OCI manifest for linux/amd64 or linux/arm64 is supported. OCI indexes,
+Only a single OCI manifest for a [supported platform](../../events/tools/registration/src/platform.ts)
+is accepted. OCI indexes,
 foreign layers and other formats fail. Configuration and every layer must match their
 size and SHA-256 digest. Candidate bytes are never executed or extracted.
 

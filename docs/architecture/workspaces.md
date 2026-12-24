@@ -75,7 +75,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/people/membership`](../../libs/events/people/membership/README.md) | `events-people-membership` | `events-fields` |
 | [`libs/events/people/ownership`](../../libs/events/people/ownership/README.md) | `events-people-ownership` | `events-definitions`, `events-fields` |
 | [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
-| [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
+| [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields`, `events-tools-registration` |
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | `events-fields` |
 | [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/permissions`](../../libs/events/tools/permissions/README.md) | `events-tools-permissions` | `events-fields`, `events-tools-catalogue` |

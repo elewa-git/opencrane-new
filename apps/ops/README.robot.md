@@ -30,7 +30,8 @@ The [dispatcher](src/worker.ts) uses the
 from `@opencrane/tools-catalogue/hosted-image-check`.
 It subscribes `check-hosted-image` to saved hosted registrations and
 `mcp.image_check_requested`. It reads the exact saved event and current attempt
-before using private inputs. The [image worker](../../infra/clamav/image-worker.mjs)
+before using private inputs. Check its platform against the [supported Linux images](../../libs/events/tools/registration/src/platform.ts).
+The [image worker](../../infra/clamav/image-worker.mjs)
 uses the [private writer](../../libs/tools/catalogue/src/hosted/image-admission-writer.ts)
 to claim one scan in the MCP stream,
 then scans the image and saves the result in that same stream. A duplicate job or
