@@ -7,9 +7,11 @@ import { fetchConversationRead } from '../../conversations/direct/requests/chat-
 import type { UploadReceipt } from '../../conversations/turns/chat-state';
 
 const uploadDeadlineMs = 120_000;
+const uploadLimitBytes = 20 * 1024 * 1024;
+const tooLarge = 'File too large. Maximum size is 20 MiB.';
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
-  413: 'File too large. Maximum size is 20 MiB.',
+  413: tooLarge,
   415: 'File type is unsupported or does not match its contents.',
   422: malwareRefusal,
   401: 'Sign in to upload files.',
@@ -18,6 +20,13 @@ const uploadRefusals: Record<number, string> = {
 const unavailable = 'Upload unavailable. Retry when the connection returns.';
 
 const refusalDetails = z.object({ reason: z.string() });
+
+/** Reject a file that exceeds the server limit before creating a conversation for it. */
+export function checkUploadSize(file: File): void
+{
+  if (file.size > uploadLimitBytes)
+    throw new Error(tooLarge);
+}
 
 /** Explain recognised refusals and fall back to the HTTP status for unreadable replies. */
 function uploadRefusal(xhr: XMLHttpRequest)

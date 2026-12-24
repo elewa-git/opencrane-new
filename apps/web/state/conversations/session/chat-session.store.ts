@@ -8,6 +8,7 @@ import { SessionDraftsStore } from '../drafts/session-drafts.store';
 import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
 import { PrivateReplyStore } from '../personal/private-reply.store';
 import { canStartUpload } from '../files/chat-session-upload';
+import { checkUploadSize } from '../../files/uploads/upload';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
@@ -541,9 +542,7 @@ export class ChatSessionStore implements OnDestroy {
     if (!pending) return;
     const revision = this.revision;
     try {
-      if (pending.file.size > 20 * 1024 * 1024) {
-        throw new Error('File too large. Maximum size is 20 MiB.');
-      }
+      checkUploadSize(pending.file);
       await this.ensureConversation(pending.conversation);
       if (revision !== this.revision) return;
       if (!this.uploadBatch.hasChip(pending.key)) return;
