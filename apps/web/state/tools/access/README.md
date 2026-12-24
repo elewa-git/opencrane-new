@@ -9,7 +9,8 @@ uncertain save and keep private names out of stored retry details.
 
 ## Main files
 
-The [audience store](tool-audience.store.ts) tracks grants and refusals. The [access
+The [audience store](tool-audience.store.ts) tracks grants and refusals.
+The [editor types](tool-audience.types.ts) limit direct edits to people and assistants. The [access
 explanation](tool-access-explanation.store.ts) checks a person and assistant together. The
 [check states](tool-access.types.ts) distinguish missing details from revoked access. The
 [domain store](web/web-domains.store.ts) saves the exact list the administrator reviewed.

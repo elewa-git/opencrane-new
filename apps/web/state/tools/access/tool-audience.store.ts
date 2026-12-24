@@ -18,21 +18,10 @@ import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import { bothProjectionsCurrent } from '../../projections';
 import { integrationServerUrl } from '../register-address';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-
-type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';
-  granteeId: string; displayName: string };
-
-type ExplanationAssistant = { id: string; displayName: string };
-
-/** Keep the page informed of focus changes, pending commands and refusals. */
-export type ToolAudienceEvents = {
-  /** Return focus to the audience controls after a change. */
-  focus: () => void;
-  /** Pause dependent actions while a grant or removal remains unconfirmed. */
-  pendingChange: (pending: boolean) => void;
-  /** Ask the containing page to remove protected details after a refusal. */
-  accessEnded: (response: Response) => void;
-};
+import type { AccessReply } from '../../access/grant.types';
+import type {
+  AudienceRecipient, Edit, ExplanationAssistant, ToolAudienceEvents,
+} from './tool-audience.types';
 
 /** Keep grants and removals tied to the selected server and tool. */
 export class ToolAudienceStore {
@@ -40,7 +29,7 @@ export class ToolAudienceStore {
   private readonly candidatesValue = signal<ModelAccessCandidatesResponse | undefined>(undefined);
   private readonly editValue = signal<Edit | undefined>(undefined);
   private readonly pendingValue = signal<ToolAudienceReference | undefined>(undefined);
-  private readonly kindValue = signal<'member' | 'assistant'>('member');
+  private readonly kindValue = signal<AudienceRecipient>('member');
   private readonly busyValue = signal(false);
   private readonly pickingValue = signal(false);
   private readonly stateValue = signal<PresentationState>('checking');
@@ -145,7 +134,7 @@ export class ToolAudienceStore {
     return true;
   }
   /** Find the next page of people or assistants available for a grant. */
-  async add(kind: 'member' | 'assistant', after?: string): Promise<void> {
+  async add(kind: AudienceRecipient, after?: string): Promise<void> {
     if (this.locked()) return;
     if (!after) this.candidatesValue.set(undefined);
     this.kindValue.set(kind);
@@ -182,7 +171,7 @@ export class ToolAudienceStore {
     return false;
   }
   /** Stage one grant or removal for review without changing permissions yet. */
-  choose(granteeKind: 'member' | 'assistant', granteeId: string,
+  choose(granteeKind: AudienceRecipient, granteeId: string,
     displayName: string, action: Edit['action']): void {
     if (this.locked() || action === 'grant' && this.alreadyGranted(granteeId)) return;
     this.editValue.set({ granteeKind, granteeId, displayName, action });
@@ -247,7 +236,7 @@ export class ToolAudienceStore {
     this.events.focus();
   }
   /** Offer people with a current grant for an access explanation. */
-  explanationPeople() {
+  explanationPeople(): ToolAudience['grants'] {
     const people: ToolAudience['grants'] = [];
     for (const row of this.list()?.grants ?? []) {
       if (row.state === 'granted' && row.granteeKind === 'member') {
@@ -373,7 +362,7 @@ export class ToolAudienceStore {
     suffix: string,
     schema: z.ZodType<Reply, Input>,
     command?: z.input<typeof modelAccessCommandSchema>,
-  )
+  ): Promise<AccessReply<Reply> | undefined>
   {
     const path = `${integrationServerUrl(this.serverId())}/access${suffix}`;
     return this.fetchReply(path, schema, command);
@@ -383,7 +372,7 @@ export class ToolAudienceStore {
     path: string,
     schema: z.ZodType<Reply, Input>,
     command?: z.input<typeof modelAccessCommandSchema>,
-  )
+  ): Promise<AccessReply<Reply> | undefined>
   {
     const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(10_000)]);
     const options: RequestInit = { signal, cache: 'no-store' };
