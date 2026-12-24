@@ -34,6 +34,29 @@ and [hosted tools](#hosted-image-admission-receipts).
 - [Tool account management](src/README.robot.md) covers OAuth, personal and company credentials and cleanup.
 - [Test setup and results](test/README.robot.md) cover fixtures and recorded results.
 
+## Spending page continuations
+
+A continuation tells [Server](../../../apps/server/src/models/README.md)
+where to resume a report. Server supplies the secret and silo. Each of the
+following readers uses its own signing prefix and restart error.
+
+| Report | Signed prefix | Fields bound to the silo |
+| --- | --- | --- |
+| [Calls](src/budgets/accounting/spending-calls-cursor.ts) | `spending-calls:` | Paying group, assistant and UTC month |
+| [Recorded changes](src/budgets/accounting/spending-effects-cursor.ts) | `spending-effects:` | Permit |
+| [Current charges](src/budgets/accounting/current-effects-cursor.ts) | `spending-current-effects:` | Page size |
+
+All three sign the projection generation and last position. Verify the
+signature before using the saved fields. Server checks current access after
+the read settles, including on a failed continuation. An authorised reader
+receives 409 to restart on an invalid continuation. A missing projection
+can instead mean 503.
+
+Run the [call](../../../apps/server/test/spending.test.ts),
+[recorded change](../../../apps/server/test/spending-effects.test.ts) and
+[current charge](../../../apps/server/test/current-effects.test.ts) tests
+with PostgreSQL, NATS and OpenFGA.
+
 ## Run and test
 
 `@opencrane/models/testing/members` exports `joinMembers(options, people)`.

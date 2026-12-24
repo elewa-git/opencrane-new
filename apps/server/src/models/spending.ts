@@ -1,6 +1,5 @@
-import { sha256HexOfJson } from '@opencrane/events/digest';
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
+import { spendingCallsContinuation as continuation, SpendingCallsRestart as SpendingRestart }
+  from '@opencrane/models';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { readSpendingCalls,
@@ -13,7 +12,6 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
 
-class SpendingRestart extends Error {}
 type ReadOptions = IntegrationOptions & { store: EventStore; modelDb: Query };
 
 export function registerSpending(app: FastifyInstance, config: AuthConfig,
@@ -51,44 +49,6 @@ export function registerSpending(app: FastifyInstance, config: AuthConfig,
       return reply.code(503).send({ status: 'unavailable' });
     }
   }
-}
-
-function signature(secret: string, encoded: string) {
-  const hmac = createHmac('sha256', secret);
-  hmac.update(`spending-calls:${encoded}`);
-  return hmac.digest();
-}
-function continuation(secret: string, silo: string, query: SpendingCallsQuery) {
-  const identity = [silo, query.payingGroupId ?? null, query.assistantId ?? null,
-    query.month ?? null];
-  const binding = sha256HexOfJson(identity);
-  const schema = z.tuple([z.literal(binding), z.int().nonnegative(), z.int().positive()]);
-  let saved: z.infer<typeof schema> | undefined;
-  if (query.continuation !== undefined) {
-    try {
-      const [encoded, supplied, extra] = query.continuation.split('.');
-      if (!encoded || !supplied || extra !== undefined) throw new SpendingRestart();
-      const expected = signature(secret, encoded);
-      const actual = Buffer.from(supplied, 'base64url');
-      if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
-        throw new SpendingRestart();
-      }
-      const bytes = Buffer.from(encoded, 'base64url');
-      const decoded: unknown = JSON.parse(bytes.toString());
-      saved = schema.parse(decoded);
-    } catch {
-      throw new SpendingRestart();
-    }
-  }
-  function next(generation: number, position: number) {
-    const payload = [binding, generation, position];
-    const bytes = Buffer.from(JSON.stringify(payload));
-    const encoded = bytes.toString('base64url');
-    const signed = signature(secret, encoded);
-    const encodedSignature = signed.toString('base64url');
-    return `${encoded}.${encodedSignature}`;
-  }
-  return { after: saved?.[2] ?? 0, generation: saved?.[1], next };
 }
 
 function safeRow(call: SpendingCall): SpendingCallsResponse['rows'][number] {

@@ -70,7 +70,7 @@ flowchart LR
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.
-- Check AI calls and record their costs through the separate models process.
+- Check AI calls and costs in the models process. Use Models to verify spending pages.
 
 Not built yet:
 

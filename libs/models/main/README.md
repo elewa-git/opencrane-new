@@ -53,6 +53,7 @@ flowchart LR
   still need a [saved spending stop](src/budgets/pending-budget-stops.ts).
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
+  Check that each new page belongs to the same report and filters.
 - Tell [Server](../../../apps/server/src/models/access-routes.ts) when a grant
   failed or the saved result needs checking.
 - Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,

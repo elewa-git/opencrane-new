@@ -13,6 +13,9 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.
+- [Call pages](spending-calls-cursor.ts) keep the same paying group, assistant and month.
+- [Recorded changes](spending-effects-cursor.ts) keep the same permit filter.
+- [Current charges](current-effects-cursor.ts) keep the same page size.
 - [rebuild.ts](rebuild.ts) compares a fresh replay with the live tables before replacement.
 - [accounting-progress.ts](accounting-progress.ts) checks the saved decision and its reservation.
 
@@ -21,6 +24,11 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 [Projections](../../../../../projections/main/src/budgets/README.md) supplies the
 table definitions and compares batches. The [actor](../actor.ts) records budget
 events in NATS JetStream. Rebuilding the tables never requests another charge.
+
+The [spending routes](../../../../../../apps/server/src/models/README.md) ask
+for the next position in a report. A continuation is the signed value that
+marks that position. Each report has a [separate signature](../../../README.robot.md#spending-page-continuations).
+Server checks the reader’s permission before returning the page or a restart.
 
 The [audit route](../../../../../../apps/server/src/audit/README.md) calls
 `readAccountingProgress` before checking the reader's current access. Read
