@@ -80,7 +80,7 @@ PG_TEST_URL=postgres://postgres:test-only@127.0.0.1:55463/postgres \
   nice -n 10 npx vitest run \
   libs/models/test/decision-cost.test.ts \
   apps/server/test/memory.test.ts \
-  apps/server/test/child-recovery.test.ts --maxWorkers=3 \
+  apps/server/test/conversations/children/recovery/child-recovery.test.ts --maxWorkers=3 \
   --reporter=default --reporter=json \
   --outputFile=/tmp/ci-flakes-3-fix2-fixed-repeat-01.json
 ```
@@ -359,7 +359,7 @@ the new explanations were added.
 
 Dates: 22–23 October 2026. Test code: `821ed6db7`.
 Both changed complete files ran 20 consecutive times,
-with `child-recovery.test.ts` supplying a third worker. There were no retries or
+with `apps/server/test/conversations/children/recovery/child-recovery.test.ts` supplying a third worker. There were no retries or
 changes to tests between batches. All commands used `nice -n 10`. A separate
 process used 10 ms of CPU then slept for 20 ms throughout. Full lint and typecheck
 also ran alongside the first batch. Other shared-host work continued.
@@ -377,7 +377,7 @@ PG_TEST_URL=postgres://postgres:test-only@127.0.0.1:54889/postgres \
   nice -n 10 npx vitest run \
   apps/server/test/memory.test.ts \
   libs/models/test/decision-cost.test.ts \
-  apps/server/test/child-recovery.test.ts \
+  apps/server/test/conversations/children/recovery/child-recovery.test.ts \
   --maxWorkers=3
 ```
 
@@ -481,7 +481,7 @@ PG_TEST_URL=postgres://postgres:test-only@127.0.0.1:54439/postgres \
   nice -n 10 npx vitest run \
   apps/server/test/memory.test.ts \
   libs/models/test/decision-cost.test.ts \
-  apps/server/test/child-recovery.test.ts \
+  apps/server/test/conversations/children/recovery/child-recovery.test.ts \
   --maxWorkers=3
 ```
 

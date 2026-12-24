@@ -411,7 +411,7 @@ reject a thread from a different requester or chat and prevent reuse when
 the session requires a fresh process.
 
 See the [activation races](../../../apps/server/test/conversations/children/activation/child-activation.test.ts)
-and [retry checks](../../../apps/server/test/child-retry.test.ts).
+and [retry checks](../../../apps/server/test/conversations/children/recovery/child-retry.test.ts).
 
 ### Sharing reviewed text with the parent chat
 
@@ -461,7 +461,7 @@ Check for activation before recording the failure and again before each
 attempt to append it. A race or an unavailable check leaves the request
 queued. Server increases the delay between passes up to 30 seconds.
 Keep private input out of logs.
-See [the recovery tests](../../../apps/server/test/child-recovery.test.ts)
+See [the recovery tests](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
 for changed references, lost replies and competing workers.
 
 ### Spending limit for a side conversation

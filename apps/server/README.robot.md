@@ -4694,7 +4694,7 @@ append, lost replies beyond broker deduplication, two workers, restart and retai
 Ops runs the durable handlers. Server calls `recoverPage` in
 `@opencrane/conversations/child-recovery`. Recovery stops at activation.
 It does not set a spending limit or send work to a computer.
-`test/child-recovery.test.ts` covers crashes, competing workers, changed index records,
+`test/conversations/children/recovery/child-recovery.test.ts` covers crashes, competing workers, changed index records,
 replay and access refusals with disposable NATS, PostgreSQL and OpenFGA.
 `test/conversations/children/requests/child-summon.test.ts` checks the bridge hold after background recovery.
 Fresh-install qualification: NOT RUN.
@@ -4889,13 +4889,13 @@ any new child write. Failed status is requester-only and absent from feeds and h
 Participation reads establish the join receipt before interpreting a permission denial.
 If access was not yet applied at that point, recovery retries without saving a failure.
 Member and parent removal checks still run after permission replies. The barrier test in
-`test/child-recovery.test.ts` pauses a denied permission reply while child creation is
+`test/conversations/children/recovery/child-recovery.test.ts` pauses a denied permission reply while child creation is
 applied, then checks that recovery saves the first input once and no failure.
 Unchanged joins need only one receipt read. That file
 also checks unavailable append/key reads, hidden failed status, the exact indexed attempt
 and deletion of completed rows.
 The [retry API](../../docs/api/group-chats.md#reviewed-child-requests) permits three attempts.
-`test/child-retry.test.ts` checks saved receipts, concurrent retry ids, lost replies beyond
+`test/conversations/children/recovery/child-retry.test.ts` checks saved receipts, concurrent retry ids, lost replies beyond
 deduplication expiry, current access, later failures, missing input and index rebuild.
 Failure recording checks the worker's original attempt before saving, so an old worker
 cannot fail a later retry. The conversations worker rebuilds `child-requests-v4`.
@@ -4905,7 +4905,7 @@ for a closed parent as for an unknown request. Authorised callers still get 409.
 The retry tests delay each complete parent history read by more than two seconds,
 then require a successful write. Each history has its own ten-second limit; neither
 uses the two-second authority deadline.
-`test/child-failure.test.ts` checks saved failure and retry identities and validates
+`test/conversations/children/recovery/child-failure.test.ts` checks saved failure and retry identities and validates
 the saved schemas again. The projection, event and protocol packages test their own
 retry validation. Tests also cover receipt recovery after a later failure and reject
 changed source, audience and spending fields in retry input.

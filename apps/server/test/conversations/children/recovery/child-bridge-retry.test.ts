@@ -10,16 +10,16 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { childRequestedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
-import { bridgeChannel, type PrivateSession } from '../../computer/test/server.ts';
+import { bridgeChannel, type PrivateSession } from '../../../../../computer/test/server.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
-import { connectBridge } from '../src/chat/bridge.ts';
+import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { type ChildStartRequest } from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { summonFixture } from './support/child-summon.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 
 afterEach(() => vi.restoreAllMocks());
 

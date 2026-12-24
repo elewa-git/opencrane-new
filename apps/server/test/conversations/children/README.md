@@ -20,6 +20,9 @@ participant can see the information they receive.
 - [Starting and sharing](delivery/README.md) checks a turn on the
   assistant's Computer and the reviewed answer sent back to the original chat.
 
+- [Recovery](recovery/README.md) checks how work resumes after a lost
+  reply or an interrupted start.
+
 ## How it connects
 
 [Server](../../../src/chat/README.md) handles incoming requests.

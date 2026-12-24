@@ -1,7 +1,7 @@
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from '../../../support/duplicate-window.ts';
 import { setTimeout as delay } from 'node:timers/promises';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../../src/server.ts';
 import { createEventStore } from '@opencrane/event-store';
 import * as authz from '@opencrane/authz';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -12,7 +12,7 @@ import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChan
   from '@opencrane/conversations/children';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { summonFixture } from './support/child-summon.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function setup() {

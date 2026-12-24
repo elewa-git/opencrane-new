@@ -1,6 +1,6 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from '../../../support/duplicate-window.ts';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -14,14 +14,14 @@ import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '../../../../../../libs/authz/main/src/client.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations/child-recovery';
-import { watchChildRequests } from '../src/chat/child-recovery.ts';
+import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { retryChildRequest } from '@opencrane/conversations/children';
-import { startServer, parseJsonLines } from './support/process.ts';
-import { summonFixture } from './support/child-summon.ts';
+import { startServer, parseJsonLines } from '../../../support/process.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 const eventSchema = eventEnvelopeSchema(savedEventFields);
