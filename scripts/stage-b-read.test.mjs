@@ -10,7 +10,7 @@ import { expect, it } from 'vitest';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { grantStream } from '@opencrane/authz';
 import { readToolPolicy } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue, catalogueEvidence } from '@opencrane/models/testing';
 import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 import { createDemoServer } from '../tests/fixtures/demo-mcp/src/server.ts';

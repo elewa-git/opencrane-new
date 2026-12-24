@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { memoryKeys } from '@opencrane/projections';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { memoryJourney } from './memory-journey.ts';

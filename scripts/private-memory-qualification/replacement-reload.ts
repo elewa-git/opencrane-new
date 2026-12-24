@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { privateOutput, subscribePrivateOutput }
   from '../../apps/server/src/chat/private-output.ts';

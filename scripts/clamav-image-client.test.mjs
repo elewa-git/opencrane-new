@@ -13,7 +13,7 @@ import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanImagePart } from '../infra/clamav/image-client.mjs';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }
   from '../infra/clamav/image-worker.mjs';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { hostedImageCheckHandler } from '@opencrane/tools-catalogue/hosted-image-check';
 
 async function filesystem(importOriginal) {

@@ -1,5 +1,5 @@
 import { appendFile } from 'node:fs/promises';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
