@@ -66,9 +66,21 @@ export const ToolRefusal = {
   /** The header must come from a reachable input property. */
   HeaderPath: 'unreachable_header',
   /** Only supported scalar inputs can supply a header value. */
-  HeaderType: 'invalid_header_type',
+  HeaderValue: 'invalid_header_type',
   /** Two properties would supply the same HTTP header. */
   DuplicateHeader: 'duplicate_header_name',
+} as const;
+
+/** These JSON Schema types describe the input object and values allowed in headers. */
+export const InputKind = {
+  /** A call supplies one object containing named arguments. */
+  Object: 'object',
+  /** Text can supply a header directly. */
+  String: 'string',
+  /** Whole numbers have a single text representation. */
+  Integer: 'integer',
+  /** A true or false flag can supply a header. */
+  Boolean: 'boolean',
 } as const;
 
 /** Keep the submitted revision and reason even when the name itself is invalid. */

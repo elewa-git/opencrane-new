@@ -6,8 +6,7 @@ Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
 `RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
 Use the [request versions](../../protocol/tools/requests/src/request.ts)
-for the metadata, headers and reply. The request limit is one MiB and the
-reply limit is four MiB.
+for the metadata, headers and reply.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests)
 checks the destination and the reply. A request is at most 1 MiB and a reply
 at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string
@@ -16,6 +15,8 @@ identifier and an object result. Keep the exact number tokens in `resultJson`.
 ## Reviewing a catalogue
 
 Import `discoverInventory` from `@opencrane/tools-discovery/inventory`.
+Keep extra server and tool fields as [JSON values](../../protocol/json/README.md).
+Check each tool separately so a single refusal cannot discard the other definitions.
 The caller supplies a reader that returns the JSON for the requested result.
 The reader checks the supported versions and server identity before requesting
 up to ten pages of at most 100 definitions each. Count the lifetime from the

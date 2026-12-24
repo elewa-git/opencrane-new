@@ -303,7 +303,9 @@ function _isObject(value: unknown): value is Record<string, unknown>
 /** Allow only values that the tool protocol can represent as a header. */
 function _supportedHeaderType(type: unknown)
 {
-  return type === 'string' || type === 'integer' || type === 'boolean';
+  return type === inventory.InputKind.String ||
+    type === inventory.InputKind.Integer ||
+    type === inventory.InputKind.Boolean;
 }
 
 /** Require each header to have one reachable source with a supported scalar type. */
@@ -322,7 +324,7 @@ function _headerAnnotationRejection(node: Record<string, unknown>, headers: Set<
 
   const types: unknown[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
   if (!types.every(_supportedHeaderType))
-    return inventory.ToolRefusal.HeaderType;
+    return inventory.ToolRefusal.HeaderValue;
 
   const name = header.toLowerCase();
   if (headers.has(name))

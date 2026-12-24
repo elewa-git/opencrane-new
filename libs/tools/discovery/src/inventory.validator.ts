@@ -5,6 +5,9 @@
 import { z } from 'zod';
 
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+
+import { InputKind } from './inventory.types.ts';
 
 /** Reuse the event's declaration rules when checking new definitions. */
 const discoveredTool = mcpServerDiscoveredDataSchema.shape.tools.unwrap().element;
@@ -18,80 +21,128 @@ const savedReview = discoveredTool.shape.review.unwrap();
 /** New declarations must specify whether an extra approval step is needed. */
 export const reviewDeclaration = savedReview.extend({ stepUp: z.boolean() });
 
-/** Bound each server name and version before storing the discovery reply. */
-const text = z.string().min(1).max(200);
+const maxLabelLength = 200;
+const maxVersions = 20;
+const maxPageSize = 100;
+const maxCursorLength = 4096;
+const maxDescriptionLength = 16_384;
+const text = z.string();
+const flag = z.boolean();
+const integer = z.int();
+const nonEmpty = text.min(1);
+const label = nonEmpty.max(maxLabelLength);
+const jsonFields = z.record(text, messageJsonSchema);
+
+/** A complete reply may advertise either a shared or a private cache. */
+const CacheScope = {
+  /** Allow a shared cache to keep the result. */
+  Public: 'public',
+  /** Keep the result in the requesting client's cache. */
+  Private: 'private',
+} as const;
+
+const completeReply = 'complete';
 
 /** Both discovery and individual pages must say when their contents expire. */
 const cache = {
-  resultType: z.literal('complete'),
-  ttlMs: z.int().nonnegative(),
-  cacheScope: z.enum(['public', 'private']),
+  resultType: z.literal(completeReply),
+  ttlMs: integer.nonnegative(),
+  cacheScope: z.enum(Object.values(CacheScope)),
 };
 
-/** Keep extra server fields in the original evidence. */
-const serverInfo = z.object({ name: text, version: text }).passthrough();
-
-/** Require tool support and a server identity in the first reply. */
-export const discovery = z.object({
+const identity = z.object({ name: label, version: label });
+const serverInfo = identity.catchall(messageJsonSchema);
+const metadata = z.object({ 'io.modelcontextprotocol/serverInfo': serverInfo });
+const capabilities = z.object({ tools: jsonFields });
+const versions = z.array(label);
+const supportedVersions = versions.min(1);
+const description = z.object({
   ...cache,
-  supportedVersions: z.array(text).min(1).max(20),
-  capabilities: z.object({ tools: z.record(z.string(), z.unknown()) }).passthrough(),
-  _meta: z.object({ 'io.modelcontextprotocol/serverInfo': serverInfo }).passthrough(),
-}).passthrough();
+  supportedVersions: supportedVersions.max(maxVersions),
+  capabilities: capabilities.catchall(messageJsonSchema),
+  _meta: metadata.catchall(messageJsonSchema),
+});
 
-/** Accept a page of up to 100 tools and check each definition separately. */
-export const page = z.object({
+/** Require tool support and a server identity while retaining extra server fields. */
+export const discovery = description.catchall(messageJsonSchema);
+
+const definitions = z.array(messageJsonSchema);
+const cursor = nonEmpty.max(maxCursorLength);
+const list = z.object({
   ...cache,
-  tools: z.array(z.unknown()).max(100),
-  nextCursor: z.string().min(1).max(4096).optional(),
-}).passthrough();
+  tools: definitions.max(maxPageSize),
+  nextCursor: cursor.optional(),
+});
+
+/** Accept a bounded page and check each definition separately. */
+export const page = list.catchall(messageJsonSchema);
+
+const unsafeNames = new Set(['constructor', '__proto__']);
 
 /** Prevent a tool name from replacing a built-in property on a JavaScript object. */
 function _safeName(name: string)
 {
-  return name !== 'constructor' && name !== '__proto__';
+  return !unsafeNames.has(name);
 }
 
 /** The caller supplies one object of named arguments. */
 function _acceptsObject(schema: Record<string, unknown>)
 {
-  return schema['type'] === 'object';
+  return schema['type'] === InputKind.Object;
 }
 
+const nameFormat = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
+
 /** Reuse the same rule to decide whether to name a rejected tool. */
-export const toolName = z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/u).refine(_safeName);
+export const toolName = nameFormat.refine(_safeName);
 
 /** Accept optional MCP metadata prefixes and their local names. */
-const metaKey = z.string().regex(/^(?:[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?)?$/u);
+const metaKey = text.regex(/^(?:[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?)?$/u);
 
 /** Read the server's hints without treating them as permissions. */
-const annotations = z.object({
-  title: z.string().optional(),
-  readOnlyHint: z.boolean().optional(),
-  destructiveHint: z.boolean().optional(),
-  idempotentHint: z.boolean().optional(),
-  openWorldHint: z.boolean().optional(),
-}).passthrough();
+const hints = z.object({
+  title: text.optional(),
+  readOnlyHint: flag.optional(),
+  destructiveHint: flag.optional(),
+  idempotentHint: flag.optional(),
+  openWorldHint: flag.optional(),
+});
+const annotations = hints.catchall(messageJsonSchema);
+
+/** A server may suggest which display background suits an icon. */
+const IconTheme = {
+  /** Show the icon against a light background. */
+  Light: 'light',
+  /** Show the icon against a dark background. */
+  Dark: 'dark',
+} as const;
+
+const theme = z.enum(Object.values(IconTheme));
+const iconSource = text.regex(/^[^\s\p{Cc}]+$/u);
+const iconSizes = z.array(text);
 
 /** Check each icon's address and display details without fetching it. */
 const icon = z.object({
-  src: z.string().regex(/^[^\s\p{Cc}]+$/u).pipe(z.url()),
-  mimeType: z.string().optional(),
-  sizes: z.array(z.string()).optional(),
-  theme: z.enum(['light', 'dark']).optional(),
-}).passthrough();
+  src: iconSource.pipe(z.url()),
+  mimeType: text.optional(),
+  sizes: iconSizes.optional(),
+  theme: theme.optional(),
+});
+const icons = z.array(icon.catchall(messageJsonSchema));
+const toolMetadata = z.record(metaKey, messageJsonSchema);
+const toolDescription = text.max(maxDescriptionLength);
 
 /** Leave JSON Schema validation to the compiler for the requested draft. */
-const schema = z.record(z.string(), z.unknown());
+const declaration = z.object({
+  name: toolName,
+  title: text.optional(),
+  inputSchema: jsonFields.refine(_acceptsObject),
+  outputSchema: jsonFields.optional(),
+  description: toolDescription.optional(),
+  annotations: annotations.optional(),
+  icons: icons.optional(),
+  _meta: toolMetadata.optional(),
+});
 
 /** Keep optional fields in the definition that the admin will review. */
-export const tool = z.object({
-  name: toolName,
-  title: z.string().optional(),
-  inputSchema: schema.refine(_acceptsObject),
-  outputSchema: schema.optional(),
-  description: z.string().max(16_384).optional(),
-  annotations: annotations.optional(),
-  icons: z.array(icon).optional(),
-  _meta: z.record(metaKey, z.unknown()).optional(),
-}).passthrough();
+export const tool = declaration.catchall(messageJsonSchema);

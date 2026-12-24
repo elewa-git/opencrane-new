@@ -17,6 +17,7 @@ Read the requested pages and explain which individual tools cannot be reviewed.
 
 [Isolation](../../../isolation/README.md) handles HTTPS.
 [Protocol](../../../protocol/tools/requests/README.md) supplies the JSON-RPC and MCP versions.
+[Message fields](../../../protocol/json/README.md) keep additional JSON values intact.
 [Catalogue records](../../../events/tools/catalogue/README.md) supply the saved
 field checks. [Tools](../../catalogue/README.md) decides when to request a new list.
 
