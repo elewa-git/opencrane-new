@@ -74,8 +74,7 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <button>Accept invitation</button>
       </form><script type="importmap">{"imports":{
         "zod":"/fixture-zod/index.js",
-        "@opencrane/protocol-agents-onboarding/progress":"/fixture-progress.js",
-        "@opencrane/protocol-agents-survey":"/fixture-survey.js"
+        "@opencrane/protocol-agents-onboarding/entry":"/fixture-entry-check.js"
       }}</script>
       <script type="module">
         import { onboardingEntry } from '/fixture-welcome-entry.js';
@@ -509,9 +508,8 @@ const membershipRefusal = '{"status":"refused"}';
 // Load the real browser request and its validator without serving unrelated application code.
 const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', import.meta.url);
 const entryTypes = new URL('./entry.types.ts', welcomeEntrySource);
-const progressSource = new URL(import.meta.resolve('@opencrane/protocol-agents-onboarding/progress'));
-const surveySource = new URL(import.meta.resolve('@opencrane/protocol-agents-survey'));
-const surveyChoices = new URL(import.meta.resolve('@opencrane/protocol-agents-survey/choices'));
+const entryModulePath = import.meta.resolve('@opencrane/protocol-agents-onboarding/entry');
+const entryCheck = new URL(entryModulePath);
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 
 function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
@@ -520,14 +518,8 @@ function welcomeEntryModule(path: string | undefined): string | Buffer | undefin
   }
   if (path === '/entry.types')
     return stripTypeScriptTypes(readFileSync(entryTypes, 'utf8'));
-  if (path === '/choices.ts')
-    return stripTypeScriptTypes(readFileSync(surveyChoices, 'utf8'));
-  if (path === '/fixture-survey.js')
-    return stripTypeScriptTypes(readFileSync(surveySource, 'utf8'));
-  if (path === '/fixture-progress.js')
-  {
-    return stripTypeScriptTypes(readFileSync(progressSource, 'utf8'));
-  }
+  if (path === '/fixture-entry-check.js')
+    return stripTypeScriptTypes(readFileSync(entryCheck, 'utf8'));
   const relativePath = /^\/fixture-zod\/((?:[\w-]+\/)*[\w.-]+\.js)$/u.exec(path ?? '')?.[1];
   if (relativePath) {
     return readFileSync(new URL(relativePath, zodRoot));

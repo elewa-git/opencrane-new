@@ -10,7 +10,7 @@ import {
   membershipSourceSchema,
   personalAssistantChoiceSchema,
 } from '@opencrane/events-people-membership';
-import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
 import { memberStateSchema } from '@opencrane/protocol-people-updates';
 
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

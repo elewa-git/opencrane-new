@@ -42,10 +42,10 @@ An out-of-order step fails the whole progress check.
 
 ## How to run or test it
 
-Read the [next setup page](src/progress.ts) before opening a form.
+Read the [next setup page](src/entry.ts) before opening a form.
 
 ```ts
-import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
 
 const page = onboardingEntrySchema.parse({ next: 'survey' });
 ```

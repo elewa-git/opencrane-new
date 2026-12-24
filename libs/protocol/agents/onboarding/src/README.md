@@ -10,7 +10,8 @@ restore and give later screens only the step numbers.
 
 ## Main files
 
-- [progress.ts](progress.ts) checks the next page, saved steps, their times and the next step.
+- [entry.ts](entry.ts) checks the next page without loading the survey or private answers.
+- [progress.ts](progress.ts) checks saved steps, their times and the next step.
 
 ## How it connects
 

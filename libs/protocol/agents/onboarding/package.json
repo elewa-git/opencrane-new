@@ -6,6 +6,7 @@
   "description": "Check the saved answers returned by the welcome survey.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./entry": "./src/entry.ts",
     "./progress": "./src/progress.ts"
   },
   "scripts": {

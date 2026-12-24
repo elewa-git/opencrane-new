@@ -623,6 +623,7 @@ libs/protocol/agents/survey/src/
   survey.ts                   Saved answers for the four survey steps
   survey-commands.ts          Save, skip, restart, revise or approve
 libs/protocol/agents/onboarding/src/
+  entry.ts                    Next page after sign-in
   progress.ts                 Shared progress reply
 libs/protocol/agents/persona/src/
   persona.ts                  Revision and approval contracts

@@ -1,12 +1,7 @@
-/** @file Check the next setup page and restore a member’s saved survey in step order. */
+/** @file Restore a member’s saved survey in step order. */
 
 import { z } from 'zod';
 import { savedName, savedStyle, savedTasks, savedWork } from '@opencrane/protocol-agents-survey';
-
-/** Only accept a page the browser knows how to open after sign-in. */
-export const onboardingEntrySchema = z.object({
-  next: z.enum(['survey', 'persona', 'welcome', 'workspace']),
-});
 
 const stepNumber = z.int().min(1).max(4);
 const stepIdentity = z.object({ step: stepNumber });
