@@ -48,7 +48,7 @@ flowchart LR
 - Distinguish a deliberately omitted answer from a missing field.
 - Describe the command fields for saving a step or skipping the survey.
 - Recognise an uncertain save reply. The website checks name suggestions with
-  [Protocol’s session checks](../../main/README.robot.md#identity).
+  [Protocol’s session checks](../../identity/sessions/README.robot.md).
 - Check that a persona belongs to the current revision and survey.
 - Distinguish confirmation of an edit, an approval or a request to restart.
 - Recognise a saved question or a completed welcome and check an archive choice.
