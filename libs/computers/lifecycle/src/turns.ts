@@ -3,7 +3,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { computerSummary, type ComputerSummary, type TurnSummary,
   type ThreadSummary } from '@opencrane/auth';
-import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
@@ -46,7 +46,7 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   requireThreadOwner(facts.threads, data);
   let executionMode = facts.turn?.lastStartExecutionMode;
   // Check current membership on repeats before returning the saved turn.
-  if (input.status === 'started') {
+  if (input.status === TurnStatus.Started) {
     try {
       if (conversation.conversationClosed) {
         throw new TurnAdmissionRejected('Conversation is closed');
@@ -62,10 +62,10 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
       if (!isFinalAdmissionRefusal(error)) throw error;
       refusal = error instanceof TurnAdmissionRejected
         ? error : new TurnAdmissionRejected(error.message, { cause: error });
-      status = 'failed';
+      status = TurnStatus.Failed;
     }
   }
-  const type = status === 'started' ? 'computer.turn_started' : 'computer.turn_closed';
+  const type = status === TurnStatus.Started ? 'computer.turn_started' : 'computer.turn_closed';
   const id = sha256Hex(`${context.computerId}:${input.turnId}:${type}`);
   const eventData: TurnBinding & LifecycleDetails & {
     assistantId: string; computerId: string;
@@ -86,7 +86,8 @@ export async function turnCommand(store: EventStore, context: TurnContext, input
   // Check authority and stops again after the separate computer append finishes.
   await confirmBudget?.(saved);
   await notifyChildStart(context, saved, status);
-  if (input.status === 'started') return admittedTurn(data, executionMode);
+  if (input.status === TurnStatus.Started)
+    return admittedTurn(data, executionMode);
   return undefined;
 }
 
@@ -99,7 +100,7 @@ async function notifyChildStart(context: TurnContext, saved: StoredEvent | undef
 /** Only attach proof of termination to a turn that started. */
 function addNativeTermination(data: { nativeTermination?: 'turn_completed' },
   input: TurnInput, facts: ComputerFacts) {
-  if (input.status !== 'started' && input.nativeTermination && facts.turn?.hasStart) {
+  if (input.status !== TurnStatus.Started && input.nativeTermination && facts.turn?.hasStart) {
     data.nativeTermination = input.nativeTermination;
   }
 }
@@ -218,10 +219,13 @@ function verifyBinding(saved: StoredEvent | undefined, expected: TurnBinding) {
 }
 
 /** Keep execution mode on the start and the outcome on closure. */
-function addLifecycleDetails(data: LifecycleDetails,
-  status: TurnInput['status'], executionMode: ExecutionMode | undefined) {
-  if (status === 'started') {
-    if (executionMode !== undefined) data.executionMode = executionMode;
+function addLifecycleDetails(
+  data: LifecycleDetails, status: TurnInput['status'], executionMode: ExecutionMode | undefined,
+)
+{
+  if (status === TurnStatus.Started) {
+    if (executionMode !== undefined)
+      data.executionMode = executionMode;
   } else {
     data.status = status;
   }

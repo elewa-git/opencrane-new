@@ -1,6 +1,8 @@
+/** @file Check the saved child request before delivering its first input to a Computer. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { sharedOnly, TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import {
   childRequestedEventSchema,
   computerTurnStartedDataSchema,
@@ -29,7 +31,7 @@ const recordedStart = z.strictObject({
 });
 const startReportData = z.object({ conversationId: chatIdSchema, turnId: chatIdSchema,
   threadId: chatIdSchema, assistantId: chatIdSchema,
-  executionMode: z.literal('restricted'), sharingClass: z.literal('shared_only') });
+  executionMode: z.literal(TurnExecutionMode.Restricted), sharingClass: z.literal(sharedOnly) });
 
 /** Accept only the recorded start that used this request and its own spending allowance. */
 function matchesRootStart(start: z.infer<typeof computerTurnStartedDataSchema>,
@@ -40,7 +42,7 @@ function matchesRootStart(start: z.infer<typeof computerTurnStartedDataSchema>,
     start.conversationId === root.conversationId &&
     start.requesterId === root.requesterId &&
     start.payingGroupId === root.payingGroupId &&
-    start.executionMode === 'restricted' && start.sharingClass === 'shared_only';
+    start.executionMode === TurnExecutionMode.Restricted && start.sharingClass === sharedOnly;
 }
 
 /** Refuse unrelated changes to the chosen computer after the request was checked. */
@@ -112,12 +114,13 @@ export async function startActivatedChild(options: Options, actor: BudgetActor, 
   }
   /** Keep a saved start final even if the caller loses its reply. */
   async function onStartSaved(saved: StoredEvent | undefined, status: TurnInput['status']) {
-    if (saved && status === 'started') await send(binding);
+    if (saved && status === TurnStatus.Started)
+      await send(binding);
   }
   const context = { silo: options.silo, computerId: selected.computerId,
     assistantId: root.assistantId, binding: options.binding, childStart, onChildStartSaved: onStartSaved };
   const report = { conversationId: root.conversationId, turnId: root.turnId,
-    threadId: selected.threadId, executionMode: 'restricted' as const, status: 'started' as const };
+    threadId: selected.threadId, executionMode: TurnExecutionMode.Restricted, status: TurnStatus.Started };
   const admitted = await turnCommand(options.store, context, report);
   if (!admitted || admitted.rootId !== root.rootId) {
     throw new ChildRequestChanged('Child start unavailable');
