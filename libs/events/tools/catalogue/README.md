@@ -46,12 +46,14 @@ no member permission to run a tool.
 
 ## How to run or test it
 
-Run from the repository root. The [registry tests](../../main/test/README.md)
+Run from the repository root. The [local examples](test/README.md) exercise both
+publication formats. The [registry tests](../../main/test/README.md)
 check the stored records and the browser contract checks the settings reply.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-catalogue
-nice -n 10 npx vitest run libs/events/main/test libs/protocol/main/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/tools/catalogue/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test libs/protocol/main/test
 ```
 
 ```ts
