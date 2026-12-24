@@ -60,4 +60,4 @@ existence, verification or organisation claims.
 
 `invitationCommandSchema` and `invitationStatusParamsSchema` follow the
 [member API](../../../../docs/api/members.md#create-and-renew-email-invitations).
-`apps/server/test/invitations.test.ts` tests both routes.
+`apps/server/test/people/invitations/invitations.test.ts` tests both routes.

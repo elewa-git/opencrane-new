@@ -80,7 +80,7 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/integration-changes.test.ts`
 - `apps/server/test/integration-facts.test.ts`
 - `apps/server/test/integrations.test.ts`
-- `apps/server/test/invitations.test.ts`
+- `apps/server/test/people/invitations/invitations.test.ts`
 - `apps/server/test/member-inventory-volume.test.ts`
 - `apps/server/test/member-inventory.test.ts`
 - `apps/server/test/member-removal.test.ts`

@@ -1591,7 +1591,7 @@ If the member stream changes during the final access check, acceptance reads it 
 for both identity-bound and email invitations. A saved matching command returns
 `already_joined`; another command returns `invitation_not_pending`. A changed inviter
 still causes `inviter_authority_ended` before this recovery. No second join is saved.
-`test/member-joined.test.ts` holds two accepts at this check and saves one join
+`test/people/invitations/member-joined.test.ts` holds two accepts at this check and saves one join
 before the other reads the changed member stream.
 
 `test/routine-handoff.test.ts` retains real PostgreSQL leadership for final-release
@@ -2745,20 +2745,20 @@ Bound invitation acceptance copies `personalAssistant: provision|none` into
 `member.joined`; an older invitation without a choice records `provision`.
 The strict join request cannot override it. The join receipt proves membership,
 not assistant creation or computer readiness. The assistant reaction runs later.
-`test/member-joined.test.ts` covers choice, repeats and lost replies on real NATS.
+`test/people/invitations/member-joined.test.ts` covers choice, repeats and lost replies on real NATS.
 Email-only acceptance records the account issuer and subject in the join event.
 
 Email create/renew and original-command status follow the
 [member API](../../docs/api/members.md#create-and-renew-email-invitations).
-`test/invitations.test.ts` uses disposable NATS, PostgreSQL and OpenFGA for
+`test/people/invitations/invitations.test.ts` uses disposable NATS, PostgreSQL and OpenFGA for
 current access, strict input, renewal, repeats, lost replies and slow history.
 Email invitations have no account binding until the join route accepts them.
 
 The [API contract](../../docs/api/members.md) defines member header/directory access and limits.
 `test/realtime.test.ts` covers real HTTP, privacy, paging, counts and delayed socket access.
-`test/member-joined.test.ts` reads immediately after invitation acceptance, while
+`test/people/invitations/member-joined.test.ts` reads immediately after invitation acceptance, while
 the member table or permissions are still catching up, and checks who can read each reply.
-`test/invitations.test.ts` checks that a directory read after acceptance keeps the
+`test/people/invitations/invitations.test.ts` checks that a directory read after acceptance keeps the
 joined row and invitation permission if the event position for counts is unavailable.
 The same outage still requires a valid session, the matching organisation and silo,
 a known caller, a manager role and active membership in OpenFGA.
@@ -3036,12 +3036,12 @@ invitations cannot admit the same account twice. Other member changes also requi
 a retry with the same command. The projection can rebuild the account binding.
 Bound acceptance needs no database and retains its own member-stream append.
 See the [email acceptance contract](../../docs/api/members.md#email-only-invitation-acceptance).
-`test/invitations.test.ts` covers renewal before and after the account position
+`test/people/invitations/invitations.test.ts` covers renewal before and after the account position
 is read, during the access check and just before append. Each case checks the
 saved events and the renewed role in PostgreSQL.
 `test/email-admission.test.ts` checks invalid checkpoints, candidate and history
 limits, conflicting account bindings, bounded reads and events after the saved
-member position. `test/member-joined.test.ts` also checks saved invitation ids,
+member position. `test/people/invitations/member-joined.test.ts` also checks saved invitation ids,
 missing databases, expired append deadlines and rejected join identity projection.
 
 ## Waiting tool calls
@@ -3292,7 +3292,7 @@ Invitation status routes require the original human caller. The legacy route kee
 its receipt shape and returns 404 for another admin's command. Audit routes set
 `Cache-Control: no-store` before handling success, refusal and errors.
 
-`test/invitations.test.ts` covers permission denial and outages, unapplied access
+`test/people/invitations/invitations.test.ts` covers permission denial and outages, unapplied access
 changes, removal during an audit read, reads without writes, refusal recovery
 limits, daily join refusal limits and safe HTTP history after replay.
 `test/member-refusals.test.ts` checks refusal fields, invalid history, the

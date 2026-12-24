@@ -3,10 +3,10 @@ import type { FastifyInstance, FastifyReply, FastifyRequest, RouteOptions } from
 import { afterEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { registerInvitations } from '../src/members/invitation-routes.ts';
-import { registerInvitationEmail } from '../src/members/invitation-email.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
-import { firstInvitation, invitationOptions } from './support/first-owner.ts';
+import { registerInvitations } from '../../../src/members/invitation-routes.ts';
+import { registerInvitationEmail } from '../../../src/members/invitation-email.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
+import { firstInvitation, invitationOptions } from '../../support/first-owner.ts';
 
 function routeMockFunctions() {
   return {

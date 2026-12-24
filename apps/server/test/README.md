@@ -11,6 +11,8 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+[People](people/README.md) covers invitations and changes to organisation membership.
+
 [Audit history](audit/README.md) checks what administrators can see about
 requests, dispatch attempts and how uncertain costs were settled.
 
