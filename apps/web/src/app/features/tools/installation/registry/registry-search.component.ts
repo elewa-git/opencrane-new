@@ -1,6 +1,8 @@
+/** @file Present registry results so the admin can choose an address to review. */
 import { ChangeDetectionStrategy, Component, output, type OnDestroy } from '@angular/core';
-import { RegistrySearchStore } from '../../../../../state/tools/installation/registry-search.store';
+import { RegistrySearchStore } from '../../../../../../state/tools/installation/registry-search.store';
 
+/** Keep the search separate from the decision to register a tool server. */
 @Component({
   selector: 'oc-registry-search',
   templateUrl: './registry-search.component.html',
@@ -8,7 +10,9 @@ import { RegistrySearchStore } from '../../../../../state/tools/installation/reg
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RegistrySearchComponent implements OnDestroy {
+  /** Send the selected address to the parent for review before registration. */
   readonly chosen = output<string>();
+  /** Tell the parent to close installation details if access ends. */
   readonly accessLost = output<void>();
   protected readonly store = new RegistrySearchStore(this.refuseAccess.bind(this));
 

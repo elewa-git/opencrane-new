@@ -10,21 +10,20 @@ This folder shows the Add an integration page. Admins can search for an app, ent
 - Offers a remote HTTPS address at `/org/integrations/new`. [MCP, the Model Context Protocol](../../../../../../../GLOSSARY.md#mcp-server-tool-server), is the standard used by these tool servers.
 - Shows discovered tools, separating read-only tools from tools that change data or have unclear effects. Every tool starts unreviewed and unavailable for calls.
 - Accepts a package image fixed by a SHA-256 digest, a content fingerprint that identifies one exact version, with its platform, upstream host and port.
-- Shows dated package checks, refusals and expired results. Failed reads can be checked again; choosing another version returns focus to its input.
+- Shows dated package checks, refusals and expired results. An admin can check a failed read again.
+  Choosing another version returns focus to its input.
 - Checks encoded host names before submission and ignores status replies for an older package.
 
 The package checks show signature and licence refusals separately from an unavailable
-scanner. An unavailable result offers another status read and keeps Continue disabled;
-it cannot start a new scan here. A save whose reply is lost keeps its original request
+scanner. If a result is unavailable, the admin can check the status again.
+Continue stays disabled. This screen cannot start another scan. A save whose reply is lost keeps its original request
 reference for a status check before another action is offered.
 
 ## Main files
 
-| File | What it does |
-| --- | --- |
-| `registry-search.component.*` | Search by name and show the listed version and full address. |
-| `mcp-install.component.*` | Draw the source choices and show remote registration and discovery results. |
-| `hosted-install.component.*` | Pass on the chosen package and display its admission checks. |
+- [Setup](setup/README.md) connects the source choices and shows remote registration results.
+- [Registry search](registry/README.md) lists the version and full address for each result.
+- [Hosted packages](hosted/README.md) collects the image and shows its safety checks.
 
 ## How it connects
 
@@ -50,5 +49,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/installation/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/installation/**/*.spec.ts'
 ```

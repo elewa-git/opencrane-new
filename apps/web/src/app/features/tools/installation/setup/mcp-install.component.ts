@@ -1,12 +1,14 @@
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
-import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
-import { RegistrySearchComponent } from './registry-search.component';
-import { HostedInstallComponent } from './hosted-install.component';
+/** @file Present the source choices and return keyboard focus after a registration check. */
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { IntegrationsAccessLostComponent } from '../../elements/integrations-access-lost.component';
+import { AddFlowStepsComponent } from '../../elements/add-flow-steps.component';
+import { RegistrySearchComponent } from '../registry/registry-search.component';
+import { HostedInstallComponent } from '../hosted/hosted-install.component';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
-import { McpInstallStore } from '../../../../../state/tools/installation/mcp-install.store';
+import { McpInstallStore } from '../../../../../../state/tools/installation/mcp-install.store';
 
+/** Connect the installation forms to the current draft and discovery results. */
 @Component({
   selector: 'oc-mcp-install',
   imports: [

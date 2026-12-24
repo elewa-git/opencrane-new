@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { McpInstallComponent } from './mcp-install.component';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { McpInstallComponent } from '../setup/mcp-install.component';
 
 const app = {
   name: 'app.linear/linear',

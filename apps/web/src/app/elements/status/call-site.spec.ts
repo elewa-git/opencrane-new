@@ -1,6 +1,6 @@
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { McpInstallComponent } from '../../features/tools/installation/mcp-install.component';
+import { McpInstallComponent } from '../../features/tools/installation/setup/mcp-install.component';
 import { FilePreviewComponent } from '../../features/files/preview/file-preview.component';
 
 function installDialogMethods<T>(fixture: ComponentFixture<T>): void {

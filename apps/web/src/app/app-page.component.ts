@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
 import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditComponent } from './features/record/history/audit.component';
-import { McpInstallComponent } from './features/tools/installation/mcp-install.component';
+import { McpInstallComponent } from './features/tools/installation/setup/mcp-install.component';
 import { ModelRegistryComponent } from './features/models/providers/model-registry.component';
 import { SpendingComponent } from './features/models/spending/spending.component';
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';

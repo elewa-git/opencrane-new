@@ -1,9 +1,11 @@
+/** @file Present package checks and return focus to the image field when the admin edits it. */
 import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, output,
   viewChild, type OnDestroy,
 } from '@angular/core';
-import { HostedInstallStore } from '../../../../../state/tools/installation/hosted-install.store';
+import { HostedInstallStore } from '../../../../../../state/tools/installation/hosted-install.store';
 
+/** Keep the selected package visible while its checks run. */
 @Component({
   selector: 'oc-hosted-install',
   templateUrl: './hosted-install.component.html',
@@ -13,7 +15,9 @@ import { HostedInstallStore } from '../../../../../state/tools/installation/host
 export class HostedInstallComponent implements OnDestroy {
   private readonly injector = inject(Injector);
   private readonly imageField = viewChild<ElementRef<HTMLInputElement>>('imageField');
+  /** Keep the parent from changing sources during a submission. */
   readonly started = output<void>();
+  /** Ask the parent to restore the form for a different package. */
   readonly editing = output<void>();
   protected readonly store = new HostedInstallStore(
     this.beginChecks.bind(this), this.returnToForm.bind(this),
