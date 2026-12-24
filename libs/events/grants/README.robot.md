@@ -17,11 +17,16 @@ Both records accept `member`, `team` or `assistant` when the kind is supplied.
 The [registry tests](../main/test/registry.test.ts) exercise each kind,
 a missing kind and an invalid one.
 
-Use `grantSources` from the same module for a [member access review](../../protocol/people/inventory/README.md).
+Use `GrantSource` and `grantSourceSchema` from the same module for a
+[member access review](../../protocol/people/inventory/README.md) or the model editor.
 A source can be `direct`, `group` or `assistant`. A group is reported as `group`
 here even though the recorded grant identifies its recipient as `team`.
 
 ## Receipts and saved grant states
+
+Use `GrantAction` and `grantActionSchema` from `@opencrane/events-grants/changes`
+for a requested change, either `grant` or `revoke`. A request needs a separate
+receipt to show which operation was recorded.
 
 Import `GrantEventType` and `grantEventTypeSchema` from
 `@opencrane/events-grants/changes` for the recorded operation, either

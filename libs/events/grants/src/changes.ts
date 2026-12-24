@@ -22,3 +22,14 @@ export const GrantState = {
 
 /** Check the saved state of a model or integration grant before showing it to an admin. */
 export const grantStateSchema = z.enum(Object.values(GrantState));
+
+/** Describe the change an administrator requests before a grant event is recorded. */
+export const GrantAction = {
+  /** Give the recipient permission to use the resource. */
+  Grant: 'grant',
+  /** Withdraw the recipient's permission. */
+  Revoke: 'revoke',
+} as const;
+
+/** Accept the same commands for changing model and tool permissions. */
+export const grantActionSchema = z.enum(Object.values(GrantAction));

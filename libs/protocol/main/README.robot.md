@@ -394,6 +394,9 @@ Candidate reads require a kind and use an optional id cursor and a limit from 1 
 
 Model and integration grants use [the same recipient check](../../events/grants/src/recipients.ts)
 as the recorded grant. A search takes one recipient kind at a time.
+The editor and member reviews share the source of access, which can be
+`direct`, `group` or `assistant`. The saved change requires exactly the
+[content and permission updates](../record/receipts/src/progress.ts).
 Model grant writes use `modelAccessCommandSchema` and return
 `modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
 defines permission checks, conflicts and recovery. The editor uses

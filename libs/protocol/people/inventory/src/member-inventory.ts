@@ -1,7 +1,7 @@
 /** @file Check the access, tool explanations and departure details shown to a reviewer. */
 import { z } from 'zod';
 
-import { grantSources } from '@opencrane/events-grants/recipients';
+import { grantSourceSchema } from '@opencrane/events-grants/recipients';
 
 import {
   CheckedGrant, HistoryStatus, ProfileStatus, ReviewStatus, maximumToolExplanations,
@@ -26,7 +26,7 @@ const review = z.enum(ReviewStatus);
 const unavailable = z.literal(ReviewStatus.Unavailable);
 
 const source = z.strictObject({
-  kind: z.enum(grantSources),
+  kind: grantSourceSchema,
   groupId: optionalText,
   granteeKind: optionalText,
   granteeId: optionalText,

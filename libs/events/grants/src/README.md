@@ -14,8 +14,8 @@ earlier revocations can omit the kind of recipient.
 [Recipient checks](recipients.ts) define the three kinds of recipient and
 identify the source of access shown in a member review.
 
-[Grant changes](changes.ts) name the events confirmed by a receipt and
-the states displayed in Web. The [grant types](grants.types.ts) follow
+[Grant changes](changes.ts) name the requested commands, the events confirmed
+by a receipt and the states displayed in Web. The [grant types](grants.types.ts) follow
 the same values when Projections reads a row.
 
 ## How it connects
