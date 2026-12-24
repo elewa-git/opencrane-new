@@ -1,9 +1,11 @@
+/** @file Render examples of status messages and loading indicators outside the main menus. */
+
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { SharedStateComponent, type PresentationState } from './shared-state.component';
-import { Crease, DogEar } from '../paper';
-import { FlutterLoaderComponent } from './flutter-loader.component';
-import { GrainLoaderComponent } from './grain-loader.component';
-import { FoldLoaderComponent } from './fold-loader.component';
+import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
+import { Crease, DogEar } from '../../../elements/paper';
+import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
+import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
 
 interface StateExample {
   kind: PresentationState;
@@ -65,6 +67,7 @@ const EXAMPLES: readonly StateExample[] = [
   },
 ];
 
+/** Compare status text, visual cues and available actions without saving a change. */
 @Component({
   selector: 'oc-state-specimen',
   imports: [SharedStateComponent, Crease, DogEar, FlutterLoaderComponent, GrainLoaderComponent, FoldLoaderComponent],

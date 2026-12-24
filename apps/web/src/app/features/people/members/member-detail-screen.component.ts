@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';

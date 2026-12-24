@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { PeopleStore } from '../../../../../state/people/people.store';
 import { Tab } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';

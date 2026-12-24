@@ -72,7 +72,7 @@ describe('state text contrast', () => {
 
 it('uses the accessible state text colour for checking, actions and the specimen', () => {
   const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
-  const specimenCss = readCss('../src/app/elements/status/state-specimen.component.css');
+  const specimenCss = readCss('../src/app/features/organisation/states/state-specimen.component.css');
   expect(stateCss).toMatch(/\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
   expect(stateCss).toMatch(/\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
   expect(specimenCss).toMatch(/\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);

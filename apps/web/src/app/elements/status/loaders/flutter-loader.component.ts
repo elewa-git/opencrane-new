@@ -1,5 +1,8 @@
+/** @file Indicate a short wait beside existing text without a second announcement. */
+
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
+/** Show a moving paper corner or a still mark when reduced motion is enabled. */
 @Component({
   selector: 'oc-flutter-loader',
   template: '',

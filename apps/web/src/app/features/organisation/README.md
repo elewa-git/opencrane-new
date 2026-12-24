@@ -22,6 +22,7 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 | [Organisation frame](shell/README.md) | Draw the sidebar, phone header and shared page area. |
 | [Addresses and permissions](../../../../state/navigation/organisation/organisation-pages.ts) | Names the pages and matches their addresses. |
 | [Overview](overview/README.md) | Shows the task list and safe actions. |
+| [Status examples](states/README.md) | Show design examples at `/org/states` outside the menu. |
 
 ## How it connects
 
