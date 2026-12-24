@@ -1,17 +1,25 @@
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+
+import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
+import {
+  agentSessionData, chatWrite, ReportRejected, type ComputerFrame,
+} from '@opencrane/conversations';
+import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
+import {
+  reportData, reportSchema, type ComputerReport as Report,
+} from '@opencrane/conversations/computer-report';
+import {
+  readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
+} from '@opencrane/event-store';
+import { computerTurnClosedDataSchema, readEventFields } from '@opencrane/events';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
-import { publishArtifacts } from '../files/artifacts.ts';
-import type { ComputerFrame } from '@opencrane/conversations';
-import type { ComputerReport as Report } from '@opencrane/conversations/computer-report';
-import type { ReportContext } from './reports.types.ts';
-import { reportData, reportSchema } from '@opencrane/conversations/computer-report';
-import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
-import { z } from 'zod';
-import { readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { readEvents } from '@opencrane/projections';
-import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
-import { agentSessionData, chatWrite, ReportRejected } from '@opencrane/conversations';
+import { readEvents } from '@opencrane/projections';
+
+import { publishArtifacts } from '../files/artifacts.ts';
+import type { ReportContext } from './reports.types.ts';
 
 class MemoryReportRejected extends ReportRejected {}
 
@@ -34,26 +42,27 @@ function reportDigest(report: Report) {
 }
 
 /** Keep adjacent text together only when the turn and all other details match. */
-export function canCombineReports(first: ComputerFrame | undefined, next: ComputerFrame,
-  textLength: number) {
+export function canCombineReports(
+  first: ComputerFrame | undefined,
+  next: ComputerFrame,
+  textLength: number,
+): boolean
+{
   const left = reportSchema.parse(first);
   const right = reportSchema.parse(next);
-  if (left.type !== 'agent.message_delta' || right.type !== left.type ||
-      left.previousSequence === undefined || right.previousSequence !== left.sequence ||
-      right.sequence <= left.sequence || typeof left.text !== 'string' ||
-      typeof right.text !== 'string' || textLength + right.text.length > 128_000) return false;
-  // Compare every other field so additional report details cannot be mixed silently.
-  const { sequence: leftSequence, previousSequence: leftPrevious, text: leftText,
-    ...leftIdentity } = left;
-  const { sequence: rightSequence, previousSequence: rightPrevious, text: rightText,
-    ...rightIdentity } = right;
-  void leftSequence;
-  void leftPrevious;
-  void leftText;
-  void rightSequence;
-  void rightPrevious;
-  void rightText;
-  return JSON.stringify(leftIdentity) === JSON.stringify(rightIdentity);
+  if (left.type !== 'agent.message_delta' || right.type !== left.type)
+    return false;
+  if (left.previousSequence === undefined || right.previousSequence !== left.sequence)
+    return false;
+  if (right.sequence <= left.sequence || left.text === undefined || right.text === undefined)
+    return false;
+  if (textLength + right.text.length > 128_000)
+    return false;
+
+  // Include new fields by default so reports with different details cannot silently merge.
+  const { sequence: _first, previousSequence: _before, text: _prefix, ...leftIdentity } = left;
+  const { sequence: _next, previousSequence: _previous, text: _suffix, ...rightIdentity } = right;
+  return isDeepStrictEqual(leftIdentity, rightIdentity);
 }
 
 /** Save consecutive pieces of text together and retain a receipt for each piece. */
@@ -184,9 +193,8 @@ async function publishReportArtifacts(store: EventStore, report: Report, context
     || facts.turnEnded) {
     throw new ReportRejected('Artifact report refused');
   }
-  const memberId = z.string().parse(authorId);
   try {
-    await publishArtifacts(context, memberId, report.conversationId, report.turnId, report.artifacts);
+    await publishArtifacts(context, authorId, report.conversationId, report.turnId, report.artifacts);
   } catch (error) {
     if (error instanceof FileRefusal && error.kind === 'id_reused') {
       throw new ReportRejected('Artifact publication set changed');
@@ -257,10 +265,8 @@ function reportAuthor(report: Report, assistantId: string,
     throw new ReportRejected('Unrequested report');
   }
   validateReportContextClass(report, created);
-  if (report.requesterId) {
-    const author = z.object({ authorId: z.string() }).parse(message);
-    if (author.authorId !== report.requesterId) throw new ReportRejected('Requester mismatch');
-  }
+  if (report.requesterId && message.authorId !== report.requesterId)
+    throw new ReportRejected('Requester mismatch');
   return message.authorId;
 }
 
@@ -356,20 +362,42 @@ async function requirePrivateExitTurn(store: EventStore, context: ReportContext,
   }
 }
 
+// A refusal may precede thread creation. Use the saved close fields for that case.
+const turnFields = computerTurnClosedDataSchema.options[0].shape;
+const sharedBinding = z.object({
+  assistantId: turnFields.assistantId,
+  computerId: turnFields.computerId,
+  conversationId: turnFields.conversationId,
+  turnId: turnFields.turnId,
+  requesterId: turnFields.requesterId,
+  threadId: turnFields.threadId,
+  executionMode: turnFields.executionMode,
+  sharingClass: turnFields.sharingClass.unwrap(),
+});
+const sharedMismatch = 'Shared report turn mismatch';
+
 /** Check the reported turn against the details saved by Server. */
-function verifySharedReportBinding(savedTurn: StoredEvent,
-  context: { assistantId: string; computerId: string },
-  report: Report, requesterId: string) {
-  const saved = z.record(z.string(), z.unknown()).parse(savedTurn.event.data);
+function verifySharedReportBinding(
+  savedTurn: StoredEvent,
+  context: Pick<ReportContext, 'assistantId' | 'computerId'>,
+  report: Report,
+  requesterId: string,
+): void
+{
+  const result = readEventFields(savedTurn.event, sharedBinding);
+  if (!result.success)
+    throw new ReportRejected(sharedMismatch);
+
+  const saved = result.data;
+  const started = savedTurn.event.type === 'computer.turn_started';
+  if (started && (saved.executionMode !== 'restricted' || saved.threadId === undefined))
+    throw new ReportRejected(sharedMismatch);
+
   const threadId = 'threadId' in report ? report.threadId : undefined;
-  const restrictedStart = savedTurn.event.type !== 'computer.turn_started'
-    || saved['executionMode'] === 'restricted';
-  if (saved['sharingClass'] !== 'shared_only' || !restrictedStart
-    || saved['computerId'] !== context.computerId || saved['assistantId'] !== context.assistantId
-    || saved['conversationId'] !== report.conversationId || saved['turnId'] !== report.turnId
-    || saved['requesterId'] !== requesterId || saved['threadId'] !== threadId) {
-    throw new ReportRejected('Shared report turn mismatch');
-  }
+  if (saved.computerId !== context.computerId || saved.assistantId !== context.assistantId ||
+      saved.conversationId !== report.conversationId || saved.turnId !== report.turnId ||
+      saved.requesterId !== requesterId || saved.threadId !== threadId)
+    throw new ReportRejected(sharedMismatch);
 }
 
 /** Find the saved refusal that permits a final failure report. */
