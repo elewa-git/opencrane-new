@@ -43,6 +43,8 @@ flowchart LR
 - Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
 - Check the [saved file receipt](src/append-receipt.ts) for an upload or a screenshot.
 - Check each [owner change](src/ownership.ts) against the event it records.
+- Check the [provider command](src/providers/README.md) for the reviewed revision
+  and both saved positions before an administrator starts managed calls.
 - Name why a chat default choice was refused so the browser can show what to do.
 - Distinguish a trial from a tested plan. Include the chosen offer’s ID, the model for
   each payer and any current personal usage reading.

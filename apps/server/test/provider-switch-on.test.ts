@@ -106,6 +106,41 @@ async function refused(code: number, patch: Record<string, unknown> = {}) {
   expect((await request(command)).statusCode).toBe(code);
   expect(await setup.nats.store.head()).toBe(before);
 }
+/** Reject malformed settings after access checks and before reading provider history. */
+async function rejectsMalformedSwitchOn()
+{
+  const command = await input();
+  await setup.stopDispatch();
+  const before = await setup.nats.store.head();
+  const head = vi.spyOn(setup.nats.store, 'head');
+  try
+  {
+    const invalid = [
+      { ...command, commandId: 'not an id' },
+      { ...command, expectedRevision: 0 },
+      { ...command, expectedProviderSequence: 1.5 },
+      { ...command, expectedDrainSequence: -1 },
+      { ...command, extra: true },
+    ];
+    for (const body of invalid)
+    {
+      const response = await request(body);
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toStrictEqual({ status: 'refused' });
+    }
+    const forged = await request(invalid[0], 'switch-on', 'alice', 'https://forged.test');
+    expect(forged.statusCode).toBe(403);
+    expect(head).not.toHaveBeenCalled();
+  }
+  finally
+  {
+    head.mockRestore();
+  }
+  expect(await setup.nats.store.head()).toBe(before);
+}
+
+it('checks switch-on request origin before validating the command', rejectsMalformedSwitchOn);
+
 async function stale(patch: Record<string, unknown>) {
   await refused(409, patch);
 }

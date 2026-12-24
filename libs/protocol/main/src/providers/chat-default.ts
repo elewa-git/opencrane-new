@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { providerIdSchema } from '@opencrane/events';
+
+/** Bind the command to the provider revision and pause the administrator reviewed. */
+export const providerSwitchOnCommandSchema = z.object({
+  commandId: providerIdSchema, expectedRevision: z.int().positive(),
+  expectedProviderSequence: z.int().nonnegative(), expectedDrainSequence: z.int().nonnegative(),
+}).strict();
 
 const numberSchema = z.number();
 const integerSchema = numberSchema.int();

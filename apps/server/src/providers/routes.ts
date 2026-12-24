@@ -1,3 +1,4 @@
+import { providerSwitchOnCommandSchema } from '@opencrane/protocol';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { providerIdSchema, providerKeySchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
@@ -292,10 +293,13 @@ async function drain(request: FastifyRequest, reply: FastifyReply,
   return reply.send(status);
 }
 
+/** Check the saved positions after verifying the session, origin and route. */
 async function switchOn(request: FastifyRequest, reply: FastifyReply,
-  options: ProviderOptions, memberId: string) {
+  options: ProviderOptions, memberId: string)
+{
   const { providerId } = providerParameters.parse(request.params);
+  const command = providerSwitchOnCommandSchema.parse(request.body);
   const receipt = await providerSwitchOn(options.store, options.binding,
-    memberId, providerId, request.body);
+    memberId, providerId, command);
   return reply.send(receipt);
 }

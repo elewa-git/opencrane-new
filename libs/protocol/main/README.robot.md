@@ -411,7 +411,10 @@ setup. Both wait for a saved `silo_default` row with a positive event position.
 An empty list means the worker has not yet saved the choice. Direct setup also
 needs `expectedProviderSequence` from that same reply. The next command uses
 the saved receipt revision. Drain and switch-on take their revision, provider
-position and drain position from one status read.
+position and drain position from one status read. The strict
+[command](src/providers/chat-default.ts) requires a provider command id,
+a positive revision and both non-negative positions. `ProviderSwitchOnCommand`
+comes from that same validator.
 
 Provider binding refusals use `providerChoiceRefusalSchema` to distinguish
 permission, connection readiness and model eligibility. The browser checks

@@ -158,7 +158,9 @@ stream always ends draining.
 ## Safe provider switch-on (P4-22 PR 4e; Part of #104)
 
 `providerSwitchOn` in [provider admission](README.md) is the only production writer of `provider.managed_calls_enabled`.
-It captures the global position, then reads incremental provider, budget and computer
+The [Protocol command](../../../../../protocol/main/src/providers/chat-default.ts)
+requires the saved provider revision and both the provider and pause positions.
+Models captures the global position, then reads incremental provider, budget and computer
 summaries before starting the short authority check. It validates all active bindings
 outside that check. One conditional budget append uses `historyChecked` and
 `expectedGlobalSequence`. A definite conflict retries within the original access

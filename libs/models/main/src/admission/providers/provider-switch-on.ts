@@ -1,5 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
-import { z } from 'zod';
+import type { z } from 'zod';
+import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '@opencrane/protocol';
 import type { Binding } from '@opencrane/authz';
 import { budgetCallDispatchAdmittedDataSchema, budgetReservedDataSchema, budgetSettledDataSchema,
   computerTurnStartedDataSchema, computerTurnClosedDataSchema,
@@ -14,10 +15,6 @@ import { appendCheckedState } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from '../../selection/providers/providers.ts';
 
-const inputSchema = z.object({
-  commandId: providerIdSchema, expectedRevision: z.int().positive(),
-  expectedProviderSequence: z.int().nonnegative(), expectedDrainSequence: z.int().nonnegative(),
-}).strict();
 type Choice = z.infer<typeof providerBindingSchema> & { automatic: boolean };
 type Configuration = {
   providers: Map<string, ProviderState>; creations: Map<string, StoredEvent>; ids: Set<string>;
@@ -207,7 +204,7 @@ function validChoices(current: Configuration, silo: string, providerId: string) 
 }
 /** Require the reviewed provider and spending positions. */
 function requirePositions(current: Configuration & { sequence: number },
-  input: z.infer<typeof inputSchema>, providerId: string) {
+  input: ProviderSwitchOnCommand, providerId: string) {
   if (current.sequence !== input.expectedProviderSequence ||
     current.drainSequence !== input.expectedDrainSequence ||
     current.providers.get(providerId)?.revision !== input.expectedRevision) {
@@ -239,9 +236,11 @@ async function switchStateUnchanged(store: EventStore, silo: string,
 
 /** Enable managed calls only after confirming current access and outstanding work. */
 export async function providerSwitchOn(store: EventStore, binding: Binding,
-  memberId: string, providerId: string, raw: unknown) {
+  memberId: string, providerId: string, raw: ProviderSwitchOnCommand)
+{
   providerIdSchema.parse(providerId);
-  const input = inputSchema.parse(raw);
+  // Keep the public Models operation strict for callers outside the HTTP route.
+  const input = providerSwitchOnCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;
   // Capture the position before history reads so later state changes refuse switch-on.
   const globalSequence = await store.head(undefined, deadline);

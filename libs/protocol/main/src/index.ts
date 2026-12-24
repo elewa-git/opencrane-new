@@ -213,7 +213,9 @@ export {
 export {
   providerChatBindingsSchema,
   providerDrainStatusSchema,
+  providerSwitchOnCommandSchema,
 } from './providers/chat-default.ts';
+export type { ProviderSwitchOnCommand } from './providers/chat-default.types.ts';
 export {
   modelAssistantsSchema,
   modelBindingSchema,
