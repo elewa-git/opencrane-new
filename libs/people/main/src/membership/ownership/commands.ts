@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

@@ -32,7 +32,7 @@ to inspect one type. The [module guide](README.robot.md#choose-the-event-reader)
 direct imports.
 
 For example, when someone accepts an invitation, the
-[member record](src/identity-events.ts) defines the fields of `member.joined`.
+[member record](../people/membership/src/membership.ts) defines the fields of `member.joined`.
 The [list of reactions](src/handlers.ts) says which jobs follow that change.
 When [Authz](../../authz/main/src/members.ts) registers its permission job,
 [Handlers](../../handlers/main/src/registration.ts) looks up which events

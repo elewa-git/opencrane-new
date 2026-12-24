@@ -12,7 +12,7 @@ import {
   teamCreatedDataSchema,
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
-} from '@opencrane/events-people-membership';
+} from './membership.ts';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 
 import { event } from '@opencrane/events-definitions';

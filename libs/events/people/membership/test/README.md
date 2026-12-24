@@ -10,6 +10,8 @@ Keep role, directory and assistant choices in step with the saved examples.
 ## Main files
 
 [Membership tests](membership.test.ts) use fixed examples of accepted and rejected changes.
+[Record tests](records.test.ts) cover earlier roles, invalid values, private invitation
+fields and the limit on completion records for a departing member.
 
 ## How it connects
 

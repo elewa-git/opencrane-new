@@ -29,7 +29,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { TargetConflict } from '@opencrane/models';`;
 const operationImports = `import { z } from 'zod';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused }

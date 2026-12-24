@@ -3,8 +3,8 @@ import type { EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
+import { legacyMemberRole } from "@opencrane/events-people-membership/records";
 import {
-  legacyMemberRole,
   conversationParticipantIds,
   conversationCreatedDataSchema,
 } from "@opencrane/events";

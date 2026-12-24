@@ -2,8 +2,22 @@
 
 Import checks directly from `@opencrane/events-people-membership`.
 [Membership](src/membership.ts) checks the data inside a saved event.
-[Events](../../main/src/identity-events.ts) owns the connection between stream,
-event type and validator. These checks grant no permission and append no event.
+[Membership records](src/records.ts) pairs each event type with its stream,
+validator and example. These checks grant no permission and append no event.
+
+## Replay and audit
+
+Import `identityEvents`, `legacyMemberRole`, `memberCommandRefusedSchema` and
+`departureCleanupCompletedSchema` directly from
+`@opencrane/events-people-membership/records`. The registry uses the definitions
+in catalogue order. The role reader accepts earlier role text, returns an
+empty string for removal and returns no value for unrelated events. It rejects
+a missing or non-text role on a join, installation or role change. Confirmation
+on the ownership stream identifies an owner.
+
+The refusal records two command digests and a fixed reason. A departure
+lists up to 100 completed actions in each of four groups covering teams,
+grants, the assistant and the Computer.
 
 ## Shared choices
 

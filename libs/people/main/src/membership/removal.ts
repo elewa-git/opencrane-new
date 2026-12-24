@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';
 import { z } from 'zod';
-import { departureCleanupCompletedSchema } from '@opencrane/events';
+import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
 import type { StoredEvent } from '@opencrane/event-store';
 import { activeMember, readActiveMember } from '../effective-access/member-authority.ts';

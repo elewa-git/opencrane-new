@@ -7,7 +7,7 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
-import { departureCleanupCompletedSchema } from '@opencrane/events';
+import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { modelGrantHandler } from '@opencrane/models';

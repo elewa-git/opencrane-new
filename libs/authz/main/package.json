@@ -18,6 +18,7 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-people-ownership": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
+    "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@openfga/sdk": "0.9.7",

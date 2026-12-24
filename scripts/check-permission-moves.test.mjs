@@ -41,7 +41,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
@@ -147,6 +147,10 @@ const modelChanges = [
   ['a changed deadline', admin, handler.replace('1, deadline', '1, later')],
   ['another history reader', admin, handler.replace("history } from '@opencrane/event-store'",
     "history } from '@opencrane/models'")],
+  ['a redirected membership check', admin,
+    handler.replace('events-people-membership/records', 'events-people-membership')],
+  ['the retired role export', admin,
+    handler.replace('events-people-membership/records', 'events')],
   ['a redirected assistant check', admin, handler.replace('events-agents', 'events-other')],
   ['a retired model access contract', admin,
     handler.replace('@opencrane/protocol-models-access', '@opencrane/protocol')],
@@ -261,6 +265,7 @@ const toolEdits = [
   [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
   [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
+  [toolChanges, 'a redirected role check', 'catalogue', 'events-people-membership/records', 'events'],
   [toolChanges, 'another event source', 'catalogue', 'events-envelope/types', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],

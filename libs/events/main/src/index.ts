@@ -11,8 +11,6 @@ export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
 export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema } from './file-events.ts';
 
-export { legacyMemberRole, memberCommandRefusedSchema } from './identity-events.ts';
-
 export { conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';
 
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';
@@ -44,7 +42,6 @@ export { readRecordedContext } from './recorded-context.ts';
 
 export { hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema, hostedImageScanClaimedSchema } from './hosted-image.ts';
-export { departureCleanupCompletedSchema } from './identity-events.ts';
 export { childRequestedDataSchema, childRequestedEventSchema, type ChildRequest }
   from './child-request.ts';
 export { childStartFailedDataSchema, childStartFailedEventSchema } from './child-request.ts';

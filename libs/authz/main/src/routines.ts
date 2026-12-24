@@ -1,7 +1,7 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {
   foldRoutine,
-  legacyMemberRole,
   routineDefinitionSchema,
   routineRecordIdentitySchema,
   type RoutineState,

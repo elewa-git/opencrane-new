@@ -56,7 +56,7 @@ import { budgetEvents } from './budget-events.ts';
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { bridgeEvents, computerEvents } from './bridge-events.ts';
-import { identityEvents } from './identity-events.ts';
+import { identityEvents } from '@opencrane/events-people-membership/records';
 import {
   ApprovalEventType,
   approvalDecidedDataSchema,

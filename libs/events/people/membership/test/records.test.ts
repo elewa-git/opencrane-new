@@ -10,7 +10,7 @@ import {
   departureCleanupCompletedSchema,
   legacyMemberRole,
   memberCommandRefusedSchema,
-} from '../src/identity-events.ts';
+} from '../src/records.ts';
 
 const invited = 'member.invited';
 const joined = 'member.joined';

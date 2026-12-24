@@ -2,7 +2,7 @@ import { memberStateTypes } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {
   ownershipSeededSchema,
   ownershipTransferredSchema,

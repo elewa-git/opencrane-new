@@ -18,7 +18,7 @@ confirmations and owners stepping down.
 ## How it connects
 
 The [registry](../main/src/registry.ts) combines the ownership records with
-[identity records](../main/src/identity-events.ts). [Projections](../../projections/main/src/members.ts) reads
+[membership records](membership/src/records.ts). [Projections](../../projections/main/src/members.ts) reads
 the saved changes to rebuild the list of members.
 
 ## How to run or test it

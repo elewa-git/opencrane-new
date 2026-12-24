@@ -2,7 +2,7 @@ import type { memberAuthorisation } from '@opencrane/authz';
 import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
   departureCleanupCompletedSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-people-membership/records';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';

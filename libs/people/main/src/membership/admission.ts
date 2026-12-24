@@ -1,7 +1,7 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { history } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 

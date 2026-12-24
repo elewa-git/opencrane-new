@@ -1,6 +1,6 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { conversationEventId } from '@opencrane/events/conversation';
-import { legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {
   ownershipSeededSchema,
   ownershipTransferredSchema,

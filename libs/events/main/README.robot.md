@@ -448,7 +448,7 @@ its full configuration, including the two shared-assistant modes and payer misma
 
 Read organisation, first owner, invitation, membership and team payloads directly from
 [`@opencrane/events-people-membership`](../people/membership/README.robot.md).
-[Identity events](src/identity-events.ts) connects those checks to the registry.
+[Membership records](../people/membership/src/records.ts) connect those checks to the registry.
 
 `member.invited` and `member.joined` accept optional
 `personalAssistant: provision|none`. Missing fields remain valid for older events.
