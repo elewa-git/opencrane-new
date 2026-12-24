@@ -8,7 +8,7 @@
     </button>
   </div>
   <span class="sr-only" role="status" aria-live="polite">
-    {{ chat.railLoading() ? 'Loading sessions' : chat.railUnavailable() ? 'Sessions unavailable' : 'Sessions loaded' }}
+    {{ railAnnouncement() }}
   </span>
 }
 <div class="rail-content" [attr.aria-busy]="chat.railLoading()">
@@ -25,21 +25,22 @@
     <h2>Shared</h2>
     @for (conversation of teamConversations(); track conversation.conversationId;
       let index = $index) {
+      @let status = rowStatus(conversation.conversationId, conversation.status);
       <button type="button" class="session-row"
         [class.active]="chat.selected() === conversation.conversationId"
         [attr.aria-current]="chat.selected() === conversation.conversationId ? 'page' : null"
-        [style.--row]="index > 40 ? 40 : index"
+        [style.--row]="index > lastAnimatedRow ? lastAnimatedRow : index"
         (click)="sessionSelected.emit(conversation.conversationId)">
-        @if (rowStatus(conversation.conversationId, conversation.status) === 'working') {
+        @if (status === turnState.Working) {
           <oc-flutter-loader />
         } @else {
           <oc-icon class="state-mark"
-            [attr.data-state]="rowStatus(conversation.conversationId, conversation.status)"
-            [name]="rowStatus(conversation.conversationId, conversation.status)" />
+            [attr.data-state]="status"
+            [name]="status" />
         }
-        <span class="slug">{{ conversation.title || 'Shared session' }}</span>
+        <span class="slug">{{ conversation.title || sharedFallback }}</span>
         <span class="row-status">
-          {{ words(rowStatus(conversation.conversationId, conversation.status)) }}
+          {{ words(status) }}
         </span>
       </button>
     }
@@ -48,26 +49,27 @@
   <ng-container [ngTemplateOutlet]="railStatus" />
   @for (conversation of personalConversations(); track conversation.conversationId;
     let index = $index) {
+    @let status = rowStatus(conversation.conversationId, conversation.status);
     <button type="button" class="session-row"
       [class.active]="chat.selected() === conversation.conversationId"
       [attr.aria-current]="chat.selected() === conversation.conversationId ? 'page' : null"
-      [style.--row]="index > 40 ? 40 : index" (click)="sessionSelected.emit(conversation.conversationId)">
-      @if (rowStatus(conversation.conversationId, conversation.status) === 'working') {
+      [style.--row]="index > lastAnimatedRow ? lastAnimatedRow : index" (click)="sessionSelected.emit(conversation.conversationId)">
+      @if (status === turnState.Working) {
         <oc-flutter-loader />
       } @else {
         <oc-icon class="state-mark"
-          [attr.data-state]="rowStatus(conversation.conversationId, conversation.status)"
-          [name]="rowStatus(conversation.conversationId, conversation.status)" />
+          [attr.data-state]="status"
+          [name]="status" />
       }
       <span class="slug">
         @if (chat.selected() === conversation.conversationId) {
           {{ title() }}
         } @else {
-          {{ conversation.title || 'session-' + conversation.conversationId.slice(0, 8) }}
+          {{ conversation.title || 'session-' + conversation.conversationId.slice(0, titleIdLength) }}
         }
       </span>
       <span class="row-status">
-        {{ words(rowStatus(conversation.conversationId, conversation.status)) }}
+        {{ words(status) }}
       </span>
     </button>
   }
@@ -79,18 +81,18 @@
   }
   @if (showAccount()) {
     <div class="account-row">
-    <a class="current-user" href="/account" target="_blank" rel="noopener">
-      <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
-      <span>
-        <strong>{{ chat.displayName() }}</strong>
-        <small>{{ organisation }}</small>
-        <span class="account-link">Account &amp; budget</span>
-        <span class="sr-only">(opens in a new tab)</span>
-      </span>
-    </a>
-    @if (chat.memberId() && !chat.denied() && !teamSession() && !chat.loading()) {
-      <oc-usage-toggle [closed]="isClosedConversation()" />
-    }
+      <a class="current-user" href="/account" target="_blank" rel="noopener">
+        <span class="avatar user" aria-hidden="true">{{ initials() }}</span>
+        <span>
+          <strong>{{ chat.displayName() }}</strong>
+          <small>{{ organisation }}</small>
+          <span class="account-link">Account &amp; budget</span>
+          <span class="sr-only">(opens in a new tab)</span>
+        </span>
+      </a>
+      @if (chat.memberId() && !chat.denied() && !teamSession() && !chat.loading()) {
+        <oc-usage-toggle [closed]="isClosedConversation()" />
+      }
     </div>
   }
   <oc-sign-out />
