@@ -1,16 +1,22 @@
+/** @file Queue a hosted image check only for the recorded registration or an authorised retry. */
 import { isDeepStrictEqual } from 'node:util';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { hostedImageCheckRequestedSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store';
 import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
 import { readHostedImageScanAttempt } from '../index.ts';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
-import { z } from 'zod';
 
+/** Supply trusted files and check settings for one verified attempt. */
 export type Inputs = {
+  /** Load the exact image the registration or retry identifies. */
   prepareImage: Parameters<Scan>[4];
+  /** Supply the scanner configuration for this installation. */
   readSettings: Parameters<Scan>[5];
+  /** Verify the publisher, licences and vulnerability evidence for the same image. */
   readIndependentChecks: Parameters<Scan>[6];
 };
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
@@ -18,17 +24,19 @@ type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 /** Accept an initial registration or the specific retry a person requested. */
 function requestedAttempt(event: EventEnvelope): number | undefined {
   if (event.type === 'mcp.server_registered') {
-    const definition = getEventDefinition(event.type);
-    const parsed = definition?.dataSchema.safeParse(event.data);
-    if (!parsed?.success || event.principal?.kind !== 'human') return;
-    const data = z.record(z.string(), z.unknown()).parse(parsed.data);
-    if (data['kind'] !== 'hosted' || !data['installation'] ||
-        data['registeredBy'] !== event.principal.id) return;
-    return 1;
+    const parsed = mcpServerRegisteredDataSchema.safeParse(event.data);
+    if (!parsed.success || event.principal?.kind !== PrincipalKind.Human)
+      return;
+    const data = parsed.data;
+    if (data.kind !== ToolServerSource.Hosted || !data.installation ||
+        data.registeredBy !== event.principal.id)
+      return;
+    return data.installation.attemptId;
   }
   if (event.type === 'mcp.image_check_requested') {
     const parsed = hostedImageCheckRequestedSchema.safeParse(event.data);
-    if (!parsed.success || event.principal?.kind !== 'human') return;
+    if (!parsed.success || event.principal?.kind !== PrincipalKind.Human)
+      return;
     return parsed.data.attemptId;
   }
   return;
