@@ -8,7 +8,7 @@ import type {
   OwnershipCommand, OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
 import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
-import { OwnershipResult } from './ownership.types';
+import { OwnershipResult, type OwnershipView } from './ownership.types';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'access';
 type ReviewKind = 'transfer_entry' | 'transfer_review' | 'step_down' | undefined;
@@ -18,22 +18,6 @@ type PendingOwnershipChange = {
   successorId: string | undefined;
   expectedSequence: number;
   receiptSeen: boolean;
-};
-
-/** Keep focus changes and wording in the ownership screen. */
-export type OwnershipView = {
-  /** Stop returning focus to a control that is no longer available. */
-  forgetOpener: () => void;
-  /** Return to the owner list when a review ends. */
-  focusOwnersHeading: () => void;
-  /** Return to the control that starts another appointment. */
-  focusAppointmentButton: () => void;
-  /** Announce the new review when its dialog appears. */
-  focusDialogTitle: () => void;
-  /** Check whether a change would move focus away from the active button. */
-  buttonHasFocus: () => boolean;
-  /** Name the new owner using the confirmed change and the latest list. */
-  transferSuccessMessage: (change: OwnershipChange | undefined, owners: OwnershipOwner[]) => string;
 };
 
 /** Keep the selected successor and the last checked owners during a review. */

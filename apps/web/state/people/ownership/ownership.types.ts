@@ -1,5 +1,25 @@
 /** @file Distinguish ownership replies that permit a fresh review from lost access. */
 
+import type {
+  OwnershipChange, OwnershipOwner,
+} from '@opencrane/protocol-people-ownership/types';
+
+/** Keep focus changes and wording in the ownership screen. */
+export type OwnershipView = {
+  /** Stop returning focus to a control that is no longer available. */
+  forgetOpener: () => void;
+  /** Return to the owner list when a review ends. */
+  focusOwnersHeading: () => void;
+  /** Return to the control that starts another appointment. */
+  focusAppointmentButton: () => void;
+  /** Announce the new review when its dialog appears. */
+  focusDialogTitle: () => void;
+  /** Check whether a change would move focus away from the active button. */
+  buttonHasFocus: () => boolean;
+  /** Name the new owner using the confirmed change and the latest list. */
+  transferSuccessMessage: (change: OwnershipChange | undefined, owners: OwnershipOwner[]) => string;
+};
+
 /** Keep a refused change distinct from a failed status read. */
 export const OwnershipResult = {
   /** The list or the saved change passed its checks. */

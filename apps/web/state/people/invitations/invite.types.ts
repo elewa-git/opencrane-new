@@ -33,7 +33,12 @@ export const InviteConflict = {
 } as const;
 
 /** Keep the member and command ids until the server confirms the outcome. */
-export type Pending = Pick<InvitationCommand, 'memberId' | 'commandId'>;
+export type Pending = {
+  /** Look up the invitation for this member. */
+  memberId: InvitationCommand['memberId'];
+  /** Distinguish this attempt from earlier requests for that person. */
+  commandId: InvitationCommand['commandId'];
+};
 /** Send only fields accepted by the invitation endpoint. */
 export type InvitationCommand = z.output<typeof invitationCommandSchema>;
 /** Check the email address separately before sending any command. */

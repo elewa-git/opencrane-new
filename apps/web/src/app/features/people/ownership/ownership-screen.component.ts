@@ -5,7 +5,8 @@ import { ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit 
 import type { OwnershipChange } from '@opencrane/protocol-people-ownership/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
-import { OwnershipStore, type OwnershipView } from '../../../../../state/people/ownership/ownership.store';
+import { OwnershipStore } from '../../../../../state/people/ownership/ownership.store';
+import type { OwnershipView } from '../../../../../state/people/ownership/ownership.types';
 import { ownershipOwnerSummary, ownershipRecordedAt,
   transferSuccessMessage } from './ownership-screen-view';
 
