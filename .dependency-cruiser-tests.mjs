@@ -2,14 +2,15 @@ import production from './.dependency-cruiser.cjs';
 
 const { options } = production;
 
-/** Apply the same approval and personal choice restrictions to separate app test folders. */
-function _checksToolAccess(rule)
+/** Apply the same restrictions on sensitive operations to separate app test folders. */
+function _checksRestrictedOperations(rule)
 {
   return rule.name === 'approval-requests-only-in-chat-route' ||
+    rule.name === 'destinations-only-in-settings-route-and-test' ||
     rule.name === 'personal-tool-choices-only-in-route-and-tests';
 }
 
-const toolAccess = production.forbidden.filter(_checksToolAccess);
+const restrictedOperations = production.forbidden.filter(_checksRestrictedOperations);
 
 export default {
   forbidden: [{
@@ -17,6 +18,6 @@ export default {
     severity: 'error',
     from: { path: '^apps/([^/]+)/(test/|.*\\.(test|spec)\\.ts$)' },
     to: { path: '^apps/[^/]+/(src|state)/', pathNot: '^apps/$1/(src|state)/' },
-  }, ...toolAccess],
+  }, ...restrictedOperations],
   options,
 };

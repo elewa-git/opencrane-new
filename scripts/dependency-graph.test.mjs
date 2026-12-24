@@ -432,6 +432,50 @@ function _refusesApprovalRequests()
 }
 test('refuses approval requests outside the checked chat route', _refusesApprovalRequests);
 
+const destinationImport = "import { setDomains } from '@opencrane/computers-destinations';";
+const destinationTestImport = "await import('@opencrane/computers-destinations');";
+const destinationRule = 'destinations-only-in-settings-route-and-test';
+
+/** The settings route uses a named import and its direct test loads the same operation on demand. */
+function _destinationSettings()
+{
+  library('computers/destinations', '@opencrane/computers-destinations');
+  write('libs/computers/destinations/src/index.ts', 'export const setDomains = 1;');
+  write('apps/server/src/egress/domains.ts', destinationImport);
+  write('apps/server/test/egress-domains.test.ts', destinationTestImport);
+}
+
+/** Check both scans against the original callers. */
+function _allowsDestinationSettings()
+{
+  _destinationSettings();
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('allows destination settings from the original route and its test', _allowsDestinationSettings);
+
+/** Refuse a second route, an internal consumer and a re-export through Computers. */
+function _refusesDestinationCopies()
+{
+  _destinationSettings();
+  library('computers/main', '@opencrane/computers');
+  write('apps/server/src/egress/domains-copy.ts', destinationImport);
+  write('libs/computers/destinations/src/other.ts', "import './index.ts';");
+  const barrel = "export * from '@opencrane/computers-destinations';";
+  write('libs/computers/main/src/index.ts', barrel);
+  expect(ruleNames(['libs', 'apps'])).toEqual([destinationRule, destinationRule, destinationRule]);
+}
+test('refuses destination settings from any other module', _refusesDestinationCopies);
+
+/** Keep a copy of the dynamic import out of other app tests. */
+function _refusesDestinationTestCopy()
+{
+  _destinationSettings();
+  write('apps/server/test/egress-domains-copy.test.ts', destinationTestImport);
+  expect(ruleNames(['apps'], testConfig)).toEqual([destinationRule]);
+}
+test('refuses destination settings in copied app tests', _refusesDestinationTestCopy);
+
 const personalToolChoice =
   "import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';";
 

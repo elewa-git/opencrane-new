@@ -166,6 +166,13 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
     'apps/server/src/chat/approvals.ts',
   ]);
 
+// Keep the destination list behind the original settings route and its direct test.
+const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
+  'libs/computers/destinations/src/index.ts', [
+    'apps/server/src/egress/domains.ts',
+    'apps/server/test/egress-domains.test.ts',
+  ]);
+
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
@@ -198,6 +205,7 @@ module.exports = {
     hostedAdmission,
     registrationReview,
     approvalRequests,
+    computerDestinations,
     personalToolChoice,
     catalogueChanges,
     catalogueAccess,
