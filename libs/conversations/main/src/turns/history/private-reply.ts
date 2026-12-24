@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readRecordedContext } from '@opencrane/events';
+import { readRecordedContext } from '@opencrane/events/memory-context';
 import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
 import { approvalActivity } from '@opencrane/models';
 

@@ -2,7 +2,7 @@ import { getEventDefinition } from '../src/event-lookup.ts';
 import { memoryContextRecordedDataSchema } from '../src/memory-context.ts';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { readRecordedContext } from '../src/recorded-context.ts';
+import { readRecordedContext } from '../src/memory-context.ts';
 
 const eventName = 'agent.memory_context_recorded';
 const example = getEventDefinition(eventName);

@@ -71,3 +71,9 @@ const example: MemoryContextRecord = { conversationId: 'chat', turnId: 'turn',
 export const memoryContextEvent = event('agent.memory_context_recorded', 'conversation',
   'The server recorded memory references for one private turn without saving text.',
   memoryContextRecordedDataSchema, example);
+
+/** Require the original writer and conversation before trusting a saved turn or its revisions. */
+export function readRecordedContext(encoded: string)
+{
+  return memoryContextRecordedEventSchema.parse(JSON.parse(encoded));
+}

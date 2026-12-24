@@ -27,7 +27,6 @@ export { routineDefinitionSchema, routineRecordIdentitySchema, routineMissedSche
   from './routines.ts';
 export { foldRoutine, type RoutineState } from './routine-fold.ts';
 
-export { readRecordedContext } from './recorded-context.ts';
 
 export { hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema, hostedImageScanClaimedSchema } from './hosted-image.ts';

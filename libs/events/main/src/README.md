@@ -34,7 +34,6 @@ producers and readers.
   Its `readEventFields` helper checks the fields a reader asks for.
 - [Common event fields](../../fields/src/ids.ts) check record identifiers for the Computer, Server and shared contracts.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.
-- [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
@@ -43,6 +42,7 @@ producers and readers.
 - [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
+  It checks the writer and conversation before a reader can use those saved facts.
 - [Connections](connections.ts) checks personal and company profiles and their selection.
 - [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
 - [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.

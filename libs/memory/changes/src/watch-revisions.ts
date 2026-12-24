@@ -1,5 +1,5 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { readRecordedContext } from '@opencrane/events';
+import { readRecordedContext } from '@opencrane/events/memory-context';
 import type { MemoryContextState } from '@opencrane/memory/turn-context';
 import { memoryScopeId } from '@opencrane/projections';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
