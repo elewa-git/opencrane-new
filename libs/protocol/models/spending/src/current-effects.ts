@@ -21,7 +21,3 @@ export const currentEffectsResponseSchema = z.object({
   }).strict()).max(50),
   sequence: position, generation: position, next: z.string().min(1).nullable(),
 }).strict();
-/** Use the checked query when loading the latest charge for each permit. */
-export type CurrentEffectsQuery = z.infer<typeof currentEffectsQuerySchema>;
-/** Return only a checked page of the latest charge for each permit. */
-export type CurrentEffectsResponse = z.infer<typeof currentEffectsResponseSchema>;

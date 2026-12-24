@@ -2,6 +2,8 @@
 
 ## Direct imports
 
+Import the checked query and response types from
+`@opencrane/protocol-models-spending/types` in Models and the cursor library.
 Use the following subpaths of `@opencrane/protocol-models-spending`. Pass the
 checked query to the [page reader](../../../models/main/README.robot.md#spending-page-continuations).
 Server validates the full response before sending it.

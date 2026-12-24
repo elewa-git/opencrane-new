@@ -25,7 +25,3 @@ export const spendingCallsResponseSchema = z.object({
   }).strict()).max(50),
   sequence: position, generation: position, next: z.string().nullable(),
 }).strict();
-/** Use the checked query when loading calls by the month in which the reservation was made. */
-export type SpendingCallsQuery = z.infer<typeof spendingCallsQuerySchema>;
-/** Return only a checked page of calls by the month in which the reservation was made. */
-export type SpendingCallsResponse = z.infer<typeof spendingCallsResponseSchema>;

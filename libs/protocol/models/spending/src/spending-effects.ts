@@ -23,7 +23,3 @@ export const spendingEffectsResponseSchema = z.object({
   }).strict()).max(50),
   sequence: position, generation: position, next: z.string().min(1).nullable(),
 }).strict();
-/** Use the checked query when loading individual changes recorded for a permit. */
-export type SpendingEffectsQuery = z.infer<typeof spendingEffectsQuerySchema>;
-/** Return only a checked page of individual changes recorded for a permit. */
-export type SpendingEffectsResponse = z.infer<typeof spendingEffectsResponseSchema>;

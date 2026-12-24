@@ -2,7 +2,7 @@
 
 import { continuation, SpendingRestart } from '@opencrane/models-spending-cursors/calls';
 import type { SpendingCallsQuery, SpendingCallsResponse }
-  from '@opencrane/protocol-models-spending/calls';
+  from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readSpendingCalls, type SpendingCall } from './accounting.ts';
 import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
