@@ -453,7 +453,7 @@ export class MemberDetailStore
       return;
     if (result.kind === MemberResult.Missing)
     {
-      this.clearForMissingMember();
+      this.clearMember();
       return;
     }
     if (result.kind !== MemberResult.Ok)
@@ -495,7 +495,7 @@ export class MemberDetailStore
       return;
     if (result.kind === MemberResult.Missing)
     {
-      this.clearForMissingMember();
+      this.clearMember();
       return;
     }
     if (result.kind !== MemberResult.Ok)
@@ -508,46 +508,39 @@ export class MemberDetailStore
     this.accessStateValue.set('ready');
   }
 
-  /** Clear both sets of details and drafts when the member can no longer be found. */
-  private clearForMissingMember(): void
-  {
-    this.generation += 1;
-    this.request.abort();
-    this.memberValue.set(undefined);
-    this.detailValue.set(undefined);
-    this.accessValue.set(undefined);
-    this.clearDeparture();
-    this.clearRole();
-    this.memberLoadedAtValue.set(undefined);
-    this.accessLoadedAtValue.set(undefined);
-    this.accessStateValue.set('idle');
-    this.stateValue.set('missing');
-  }
-
   /** Withdraw access even if an earlier request fails after a newer one succeeds. */
   private clearOnDenial(result: MemberReply): boolean
   {
     if (result.kind !== MemberResult.Denied)
       return false;
-    this.clearForAccessLoss(result.status);
+    this.clearMember(result.status);
     return true;
   }
 
-  /** Hide private details and focus the notice explaining why access ended. */
-  private clearForAccessLoss(status: number): void
+  /** Cancel both reads and discard drafts when a member disappears or access ends.
+   * Supply the refusal status only when the screen must explain lost access.
+   */
+  private clearMember(status?: number): void
   {
     this.generation += 1;
     this.request.abort();
     this.memberValue.set(undefined);
     this.detailValue.set(undefined);
     this.accessValue.set(undefined);
-    this.lostAfterRemovalValue.set(!!this.commandId());
+    if (status !== undefined)
+      this.lostAfterRemovalValue.set(!!this.commandId());
     this.clearDeparture();
     this.clearRole();
     this.memberLoadedAtValue.set(undefined);
     this.accessLoadedAtValue.set(undefined);
-    this.denialStatusValue.set(status);
+    if (status !== undefined)
+      this.denialStatusValue.set(status);
     this.accessStateValue.set('idle');
+    if (status === undefined)
+    {
+      this.stateValue.set('missing');
+      return;
+    }
     this.stateValue.set('access');
     this.focusTimer = globalThis.setTimeout(this.focusAccessHeading, 0);
   }
