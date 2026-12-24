@@ -9,6 +9,7 @@ session or membership. Advance the read position only for a visible message.
 
 ## Main files
 
+The [transcript](transcript.store.ts) keeps unconfirmed messages after rows with saved positions.
 The [history store](chat-history.store.ts) combines incoming rows with a
 [checked page](chat-history.types.ts). The [read marker](read-marker.store.ts)
 checks a lost reply before advancing again.

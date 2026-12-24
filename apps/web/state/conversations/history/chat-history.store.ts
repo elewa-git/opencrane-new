@@ -5,6 +5,7 @@ import {
   chatFeedSchema, chatSubscribeSchema, chatUpdateKind, type ChatRow, type ServerMessage,
 } from '@opencrane/protocol';
 
+import { transcriptOrder } from './transcript.store';
 import { isPrivateFrame } from '../../connection/private-frame';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
 import { shortTime } from '../../presentation';
@@ -29,14 +30,6 @@ const reconnectConfirmation = "You're caught up";
 function savedOrder(left: ChatRow, right: ChatRow): number
 {
   return left.position - right.position;
-}
-
-/** Display temporary messages with no saved position after the confirmed ones. */
-function transcriptOrder(left: ChatRow, right: ChatRow): number
-{
-  const leftPosition = left.position || Infinity;
-  const rightPosition = right.position || Infinity;
-  return leftPosition - rightPosition;
 }
 
 /** Join saved pages and live updates for the current visit to an assistant session. */
