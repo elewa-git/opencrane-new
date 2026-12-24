@@ -12,7 +12,8 @@ import type { PrivateSession } from './routine-threads.types.ts';
 
 const preparationUnavailable = 'Routine thread unavailable';
 const reservationLimit = 4096;
-const concurrentTurnLimit = 2;
+/** Keep prepared and running private turns within the capacity of one Computer. */
+export const concurrentTurnLimit = 2;
 const preparationWindowMs = 60_000;
 
 /** Start a read-only thread and reject a session that persists work. */
