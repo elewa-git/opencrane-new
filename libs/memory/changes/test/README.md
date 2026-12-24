@@ -1,6 +1,6 @@
-# Retrying a Memory command
+# Checking and retrying a Memory command
 
-These tests check which saved change belongs to a request after a missing reply.
+Check the facts an assistant saw and find the saved change after a missing reply.
 
 ## What it is responsible for
 
@@ -16,6 +16,8 @@ recovery files before deciding whether it is safe to retry.
   direct commands. It verifies that the command receives the validator’s result.
 - [command-history.test.ts](command-history.test.ts) checks event positions,
   requesters, silo boundaries and the command reference.
+- [evidence.test.ts](evidence.test.ts) matches the turn and every fact the
+  assistant saw before a save, correction or deletion.
 - [journal.test.ts](journal.test.ts) checks the values written by earlier
   versions and the result of reading incomplete files.
 
