@@ -11,7 +11,9 @@ sending a new one. A restart requires a separate confirmation.
 ## Main files
 
 [The review store](persona-review.store.ts) checks generation, edits,
-approval and restart. [Review states](persona-review.types.ts) match
+approval and restart. The same sender checks access for each action.
+The status check reuses the matching receipt check and sends no edits.
+[Review states](persona-review.types.ts) match
 each pending action to its status screen. [Draft checks](persona-edit-text.ts)
 explain invalid text.
 

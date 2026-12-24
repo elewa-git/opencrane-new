@@ -173,7 +173,12 @@ export class PersonaReviewStore {
     if (!this.checkAccess(listResponse) || !this.active(request)) return;
     const list = personaRevisionListSchema.parse(await listResponse.json());
     if (!this.active(request)) return;
-    const selected = list.revisions.find(row => row.revision === progress.currentRevision);
+    /** Compare each revision with the version the member is allowed to review. */
+    function matchesRevision(row: typeof list.revisions[number]): boolean
+    {
+      return row.revision === progress.currentRevision;
+    }
+    const selected = list.revisions.find(matchesRevision);
     if (!selected || list.currentRevision !== progress.currentRevision) {
       this.stateValue.set('stale');
       return;
@@ -198,37 +203,92 @@ export class PersonaReviewStore {
 
   /** Request the initial draft once and retain its command ID if the result is uncertain. */
   private async generateFirstRevision(progress: PersonaProgress, request: AbortController): Promise<void> {
-    const commandId = crypto.randomUUID();
-    this.commandId = commandId;
-    this.stateValue.set('generating');
-    try {
-      const command: PersonaCommand = { operation: 'revise', mode: 'generate', commandId,
-        generation: progress.survey.generation, expectedPosition: progress.survey.position };
+    const command: PersonaCommand = {
+      operation: 'revise', mode: 'generate',
+      commandId: crypto.randomUUID(),
+      generation: progress.survey.generation, expectedPosition: progress.survey.position,
+    };
+    await this.send(command, request);
+  }
+
+  /** Submit once and keep the command id while the result is uncertain. */
+  private async send(command: PersonaCommand, request: AbortController): Promise<void>
+  {
+    const kind = this.commandKind(command);
+    const states = pendingStates[kind];
+    this.commandId = command.commandId;
+    this.stateValue.set(states.busy);
+    try
+    {
       const response = await postOnboardingCommand(command, request.signal);
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 401 || response.status === 403)
+      {
         this.clearAccess(response.status);
-      } else if (!this.active(request)) {
         return;
-      } else if (response.status === 409) {
-        this.commandId = null;
-        this.changedValue.set(true);
-        await this.load(false);
-      } else if (response.ok) {
-        await this.confirmGeneration(response, request);
-      } else {
-        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
-        if (!this.active(request))
-          return;
-        if (unconfirmed) {
-          this.stateValue.set('generation_unknown');
-        } else {
-          this.commandId = null;
-          this.stateValue.set('unavailable');
-        }
       }
-    } catch {
-      if (this.active(request)) this.stateValue.set('generation_unknown');
+      if (!this.active(request))
+        return;
+      if (response.status === 409)
+        await this.reviewConflict(kind);
+      else if (response.ok)
+        await this.confirmAction(kind, response, request);
+      else
+        await this.checkRefusal(kind, response, request);
     }
+    catch (failure)
+    {
+      if (!this.active(request))
+        return;
+      // Keep private text out of logs when a response cannot be decoded.
+      const cause = failure instanceof Error ? failure.name : typeof failure;
+      console.warn('Could not confirm the persona change', { cause });
+      this.stateValue.set(states.unknown);
+    }
+  }
+
+  /** Separate the two revision modes so a conflict never overwrites a private edit. */
+  private commandKind(command: PersonaCommand): PendingKind
+  {
+    if (command.operation !== 'revise')
+      return command.operation;
+    if (command.mode === 'generate')
+      return 'generation';
+    return 'edit';
+  }
+
+  /** Recover a competing save without repeating a revision or a restart. */
+  private async reviewConflict(kind: PendingKind): Promise<void>
+  {
+    const approval = kind === 'approve';
+    if (!approval)
+      this.commandId = null;
+    this.changedValue.set(true);
+    await this.load(approval);
+    if (kind === 'edit')
+      this.showEditConflict();
+  }
+
+  /** Confirm the requested operation with its own receipt and matching identifiers. */
+  private confirmAction(kind: PendingKind, response: Response, request: AbortController)
+  {
+    if (kind === 'generation')
+      return this.confirmGeneration(response, request);
+    if (kind === 'edit')
+      return this.confirmEdit(response, request);
+    if (kind === 'restart')
+      return this.confirmRestart(response, request);
+    return this.confirm(response, request);
+  }
+
+  /** Offer a status lookup only when Server reports that the outcome is still uncertain. */
+  private async checkRefusal(kind: PendingKind, response: Response, request: AbortController)
+  {
+    const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
+    if (!this.active(request))
+      return;
+    if (!unconfirmed && kind === 'generation')
+      this.commandId = null;
+    this.stateValue.set(unconfirmed ? pendingStates[kind].unknown : 'unavailable');
   }
 
   /** Reload after a matching receipt without issuing another generation request. */
@@ -306,35 +366,13 @@ export class PersonaReviewStore {
       this.focusEdit();
       return;
     }
-    const commandId = crypto.randomUUID();
-    this.commandId = commandId;
-    this.stateValue.set('edit_saving');
-    const request = this.request;
-    try {
-      const command: PersonaCommand = { operation: 'revise', mode: 'replace', commandId,
-        generation: progress.survey.generation, expectedPosition: progress.survey.position,
-        replacement: this.draft() };
-      const response = await postOnboardingCommand(command, request.signal);
-      if (response.status === 401 || response.status === 403) {
-        this.clearAccess(response.status);
-      } else if (!this.active(request)) {
-        return;
-      } else if (response.status === 409) {
-        this.commandId = null;
-        this.changedValue.set(true);
-        await this.load(false);
-        this.showEditConflict();
-      } else if (response.ok) {
-        await this.confirmEdit(response, request);
-      } else {
-        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
-        if (!this.active(request))
-          return;
-        this.stateValue.set(unconfirmed ? 'edit_unknown' : 'unavailable');
-      }
-    } catch {
-      if (this.active(request)) this.stateValue.set('edit_unknown');
-    }
+    const command: PersonaCommand = {
+      operation: 'revise', mode: 'replace',
+      commandId: crypto.randomUUID(),
+      generation: progress.survey.generation, expectedPosition: progress.survey.position,
+      replacement: this.draft(),
+    };
+    await this.send(command, this.request);
   }
 
   /** Present unsaved words beside the latest version after another device saved first. */
@@ -364,33 +402,12 @@ export class PersonaReviewStore {
   async restart(): Promise<void> {
     const progress = this.onboarding.progress();
     if (this.state() !== 'restart_review' || !progress) return;
-    const commandId = crypto.randomUUID();
-    this.commandId = commandId;
-    this.stateValue.set('restarting');
-    const request = this.request;
-    try {
-      const command: PersonaCommand = { operation: 'restart', commandId,
-        generation: progress.survey.generation, expectedPosition: progress.survey.position };
-      const response = await postOnboardingCommand(command, request.signal);
-      if (response.status === 401 || response.status === 403) {
-        this.clearAccess(response.status);
-      } else if (!this.active(request)) {
-        return;
-      } else if (response.status === 409) {
-        this.commandId = null;
-        this.changedValue.set(true);
-        await this.load(false);
-      } else if (response.ok) {
-        await this.confirmRestart(response, request);
-      } else {
-        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
-        if (!this.active(request))
-          return;
-        this.stateValue.set(unconfirmed ? 'restart_unknown' : 'unavailable');
-      }
-    } catch {
-      if (this.active(request)) this.stateValue.set('restart_unknown');
-    }
+    const command: PersonaCommand = {
+      operation: 'restart',
+      commandId: crypto.randomUUID(),
+      generation: progress.survey.generation, expectedPosition: progress.survey.position,
+    };
+    await this.send(command, this.request);
   }
 
   /** Discard the former review only after the server confirms this restart. */
@@ -413,33 +430,13 @@ export class PersonaReviewStore {
     const progress = this.onboarding.progress();
     const detail = this.detail();
     if (this.state() !== 'ready' || !progress || !detail) return;
-    const commandId = crypto.randomUUID();
-    this.commandId = commandId;
-    this.stateValue.set('saving');
-    const request = this.request;
-    try {
-      const command: PersonaCommand = { operation: 'approve', commandId,
-        generation: progress.survey.generation, expectedPosition: progress.survey.position,
-        revision: detail.revision, revisionId: detail.revisionId };
-      const response = await postOnboardingCommand(command, request.signal);
-      if (response.status === 401 || response.status === 403) {
-        this.clearAccess(response.status);
-      } else if (!this.active(request)) {
-        return;
-      } else if (response.status === 409) {
-        this.changedValue.set(true);
-        await this.load();
-      } else if (response.ok) {
-        await this.confirm(response, request);
-      } else {
-        const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
-        if (!this.active(request))
-          return;
-        this.stateValue.set(unconfirmed ? 'unknown' : 'unavailable');
-      }
-    } catch {
-      if (this.active(request)) this.stateValue.set('unknown');
-    }
+    const command: PersonaCommand = {
+      operation: 'approve',
+      commandId: crypto.randomUUID(),
+      generation: progress.survey.generation, expectedPosition: progress.survey.position,
+      revision: detail.revision, revisionId: detail.revisionId,
+    };
+    await this.send(command, this.request);
   }
 
   /** Only show approval after matching the command and both revision identifiers. */
@@ -474,9 +471,7 @@ export class PersonaReviewStore {
       } else if (!this.active(request)) {
         return;
       } else {
-        if (kind === 'edit') await this.confirmEdit(response, request);
-        else if (kind === 'restart') await this.confirmRestart(response, request);
-        else await this.handleStatusResponse(response, kind === 'generation', request);
+        await this.checkReceipt(kind, response, request);
       }
     } catch {
       if (this.active(request)) this.stateValue.set(pendingStates[kind].unknown);
@@ -493,19 +488,18 @@ export class PersonaReviewStore {
     return null;
   }
 
-  /** Check the appropriate receipt for generation or approval without sending it again. */
-  private async handleStatusResponse(response: Response, generation: boolean,
-    request: AbortController): Promise<void> {
-    if (!response.ok) {
-      this.stateValue.set(generation ? 'generation_unknown' : 'unknown');
+  /** Keep incomplete generation and approval checks pending until a matching receipt arrives. */
+  private async checkReceipt(kind: PendingKind, response: Response, request: AbortController)
+  {
+    const requireSuccess = kind === 'generation' || kind === 'approve';
+    const states = pendingStates[kind];
+    if (requireSuccess && !response.ok)
+    {
+      this.stateValue.set(states.unknown);
       return;
     }
-    if (generation) {
-      await this.confirmGeneration(response, request);
-      if (this.state() === 'generating') this.stateValue.set('generation_unknown');
-      return;
-    }
-    await this.confirm(response, request);
-    if (this.state() === 'saving') this.stateValue.set('unknown');
+    await this.confirmAction(kind, response, request);
+    if (requireSuccess && this.state() === states.busy)
+      this.stateValue.set(states.unknown);
   }
 }
