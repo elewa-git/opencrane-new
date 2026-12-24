@@ -1,6 +1,7 @@
+/** @file Preserve the exact spelling of numbers when comparing saved JSON requests. */
 import { sha256Hex } from './digest.ts';
+import type { JsonValue } from './lossless-json.types.ts';
 
-export interface JsonValue { canonical: string; value: string | boolean | null | Map<string, JsonValue> | JsonValue[]; kind: 'string' | 'number' | 'literal' | 'object' | 'array' }
 /** lossless-json-v1: UTF-16 key order, JSON string escaping and untouched number lexemes. */
 export function losslessJson(text: string) {
   let at = 0;

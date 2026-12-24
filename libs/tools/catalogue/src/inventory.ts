@@ -2,7 +2,8 @@ import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { z } from 'zod';
 
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events/lossless-json';
+import type { JsonValue } from '@opencrane/events/lossless-json.types';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 
 import * as inventory from './inventory.types.ts';

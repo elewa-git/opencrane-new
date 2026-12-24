@@ -1,6 +1,7 @@
 /** @file Check saved MCP tool definitions and the revision a server promises to enforce. */
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { losslessJson, type JsonValue } from './lossless-json.ts';
+import { losslessJson } from './lossless-json.ts';
+import type { JsonValue } from './lossless-json.types.ts';
 
 type Catalogue = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
 type Tool = NonNullable<Catalogue['tools']>[number];

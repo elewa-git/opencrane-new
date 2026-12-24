@@ -14,7 +14,7 @@ import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSna
 import { approvalPolicyChange } from './approval-cancellation.ts';
 export { invalidatesApproval, closesDecisionTurn } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
-import type { JsonValue } from '@opencrane/events/lossless-json';
+import type { JsonValue } from '@opencrane/events/lossless-json.types';
 import type { mcpPolicy } from './mcp.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 

@@ -7,7 +7,8 @@ import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainData
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events/lossless-json';
+import type { JsonValue } from '@opencrane/events/lossless-json.types';
 import { authorityFence } from '@opencrane/authz';
 import { applyBudget, emptyBudget, type BudgetState } from '../state.ts';
 
