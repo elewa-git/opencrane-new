@@ -2,11 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { EventStore } from '@opencrane/event-store';
 import { natsFixture, TimeoutError } from '@opencrane/event-store/testing';
-import { BudgetActor, totals } from '../src/index.ts';
+import { BudgetActor } from '../src/index.ts';
+import { totals, applyBudget } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { applyBudget } from '../src/budgets/state.ts';
 import { takeRefusedAdmission } from '../src/budgets/budget-writer.ts';
 import { CeilingReceiptRecovery } from '../src/budgets/ceiling-receipt-recovery.ts';
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ModelCall } from '../../budgets/state.ts';
+import type { ModelCall } from '@opencrane/budgets-replay';
 import type { legacyTurnSchema } from '../decision-turn-token.ts';
 import type { ProviderVerificationOptions } from './provider-verification.ts';
 import { setTimeout as wait } from 'node:timers/promises';

@@ -4,8 +4,9 @@ import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded'
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   BudgetActor, providerCommand, providerHistory, providerSecretRef, ProviderRefused,
-  requestProviderVerification, totals,
+  requestProviderVerification,
 } from '../src/index.ts';
+import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { admitProviderVerification, runProviderVerification } from '../src/admission/providers/provider-verification.ts';

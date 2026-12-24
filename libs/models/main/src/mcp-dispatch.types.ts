@@ -9,7 +9,7 @@ import type { prepareRemote, RemoteNetwork } from '@opencrane/isolation';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 
-import type { ModelCall } from './budgets/state.ts';
+import type { ModelCall } from '@opencrane/budgets-replay';
 import type { mcpPolicy } from './mcp.ts';
 import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 

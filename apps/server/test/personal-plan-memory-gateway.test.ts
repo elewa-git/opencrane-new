@@ -1,6 +1,6 @@
 import { dirname, join, resolve } from 'node:path';
 import { freePort } from '@opencrane/event-store/testing';
-import { totals } from '@opencrane/models';
+import { totals } from '@opencrane/budgets-replay';
 import { startTestGateway } from '@opencrane/models/testing/gateway-process';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { chatOutputLimit } from '@opencrane/models/routing';

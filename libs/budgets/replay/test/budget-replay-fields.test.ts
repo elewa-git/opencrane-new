@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { event } from '@opencrane/event-store/testing';
-import { checkedManagedReservation } from '../src/budgets/reservation.ts';
-import { applyBudget, emptyBudget } from '../src/budgets/state.ts';
+import { checkedManagedReservation } from '../src/reservation.ts';
+import { applyBudget, emptyBudget } from '../src/state.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 
 const call = {

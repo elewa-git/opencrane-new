@@ -10,7 +10,7 @@ import { QueryDeadlineExceeded } from '@opencrane/projections/db';
 import { BudgetActor, migrateBudgetDefault } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { applyBudget, budgetSummary, emptyBudget } from '../src/budgets/state.ts';
+import { applyBudget, budgetSummary, emptyBudget } from '@opencrane/budgets-replay';
 import { BudgetChoiceRefused } from '../src/budgets/budget-scope.ts';
 import { configureBudget } from '../src/budgets/budget-config.ts';
 import { loadPage } from '../src/budgets/budget-choices.ts';

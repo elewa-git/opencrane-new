@@ -11,11 +11,11 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { BudgetActor, budgetSummary, budgets, readBudget } from '../src/index.ts';
+import { BudgetActor, budgets, readBudget } from '../src/index.ts';
+import { budgetSummary, type BudgetState } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { type BudgetState } from '../src/budgets/state.ts';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';

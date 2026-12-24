@@ -1,3 +1,5 @@
+/** @file Apply budget events in order so recovery and the active writer calculate the same limits. */
+
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
@@ -16,6 +18,7 @@ import {
 } from './reservation.ts';
 import { costUnits, roundedCents, unitsPerCent } from '@opencrane/models-pricing';
 
+/** Preserve the counts reported for each kind of token on a saved receipt. */
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;
 
 /** Rebuild an exact price from the original tariff. Older and manual receipts give whole cents. */
@@ -36,7 +39,9 @@ export function wholeCents(units: bigint) {
   return safeTotal(units / unitsPerCent);
 }
 
+/** Reject a model request when the original hold can no longer cover it. */
 export class ModelRequestRefused extends Error {}
+/** Identify the turn, payer and tariff used to place a hold. */
 export type ModelCall = z.infer<typeof callSchema>;
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
@@ -46,12 +51,15 @@ const stoppedWorkSchema = z.object({ conversationId: z.string(), turnId: z.strin
 const rootSchema = budgetRootAllowanceSetDataSchema.extend({
   position: z.int().nonnegative(), stop: budgetRootStoppedDataSchema.optional(),
 });
+/** Check the saved spending position and all unsettled holds before replay continues. */
 export const stateSchema = z.object({ dailyCeilingCents: z.int().nonnegative(), ceilingCents: z.int().nonnegative(),
   periodStart: z.string().optional(), defaultPayingGroupId: z.string().optional(), ceilings: ceilingsSchema.default([]), sequence: z.int().nonnegative().default(0),
   roots: z.array(rootSchema).default([]), reservations: z.array(reservationSchema), limits: z.array(budgetStopReasonSchema).default([]),
   dispatches: z.array(budgetCallDispatchAdmittedDataSchema).default([]),
   stops: z.array(stopSchema).default([]), stoppedWork: z.array(stoppedWorkSchema).default([]) });
+/** Keep the running limits, holds and stops for a single silo. */
 export type BudgetState = z.infer<typeof stateSchema>;
+/** Identify usage paid for by a personal plan outside the organisation budget. */
 export const chatGptPlan = 'chatgpt-plan';
 
 /** Require a matching paid call unless this send belongs to a known unmetered service. */
@@ -570,9 +578,14 @@ export function exceededReasons(state: BudgetState, call: BudgetScope, now: Date
   }
   return reasons;
 }
+/** Supply the measured token counts needed to verify a model charge. */
 export type ModelUsage = {
+  /** Include all prompt tokens in this count, including cached input. */
   inputTokens: number;
+  /** Count tokens returned by the model. */
   outputTokens: number;
+  /** Count input tokens read from the provider cache. */
   cachedInputTokens?: number | undefined;
+  /** Count input tokens saved to the provider cache. */
   cacheWriteTokens?: number | undefined;
 };

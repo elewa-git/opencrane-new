@@ -4,7 +4,7 @@ import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
 import type { DecisionIssuer, UnverifiedCommand } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
-import { budgetSummary } from './state.ts';
+import { budgetSummary } from '@opencrane/budgets-replay';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
 

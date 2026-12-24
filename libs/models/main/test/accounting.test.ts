@@ -8,7 +8,7 @@ import { ProjectionRunner, type Query } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { budgetSummary, totals } from '../src/budgets/state.ts';
+import { budgetSummary, totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events/envelope';
 import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';

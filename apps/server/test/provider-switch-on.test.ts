@@ -6,8 +6,9 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
 import {
   BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled, providerCommand,
-  providerSecretRef, readBudget, readEffect, resolveEffect, totals,
+  providerSecretRef, readBudget, readEffect, resolveEffect,
 } from '@opencrane/models';
+import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';

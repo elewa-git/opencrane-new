@@ -521,12 +521,15 @@ flowchart LR
 
 ### Models
 
-Keep `libs/models` as the owner of model selection, call admission, budgets and
-settlement. Decide where a file belongs by the answer it provides. For example,
+[Models](libs/models/README.md) handles selection, call admission and settlement.
+[Budgets](libs/budgets/README.md) owns replay of limits, holds and charges. Decide where a file belongs by the answer it provides. For example,
 a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
+libs/budgets/replay/src/
+  state.ts
+  reservation.ts
 libs/models/pricing/src/
   pricing.ts
 libs/models/main/src/
@@ -541,7 +544,6 @@ libs/models/main/src/
     call-retry.ts
   budgets/
     actor.ts
-    state.ts
     budget-config.ts
     budget-scope.ts
     budget-resource.ts
@@ -555,7 +557,7 @@ libs/models/main/src/
 | --- | --- |
 | `routing.ts`, `providers.ts`, `provider-bindings.ts` | Model selection. Preserve the small `@opencrane/models/routing` export used by the computer image. |
 | `decision-provider.ts`, `provider-turns.ts`, `chatgpt/` | Call admission. Approver handles runtime permission checks. Models keeps personal plan choices. |
-| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models keeps pricing, limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
+| `actor.ts`, `state.ts`, `budget-*.ts`, `accounting.ts`, `settlement-*.ts`, `reconciliation.ts` | Models supplies pricing. Budgets replays limits, reservations and final charges in integer euro cents. Projections supplies the read table operations. |
 | `ownership*.ts` | People owns ownership and changes to grants. |
 | `decision-grants.ts` | Authz reads the saved grants and keeps the position used to check a model decision. |
 | `personal-assistant-id.ts` | People derives the ID from membership. |

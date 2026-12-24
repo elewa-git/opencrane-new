@@ -1,6 +1,6 @@
 import { envelope } from '@opencrane/event-store';
 import type { EventStore } from '@opencrane/event-store';
-import { applyBudget, emptyBudget } from './state.ts';
+import { applyBudget, emptyBudget } from '@opencrane/budgets-replay';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 

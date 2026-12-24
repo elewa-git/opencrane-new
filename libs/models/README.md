@@ -4,7 +4,8 @@
 
 Models decides which AI service an assistant can use and who pays for it.
 A member may be able to open a chat even when the group paying for it has
-reached its spending limit. Each paid request needs both permission and
+reached its spending limit. [Budget replay](../budgets/replay/README.md) checks
+the saved holds and charges. Each paid request needs both permission and
 enough money left in the budget.
 
 ## Where it fits

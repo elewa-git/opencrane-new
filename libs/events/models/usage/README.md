@@ -58,4 +58,4 @@ const usage = modelUsageSchema.parse({
 - [Usage fields](README.robot.md) lists the accepted values and optional counts.
 - [Model events](../README.md) explains how these records fit together.
 - [Models and spending](../../../../docs/architecture/areas.md#models-and-spending) describes who sets the price.
-- [Budget replay](../../../models/main/src/budgets/state.ts) checks the saved charge against the counts.
+- [Budget replay](../../../budgets/replay/src/state.ts) checks the saved charge against the counts.

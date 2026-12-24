@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { emptyBudget, type BudgetState } from '../src/budgets/state.ts';
+import { emptyBudget, type BudgetState } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { memberBudgetSummary } from '../src/budgets/member-budget.ts';
 

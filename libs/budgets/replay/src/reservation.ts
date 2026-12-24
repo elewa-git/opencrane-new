@@ -1,3 +1,5 @@
+/** @file Check the call behind each saved hold before applying its charge or outcome. */
+
 import { z } from 'zod';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';

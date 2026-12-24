@@ -39,7 +39,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   run after the read settles. Only a write needs a final check before saving.
   Server calls [readBudgetChoices](src/budgets/budget-choices.ts) before it checks
   current administrator access. The reader does not grant permission to save a limit.
-  [Budget state](src/budgets/state.ts) applies saved events in order.
+  [Budget state](../../budgets/replay/src/state.ts) applies saved events in order.
   [pendingBudgetStops](src/budgets/pending-budget-stops.ts) selects stops from
   rows already loaded by Server. It neither opens a socket nor reads another stream.
 - [ChatGPT sign-in](src/chatgpt/README.robot.md) covers linking, renewal and personal plans.

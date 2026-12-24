@@ -1,7 +1,7 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { ceilingReceipt } from './ceiling-command.ts';
-import { applyBudget, type BudgetState } from './state.ts';
+import { applyBudget, type BudgetState } from '@opencrane/budgets-replay';
 
 export class CeilingReceiptRecovery {
   private lastCeiling: StoredEvent | undefined;

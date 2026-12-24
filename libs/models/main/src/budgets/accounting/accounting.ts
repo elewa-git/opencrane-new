@@ -3,7 +3,7 @@ import { budgetReservedDataSchema } from '@opencrane/events/budget-reservations'
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import type { Projection, Query } from '@opencrane/projections';
-import { applyBudget, emptyBudget, stateSchema, type BudgetState } from '../state.ts';
+import { applyBudget, emptyBudget, stateSchema, type BudgetState } from '@opencrane/budgets-replay';
 import { createBudgetCalls, createBudgetEffects, createCurrentEffects }
   from '@opencrane/projections/budgets';
 import { currentEffectFields, currentEffectSchema, type CurrentEffect,

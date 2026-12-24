@@ -26,7 +26,8 @@ response changes, then follow the caller to the library that decides which value
 - [handlers](handlers/README.md) queues background work and retries interrupted jobs.
 - [isolation](isolation/README.md) protects processes, checks destinations, manages computers and stops tool servers.
 - [memory](memory/README.md) checks whose facts a person can read and change.
-- [models](models/README.md) decides which AI calls and tools can run and accounts for their use.
+- [models](models/README.md) selects an AI service and checks when a call may run.
+- [budgets](budgets/README.md) rebuilds spending limits and holds from the silo's saved events.
 - [people](people/README.md) matches accounts to members and checks membership changes.
 - [secrets](secrets/README.md) stores provider keys and credentials for connected accounts.
 - [tools](tools/README.md) discovers remote tools and prepares accounts and gateway settings.

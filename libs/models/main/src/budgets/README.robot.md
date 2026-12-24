@@ -175,7 +175,7 @@ No stack or paid provider call proves this route yet.
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
-- [Budget state](state.ts) applies the saved changes to holds, limits and charges.
+- [Budget state](../../../../budgets/replay/src/state.ts) applies the saved changes to holds, limits and charges.
   `applyBudget` is shared by the live writer and replay.
 - Defaults are **2,000 cents/day and 20,000 cents/month**, UTC.
   Each confirmed charge belongs to its call date. Unreported calls cost
@@ -387,8 +387,8 @@ refusals leave the effect stream without `effect.resolved`.
 
 ## Budget stop state (P3-14 PR 1, part of #55)
 
-The actor and projection use the same [budget rules](state.ts). Both use
-[the reservation schemas](reservation.ts) to check the original call, its
+The actor and projection use the same [budget rules](../../../../budgets/replay/src/state.ts). Both use
+[the reservation schemas](../../../../budgets/replay/src/reservation.ts) to check the original call, its
 provider choice and the reported usage. The reservation's paying group overrides
 the copy in an older call. A receipt must name an existing reservation before
 its charge is checked. The larger exact charge is kept even when a later

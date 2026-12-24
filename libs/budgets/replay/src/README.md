@@ -1,0 +1,22 @@
+# Applying budget changes
+
+Use the saved record to update the running budget for a single silo.
+
+## What it is responsible for
+
+Check saved call details, calculate the current holds and charges, and
+identify spending stops. Leave storage and permission checks to the caller.
+
+## Main files
+
+- [state.ts](state.ts) applies each event in order and calculates totals.
+- [reservation.ts](reservation.ts) checks which call and payer a hold covers.
+
+## How it connects
+
+[Replay](../README.md) reads [event fields](../../../events/README.md)
+and uses the [price list](../../../models/pricing/README.md) saved for the call.
+
+## How to run or test it
+
+Run `nice -n 10 npm run typecheck -w @opencrane/budgets-replay` from the repository root.

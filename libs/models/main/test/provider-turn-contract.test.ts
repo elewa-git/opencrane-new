@@ -6,7 +6,7 @@ import { until } from '@opencrane/authz/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { totals } from '../src/budgets/state.ts';
+import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { managedProviderCallsEnabled } from '../src/admission/providers/provider-turns.ts';
 import { ingestUsage } from '../src/index.ts';
