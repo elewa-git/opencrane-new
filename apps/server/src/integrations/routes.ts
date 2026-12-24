@@ -29,7 +29,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
-import type { IntegrationsResponse } from '@opencrane/protocol';
+import type { IntegrationsResponse } from '@opencrane/protocol-tools-register';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 export interface IntegrationOptions {

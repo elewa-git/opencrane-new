@@ -1,5 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { IntegrationRow, IntegrationsResponse, ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol';
+import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register';
 import type { MockInstance } from 'vitest';
 import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
 import { IntegrationDetailComponent } from './integration-detail.component';

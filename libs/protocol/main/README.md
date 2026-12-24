@@ -16,6 +16,8 @@ the short period for which Web may keep showing the picture.
 ## Where it fits
 
 [Status](../status/README.md) names the states a service can send for a checked result.
+[Register](../tools/register/README.md) checks the server list. The personal tools reply
+uses the same name check.
 [Tool access](../tools/access/README.md) covers who can use a tool server.
 
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)

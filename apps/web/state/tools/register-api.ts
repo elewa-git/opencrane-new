@@ -1,6 +1,6 @@
 /** @file Request the organisation register and check the list shared by both integration screens. */
 
-import { integrationsResponseSchema, type IntegrationsResponse } from '@opencrane/protocol';
+import { integrationsResponseSchema, type IntegrationsResponse } from '@opencrane/protocol-tools-register';
 import { registrationsUrl } from './register-address';
 
 /** Let the caller handle a refusal before reading any protected rows. */

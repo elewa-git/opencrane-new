@@ -16,6 +16,7 @@ list is current enough to confirm its first publication.
 [Permissions](permissions/README.md) checks personal choices and the resulting list in settings.
 [Requests](requests/README.md) checks the fields and thread of an actual call.
 
+[Register](register/README.md) checks the servers returned to an administrator.
 [Installation](installation/README.md) checks registry searches, results,
 registration receipts and the first list of tools.
 [Definitions](definitions/README.md) checks the saved name, input fields

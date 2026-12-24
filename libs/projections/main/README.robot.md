@@ -201,7 +201,8 @@ tool modes and tool drift into `mcp_catalogue` and `mcp_tool_modes`. Tool drift 
 the server quarantined for review. A rejected remote server shows Needs input for
 `discovery_sign_in` or the older ambiguous `connection_required`, and Access denied
 for `discovery_denied`. `connectMcpCatalogue` maps those stored facts into
-typed register rows with [shared status names](../../protocol/status/README.robot.md).
+[register rows](../../protocol/tools/register/README.robot.md) with
+[shared status names](../../protocol/status/README.robot.md).
 It counts [Allow and Ask](../../events/tools/catalogue/src/modes.ts)
 as available for requests. It uses the saved mode rows when the policy has no
 tools and caps the count at the total reported by the server. Both tables can be

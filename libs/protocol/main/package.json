@@ -29,8 +29,8 @@
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
-    "@opencrane/protocol-status": "0.1.0",
     "@opencrane/protocol-tools-access": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
     "zod": "4.6.6"
   },
   "devDependencies": {

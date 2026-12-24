@@ -5,12 +5,7 @@ export {
   type ServerMessage,
 } from './messages.ts';
 export {
-  integrationRowSchema,
-  integrationsRefusalSchema,
-  integrationsResponseSchema,
   integrationFactsSchema,
-  type IntegrationRow,
-  type IntegrationsResponse,
 } from './integrations.ts';
 export {
   sessionSlug,

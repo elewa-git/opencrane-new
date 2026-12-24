@@ -80,6 +80,7 @@
     "@opencrane/protocol-tools-call-status": "0.1.0",
     "@opencrane/protocol-tools-installation": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
     "@opencrane/secrets": "0.1.0",
     "@opencrane/tools": "0.1.0",
     "@opencrane/tools-approvals": "0.1.0",

@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { integrationRowSchema } from './integrations.ts';
+import { integrationRowSchema } from '@opencrane/protocol-tools-register';
 
 const identifier = recordIdSchema;
 const myToolSchema = integrationRowSchema.pick({ name: true }).extend({

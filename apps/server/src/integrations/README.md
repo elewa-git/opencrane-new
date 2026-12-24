@@ -9,8 +9,9 @@ This folder lets admins register tools an assistant can use and review their acc
 - Requests publication, meaning delivery of reviewed tool settings to the [AI gateway](../../../../GLOSSARY.md#agentgateway-ai-gateway), the program that forwards AI and tool calls, and reports its saved status.
 - Gives or revokes tool access for people, groups and assistants, with explanations of saved rights.
 - Reads, saves and removes company account opt-in for owners and admins without granting tool access.
-- Lists the organisation's tools and each member's own access and connection
-  status. Reads saved personal profiles and saves account choices.
+- Lists the organisation’s tools using the
+  [register contract](../../../../libs/protocol/tools/register/README.md).
+  Reports each member’s own access and connection status. Reads saved personal profiles and saves account choices.
 - Reads personal tool-instance status, records stop requests and accepts reports from a registered worker.
 - Serves model prices, spending limits and saved spending-change results.
   Spending totals include budget events saved since the read table was last updated.

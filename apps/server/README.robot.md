@@ -1745,7 +1745,8 @@ after a grant ends. See [Personal API keys](../../docs/api/personal-keys.md).
 `GET /api/org/integrations` requires the encrypted session cookie, the configured silo and
 organisation, a joined issuer/subject binding in the members projection, and current
 OpenFGA `admin` permission (which includes owners). Cookie roles are ignored. Missing or
-unavailable authority fails closed. The response follows `integrationsResponseSchema`:
+unavailable authority fails closed. The response follows the
+[register contract](../../libs/protocol/tools/register/README.robot.md). It contains
 event-derived server/source/tool/status rows plus `loadedAt`. Discovery metadata supplies
 the server name and version when present, and registration keeps optional catalogue origin
 separate from the remote/hosted transport kind. Old events replay with derived labels and

@@ -2,8 +2,9 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 import {
-  toolPolicySchema, toolPublicationCommandSchema, type IntegrationRow, type ToolPolicy,
+  toolPolicySchema, toolPublicationCommandSchema, type ToolPolicy,
 } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 import { reviewCommand } from '../../../../../../../state/tools/publication/review-command';
 import { fixtureElement as content } from '../../../../../../../test/support/fixture-element';
 import type { ReviewReply } from '../../../../../../../test/support/tools/tool-publication.types';

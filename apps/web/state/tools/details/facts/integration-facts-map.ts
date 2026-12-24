@@ -1,6 +1,7 @@
 /** @file Turn saved policy and connection details into separate facts on the integration card. */
 
-import type { IntegrationRow, ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 import { hasRecordedToolChanges } from '../../comparison/tool-changes';
 import { PresentationState } from '../../../../src/app/core/presentation.types';
 import { type IntegrationFact, ToolsReadState } from './integration-facts.types';

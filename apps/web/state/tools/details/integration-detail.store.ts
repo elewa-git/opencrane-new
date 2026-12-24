@@ -5,8 +5,9 @@ import type { z } from 'zod';
 import {
   toolPublicationStatusSchema, type toolPublicationCommandSchema,
   isReadyPublication, toolPolicySchema,
-  type IntegrationRow, type ToolPolicy,
+  type ToolPolicy,
 } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { policyToolsUrl } from '../policy/tool-policy-http';
 import { canReviewUnpublished } from '../policy/tool-policy-choices';

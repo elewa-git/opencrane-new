@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import {
-  isReadyPublication, toolPolicySchema, type IntegrationRow, type ToolPolicy,
+  isReadyPublication, toolPolicySchema, type ToolPolicy,
 } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 import { bindInitialToolModes } from '../../../../../../../state/tools/publication/review-command';
 import { deferredReply } from '../../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../../test/support/fixture-element';

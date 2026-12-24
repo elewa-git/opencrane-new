@@ -1,0 +1,29 @@
+# Integration register contract
+
+Read the [register guide](README.md) for the route and its callers.
+Import the [validators](src/integrations.ts) from `@opencrane/protocol-tools-register`.
+
+## Successful read
+
+`GET /api/org/integrations` returns `integrationsResponseSchema` on success.
+The response contains `rows` and an ISO `loadedAt` timestamp with a time zone.
+Each `integrationRowSchema` has a non-empty `serverId`, `name`, `version` and
+`accountModel`. The `source` has a `kind` of `catalogue`, `remote_url` or
+`package`, plus non-empty `label` and `detail`.
+
+`toolsAllowed` and `toolsTotal` are non-negative integers. Only `toolsTotal`
+can be null, meaning the list has not been read. The status carries a
+[shared kind](../../status/README.robot.md), non-empty `label` and `detail`,
+and an optional boolean `safeToRetry`. These objects reject additional fields.
+
+## Refusal
+
+`integrationsRefusalSchema` requires `status` equal to `refused` and a reason of
+`no_session`, `wrong_silo` or `admin_required`. The optional `requiredRole` is
+`Owner or Admin`. The [route](../../../../apps/server/src/integrations/routes.ts)
+checks current permission before reading the catalogue.
+
+## Other readers
+
+[Personal connections](../../main/src/personal-connections.ts) reuse only the name
+check from the register row. Their account status has its own contract.

@@ -170,9 +170,9 @@ Server messages include hello echoes, errors, validation results and versioned m
 The [event request](../connection/checks/README.robot.md) carries JSON.
 Server validates it
 against the [event catalogue package](../../events/README.md) before accepting it.
-`integrationsResponseSchema` checks MCP register rows using the
-[shared status contract](../status/README.robot.md).
-`integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
+The [register contract](../tools/register/README.robot.md) checks admin replies and
+refusals. Personal tool replies use its name check. Each row uses the
+[shared status contract](../status/README.robot.md) on the admin list.
 
 `chatContextSchema` includes the authorised member’s optional display name and
 role (`owner`, `admin` or `member`), and personal assistant id.

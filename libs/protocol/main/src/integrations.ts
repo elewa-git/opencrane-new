@@ -15,41 +15,6 @@ import { z } from 'zod';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { projectionState as factProgress } from '@opencrane/protocol-record-receipts/progress';
 import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
-import { sharedStateKindSchema } from '@opencrane/protocol-status';
-
-export const integrationRowSchema = z.object({
-  serverId: z.string().min(1),
-  name: z.string().min(1),
-  source: z.object({
-    kind: z.enum(['catalogue', 'remote_url', 'package']),
-    label: z.string().min(1),
-    detail: z.string().min(1),
-  }).strict(),
-  version: z.string().min(1),
-  accountModel: z.string().min(1),
-  toolsAllowed: z.number().int().nonnegative(),
-  toolsTotal: z.number().int().nonnegative().nullable(),
-  status: z.object({
-    kind: sharedStateKindSchema,
-    label: z.string().min(1),
-    detail: z.string().min(1),
-    safeToRetry: z.boolean().optional(),
-  }).strict(),
-}).strict();
-
-export const integrationsResponseSchema = z.object({
-  rows: z.array(integrationRowSchema),
-  loadedAt: z.iso.datetime({ offset: true }),
-}).strict();
-
-export const integrationsRefusalSchema = z.object({
-  status: z.literal('refused'),
-  reason: z.enum(['no_session', 'wrong_silo', 'admin_required']),
-  requiredRole: z.literal('Owner or Admin').optional(),
-}).strict();
-
-export type IntegrationRow = z.infer<typeof integrationRowSchema>;
-export type IntegrationsResponse = z.infer<typeof integrationsResponseSchema>;
 
 const freeOfCharge = z.literal(0);
 const suggestedMode = z.enum([ToolMode.Allow, ToolMode.Ask]);

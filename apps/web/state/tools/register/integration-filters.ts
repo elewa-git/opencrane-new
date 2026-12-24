@@ -1,6 +1,6 @@
 /** @file Find integration rows that need attention or a review of changed tools. */
 
-import type { IntegrationRow } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 
 import { PresentationState } from '../../../src/app/core/presentation.types';
 

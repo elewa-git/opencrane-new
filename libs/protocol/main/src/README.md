@@ -30,6 +30,7 @@ reader may do now.
 - [Shared assistants](../../agents/shared/README.md) checks the group assistant list,
   model choices and changes. A member's view leaves out administrative grants.
 - [Status](../../status/src/README.md) checks the status shown with each integration.
+- [Register](../../tools/register/src/README.md) checks the organisation list and each tool server name.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.

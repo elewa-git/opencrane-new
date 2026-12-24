@@ -57,6 +57,7 @@
     "@opencrane/protocol-tools-definitions": "0.1.0",
     "@opencrane/protocol-tools-installation": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
+    "@opencrane/protocol-tools-register": "0.1.0",
     "mermaid": "12.2.0",
     "punycode": "2.3.1",
     "rxjs": "7.8.2",

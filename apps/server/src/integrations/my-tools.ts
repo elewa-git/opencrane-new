@@ -3,7 +3,8 @@ import { readConnectionSelection, SelectionConfigurationUnavailable,
   requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { isToolPolicyAvailable } from '@opencrane/projections';
-import { myToolsSchema, type MyTool, type IntegrationRow } from '@opencrane/protocol';
+import { myToolsSchema, type MyTool } from '@opencrane/protocol';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';

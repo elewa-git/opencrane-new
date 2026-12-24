@@ -60,6 +60,8 @@ The [receipt package](record/receipts/README.md) checks the saved position retur
 details a member can see for a recorded action.
 [Status](status/README.md) defines the results that a checked reply can show across
 account, group and tool screens.
+[Register](tools/register/README.md) checks the servers an administrator can see,
+their sources, tool counts and the reason for any refusal.
 [Tool access](tools/access/README.md) checks who may use a server before
 publication and when an admin edits permissions later.
 [Tool approvals](tools/approvals/README.md) describe the review a member sees

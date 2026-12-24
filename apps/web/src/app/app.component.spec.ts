@@ -4,9 +4,8 @@ import type { MockInstance } from 'vitest';
 import {
   addonRequestsSchema,
   myToolsSchema,
-  type IntegrationRow,
-  type IntegrationsResponse,
 } from '@opencrane/protocol';
+import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import { accountResponseSchema } from '@opencrane/protocol-people-members';
 import { groupsResponseSchema } from '@opencrane/protocol-people-groups';
