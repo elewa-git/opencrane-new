@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   providerCommand, type ProviderSample, type SeenProviderCommand,
 } from '../../../../../test/support/provider-command.types';
-import { ModelsScreen } from './model-registry.component';
+import { ModelRegistryComponent } from './model-registry.component';
 import { fixtureElement as screenElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
 
@@ -50,15 +50,15 @@ function readRecord(value: string): SeenProviderCommand
   return providerCommand.parse(JSON.parse(value));
 }
 
-async function mount(handler: RequestHandler): Promise<ComponentFixture<ModelsScreen>> {
+async function mount(handler: RequestHandler): Promise<ComponentFixture<ModelRegistryComponent>> {
   vi.stubGlobal('fetch', (input: RequestInfo | URL, options?: RequestInit) => {
     const url = requestUrl(input);
     const request = { url, method: options?.method ?? 'GET',
       body: typeof options?.body === 'string' ? options.body : '' };
     return Promise.resolve(handler(request));
   });
-  TestBed.configureTestingModule({ imports: [ModelsScreen] });
-  const fixture = TestBed.createComponent(ModelsScreen);
+  TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+  const fixture = TestBed.createComponent(ModelRegistryComponent);
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -69,14 +69,14 @@ async function mount(handler: RequestHandler): Promise<ComponentFixture<ModelsSc
   return fixture;
 }
 
-function clickButton(fixture: ComponentFixture<ModelsScreen>, name: string): void {
+function clickButton(fixture: ComponentFixture<ModelRegistryComponent>, name: string): void {
   const button = requiredButton(screenElement(fixture), name);
   expect(button.disabled).toBe(false);
   button.click();
   fixture.detectChanges();
 }
 
-function clickDialogButton(fixture: ComponentFixture<ModelsScreen>, name: string): void {
+function clickDialogButton(fixture: ComponentFixture<ModelRegistryComponent>, name: string): void {
   const dialog = screenElement(fixture).querySelector('dialog[open]');
   if (!(dialog instanceof HTMLDialogElement)) throw new Error('Expected an open dialog');
   const button = [...dialog.querySelectorAll('button')]
@@ -92,18 +92,18 @@ function matchesDialogButton(name: string): (candidate: HTMLButtonElement) => bo
     && candidate.textContent?.includes(name) === true;
 }
 
-function field(fixture: ComponentFixture<ModelsScreen>, id: string): HTMLInputElement {
+function field(fixture: ComponentFixture<ModelRegistryComponent>, id: string): HTMLInputElement {
   const input = screenElement(fixture).querySelector(`#${id}`);
   if (!(input instanceof HTMLInputElement)) throw new Error(`Missing input: ${id}`);
   return input;
 }
 
-async function settle(fixture: ComponentFixture<ModelsScreen>): Promise<void> {
+async function settle(fixture: ComponentFixture<ModelRegistryComponent>): Promise<void> {
   await fixture.whenStable();
   fixture.detectChanges();
 }
 
-async function waitForText(fixture: ComponentFixture<ModelsScreen>, text: string): Promise<void> {
+async function waitForText(fixture: ComponentFixture<ModelRegistryComponent>, text: string): Promise<void> {
   await vi.waitFor(() => {
     fixture.detectChanges();
     expect(screenElement(fixture).textContent).toContain(text);
@@ -296,7 +296,7 @@ it('submits the provider name once when Enter is pressed in the field', async ()
   expect(names).toEqual(['1provider', '2key', '3verify', '4models', '5access', '6summary']);
 });
 
-async function submitNameWithEnter(fixture: ComponentFixture<ModelsScreen>, value: string):
+async function submitNameWithEnter(fixture: ComponentFixture<ModelRegistryComponent>, value: string):
 Promise<void> {
   const name = field(fixture, 'provider-name');
   name.value = value;
@@ -626,7 +626,7 @@ function serveScenario(state: Scenario): RequestHandler {
   };
 }
 
-async function openScenario(state: Scenario): Promise<ComponentFixture<ModelsScreen>> {
+async function openScenario(state: Scenario): Promise<ComponentFixture<ModelRegistryComponent>> {
   const fixture = await mount(serveScenario(state));
   const opener = screenElement(fixture).querySelector('.provider-row-main');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing provider opener');
@@ -640,7 +640,7 @@ function makeReachable(state: Scenario): void {
     revision: state.row.revision, outcome: 'pass' };
 }
 
-function giveConsent(fixture: ComponentFixture<ModelsScreen>): void {
+function giveConsent(fixture: ComponentFixture<ModelRegistryComponent>): void {
   const checkbox = screenElement(fixture).querySelector('.consent-row input');
   if (!(checkbox instanceof HTMLInputElement)) throw new Error('Missing consent');
   checkbox.checked = true;
@@ -648,7 +648,7 @@ function giveConsent(fixture: ComponentFixture<ModelsScreen>): void {
   fixture.detectChanges();
 }
 
-function runControl(fixture: ComponentFixture<ModelsScreen>): HTMLButtonElement | null {
+function runControl(fixture: ComponentFixture<ModelRegistryComponent>): HTMLButtonElement | null {
   return screenElement(fixture).querySelector<HTMLButtonElement>('.price-warning button.primary');
 }
 
@@ -990,8 +990,8 @@ it('never shows an empty list before the first successful read', async () => {
     return Promise.resolve(reply({ status: 'unavailable' }, 503));
   };
   vi.stubGlobal('fetch', refuse);
-  TestBed.configureTestingModule({ imports: [ModelsScreen] });
-  const fixture = TestBed.createComponent(ModelsScreen);
+  TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+  const fixture = TestBed.createComponent(ModelRegistryComponent);
   fixture.detectChanges();
   await waitForText(fixture, 'Provider data is unavailable');
   expect(screenElement(fixture).textContent).not.toContain('No providers saved');
@@ -1197,7 +1197,7 @@ const pendingRequestMessages: Record<PendingRequestAction, string> = {
 };
 
 async function startPendingRequest(
-  action: PendingRequestAction, fixture: ComponentFixture<ModelsScreen>, row: ProviderRow,
+  action: PendingRequestAction, fixture: ComponentFixture<ModelRegistryComponent>, row: ProviderRow,
 ): Promise<void> {
   const opener = screenElement(fixture).querySelector('.page-actions .button.primary');
   if (!(opener instanceof HTMLButtonElement)) throw new Error('Missing provider opener');
@@ -1279,7 +1279,7 @@ function replacesDialogMethodsForAnotherComponent() {
 it('lets another component replace dialog methods on its own element',
   replacesDialogMethodsForAnotherComponent);
 
-function openConnectionRow(fixture: ComponentFixture<ModelsScreen>): void {
+function openConnectionRow(fixture: ComponentFixture<ModelRegistryComponent>): void {
   const row = screenElement(fixture).querySelector('.provider-row-main');
   if (!(row instanceof HTMLButtonElement)) {
     throw new Error('Missing connection row');
@@ -1289,7 +1289,7 @@ function openConnectionRow(fixture: ComponentFixture<ModelsScreen>): void {
   fixture.detectChanges();
 }
 
-async function followPricedTest(fixture: ComponentFixture<ModelsScreen>) {
+async function followPricedTest(fixture: ComponentFixture<ModelRegistryComponent>) {
   function showsConsent() {
     fixture.detectChanges();
     expect(screenElement(fixture).querySelector('.consent-row input')).toBeInstanceOf(

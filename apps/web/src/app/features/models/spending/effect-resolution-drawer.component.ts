@@ -8,7 +8,7 @@ import {
   monthPeriod, utcDateTime,
 } from '../../../../../state/models/spending/effect-rules';
 import { EffectResolutionStore } from '../../../../../state/models/spending/effect-resolution.store';
-import { EffectEvidenceList } from './effect-evidence-list.component';
+import { EffectEvidenceListComponent } from './effect-evidence-list.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { money } from '../../../elements/spending-money';
 import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
@@ -16,12 +16,12 @@ import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
 
 @Component({
   selector: 'oc-effect-resolution-drawer',
-  imports: [HingeDrawerComponent, EffectEvidenceList, GrainLoaderComponent],
+  imports: [HingeDrawerComponent, EffectEvidenceListComponent, GrainLoaderComponent],
   templateUrl: './effect-resolution-drawer.component.html',
   styleUrl: './effect-resolution-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EffectResolutionDrawer
+export class EffectResolutionDrawerComponent
 {
   /** Offer a decision only when the call still needs one. */
   protected readonly calls = EffectState;

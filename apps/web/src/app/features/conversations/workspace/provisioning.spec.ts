@@ -5,7 +5,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
-import { Workspace } from './workspace.component';
+import { WorkspaceComponent } from './workspace.component';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
 import { appendedChatResponse, messageCommand } from '../../../../../test/support/workspace-message';
@@ -217,12 +217,12 @@ const requestedSession = {
   ...latestSession, conversationId: 'requested', title: 'Requested chat',
 };
 
-function mountWorkspace(search: string): ComponentFixture<Workspace> {
+function mountWorkspace(search: string): ComponentFixture<WorkspaceComponent> {
   vi.stubGlobal('innerWidth', 1280);
   history.replaceState({}, '', `/workspace${search}`);
   requests = [];
   TestBed.configureTestingModule({ providers: [socketProvider] });
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   fixture.detectChanges();
   const searchDialog = fixtureElement(fixture).querySelector('dialog.search-dialog');
   if (!searchDialog) throw new Error('Missing workspace search dialog');

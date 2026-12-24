@@ -4,8 +4,8 @@ import type { MemberBudget } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
 import { exampleAccount } from '../../../../../test/support/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { AccountBudget } from './account-budget.component';
-import { AccountScreen } from '../account-screen.component';
+import { AccountBudgetComponent } from './account-budget.component';
+import { AccountScreenComponent } from '../account-screen.component';
 import { BrowserSession } from '../../../../../state/identity/browser-session';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
 
@@ -43,9 +43,9 @@ function receive(budget: MemberBudget): void
 async function mount(serve = reply) {
   const fetchSpy = vi.spyOn(globalThis, 'fetch');
   fetchSpy.mockImplementation(serve);
-  const testModule = { imports: [AccountScreen], providers: [socketProvider] };
+  const testModule = { imports: [AccountScreenComponent], providers: [socketProvider] };
   TestBed.configureTestingModule(testModule);
-  const fixture = TestBed.createComponent(AccountScreen);
+  const fixture = TestBed.createComponent(AccountScreenComponent);
   fixture.detectChanges();
   function opened(): void {
     fixture.detectChanges();
@@ -67,8 +67,8 @@ function cleanup(): void {
 afterEach(cleanup);
 
 it('hides the previous member’s budget immediately and refuses late updates', () => {
-  TestBed.configureTestingModule({ imports: [AccountBudget], providers: [socketProvider] });
-  const fixture = TestBed.createComponent(AccountBudget);
+  TestBed.configureTestingModule({ imports: [AccountBudgetComponent], providers: [socketProvider] });
+  const fixture = TestBed.createComponent(AccountBudgetComponent);
   fixture.componentRef.setInput('memberId', 'alice');
   fixture.detectChanges();
   socket?.onopen?.(new Event('open'));

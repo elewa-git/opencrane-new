@@ -23,7 +23,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApprovalDecisionStatus {
+export class ApprovalDecisionStatusComponent {
   readonly message = input('');
   readonly showCheck = input(false);
   readonly showReference = input(false);

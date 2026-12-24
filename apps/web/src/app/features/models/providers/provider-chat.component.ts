@@ -8,7 +8,7 @@ import type { ProviderRow } from '../../../../../state/models/providers/provider
   styleUrls: ['./model-registry.component.css', './provider-chat.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProviderChat implements OnDestroy
+export class ProviderChatComponent implements OnDestroy
 {
   readonly provider = input.required<ProviderRow>();
   readonly connectionLocked = input(false);

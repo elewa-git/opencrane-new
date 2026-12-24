@@ -4,11 +4,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   providerCommand, type SeenProviderCommand,
 } from '../../../../../test/support/provider-command.types';
-import { OrgOpenAiConnection } from './org-openai-connection.component';
+import { OrgOpenAiConnectionComponent } from './org-openai-connection.component';
 import { fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../state/models/providers/provider-api';
 
-type Fixture = ComponentFixture<OrgOpenAiConnection>;
+type Fixture = ComponentFixture<OrgOpenAiConnectionComponent>;
 const time = '2026-12-13T09:00:00Z';
 const root = '/api/org/providers';
 const key = 'fixture-secret-not-for-display';
@@ -90,8 +90,8 @@ afterEach(() => {
 
 async function mount(server: Server) {
   vi.stubGlobal('fetch', server.fetch.bind(server));
-  TestBed.configureTestingModule({ imports: [OrgOpenAiConnection] });
-  const fixture = TestBed.createComponent(OrgOpenAiConnection);
+  TestBed.configureTestingModule({ imports: [OrgOpenAiConnectionComponent] });
+  const fixture = TestBed.createComponent(OrgOpenAiConnectionComponent);
   await settle(fixture);
   return fixture;
 }

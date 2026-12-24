@@ -8,7 +8,7 @@ import { utcDateTime } from '../../../../../state/presentation';
   styleUrl: './approval-ledger.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApprovalLedger {
+export class ApprovalLedgerComponent {
   readonly card = input.required<ApprovalCard>();
   readonly viewerId = input.required<string>();
 

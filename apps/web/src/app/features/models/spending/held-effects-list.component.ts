@@ -12,7 +12,7 @@ import { SpendingReadState } from '../../../../../state/models/spending/spending
   styleUrl: './held-effects-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HeldEffectsList
+export class HeldEffectsListComponent
 {
   /** Keep the last successful list when a refresh fails. */
   protected readonly reads = SpendingReadState;

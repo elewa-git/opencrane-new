@@ -10,24 +10,24 @@ import {
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ApprovalLedger } from './approval-ledger.component';
-import { ApprovalTerminalLine } from './approval-terminal-line.component';
+import { ApprovalLedgerComponent } from './approval-ledger.component';
+import { ApprovalTerminalLineComponent } from './approval-terminal-line.component';
 import { ApprovalPresentation } from './approval-presentation';
-import { ApprovalDecisionStatus } from './approval-decision-status.component';
+import { ApprovalDecisionStatusComponent } from './approval-decision-status.component';
 import { ApprovalFocus } from './approval-focus';
 
 @Component({
   selector: 'oc-approval-cards',
   imports: [
-    HingeDrawerComponent, SharedStateComponent, ApprovalLedger, ApprovalTerminalLine,
-    ApprovalDecisionStatus,
+    HingeDrawerComponent, SharedStateComponent, ApprovalLedgerComponent, ApprovalTerminalLineComponent,
+    ApprovalDecisionStatusComponent,
   ],
   templateUrl: './approvals.component.html',
   styleUrl: './approvals.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.aria-busy]': 'store.loading()' },
 })
-export class ApprovalCards implements OnDestroy
+export class ApprovalsComponent implements OnDestroy
 {
   readonly conversationId = input.required<string>();
   readonly viewerId = input.required<string>();

@@ -3,14 +3,14 @@ import { ChangeDetectionStrategy, Component, inject,
 import { ClaimComponent } from './features/identity/claim/claim.component';
 import { AuditComponent } from './features/record/history/audit.component';
 import { McpInstallComponent } from './features/tools/installation/mcp-install.component';
-import { ModelsScreen } from './features/models/providers/model-registry.component';
-import { SpendingScreen } from './features/models/spending/spending.component';
+import { ModelRegistryComponent } from './features/models/providers/model-registry.component';
+import { SpendingComponent } from './features/models/spending/spending.component';
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
 import { IntegrationDetailComponent } from './features/tools/integrations/integration-detail.component';
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
 import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
-import { Workspace } from './features/conversations/workspace/workspace.component';
-import { DirectChat } from './features/conversations/direct/direct-chat.component';
+import { WorkspaceComponent } from './features/conversations/workspace/workspace.component';
+import { DirectChatComponent } from './features/conversations/direct/direct-chat.component';
 import { ConversationsComponent } from './features/conversations/conversations.component';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedStateComponent } from './elements/status/shared-state.component';
@@ -20,9 +20,9 @@ import { OverviewComponent } from './features/organisation/overview/overview.com
 import { assistantCreateGroupId, normalisePathname, organisationPage, OrganisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
   from '../../state/navigation/organisation-pages';
-import { AccountScreen } from './features/account/account-screen.component';
+import { AccountScreenComponent } from './features/account/account-screen.component';
 import { MyToolsComponent } from './features/tools/personal/my-tools.component';
-import { PersonalSettingsShell } from './features/account/personal-settings-shell.component';
+import { PersonalSettingsShellComponent } from './features/account/personal-settings-shell.component';
 import { PeopleScreenComponent } from './features/people/directory/people-screen.component';
 import { GroupDetailScreenComponent } from './features/people/groups/group-detail-screen.component';
 import { MemberDetailScreenComponent } from './features/people/members/member-detail-screen.component';
@@ -44,11 +44,11 @@ import { organisationName } from './core/organisation-name';
 @Component({
   selector: 'oc-app-page',
   imports: [
-    ClaimComponent, StateSpecimenComponent, McpInstallComponent, SharedStateComponent, SignInComponent, Workspace, DirectChat, ConversationsComponent,
+    ClaimComponent, StateSpecimenComponent, McpInstallComponent, SharedStateComponent, SignInComponent, WorkspaceComponent, DirectChatComponent, ConversationsComponent,
     ToolPolicyComponent, ToolAccessExplanationComponent,
-    ModelsScreen, SpendingScreen, AuditComponent, IntegrationRegisterComponent, IntegrationDetailComponent,
+    ModelRegistryComponent, SpendingComponent, AuditComponent, IntegrationRegisterComponent, IntegrationDetailComponent,
     OrganisationShellComponent, OverviewComponent,
-    AccountScreen, MyToolsComponent, PersonalSettingsShell, PeopleScreenComponent,
+    AccountScreenComponent, MyToolsComponent, PersonalSettingsShellComponent, PeopleScreenComponent,
     GroupDetailScreenComponent, MemberDetailScreenComponent,
     SharedAssistantAdminComponent, SharedAssistantPickerComponent, OwnershipScreenComponent, SurveyComponent,
     PersonaReviewComponent,

@@ -4,7 +4,7 @@ import { modelAccessCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { findButton, fixtureElement } from '../../../../../test/support/model-controls';
-import { ModelAccessEditor } from './model-access-editor.component';
+import { ModelAccessEditorComponent } from './model-access-editor.component';
 
 function openDialog(this: HTMLDialogElement): void {
   this.setAttribute('open', '');
@@ -34,7 +34,7 @@ const status = { status: 'appended', modelId, commandId: reference.commandId,
   operation: 'grant.revoked', sequence: 5, changeId: 'change-one', currentSequence: 5,
   projection: { content: 'current', iam: 'current' } };
 type Handler = (url: string, options?: RequestInit) => Response | Promise<Response>;
-let fixture: ComponentFixture<ModelAccessEditor>;
+let fixture: ComponentFixture<ModelAccessEditorComponent>;
 
 function page(ids: string[], next: string | null): Response {
   function row(id: string) {
@@ -43,7 +43,7 @@ function page(ids: string[], next: string | null): Response {
   const rows = ids.map(row);
   return Response.json({ rows, next, loadedAt: time, projection: access.projection });
 }
-async function mount(handler: Handler): Promise<ModelAccessEditor> {
+async function mount(handler: Handler): Promise<ModelAccessEditorComponent> {
   function fetchReply(input: RequestInfo | URL, options?: RequestInit) {
     let url: string;
     if (typeof input === 'string') url = input;
@@ -53,8 +53,8 @@ async function mount(handler: Handler): Promise<ModelAccessEditor> {
   }
   vi.stubGlobal('fetch', fetchReply);
   TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ imports: [ModelAccessEditor] });
-  fixture = TestBed.createComponent(ModelAccessEditor);
+  TestBed.configureTestingModule({ imports: [ModelAccessEditorComponent] });
+  fixture = TestBed.createComponent(ModelAccessEditorComponent);
   fixture.detectChanges();
   await fixture.componentInstance.open(modelId, document.createElement('button'));
   fixture.detectChanges();
@@ -78,7 +78,7 @@ async function more(): Promise<void> {
 function store(): void {
   sessionStorage.setItem(key, JSON.stringify(reference));
 }
-function rows(editor: ModelAccessEditor): string[] {
+function rows(editor: ModelAccessEditorComponent): string[] {
   function id(row: { id: string }) {
     return row.id;
   }

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement as rootOf } from '../../../../../test/support/fixture-element';
-import { BudgetStopNotice } from './budget-stop-notice.component';
+import { BudgetStopNoticeComponent } from './budget-stop-notice.component';
 import type { BudgetStopStatus } from '@opencrane/protocol';
 
 const scopes = ['global', 'paying_group', 'assistant'] as const;
@@ -37,7 +37,7 @@ async function mount(reply: BudgetStopStatus | Record<string, never>, status = 2
     methods.push(init?.method ?? 'GET');
     return Promise.resolve(new Response(JSON.stringify(reply), { status }));
   });
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('turnId', 'message');
   fixture.componentRef.setInput('reconnectedAt', '');
@@ -83,7 +83,7 @@ it('does not promise a monthly reset for a run with no saved stop details', asyn
 it('does not guess a monthly reset while the stop read is pending', () => {
   const pending = new Promise<Response>(() => undefined);
   vi.spyOn(globalThis, 'fetch').mockReturnValue(pending);
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('turnId', 'message');
   fixture.detectChanges();
@@ -194,7 +194,7 @@ it('ignores an older read and clears details when the conversation changes or ac
     .mockReturnValueOnce(oldRead)
     .mockResolvedValue(new Response(JSON.stringify(second)));
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchImplementation);
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   fixture.componentRef.setInput('conversationId', 'old');
   fixture.componentRef.setInput('turnId', 'message');
   fixture.detectChanges();
@@ -216,7 +216,7 @@ it('ignores a stop reply that arrives after access is denied', async () => {
   let finish: ((response: Response) => void) | undefined;
   const pending = new Promise<Response>(resolve => { finish = resolve; });
   vi.spyOn(globalThis, 'fetch').mockReturnValue(pending);
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('turnId', 'message');
   fixture.detectChanges();
@@ -259,7 +259,7 @@ it.each([401, 403])('clears protected details after %s', async status => {
 });
 
 it('tells the reader who can help without promising a reset', () => {
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   fixture.detectChanges();
 
   const root = rootOf(fixture);
@@ -457,7 +457,7 @@ function pendingStatusRead() {
 }
 
 async function renderCompletedRead(
-  fixture: ReturnType<typeof TestBed.createComponent<BudgetStopNotice>>,
+  fixture: ReturnType<typeof TestBed.createComponent<BudgetStopNoticeComponent>>,
 ): Promise<void> {
   function readFinished(): void {
     expect(fixture.componentInstance['loading']()).toBe(false);
@@ -706,7 +706,7 @@ async function rejectsIncompatibleCallAmounts(call: typeof incompatibleCallAmoun
 }
 
 function keepsCallStatusAuthoritative(): void {
-  const fixture = TestBed.createComponent(BudgetStopNotice);
+  const fixture = TestBed.createComponent(BudgetStopNoticeComponent);
   const notice = fixture.componentInstance;
   // Check display rules separately from the parser, which also rejects these extra amounts.
   expect(notice['callAmount'](incompatibleCallAmounts[0])).toBe('');

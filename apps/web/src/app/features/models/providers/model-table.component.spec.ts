@@ -2,7 +2,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { ModelsScreen } from './model-registry.component';
+import { ModelRegistryComponent } from './model-registry.component';
 
 function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
 function closeDialog(this: HTMLDialogElement): void { this.removeAttribute('open'); }
@@ -40,13 +40,13 @@ function requestPath(input: RequestInfo | URL): string {
   return input.url;
 }
 
-async function mount(handler: Handler): Promise<ComponentFixture<ModelsScreen>> {
+async function mount(handler: Handler): Promise<ComponentFixture<ModelRegistryComponent>> {
   vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
     const path = requestPath(input);
     return Promise.resolve(handler(path));
   });
-  TestBed.configureTestingModule({ imports: [ModelsScreen] });
-  const fixture = TestBed.createComponent(ModelsScreen);
+  TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+  const fixture = TestBed.createComponent(ModelRegistryComponent);
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -295,8 +295,8 @@ it('keeps a loaded row after a failed refresh and locks provider actions', async
     if (fail && path === '/api/org/providers') return Response.json({}, { status: 503 });
     return ordinary(path);
   });
-  TestBed.configureTestingModule({ imports: [ModelsScreen] });
-  const fixture = TestBed.createComponent(ModelsScreen);
+  TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+  const fixture = TestBed.createComponent(ModelRegistryComponent);
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -365,8 +365,8 @@ it('has one loading announcement, no sample rows and returns focus after Access 
       if (path.endsWith('/access')) accessReads++;
       return ordinary(path);
     });
-    TestBed.configureTestingModule({ imports: [ModelsScreen] });
-    const fixture = TestBed.createComponent(ModelsScreen);
+    TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+    const fixture = TestBed.createComponent(ModelRegistryComponent);
     fixture.detectChanges();
     const page = fixtureElement(fixture);
     expect(page.querySelectorAll('.provider-page > [role="status"]')).toHaveLength(1);

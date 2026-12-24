@@ -5,7 +5,7 @@ import {
 } from '../../../../../test/support/provider-command.types';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ProviderChat } from './provider-chat.component';
+import { ProviderChatComponent } from './provider-chat.component';
 import { findButton, fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
 
 const provider = { providerId: 'primary', provider: 'openai' as const, name: 'Primary',
@@ -49,7 +49,7 @@ async function switchesOnThroughCheckedCommands(historyChanges: boolean) {
     return new Response(JSON.stringify(status));
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   await fixture.componentInstance['store'].selectDefault();
@@ -103,7 +103,7 @@ async function holdsUnknownCommand() {
     return Promise.resolve(new Response(JSON.stringify(status)));
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   await fixture.componentInstance['store'].startDrain();
@@ -127,7 +127,7 @@ async function refusesWithoutCurrentAccess() {
     return Promise.resolve(new Response('{}', { status: 403 }));
   }
   vi.stubGlobal('fetch', refusedReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   await fixture.componentInstance['store'].startDrain();
@@ -151,7 +151,7 @@ async function defaultCannotBeRead(statuses: number[], message: string): Promise
     return Promise.resolve(new Response('{"status":"unavailable"}', { status }));
   }
   vi.stubGlobal('fetch', unavailableReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   await fixture.componentInstance['store'].selectDefault();
@@ -176,7 +176,7 @@ it('does not repeat a bindings read after any other server error',
 async function explainsMissingModelAnswer(): Promise<void> {
   const fetchReply = vi.fn();
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   const untested = { ...provider, status: 'connected_not_tested' };
   fixture.componentRef.setInput('provider', untested);
   fixture.detectChanges();
@@ -204,7 +204,7 @@ async function hidesPauseAfterStatusRead() {
     return Promise.resolve(drainReply());
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   const untested = { ...provider, status: 'connected_not_tested' };
   fixture.componentRef.setInput('provider', untested);
   fixture.detectChanges();
@@ -254,7 +254,7 @@ async function recoversChatDefault(definite: boolean) {
     return Promise.resolve(response);
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   const chat = fixture.componentInstance['store'];
@@ -296,7 +296,7 @@ async function explainsDefaultRefusal(reason: string, message: string) {
     return Promise.resolve(response);
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   await fixture.componentInstance['store'].selectDefault();
@@ -323,7 +323,7 @@ async function readyActions(draining: boolean, enabled: boolean) {
     return Promise.resolve(response);
   }
   vi.stubGlobal('fetch', fetchReply);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   const backup = { ...provider, providerId: 'backup', name: 'Backup' };
   fixture.componentRef.setInput('provider', backup);
   fixture.detectChanges();
@@ -353,7 +353,7 @@ async function closeDuringBindings()
   const fetcher = vi.fn<typeof fetch>();
   fetcher.mockReturnValue(reply.promise);
   vi.stubGlobal('fetch', fetcher);
-  const fixture = TestBed.createComponent(ProviderChat);
+  const fixture = TestBed.createComponent(ProviderChatComponent);
   fixture.componentRef.setInput('provider', provider);
   fixture.detectChanges();
   const selection = fixture.componentInstance['store'].selectDefault();

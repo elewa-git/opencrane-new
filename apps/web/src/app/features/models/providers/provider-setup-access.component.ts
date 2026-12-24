@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
 import { SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
-import { ModelAccessEditor } from './model-access-editor.component';
+import { ModelAccessEditorComponent } from './model-access-editor.component';
 import {
   ProviderSetupAccessStore,
 } from '../../../../../state/models/providers/provider-setup-access.store';
@@ -13,12 +13,12 @@ import { formatTime, providerFacts } from '../../../../../state/models/providers
 
 @Component({
   selector: 'oc-provider-setup-access',
-  imports: [ModelAccessEditor],
+  imports: [ModelAccessEditorComponent],
   templateUrl: './provider-setup-access.component.html',
   styleUrl: './provider-setup.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProviderSetupAccess
+export class ProviderSetupAccessComponent
 {
   readonly models = input<string[]>([]);
   readonly provider = input<ProviderRow>();

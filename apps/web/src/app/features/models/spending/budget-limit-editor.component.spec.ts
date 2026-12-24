@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { BudgetLimitEditor } from './budget-limit-editor.component';
+import { BudgetLimitEditorComponent } from './budget-limit-editor.component';
 
 const budget = {
   sequence: 7, defaultPayingGroupId: 'billing-main', periodStart: null,
@@ -9,7 +9,7 @@ const budget = {
 };
 
 function createEditor() {
-  const fixture = TestBed.createComponent(BudgetLimitEditor);
+  const fixture = TestBed.createComponent(BudgetLimitEditorComponent);
   fixture.componentRef.setInput('budget', budget);
   fixture.componentRef.setInput('loadState', 'ready');
   fixture.componentRef.setInput('saveState', 'idle');

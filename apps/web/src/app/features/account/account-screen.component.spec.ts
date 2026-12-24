@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { exampleAccount as account, idleAccountSocket } from '../../../../test/support/account-fixture';
 import { deferredReply } from '../../../../test/support/deferred-reply';
-import { AccountScreen } from './account-screen.component';
+import { AccountScreenComponent } from './account-screen.component';
 import { BrowserSession } from '../../../../state/identity/browser-session';
 import { SOCKET_FACTORY } from '../../../../state/connection/socket-factory';
 
@@ -19,8 +19,8 @@ function serveAccount(body: typeof account | typeof invalidRole, status = 200)
 
 function openAccount() {
   const providers = [{ provide: SOCKET_FACTORY, useValue: idleAccountSocket }];
-  TestBed.configureTestingModule({ imports: [AccountScreen], providers });
-  const fixture = TestBed.createComponent(AccountScreen);
+  TestBed.configureTestingModule({ imports: [AccountScreenComponent], providers });
+  const fixture = TestBed.createComponent(AccountScreenComponent);
   fixture.detectChanges();
   const element = fixtureElement(fixture);
   return { fixture, element };

@@ -10,7 +10,7 @@ import { terminalGlyph } from './approval-terminal-words';
   styleUrl: './approval-terminal-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApprovalTerminalLine {
+export class ApprovalTerminalLineComponent {
   readonly card = input.required<ApprovalCard>();
   readonly words = input.required<string>();
   readonly detail = input.required<string>();

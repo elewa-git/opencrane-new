@@ -37,7 +37,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [WebSocketService],
 })
-export class DirectChat implements OnInit, OnDestroy
+export class DirectChatComponent implements OnInit, OnDestroy
 {
   /** Display only text from a saved message. */
   protected readonly directDisplayText = directMessageText;

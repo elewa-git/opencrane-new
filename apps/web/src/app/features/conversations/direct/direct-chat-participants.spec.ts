@@ -1,6 +1,6 @@
 import { type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DirectChat } from './direct-chat.component';
+import { DirectChatComponent } from './direct-chat.component';
 import { reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
 import {
@@ -44,7 +44,7 @@ async function opensGroupTranscriptWithRecordedAuthors(): Promise<void> {
 it('opens group history with each stored human author and no assistant controls',
   opensGroupTranscriptWithRecordedAuthors);
 
-async function openParticipantScreen(fixture: ComponentFixture<DirectChat>): Promise<void> {
+async function openParticipantScreen(fixture: ComponentFixture<DirectChatComponent>): Promise<void> {
   const groupRow = Array.from(root(fixture).querySelectorAll<HTMLButtonElement>('.conversation-row'))
     .find((row) => row.textContent?.includes('Chris Njeri'));
   if (!groupRow) throw new Error('Expected a group conversation row');

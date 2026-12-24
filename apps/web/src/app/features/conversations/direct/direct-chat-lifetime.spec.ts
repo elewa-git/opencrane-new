@@ -6,7 +6,7 @@ import { BrowserSession } from '../../../../../state/identity/browser-session';
 import { idleAccountSocket } from '../../../../../test/support/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { root, settle, waitForText } from '../../../../../test/support/direct-chat-controls';
-import { DirectChat } from './direct-chat.component';
+import { DirectChatComponent } from './direct-chat.component';
 
 const current = { memberId: 'active', displayName: 'Current member', assistantId: null };
 const previous = { memberId: 'previous', displayName: 'Previous member', assistantId: null };
@@ -30,7 +30,7 @@ function _directory(input: RequestInfo | URL): Promise<Response>
 
 function _open()
 {
-  const visit = TestBed.createComponent(DirectChat);
+  const visit = TestBed.createComponent(DirectChatComponent);
   visit.detectChanges();
   return visit;
 }
@@ -43,7 +43,7 @@ function _pendingVisit()
   const held = deferredReply();
   request.mockReturnValueOnce(held.promise);
   vi.stubGlobal('fetch', request);
-  TestBed.configureTestingModule({ imports: [DirectChat] });
+  TestBed.configureTestingModule({ imports: [DirectChatComponent] });
   const first = _open();
   expect(request.mock.calls[0]?.[0]).toBe('/api/chat');
   return { first, request, held };
@@ -149,7 +149,7 @@ async function _switchableVisit(delayedPath: string)
   history.replaceState({}, '', '/workspace/direct');
   vi.stubGlobal('fetch', _respond);
   const socket = { provide: SOCKET_FACTORY, useValue: idleAccountSocket };
-  TestBed.configureTestingModule({ imports: [DirectChat], providers: [socket] });
+  TestBed.configureTestingModule({ imports: [DirectChatComponent], providers: [socket] });
   const visit = _open();
   await waitForText(visit, 'Group member');
   const page = visit.componentInstance['page'];

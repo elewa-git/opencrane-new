@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { fixtureElement } from './fixture-element';
-import { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
+import { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
 
 /** Return a checked approval list for scenarios without a pending decision. */
 export function emptyApprovalPage(): Response
@@ -32,7 +32,7 @@ export async function mountWorkspaceFixture(fetchWorkspace: typeof fetch) {
   const provider = { provide: SOCKET_FACTORY, useValue: createSocket };
   const configuration = { providers: [provider] };
   TestBed.configureTestingModule(configuration);
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
   fixture.detectChanges();
   const root = fixtureElement(fixture);

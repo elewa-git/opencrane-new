@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
-import { DirectChat } from '../../src/app/features/conversations/direct/direct-chat.component';
+import { DirectChatComponent } from '../../src/app/features/conversations/direct/direct-chat.component';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
 } from '../../state/connection/socket-factory';
@@ -212,23 +212,23 @@ function createFetchFixture() {
 
 async function mountWithoutReady(
   api = createFetchFixture(), requestedId = '',
-): Promise<ComponentFixture<DirectChat>> {
+): Promise<ComponentFixture<DirectChatComponent>> {
   const address = requestedId
     ? `/workspace/direct?conversation=${encodeURIComponent(requestedId)}`
     : '/workspace/direct';
   history.replaceState({}, '', address);
-  TestBed.configureTestingModule({ imports: [DirectChat], providers: [
+  TestBed.configureTestingModule({ imports: [DirectChatComponent], providers: [
     { provide: SOCKET_FACTORY, useValue: api.socketFactory },
     { provide: RANDOM_SOURCE, useValue: fixedRandom },
   ] });
-  const fixture = TestBed.createComponent(DirectChat);
+  const fixture = TestBed.createComponent(DirectChatComponent);
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
   return fixture;
 }
 
-async function mount(api = createFetchFixture()): Promise<ComponentFixture<DirectChat>> {
+async function mount(api = createFetchFixture()): Promise<ComponentFixture<DirectChatComponent>> {
   const fixture = await mountWithoutReady(api);
   function hasDirectory(): void {
     fixture.detectChanges();
@@ -253,7 +253,7 @@ function messagePosts(api: ReturnType<typeof createFetchFixture>): RequestRecord
   return api.requests.filter(isMessagePost);
 }
 
-async function openExisting(fixture: ComponentFixture<DirectChat>): Promise<void> {
+async function openExisting(fixture: ComponentFixture<DirectChatComponent>): Promise<void> {
   root(fixture).querySelector<HTMLButtonElement>('.conversation-row')?.click();
   await waitForText(fixture, 'Is the Tuesday slot still open?');
 }
@@ -292,7 +292,7 @@ function isCreatePost(request: RequestRecord): boolean {
   return request.method === 'POST' && request.url.endsWith('/conversations');
 }
 
-async function waitForEmptyDraft(fixture: ComponentFixture<DirectChat>): Promise<void> {
+async function waitForEmptyDraft(fixture: ComponentFixture<DirectChatComponent>): Promise<void> {
   function isEmpty(): void {
     fixture.detectChanges();
     expect(messageField(fixture).value).toBe('');

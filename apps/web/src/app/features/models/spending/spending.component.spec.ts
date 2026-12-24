@@ -5,7 +5,7 @@ import {
 } from '@opencrane/protocol';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { z } from 'zod';
-import { SpendingScreen } from './spending.component';
+import { SpendingComponent } from './spending.component';
 
 const settleCommandSchema = z.object({
   commandId: z.string().uuid(),
@@ -130,7 +130,7 @@ function defaultFetch(): (input: RequestInfo | URL, init?: RequestInit) => Promi
 }
 
 async function mountScreen(): Promise<HTMLElement> {
-  const fixture = TestBed.createComponent(SpendingScreen);
+  const fixture = TestBed.createComponent(SpendingComponent);
   fixture.detectChanges();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));
@@ -219,7 +219,7 @@ it('sends integer cents, prevents duplicate saves, requires a fresh read after u
     if (requestUrl(input) === '/api/org/effects') return await jsonReply(200, { effects: [] });
     return await jsonReply(200, {});
   });
-  const fixture = TestBed.createComponent(SpendingScreen);
+  const fixture = TestBed.createComponent(SpendingComponent);
   fixture.detectChanges();
   const root = fixtureElement(fixture);
   await editLimits(root);
@@ -782,7 +782,7 @@ it('ignores a detail reply that arrives after access was refused by the list rea
     }
     return await jsonReply(200, detail());
   });
-  const fixture = TestBed.createComponent(SpendingScreen);
+  const fixture = TestBed.createComponent(SpendingComponent);
   fixture.detectChanges();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));
@@ -805,7 +805,7 @@ it('keeps loaded data after a read failure and shows separate unavailable states
     if (url === '/api/org/effects') return await jsonReply(200, { effects: [effect()] });
     return await jsonReply(200, detail());
   });
-  const fixture = TestBed.createComponent(SpendingScreen);
+  const fixture = TestBed.createComponent(SpendingComponent);
   fixture.detectChanges();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('permit-1'));

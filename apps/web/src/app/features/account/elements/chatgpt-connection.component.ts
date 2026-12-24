@@ -5,7 +5,7 @@ import { ChatGptConnectionStore } from '../../../../../state/account/chatgpt-con
 import {
   Action, PlanStatus, ReturnPage,
 } from '../../../../../state/account/chatgpt-connection.types';
-import { PlanUsage } from './plan-usage.component';
+import { PlanUsageComponent } from './plan-usage.component';
 
 /** Let the browser open the address checked by Protocol. */
 function navigate(url: string): void
@@ -26,12 +26,12 @@ export const openChatGpt = new InjectionToken<(url: string) => void>('ChatGPT si
 
 @Component({
   selector: 'oc-chatgpt-connection',
-  imports: [PlanUsage],
+  imports: [PlanUsageComponent],
   templateUrl: './chatgpt-connection.component.html',
   styleUrl: './chatgpt-connection.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChatGptConnection implements OnInit, OnDestroy
+export class ChatGptConnectionComponent implements OnInit, OnDestroy
 {
   protected readonly actions = Action;
   protected readonly statuses = PlanStatus;

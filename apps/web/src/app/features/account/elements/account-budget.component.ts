@@ -18,7 +18,7 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   styleUrl: './account-budget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AccountBudget implements OnChanges, OnDestroy
+export class AccountBudgetComponent implements OnChanges, OnDestroy
 {
   readonly accessRefused = output<void>();
   readonly memberId = input<string>();

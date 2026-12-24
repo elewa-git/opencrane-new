@@ -17,7 +17,7 @@ import {
   styleUrl: './budget-limit-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BudgetLimitEditor implements OnChanges, OnDestroy
+export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
 {
   readonly budget = input.required<BudgetSummary>();
   readonly loadState = input.required<BudgetEditorLoadState>();
@@ -39,7 +39,7 @@ export class BudgetLimitEditor implements OnChanges, OnDestroy
   );
 
   /** Pass both readings so a usage update cannot overwrite unsaved edits. */
-  ngOnChanges(changes: SimpleChanges<BudgetLimitEditor>): void
+  ngOnChanges(changes: SimpleChanges<BudgetLimitEditorComponent>): void
   {
     if (changes.budget)
       this.store.showBudget(changes.budget.currentValue, changes.budget.previousValue);

@@ -14,7 +14,7 @@ const percentageFormat = new Intl.NumberFormat('en-GB', { maximumFractionDigits:
   styleUrl: './plan-usage.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlanUsage
+export class PlanUsageComponent
 {
   readonly usage = input<ChatGptUsage>();
 

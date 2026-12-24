@@ -1,20 +1,20 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild,
 } from '@angular/core';
-import { AccountBudget } from '../../account/elements/account-budget.component';
-import { PlanUsage } from '../../account/elements/plan-usage.component';
+import { AccountBudgetComponent } from '../../account/elements/account-budget.component';
+import { PlanUsageComponent } from '../../account/elements/plan-usage.component';
 import { Overlay } from '../../../elements/dialogs/overlay';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
-import { UsageRecovery } from './usage-recovery.component';
+import { UsageRecoveryComponent } from './usage-recovery.component';
 
 @Component({
   selector: 'oc-usage-toggle',
-  imports: [AccountBudget, Overlay, PlanUsage, UsageRecovery],
+  imports: [AccountBudgetComponent, Overlay, PlanUsageComponent, UsageRecoveryComponent],
   templateUrl: './usage-toggle.component.html',
   styleUrl: './usage-toggle.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UsageToggle {
+export class UsageToggleComponent {
   readonly closed = input.required<boolean>();
   protected readonly source = inject(AiUsage);
   protected readonly open = signal(false);
@@ -22,7 +22,7 @@ export class UsageToggle {
   protected readonly blocked = computed(this.companyLimitReached.bind(this));
   protected readonly percentage = computed(this.meterValue.bind(this));
   protected readonly label = computed(this.description.bind(this));
-  private readonly account = viewChild(AccountBudget);
+  private readonly account = viewChild(AccountBudgetComponent);
 
   /** Start the budget feed on demand and keep the ring live while this mode stays visible. */
   protected show(): void {

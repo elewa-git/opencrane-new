@@ -3,7 +3,7 @@ import type { WorkspaceReadReply } from '../../../../../test/support/workspace-c
 import { emptyApprovalPage } from '../../../../../test/support/workspace-fixture';
 import { TestBed } from '@angular/core/testing';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
-import { Workspace } from './workspace.component';
+import { WorkspaceComponent } from './workspace.component';
 
 const workspaceRows = [{
   id: 'create',
@@ -77,7 +77,7 @@ function captureUploadRequests() {
 }
 
 async function renderWorkspace() {
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
   return fixtureElement(fixture);
 }

@@ -3,7 +3,7 @@ import type { ChatRow } from '@opencrane/protocol';
 import { readPostedMessage, readSessionCreation } from '../../../../../test/support/workspace-command.validator';
 import type { DownloadScenario } from '../../../../../test/support/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { Workspace } from './workspace.component';
+import { WorkspaceComponent } from './workspace.component';
 import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
 import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/workspace-message';
@@ -417,7 +417,7 @@ it.each([500, 503, 401, 403])(
     onmessage: null, send: vi.fn(), close: vi.fn(),
   };
   TestBed.configureTestingModule({ providers: [{ provide: SOCKET_FACTORY, useValue: () => socket }] });
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
 
   const root = fixtureElement(fixture);
@@ -449,7 +449,7 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   });
   const socket: SocketLike = { readyState: 1, onopen: null, onclose: null, onerror: null, onmessage: null, send: vi.fn(), close: vi.fn() };
   TestBed.configureTestingModule({ providers: [{ provide: SOCKET_FACTORY, useValue: () => socket }] });
-  const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
+  const fixture = TestBed.createComponent(WorkspaceComponent); await fixture.whenStable();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Starting your computer'));
   socket.onopen?.(new Event('open')); await fixture.whenStable();
@@ -515,7 +515,7 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
   vi.spyOn(XMLHttpRequest.prototype, 'open').mockImplementation(() => {});
   vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader').mockImplementation((name, value) => { if (name === 'Idempotency-Key') keys.push(value); });
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function (this: XMLHttpRequest) { requests.push(this); });
-  const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
+  const fixture = TestBed.createComponent(WorkspaceComponent); await fixture.whenStable();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull());
   const input = root.querySelector<HTMLInputElement>('input[type=file]');
@@ -596,7 +596,7 @@ it('clears a failed upload chip after sending another message in the same draft 
   const opened = vi.spyOn(XMLHttpRequest.prototype, 'open').mockImplementation(() => {});
   vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader').mockImplementation(() => {});
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
-  const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
+  const fixture = TestBed.createComponent(WorkspaceComponent); await fixture.whenStable();
   const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull());
   const input = root.querySelector<HTMLInputElement>('input[type=file]')!;

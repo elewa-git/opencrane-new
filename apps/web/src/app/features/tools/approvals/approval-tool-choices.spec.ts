@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ApprovalCards } from './approvals.component';
+import { ApprovalsComponent } from './approvals.component';
 import { approvalDecisionSchema, personalToolChoiceSchema, type ApprovalDecision } from '@opencrane/protocol';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 
@@ -51,7 +51,7 @@ async function openPrompt(canAllowAlways = true, saveStatus = 200) {
   }
   const fetchChoices = vi.spyOn(globalThis, 'fetch');
   fetchChoices.mockImplementation(respond);
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();

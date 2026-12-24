@@ -9,9 +9,9 @@ import { PaperSurface, DogEar } from '../../../elements/paper';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { FlutterLoaderComponent } from '../../../elements/status/flutter-loader.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ApprovalCards } from '../../tools/approvals/approvals.component';
+import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
-import { BudgetStopNotice } from '../../models/spending/budget-stop-notice.component';
+import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-notice.component';
 import { ConversationFileCardComponent } from '../../files/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './tool-activity-line.component';
@@ -31,8 +31,8 @@ import { BrandMarkComponent } from '../../../elements/brand-mark.component';
 import { findSessions, personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
-import { UsageRecovery } from './usage-recovery.component';
-import { UsageToggle } from './usage-toggle.component';
+import { UsageRecoveryComponent } from './usage-recovery.component';
+import { UsageToggleComponent } from './usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
@@ -67,10 +67,10 @@ import { fileUrl } from '../../../../../state/files/file-url';
   selector: 'oc-workspace',
   imports: [
     PersonalConnectionNoticeComponent, HingeDrawerComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
-    SharedStateComponent, ApprovalCards, BudgetStopNotice, ConversationFileCardComponent, CaptureStatusComponent,
+    SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
     ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
-    NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggle, UsageRecovery,
+    NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggleComponent, UsageRecoveryComponent,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.component.html',
@@ -85,7 +85,7 @@ import { fileUrl } from '../../../../../state/files/file-url';
     '(window:resize)': 'resized()',
   },
 })
-export class Workspace implements OnInit {
+export class WorkspaceComponent implements OnInit {
   protected readonly chat = inject(ChatSession);
   protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
@@ -457,7 +457,7 @@ export class Workspace implements OnInit {
   /** Keep the same message visible after prepending an older page. */
   private restoreOlderScroll(
     element: HTMLElement,
-    snapshot: NonNullable<Workspace['olderScroll']>,
+    snapshot: NonNullable<WorkspaceComponent['olderScroll']>,
   ): void {
     if (this.olderScroll !== snapshot) return;
     this.olderScroll = undefined;

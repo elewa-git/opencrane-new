@@ -15,7 +15,7 @@ import { money } from '../../../elements/spending-money';
   styleUrl: './budget-stop-notice.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BudgetStopNotice
+export class BudgetStopNoticeComponent
 {
   readonly conversationId = input('');
   readonly turnId = input('');

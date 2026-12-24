@@ -7,26 +7,26 @@ import { SpendingStore } from '../../../../../state/models/spending/spending.sto
 import {
   heldEffects, spendingLoaded, waitingCount,
 } from '../../../../../state/models/spending/spending-view';
-import { OrgOpenAiConnection } from '../providers/org-openai-connection.component';
-import { ChatGptConnection } from '../../account/elements/chatgpt-connection.component';
+import { OrgOpenAiConnectionComponent } from '../providers/org-openai-connection.component';
+import { ChatGptConnectionComponent } from '../../account/elements/chatgpt-connection.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
-import { BudgetLimitEditor } from './budget-limit-editor.component';
-import { EffectResolutionDrawer } from './effect-resolution-drawer.component';
-import { HeldEffectsList } from './held-effects-list.component';
-import { MoneyCard } from './money-card.component';
+import { BudgetLimitEditorComponent } from './budget-limit-editor.component';
+import { EffectResolutionDrawerComponent } from './effect-resolution-drawer.component';
+import { HeldEffectsListComponent } from './held-effects-list.component';
+import { MoneyCardComponent } from './money-card.component';
 
 @Component({
   selector: 'oc-spending',
   imports: [
-    SharedStateComponent, GrainLoaderComponent, MoneyCard, HeldEffectsList, EffectResolutionDrawer,
-    BudgetLimitEditor, ChatGptConnection, OrgOpenAiConnection,
+    SharedStateComponent, GrainLoaderComponent, MoneyCardComponent, HeldEffectsListComponent, EffectResolutionDrawerComponent,
+    BudgetLimitEditorComponent, ChatGptConnectionComponent, OrgOpenAiConnectionComponent,
   ],
   templateUrl: './spending.component.html',
   styleUrl: './spending.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SpendingScreen implements OnInit, OnDestroy
+export class SpendingComponent implements OnInit, OnDestroy
 {
   /** Keep the two spending sections independent during a partial outage. */
   protected readonly reads = SpendingReadState;
@@ -34,8 +34,8 @@ export class SpendingScreen implements OnInit, OnDestroy
   protected readonly scopes = BudgetScope;
   /** Announce a successful read to screen readers only. */
   protected readonly completed = spendingLoaded;
-  private readonly org = viewChild(OrgOpenAiConnection);
-  private readonly personal = viewChild(ChatGptConnection);
+  private readonly org = viewChild(OrgOpenAiConnectionComponent);
+  private readonly personal = viewChild(ChatGptConnectionComponent);
   protected readonly heldEffects = heldEffects;
   protected readonly waitingCount = waitingCount;
   protected readonly store = new SpendingStore(document.body);

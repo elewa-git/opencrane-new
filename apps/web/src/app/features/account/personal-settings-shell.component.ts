@@ -16,7 +16,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'menu.resized()' },
 })
-export class PersonalSettingsShell
+export class PersonalSettingsShellComponent
 {
   readonly activePage = input<PersonalSettingsPage>();
   protected readonly pages = personalSettingsPages;

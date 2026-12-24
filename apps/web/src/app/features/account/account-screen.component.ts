@@ -9,8 +9,8 @@ import {
 import { AccountStore } from '../../../../state/account/account.store';
 import { organisationName } from '../../core/organisation-name';
 import { SharedStateComponent } from '../../elements/status/shared-state.component';
-import { AccountBudget } from './elements/account-budget.component';
-import { ChatGptConnection } from './elements/chatgpt-connection.component';
+import { AccountBudgetComponent } from './elements/account-budget.component';
+import { ChatGptConnectionComponent } from './elements/chatgpt-connection.component';
 import { workspaceLink } from '../../../../state/navigation/personal-pages';
 
 const roleLabels = {
@@ -27,7 +27,7 @@ function displayValue(value: string | null): string
 
 @Component({
   selector: 'oc-account-screen',
-  imports: [SharedStateComponent, AccountBudget, ChatGptConnection],
+  imports: [SharedStateComponent, AccountBudgetComponent, ChatGptConnectionComponent],
   templateUrl: './account-screen.component.html',
   styleUrl: './account-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +37,7 @@ function displayValue(value: string | null): string
     '(window:pageshow)': 'store.updatePageVisibility($event)',
   },
 })
-export class AccountScreen implements OnDestroy
+export class AccountScreenComponent implements OnDestroy
 {
   private readonly heading = viewChild<ElementRef<HTMLHeadingElement>>('accountHeading');
   private readonly changeDetector = inject(ChangeDetectorRef);

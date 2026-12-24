@@ -4,10 +4,10 @@ import { modelAccessCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { ModelAccessEditor } from './model-access-editor.component';
+import { ModelAccessEditorComponent } from './model-access-editor.component';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelsScreen } from './model-registry.component';
-import { ProviderSetupAccess } from './provider-setup-access.component';
+import { ModelRegistryComponent } from './model-registry.component';
+import { ProviderSetupAccessComponent } from './provider-setup-access.component';
 
 const time = '2026-10-14T09:00:00Z';
 const unavailable = { status: 'not_available_yet' };
@@ -26,7 +26,7 @@ let returnedModels = ['model-a', 'model-b'];
 let returnedRevision = 2;
 let bindingsStatus = 503;
 const delayed = new Map<string, Promise<Response>>();
-let fixture: ComponentFixture<ModelsScreen>;
+let fixture: ComponentFixture<ModelRegistryComponent>;
 const modelSelection = z.strictObject({
   action: z.literal('models'),
   providerId: z.string(),
@@ -139,8 +139,8 @@ async function mount(mode?: Failure, existing: string[] = [], inventoryStatus = 
   Object.defineProperty(HTMLDialogElement.prototype, 'close', {
     configurable: true, writable: true, value: closeDialog,
   });
-  TestBed.configureTestingModule({ imports: [ModelsScreen] });
-  fixture = TestBed.createComponent(ModelsScreen);
+  TestBed.configureTestingModule({ imports: [ModelRegistryComponent] });
+  fixture = TestBed.createComponent(ModelRegistryComponent);
   fixture.detectChanges();
   await settle();
   root().querySelector<HTMLButtonElement>('.provider-row-main')?.click();
@@ -289,8 +289,8 @@ it('clears setup on 403 and ignores a late successful candidate reply', deniedRe
 
 
 function onlyRealFacts(): void {
-  TestBed.configureTestingModule({ imports: [ProviderSetupAccess] });
-  const view = TestBed.createComponent(ProviderSetupAccess);
+  TestBed.configureTestingModule({ imports: [ProviderSetupAccessComponent] });
+  const view = TestBed.createComponent(ProviderSetupAccessComponent);
   const content = fixtureElement(view);
   view.componentRef.setInput('models', ['model-a']);
   view.componentRef.setInput('provider', { ...provider, enabledModels: ['model-a'], modelAnswer: undefined });
@@ -364,9 +364,9 @@ async function checkOriginalGrant(commandId: string): Promise<void> {
   if (!editor) throw new Error('Expected second model');
   expect(editor.textContent).toContain('Check status');
   expect(editor.textContent).not.toContain('Save access');
-  const setup = fixture.debugElement.query(By.directive(ProviderSetupAccess));
-  const editors = setup.queryAll(By.directive(ModelAccessEditor));
-  const instance = editors[1]?.injector.get(ModelAccessEditor);
+  const setup = fixture.debugElement.query(By.directive(ProviderSetupAccessComponent));
+  const editors = setup.queryAll(By.directive(ModelAccessEditorComponent));
+  const instance = editors[1]?.injector.get(ModelAccessEditorComponent);
   if (!instance)
     throw new Error('Expected model access editor');
   await instance['store'].save();

@@ -38,7 +38,7 @@ import { AiUsage } from '../../../../../state/conversations/ai-usage';
     button:hover { background: #edf7f7; }
   `,
 })
-export class UsageRecovery {
+export class UsageRecoveryComponent {
   readonly closed = input.required<boolean>();
   protected readonly usage = inject(AiUsage);
 }

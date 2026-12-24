@@ -5,7 +5,7 @@ import type {
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
-import type { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
+import type { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
 import type { SocketLike } from '../../state/connection/socket-factory';
 import type { readWorkspacePost } from './workspace-command.validator';
 
@@ -14,7 +14,7 @@ export type WorkspacePost = ReturnType<typeof readWorkspacePost>;
 
 /** Hold the controls for one mounted workspace and its captured requests. */
 export interface CaptureWorkspace {
-  fixture: ComponentFixture<Workspace>;
+  fixture: ComponentFixture<WorkspaceComponent>;
   root: HTMLElement;
   calls: string[];
   postBodies: WorkspacePost[];

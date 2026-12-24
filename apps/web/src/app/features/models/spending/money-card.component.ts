@@ -7,7 +7,7 @@ import { money } from '../../../elements/spending-money';
   styleUrl: './money-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MoneyCard
+export class MoneyCardComponent
 {
   readonly label = input.required<string>();
   readonly settledCents = input.required<number>();

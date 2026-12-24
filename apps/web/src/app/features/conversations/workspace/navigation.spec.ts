@@ -4,7 +4,7 @@ import { emptyApprovalPage } from '../../../../../test/support/workspace-fixture
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSession } from '../../../../../state/identity/browser-session';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
-import { Workspace } from './workspace.component';
+import { WorkspaceComponent } from './workspace.component';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
 
 function showModal(this: HTMLDialogElement): void {
@@ -77,7 +77,7 @@ function button(root: HTMLElement, selector: string): HTMLButtonElement {
   return element;
 }
 
-async function mountedWorkspace(width = 390): Promise<ComponentFixture<Workspace>> {
+async function mountedWorkspace(width = 390): Promise<ComponentFixture<WorkspaceComponent>> {
   vi.stubGlobal('innerWidth', width);
   history.replaceState({}, '', '/workspace?conversation=chat');
   vi.spyOn(globalThis, 'fetch').mockImplementation(navigationReply);
@@ -90,7 +90,7 @@ async function mountedWorkspace(width = 390): Promise<ComponentFixture<Workspace
     return socket;
   }
   TestBed.configureTestingModule({ providers: [provider] });
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
   const chat = fixture.debugElement.injector.get(ChatSession);
   function loaded(): void {

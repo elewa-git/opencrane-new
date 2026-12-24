@@ -2,7 +2,7 @@ import { type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
-import { DirectChat } from './direct-chat.component';
+import { DirectChatComponent } from './direct-chat.component';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import {
   readSubscription, reply, requestId, requestText,
@@ -436,7 +436,7 @@ async function createsGroupFromPeople(): Promise<void> {
   fixture.destroy();
 }
 
-function searchFor(fixture: ComponentFixture<DirectChat>, query: string): void {
+function searchFor(fixture: ComponentFixture<DirectChatComponent>, query: string): void {
   const field = root(fixture).querySelector<HTMLInputElement>('#colleague-search');
   if (!field) throw new Error('Expected colleague search');
   field.value = query;

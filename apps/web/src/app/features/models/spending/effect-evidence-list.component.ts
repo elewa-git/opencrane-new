@@ -9,7 +9,7 @@ import { money } from '../../../elements/spending-money';
   styleUrl: './effect-evidence-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EffectEvidenceList
+export class EffectEvidenceListComponent
 {
   /** Report the outcome of this attempt independently of its charge. */
   protected readonly results = ObservationOutcome;

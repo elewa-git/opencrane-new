@@ -13,7 +13,7 @@ import {
   templateUrl: './model-access-editor.component.html', styleUrl: '../../../elements/access-editor.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ModelAccessEditor implements OnDestroy
+export class ModelAccessEditorComponent implements OnDestroy
 {
   readonly inlineModel = input('');
   readonly outcome = output<AccessOutcome>();

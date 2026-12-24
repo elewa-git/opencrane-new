@@ -1,7 +1,7 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { approvalDecisionSchema, type ApprovalCard, type ApprovalDecision } from '@opencrane/protocol';
-import { ApprovalCards } from './approvals.component';
+import { ApprovalsComponent } from './approvals.component';
 
 const approvalId = 'a'.repeat(64);
 
@@ -54,9 +54,9 @@ function acceptedDecision(): Response
   return Response.json(receipt);
 }
 
-async function mount(fetchImplementation: typeof fetch): Promise<ComponentFixture<ApprovalCards>> {
+async function mount(fetchImplementation: typeof fetch): Promise<ComponentFixture<ApprovalsComponent>> {
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchImplementation);
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();
@@ -168,7 +168,7 @@ function usedCard(): ApprovalCard {
   };
 }
 
-function openTerminalDetails(fixture: ComponentFixture<ApprovalCards>): HTMLElement {
+function openTerminalDetails(fixture: ComponentFixture<ApprovalsComponent>): HTMLElement {
   const root = fixtureElement(fixture);
   requiredElement<HTMLButtonElement>(root, '.approval-terminal').click();
   fixture.detectChanges();
@@ -608,7 +608,7 @@ it('stops showing Waiting on you while the decision is being sent', async () => 
     }
     return Promise.resolve(response([card()]));
   });
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   const emissions: boolean[] = [];
   fixture.componentInstance.waitingOnViewer.subscribe(value => emissions.push(value));
   fixture.componentRef.setInput('conversationId', 'chat');
@@ -646,7 +646,7 @@ it('ends a stuck approval read so the next poll can refresh the list', async () 
     return controller.signal;
   });
   let getCount = 0;
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('viewerId', 'me');
   vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
@@ -1032,7 +1032,7 @@ it('ignores an approval read that finishes after the conversation changes', asyn
     return Promise.resolve(response([]));
   });
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchImplementation);
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('viewerId', 'me');
   fixture.detectChanges();
@@ -1253,7 +1253,7 @@ it('emits waitingOnViewer when a decision opens and when the card folds', async 
     return Promise.resolve(response([current]));
   };
   vi.spyOn(globalThis, 'fetch').mockImplementation(fetchImplementation);
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   const emissions: boolean[] = [];
   fixture.componentInstance.waitingOnViewer.subscribe(value => emissions.push(value));
   fixture.componentRef.setInput('conversationId', 'chat');
@@ -1271,7 +1271,7 @@ it('emits waitingOnViewer when a decision opens and when the card folds', async 
 
 it('clears waitingOnViewer when the component is destroyed', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(response([card()])));
-  const fixture = TestBed.createComponent(ApprovalCards);
+  const fixture = TestBed.createComponent(ApprovalsComponent);
   const emissions: boolean[] = [];
   fixture.componentInstance.waitingOnViewer.subscribe(value => emissions.push(value));
   fixture.componentRef.setInput('conversationId', 'chat');

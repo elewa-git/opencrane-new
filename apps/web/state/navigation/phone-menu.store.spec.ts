@@ -1,7 +1,7 @@
 import type { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { PersonalSettingsShell } from '../../src/app/features/account/personal-settings-shell.component';
+import { PersonalSettingsShellComponent } from '../../src/app/features/account/personal-settings-shell.component';
 import { OrganisationShellComponent } from
   '../../src/app/features/organisation/shell/organisation-shell.component';
 import { dialogFixture } from '../../test/support/dialog-fixture';
@@ -26,7 +26,7 @@ function resize(width: number)
   window.dispatchEvent(new Event('resize'));
 }
 
-function checkWidth(frame: Type<PersonalSettingsShell | OrganisationShellComponent>)
+function checkWidth(frame: Type<PersonalSettingsShellComponent | OrganisationShellComponent>)
 {
   vi.stubGlobal('innerWidth', 390);
   const fixture = TestBed.createComponent(frame);
@@ -51,7 +51,7 @@ function checkWidth(frame: Type<PersonalSettingsShell | OrganisationShellCompone
 
 function personalMenu()
 {
-  checkWidth(PersonalSettingsShell);
+  checkWidth(PersonalSettingsShellComponent);
 }
 
 function organisationMenu()

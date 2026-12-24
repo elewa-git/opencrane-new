@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import type { ChatGptResult } from '@opencrane/protocol';
-import { ChatGptConnection, openChatGpt } from './chatgpt-connection.component';
+import { ChatGptConnectionComponent, openChatGpt } from './chatgpt-connection.component';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -27,7 +27,7 @@ async function mount(
     return Promise.resolve(Response.json({ status }));
   });
   TestBed.configureTestingModule({ providers: [{ provide: openChatGpt, useValue: navigate }] });
-  const fixture = TestBed.createComponent(ChatGptConnection);
+  const fixture = TestBed.createComponent(ChatGptConnectionComponent);
   fixture.componentRef.setInput('returnTo', returnTo);
   fixture.detectChanges();
   const element = fixtureElement(fixture);

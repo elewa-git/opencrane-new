@@ -13,7 +13,7 @@ import { ProviderControls } from './provider-controls';
   styleUrl: './org-openai-connection.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class OrgOpenAiConnection extends ProviderControls
+export class OrgOpenAiConnectionComponent extends ProviderControls
 {
   protected readonly providerStatus = ProviderStatus;
   readonly accessRefused = output<void>();

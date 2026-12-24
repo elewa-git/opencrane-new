@@ -7,7 +7,7 @@ import { GrantProjection, type ProviderRow, type TaskRouting } from '../../../..
   selector: 'oc-model-table', templateUrl: './model-table.component.html', styleUrl: './model-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ModelTable implements OnDestroy
+export class ModelTableComponent implements OnDestroy
 {
   readonly providers = input.required<ProviderRow[]>();
   readonly registry = input.required<string[]>();

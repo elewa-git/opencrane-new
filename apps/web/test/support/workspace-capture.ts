@@ -4,7 +4,7 @@ import type { ApprovalCard, ChatRow, ServerMessage } from '@opencrane/protocol';
 import { readWorkspacePost } from './workspace-command.validator';
 import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
+import { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';
 import { dialogFixture } from './dialog-fixture';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,
@@ -184,7 +184,7 @@ async function createCaptureWorkspace(
     { provide: SOCKET_FACTORY, useValue: socketFactory },
     { provide: RANDOM_SOURCE, useValue: () => 0 },
   ] });
-  const fixture = TestBed.createComponent(Workspace);
+  const fixture = TestBed.createComponent(WorkspaceComponent);
   await fixture.whenStable();
   const expectedSelection = listPlacement === 'missing' || listPlacement === 'changed-twice'
     || listPlacement === 'denied-page-two'

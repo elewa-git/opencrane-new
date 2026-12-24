@@ -1,24 +1,24 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { expect, vi } from 'vitest';
-import type { DirectChat } from '../../src/app/features/conversations/direct/direct-chat.component';
+import type { DirectChatComponent } from '../../src/app/features/conversations/direct/direct-chat.component';
 
 import { fixtureElement as root } from './fixture-element';
 
 export { root };
 
-export function searchField(fixture: ComponentFixture<DirectChat>): HTMLInputElement {
+export function searchField(fixture: ComponentFixture<DirectChatComponent>): HTMLInputElement {
   const field = root(fixture).querySelector<HTMLInputElement>('#colleague-search');
   if (!field) throw new Error('Expected colleague search');
   return field;
 }
 
-export function messageField(fixture: ComponentFixture<DirectChat>): HTMLTextAreaElement {
+export function messageField(fixture: ComponentFixture<DirectChatComponent>): HTMLTextAreaElement {
   const field = root(fixture).querySelector<HTMLTextAreaElement>('textarea');
   if (!field) throw new Error('Expected message field');
   return field;
 }
 
-export async function chooseColleague(fixture: ComponentFixture<DirectChat>, name: string) {
+export async function chooseColleague(fixture: ComponentFixture<DirectChatComponent>, name: string) {
   function hasName(button: Element): boolean {
     return Boolean(button.textContent?.includes(name));
   }
@@ -37,7 +37,7 @@ export async function chooseColleague(fixture: ComponentFixture<DirectChat>, nam
   await fixture.whenStable();
 }
 
-export function enterMessage(fixture: ComponentFixture<DirectChat>, value: string): void {
+export function enterMessage(fixture: ComponentFixture<DirectChatComponent>, value: string): void {
   const field = messageField(fixture);
   field.focus();
   typeDraft(fixture, value);
@@ -45,7 +45,7 @@ export function enterMessage(fixture: ComponentFixture<DirectChat>, value: strin
   fixture.detectChanges();
 }
 
-export async function settle(fixture: ComponentFixture<DirectChat>): Promise<void> {
+export async function settle(fixture: ComponentFixture<DirectChatComponent>): Promise<void> {
   function nextTask(resolve: () => void): void {
     setTimeout(resolve, 0);
   }
@@ -55,7 +55,7 @@ export async function settle(fixture: ComponentFixture<DirectChat>): Promise<voi
   fixture.detectChanges();
 }
 
-export function buttonNamed(fixture: ComponentFixture<DirectChat>, text: string): HTMLButtonElement {
+export function buttonNamed(fixture: ComponentFixture<DirectChatComponent>, text: string): HTMLButtonElement {
   function hasText(button: HTMLButtonElement): boolean {
     return button.textContent?.trim() === text;
   }
@@ -65,14 +65,14 @@ export function buttonNamed(fixture: ComponentFixture<DirectChat>, text: string)
   return button;
 }
 
-export function typeDraft(fixture: ComponentFixture<DirectChat>, text: string): void {
+export function typeDraft(fixture: ComponentFixture<DirectChatComponent>, text: string): void {
   const field = messageField(fixture);
   field.value = text;
   field.dispatchEvent(new Event('input', { bubbles: true }));
   fixture.detectChanges();
 }
 
-export async function waitForText(fixture: ComponentFixture<DirectChat>, text: string): Promise<void> {
+export async function waitForText(fixture: ComponentFixture<DirectChatComponent>, text: string): Promise<void> {
   function showsText(): void {
     fixture.detectChanges();
     expect(root(fixture).textContent).toContain(text);

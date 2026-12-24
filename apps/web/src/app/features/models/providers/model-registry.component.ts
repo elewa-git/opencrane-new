@@ -1,9 +1,9 @@
-import { ProviderChat } from './provider-chat.component';
+import { ProviderChatComponent } from './provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
-import { ModelAccessEditor } from './model-access-editor.component';
-import { ProviderSetupAccess } from './provider-setup-access.component';
-import { ModelTable } from './model-table.component';
+import { ModelAccessEditorComponent } from './model-access-editor.component';
+import { ProviderSetupAccessComponent } from './provider-setup-access.component';
+import { ModelTableComponent } from './model-table.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
@@ -13,13 +13,13 @@ import { ProviderControls, inputValue } from './provider-controls';
 
 @Component({
   selector: 'oc-models',
-  imports: [SharedStateComponent, ModalSheetComponent, IntegrationFactsComponent, ModelAccessEditor, ModelTable,
-    ProviderSetupAccess, ProviderChat],
+  imports: [SharedStateComponent, ModalSheetComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,
+    ProviderSetupAccessComponent, ProviderChatComponent],
   templateUrl: './model-registry.component.html',
   styleUrls: ['./model-registry.component.css', './provider-setup.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ModelsScreen extends ProviderControls
+export class ModelRegistryComponent extends ProviderControls
 {
   protected readonly steps = SetupStep;
   protected readonly progress = SetupProgress;
