@@ -35,7 +35,8 @@ flowchart LR
 
 ## What it is responsible for
 
-- Define shared reply shapes and share the record ID checks used by the browser.
+- Define shared reply shapes. Browser callers check
+  [record identifiers](../record/ids/README.md) directly before making a request.
 - Check invitation replies after [Identity](../identity/sessions/README.md)
   confirms the format of the sign-in reply.
 - Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.

@@ -155,7 +155,6 @@ export { artifactListSchema } from './file-events.ts';
 
 export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
 
-export { recordIdPattern, recordIdSchema } from './ids.ts';
 export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 export { storageSafeTextSchema, conversationProseSchema, readConversationProse } from './conversation-prose.ts';
 
