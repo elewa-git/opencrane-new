@@ -5,7 +5,7 @@ import { record as asRecord } from './record.ts';
 // are mcp.tools_changed. Every negative test starts from the registry's valid
 // example and changes one field, so it passes only if the schema refuses that field.
 import { describe, expect, it } from 'vitest';
-import { getEventDefinition } from '../src/registry.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
 
 const found = getEventDefinition('toolset.changed');

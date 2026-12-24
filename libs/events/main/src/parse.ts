@@ -24,7 +24,7 @@ import { validMcpInstanceEvent } from './mcp-instance.ts';
 // forbids) is rejected too.
 import { z } from 'zod';
 import { eventEnvelopeSchema, type EventEnvelope } from './envelope.ts';
-import { getEventDefinition } from './registry.ts';
+import { getEventDefinition } from './event-lookup.ts';
 
 // A minimal check just to read `type` safely off an input we don't know
 // the shape of yet. We don't know which event this is until this passes.

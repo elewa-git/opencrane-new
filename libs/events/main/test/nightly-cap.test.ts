@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { memoryMaintenanceRecordedDataSchema } from '../src/memory.ts';
-import { getEventDefinition } from '../src/registry.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 import { record } from './record.ts';
 
 function integerCap() {

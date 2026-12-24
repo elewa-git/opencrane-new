@@ -522,13 +522,3 @@ export const eventRegistry: readonly EventDefinition[] = [
     { alertId: 'alert_1', severity: 'high', reason: 'effect_without_permit' },
   ),
 ];
-
-const registryByType = new Map(eventRegistry.map((entry) => [entry.type, entry]));
-
-export function getEventDefinition(type: string): EventDefinition | undefined {
-  return registryByType.get(type);
-}
-
-export function listEventTypes(): string[] {
-  return eventRegistry.map((entry) => entry.type);
-}

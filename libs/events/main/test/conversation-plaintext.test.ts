@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { getEventDefinition } from '../src/registry.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 
 function plaintextConversation(type: string) {
   const definition = getEventDefinition(type)!;

@@ -28,10 +28,9 @@ export {
 
 export {
   eventRegistry,
-  getEventDefinition,
-  listEventTypes,
   type EventDefinition,
 } from './registry.ts';
+export { getEventDefinition, listEventTypes } from './event-lookup.ts';
 
 export { parseEventByType, type ParseEventByTypeResult } from './parse.ts';
 export { memoryCleanupRecordedDataSchema, memoryCleanupRecordedEventSchema } from './memory.ts';

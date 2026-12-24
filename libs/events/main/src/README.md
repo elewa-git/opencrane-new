@@ -15,6 +15,7 @@ producers and readers.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.
 - [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
+- [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](computer-report-type.ts) are shared by the registry and the bridge.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
