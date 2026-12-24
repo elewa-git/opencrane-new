@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { connectMcpCatalogue, connectionProfiles, type Db } from '@opencrane/projections';
-import { myToolsSchema } from '@opencrane/protocol';
+import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { registerMyTools } from '../src/integrations/my-tools.ts';
 import { readOwnConnectionProfile } from '@opencrane/tools';
 import { personalOAuthRefresh, revokePersonalOAuth } from '@opencrane/tools';

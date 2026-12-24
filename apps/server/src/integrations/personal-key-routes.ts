@@ -5,7 +5,7 @@ import { personalConnectionRefusal, logPersonalConnectionFailure }
   from './personal-connection-failure.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { personalKeyCommandSchema } from '@opencrane/protocol';
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { BearerIdentityRefused, foldConnectionSelection, requirePersonalConnectionAccess } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';

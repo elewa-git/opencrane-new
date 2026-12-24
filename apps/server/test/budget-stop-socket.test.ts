@@ -11,7 +11,7 @@ import { budgetStopHandler } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { fixture, fga } from '@opencrane/models/testing';
-import { chatMessageSchema } from '@opencrane/protocol';
+import { chatMessageSchema } from '@opencrane/protocol/chat';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';

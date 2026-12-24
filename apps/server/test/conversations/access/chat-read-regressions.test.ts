@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models';
-import { chatFeedSchema } from '@opencrane/protocol';
+import { chatFeedSchema } from '@opencrane/protocol/chat';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';

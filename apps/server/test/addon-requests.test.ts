@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readEventAt, type AppendCommand, type AppendResult } from '@opencrane/event-store';
 import { addonRequests, isToolReviewCurrent } from '@opencrane/projections';
-import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol';
+import { addonRequestResultSchema, addonRequestsSchema } from '@opencrane/protocol/addon-requests';
 import { decideAddon, requestAddon } from '@opencrane/tools';
 import type { LightMyRequestResponse } from 'fastify';
 import { z } from 'zod';

@@ -5,7 +5,9 @@ import { changeConnectionSelection, SelectionInputInvalid,
   SelectionConflict } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
-import { connectionSelectionBodySchema as bodySchema } from '@opencrane/protocol';
+import {
+  connectionSelectionBodySchema as bodySchema,
+} from '@opencrane/protocol/personal-connections';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';

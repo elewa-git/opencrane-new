@@ -12,7 +12,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 
 
-import { chatFeedSchema } from '@opencrane/protocol';
+import { chatFeedSchema } from '@opencrane/protocol/chat';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 import { readApproval, readToolPolicy, decideApproval,

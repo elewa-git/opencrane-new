@@ -10,7 +10,7 @@ import { envelope } from '@opencrane/event-store';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations, members } from '@opencrane/projections';
-import { chatListSchema, chatOriginSchema } from '@opencrane/protocol';
+import { chatListSchema, chatOriginSchema } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
 import {

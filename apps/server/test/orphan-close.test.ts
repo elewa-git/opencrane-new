@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { chatListSchema } from '@opencrane/protocol';
+import { chatListSchema } from '@opencrane/protocol/chat';
 import { conversations } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
 import * as models from '@opencrane/people';

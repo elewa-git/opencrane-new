@@ -9,8 +9,12 @@ import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
-import { ChildRequestState, childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
-  from '@opencrane/protocol';
+import {
+  ChildRequestState,
+  childReviewInputSchema,
+  childStartInputSchema,
+  childRequestStatusSchema,
+} from '@opencrane/protocol/child-requests';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

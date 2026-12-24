@@ -14,7 +14,7 @@ import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, co
   ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { chatListWithWelcomeSchema } from '@opencrane/protocol';
+import { chatListWithWelcomeSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 import {
   welcomeCompletionHandler,

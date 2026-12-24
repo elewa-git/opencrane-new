@@ -2,7 +2,7 @@ import { encodeSession } from '@opencrane/auth';
 import { readEventAt } from '@opencrane/event-store';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
-import { chatContextSchema } from '@opencrane/protocol';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import { expect, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

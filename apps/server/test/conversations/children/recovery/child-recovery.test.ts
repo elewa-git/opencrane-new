@@ -17,7 +17,10 @@ import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createLogger } from '@opencrane/observability';
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
-import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/protocol';
+import {
+  childRequestStatusSchema,
+  childReviewResponseSchema,
+} from '@opencrane/protocol/child-requests';
 import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }

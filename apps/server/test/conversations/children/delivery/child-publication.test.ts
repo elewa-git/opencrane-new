@@ -11,7 +11,7 @@ import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations } from '@opencrane/projections';
-import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol';
+import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';

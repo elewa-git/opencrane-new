@@ -6,7 +6,7 @@ import { OpenFgaClient } from '@openfga/sdk';
 import { rebuildMembers } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { conversations, members } from '@opencrane/projections';
-import { chatMessageSchema, chatParticipantsSchema } from '@opencrane/protocol';
+import { chatMessageSchema, chatParticipantsSchema } from '@opencrane/protocol/chat';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
 

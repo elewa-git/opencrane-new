@@ -37,7 +37,7 @@ import { createLogger } from '@opencrane/observability';
 import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { integrationsResponseSchema } from '@opencrane/protocol-tools-register';
 import {
   effectDetailResponseSchema, effectListResponseSchema,

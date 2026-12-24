@@ -12,7 +12,7 @@ import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy,
 import { createLogger } from '@opencrane/observability';
 import { groups, members, modelAccess, mcpCatalogue, pgDb,
   ProjectionRunner } from '@opencrane/projections';
-import { integrationFactsSchema } from '@opencrane/protocol';
+import { integrationFactsSchema } from '@opencrane/protocol/integrations';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

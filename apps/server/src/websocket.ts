@@ -11,10 +11,8 @@ import {
   type AuthConfig,
   type SessionCookie,
 } from '@opencrane/auth';
-import {
-  chatSubscribeSchema,
-  chatContextSubscribeSchema,
-} from '@opencrane/protocol';
+import { chatSubscribeSchema } from '@opencrane/protocol/chat';
+import { chatContextSubscribeSchema } from '@opencrane/protocol/chat-context';
 import {
   SocketCheckType,
   errorMessageSchema,

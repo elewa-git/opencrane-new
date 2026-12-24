@@ -7,7 +7,7 @@ import { writeCompanyOptIn } from './company-opt-in-write.ts';
 import { budgetChange } from '@opencrane/budgets-ceilings/change';
 import { readPublication, publicationChange } from '@opencrane/projections';
 import { readHostedAdmission, requestHostedCheck } from '@opencrane/tools';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { registerHosted, hostedRegistrationChange } from '@opencrane/tools';
 import { AuthorityApplying } from '@opencrane/people';
 import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people';

@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { chatRowSchema } from '@opencrane/protocol';
+import { chatRowSchema } from '@opencrane/protocol/chat';
 import { reportJournal, type BridgeReport } from '../../computer/test/server.ts';
 import { parseTurn, turnRunner } from '../../computer/test/server.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';

@@ -7,7 +7,10 @@ import { oauthConfigurationFromFile } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
 import { connectionCustody } from '@opencrane/secrets';
 import { emptyToolPolicy } from '@opencrane/projections';
-import { myToolsSchema, personalConnectionNeedsSchema } from '@opencrane/protocol';
+import {
+  myToolsSchema,
+  personalConnectionNeedsSchema,
+} from '@opencrane/protocol/personal-connections';
 import { personalConnectionHint } from '@opencrane/tools-accounts/testing/needs';
 import { personalConnectionMethod } from '@opencrane/tools';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

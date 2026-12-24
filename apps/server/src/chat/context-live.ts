@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { memberBudgetSummary } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
-import type { ChatContext } from '@opencrane/protocol';
+import type { ChatContext } from '@opencrane/protocol/chat';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';

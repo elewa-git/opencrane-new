@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { connectMcpCatalogue, addonRequests, members, ProjectionRunner }
   from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol';
+import type { AddonDecisionInput, AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
 import { onTestFinished } from 'vitest';
 import { buildServer } from '../../src/server.ts';
 import { personalKeyFixture } from './personal-key.ts';

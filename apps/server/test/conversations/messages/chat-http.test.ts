@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { EventStore } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { once } from 'node:events';
-import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol';
+import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol/chat';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';

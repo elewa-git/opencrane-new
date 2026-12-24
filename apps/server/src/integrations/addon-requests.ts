@@ -9,10 +9,12 @@ import {
   addonDecisionInputSchema,
   addonRequestInputSchema,
   addonRequestsSchema,
-  type AddonRefusalReason,
-  type AddonRequestResult,
-  type AddonRequests,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/addon-requests';
+import type {
+  AddonRefusalReason,
+  AddonRequestResult,
+  AddonRequests,
+} from '@opencrane/protocol/addon-requests/types';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { sessionFor } from '@opencrane/auth/request-session';
