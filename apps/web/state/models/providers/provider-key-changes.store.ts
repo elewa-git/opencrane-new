@@ -34,16 +34,14 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     }
     rememberOpener();
     const newDraft: ProviderDraft = { provider: ProviderKind.openai, name: '' };
-    this.draftValue.set(newDraft);
-    this.stepValue.set(SetupStep.Provider);
-    this.providerIdDraftValue.set('');
+    this.selection.start(newDraft);
     this.resetTestConsent();
     this.feedback.track('');
-    this.selectedProviderValue.set(undefined);
-    this.selectedModelsValue.set([]);
+    this.selection.chooseProvider(undefined);
+    this.selection.chooseModels([]);
     this.keys.enterInitial('');
     this.feedback.report('', SetupProgress.Checking);
-    this.setupOpenValue.set(true);
+    this.selection.open();
   }
 
   private chatSetupTarget: string | undefined;
@@ -71,7 +69,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       return;
     }
-    this.setupOpenValue.set(false);
+    this.selection.close();
     this.clearKeyDraft();
     this.resetTestConsent();
   }
@@ -83,7 +81,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     {
       return;
     }
-    this.setupOpenValue.set(false);
+    this.selection.close();
     this.clearKeyDraft();
     this.view.clearOpener();
     this.resetTestConsent();
@@ -98,14 +96,14 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   {
     const provider = value === ProviderKind.anthropic ? ProviderKind.anthropic : ProviderKind.openai;
     const updatedDraft: ProviderDraft = { ...this.draft(), provider };
-    this.draftValue.set(updatedDraft);
+    this.selection.edit(updatedDraft);
   }
 
   /** Keep edits to the display name separate from the selected provider type. */
   nameChanged(name: string): void
   {
     const updatedDraft: ProviderDraft = { ...this.draft(), name };
-    this.draftValue.set(updatedDraft);
+    this.selection.edit(updatedDraft);
   }
 
   /** Clear the previous key error when the admin edits the draft. */
@@ -155,11 +153,11 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
         const remainingChanges = without(this.pendingCreates(), newId);
         this.commands.trackCreations(remainingChanges);
       }
-      this.providerIdDraftValue.set(newId);
+      this.selection.identify(newId);
       await this.showCommandFailure(result.kind, pending.commandId, 'Provider creation');
       return;
     }
-    this.providerIdDraftValue.set(newId);
+    this.selection.identify(newId);
     this.feedback.track(result.value.changeId ?? pending.commandId);
     this.feedback.announce('Provider name recorded. Checking its status.');
     this.feedback.report(
@@ -401,7 +399,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
       return;
     }
     this.clearActionMessage();
-    this.selectedProviderValue.set(provider);
+    this.selection.chooseProvider(provider);
     this.keys.prepareReplacement(provider.providerId);
     rememberOpener();
     this.keys.showReplacement();
@@ -446,7 +444,7 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
   replaceClosed(): void
   {
     this.keys.finishReplacement();
-    this.selectedProviderValue.set(undefined);
+    this.selection.chooseProvider(undefined);
   }
 
   /** Forget only the changes confirmed as unrecorded so a retry cannot duplicate a save. */
@@ -458,8 +456,8 @@ export abstract class ProviderKeyChangesStore extends ProviderPageStore
     if (create?.notRecorded)
     {
       this.commands.trackCreations(without(this.pendingCreates(), id));
-      this.providerIdDraftValue.set('');
-      this.stepValue.set(SetupStep.Provider);
+      this.selection.identify('');
+      this.selection.showStep(SetupStep.Provider);
     }
     else if (key?.notRecorded)
     {

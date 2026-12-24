@@ -153,17 +153,17 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     const row = this.connections()[0];
     const pendingId = this.providerIdDraft();
     this.openSetup(rememberOpener);
-    this.draftValue.set({ provider: ProviderKind.openai, name: 'Organisation OpenAI' });
+    this.selection.edit({ provider: ProviderKind.openai, name: 'Organisation OpenAI' });
     // A lost create reply can leave us with a command but no provider row yet.
     if (this.pendingCreates()[pendingId])
     {
-      this.providerIdDraftValue.set(pendingId);
+      this.selection.identify(pendingId);
       return;
     }
     if (!row)
       return;
-    this.providerIdDraftValue.set(row.providerId);
-    this.stepValue.set(row.saved ? SetupStep.Verify : SetupStep.Key);
+    this.selection.identify(row.providerId);
+    this.selection.showStep(row.saved ? SetupStep.Verify : SetupStep.Key);
     await this.prepareTest();
   }
 

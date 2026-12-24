@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { ProviderFeedbackStore } from './visit/provider-feedback.store';
 import { ProviderKeyInputStore } from './visit/provider-key-input.store';
 import { ProviderCommandsStore } from './visit/provider-commands.store';
+import { ProviderSelectionStore } from './visit/provider-selection.store';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
@@ -15,7 +16,6 @@ import { ProviderResult, type ApiResult, type ProviderFailure } from './requests
 import {
   SetupStep, LoadState, SetupProgress,
   type ProviderView, type PendingChange,
-  type ProviderDraft,
 } from './setup/provider-setup.types';
 
 /** Distinguish loss of permission from an unsuccessful provider check. */
@@ -29,22 +29,15 @@ export abstract class ProviderPageStore
   protected readonly feedback = new ProviderFeedbackStore();
   protected readonly keys = new ProviderKeyInputStore();
   protected readonly commands = new ProviderCommandsStore();
+  protected readonly selection = new ProviderSelectionStore();
   protected readonly providersValue = signal<ProviderRow[]>([]);
   protected readonly registryValue = signal<string[]>([]);
   protected readonly routingValue = signal<TaskRouting>({});
   protected readonly loadStateValue = signal<LoadState>(LoadState.Loading);
   protected readonly loadedAtValue = signal<string | undefined>(undefined);
   protected readonly refreshErrorValue = signal(false);
-  protected readonly setupOpenValue = signal(false);
-  protected readonly stepValue = signal<SetupStep>(SetupStep.Provider);
-  protected readonly draftValue = signal<ProviderDraft>({ provider: ProviderKind.openai, name: '' });
-  protected readonly selectedModelsValue = signal<string[]>([]);
-  protected readonly confirmedModelsValue = signal<Record<string, number>>({});
-  protected readonly pendingAccessModelsValue = signal<string[]>([]);
-  protected readonly providerIdDraftValue = signal('');
   protected readonly priceTableIdValue = signal('');
   // Keep each original command with its provider while another provider is open.
-  protected readonly selectedProviderValue = signal<ProviderRow | undefined>(undefined);
 
   /** List the provider connections visible to the current administrator. */
   readonly providers = this.providersValue.asReadonly();
@@ -61,19 +54,19 @@ export abstract class ProviderPageStore
   /** Announce changes to the provider list and setup controls. */
   readonly liveStatus = this.feedback.liveStatus;
   /** Show setup controls only during a visit to the setup dialog. */
-  readonly setupOpen = this.setupOpenValue.asReadonly();
+  readonly setupOpen = this.selection.setupOpen;
   /** Show the selected part of provider setup. */
-  readonly step = this.stepValue.asReadonly();
+  readonly step = this.selection.step;
   /** Keep the chosen provider and connection name until creation succeeds. */
-  readonly draft = this.draftValue.asReadonly();
+  readonly draft = this.selection.draft;
   /** List the models the administrator wants to make available. */
-  readonly selectedModels = this.selectedModelsValue.asReadonly();
+  readonly selectedModels = this.selection.selectedModels;
   /** Keep the saved revision for each model whose setup is confirmed. */
-  readonly confirmedModels = this.confirmedModelsValue.asReadonly();
+  readonly confirmedModels = this.selection.confirmedModels;
   /** Indicate which selected models still need an access decision. */
-  readonly pendingAccessModels = this.pendingAccessModelsValue.asReadonly();
+  readonly pendingAccessModels = this.selection.pendingAccessModels;
   /** Identify the connection being configured before the next saved read. */
-  readonly providerIdDraft = this.providerIdDraftValue.asReadonly();
+  readonly providerIdDraft = this.selection.providerIdDraft;
   /** Keep the initial key in the setup form only until it can be submitted. */
   readonly keyDraft = this.keys.keyDraft;
   /** Explain why the initial key needs attention without displaying it. */
@@ -103,7 +96,7 @@ export abstract class ProviderPageStore
   /** Show which request the latest result belongs to. */
   readonly commandReference = this.feedback.commandReference;
   /** Show the saved connection selected for review. */
-  readonly selectedProvider = this.selectedProviderValue.asReadonly();
+  readonly selectedProvider = this.selection.selectedProvider;
   /** Display the replacement form separately from setup. */
   readonly replaceOpen = this.keys.replaceOpen;
   /** Keep the proposed replacement out of the initial key field. */
@@ -301,7 +294,7 @@ export abstract class ProviderPageStore
     const index = steps.indexOf(this.step());
     if (index < steps.length - 1)
     {
-      this.stepValue.set(steps[index + 1] ?? SetupStep.Done);
+      this.selection.showStep(steps[index + 1] ?? SetupStep.Done);
       this.focusStepHeadingAfterRender();
     }
   }
@@ -318,7 +311,7 @@ export abstract class ProviderPageStore
     const index = steps.indexOf(this.step());
     if (index > 0)
     {
-      this.stepValue.set(steps[index - 1] ?? SetupStep.Provider);
+      this.selection.showStep(steps[index - 1] ?? SetupStep.Provider);
       this.focusStepHeadingAfterRender();
     }
   }
@@ -516,17 +509,14 @@ export abstract class ProviderPageStore
   {
     this.request.abort();
     this.commands.forgetChanges();
-    this.confirmedModelsValue.set({});
-    this.pendingAccessModelsValue.set([]);
+    this.selection.forgetAccess();
     this.commands.trackChecks({});
-    this.draftValue.set({ provider: ProviderKind.openai, name: '' });
+    this.selection.edit({ provider: ProviderKind.openai, name: '' });
     this.keys.explainInitial('');
     this.keys.explainReplacement('');
     this.feedback.finish();
     this.refreshErrorValue.set(false);
-    this.selectedProviderValue.set(undefined);
-    this.selectedModelsValue.set([]);
-    this.providerIdDraftValue.set('');
+    this.selection.forgetSelection();
     this.keys.forgetProvider();
     this.resetTestConsent();
     this.feedback.clear();
@@ -536,7 +526,7 @@ export abstract class ProviderPageStore
     this.routingValue.set({});
     this.loadedAtValue.set(undefined);
     this.loadStateValue.set(LoadState.Access);
-    this.setupOpenValue.set(false);
+    this.selection.close();
     this.keys.hideReplacement();
     this.clearKeyDraft();
     this.keys.discardReplacement();
@@ -581,7 +571,7 @@ export abstract class ProviderPageStore
     this.restoreUnfinishedChecks(updatedProviders);
     if (this.providerIdDraft() === providerIdValue)
     {
-      this.selectedProviderValue.set(result.value);
+      this.selection.chooseProvider(result.value);
     }
   }
 }

@@ -18,7 +18,7 @@ export class ModelRegistryStore extends ProviderChecksStore
   /** Keep models selected until all changes made in their inline editors are confirmed. */
   pendingModelsChanged(models: string[]): void
   {
-    this.pendingAccessModelsValue.set(models);
+    this.selection.awaitAccess(models);
   }
 
   /** Wait for both model and permission updates before advancing setup. */
@@ -47,7 +47,7 @@ export class ModelRegistryStore extends ProviderChecksStore
         {
           confirmed[providerIdValue] = result.value.revision;
         }
-        this.confirmedModelsValue.set(confirmed);
+        this.selection.confirmModels(confirmed);
         this.feedback.report(
           'Model choices saved. They do not grant access.',
           SetupProgress.Confirmed,
@@ -111,7 +111,7 @@ export class ModelRegistryStore extends ProviderChecksStore
     }
     // Keep saved models even if a newer provider read added one after this draft opened.
     const models = new Set([...provider.enabledModels, ...this.selectedModels()]);
-    this.selectedModelsValue.set([...models]);
+    this.selection.chooseModels([...models]);
     if (provider.provider !== ProviderKind.openai
       || sameModels(provider.enabledModels, this.selectedModels()))
     {
@@ -157,11 +157,11 @@ export class ModelRegistryStore extends ProviderChecksStore
     const selected = this.selectedModels();
     if (checked && !selected.includes(model))
     {
-      this.selectedModelsValue.set([...selected, model]);
+      this.selection.chooseModels([...selected, model]);
     }
     if (!checked)
     {
-      this.selectedModelsValue.set(selected.filter(notEqualTo(model)));
+      this.selection.chooseModels(selected.filter(notEqualTo(model)));
     }
   }
 
@@ -368,15 +368,15 @@ export class ModelRegistryStore extends ProviderChecksStore
     }
     this.resetTestConsent();
     this.feedback.track('');
-    this.selectedProviderValue.set(provider);
-    this.providerIdDraftValue.set(provider.providerId);
+    this.selection.chooseProvider(provider);
+    this.selection.identify(provider.providerId);
     const openedDraft = { provider: provider.provider, name: provider.name };
-    this.draftValue.set(openedDraft);
-    this.selectedModelsValue.set([...provider.enabledModels]);
+    this.selection.edit(openedDraft);
+    this.selection.chooseModels([...provider.enabledModels]);
     this.feedback.report('', SetupProgress.Checking);
-    this.stepValue.set(provider.saved ? SetupStep.Verify : SetupStep.Key);
+    this.selection.showStep(provider.saved ? SetupStep.Verify : SetupStep.Key);
     rememberOpener();
-    this.setupOpenValue.set(true);
+    this.selection.open();
   }
 }
 
