@@ -11,8 +11,10 @@ let the test decide when to submit a decision.
 
 ## Main files
 
-- [Server and gateway](approval-fixture.ts) prepare the reviewed catalogue,
-  member session and earlier messages for the test conversation.
+- [Server and gateway](approval-fixture.ts) prepare the reviewed catalogue
+  and the member session.
+- [Conversation history](approval-history.ts) saves earlier messages and
+  advances the projection to the same position as the stream.
 - [Browser checks](approval-browser.ts) open the same conversation on a phone
   and a desktop, interrupt a reply and verify that a second call is refused.
 
@@ -29,5 +31,5 @@ Build Web first. Run the browser checks with Chromium and the test services avai
 
 ```sh
 nice -n 10 npm run build --workspace apps/web
-nice -n 10 npm test -- apps/server/test/approvals.test.ts
+APPROVAL_BROWSER=1 nice -n 10 npm test -- apps/server/test/approvals.test.ts
 ```
