@@ -6,7 +6,7 @@ import { exampleAccount } from '../../../../../../test/support/shell/account-fix
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AccountBudgetComponent } from './account-budget.component';
 import { AccountScreenComponent } from '../../profile/account-screen.component';
-import { BrowserSession } from '../../../../../../state/identity/browser-session.store';
+import { BrowserSessionStore } from '../../../../../../state/identity/browser-session.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 
 let socket: SocketLike | undefined;
@@ -254,7 +254,7 @@ it('rebinds the private cards after a tab switch, even if the previous person’
     expect(root.querySelector('oc-chatgpt-connection')).not.toBe(oldPlan);
     const oldSession = { authenticated: true, user: { name: 'Alex' } };
     delayedSession.release(Response.json(oldSession));
-    const session = TestBed.inject(BrowserSession);
+    const session = TestBed.inject(BrowserSessionStore);
     await vi.waitFor(() => expect(session.acceptsPrivateFrames()).toBe(true));
     socket?.onopen?.(new Event('open'));
     TestBed.tick();

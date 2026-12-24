@@ -3,7 +3,7 @@
 import { computed, signal } from '@angular/core';
 
 import { waitForRead } from '../../connection/reads/read-retry';
-import type { WebSocketService } from '../../connection/websocket.store';
+import type { WebSocketStore } from '../../connection/websocket.store';
 import { checkUploadSize } from '../../files/uploads/upload';
 import { sessionById } from '../conversations-data';
 import { canStartUpload } from '../files/chat-session-upload';
@@ -25,7 +25,7 @@ const noReference = '';
 export class SessionDeliveryStore
 {
   private readonly session: DeliverySession;
-  private readonly socket: Pick<WebSocketService, 'connect'>;
+  private readonly socket: Pick<WebSocketStore, 'connect'>;
   private readonly refreshList: () => Promise<void>;
   private readonly openCreated: (id: string) => void;
   private readonly sendFailure = signal<SendFailure>(undefined);
@@ -39,7 +39,7 @@ export class SessionDeliveryStore
   /** Let the workspace own navigation while this store waits for a new conversation. */
   constructor(
     session: DeliverySession,
-    socket: Pick<WebSocketService, 'connect'>,
+    socket: Pick<WebSocketStore, 'connect'>,
     refreshList: () => Promise<void>,
     openCreated: (id: string) => void,
   )

@@ -12,7 +12,7 @@ import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { AssignmentState } from './personal-assignment.types';
 import { TurnAuthor, TurnState, type Turn } from '../turns/chat-state.types';
-import { type WebSocketService } from '../../connection/websocket.store';
+import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 
 const setupIssue = chatContextSchema.shape.personalChatIssue.unwrap().enum;
@@ -67,11 +67,11 @@ export class PersonalAssignmentStore
   private revision = 0;
   private readonly watching = signal(false);
   private readonly subscription;
-  private readonly socket: WebSocketService;
+  private readonly socket: WebSocketStore;
   private readonly state: AssignmentState;
 
   /** Follow assignment updates and the member's own plan turns in this workspace. */
-  constructor(socket: WebSocketService, state: AssignmentState)
+  constructor(socket: WebSocketStore, state: AssignmentState)
   {
     this.socket = socket;
     this.state = state;

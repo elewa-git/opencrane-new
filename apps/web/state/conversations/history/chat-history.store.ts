@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol';
 
 import { isPrivateFrame } from '../../connection/private-frame';
-import { type WebSocketService } from '../../connection/websocket.store';
+import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 import { shortTime } from '../../presentation';
 import { toolTransitionAnnouncement } from '../turns/chat-announcement';
@@ -34,7 +34,7 @@ function savedOrder(left: ChatRow, right: ChatRow): number
 export class ChatHistoryStore
 {
   private readonly chat: ChatHistorySession;
-  private readonly socket: WebSocketService;
+  private readonly socket: WebSocketStore;
   private readonly privateState: PrivateReplyStore;
   private readonly stopState: ChatSessionStopStore;
   private readonly fail: (error: Error) => void;
@@ -69,7 +69,7 @@ export class ChatHistoryStore
   /** Bind this history to the same socket, private reply and Stop request as the session. */
   constructor(
     chat: ChatHistorySession,
-    socket: WebSocketService,
+    socket: WebSocketStore,
     privateState: PrivateReplyStore,
     stopState: ChatSessionStopStore,
     fail: (error: Error) => void,

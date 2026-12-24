@@ -13,7 +13,7 @@ const sessionDeadlineMs = 5_000;
 
 /** Notify open views and other tabs when the browser signs out. */
 @Injectable({ providedIn: 'root' })
-export class BrowserSession implements OnDestroy
+export class BrowserSessionStore implements OnDestroy
 {
   private readonly ended = new Subject<void>();
   /** Tell subscribers to close private views and stop work for this session. */

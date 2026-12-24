@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol';
 import { sessionDefaults } from '@opencrane/protocol/session-defaults';
 
-import { WebSocketService } from '../../connection/websocket.store';
+import { WebSocketStore } from '../../connection/websocket.store';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { workspaceLink } from '../../navigation/personal-pages';
 import { pageIsVisible } from '../../viewport';
@@ -42,7 +42,7 @@ const noActiveTurn = '';
 @Injectable()
 export class ChatSessionStore implements OnDestroy
 {
-  private readonly socket = inject(WebSocketService);
+  private readonly socket = inject(WebSocketStore);
   private readonly selectedValue = signal('');
   /** Identify the current conversation or leave it empty for a new draft. */
   readonly selected = this.selectedValue.asReadonly();

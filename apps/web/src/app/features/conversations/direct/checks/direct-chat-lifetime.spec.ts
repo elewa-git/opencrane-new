@@ -5,7 +5,7 @@ import { ChatEndpoint } from '../../../../../../test/support/conversations/chat-
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 
 import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
-import { BrowserSession } from '../../../../../../state/identity/browser-session.store';
+import { BrowserSessionStore } from '../../../../../../state/identity/browser-session.store';
 import { idleAccountSocket } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
@@ -83,7 +83,7 @@ it('keeps a late identity reply from reading colleagues after leaving the page',
 async function _endsSession()
 {
   const { first, request, held } = _pendingVisit();
-  const session = TestBed.inject(BrowserSession);
+  const session = TestBed.inject(BrowserSessionStore);
   session.signOut();
   await waitForText(first, 'You no longer have access');
   const reads = request.mock.calls.length;

@@ -3,7 +3,7 @@
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
 import { chatContextSubscribeSchema, type ServerMessage } from '@opencrane/protocol';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
-import { WebSocketService } from '../connection/websocket.store';
+import { WebSocketStore } from '../connection/websocket.store';
 import { ConnectionState } from '../connection/websocket.types';
 
 /** Request amounts only for a view that displays the member’s own budget. */
@@ -21,7 +21,7 @@ export class AccountBudgetStore
 {
   private readonly memberId: Signal<string | undefined>;
   private readonly accessRefused: () => void;
-  private readonly socket = inject(WebSocketService);
+  private readonly socket = inject(WebSocketStore);
   private readonly budgetValue = signal<MemberBudget | undefined>(undefined);
   private readonly accessLostValue = signal(false);
   /** Expose the amounts supplied for this member until the connection closes. */

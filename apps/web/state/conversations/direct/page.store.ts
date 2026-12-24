@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 
-import { type WebSocketService } from '../../connection/websocket.store';
+import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 import { CloseReviewStore } from '../controls/close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
@@ -102,9 +102,9 @@ export class DirectPageStore
   /** Distinguish a pending transcript from an empty chat. */
   readonly historyState: DirectHistoryStore['historyState'];
   /** Listen on the socket provided for this screen. */
-  private readonly socket: WebSocketService;
+  private readonly socket: WebSocketStore;
   /** Show retries using the state of this visit's socket. */
-  readonly connectionState: WebSocketService['state'];
+  readonly connectionState: WebSocketStore['state'];
   /** Indicate when the current socket needs a new subscription. */
   private subscribed = false;
   /** Stop receiving messages when the member leaves. */
@@ -125,7 +125,7 @@ export class DirectPageStore
   private hasLoadedData = false;
 
   /** Bind each socket notification to this visit until the screen closes. */
-  constructor(view: DirectPageView, socket: WebSocketService)
+  constructor(view: DirectPageView, socket: WebSocketStore)
   {
     this.view = view;
     this.socket = socket;

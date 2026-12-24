@@ -12,7 +12,7 @@ import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigati
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
-import { WebSocketService } from '../../../../../state/connection/websocket.store';
+import { WebSocketStore } from '../../../../../state/connection/websocket.store';
 import { ConnectionState } from '../../../../../state/connection/websocket.types';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
@@ -48,7 +48,7 @@ import {
   templateUrl: './direct-chat.component.html',
   styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [WebSocketService],
+  providers: [WebSocketStore],
 })
 export class DirectChatComponent implements OnInit, OnDestroy
 {
@@ -93,7 +93,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Give the template the button that opened the current review. */
   protected readonly childOpener = this.view.childOpener;
   /** Create fresh state and a dedicated socket for each visit. */
-  protected readonly page = new DirectPageStore(this.pageView(), inject(WebSocketService));
+  protected readonly page = new DirectPageStore(this.pageView(), inject(WebSocketStore));
   private readonly composerElement = viewChild<ElementRef<HTMLElement>>('composer');
   private readonly accessHeading = viewChild<ElementRef<HTMLElement>>('accessHeading');
   private readonly participantHeading = viewChild<ElementRef<HTMLElement>>('participantHeading');

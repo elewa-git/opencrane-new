@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { DirectChatComponent } from './direct-chat.component';
-import { WebSocketService } from '../../../../../state/connection/websocket.store';
+import { WebSocketStore } from '../../../../../state/connection/websocket.store';
 import {
   readSubscription, reply, requestId, requestText,
 } from '../../../../../test/support/conversations/direct/direct-chat-http';
@@ -1056,7 +1056,7 @@ async function purgesSocketHistoryAndIgnoresLatePrivateEvents(): Promise<void> {
     conversationId: 'existing', position: 3, generation: 1 };
   receive(new MessageEvent('message', { data: JSON.stringify(refused) }));
   await settle(fixture);
-  const socketService = fixture.debugElement.injector.get(WebSocketService);
+  const socketService = fixture.debugElement.injector.get(WebSocketStore);
   expect(root(fixture).textContent).toContain('You no longer have access');
   expect(root(fixture).textContent).not.toContain('Private socket text');
   expect(socketService.messages()).toEqual([]);

@@ -2,7 +2,7 @@
 
 import { afterNextRender, computed, inject, signal } from '@angular/core';
 import { accountResponseSchema } from '@opencrane/protocol-people-members';
-import { BrowserSession } from '../identity/browser-session.store';
+import { BrowserSessionStore } from '../identity/browser-session.store';
 import { AccountRead, AccountStage, type AccountState } from './account.types';
 
 /** Treat a hidden tab or a page entering the browser cache as private. */
@@ -47,7 +47,7 @@ async function readAccount(signal: AbortSignal): Promise<AccountState>
 /** Bind private account details and refusal checks to one visit. */
 export class AccountStore
 {
-  private readonly session = inject(BrowserSession);
+  private readonly session = inject(BrowserSessionStore);
   private readonly signingOut = this.session.signedOut.subscribe(this.clearSignedOutAccount.bind(this));
   private readonly render: () => void;
   private request?: AbortController;

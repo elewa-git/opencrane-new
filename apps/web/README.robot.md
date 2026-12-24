@@ -834,7 +834,7 @@ after a lost reply, a malformed reply or a conflicting HTTP status.
 
 Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
 [SignInStore](state/identity/sign-in/sign-in.store.ts). Both this store and
-[BrowserSession](state/identity/browser-session.store.ts) check only the
+[BrowserSessionStore](state/identity/browser-session.store.ts) check only the
 `authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
 On a readable but invalid reply, the card focuses single sign-on. A tab
 returning to private content instead ends delivery. A closed card ignores
@@ -2013,7 +2013,7 @@ Fresh-install qualification remains NOT RUN.
 ## Volatile personal reply state
 
 [Private reply state](state/conversations/personal/private-reply.store.ts) holds one private reply for
-an owned personal session. `WebSocketService.privateReceived` checks frames through
+an owned personal session. `WebSocketStore.privateReceived` checks frames through
 `serverMessageSchema` and bypasses both the 20-frame cache and ordinary `received`.
 The first live server frame supplies thread, computer generation and input generation;
 HTTP history deliberately omits those fields. Later clearance must match all of them.
@@ -2025,7 +2025,7 @@ Stop, failure, closure, access loss, projection replacement, socket loss/replace
 navigation and destruction discard it. HTTP completions cannot restore it.
 `oc-sign-out` shares one native `POST /auth/logout` form with `text/plain` encoding
 between the sign-in screen, workspace rail footer and phone menu. It calls
-[`BrowserSession.signOut()`](state/identity/browser-session.store.ts) before navigation, which broadcasts sign-out.
+[`BrowserSessionStore.signOut()`](state/identity/browser-session.store.ts) before navigation, which broadcasts sign-out.
 `ChatSessionStore` keeps the optional role from `chatContextSchema` in a signal and
 clears it on access refusal. Settings links use `isOwnerOrAdmin`, shared with
 organisation navigation; a missing role hides them. Server access checks still

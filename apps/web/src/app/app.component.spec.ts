@@ -15,7 +15,7 @@ import { fixtureElement as root } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from '../../state/connection/socket-factory';
-import { WebSocketService } from '../../state/connection/websocket.store';
+import { WebSocketStore } from '../../state/connection/websocket.store';
 
 const row = (serverId: string, kind: IntegrationRow['status']['kind'], detail: string): IntegrationRow => ({
   serverId, name: serverId[0]!.toUpperCase() + serverId.slice(1),
@@ -76,7 +76,7 @@ function configureAppTestBed(): void {
   const providers = [
     { provide: NAVIGATE, useValue: vi.fn() },
     { provide: SOCKET_FACTORY, useValue: idleAccountSocket },
-    { provide: WebSocketService, useValue: webSocketService },
+    { provide: WebSocketStore, useValue: webSocketService },
   ];
   const testModule = { imports: [AppComponent], providers };
   TestBed.configureTestingModule(testModule);

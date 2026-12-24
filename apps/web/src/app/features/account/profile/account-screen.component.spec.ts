@@ -3,7 +3,7 @@ import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { exampleAccount as account, idleAccountSocket } from '../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { AccountScreenComponent } from './account-screen.component';
-import { BrowserSession } from '../../../../../state/identity/browser-session.store';
+import { BrowserSessionStore } from '../../../../../state/identity/browser-session.store';
 import { SOCKET_FACTORY } from '../../../../../state/connection/socket-factory';
 
 const invalidRole = { ...account, role: 'manager', email: 'stale@example.test' } as const;
@@ -242,7 +242,7 @@ describe('loss of account access after loading', () => {
     const { element } = openAccount();
     const options = fetcher.mock.calls[0]?.[1];
 
-    TestBed.inject(BrowserSession).signOut();
+    TestBed.inject(BrowserSessionStore).signOut();
     expect(options?.signal?.aborted).toBe(true);
     pending.release(Response.json(account));
     await vi.waitFor(() => expect(element.textContent).toContain('Your session expired'));
@@ -254,7 +254,7 @@ describe('loss of account access after loading', () => {
   {
     function endSession(): Promise<typeof account>
     {
-      TestBed.inject(BrowserSession).signOut();
+      TestBed.inject(BrowserSessionStore).signOut();
       return Promise.resolve(account);
     }
 

@@ -6,7 +6,7 @@ import { chatUpdateKind, privateOutputClearedSchema, type ServerMessage, type Ch
 import { ConversationEvent } from '../conversation-event.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
-import { WebSocketService } from '../../connection/websocket.store';
+import { WebSocketStore } from '../../connection/websocket.store';
 
 interface PersonalSession
 {
@@ -27,7 +27,7 @@ function sameIdentity(first: PrivateFrame, second: PrivateFrame): boolean
 /** Withdraw private content as soon as the session, permission or connection changes. */
 export class PrivateReplyStore
 {
-  private readonly socket = inject(WebSocketService);
+  private readonly socket = inject(WebSocketStore);
   private readonly privateSubscription = this.socket.privateReceived.subscribe(this.receive.bind(this));
   private readonly closeSubscription = this.socket.connectionClosed.subscribe(this.disconnected.bind(this));
   private readonly feedSubscription = this.socket.received.subscribe(this.feedMessage.bind(this));

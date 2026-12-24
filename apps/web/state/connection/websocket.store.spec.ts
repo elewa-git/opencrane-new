@@ -7,7 +7,7 @@ import {
   type PageLocation,
   type SocketLike,
 } from './socket-factory';
-import { WebSocketService } from './websocket.store';
+import { WebSocketStore } from './websocket.store';
 import type { SocketMessage } from './websocket.types';
 
 // A fake socket the tests drive by hand: no real connection is opened, and
@@ -72,14 +72,14 @@ class AsyncCloseFakeSocket extends FakeSocket {
   }
 }
 
-describe('WebSocketService', () => {
+describe('WebSocketStore', () => {
   let sockets: FakeSocket[];
 
   function setup(
     random: () => number = () => 0.5,
     socketCtor: new (url: string) => FakeSocket = FakeSocket,
     pageLocation: PageLocation = { protocol: 'http:', host: 'example.test:4200' },
-  ): WebSocketService {
+  ): WebSocketStore {
     sockets = [];
     TestBed.configureTestingModule({
       providers: [
@@ -95,7 +95,7 @@ describe('WebSocketService', () => {
         { provide: PAGE_LOCATION, useValue: pageLocation },
       ],
     });
-    return TestBed.inject(WebSocketService);
+    return TestBed.inject(WebSocketStore);
   }
 
   afterEach(() => {

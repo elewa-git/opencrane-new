@@ -5,7 +5,7 @@
 // at once after a server restart.
 import { Injectable, type OnDestroy, computed, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
-import { BrowserSession } from '../identity/browser-session.store';
+import { BrowserSessionStore } from '../identity/browser-session.store';
 import { isPrivateFrame } from './private-frame';
 import { privateReplySchema, serverMessageSchema, type ClientMessage, type ServerMessage } from '@opencrane/protocol';
 import {
@@ -36,8 +36,8 @@ function socketUrlFor(location: PageLocation): string {
 
 /** Report connection changes and discard private messages after delivery. */
 @Injectable({ providedIn: 'root' })
-export class WebSocketService implements OnDestroy {
-  private readonly session = inject(BrowserSession);
+export class WebSocketStore implements OnDestroy {
+  private readonly session = inject(BrowserSessionStore);
   private readonly sessionSubscription = this.session.signedOut.subscribe(this.endSession.bind(this));
   private readonly createSocket = inject(SOCKET_FACTORY);
   private readonly random = inject(RANDOM_SOURCE);

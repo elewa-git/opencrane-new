@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
-import { BrowserSession } from './browser-session.store';
+import { BrowserSessionStore } from './browser-session.store';
 
 function restore() {
   vi.unstubAllGlobals();
@@ -14,7 +14,7 @@ function checkReturningTab() {
   const request = vi.fn<typeof fetch>();
   request.mockReturnValueOnce(reply.promise);
   vi.stubGlobal('fetch', request);
-  const session = new BrowserSession();
+  const session = new BrowserSessionStore();
   const ended = vi.fn();
   session.signedOut.subscribe(ended);
   window.dispatchEvent(new Event('focus'));
@@ -99,7 +99,7 @@ class TabChannel extends EventTarget
 function signOutFromAnotherTab()
 {
   vi.stubGlobal('BroadcastChannel', TabChannel);
-  const session = new BrowserSession();
+  const session = new BrowserSessionStore();
   const ended = vi.fn();
   session.signedOut.subscribe(ended);
   try {

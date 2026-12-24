@@ -8,7 +8,7 @@ import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
-import { WebSocketService } from '../../../../../../state/connection/websocket.store';
+import { WebSocketStore } from '../../../../../../state/connection/websocket.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';
 import { appendedChatResponse, messageCommand } from '../../../../../../test/support/conversations/workspace-message';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
@@ -98,7 +98,7 @@ function openAssignmentSocket(): void
 
 function subscribesToOwnAssignment(): void
 {
-  const service = TestBed.inject(WebSocketService);
+  const service = TestBed.inject(WebSocketStore);
   assert.strictEqual(service.state(), 'connecting');
   openAssignmentSocket();
   assignment();

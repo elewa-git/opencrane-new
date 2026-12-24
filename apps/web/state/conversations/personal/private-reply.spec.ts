@@ -7,7 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { ChatSessionStore } from '../session/chat-session.store';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
-import { WebSocketService } from '../../connection/websocket.store';
+import { WebSocketStore } from '../../connection/websocket.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
 
 const wire = {
@@ -42,7 +42,7 @@ const duplicateReply = { ...reply, data: { text: 'Duplicate', turnId: 'turn' } }
 const clearance = { ...identity, type: wire.cleared } satisfies PrivateFrame;
 let sockets: SocketLike[];
 let chat: ChatSessionStore;
-let service: WebSocketService;
+let service: WebSocketStore;
 let position: number;
 let feedRows: ChatRow[];
 let status: number;
@@ -129,7 +129,7 @@ async function setup(): Promise<void>
   const configuration = { providers: [ChatSessionStore, socketProvider] };
   TestBed.configureTestingModule(configuration);
   chat = TestBed.inject(ChatSessionStore);
-  service = TestBed.inject(WebSocketService);
+  service = TestBed.inject(WebSocketStore);
   await chat.load();
   const activeSocket = sockets.at(-1);
   activeSocket?.onopen?.(new Event('open'));
