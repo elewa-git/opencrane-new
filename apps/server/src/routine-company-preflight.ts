@@ -27,10 +27,10 @@ function destinationDigest(rows: StoredEvent[])
   const registration = rows.findLast(isRegistration);
   const data = registration?.event.data;
   if (!data || typeof data !== 'object' || !('kind' in data) ||
-      data.kind !== 'remote' || !('locator' in data) ||
-      typeof data.locator !== 'string')
+      data['kind'] !== 'remote' || !('locator' in data) ||
+      typeof data['locator'] !== 'string')
     refuse();
-  const destination = new URL(data.locator).origin;
+  const destination = new URL(data['locator']).origin;
   return sha256HexOfJson(destination);
 }
 
