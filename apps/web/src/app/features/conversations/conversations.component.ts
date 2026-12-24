@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild,
+import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
 import { ChatIconComponent } from '../../elements/chat-icon.component';
+import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { ConversationList } from '../../../../state/conversations/conversation-list.store';
 import type {
   ConversationListRow, ConversationSection,
@@ -14,9 +15,10 @@ import type {
   styleUrl: './conversations.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConversationsComponent implements OnInit, OnDestroy {
+export class ConversationsComponent implements OnInit, OnDestroy
+{
   protected readonly list = new ConversationList();
-  protected readonly navigationOpen = signal(false);
+  protected readonly navigation = new PhoneMenuStore();
   protected readonly menuOpener = viewChild<ElementRef<HTMLButtonElement>>('navigationOpener');
 
   /** Open the section requested in the address or start with recent conversations. */
@@ -37,7 +39,7 @@ export class ConversationsComponent implements OnInit, OnDestroy {
       : '/workspace/conversations';
     history.replaceState({}, '', path);
     void this.list.change(section, this.list.query());
-    this.navigationOpen.set(false);
+    this.navigation.close();
   }
 
   /** Search the current section as the member edits the text. */

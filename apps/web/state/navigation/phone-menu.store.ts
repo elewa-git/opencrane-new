@@ -3,7 +3,7 @@ import { signal } from '@angular/core';
 /** Use the same breakpoint as the settings frame stylesheet. */
 const phoneMaxWidth = 700;
 
-/** Keep each visit’s menu private to the settings frame which opened it. */
+/** Keep each visit’s phone menu private to the page which opened it. */
 export class PhoneMenuStore
 {
   private readonly openValue = signal(false);

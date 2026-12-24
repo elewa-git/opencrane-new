@@ -1,9 +1,10 @@
 import {
-  ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild,
+  ChangeDetectionStrategy, Component, computed, inject, input, viewChild,
 } from '@angular/core';
 import { AccountBudgetComponent } from '../../account/elements/account-budget.component';
 import { PlanUsageComponent } from '../../account/elements/plan-usage.component';
 import { Overlay } from '../../../elements/dialogs/overlay';
+import { UsageDialog } from '../../../../../state/conversations/chat-controls.store';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
 import { UsageRecoveryComponent } from './usage-recovery.component';
 
@@ -14,21 +15,15 @@ import { UsageRecoveryComponent } from './usage-recovery.component';
   styleUrl: './usage-toggle.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class UsageToggleComponent {
+export class UsageToggleComponent
+{
   readonly closed = input.required<boolean>();
   protected readonly source = inject(AiUsage);
-  protected readonly open = signal(false);
-  protected readonly activated = signal(false);
+  protected readonly usage = new UsageDialog();
   protected readonly blocked = computed(this.companyLimitReached.bind(this));
   protected readonly percentage = computed(this.meterValue.bind(this));
   protected readonly label = computed(this.description.bind(this));
   private readonly account = viewChild(AccountBudgetComponent);
-
-  /** Start the budget feed on demand and keep the ring live while this mode stays visible. */
-  protected show(): void {
-    this.activated.set(true);
-    this.open.set(true);
-  }
 
   /** A shared limit can stop this member before they spend anything themselves. */
   private companyLimitReached(): boolean {

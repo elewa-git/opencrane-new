@@ -52,7 +52,9 @@
   @if (!reason()) {
     <div class="toolbar">
       @if (!teamSession() && !directMode()) {
-        <button id="attach-toggle" type="button" aria-label="Attach" aria-controls="attach-menu" [class.selected]="attachOpen()" [attr.aria-expanded]="attachOpen()" (click)="attachOpen.set(!attachOpen())"><oc-icon name="plus" /></button>
+        <button id="attach-toggle" type="button" aria-label="Attach" aria-controls="attach-menu"
+          [class.selected]="attachmentMenu.open()" [attr.aria-expanded]="attachmentMenu.open()"
+          (click)="attachmentMenu.toggle()"><oc-icon name="plus" /></button>
       }
       @if (teamSession()) {
         <div class="mode-choice" role="group" aria-label="Turn memory mode">
@@ -86,17 +88,21 @@
       }
     </div>
   }
-  @if (attachOpen() && !reason() && !teamSession() && !directMode()) {
+  @if (attachmentMenu.open() && !reason() && !teamSession() && !directMode()) {
     <div id="attach-menu" class="attach-menu" aria-label="Attach menu" (keydown.escape)="closeAttach()">
       <button type="button" [disabled]="busy() || queued() || !!waitingForFiles()"
         (click)="upload.click()"><oc-icon name="upload" /> Upload from computer</button>
-      <button type="button" (click)="notice.set('Workspace file attachments are not available yet.')"><oc-icon name="folder" /> Workspace files <small>Coming soon</small></button>
+      <button type="button" (click)="attachmentMenu.explainUnavailable()">
+        <oc-icon name="folder" /> Workspace files <small>Coming soon</small>
+      </button>
       <span class="mobile-mode"><oc-icon name="agent" /> Agent session</span>
       <p>Documents, text and images · up to 20 MiB. Scanned before saving.</p>
     </div>
   }
 </form>
-@if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+@if (attachmentMenu.unavailable()) {
+  <p class="notice" role="status">Workspace file attachments are not available yet.</p>
+}
 
 @if (teamSession() && (busy() || queued())) {
   <p class="notice">Retry or discard the queued message first.</p>

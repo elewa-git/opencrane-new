@@ -10,7 +10,9 @@ before permanently closing a conversation.
 ## Main files
 
 The [message box](chat-composer.component.ts) checks the current text and attachments
-when the sender presses Enter. The [close dialog](close-review-dialog.component.ts)
+when the sender presses Enter. The
+[attachment menu](../../../../../state/conversations/chat-controls.store.ts)
+keeps its notice until the message box closes. The [close dialog](close-review-dialog.component.ts)
 gives the member a chance to cancel before sending the request.
 
 ## How it connects

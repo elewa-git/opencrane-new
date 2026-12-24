@@ -15,8 +15,8 @@
   <main>
     <header class="screen-header">
       <button #navigationOpener type="button" class="menu-toggle"
-        aria-label="Open navigation" [attr.aria-expanded]="navigationOpen()"
-        (click)="navigationOpen.set(true)"><oc-icon name="menu" /></button>
+        aria-label="Open navigation" [attr.aria-expanded]="navigation.open()"
+        (click)="navigation.show()"><oc-icon name="menu" /></button>
       <h1>Conversations</h1>
     </header>
     <div class="content">
@@ -69,8 +69,8 @@
     </div>
   </main>
 </div>
-<oc-navigation-menu [open]="navigationOpen()" label="Workspace navigation"
-  [returnFocusTo]="menuOpener()?.nativeElement" (closed)="navigationOpen.set(false)">
+<oc-navigation-menu [open]="navigation.open()" label="Workspace navigation"
+  [returnFocusTo]="menuOpener()?.nativeElement" (closed)="navigation.close()">
   <a href="/workspace">Ask your assistant</a>
   <a href="/workspace/direct">New direct chat</a>
   <a href="/workspace/conversations">Recent</a>

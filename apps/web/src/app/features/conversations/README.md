@@ -12,10 +12,11 @@ session before starting another one.
 ## Main files
 
 - The [conversation list](conversations.component.ts) opens recent and archived sessions.
+  Its [phone menu](../../../../state/navigation/phone-menu.store.ts) closes
+  when the person switches section.
 - [Workspace controls](workspace/README.md) show suggestions, notices and tool activity.
 - [Conversation controls](elements/README.md) handle the message box and close dialog.
 - [Message formatting](markdown/README.md) displays text, links, code and diagrams.
-
 - [Direct chat](direct/README.md) shows messages, manages participants and checks pending changes.
 - [Recipients](recipients/README.md) lists colleagues and groups for a direct chat.
 - [Shared assistants](shared/README.md) confirms the assistant and its paying group.

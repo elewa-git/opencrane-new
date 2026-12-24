@@ -27,6 +27,9 @@ A [capture phase](screenshot-capture.types.ts) describes the browser request.
 A saved file id, a rejection and a reply that needs a history check each
 offer a different action. The file creator label is for display only.
 
+Each card keeps its own [thumbnail](thumbnail.store.ts) retry count.
+The next attempt gets a fresh address without changing the file path.
+
 [File details](file-presentation.ts) match a screenshot to its saved id and
 transcript path. They also provide the file card and preview labels.
 

@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../state/conversations/chat-state';
+import { Disclosure } from '../../../../../state/conversations/chat-controls.store';
 import type { ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
 import { utcDateTime } from '../../../../../state/presentation';
 
@@ -13,10 +14,11 @@ import { utcDateTime } from '../../../../../state/presentation';
   styleUrl: './tool-activity-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToolActivityLineComponent {
+export class ToolActivityLineComponent
+{
   readonly record = input.required<ToolActivityRecord>();
   readonly detailsOpened = output<HTMLElement>();
-  protected readonly expanded = signal(false);
+  protected readonly details = new Disclosure();
   protected readonly toolResult = toolActivityResult;
   protected readonly toolResultLabel = toolActivityResultLabel;
   protected readonly toolKind = toolKind;
@@ -64,6 +66,6 @@ export class ToolActivityLineComponent {
       this.detailsOpened.emit(event.currentTarget);
       return;
     }
-    this.expanded.set(!this.expanded());
+    this.details.toggle();
   }
 }

@@ -16,6 +16,11 @@ to send the same request again.
 
 ## Main files
 
+Each [chat control](chat-controls.store.ts) has its own lifetime. Closing the
+attachment menu keeps the composer notice. Expanding one tool leaves the
+other rows alone. Opening AI usage starts the budget feed for that button.
+The ring keeps updating after the dialog closes.
+
 [Session drafts](session-drafts.ts) keep text and attachments with the right
 conversation. [Assistant assignment](personal-assignment.ts) watches for a
 personal assistant when starting a draft. [Session search](session-search.ts)

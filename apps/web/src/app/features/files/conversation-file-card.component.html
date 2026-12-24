@@ -2,11 +2,11 @@
   <article class="file-card screenshot-card" [attr.aria-labelledby]="nameId()"
     [ocDogEar]="true">
     <figure>
-      @if (thumbnailFailed()) {
+      @if (thumbnail.failed()) {
         <span class="thumbnail-error">Preview couldn't load</span>
       } @else {
-        <img class="screenshot-thumbnail" [src]="thumbnailSource()" alt=""
-          loading="lazy" (error)="thumbnailFailed.set(true)">
+        <img class="screenshot-thumbnail" [src]="thumbnail.source()" alt=""
+          loading="lazy" (error)="thumbnail.markFailed()">
       }
       <figcaption>{{ caption() }}</figcaption>
     </figure>
@@ -32,11 +32,11 @@
     @if (thumbnailUrl()) {
       <button type="button" class="file-thumbnail" [attr.aria-label]="previewButtonName()"
         (click)="previewAction()">
-        @if (thumbnailFailed()) {
+        @if (thumbnail.failed()) {
           <span class="thumbnail-error">Preview couldn't load</span>
         } @else {
-          <img class="screenshot-thumbnail" [src]="thumbnailSource()" alt=""
-            loading="lazy" (error)="thumbnailFailed.set(true)">
+          <img class="screenshot-thumbnail" [src]="thumbnail.source()" alt=""
+            loading="lazy" (error)="thumbnail.markFailed()">
         }
       </button>
     }

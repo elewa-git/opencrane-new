@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DogEar } from '../../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
 } from '../../../../state/files/file-presentation';
 import type { FileCreator, ScreenshotFacts } from '../../../../state/files/screenshot-capture.types';
+import { ThumbnailStore } from '../../../../state/files/thumbnail.store';
 import { shortTime } from '../../../../state/presentation';
 import { fileUrl } from '../../../../state/files/file-url';
 
@@ -14,7 +15,8 @@ import { fileUrl } from '../../../../state/files/file-url';
   styleUrl: './conversation-file-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConversationFileCardComponent {
+export class ConversationFileCardComponent
+{
   readonly conversationId = input.required<string>();
   readonly path = input.required<string>();
   readonly createdAt = input.required<string>();
@@ -30,11 +32,9 @@ export class ConversationFileCardComponent {
   protected readonly nameId = computed(this.fileNameId.bind(this));
   protected readonly type = computed(this.displayType.bind(this));
   protected readonly downloadUrl = computed(this.fileDownloadUrl.bind(this));
-  protected readonly thumbnailFailed = signal(false);
-  private readonly attempt = signal(0);
+  protected readonly thumbnail = new ThumbnailStore(this.thumbnailUrl);
   protected readonly caption = computed(this.screenshotCaption.bind(this));
   protected readonly capturedBy = computed(this.captureLine.bind(this));
-  protected readonly thumbnailSource = computed(this.thumbnailPath.bind(this));
   protected readonly previewButtonLabel = computed(this.previewLabel.bind(this));
   protected readonly previewButtonName = computed(this.previewName.bind(this));
 
@@ -43,16 +43,12 @@ export class ConversationFileCardComponent {
     this.opened.emit(this.path());
   }
 
-  /** Request a new thumbnail URL without changing the file. */
-  protected retryThumbnail(): void {
-    this.thumbnailFailed.set(false);
-    this.attempt.update(value => value + 1);
-  }
-
   /** Retry a broken thumbnail before offering to open the preview. */
-  protected previewAction(): void {
-    if (this.thumbnailFailed()) {
-      this.retryThumbnail();
+  protected previewAction(): void
+  {
+    if (this.thumbnail.failed())
+    {
+      this.thumbnail.retry();
       return;
     }
     this.open();
@@ -102,22 +98,15 @@ export class ConversationFileCardComponent {
     return capturedByLine(this.createdBy(), facts);
   }
 
-  /** Distinguish each retry from the cached thumbnail request. */
-  private thumbnailPath(): string {
-    const source = this.thumbnailUrl();
-    if (!source || this.attempt() === 0) return source;
-    return `${source}&attempt=${this.attempt()}`;
-  }
-
   /** Tell the reader whether the button opens or retries the preview. */
   private previewLabel(): string {
-    if (this.thumbnailFailed()) return 'Try preview again';
+    if (this.thumbnail.failed()) return 'Try preview again';
     return 'Open preview';
   }
 
   /** Include the file name when announcing the preview button. */
   private previewName(): string {
-    if (this.thumbnailFailed()) return `Try preview again for ${this.name()}`;
+    if (this.thumbnail.failed()) return `Try preview again for ${this.name()}`;
     return `Open preview of ${this.name()}`;
   }
 }

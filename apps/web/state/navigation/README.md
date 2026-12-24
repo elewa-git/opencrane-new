@@ -20,8 +20,10 @@ destroy the previous page and create a new one.
 organisation menu. Leaving that page cancels the check. A reply that arrives
 later cannot redirect the new page.
 
-Personal and organisation settings have separate [phone menus](phone-menu.store.ts).
-Both close when the sidebar becomes visible above 700 pixels. Only the
+Personal settings, organisation settings and the conversation list have
+separate [phone menus](phone-menu.store.ts). Both settings menus close when
+the sidebar becomes visible above 700 pixels. The list closes its menu when
+the person chooses another section. Only the
 [organisation menu](../organisation/organisation-shell.store.ts) needs to
 check whether an administrator may still see the links.
 

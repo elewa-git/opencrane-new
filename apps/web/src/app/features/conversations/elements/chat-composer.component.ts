@@ -1,12 +1,14 @@
 // Follows OpenCrane 1's conversation-composer.component.ts; commit 10abd0ef6 (AGPL-3.0-or-later).
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
+import { AttachmentMenu } from '../../../../../state/conversations/chat-controls.store';
 import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { UploadChip } from '../../../../../state/files/upload-batch';
 
 @Component({ selector: 'oc-chat-composer', imports: [ChatIconComponent], templateUrl: './chat-composer.component.html', styleUrl: './chat-composer.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
-export class ChatComposerComponent {
+export class ChatComposerComponent
+{
   readonly draft = input('');
   readonly placeholder = input('Message your agent…');
   readonly working = input(false);
@@ -30,10 +32,15 @@ export class ChatComposerComponent {
   readonly attachmentRetried = output<string>();
   readonly memoryFreeSelected = output<void>();
   readonly privateSelected = output<void>();
-  protected readonly attachOpen = signal(false);
-  protected readonly notice = signal('');
+  protected readonly attachmentMenu = new AttachmentMenu();
+
   /** Close the attachment menu and return focus to its button. */
-  protected closeAttach(): void { this.attachOpen.set(false); document.getElementById('attach-toggle')?.focus(); }
+  protected closeAttach(): void
+  {
+    this.attachmentMenu.close();
+    document.getElementById('attach-toggle')?.focus();
+  }
+
   /** Send selected files to the host and allow the same file to be chosen again. */
   protected choose(event: Event): void {
     const input = event.target;
@@ -49,7 +56,7 @@ export class ChatComposerComponent {
   /** Handle Escape and Enter without interrupting composition or line breaks. */
   protected keydown(event: KeyboardEvent, text: string): void {
     if (event.key === 'Escape') {
-      if (this.attachOpen()) {
+      if (this.attachmentMenu.open()) {
         this.closeAttach();
       } else if (this.working()) {
         this.stopped.emit();
