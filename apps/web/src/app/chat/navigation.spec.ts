@@ -1,3 +1,4 @@
+import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { BrowserSession } from '../../../state/identity/browser-session';
 import { ChatSession } from './chat-session';
@@ -46,6 +47,8 @@ function navigationReply(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (init?.method === 'POST') {
     return Promise.resolve(new Response('{}', { status: 503 }));
   }
+  if (path.endsWith('/approvals'))
+    return Promise.resolve(emptyApprovalPage());
   if (path === '/auth/me') {
     body = { authenticated: true, user: { name: 'Alex' } };
   } else if (path === '/api/chat') {

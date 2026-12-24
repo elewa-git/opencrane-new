@@ -1,5 +1,5 @@
 import { savedFileReceipt } from '../../../test/support/workspace-message';
-import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
+import { emptyApprovalPage, mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
 
 const requests: { request: XMLHttpRequest; file: File }[] = [];
 const uploadKeys: string[] = [];
@@ -18,6 +18,8 @@ afterEach(function restoreBrowser() {
 
 function fetchWorkspace(rows: object[], input: RequestInfo | URL) {
   const path = input instanceof Request ? input.url : String(input);
+  if (path.endsWith('/approvals'))
+    return Promise.resolve(emptyApprovalPage());
   let body: object = {};
   if (path === '/auth/me') body = { authenticated: true, user: { name: 'Alex' } };
   if (path === '/api/chat') body = { memberId: 'me', assistantId: 'assistant' };
@@ -65,6 +67,7 @@ async function showsSavedWarning(width: number) {
       data: { text: 'Compare these', authorId: 'me', attachmentIds: ['first', 'second'] } },
   ];
   const { root } = await renderWorkspace(width, rows);
+  expect(root.textContent).not.toContain('Approval status unavailable');
   const warning = 'Scanned with an outdated virus list.';
   const cards = root.querySelectorAll('.file-card');
   expect(cards).toHaveLength(2);

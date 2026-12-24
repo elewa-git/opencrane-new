@@ -17,7 +17,8 @@ arrives.
 - [workspace-command.validator.ts](workspace-command.validator.ts) checks each command
   against its route before a test sends back a receipt. The [fixture types](workspace-capture.types.ts)
   keep those checked commands available for later assertions.
-- [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
+- [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket
+  connections. Its empty approvals page lets a scenario start with no pending decisions.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](workspace-message.ts) checks outgoing messages and supplies saved message and file receipts.

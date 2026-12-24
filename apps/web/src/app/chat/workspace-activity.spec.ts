@@ -568,15 +568,28 @@ it('keeps replacement subscription replay quiet until its ready message', async 
     type: 'agent.tool_call_started', time: '2026-10-04T10:01:00Z',
     data: { turnId: messageId, callId: 'tool-call-1', serverId: 'fixture-erp',
       toolName: 'read_order' } };
-  capture.socket.onmessage?.(new MessageEvent('message', {
-    data: JSON.stringify({ version: 1, topic: 'conversation', conversationId,
-      type: 'row', position: 1, generation: 1, row: replayedStart }),
-  }));
+  const unsupported = {
+    version: 1, topic: 'conversation', conversationId,
+    type: 'row', position: 1, generation: 1, row: replayedStart,
+  };
+  const invalidMessage = new MessageEvent('message', { data: JSON.stringify(unsupported) });
+  const warning = vi.spyOn(console, 'warn');
+  capture.socket.onmessage?.(invalidMessage);
+  expect(warning).toHaveBeenCalledExactlyOnceWith(
+    '[websocket] received a message that did not match the known protocol');
+  warning.mockRestore();
   await capture.fixture.whenStable();
+  expect(chat.rows()).not.toContainEqual(replayedStart);
+  expect(chat.announcement()).toBe('');
 
+  sendConversationRow(capture.socket, replayedStart, conversationId);
+  await capture.fixture.whenStable();
+  expect(chat.rows()).toContainEqual(replayedStart);
+  expect(chat['conversationReady']).toBe(false);
   expect(chat.announcement()).toBe('');
   sendConversationReady(capture.socket, conversationId, 1);
   await capture.fixture.whenStable();
+  expect(chat['conversationReady']).toBe(true);
   expect(chat.announcement()).toBe('');
   capture.fixture.destroy();
 });

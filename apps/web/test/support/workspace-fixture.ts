@@ -1,8 +1,16 @@
+import { approvalPageSchema } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { fixtureElement } from './fixture-element';
 import { Workspace } from '../../src/app/chat/workspace';
+
+/** Return a checked approval list for scenarios without a pending decision. */
+export function emptyApprovalPage(): Response
+{
+  const page = approvalPageSchema.parse({ cards: [], csrf: 'fixture' });
+  return Response.json(page);
+}
 
 function createSocket(): SocketLike {
   return {

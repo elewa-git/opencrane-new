@@ -1,3 +1,4 @@
+import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
@@ -31,6 +32,8 @@ function requestPath(input: RequestInfo | URL): string {
 function fetchFixture(input: RequestInfo | URL): Promise<Response> {
   const path = requestPath(input);
   requests.push(path);
+  if (path.endsWith('/approvals'))
+    return Promise.resolve(emptyApprovalPage());
   let body: unknown = { rows: [] };
   if (path === '/api/chat') body = { memberId: 'me', assistantId: null, role: 'owner' };
   if (path === '/auth/me') body = identity;
@@ -236,6 +239,8 @@ function workspaceRoot(fixture: ComponentFixture<Workspace>): HTMLElement {
 }
 
 function savedSessionReply(path: string): Response | undefined {
+  if (path.endsWith('/approvals'))
+    return emptyApprovalPage();
   if (path.startsWith('/api/conversations/')) {
     return Response.json({ rows: [], generation: 1, position: 0, computerState: 'ready' });
   }

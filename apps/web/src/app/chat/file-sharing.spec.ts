@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 
-import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
+import { emptyApprovalPage, mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
 import { appendedChatResponse, messageCommand } from '../../../test/support/workspace-message';
 
 const time = '2026-11-28T05:00:00Z';
@@ -42,6 +42,8 @@ async function mountWorkspace() {
   function workspaceReply(input: RequestInfo | URL, init?: RequestInit): Response {
     const url = input instanceof Request ? input.url : String(input);
     const path = new URL(url, location.origin).pathname;
+    if (path.endsWith('/approvals'))
+      return emptyApprovalPage();
     if (path === '/auth/me')
       return Response.json({ authenticated: true, user: { name: 'Sam' } });
     if (path === '/api/chat')
