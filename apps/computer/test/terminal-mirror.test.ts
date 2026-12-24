@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
+import { terminalMirror } from '../src/terminal/output/terminal-mirror.ts';
+import type { TerminalSnapshot } from '../src/terminal/output/history/terminal-snapshot.types.ts';
 import { parseTurn } from '../src/turns/input/turn-frame.ts';
 
 function fixture() {

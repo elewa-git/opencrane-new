@@ -8,7 +8,8 @@ import { parseTurn } from '../src/turns/input/turn-frame.ts';
 import { turnRunner } from '../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../src/turns/turn-driver.ts';
 import type { Turn } from '../src/turns/input/turn-frame.ts';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
+import { terminalMirror } from '../src/terminal/output/terminal-mirror.ts';
+import type { TerminalSnapshot } from '../src/terminal/output/history/terminal-snapshot.types.ts';
 
 function terminalFixture() {
   const terminalEvents: unknown[] = [];

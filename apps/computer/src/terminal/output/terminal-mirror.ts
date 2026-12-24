@@ -6,20 +6,8 @@ import { commandActivityLabel } from '../../reports/command-label.ts';
 import { redactCommand } from '../../reports/command-redaction.ts';
 import { record } from '../../codex/http.ts';
 import type { Turn } from '../../turns/input/turn-frame.ts';
+import type { TerminalCommand, TerminalSnapshot } from './history/terminal-snapshot.types.ts';
 
-type TerminalCommand = {
-  id: string;
-  command: string;
-  output: string;
-  result: string;
-};
-/** The command list and activity state displayed together. */
-export type TerminalSnapshot = {
-  /** Most recent commands with their filtered output and results. */
-  commands: TerminalCommand[];
-  /** Whether the terminal is waiting for more work. */
-  idle: boolean
-};
 type CommandRun = { turnId: string; startedAt: number };
 
 /** Identify commands that have not yet finished. */

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { executorOutput } from '../src/terminal/output/executor-output.ts';
-import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
+import { terminalMirror } from '../src/terminal/output/terminal-mirror.ts';
+import type { TerminalSnapshot } from '../src/terminal/output/history/terminal-snapshot.types.ts';
 import type { ExecutorOutputBatch } from '../src/terminal/output/history/terminal-output.types.ts';
 import { parseTurn } from '../src/turns/input/turn-frame.ts';
 

@@ -3,7 +3,7 @@
 import { Socket } from 'node:net';
 import type { Writable } from 'node:stream';
 import type { ExecutorOutputBatch } from './history/terminal-output.types.ts';
-import type { TerminalSnapshot } from './terminal-mirror.ts';
+import type { TerminalSnapshot } from './history/terminal-snapshot.types.ts';
 
 // Keep only the newest screen while the desktop pipe is busy. Never delay assistant work.
 /** Queue snapshots for an attached terminal reader. */

@@ -11,7 +11,8 @@ Mark where earlier text was omitted.
 
 [Output limits](terminal-output.ts) bound both command history and displayed text.
 [Output types](terminal-output.types.ts) keep command identity and completion
-flags with each snapshot.
+flags with each snapshot. The [desktop view](terminal-snapshot.types.ts)
+contains only the masked command, recent output and its result.
 
 ## How it connects
 
