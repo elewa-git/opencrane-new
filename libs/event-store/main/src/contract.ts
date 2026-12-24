@@ -6,6 +6,7 @@ import type {
   CheckedRejection,
 } from '@opencrane/event-store-receipts/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
+import { HostedImageEventType } from '@opencrane/events/hosted-image';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";
@@ -112,7 +113,7 @@ export function validateCommand(
 }
 
 function validEventWrite(event: EventEnvelope): boolean {
-  if ((event.type === 'mcp.image_checked' || event.type === 'mcp.image_scan_claimed') &&
+  if ((event.type === HostedImageEventType.Checked || event.type === HostedImageEventType.ScanClaimed) &&
       (event.principal?.kind !== 'system' || event.principal.id !== 'models')) {
     return false;
   }

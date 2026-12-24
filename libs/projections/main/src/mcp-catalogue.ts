@@ -4,6 +4,7 @@ import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol/integrations';
+import { HostedImageEventType } from '@opencrane/events/hosted-image';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
@@ -11,7 +12,7 @@ import type { SharedStateKind } from '@opencrane/protocol-status/types';
 import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([
-  'mcp.image_check_requested', 'mcp.image_checked', 'mcp.configuration_observed',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.configuration_observed',
   'mcp.dispatch_admitted', 'mcp.catalogue_checked', 'mcp.hosted_start_observed',
   'mcp.server_registered',
   'mcp.server_discovered', 'mcp.server_rejected', 'mcp.server_reviewed',
@@ -19,7 +20,7 @@ const eventTypes = new Set<string>([
   'mcp.oauth_configuration_recorded',
 ]);
 const policyOnlyEvents = new Set([
-  'mcp.image_check_requested', 'mcp.image_checked', 'mcp.catalogue_checked',
+  HostedImageEventType.CheckRequested, HostedImageEventType.Checked, 'mcp.catalogue_checked',
   'mcp.hosted_start_observed',
   'mcp.server_reviewed', 'mcp.dispatch_admitted',
   'mcp.oauth_configuration_recorded',

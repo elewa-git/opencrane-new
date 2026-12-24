@@ -5,6 +5,7 @@ import {
   hostedCredentialContractSchema, startupRefusalSchema,
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode } from '@opencrane/events-tools-credentials/values';
+import { HostedImageEventType } from '@opencrane/events/hosted-image';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
   ToolAccountMode,
@@ -23,7 +24,7 @@ import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrati
 import { z } from 'zod';
 
 const sequenceOnlyEvents = new Set([
-  'mcp.dispatch_admitted', 'mcp.image_check_requested', 'mcp.image_checked',
+  'mcp.dispatch_admitted', HostedImageEventType.CheckRequested, HostedImageEventType.Checked,
   'mcp.oauth_configuration_recorded',
 ]);
 
@@ -110,7 +111,7 @@ function applySequenceOnlyEvent(state: ToolPolicy, event: EventEnvelope, sequenc
 
 function invalidatesHostedAdmission(state: ToolPolicy, event: EventEnvelope) {
   return state.hostedRun !== undefined &&
-    (event.type === 'mcp.image_check_requested' || event.type === 'mcp.image_checked');
+    (event.type === HostedImageEventType.CheckRequested || event.type === HostedImageEventType.Checked);
 }
 
 function requireHostedCaptureSource(event: EventEnvelope, data: Record<string, unknown>) {
