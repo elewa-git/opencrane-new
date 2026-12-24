@@ -12,6 +12,15 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
 
+type SavedProjection = { row: z.core.util.JSONType };
+type ProxyRequest = Pick<IncomingMessage, 'url' | 'method'> & AsyncIterable<Buffer | string>;
+type OriginFailure = [details: { message: string }, summary: string];
+type OriginLogger = { error(...values: OriginFailure): void };
+type ReadArgument = string | number | readonly string[];
+type ReadRow = Record<string, z.core.util.JSONType | Date | Buffer>;
+type OriginReads = {
+  query(sql: string, values?: ReadArgument[]): Promise<{ rows: ReadRow[] }>;
+};
 type Fixture = Awaited<ReturnType<typeof childFixture>>;
 let context: Fixture;
 async function setup() {
@@ -28,10 +37,10 @@ async function savedState() {
   const head = await context.nats.store.head();
   const tables = await context.db.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
-  const projections = [];
+  const projections: SavedProjection[][] = [];
   for (const { tablename } of tables.rows) {
     const quoted = tablename.replaceAll('"', '""');
-    const rows = await context.db.query(`SELECT to_jsonb(t) AS row FROM "${quoted}" t ORDER BY 1`);
+    const rows = await context.db.query<SavedProjection>(`SELECT to_jsonb(t) AS row FROM "${quoted}" t ORDER BY 1`);
     projections.push(rows.rows);
   }
   const client = new OpenFgaClient(context.options.binding);
@@ -175,7 +184,7 @@ async function outageProxy(conversationId: string) {
   const original = binding.apiUrl;
   const identity = Buffer.from(JSON.stringify(['test', conversationId]));
   const object = `conversation:${identity.toString('base64url')}`;
-  async function forward(request: IncomingMessage, reply: ServerResponse) {
+  async function forward(request: ProxyRequest, reply: ServerResponse) {
     const chunks: Buffer[] = [];
     for await (const chunk of request) {
       if (!Buffer.isBuffer(chunk)) throw new Error('Unexpected proxy body');
@@ -229,12 +238,12 @@ async function sourceGuard(field: string) {
   const child = await seeded();
   const sourceSchema = z.object({ origin: z.object({ sourcePosition: z.number() }) });
   const sourcePosition = sourceSchema.parse(child.data).origin.sourcePosition;
-  const logged: unknown[][] = [];
-  function recordError(...values: unknown[]) {
+  const logged: OriginFailure[] = [];
+  function recordError(...values: OriginFailure) {
     logged.push(values);
   }
   function capture(request: FastifyRequest, _reply: FastifyReply, done: () => void) {
-    vi.spyOn(request.log, 'error').mockImplementation(recordError);
+    vi.spyOn<OriginLogger, 'error'>(request.log, 'error').mockImplementation(recordError);
     done();
   }
   context.app.addHook('onRequest', capture);
@@ -280,14 +289,14 @@ async function delayedContent(kind: string) {
     yield* original(subject, from, deadline);
   }
   const query = context.db.query.bind(context.db);
-  const delayedQuery: typeof context.db.query = async function delayedQuery(sql, values) {
+  const delayedQuery: OriginReads['query'] = async function delayedQuery(sql, values) {
     if (sql.includes('WITH visible_first')) {
       held.resolve();
       await release.promise;
     }
-    return query(sql, values);
+    return query<ReadRow>(sql, values);
   };
-  if (kind === 'title') vi.spyOn(context.db, 'query').mockImplementation(delayedQuery);
+  if (kind === 'title') vi.spyOn<OriginReads, 'query'>(context.db, 'query').mockImplementation(delayedQuery);
   else vi.spyOn(context.nats.store, 'readStream').mockImplementation(readStream);
   let before = await savedState();
   const pending = get().then(completed);

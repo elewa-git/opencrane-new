@@ -109,7 +109,7 @@ async function refusesChoices(patch: object) {
   expect(await nats.store.head()).toBe(before);
 }
 it.each([{ participantIds: ['bob'] }, { participantIds: ['alice', 'dave'] },
-  { participantIds: Array(98).fill('alice') }, { payingGroupId: 'owners' },
+  { participantIds: Array<string>(98).fill('alice') }, { payingGroupId: 'owners' },
   { sourceMessageId: 'guessed' }, { conversationId: 'guessed' },
   { assistantId: 'guessed' }, { allowanceBoundCents: 1001 }])(
   'refuses invalid review %j', refusesChoices);
@@ -231,7 +231,9 @@ async function keepsFrozenAudience() {
 it('never substitutes people for a removed audience member and refuses inactive people',
   keepsFrozenAudience);
 
-async function loseReply(action: () => Promise<unknown>) {
+type ChildCommand = typeof chatCommand | typeof requestChild | typeof createRequestedChild;
+
+async function loseReply(action: () => ReturnType<ChildCommand>) {
   const original = nats.store.append.bind(nats.store);
   const append = vi.spyOn(nats.store, 'append');
   async function losesReply(command: Parameters<typeof original>[0]): Promise<never> {
