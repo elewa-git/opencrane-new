@@ -111,12 +111,13 @@ function signOutFromAnotherTab()
   session.signedOut.subscribe(ended);
   try {
     const channel = TabChannel.tab;
-    channel.dispatchEvent(new MessageEvent('message', { data: { status: 'signed-out' } }));
+    const signOut = 'signed-out';
+    channel.dispatchEvent(new MessageEvent('message', { data: { status: signOut } }));
     channel.dispatchEvent(new MessageEvent('message', { data: 'signed-in' }));
     assert.strictEqual(session.acceptsPrivateFrames(), true);
     assert.lengthOf(ended.mock.calls, 0);
-    channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
-    channel.dispatchEvent(new MessageEvent('message', { data: 'signed-out' }));
+    channel.dispatchEvent(new MessageEvent('message', { data: signOut }));
+    channel.dispatchEvent(new MessageEvent('message', { data: signOut }));
     assert.strictEqual(session.acceptsPrivateFrames(), false);
     assert.lengthOf(ended.mock.calls, 1);
   } finally {

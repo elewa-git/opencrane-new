@@ -30,10 +30,17 @@ const policyViolation = 1008;
 /** Report malformed traffic without logging its contents. */
 const invalidFrameWarning = '[websocket] received a message that was not valid JSON';
 
+/** Match the browser's HTTPS scheme before requesting an encrypted socket. */
+const securePage = 'https:';
+/** Keep socket traffic encrypted on secure pages. */
+const secureSocket = 'wss';
+/** Reach the same server over HTTP during local development. */
+const plainSocket = 'ws';
+
 /** Use the page's host, with wss for HTTPS pages and ws for HTTP pages. */
 function socketUrlFor(location: PageLocation): string
 {
-  const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+  const scheme = location.protocol === securePage ? secureSocket : plainSocket;
   return `${scheme}://${location.host}/ws`;
 }
 

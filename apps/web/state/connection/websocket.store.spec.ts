@@ -145,10 +145,22 @@ function connects()
 
 it('starts idle, then moves to connecting and open', connects);
 
+// Send independent wire examples through the socket before checking the store.
+const hello = 'hello';
+const greeting = { type: hello, text: 'hi' } as const;
+const expectedGreeting = '{"type":"hello","text":"hi"}';
+const serverError = 'error';
+const validationReply = 'eventValidationResult';
+const unrecognisedEvent = 'unknown type';
+const invalidFrame = 'not-a-real-type';
+const conversationReady = 'ready';
+const postedMessage = 'message.posted';
+const conversationEvent = 'event';
+
 const messages = [
-  ['hello echo', { type: 'hello', text: 'hi', echoedAt: '2026-09-30T10:00:00.000Z' }],
-  ['error', { type: 'error', message: 'nope' }],
-  ['event validation result', { type: 'eventValidationResult', valid: false, reason: 'unknown type' }],
+  ['hello echo', { type: greeting.type, text: 'hi', echoedAt: '2026-09-30T10:00:00.000Z' }],
+  ['error', { type: serverError, message: 'nope' }],
+  ['event validation result', { type: validationReply, valid: false, reason: unrecognisedEvent }],
 ] as const;
 
 function receivesMessage(_name: string, message: typeof messages[number][1])
@@ -190,7 +202,7 @@ function ignoresUnexpectedTypes()
 
   function sendUnexpectedType()
   {
-    sockets[0]?.triggerMessage(JSON.stringify({ type: 'not-a-real-type' }));
+    sockets[0]?.triggerMessage(JSON.stringify({ type: invalidFrame }));
   }
   assert.doesNotThrow(sendUnexpectedType);
   assert.isUndefined(service.lastMessage());
@@ -224,17 +236,17 @@ function discardsInvalidConversationRows()
     throw new Error('Expected a socket');
   socket.triggerOpen();
   const ready = {
-    type: 'ready', version: 1, topic: 'conversation', conversationId: 'direct',
+    type: conversationReady, version: 1, topic: 'conversation', conversationId: 'direct',
     generation: 1, position: 10,
-  };
+  } as const;
   const received = vi.fn();
   const subscription = service.received.subscribe(received);
   socket.triggerMessage(JSON.stringify(ready));
   const row = {
-    type: 'message.posted', id: 'message', time: '2026-09-30T10:00:00.000Z',
+    type: postedMessage, id: 'message', time: '2026-09-30T10:00:00.000Z',
     position: 11, data: { text: 3 },
-  };
-  const event = { ...ready, type: 'event', position: 11, row };
+  } as const;
+  const event = { ...ready, type: conversationEvent, position: 11, row } as const;
   socket.triggerMessage(JSON.stringify(event));
   socket.triggerMessage('{not json');
   assert.deepEqual(service.lastMessage(), ready);
@@ -386,11 +398,11 @@ function sendsOnlyWhileOpen()
   const service = setup();
   service.connect('/ws');
 
-  assert.strictEqual(service.send({ type: 'hello', text: 'hi' }), false);
+  assert.strictEqual(service.send(greeting), false);
 
   sockets[0]?.triggerOpen();
-  assert.strictEqual(service.send({ type: 'hello', text: 'hi' }), true);
-  assert.deepEqual(sockets[0]?.sent, [JSON.stringify({ type: 'hello', text: 'hi' })]);
+  assert.strictEqual(service.send(greeting), true);
+  assert.deepEqual(sockets[0]?.sent, [expectedGreeting]);
 }
 
 it('send() only delivers a message while the socket is open', sendsOnlyWhileOpen);
@@ -412,7 +424,7 @@ function reconnecting()
     assert.strictEqual(service.state(), 'connecting');
 
     sockets[1]?.triggerOpen();
-    assert.strictEqual(service.send({ type: 'hello', text: 'hi' }), true);
+    assert.strictEqual(service.send(greeting), true);
     assert.deepEqual(sockets[0]?.sent, []); // nothing was ever sent on the stale socket
   }
 
@@ -464,8 +476,8 @@ function reconnecting()
 
     assert.strictEqual(service.state(), 'open'); // unchanged by the stale event
     assert.lengthOf(sockets, 2); // no reconnect was scheduled off it
-    assert.strictEqual(service.send({ type: 'hello', text: 'hi' }), true);
-    assert.deepEqual(second.sent, [JSON.stringify({ type: 'hello', text: 'hi' })]);
+    assert.strictEqual(service.send(greeting), true);
+    assert.deepEqual(second.sent, [expectedGreeting]);
   }
 
   it('ignores a disconnected socket whose close event arrives late, after connect() already moved on',
