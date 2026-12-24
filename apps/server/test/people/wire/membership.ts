@@ -2,6 +2,10 @@
 
 /** Keep stored examples independent of the registry that reads them. */
 export const MemberRecord = {
+  /** Offer access to a verified account without treating it as joined. */
+  Invited: 'member.invited',
+  /** Add an existing member to a local team. */
+  GroupMemberAdded: 'team.member_added',
   /** Grant membership to the person who accepted the invitation. */
   Joined: 'member.joined',
   /** End access before a pending request can finish. */
