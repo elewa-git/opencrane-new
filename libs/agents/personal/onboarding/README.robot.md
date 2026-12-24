@@ -1,6 +1,8 @@
 # Personal onboarding
 
-Import the operations in [index.ts](src/index.ts) from `@opencrane/agents-personal-onboarding`.
+Import the [welcome script](src/welcome/script.ts) from
+`@opencrane/agents-personal-onboarding/welcome/script`. The [package exports](package.json)
+give each operation its own path. The worker can load recovery without survey commands.
 See [the package guide](README.md) for the journey through Server and Ops.
 
 ## Onboarding inputs

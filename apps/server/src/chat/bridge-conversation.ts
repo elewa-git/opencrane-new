@@ -2,7 +2,9 @@ import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools';
 import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
   from '@opencrane/conversations/bridge-input';
-import { assistantTurnIdentity } from '@opencrane/agents';
+import {
+  assistantTurnIdentity,
+} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import type { createRoutineWake } from './routine-wake.ts';

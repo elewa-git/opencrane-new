@@ -10,10 +10,16 @@ import { memberCandidate } from '@opencrane/conversations/member-session';
 import { MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { SurveyConflict, SurveyUnknown } from '@opencrane/agents';
-import { surveyHistory } from '@opencrane/agents';
+import {
+  SurveyConflict,
+  SurveyUnknown,
+} from '@opencrane/agents-personal-onboarding/survey/commands';
+import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/history';
 import type { OnboardingOptions } from './options.ts';
-import { assistantAssignment, welcomeRequiredStep } from '@opencrane/agents';
+import {
+  assistantAssignment,
+  welcomeRequiredStep,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome';
 
 const noQuery = z.strictObject({});
 const readCheck = { write: false };

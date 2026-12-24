@@ -6,8 +6,9 @@
   deadlines and checks that events belong to the same silo.
 - Use the Isolation library for network checks and Kubernetes computer operations.
 - Keep existing provider key and credential storage together in the Secrets library.
-- Give every library a domain guide and a separate main package. Personal
-  onboarding and shared assistants have their own packages under Agents.
+- Give each library a domain guide. Server and Ops import only the assistant
+  operations they need. Remove the forwarding package and both Agents indexes.
+- Check library size, app folders, forwarded exports and service listeners in CI.
 - Check nested workspaces in CI and show their application dependencies in
   the [workspace map](../../docs/architecture/workspaces.md).
 - Check invitations, role changes, ownership and removals in People. Use

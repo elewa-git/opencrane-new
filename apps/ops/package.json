@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@opencrane/people": "0.1.0",
-    "@opencrane/agents": "0.1.0",
+    "@opencrane/agents-personal-onboarding": "0.1.0",
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/computers": "0.1.0",

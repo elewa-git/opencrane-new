@@ -5,8 +5,8 @@ saved changes and messages.
 
 ## What it is responsible for
 
-Open a domain guide for its package map. Use `main` for the domain’s public operations
-and a named package for a particular job. See [the Agents example](agents/README.md).
+Open a domain guide for its package map. Import directly from the package
+that owns an operation. Only domain-wide code needs a `main` package. See [the Agents example](agents/README.md).
 
 Keep each decision in the library that owns its rules. Start with the message contract when a
 response changes, then follow the caller to the library that decides which values it may return.

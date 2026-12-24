@@ -75,9 +75,10 @@
           "options": {
             "prebundle": {
               "exclude": [
-                "@opencrane/agents",
+                "@opencrane/admin-requests",
                 "@opencrane/agents-personal-onboarding",
                 "@opencrane/agents-shared",
+                "@opencrane/approver",
                 "@opencrane/auth",
                 "@opencrane/authz",
                 "@opencrane/computer",

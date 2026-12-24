@@ -9,7 +9,7 @@ import type { ChatOptions } from '../chat/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, GroupConflict, GroupRefused } from '@opencrane/people';
 import { change, visibleAssistant } from '@opencrane/agents-shared/reads';
-import { createSharedAssistant } from '@opencrane/agents';
+import { createSharedAssistant } from '@opencrane/agents-shared';
 
 export function registerAssistantRoutes(
   app: FastifyInstance, config: AuthConfig, options?: ChatOptions,

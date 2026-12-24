@@ -69,19 +69,14 @@ The existing listener combines several jobs. These are the paths to separate.
 
 Use the OpenCrane structure v2 hierarchy to find the owning domain, then the subdomain.
 Every library domain has a README that maps its packages and explains how they
-fit together. The domain has no source root. Its `main` workspace holds the
-domain-wide API. Other packages have their own dependencies, entry points,
+fit together. The domain has no source root. Create a `main` workspace only when the domain
+has code of its own. Each package has its own dependencies, entry points,
 guides and tests. A grouping directory such as `personal` can contain further
 packages. Create packages only for real responsibilities.
 
 ```text
 libs/agents/
   README.md                         Domain map and related domains
-  main/                             Domain-wide API
-    README.md
-    README.robot.md
-    package.json
-    src/index.ts
   personal/
     README.md                       Personal assistant packages
     onboarding/
@@ -101,10 +96,9 @@ does not give it permission to import its parent. Keep the graph acyclic.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.-> agents["Agents · main"]
-  ops["Ops"] -.-> agents
-  agents -.-> personal["Personal · onboarding"]
-  agents -.-> shared["Shared assistants"]
+  server["Server"] -.->|survey and persona| personal["Personal · onboarding"]
+  ops["Ops"] -.->|welcome completion and recovery| personal
+  server -.->|creation and visibility| shared["Shared assistants"]
   personal -.-> people["People"]
   shared -.-> people
   models["Models · grant checks"] -.-> people

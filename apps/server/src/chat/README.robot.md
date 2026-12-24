@@ -25,7 +25,7 @@ A list read checks
 membership after loading the row. No conversation or participant row is created.
 
 `POST /api/conversations/:conversationId/messages` checks personal welcome completion
-through `surveyHistory` from `@opencrane/agents` before saving a message or starting assistant work.
+through `surveyHistory` from `@opencrane/agents-personal-onboarding/survey/history` before saving a message or starting assistant work.
 An unfinished or skipped welcome returns HTTP 409 with
 `{status: "refused", reason: "welcome_required"}`. Stop commands, shared assistants,
 human chats and routine delivery retain their existing rules. The check reads history

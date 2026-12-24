@@ -7,12 +7,33 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
 import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
+import { onboardingDestination } from '@opencrane/agents-personal-onboarding/entry';
 import {
-  onboardingDestination, surveyCommand, SurveyConflict, SurveyUnknown, surveyHistory,
-  savedCommand, decryptAnswers, decryptPersona, personaEvent, personaReceipt, surveyReceipt,
-  canSkipSurvey, welcomeAssistantAssigned, welcomeCommand, welcomeReceipt, welcomeRequiredStep,
-  welcomeScripts, welcomeArchiveCommand, WelcomeNotFound,
-} from '@opencrane/agents';
+  surveyCommand,
+  SurveyConflict,
+  SurveyUnknown,
+} from '@opencrane/agents-personal-onboarding/survey/commands';
+import {
+  surveyHistory,
+  savedCommand,
+  decryptAnswers,
+  decryptPersona,
+  personaEvent,
+  personaReceipt,
+  surveyReceipt,
+  canSkipSurvey,
+} from '@opencrane/agents-personal-onboarding/survey/history';
+import {
+  welcomeAssistantAssigned,
+  welcomeCommand,
+  welcomeReceipt,
+  welcomeRequiredStep,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
+import {
+  welcomeArchiveCommand,
+  WelcomeNotFound,
+} from '@opencrane/agents-personal-onboarding/welcome/archive';
 import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
 
 const parameters = z.strictObject({ commandId: idSchema });

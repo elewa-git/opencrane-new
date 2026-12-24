@@ -10,7 +10,6 @@ Use the member’s saved progress to check each survey, revision and welcome com
 
 [Options](options.ts) separates the inputs used by the welcome from Server’s login settings.
 
-- [index.ts](index.ts) lists the operations available to the main package.
 - [entry.ts](entry.ts) chooses the destination after sign-in.
 - [Survey](survey/README.md) checks each change against saved progress.
 - [Persona](persona/README.md) builds and reads assistant instructions.
@@ -18,8 +17,9 @@ Use the member’s saved progress to check each survey, revision and welcome com
 
 ## How it connects
 
-The [main package](../../../main/README.md) makes these operations available
-to Server and Ops.
+[Server](../../../../../apps/server/src/onboarding/routes.ts) loads survey commands and
+questions directly. [Ops](../../../../../apps/ops/src/worker.ts) loads the completion
+handler and recovery through the [package exports](../package.json).
 
 ## How to run or test it
 

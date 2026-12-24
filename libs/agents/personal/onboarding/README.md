@@ -65,7 +65,7 @@ nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/wel
 ```
 
 ```ts
-import { welcomeScripts } from '@opencrane/agents-personal-onboarding';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
 
 const question = welcomeScripts['welcome-v1'].no_assistant.question;
 ```

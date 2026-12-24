@@ -5,10 +5,18 @@
   "type": "module",
   "description": "Guide a member through the survey, persona review and welcome conversation.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    "./welcome/script": "./src/welcome/script.ts",
+    "./welcome/welcome-completion": "./src/welcome/welcome-completion.ts",
+    "./welcome/welcome-required": "./src/welcome/welcome-required.ts",
+    "./welcome/welcome-recovery": "./src/welcome/welcome-recovery.ts",
+    "./options": "./src/options.ts",
+    "./survey/history": "./src/survey/history.ts",
+    "./survey/commands": "./src/survey/commands.ts",
+    "./persona/approved-persona": "./src/persona/approved-persona.ts",
+    "./entry": "./src/entry.ts",
+    "./welcome/welcome": "./src/welcome/welcome.ts",
+    "./welcome/archive": "./src/welcome/archive.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

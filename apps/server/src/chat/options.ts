@@ -1,4 +1,4 @@
-import type { ReadApprovedPersona } from '@opencrane/agents';
+import type { ReadApprovedPersona } from '@opencrane/agents-personal-onboarding/options';
 import type { HistoryOptions } from '@opencrane/conversations';
 import type { MemberOptions } from '@opencrane/conversations/member-session';
 import type { Query } from '@opencrane/projections';

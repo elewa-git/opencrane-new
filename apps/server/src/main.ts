@@ -1,6 +1,8 @@
 /** @file Start the public server after setting up local protection for private delivery. */
 import type { OnboardingOptions } from './onboarding/options.ts';
-import { approvedPersonaReader } from '@opencrane/agents';
+import {
+  approvedPersonaReader,
+} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 import { oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
 import type { PreparePersonalOAuth } from '@opencrane/models';

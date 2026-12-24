@@ -863,7 +863,7 @@ current candidate, not history. Turn use is separate later work.
 
 ## Shared member guard
 
-The welcome routes read `welcomeScripts` from `@opencrane/agents`.
+The welcome routes read `welcomeScripts` from `@opencrane/agents-personal-onboarding/welcome/script`.
 They use the same member guard and save a frozen `welcome-v1`
 start only after checking the assistant assignment and, when assigned, the exact
 approved persona. The next answer uses one conditional personal-stream append.

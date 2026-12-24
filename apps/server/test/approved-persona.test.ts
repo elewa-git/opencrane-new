@@ -6,7 +6,9 @@ import { serverEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { conversationKeys } from '@opencrane/projections';
-import { approvedPersonaReader } from '@opencrane/agents';
+import {
+  approvedPersonaReader,
+} from '@opencrane/agents-personal-onboarding/persona/approved-persona';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let directory: string;

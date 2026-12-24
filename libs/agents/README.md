@@ -22,18 +22,15 @@ individual calls and spending. Creating an assistant does not call a model.
 
 | Package | When to use it |
 | --- | --- |
-| [Main](main/README.md) | Import assistant operations in Server or Ops. |
 | [Personal onboarding](personal/onboarding/README.md) | Resume a survey, approve a persona or finish a welcome. |
 | [Shared assistants](shared/README.md) | Check a group’s choices and create its assistant. |
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|uses setup operations| main["Agents · main"]
-  ops["Ops"] -.->|registers workers| main
-  main -.-> welcome["Personal onboarding"]
-  main -.-> shared["Shared assistants"]
+  server["Server"] -.->|checks answers| welcome["Personal onboarding"]
+  ops["Ops"] -.->|recovers unfinished welcomes| welcome
+  server -.->|creates an assistant| shared["Shared assistants"]
   welcome -.->|checks membership and assistant ID| people["People"]
-  server -.->|lists assistants| shared
   shared -.->|checks access| people
   welcome -.->|confirms answers| store["Event Store"]
   shared -.->|records creation| store
@@ -60,14 +57,14 @@ flowchart LR
 Run from the repository root. The tests need local NATS, Docker and PostgreSQL.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/agents
+nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding -w @opencrane/agents-shared
 nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/welcome-recovery.test.ts
 ```
 
 Read the question for a welcome that began with a personal assistant.
 
 ```ts
-import { welcomeScripts } from '@opencrane/agents';
+import { welcomeScripts } from '@opencrane/agents-personal-onboarding/welcome/script';
 
 const question = welcomeScripts['welcome-v1'].assistant.question;
 ```
@@ -76,4 +73,4 @@ const question = welcomeScripts['welcome-v1'].assistant.question;
 
 - [Personal assistants](personal/README.md) explains the role of a member's assignment.
 - [Route contracts](../../apps/server/src/onboarding/README.robot.md) describe saved answers.
-- [Application imports](main/README.robot.md) lists each operation and its owner.
+- [Shared commands](shared/README.robot.md) explain who may create a group assistant.

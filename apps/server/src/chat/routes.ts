@@ -1,5 +1,8 @@
 import { canAdminCloseGroup } from '@opencrane/conversations';
-import { requirePersonalWelcome, WelcomeRequired } from '@opencrane/agents';
+import {
+  requirePersonalWelcome,
+  WelcomeRequired,
+} from '@opencrane/agents-personal-onboarding/welcome/welcome-required';
 import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './history.ts';
