@@ -6,7 +6,7 @@ import { approvalActivity, changesDecisionActivity, prepareLoadedMemory } from '
 import { memoryReferences } from '@opencrane/memory/references';
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
-import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
+import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import type { TurnHistoryOptions } from '@opencrane/conversations/admission';

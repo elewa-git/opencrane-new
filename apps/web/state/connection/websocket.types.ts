@@ -1,5 +1,5 @@
 /** @file Limit socket operations to browser messages understood by the Web connection store. */
-import type { privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol';
+import type { privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol/chat';
 import type { z } from 'zod';
 
 /** A transient answer shown only to the person who started this turn. */

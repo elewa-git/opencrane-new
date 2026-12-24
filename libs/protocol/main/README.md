@@ -62,7 +62,8 @@ flowchart LR
 
 The server returns a reply and the browser checks it against the same shape.
 Chat tool results use a separate display shape that excludes private adapter details.
-Completed private reply notifications carry existing chat text fields without a saved cursor.
+[Private replies](src/chat.ts) carry existing chat text fields without a saved cursor.
+Web checks that the server has identified the same turn before clearing a reply.
 Both notifications are accepted by the socket message schema. Browsers deliver them
 without retaining them in their recent-message cache.
 A separate clearance carries only the matching chat, turn, thread and input identities.

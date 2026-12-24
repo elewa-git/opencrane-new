@@ -1,7 +1,8 @@
 /** @file Limit private assistant output to the selected conversation and current visit. */
 
 import { inject, signal } from '@angular/core';
-import { chatUpdateKind, privateOutputClearedSchema, type ServerMessage, type ChatRow, type ChatConversation } from '@opencrane/protocol';
+import { chatUpdateKind, type ServerMessage, type ChatRow, type ChatConversation } from '@opencrane/protocol';
+import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
 
 import { ConversationEvent } from '../conversation-event.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';

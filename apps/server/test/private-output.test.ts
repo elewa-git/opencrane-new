@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
 import { connectMemberFeed, conversations, computers, memoryKeys, memoryScopeId, readConversation }
   from '@opencrane/projections';
-import { privateReplySchema } from '@opencrane/protocol';
+import { privateReplySchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { connectBridge } from '../src/chat/bridge.ts';

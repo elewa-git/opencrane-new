@@ -1,7 +1,7 @@
 /** @file Keep private replies tied to the exact turn and computer that received the memory. */
 import type { Binding } from '@opencrane/authz';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
-import { privateOutputClearedSchema } from '@opencrane/protocol';
+import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore } from '@opencrane/event-store';

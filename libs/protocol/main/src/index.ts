@@ -13,8 +13,6 @@ export {
   chatSubscribeSchema,
   chatMessageSchema,
   chatUpdateKind,
-  privateReplySchema,
-  privateOutputClearedSchema,
   chatRowSchema,
   chatFeedSchema,
   chatListChangedSchema,

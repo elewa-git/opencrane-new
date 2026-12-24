@@ -656,6 +656,8 @@ The strict `private_reply` notification has no saved position. It reuses chat da
 fields `text` and `turnId`, with conversationId, turnId, threadId, generation and
 inputGeneration. See the [server contract](../../../docs/process/p4-15-pr3j/README.robot.md).
 
+Import `privateReplySchema` and `privateOutputClearedSchema` directly from
+`@opencrane/protocol/chat` for the two private frames.
 `privateOutputClearedSchema` strictly checks `private_output_cleared`: version 1,
 topic conversation, conversationId, turnId, threadId, positive generation and
 inputGeneration. It accepts no payload, position or additional fields.
