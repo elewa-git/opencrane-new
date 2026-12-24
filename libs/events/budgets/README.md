@@ -58,11 +58,13 @@ records that have no provider or retry details.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-budgets
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/budgets/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/budget-receipts.test.ts
 ```
 
 ## Where to read more
 
+- [Stop examples](test/README.md) show how replay checks a refusal.
 - [Source guide](src/README.md) lists the direct imports and their responsibilities.
 - [Record formats](README.robot.md) explains which older records remain valid.
 - [Budget writer](../../models/main/src/budgets/README.md) describes the spending rules.

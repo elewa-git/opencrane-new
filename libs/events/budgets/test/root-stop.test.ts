@@ -1,5 +1,6 @@
+/** @file Check that a stopped root identifies the source record that ended its allowance. */
 import { expect, it } from 'vitest';
-import { budgetRootStoppedDataSchema } from '@opencrane/events-budgets/roots';
+import { budgetRootStoppedDataSchema } from '../src/budget-root.ts';
 
 const reasons = ['requester_stop', 'turn_ended', 'access_revoked', 'routine_stop'] as const;
 function acceptsSource(reason: typeof reasons[number]) {

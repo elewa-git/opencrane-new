@@ -1,5 +1,6 @@
+/** @file Check the reference to a spending stop when the writer refuses a turn. */
 import { expect, it } from 'vitest';
-import { budgetExhaustedDataSchema } from '@opencrane/events-budgets/limits';
+import { budgetExhaustedDataSchema } from '../src/limits.ts';
 
 const refusedWork = { conversationId: 'conversation', turnId: 'turn' };
 const refusal = { stopId: 'existing-stop', work: refusedWork };
