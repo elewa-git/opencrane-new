@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/files-submission/commands';
 import { FileRefusal } from '@opencrane/files';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
-import type { SubmissionOptions as FileOptions } from '@opencrane/files-submission';
+import type { FileOptions } from '@opencrane/files-submission/options';
 
 /** Resume only the files saved for this turn and this exact publication. */
 export async function publishArtifacts(context: ArtifactPublication, memberId: string,

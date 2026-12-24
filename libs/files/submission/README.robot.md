@@ -52,7 +52,8 @@ and access check for the command.
 
 ## Inputs from Server
 
-`SubmissionOptions` supplies the silo, event store, scan function and a
+`FileOptions` from `@opencrane/files-submission/options` supplies the
+silo, event store, scan function and a
 client that can write a file. Server keeps the member feed and the full
 storage client for authenticated routes and downloads.
 

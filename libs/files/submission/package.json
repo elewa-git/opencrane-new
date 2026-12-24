@@ -11,6 +11,7 @@
     ".": "./src/index.ts",
     "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
+    "./options": "./src/options.ts",
     "./upload": "./src/upload.ts"
   },
   "scripts": {

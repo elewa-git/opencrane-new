@@ -21,7 +21,7 @@ import {
   isDependencyOutage,
   parseFileInput,
 } from '@opencrane/files';
-import type { SubmissionOptions } from '@opencrane/files-submission';
+import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
 import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files/delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {

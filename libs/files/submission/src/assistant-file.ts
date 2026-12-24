@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { artifactListSchema } from '@opencrane/events';
 import { FileRefusal } from './refusals.ts';
 import { uploadFile } from './upload.ts';
-import type { SubmissionOptions as FileOptions } from './index.ts';
+import type { FileOptions } from './options.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;
 type Artifact = Extract<Artifacts[number], { name: string }>;
