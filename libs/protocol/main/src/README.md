@@ -28,8 +28,6 @@ reader may do now.
   describe each part of a checked page.
 - [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
-- [Tool definitions](tool-definition.ts) check saved input fields before a review.
-  [Review types](tool-definition.types.ts) come from that same check.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.

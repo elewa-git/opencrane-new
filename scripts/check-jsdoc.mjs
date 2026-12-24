@@ -18,8 +18,8 @@ const reviewedModules = [
   'apps/web/state/tools/tool-policy-choices.ts',
   'apps/web/state/tools/tool-policy.types.ts',
   'apps/web/state/tools/tool-review-value.ts',
-  'libs/protocol/main/src/tool-definition.ts',
-  'libs/protocol/main/src/tool-definition.types.ts',
+  'libs/protocol/tools/definitions/src/tool-definition.ts',
+  'libs/protocol/tools/definitions/src/tool-definition.types.ts',
   'libs/observability/main/src',
   'tests/fixtures/demo-mcp/src',
 ];

@@ -1,4 +1,7 @@
-import { toolPolicySchema, type ToolReviewDefinition, type ToolReviewField } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol';
+import type {
+  ToolReviewDefinition, ToolReviewField,
+} from '@opencrane/protocol-tools-definitions/types';
 import { describe, expect, it } from 'vitest';
 import { compareToolCatalogues, initialToolMode } from './tool-changes';
 import { TOOL_MODE_OPTIONS } from './tool-policy-choices';

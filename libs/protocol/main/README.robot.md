@@ -587,11 +587,8 @@ with the original command before it clears the draft.
 
 ## Saved tool definitions
 
-[The review validator](src/tool-definition.ts) checks the name, the input
-schema, and the fields used in both saved versions. Named input fields may
-be JSON Schema objects or booleans. Missing properties give an empty field
-list. A malformed field prevents review. Keep additional JSON fields in the
-full definition so an administrator can inspect them before approval.
+[Tool definitions](../tools/definitions/README.robot.md) checks the saved
+input fields before Web compares two catalogues.
 
 ## Saved gateway receipt
 

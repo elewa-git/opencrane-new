@@ -14,7 +14,7 @@ flowchart LR
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   ops["apps/ops"] -.-> opsLibs["agents-personal-onboarding, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
   server["apps/server"] -.-> serverLibs["admin-permissions, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-lifecycle, computers-viewing, conversations<br/>event-store, events, events-conversations-reports<br/>events-tools-catalogue, events-tools-credentials, files<br/>files-submission, isolation, memory<br/>memory-changes, memory-history, memory-recall<br/>models, observability, people<br/>projections, protocol, protocol-computers-inventory<br/>protocol-computers-viewing, protocol-record-history, secrets<br/>tools, tools-approvals, tools-catalogue"]
-  web["apps/web"] -.-> webLibs["protocol, protocol-computers-inventory, protocol-computers-viewing<br/>protocol-identity-sessions, protocol-memory-reads, protocol-memory-receipts<br/>protocol-people-ownership, protocol-record-history"]
+  web["apps/web"] -.-> webLibs["protocol, protocol-computers-inventory, protocol-computers-viewing<br/>protocol-identity-sessions, protocol-memory-reads, protocol-memory-receipts<br/>protocol-people-ownership, protocol-record-history, protocol-tools-definitions"]
 ```
 
 ## Packages
@@ -29,7 +29,7 @@ for the rules that apply when adding a dependency.
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents-personal-onboarding`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |
 | [`apps/server`](../../apps/server/README.md) | `server` | `admin-permissions`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `events-conversations-reports`, `events-tools-catalogue`, `events-tools-credentials`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-record-history`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
-| [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-ownership`, `protocol-record-history` |
+| [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-ownership`, `protocol-record-history`, `protocol-tools-definitions` |
 | [`libs/admin/permissions`](../../libs/admin/permissions/README.md) | `admin-permissions` | `admin-requests`, `auth`, `authz`, `computers-destinations`, `event-store`, `events`, `models`, `people`, `projections`, `protocol`, `tools-catalogue` |
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
@@ -70,6 +70,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events` |
 | [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |
+| [`libs/protocol/tools/definitions`](../../libs/protocol/tools/definitions/README.md) | `protocol-tools-definitions` | None |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol` |

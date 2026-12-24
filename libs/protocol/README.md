@@ -29,6 +29,8 @@ checks a viewing ticket and how long Web may keep showing the picture.
 an owner or admin can request without opening a desktop.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
+[Tool definitions](tools/definitions/README.md) checks the saved information
+an admin uses to review changes before approving a tool.
 
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the

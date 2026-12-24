@@ -36,7 +36,9 @@ looks for tools and checks who can use them.
 | [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
-It compares [saved values](tool-review-value.ts) by field name and keeps the
+[Protocol](../../../../libs/protocol/tools/definitions/README.md) checks the
+saved definition before comparison. Web then compares [saved values](tool-review-value.ts)
+by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
 The [policy types](tool-policy.types.ts) take the available modes from the checked

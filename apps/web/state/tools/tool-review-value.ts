@@ -3,7 +3,7 @@
  * leaves a definition unchanged. Reordering array items can change its meaning.
  */
 
-import type { ToolReviewDefinition } from '@opencrane/protocol';
+import type { ToolReviewDefinition } from '@opencrane/protocol-tools-definitions/types';
 
 /** Protocol accepts only JSON in saved metadata. A missing field remains distinct from null. */
 type SavedValue = Exclude<ToolReviewDefinition['metadata'], undefined>;

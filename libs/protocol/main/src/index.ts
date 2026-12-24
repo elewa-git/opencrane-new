@@ -63,10 +63,6 @@ export {
 export {
   readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
 } from './integrations.ts';
-export { toolReviewDefinitionSchema } from './tool-definition.ts';
-export type {
-  ToolReviewDefinition, ToolReviewField, ToolReviewInput,
-} from './tool-definition.types.ts';
 export { appendReceiptSchema, fileUploadReceiptSchema } from './append-receipt.ts';
 export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
