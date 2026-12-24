@@ -1,4 +1,6 @@
+/** @file Check the saved turn fields that Server replays when a Computer reconnects. */
 import { assert, it } from 'vitest';
+import { TurnStatus } from '../src/fields.ts';
 import {
   agentOutputLostDataSchema,
   agentPrivateExitedDataSchema,
@@ -13,6 +15,16 @@ import {
 import { agentTurnStopRequestedDataSchema } from '../src/turn-stop.ts';
 
 const turn = { conversationId: 'chat_1', turnId: 'turn_1' };
+
+/** Pin each value independently so a renamed status cannot change saved records. */
+function checkTurnStatuses()
+{
+  assert.strictEqual(TurnStatus.Started, 'started');
+  assert.strictEqual(TurnStatus.Completed, 'completed');
+  assert.strictEqual(TurnStatus.Failed, 'failed');
+}
+
+it('keeps the turn status used by admission and recovery', checkTurnStatuses);
 
 /** Earlier starts have no execution choices. A newer start can restrict the turn. */
 function checkStart()

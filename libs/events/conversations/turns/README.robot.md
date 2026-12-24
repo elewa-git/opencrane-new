@@ -11,6 +11,10 @@ Import [lifecycle checks](src/lifecycle.ts) from
 and sharing class may be absent. The execution modes are `restricted`
 and `memory_free`. The supported sharing class is `shared_only`.
 
+Use [TurnStatus](src/fields.ts) from `@opencrane/events-conversations-turns/fields`
+when a Computer report reaches turn admission. Only `started` opens a turn.
+Both `completed` and `failed` close it, even if the start is still in flight.
+
 An output gap, private process exit and completed turn each carry only
 the conversation and turn ids. A failure adds a checked reason and
 may identify `turn_completed` as the native termination.

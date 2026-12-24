@@ -9,7 +9,7 @@ The caller decides whether the turn can start or continue.
 
 ## Main files
 
-- [Shared fields](fields.ts) names the turn, execution limits and message formats.
+- [Shared fields](fields.ts) names the turn, its status, execution limits and message formats.
 - [Lifecycle](lifecycle.ts) checks starts, interruptions and outcomes.
 - [Messages](messages.ts) checks reply text and reasoning summaries.
 - [Stop requests](turn-stop.ts) checks the requester or the budget reference.

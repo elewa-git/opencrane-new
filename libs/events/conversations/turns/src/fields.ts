@@ -5,6 +5,16 @@ import { id } from '@opencrane/events-fields';
 /** Tie every turn report to one conversation and one attempt to answer. */
 export const turnIdentityFields = { conversationId: id, turnId: id };
 
+/** Keep the status passed from Computer reports to admission and recovery. */
+export const TurnStatus = {
+  /** Bind an open turn to the Computer that accepted it. */
+  Started: 'started',
+  /** Close a turn after the Computer finishes its reply. */
+  Completed: 'completed',
+  /** Close a turn without a successful reply, including a failure before admission. */
+  Failed: 'failed',
+} as const;
+
 /** Name the restrictions attached to a saved turn. */
 export const TurnExecutionMode = {
   /** Apply the restrictions recorded for a turn that may use Memory. */
