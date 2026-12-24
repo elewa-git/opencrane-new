@@ -158,7 +158,7 @@ for the rules that apply when adding a dependency.
 | [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store`, `event-store-receipts`, `events`, `events-tools-registration` |
 | [`libs/tools/images/inputs`](../../libs/tools/images/inputs/README.md) | `tools-images-inputs` | `events`, `events-fields`, `tools-images-contracts`, `tools-images-licences`, `tools-images-verification`, `tools-images-vulnerabilities` |
 | [`libs/tools/images/licences`](../../libs/tools/images/licences/README.md) | `tools-images-licences` | `events`, `protocol-json`, `tools-images-contracts`, `tools-images-verification` |
-| [`libs/tools/images/malware`](../../libs/tools/images/malware/README.md) | `tools-images-malware` | `auth`, `tools-images-contracts` |
+| [`libs/tools/images/malware`](../../libs/tools/images/malware/README.md) | `tools-images-malware` | `auth`, `protocol-json`, `tools-images-contracts` |
 | [`libs/tools/images/verification`](../../libs/tools/images/verification/README.md) | `tools-images-verification` | `events`, `events-tools-registration`, `tools-images-contracts` |
 | [`libs/tools/images/vulnerabilities`](../../libs/tools/images/vulnerabilities/README.md) | `tools-images-vulnerabilities` | `events`, `events-tools-registration`, `protocol-json`, `tools-images-contracts`, `tools-images-licences`, `tools-images-verification` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
