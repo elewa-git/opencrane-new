@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
-import { fork } from 'node:child_process';
+import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PgBoss, TestClock, type Db } from 'pg-boss';
 import { scheduleNightly } from '@opencrane/handlers/queue';
 import { event } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { memoryWrittenExample } from '@opencrane/events/memory';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
@@ -43,9 +44,22 @@ it('finishes a night without dispatch when memory is off and never prepared',
     expect(log.info).toHaveBeenCalledExactlyOnceWith('Nightly memory is off');
     expect(await services.nats.store.head()).toBe(before);
   });
+
+/** Read a saved result before checking it with the maintenance event schema. */
+type MaintenanceRow = { data: EventPayload };
+
+/** PostgreSQL returns the fact revision and event position as decimal text. */
+type ProjectedFact = {
+  silo: string;
+  scope_id: string;
+  memory_id: string;
+  revision: string | null;
+  position: string;
+};
+
 interface NightlyAppendOptions {
   type: string;
-  data: unknown;
+  data: EventPayload;
   time?: string;
 }
 
@@ -92,7 +106,7 @@ async function setup(dirty = true) {
   await runner.run(projection);
 }
 async function records() {
-  const rows = [];
+  const rows: EventPayload[] = [];
   for await (const row of services.nats.store.readStream(`scope-${scopeId}`)) {
     if (row.event.type === 'memory.maintenance_recorded') {
       rows.push(row.event.data);
@@ -370,7 +384,7 @@ async function replayNoChanges() {
   const runner = new ProjectionRunner(services.db, services.nats.reader, logger);
   await runner.run(projection);
   const sql = `SELECT data FROM memory_maintenance_runs WHERE scope_id=$1 ORDER BY position`;
-  const before = await services.db.query<{ data: unknown }>(sql, [scopeId]);
+  const before = await services.db.query<MaintenanceRow>(sql, [scopeId]);
   const fetch = vi.spyOn(globalThis, 'fetch');
   try {
     await runner.rebuild(projection);
@@ -379,7 +393,7 @@ async function replayNoChanges() {
   } finally {
     fetch.mockRestore();
   }
-  const after = await services.db.query<{ data: unknown }>(sql, [scopeId]);
+  const after = await services.db.query<MaintenanceRow>(sql, [scopeId]);
   expect(after.rows).toEqual(before.rows);
   const saved = memoryMaintenanceRecordedDataSchema.parse(after.rows[1]?.data);
   expect(saved).toMatchObject({ action: 'no_changes', reviewedPosition: reviewed.reviewedPosition });
@@ -440,7 +454,7 @@ it('holds the next night while a prepared result is missing',
 
 async function processes() {
   await setup();
-  const children = [];
+  const children: ChildProcess[] = [];
   const ready = [];
   const exited = [];
   for (let index = 0; index < 2; index++) {
@@ -509,7 +523,7 @@ it('records the actual selection time when history crosses the window end',
 async function exhaustedTrigger() {
   await setup();
   const runner = new ProjectionRunner(services.db, services.nats.reader, logger);
-  const before = await services.db.query<Record<string, unknown>>('SELECT * FROM memory_facts');
+  const before = await services.db.query<ProjectedFact>('SELECT * FROM memory_facts');
   // Leave the worker paused with a new event waiting before the night begins.
   const pausedFact = written('paused-fact');
   await appendNightlyEvent({
@@ -593,7 +607,7 @@ async function exhaustedTrigger() {
     const expectedHistory: unknown = expect.arrayContaining([matchingNight]);
     expect(saved).toEqual(expectedHistory);
     await runner.run(projection);
-    const after = await services.db.query<Record<string, unknown>>('SELECT * FROM memory_facts');
+    const after = await services.db.query<ProjectedFact>('SELECT * FROM memory_facts');
     expect(after.rows).toHaveLength(before.rows.length + 1);
     const originalFact = before.rows[0];
     const oldFact: unknown = expect.objectContaining(originalFact);
