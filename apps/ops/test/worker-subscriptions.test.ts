@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
-import { provisionDispatcher } from '@opencrane/handlers';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { fork, type ForkOptions } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';

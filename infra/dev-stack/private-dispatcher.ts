@@ -1,5 +1,6 @@
 import type { HandlerName } from '@opencrane/events';
-import { HandlerRuntime, prepareDispatcher, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb } from '@opencrane/projections';
 import { dispatcherHandlerNames } from '@opencrane/handlers';

@@ -3,7 +3,8 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events';
-import { dispatch, HandlerRuntime, provisionDispatcher, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { seedOwnership } from '@opencrane/people';
 import { pgDb, type Query } from '@opencrane/projections';

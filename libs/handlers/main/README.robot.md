@@ -2,9 +2,12 @@
 
 For people, read [README.md](README.md) first.
 
-`@opencrane/handlers` is the Phase 1 dispatcher and SQL handler runtime.
-Its runtime entry point is `src/index.ts`. Tests import the shared PostgreSQL and
-NATS fixtures from [`@opencrane/handlers/testing`](test/helpers.ts).
+This package dispatches saved events to reactions and runs their jobs in PostgreSQL.
+Import the queue runtime and reaction registration from `@opencrane/handlers`.
+Import `provisionDispatcher`, `prepareDispatcher` and `dispatch` from
+[`@opencrane/handlers/dispatcher`](src/dispatcher.ts).
+Tests import the shared PostgreSQL and NATS fixtures from
+[`@opencrane/handlers/testing`](test/helpers.ts).
 Commands still append only to the
 [event store](../../event-store/README.md); business rules remain TypeScript.
 The host owns PostgreSQL/NATS connections, TLS, credentials and telemetry.
@@ -14,7 +17,8 @@ The exported `Scan` type describes the function Ops calls for one hosted image c
 `runAndWriteHostedImageCheck`. The declaration adds no runtime dependency.
 
 ```ts
-import { HandlerRuntime, registerHandler, dispatch } from '@opencrane/handlers';
+import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { dispatch } from '@opencrane/handlers/dispatcher';
 import { members } from '@opencrane/projections';
 
 // db is pgDb(pool); connection is this silo's NATS connection.

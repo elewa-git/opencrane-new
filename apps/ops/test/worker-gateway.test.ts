@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { databases, until } from '@opencrane/authz/testing';
 import { natsFixture, freePort, tcpProxy } from '@opencrane/event-store/testing';
-import { provisionDispatcher } from '@opencrane/handlers';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { connectProjectionDb } from '@opencrane/projections';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';

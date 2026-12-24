@@ -3,7 +3,8 @@ import { event } from "@opencrane/event-store/testing";
 import { createEventStore } from "@opencrane/event-store";
 import { members, ProjectionRunner, type EventSource } from "@opencrane/projections";
 import { createLogger } from "@opencrane/observability";
-import { HandlerRuntime, registerHandler, dispatch } from "../src/index.ts";
+import { HandlerRuntime, registerHandler } from "../src/index.ts";
+import { dispatch } from "../src/dispatcher.ts";
 import { effect, fixture, until, deferred } from "./helpers.ts";
 
 describe.skipIf(!process.env["PG_TEST_URL"])(

@@ -18,7 +18,8 @@ import { connectProjectionDb, ProjectionRunner, auditTrail, groups, providers, m
   memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
   type Projection, type Db,
 } from '@opencrane/projections';
-import { dispatch, HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers';
+import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz';
 import { tokenIssuer } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';

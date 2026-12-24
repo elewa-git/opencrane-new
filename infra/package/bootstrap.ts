@@ -10,7 +10,7 @@ import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { installMemoryPolicy } from '@opencrane/tools';
-import { provisionDispatcher } from '@opencrane/handlers';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 
 const execute = promisify(execFile);
 const serviceAccount = '/var/run/secrets/kubernetes.io/serviceaccount';

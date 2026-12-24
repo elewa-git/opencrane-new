@@ -9,7 +9,7 @@ import ts from 'typescript';
 import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
 import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
-import { provisionDispatcher } from '@opencrane/handlers';
+import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { readToolPolicy } from '@opencrane/models';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { openfga, permissionStore, until } from '@opencrane/authz/testing';
@@ -145,7 +145,7 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
     'node:fs/promises': { mkdir: mkdirFixture, writeFile: writeFixture },
     'node:child_process': { execFile: executeFixture },
     '@opencrane/event-store': { connectNats: connection, createEventStore, isEventStoreUnavailable },
-    '@opencrane/handlers': { provisionDispatcher },
+    '@opencrane/handlers/dispatcher': { provisionDispatcher },
     '@opencrane/authz': {}, pg: { Pool },
     ...(readiness ? { 'node:timers/promises': { setTimeout: advanceClock } } : {}),
   };

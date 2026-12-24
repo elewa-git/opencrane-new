@@ -8,7 +8,8 @@ import { createLogger } from "@opencrane/observability";
 import { pgDb, type Query } from "@opencrane/projections";
 import type { EventEnvelope } from "@opencrane/events";
 import { event, natsFixture } from "@opencrane/event-store/testing";
-import { HandlerRuntime, dispatch, type Handler, type HandlerAttempt } from "../src/index.ts";
+import { HandlerRuntime, type Handler, type HandlerAttempt } from "../src/index.ts";
+import { dispatch } from "../src/dispatcher.ts";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 
 export const logger = createLogger("handler-tests", { level: "silent" });

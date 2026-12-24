@@ -19,7 +19,8 @@ import { createEventStore, type Clock, type EventStore, type StoredEvent } from 
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
-import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers';
+import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler, startGateway } from '../src/index.ts';

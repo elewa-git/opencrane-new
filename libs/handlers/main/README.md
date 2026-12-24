@@ -16,6 +16,11 @@ This is one of the packages that build everything from the
 on the list. It resumes after a brief interruption while receiving an event or
 confirming its acknowledgement. Workers that update read tables use the same
 limits when an event read is interrupted.
+
+[Setup](../../../apps/ops/src/provisioning/provision.ts) creates the event consumer.
+[The worker](../../../apps/ops/src/worker.ts) starts reading from it. Both load
+[`@opencrane/handlers/dispatcher`](src/dispatcher.ts) directly.
+
 Most reactions live in other packages. `libs/authz` updates permissions,
 `libs/models` handles AI access and spending, and `apps/ops` manages assistants and computers.
 This package also sends saved nightly memory identifiers to the decision process.

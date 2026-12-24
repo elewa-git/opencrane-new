@@ -13,7 +13,8 @@ import { inspectHostedLicences, inspectHostedVulnerabilities, verifyHostedImage 
 import { readHostedAdmission } from '@opencrane/tools';
 import { databases, until } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections';
-import { HandlerRuntime, dispatch, provisionDispatcher } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers';
+import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';

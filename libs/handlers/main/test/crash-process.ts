@@ -2,7 +2,8 @@
 import { Pool } from "pg";
 import { connectEventStore, connectNats } from "@opencrane/event-store";
 import { members, ProjectionRunner, pgDb, type Db, type Query } from "@opencrane/projections";
-import { HandlerRuntime, registerHandler, dispatch, upgradeHandlers } from "../src/index.ts";
+import { HandlerRuntime, registerHandler, upgradeHandlers } from "../src/index.ts";
+import { dispatch } from "../src/dispatcher.ts";
 import { effect, logger } from "./helpers.ts";
 import { sessionDiagnostics } from "./session-diagnostics.ts";
 import { upgradeFixtureHandlerNames } from './upgrade-fixture-handlers.ts';

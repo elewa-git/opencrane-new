@@ -4,6 +4,7 @@ import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import * as projections from '@opencrane/projections';
 import * as handlers from '@opencrane/handlers';
+import * as dispatcher from '@opencrane/handlers/dispatcher';
 import * as models from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { PgBoss, TestClock } from 'pg-boss';
@@ -166,7 +167,7 @@ export async function reactionWorker(pauseHandlers = false) {
     vi.stubEnv(name, value);
   }
   process.argv = [process.execPath, 'worker.ts', 'dispatcher'];
-  await handlers.provisionDispatcher(nats.connection);
+  await dispatcher.provisionDispatcher(nats.connection);
   async function start() {
     vi.resetModules();
     ready = Promise.withResolvers<void>();

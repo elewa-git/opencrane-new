@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { HandlerRuntime, prepareDispatcher, registerHandler } from '@opencrane/handlers';
+import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
+import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { preparePrivateDispatcher } from '../../../infra/dev-stack/private-dispatcher.ts';
