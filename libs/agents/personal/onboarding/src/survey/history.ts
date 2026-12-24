@@ -11,7 +11,7 @@ import {
   welcomeAnswerRecordedDataSchema,
   onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, readEventAt, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';

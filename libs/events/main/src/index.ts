@@ -38,7 +38,7 @@ export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausing
   takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
   takeoverEndedWithProofDataSchema, takeoverClosureUnknownDataSchema,
   takeoverEndReasonSchema } from './takeover.ts';
-export { surveyAnswersSchema, surveyStepSavedDataSchema, surveyGenerationDataSchema,
+export { surveyStepSavedDataSchema, surveyGenerationDataSchema,
   surveyGenerationDataSchema as surveyRestartedDataSchema,
   personaApprovedDataSchema,
   personaRevisedDataSchema, welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema,

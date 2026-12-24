@@ -759,7 +759,8 @@ principal, command id and `opencrane-server` source. The full event limit is 16,
 Saved steps require `ciphertextDigest`: lower-case 64-hex SHA-256 of the base64-decoded
 ciphertext bytes, including the nonce and authentication tag. Parsing recomputes it
 without keys and refuses missing, malformed or mismatched values. `keyId` is unchanged.
-`surveyAnswersSchema` checks four typed steps, UTF-8 text up to 4,096 bytes,
+Use `surveyAnswersSchema` from `@opencrane/events/survey` when saving and reopening answers.
+It checks four typed steps, UTF-8 text up to 4,096 bytes,
 name/pronouns up to 200/100 characters, 16 distinct groups/tasks and the fixed style/task ids.
 It refuses controls and lone surrogates through the existing memory text check.
 Persona revisions carry the next positive revision number, survey generation,
