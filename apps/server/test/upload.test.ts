@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';

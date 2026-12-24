@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

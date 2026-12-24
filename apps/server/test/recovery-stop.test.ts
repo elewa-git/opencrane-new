@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';

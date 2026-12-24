@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';

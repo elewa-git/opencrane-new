@@ -5,6 +5,9 @@ Import common money, digest, reason, text and identifier checks from
 
 ## Choose the event reader
 
+- Import the text and utterance checks from
+  [`@opencrane/events-conversations-prose`](../conversations/prose/README.robot.md).
+
 - Import shared resource grant and revocation checks from
   [`@opencrane/events-grants`](../grants/README.robot.md).
 

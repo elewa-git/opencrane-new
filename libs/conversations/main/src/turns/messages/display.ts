@@ -1,7 +1,11 @@
 import { agentCommandRanDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { conversationCreatedDataSchema, fileUploadedDataSchema,
-  readConversationProse, childResultPublishedDataSchema } from '@opencrane/events';
+import {
+  conversationCreatedDataSchema,
+  fileUploadedDataSchema,
+  childResultPublishedDataSchema,
+} from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol';
 import { ChatRefused } from '../../participation/access.ts';
 import { isPublicChatId } from '../../sessions/public-id.ts';

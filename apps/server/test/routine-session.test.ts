@@ -1,7 +1,7 @@
 import { event } from '@opencrane/event-store/testing';
 import { routineEvent as record } from './support/routine-event.ts';
 import { expectRoutineInputAuthorityCycles } from './support/routine-input-authority.ts';
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { holdFixtureClock, withRoutineFixtureClock }
   from '../../ops/test/support/routine-clock.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';

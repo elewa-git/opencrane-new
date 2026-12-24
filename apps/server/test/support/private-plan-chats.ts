@@ -1,6 +1,6 @@
 import { encodeSession } from '@opencrane/auth';
 import { readEventAt } from '@opencrane/event-store';
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
 import { chatContextSchema } from '@opencrane/protocol';
 import { expect, onTestFinished, vi } from 'vitest';

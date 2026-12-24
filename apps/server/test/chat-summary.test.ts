@@ -1,4 +1,5 @@
-import { agentCommandRanDataSchema, readConversationProse } from '@opencrane/events';
+import { agentCommandRanDataSchema } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterEach, expect, it, vi } from 'vitest';

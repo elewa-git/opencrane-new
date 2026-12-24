@@ -1,5 +1,5 @@
 import { modelUsageSchema } from '@opencrane/events-models-usage';
-import { conversationProseSchema } from './conversation-prose.ts';
+import { conversationProseSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import { fileUploadedDataSchema } from './file-events.ts';

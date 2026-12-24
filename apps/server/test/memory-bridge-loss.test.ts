@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { once } from 'node:events';
 
 import { createHash } from 'node:crypto';

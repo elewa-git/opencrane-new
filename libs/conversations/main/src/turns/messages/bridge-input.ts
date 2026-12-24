@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import {
   agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
   messagePostedDataSchema,

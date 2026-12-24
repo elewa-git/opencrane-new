@@ -1,4 +1,5 @@
-import { computerTurnStartedDataSchema, readConversationProse } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';

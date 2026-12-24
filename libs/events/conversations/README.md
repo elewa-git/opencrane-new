@@ -5,12 +5,13 @@ same conversation. Each report needs a name that writers and readers agree on.
 
 ## What it is responsible for
 
-Share the names used to record activity from an agent's Computer.
+Check the words in a conversation and name the reports from an agent’s Computer.
 [Conversations](../../conversations/README.md) checks the report and
 [Server](../../../apps/server/src/chat/reports.ts) checks the turn before saving it.
 
 ## Main files
 
+[Conversation text](prose/README.md) checks the characters and length of saved text.
 [Computer reports](reports/README.md) defines the names of the accepted reports.
 
 ## How it connects

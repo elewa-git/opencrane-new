@@ -4,7 +4,7 @@ import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-tex
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
-import { conversationProseSchema } from './conversation-prose.ts';
+import { conversationProseSchema } from '@opencrane/events-conversations-prose';
 import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';

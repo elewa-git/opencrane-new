@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol';
 import type { ChatOptions } from '../../participation/options.ts';
