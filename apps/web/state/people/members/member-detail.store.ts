@@ -8,7 +8,8 @@ import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole } from './members-api';
 import {
   MemberConflict, MemberResult, type Access, type AccessState, type Departure,
-  type Detail, type Header, type MemberReply, type RoleStatus,
+  type AssignableRole, type DepartureState, type Detail, type Header,
+  type MemberReply, type RoleStatus,
 } from './members.types';
 
 /** Read a person's details and coordinate one change at a time. */
@@ -26,14 +27,14 @@ export class MemberDetailStore
   private readonly denialStatusValue = signal<number | undefined>(undefined);
   private readonly drawerOpenValue = signal(false);
   private readonly departureValue = signal<Departure | undefined>(undefined);
-  private readonly departureStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
+  private readonly departureStateValue = signal<DepartureState>('loading');
   private readonly removalStateValue = signal<'idle' | 'sending' | 'unknown' | 'removed'>('idle');
   private readonly removalNoticeValue = signal('');
   private readonly removalReceiptValue = signal<MemberRemovalReceipt | undefined>(undefined);
   private readonly checkingStatusValue = signal(false);
   private readonly lostAfterRemovalValue = signal(false);
   private readonly roleOpenValue = signal(false);
-  private readonly chosenRoleValue = signal<'member' | 'admin'>('member');
+  private readonly chosenRoleValue = signal<AssignableRole>('member');
   private readonly roleStateValue = signal<'idle' | 'sending' | 'unknown' | 'applying'
     | 'confirmed' | 'unchanged'>('idle');
   private readonly roleNoticeValue = signal('');

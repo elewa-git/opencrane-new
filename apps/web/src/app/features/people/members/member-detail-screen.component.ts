@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import type { ProjectionPart } from '../../../../../state/projections.types';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type {
@@ -133,7 +134,7 @@ export class MemberDetailScreenComponent implements OnInit, OnDestroy
   }
 
   /** Describe how far access or content records have caught up with the removal. */
-  protected progressLabel(part: 'iam' | 'content'): string
+  protected progressLabel(part: ProjectionPart): string
   {
     const state = this.details.removalReceipt()?.projection?.[part];
     const label = part === 'iam' ? 'IAM' : 'Content';

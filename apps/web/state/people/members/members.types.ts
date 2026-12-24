@@ -12,6 +12,12 @@ import type {
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import { ScreenState } from '../people.types';
 
+/** Offer only the two roles accepted by the role change command. */
+export type AssignableRole = RoleCommand['newRole'];
+
+/** Review a saved departure separately from a member’s general access. */
+export type DepartureState = Exclude<AccessState, typeof AccessState.Idle>;
+
 /** Show a name and role without exposing private contact details. */
 export type Header = z.output<typeof memberHeaderSchema>;
 /** Use the member list position from this review for any role change. */
