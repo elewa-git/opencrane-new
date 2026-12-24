@@ -6,7 +6,7 @@ import {
 import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './history.ts';
-import { isPublicChatId } from '@opencrane/conversations';
+import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
 import { chatDisplayData } from '@opencrane/conversations';
 import { participantCommand, participantList } from '@opencrane/conversations';
 import { MemberAccessRefused } from '@opencrane/people';
@@ -57,17 +57,6 @@ import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 export type { ChatOptions } from './options.ts';
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
-const publicChatId = id.refine(isPublicChatId, 'Reserved routine session prefix');
-const parameters = z.object({
-  conversationId: publicChatId.optional(), commandId: publicChatId.optional(),
-});
-const publicCommandIds = z.object({ id: publicChatId, conversationId: publicChatId.optional() });
-
-function validatePublicCommandIds(request: FastifyRequest) {
-  if (request.method === 'POST') {
-    publicCommandIds.parse(request.body);
-  }
-}
 
 /** Apply the same session and conversation checks to reads, ordinary sends and plan choices. */
 export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, chat?: ChatOptions) {
