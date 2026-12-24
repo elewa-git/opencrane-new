@@ -15,6 +15,9 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
+import {
+  conversationId, input, messageId, preparationIdentity, selection, turnId,
+} from './support/routines/sender-identity.ts';
 import { expectRoutineInput } from './support/routine-prose.ts';
 import { exhaustRoutineBudget, setRoutineBudgetToZero } from './support/routine-spending.ts';
 import { routineAsk } from './support/routine-ask.ts';
@@ -60,11 +63,6 @@ let preparedComputer: Awaited<ReturnType<typeof startComputer>>;
 let advanceFixtureClock: ((milliseconds: number) => void) | undefined;
 const proposedEvent = z.object({ type: z.string() });
 const frameSchema = z.record(z.string(), z.unknown());
-const input = { routineId: 'orders', occurrenceId: 'occurrence' };
-const selection = { threadId: 'prepared-thread', computerId: 'computer', generation: 1 };
-const conversationId = 'routine-session-occurrence';
-const messageId = 'routine-input-occurrence';
-const turnId = 'routine-turn-occurrence';
 function clock() {
   return now;
 }
@@ -1028,10 +1026,6 @@ async function refusesRelevantComputerChange(kind: string) {
 it.each(['replacement', 'selected thread'])(
   'refuses %s activity while saving the computer start', refusesRelevantComputerChange);
 
-function preparationIdentity(id = turnId) {
-  return { id, conversationId, assistantId: 'sales-assistant', requesterId: 'alice',
-    expiresAt: Date.now() + 50_000 };
-}
 async function keepsNativeSession() {
   const computer = preparedComputer;
   const link = await computer.wake();

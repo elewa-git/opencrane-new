@@ -25,6 +25,8 @@ conditions, keeping each expected result with its scenario.
   personal plan, then obtains the computer's turn pass through initial Memory delivery.
 - [private-recall-provider.ts](private-recall-provider.ts) simulates a subscription asking
   the computer for Recall and answering with the returned fact.
+- [Routine sender](routines/README.md) identifies the scheduled run and the private thread
+  that may execute it.
 - [routine-event.ts](routine-event.ts) builds test events, including a spending stop for a routine.
 - [routine-spending.ts](routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
