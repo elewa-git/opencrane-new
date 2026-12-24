@@ -9,6 +9,7 @@ operator still trusts the same key and repository.
 
 ## Main files
 
+- [schemas.ts](schemas.ts) checks the signed statements and the files they describe.
 - [hosted-verification.ts](hosted-verification.ts) checks the request and the image bytes.
 - [hosted-cosign.ts](hosted-cosign.ts) verifies signatures using a checked copy of Cosign.
 

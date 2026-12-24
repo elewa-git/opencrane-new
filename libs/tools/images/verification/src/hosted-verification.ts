@@ -1,42 +1,20 @@
 /** @file Check that the approved publisher signed this repository, digest and platform. */
 import { createPublicKey } from 'node:crypto';
-import { z } from 'zod';
+
+import type { z } from 'zod';
+
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
-import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 import {
-  blob, blobPrefix, digest as imageDigestPattern, HostedImageRefusal, maximumDescriptorBytes,
-  maximumImageBytes, maximumLayerBytes, maximumLayers, maximumSignatureBytes, signatureResource,
+  blobPrefix, HostedImageRefusal, maximumDescriptorBytes,
+  maximumImageBytes, maximumLayerBytes, maximumSignatureBytes, signatureResource,
 } from '@opencrane/tools-images-contracts/settings';
 
 import { verifyPublisherSignature } from './hosted-cosign.ts';
+import {
+  requestSchema, trustSchema, signatureSchema, claimsSchema, manifestSchema, configSchema,
+} from './schemas.ts';
 
-const digest = z.string().regex(imageDigestPattern);
-const requestSchema = z.strictObject({
-  repository: z.string().regex(/^[a-z0-9.-]+(?::[0-9]+)?\/[a-z0-9._/-]+$/u).max(512),
-  imageDigest: digest, platform: hostedImagePlatformSchema,
-});
-const trustSchema = z.strictObject({ version: z.number().int().positive(),
-  repository: requestSchema.shape.repository, publicKey: z.string().max(16_384),
-  revoked: z.boolean() });
-const signatureSchema = z.strictObject({ payload: z.string().max(32_768),
-  signature: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/u).max(16_384) });
-const claimsSchema = z.object({ critical: z.strictObject({
-  type: z.literal('cosign container image signature'),
-  identity: z.strictObject({ 'docker-reference': z.string() }),
-  image: z.strictObject({ 'docker-manifest-digest': z.string() }),
-}) });
-const descriptor = z.object({ digest: z.string().regex(blob),
-  size: z.number().int().nonnegative().max(maximumLayerBytes), mediaType: z.string() });
-const manifestSchema = z.object({ schemaVersion: z.literal(2),
-  mediaType: z.literal('application/vnd.oci.image.manifest.v1+json'),
-  config: descriptor.extend({ mediaType: z.literal('application/vnd.oci.image.config.v1+json') }),
-  layers: z.array(descriptor.extend({ mediaType: z.enum([
-    'application/vnd.oci.image.layer.v1.tar', 'application/vnd.oci.image.layer.v1.tar+gzip',
-    'application/vnd.oci.image.layer.v1.tar+zstd',
-  ]) })).max(maximumLayers),
-});
-const configSchema = z.object({ os: z.literal('linux'), architecture: z.enum(['amd64', 'arm64']) });
 type Request = z.infer<typeof requestSchema>;
 type Trust = z.infer<typeof trustSchema>;
 type Evidence = { imageDigest: string; platform: string; trustVersion: number;
