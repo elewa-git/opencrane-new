@@ -17,6 +17,10 @@ import type { GroupOptions } from '@opencrane/tools';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 
+/** Preserve the row and parameter contracts when a query pauses for a racing change. */
+type ProjectionRow = Awaited<ReturnType<Query['query']>>['rows'][number];
+type QueryArguments = Parameters<Query['query']>;
+
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const logger = createLogger('member-routine-presence-test', { level: 'silent' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -68,7 +72,7 @@ function request(actor = 'admin') {
   const headers = { cookie: `${config.cookieName}=${encodeSession(config, session)}` };
   return app.inject({ method: 'GET', url: '/api/members/alice/departure', headers });
 }
-async function result(status: 'absent_on_version' | 'unsupported_history' | 'unavailable') {
+async function result(status: ReturnType<typeof memberDepartureSchema.parse>['routines']['status']) {
   const response = await request();
   expect(response.statusCode).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
@@ -110,8 +114,9 @@ async function volume(count: number) {
   const reads = vi.spyOn(nats.store, 'readStream').mockImplementation(boundedRead);
   const originalQuery = db.query.bind(db);
   let lookups = 0;
-  async function boundedQuery<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
+  async function boundedQuery<Row extends ProjectionRow, Values extends QueryArguments[1]>(
+    sql: string, values?: Values,
+    options?: QueryArguments[2]) {
     const read = await originalQuery<Row>(sql, values, options);
     if (/FROM routines\b/u.test(sql)) {
       lookups++;
@@ -172,8 +177,9 @@ async function uncertainty(kind: string) {
     await db.query("DELETE FROM projection_checkpoints WHERE name = 'routines'");
   } else {
     const query = db.query.bind(db);
-    async function failed<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-      options?: { deadline: number }) {
+    async function failed<Row extends ProjectionRow, Values extends QueryArguments[1]>(
+      sql: string, values?: Values,
+      options?: QueryArguments[2]) {
       if (/FROM routines\b/u.test(sql)) throw new Error('private-canary ciphertext orders');
       return query<Row>(sql, values, options);
     }
@@ -194,8 +200,9 @@ async function racing(kind: string, failure = '') {
   await result('absent_on_version');
   const query = db.query.bind(db);
   let changed = false;
-  async function race<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
+  async function race<Row extends ProjectionRow, Values extends QueryArguments[1]>(
+    sql: string, values?: Values,
+    options?: QueryArguments[2]) {
     const read = await query<Row>(sql, values, options);
     let preparationQuery = /FROM routines\b/u.test(sql);
     if (failure === 'inventory') preparationQuery = /FROM inventory_inputs\b/u.test(sql);
@@ -279,8 +286,9 @@ async function latePreparation(kind: string) {
   await result('absent_on_version');
   const query = db.query.bind(db);
   let contentChecks = 0;
-  async function race<Row extends Record<string, unknown>>(sql: string, values?: unknown[],
-    options?: { deadline: number }) {
+  async function race<Row extends ProjectionRow, Values extends QueryArguments[1]>(
+    sql: string, values?: Values,
+    options?: QueryArguments[2]) {
     const read = await query<Row>(sql, values, options);
     if (sql.includes('COALESCE(max(position), 0) FROM computers')) {
       contentChecks++;

@@ -18,7 +18,7 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let app: ReturnType<typeof buildServer>;
 let count = 0;
 
-export interface FixtureAppendOptions {
+interface FixtureAppendOptions {
   subject: string;
   type: string;
   data: EventPayload;
@@ -133,8 +133,10 @@ function interceptLoading(route: ReadCase, afterLoading: () => Promise<void>) {
     yield* originalRead(...args);
     if (subject === route.historySubject) await finishLoading();
   }
-  async function query<Row extends Record<string, unknown>>(
-    sql: string, parameters?: unknown[],
+  type GroupRow = Awaited<ReturnType<typeof originalQuery>>['rows'][number];
+  type GroupParameters = Parameters<typeof originalQuery>[1];
+  async function query<Row extends GroupRow, Values extends GroupParameters>(
+    sql: string, parameters?: Values,
   ) {
     const result = await originalQuery<Row>(sql, parameters);
     if (!route.historySubject && sql.includes('FROM groups WHERE')) await finishLoading();

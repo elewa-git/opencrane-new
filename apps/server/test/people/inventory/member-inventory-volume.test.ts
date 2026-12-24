@@ -21,7 +21,7 @@ let auth: ReturnType<typeof memberAuthorisation>;
 let runner: ProjectionRunner;
 let counter = 0;
 
-export interface FixtureAppendOptions {
+interface FixtureAppendOptions {
   subject: string;
   type: string;
   data: EventPayload;
@@ -143,7 +143,7 @@ async function ignoresLargeUnrelatedHistoryTail() {
   await project();
   const before = await readDeparture();
   expect(before).toMatchObject({ complete: true, accessLost: [], retainedHistory: { count: 0 } });
-  const records = [];
+  const records: EventEnvelope[] = [];
   for (let index = 0; index < 10_001; index++) {
     const data = { conversationId: 'unrelated-volume', memberId: 'someone-else',
       joinEventId: creation.id, throughPosition: messagePosition, throughEventId: message.id };

@@ -3,6 +3,8 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { conversations, members, routines, computers, pgDb, ProjectionRunner,
@@ -124,7 +126,7 @@ async function refusesUnrebuiltUpgrade(revoked: boolean) {
     resourceType: 'model', resourceId, granteeKind: 'member',
     granteeId: memberId, grantedBy: 'owner',
   });
-  let pendingRevocation;
+  let pendingRevocation: Awaited<ReturnType<typeof append>> | undefined;
   if (revoked) {
     pendingRevocation = await append(grantStream('model', resourceId), 'grant.revoked', {
       resourceType: 'model', resourceId, granteeKind: 'member',
@@ -423,7 +425,7 @@ async function blocksExpandedPeople() {
     await append(`team-${groupId}`, 'team.created', group);
     await append(`team-${groupId}`, 'team.member_added', membership);
   }
-  const audience = [];
+  const audience: EventEnvelope[] = [];
   for (let index = 1; index < 500; index++) {
     const data = { teamId, memberId: `audience-${index}`, addedBy: 'owner' };
     const record = { ...event(`inventory-${++counter}`, `team-${teamId}`, 'team.member_added'),
@@ -873,7 +875,8 @@ async function permitsPendingChatHistory() {
 it('does not let pending chat history refuse a missing-grant explanation', permitsPendingChatHistory);
 
 async function reportsExplanationOverflow() {
-  const tools = [];
+  type Discovered = ReturnType<typeof mcpServerDiscoveredDataSchema.parse>;
+  const tools: NonNullable<Discovered['tools']> = [];
   for (let index = 0; index < 51; index++) {
     const tool = { name: `read-${index}`, revision: 'b'.repeat(64),
       reviewed: false, costCents: 0 };
