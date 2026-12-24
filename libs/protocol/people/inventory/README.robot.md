@@ -1,6 +1,8 @@
 # Access and departure contracts
 
 Import the runtime checks from `@opencrane/protocol-people-inventory`.
+Import `MemberAccessRow`, `ToolExplanation` and `ToolAccessExplanation` from
+`@opencrane/protocol-people-inventory/types`.
 The [implementation](src/member-inventory.ts) checks fields after the server
 decides what a caller may read. A valid reply does not authorise a change.
 

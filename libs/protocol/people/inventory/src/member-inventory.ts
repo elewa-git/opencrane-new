@@ -32,10 +32,6 @@ const missingGrantExplanation = z.object({
 export const toolAccessExplanationSchema = z.union([
   detailedToolAccessExplanation, missingGrantExplanation,
 ]);
-/** Describe the safe reply to a request to explain one tool. */
-export type ToolAccessExplanation = z.infer<typeof toolAccessExplanationSchema>;
-/** Describe the checked tool information a reviewer can see for one grant. */
-export type ToolExplanation = z.infer<typeof toolExplanationSchema>;
 
 const accessRow = z.object({
   resourceType: z.string(), resourceId: z.string(), label: z.string().optional(),
@@ -70,5 +66,3 @@ export const memberDepartureSchema = memberAccessSchema.omit({ rows: true }).ext
   }).strict().nullable(),
   permissions: z.object({ remove: z.boolean() }).strict(),
 }).strict();
-/** Describe one resource, how access arose and which permissions were checked. */
-export type MemberAccessRow = z.infer<typeof accessRow>;

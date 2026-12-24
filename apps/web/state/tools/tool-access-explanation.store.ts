@@ -3,8 +3,9 @@
 import { signal, type Signal } from '@angular/core';
 import { toolExplanationNamePattern } from '@opencrane/protocol';
 import {
-  toolAccessExplanationSchema, type ToolAccessExplanation,
+  toolAccessExplanationSchema,
 } from '@opencrane/protocol-people-inventory';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';

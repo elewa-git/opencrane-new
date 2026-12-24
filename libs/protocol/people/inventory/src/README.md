@@ -10,6 +10,7 @@ when the caller cannot see the underlying grant.
 ## Main files
 
 [Member inventory](member-inventory.ts) checks access, departure and tool replies.
+[Review types](member-inventory.types.ts) derive rows and tool explanations from these checks.
 
 ## How it connects
 

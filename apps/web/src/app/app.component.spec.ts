@@ -5,7 +5,7 @@ import {
   accountResponseSchema, addonRequestsSchema, egressDomainsStateSchema, groupsResponseSchema,
   myToolsSchema, type IntegrationRow, type IntegrationsResponse,
 } from '@opencrane/protocol';
-import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import type { AppReply } from '../../test/support/app-reply.types';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';

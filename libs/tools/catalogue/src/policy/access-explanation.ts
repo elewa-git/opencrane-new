@@ -3,7 +3,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { MemberAccessRefused } from '@opencrane/people';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ToolPolicy } from '@opencrane/protocol';
-import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory';
+import type { MemberAccessRow, ToolExplanation } from '@opencrane/protocol-people-inventory/types';
 import type { GroupOptions } from '@opencrane/people';
 import type { memberInventory } from '@opencrane/people/inventory';
 

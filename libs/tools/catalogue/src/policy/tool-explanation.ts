@@ -1,7 +1,7 @@
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people';
-import type { MemberAccessRow } from '@opencrane/protocol-people-inventory';
+import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import { memberInventory } from '@opencrane/people/inventory';
 import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
   from './access-explanation.ts';

@@ -6,7 +6,8 @@
   "description": "Check the access a member has and what they would lose on departure.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/member-inventory.ts"
+    ".": "./src/member-inventory.ts",
+    "./types": "./src/member-inventory.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

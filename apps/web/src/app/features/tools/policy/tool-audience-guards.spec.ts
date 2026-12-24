@@ -4,7 +4,8 @@ import {
   toolAudienceReferenceSchema, type toolAudienceChangeSchema,
   type ModelAccessCandidatesResponse, type ToolAudience, type ToolAudienceReference,
 } from '@opencrane/protocol';
-import type { memberAccessSchema, MemberAccessRow } from '@opencrane/protocol-people-inventory';
+import type { memberAccessSchema } from '@opencrane/protocol-people-inventory';
+import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolAudienceComponent } from './tool-audience.component';
 

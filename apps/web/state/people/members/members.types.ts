@@ -6,8 +6,9 @@ import type {
   memberRoleStatusSchema, MemberRemovalReceipt,
 } from '@opencrane/protocol';
 import type {
-  memberAccessSchema, memberDepartureSchema, MemberAccessRow,
+  memberAccessSchema, memberDepartureSchema,
 } from '@opencrane/protocol-people-inventory';
+import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 
 /** Show a name and role without exposing private contact details. */
 export type Header = z.output<typeof memberHeaderSchema>;
