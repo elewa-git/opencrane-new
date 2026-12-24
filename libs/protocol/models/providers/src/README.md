@@ -16,6 +16,8 @@ Check the fields a screen uses. The server still checks who may read or change a
 ## How it connects
 
 [Web](../../../../../apps/web/state/models/providers/README.md) parses the replies.
+[Provider events](../../../../events/models/providers/README.md) name the services,
+targets and states. [Receipts](../../../record/receipts/README.md) check the saved status.
 [Protocol JSON](../../../json/README.md) checks additional fields.
 
 ## How to run or test it

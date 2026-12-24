@@ -11,13 +11,17 @@ the page can tell a missing price apart from a lack of permission.
 These [model contracts](../README.md) belong to [Protocol](../../README.md).
 [Web](../../../../apps/web/state/models/providers/README.md) checks replies
 from the [provider routes](../../../../apps/server/src/providers/README.md).
-The checks run in memory. They hold no credentials and make no network calls.
+[Provider events](../../../events/models/providers/README.md) define the services
+and model choices. [Receipts](../../record/receipts/README.md) define when
+Server has recorded a change. The checks run in memory. They hold no credentials and make no network calls.
 
 ```mermaid
 flowchart LR
   web["Web<br/>provider settings"] -.-> contracts["Provider replies<br/>check returned fields"]
   setup["Chat setup<br/>saved revisions"] -.-> contracts
   models["Models<br/>refusal reasons"] -.-> contracts
+  contracts -.-> events["Provider events<br/>services and choices"]
+  contracts -.-> receipts["Receipts<br/>saved changes"]
   contracts -.-> json["Protocol JSON<br/>additional fields"]
   contracts -.-> zod["Zod<br/>check values"]
 ```

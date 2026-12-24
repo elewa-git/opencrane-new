@@ -15,7 +15,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/protocol-record-receipts": "0.1.0",
     "zod": "4.6.6"
   }
 }

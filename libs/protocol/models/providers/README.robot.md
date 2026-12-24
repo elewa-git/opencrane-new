@@ -10,12 +10,16 @@ availability. `providerDetailsSchema` only needs the rows.
 `providerRegistrySchema` reads prices and task routing.
 `providerChangeReceiptSchema` requires the appended status and checks any
 revision, sequence, verification outcome and projection progress supplied.
+It uses the [saved status](../../record/receipts/src/progress.ts) but accepts
+any text for `content` and `iam` when both are present.
 
 ## Usage
 
 Import [usage checks](src/model-usage.ts) from
 `@opencrane/protocol-models-providers/model-usage`. A model choice includes
-a target, task, state, model name and non-negative assistant count. The
+a target, task, state, model name and non-negative assistant count.
+[Provider events](../../../events/models/providers/src/choices.ts) define
+the services, targets and states used by the browser. The
 [JSON check](../../json/README.robot.md) preserves additional JSON fields
 on model choices and assistant rows.
 
