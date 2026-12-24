@@ -131,8 +131,11 @@ export class WorkspaceFilesStore
     const model = this.captureViewModel();
     if (!model || this.chat.denied())
       return false;
-    if (state.phase === CapturePhase.Rejected && this.rejectedIds().includes(state.fileId))
-      return false;
+    if (state.phase === CapturePhase.Rejected)
+    {
+      const rejected = this.rejectedIds();
+      return !rejected.includes(state.fileId);
+    }
     return true;
   }
 
@@ -208,7 +211,8 @@ export class WorkspaceFilesStore
   /** Read each saved path once, even if the assistant mentioned it in several turns. */
   private assistantFiles(): string[]
   {
-    const replies = this.chat.turns().filter(isAgentTurn);
+    const turns = this.chat.turns();
+    const replies = turns.filter(isAgentTurn);
     const paths = replies.flatMap(replyFiles);
     const uniquePaths = new Set(paths);
     return Array.from(uniquePaths);
@@ -217,7 +221,9 @@ export class WorkspaceFilesStore
   /** Match the paths referenced in assistant replies with files available to this reader. */
   private publishedFiles(): string[]
   {
-    return this.files().filter(this.canDownloadPreview.bind(this));
+    const files = this.files();
+    const canDownload = this.canDownloadPreview.bind(this);
+    return files.filter(canDownload);
   }
 
   /** List uploads that a member attached directly to the conversation. */
@@ -230,13 +236,15 @@ export class WorkspaceFilesStore
   /** Match screenshots by their capture details. */
   private screenshotFiles()
   {
-    return this.chat.attachments().filter(isScreenshotAttachment);
+    const attachments = this.chat.attachments();
+    return attachments.filter(isScreenshotAttachment);
   }
 
   /** Let the capture request distinguish a new save from an existing screenshot. */
   private screenshotFileIds()
   {
-    return this.screenshots().map(screenshotIdFromFile);
+    const screenshots = this.screenshots();
+    return screenshots.map(screenshotIdFromFile);
   }
 
   /** Match the browser's rejection against refusals visible in this session. */

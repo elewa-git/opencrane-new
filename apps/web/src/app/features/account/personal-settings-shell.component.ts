@@ -15,7 +15,7 @@ import type { PersonalSettingsPage } from '../../../../state/navigation/personal
   selector: 'oc-personal-settings-shell',
   imports: [NavigationMenuComponent, PaperSurface, BrandMarkComponent],
   templateUrl: './personal-settings-shell.component.html',
-  styleUrls: ['../../elements/shell.css', './personal-settings-shell.component.css'],
+  styleUrl: './personal-settings-shell.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'menu.resized()' },
 })

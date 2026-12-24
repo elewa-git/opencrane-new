@@ -68,6 +68,7 @@ export class AccountScreenComponent implements OnDestroy
   /** Focus the heading the browser can reach even when the details are hidden. */
   private focusHeading(): void
   {
-    this.heading()?.nativeElement.focus();
+    const heading = this.heading();
+    heading?.nativeElement.focus();
   }
 }

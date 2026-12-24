@@ -25,9 +25,9 @@ export class FilePreviewStore
   /** Say when the member last opened this file successfully. */
   readonly evidenceAt = this.readAt.asReadonly();
   /** Offer another read or a fresh access check after a failed preview. */
-  readonly action = computed(() => this.failure()?.action);
+  readonly action = computed(this.recoveryAction.bind(this));
   /** Select a viewer only after checking the file response. */
-  readonly kind = computed(() => this.preview()?.kind);
+  readonly kind = computed(this.previewKind.bind(this));
   /** Provide plain text to the dialog without treating it as markup. */
   readonly text = computed(this.previewText.bind(this));
   /** Give the viewer an image or PDF address for the current file. */
@@ -83,6 +83,18 @@ export class FilePreviewStore
     this.preview.set(undefined);
     this.readAt.set(undefined);
     this.failure.set(undefined);
+  }
+
+  /** Offer only the recovery action associated with this failure. */
+  private recoveryAction()
+  {
+    return this.failure()?.action;
+  }
+
+  /** Leave the viewer empty until the file has been checked. */
+  private previewKind()
+  {
+    return this.preview()?.kind;
   }
 
   /** Expose a URL only to a viewer that can use it. */

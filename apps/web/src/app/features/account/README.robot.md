@@ -16,7 +16,8 @@ An expired session or membership refusal hides all private details and panels. A
 read offers a fresh GET. The page aborts old reads on navigation and sign-out. It discards private
 details when the tab is hidden or the browser caches the page for Back navigation. On return it
 reads the account again before opening new budget and ChatGPT connections.
-`personal-settings-shell.component.*` renders desktop navigation and the phone menu.
+The [settings shell](personal-settings-shell.component.ts) renders desktop navigation and the phone menu.
+Its [stylesheet](personal-settings-shell.component.css) imports the shared layout first.
 [Personal pages](../../../../state/navigation/personal-pages.ts) name Account, Preferences, Assistant and My tools routes.
 
 The [connection store](../../../../state/account/plan/chatgpt-connection.store.ts)

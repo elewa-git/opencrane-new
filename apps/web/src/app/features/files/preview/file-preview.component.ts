@@ -28,7 +28,8 @@ import {
   templateUrl: './file-preview.component.html',
   styleUrl: './file-preview.component.css',
 })
-export class FilePreviewComponent implements OnDestroy {
+export class FilePreviewComponent implements OnDestroy
+{
   /** Identify the exact saved file, including its directory. */
   readonly path = input.required<string>();
   /** Ask for the attachment from the current conversation only. */
@@ -58,12 +59,14 @@ export class FilePreviewComponent implements OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
 
   /** Wait for the preview sheet to render before starting the download. */
-  constructor() {
+  constructor()
+  {
     afterNextRender(this.startLoading.bind(this));
   }
 
   /** Cancel the download and release the browser’s copy of the file. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
@@ -74,18 +77,21 @@ export class FilePreviewComponent implements OnDestroy {
   }
 
   /** Tell the workspace to check access before trying the file again. */
-  protected async checkAccessAndReload(): Promise<void> {
+  protected async checkAccessAndReload(): Promise<void>
+  {
     this.accessCheckRequested.emit();
     await this.reload();
   }
 
   /** Show the size of the captured screen in pixels. */
-  protected dimensions(facts: ScreenshotFacts): string {
+  protected dimensions(facts: ScreenshotFacts): string
+  {
     return imageSize(facts.width, facts.height);
   }
 
   /** Show the file size beside the screenshot. */
-  protected size(facts: ScreenshotFacts): string {
+  protected size(facts: ScreenshotFacts): string
+  {
     return fileSize(facts.size);
   }
 
@@ -106,29 +112,35 @@ export class FilePreviewComponent implements OnDestroy {
   }
 
   /** Keep downloads scoped to this conversation and file path. */
-  private originalFileUrl(): string {
+  private originalFileUrl(): string
+  {
     return fileUrl(this.conversationId(), this.path());
   }
 
   /** Show the name without its containing folders. */
-  private displayFileName(): string {
+  private displayFileName(): string
+  {
     return fileName(this.path());
   }
 
   /** Identify who captured the screenshot when that information is available. */
-  private screenshotLine(): string {
+  private screenshotLine(): string
+  {
     const facts = this.screenshot();
-    if (!facts) return 'File preview';
+    if (!facts)
+      return 'File preview';
     return capturedByLine(this.createdBy(), facts, false);
   }
 
   /** Give the preview sheet a description for screen readers. */
-  private sheetDescription(): string {
+  private sheetDescription(): string
+  {
     return this.screenshot() ? this.screenshotDescription() : 'File preview';
   }
 
   /** Name a screenshot by its computer and other images by their filename. */
-  private previewImageAlt(): string {
+  private previewImageAlt(): string
+  {
     const facts = this.screenshot();
     return facts ? screenshotCaption(facts.computerId) : this.filename();
   }

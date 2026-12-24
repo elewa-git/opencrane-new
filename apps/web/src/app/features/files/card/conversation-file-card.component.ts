@@ -52,7 +52,8 @@ export class ConversationFileCardComponent
   protected readonly previewButtonName = computed(this.previewName.bind(this));
 
   /** Give the preview dialog the full path of the selected file. */
-  protected open(): void {
+  protected open(): void
+  {
     this.opened.emit(this.path());
   }
 
@@ -68,58 +69,72 @@ export class ConversationFileCardComponent
   }
 
   /** Tell the conversation to open its Files tab. */
-  protected showFiles(): void {
+  protected showFiles(): void
+  {
     this.filesOpened.emit();
   }
 
   /** Show the time the file was added to this conversation. */
-  protected time(): string {
+  protected time(): string
+  {
     return shortTime(this.createdAt());
   }
 
   /** Show the file name without its storage path. */
-  private displayName(): string {
+  private displayName(): string
+  {
     return fileName(this.path());
   }
 
   /** Use the extension to label the file card. */
-  private displayType(): string {
+  private displayType(): string
+  {
     return fileType(this.path());
   }
 
   /** Keep the download linked to this conversation and file. */
-  private fileDownloadUrl(): string {
+  private fileDownloadUrl(): string
+  {
     return fileUrl(this.conversationId(), this.path());
   }
 
   /** Give the accessible name a stable id derived from the full path. */
-  private fileNameId(): string {
-    const safePath = encodeURIComponent(this.path()).replaceAll('%', '-');
+  private fileNameId(): string
+  {
+    const encoded = encodeURIComponent(this.path());
+    const safePath = encoded.replaceAll('%', '-');
     return `file-name-${safePath}`;
   }
 
   /** Identify the computer only for a screenshot. */
-  private screenshotCaption(): string {
+  private screenshotCaption(): string
+  {
     const facts = this.screenshot();
     return facts ? screenshotCaption(facts.computerId) : '';
   }
 
   /** Describe the author and time of a screenshot. */
-  private captureLine(): string {
+  private captureLine(): string
+  {
     const facts = this.screenshot();
-    if (!facts) return '';
+    if (!facts)
+      return '';
     return capturedByLine(this.createdBy(), facts);
   }
 
   /** Tell the reader whether the button opens or retries the preview. */
-  private previewLabel(): string {
-    if (this.thumbnail.failed()) return 'Try preview again';
+  private previewLabel(): string
+  {
+    if (this.thumbnail.failed())
+      return 'Try preview again';
     return 'Open preview';
   }
 
   /** Include the file name when announcing the preview button. */
-  private previewName(): string {
-    if (this.thumbnail.failed()) return `Try preview again for ${this.name()}`;
+  private previewName(): string
+  {
+    if (this.thumbnail.failed())
+      return `Try preview again for ${this.name()}`;
     return `Open preview of ${this.name()}`;
   }
 }

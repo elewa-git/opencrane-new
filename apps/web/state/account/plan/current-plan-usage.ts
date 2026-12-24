@@ -27,7 +27,8 @@ export function currentPlanUsage(read: () => ChatGptUsage | undefined): Signal<C
   const current = computed(readCurrent);
   effect(scheduleExpiry);
   document.addEventListener('visibilitychange', wake);
-  inject(DestroyRef).onDestroy(stop);
+  const owner = inject(DestroyRef);
+  owner.onDestroy(stop);
   return current;
 
   /** Recheck the provider timestamps whenever the account or clock changes. */
