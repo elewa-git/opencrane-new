@@ -11,7 +11,7 @@ outstanding work across the repository, including pre-existing exceptions.
 
 Use `npm run lint:readmes` to check folder guides. Run `npm run lint:jsdoc` to find new or
 changed named functions that lack a description outside tests. It also checks file
-introductions and public values in reviewed modules. Use `npm run audit:functions`
+introductions and public declarations across apps and libraries. Use `npm run audit:functions`
 to count anonymous callbacks and review possible duplicates across files. Run the dependency
 checks when moving a responsibility between packages.
 
@@ -22,8 +22,8 @@ checks when moving a responsibility between packages.
   `nice -n 10 node scripts/check-live-view-production.mjs` to check that Chromium
   displays the expected pixel on desktop and phone screens.
 - [`check-folder-readmes.mjs`](check-folder-readmes.mjs) checks the documentation rules.
-- [`check-jsdoc.mjs`](check-jsdoc.mjs) checks JSDoc for named functions, file introductions
-  and public values.
+- [`check-jsdoc.mjs`](check-jsdoc.mjs) checks named functions and compares missing descriptions
+  with Git. [`jsdoc-modules.mjs`](jsdoc-modules.mjs) reads file introductions and public declarations.
 - [`check-typescript-style.mjs`](check-typescript-style.mjs) rejects explicit `any`
   across the repository. Its audit lists strings used in decisions and schemas
   so you can review which values belong to the domain.
@@ -57,6 +57,7 @@ Run this from the repository root.
 nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
 nice -n 10 npm run lint:jsdoc -- --modules tests/fixtures/demo-mcp/src libs/observability/main/src
+nice -n 10 npm run lint:jsdoc -- --modules-all
 nice -n 10 npm run lint:style
 nice -n 10 npm run lint:web-types
 nice -n 10 npm run lint:protocol-types
@@ -68,15 +69,17 @@ nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src
 nice -n 10 npm run audit:functions
 ```
 
-`lint:jsdoc` compares named functions with the base revision. It also checks
-every production file listed in `reviewedModules`, including untracked files under
-a listed directory. Use `--modules` with one or more file or directory paths to
-run only this second check. Start each module with `/** @file ... */` and give
-each exported constant or anonymous default value a separate JSDoc summary.
-The check follows local export aliases to the declaration. Document re-exported
-values in the module that defines them. The
-[engineering standard](../docs/process/standards.md#file-introductions-and-public-values)
-explains how to introduce a new module. The `--all` and `audit:functions` commands
+`lint:jsdoc` compares named implementations with the base revision. It uses the
+[quality baseline](ci/baseline.mjs) for file introductions and public declarations in
+`apps/*/src`, `apps/web/state` and `libs/**/src`. Moving a missing description to
+a different field, type or file fails even if the total stays the same. The checker
+includes untracked files and always checks `reviewedModules` in full.
+
+Use `--modules` to check specific paths without existing allowances. Use
+`--modules-all` to list every missing introduction or public description in app and
+library source. These strict checks fail while any selected site lacks a description.
+The [engineering standard](../docs/process/standards.md#file-introductions-and-public-values)
+shows where to document a declaration. The `--all` and `audit:functions` commands
 continue to report on functions alone.
 
 [`lint:web-requests`](check-web-requests.mjs) checks components and production files in

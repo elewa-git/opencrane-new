@@ -428,10 +428,22 @@ cannot serve as that summary. For example, the
 [log redaction helper](../../libs/observability/main/src/redact.ts) explains
 which data it removes and why operators need a marker for a hidden field.
 
-Run `nice -n 10 npm run lint:jsdoc -- --modules <path>` on the files or folders
-under review. The check includes unchanged declarations. Add fully documented
-modules to `reviewedModules` in [the checker](../../scripts/check-jsdoc.mjs)
-so the regular lint command continues to check them.
+Describe each exported type, class, function and public member separately. Include
+nested object fields, index signatures, enum members and choices in exported
+`as const` objects. Explain what a caller can infer from a value. For example,
+the [catalogue comparison](../../apps/web/state/tools/tool-changes.types.ts)
+explains which changes count towards each total. Document local exports where
+they are declared, even when an export renames them.
+
+`nice -n 10 npm run lint:jsdoc` rejects new gaps in app and library source. It compares
+each file and public declaration with the [quality baseline](../../scripts/ci/baseline.mjs)
+in Git. A missing description on one type cannot excuse a missing description
+on another. The [checker](../../scripts/check-jsdoc.mjs) also checks `reviewedModules`
+in full, including the shared demo fixture.
+
+Use `nice -n 10 npm run lint:jsdoc -- --modules <path>` to check selected files or
+folders without existing allowances. Use `--modules-all` to list every outstanding
+file introduction and public description across apps and libraries.
 
 ### Function documentation
 

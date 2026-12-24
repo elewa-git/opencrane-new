@@ -4,8 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import ts from 'typescript';
 
-import { baseCommit, formerLibraryPath } from './ci/baseline.mjs';
-import { hasSummary, inspectModule } from './jsdoc-modules.mjs';
+import { baseCommit, formerLibraryPath, qualityBase } from './ci/baseline.mjs';
+import { priorTree, regressions, workingTree } from './ci/quality-files.mjs';
+import { hasSummary, moduleOmissions } from './jsdoc-modules.mjs';
 
 const roots = ['apps', 'libs', 'infra', 'tools', 'scripts', 'tests/fixtures'];
 const printer = ts.createPrinter({ removeComments: true });
@@ -41,9 +42,16 @@ function sourceFiles(base, selectedRoots = roots)
 }
 
 /** Skip declarations and build output because they have no implementation to explain here. */
-function isSource(file) {
+function isSourcePath(file)
+{
   return /\.[cm]?[jt]sx?$/.test(file) && !/\.d\.[cm]?ts$/.test(file) &&
-    !/\/(node_modules|dist|coverage|\.angular|out-tsc)\//.test(file) && existsSync(file);
+    !/\/(node_modules|dist|coverage|\.angular|out-tsc)\//.test(file);
+}
+
+/** Keep deleted worktree paths out of the current inventory. */
+function isSource(file)
+{
+  return isSourcePath(file) && existsSync(file);
 }
 
 /** Check shared fixture source like an app while counting its tests separately. */
@@ -80,28 +88,60 @@ function functionName(node, parent) {
   if (ts.isExportAssignment(parent)) return 'default';
 }
 
-/** Inspect selected production files in full, even when the base revision lacks a summary too. */
-function checkModules(paths)
+/** Compare only deployed app and library source, including the Web state stores. */
+function isProductModule(file)
 {
-  const failures = [];
-  const files = sourceFiles(undefined, paths);
-  let count = 0;
-  for (const file of files)
-  {
-    if (isTest(file))
-      continue;
-    inspectModule(file, failures);
-    count++;
-  }
+  const product = /^(?:apps\/[^/]+\/src|apps\/web\/state|libs\/.+\/src)\//.test(file);
+  return product && isSourcePath(file) && !isTest(file);
+}
+
+/** Print the current line numbers so editors can take a reader straight to each omission. */
+function reportModules(failures, count)
+{
   if (failures.length)
   {
-    console.error('Start each module with /** @file ... */ and document each public value separately.');
-    console.error(failures.join('\n'));
+    console.error('Start each module with /** @file ... */ and document each public declaration.');
+    for (const issue of failures)
+      console.error(issue.path + ':' + issue.line + ' ' + issue.detail);
+    console.error('Missing ' + failures.length + ' descriptions in the selected modules.');
     process.exitCode = 1;
   }
   else if (count)
-    console.log(`Checked file introductions and public values in ${count} modules.`);
+    console.log('Checked file introductions, public declarations and members in ' + count + ' modules.');
+}
+
+/** Require all descriptions in selected files, including unchanged declarations. */
+function checkModules(paths)
+{
+  const failures = [];
+  let count = 0;
+  for (const file of sourceFiles(undefined, paths))
+  {
+    if (isTest(file))
+      continue;
+    failures.push(...moduleOmissions(file, readFileSync(file, 'utf8')));
+    count++;
+  }
+  reportModules(failures, count);
   return count;
+}
+
+/** Compare each module with its own prior declarations, keeping one allowance per missing site. */
+function checkProductModules(base)
+{
+  const current = workingTree(isProductModule);
+  const previous = base ? priorTree(base, isProductModule) : new Map();
+  const failures = [];
+  for (const [path, code] of current)
+  {
+    const original = previous.get(path) ?? previous.get(formerLibraryPath(path));
+    if (original === code)
+      continue;
+    const before = original ? moduleOmissions(path, original) : [];
+    const after = moduleOmissions(path, code);
+    failures.push(...regressions(before, after));
+  }
+  reportModules(failures, current.size);
 }
 
 /** Fail an incomplete path request without falling back to checking unrelated files. */
@@ -245,10 +285,14 @@ if (process.argv.includes('--audit'))
   audit();
 else if (process.argv.includes('--all'))
   check(undefined);
+else if (process.argv[2] === '--modules-all')
+  checkProductModules(undefined);
 else if (process.argv[2] === '--modules')
   checkRequestedModules(process.argv.slice(3));
 else
 {
-  check(localBase());
+  const base = localBase();
+  check(base);
   checkModules(reviewedModules);
+  checkProductModules(base ? qualityBase() : undefined);
 }

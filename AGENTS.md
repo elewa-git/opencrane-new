@@ -148,8 +148,10 @@ any agent skill that prefers short code.
   Give each exported constant a separate declaration and its own JSDoc
   explaining what it means and when to use it. Document local constants
   at their declaration even when exported later under another name.
-  Give anonymous default exports their own summary too. Check a file or
-  directory with `nice -n 10 npm run lint:jsdoc -- --modules <path>`.
+  Explain exported types, public members, named state choices and anonymous
+  default exports separately. Check a file or directory in full with
+  `nice -n 10 npm run lint:jsdoc -- --modules <path>`. Use `--modules-all`
+  to list outstanding descriptions in all app and library source.
 - Give every named JavaScript and TypeScript implementation a JSDoc summary
   explaining why it exists. Include private methods, local helpers, constructors,
   accessors and functions assigned to names. Leave tests and anonymous callbacks

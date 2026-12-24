@@ -1,5 +1,4 @@
 /** @file Check that a module and the declarations it exports explain their purpose. */
-import { readFileSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 
 import ts from 'typescript';
@@ -34,31 +33,141 @@ function hasValueSummary(statement, name)
   return hasSummary(doc.comment, identifier);
 }
 
-/** Match exports to their local declarations even when an alias comes before the declaration. */
-function localValueExports(statements)
+/** Match both kinds of local export while leaving re-exports to their source file. */
+function localExports(statements)
 {
-  const names = new Set();
+  const types = new Set();
+  const values = new Set();
   for (const statement of statements)
   {
     if (ts.isExportAssignment(statement))
     {
       const value = ts.skipOuterExpressions(statement.expression);
       if (ts.isIdentifier(value))
-        names.add(value.text);
+      {
+        values.add(value.text);
+        types.add(value.text);
+      }
       continue;
     }
-    if (!ts.isExportDeclaration(statement) || statement.isTypeOnly || statement.moduleSpecifier)
+    if (!ts.isExportDeclaration(statement) || statement.moduleSpecifier)
       continue;
     const clause = statement.exportClause;
     if (!clause || !ts.isNamedExports(clause))
       continue;
     for (const item of clause.elements)
     {
-      if (!item.isTypeOnly)
-        names.add((item.propertyName ?? item.name).text);
+      const name = (item.propertyName ?? item.name).text;
+      types.add(name);
+      if (!statement.isTypeOnly && !item.isTypeOnly)
+        values.add(name);
     }
   }
-  return names;
+  return { values, types };
+}
+
+/** A local declaration can be visible through its own modifiers or a later export. */
+function isExported(statement, name, names)
+{
+  return Boolean(ts.getCombinedModifierFlags(statement) & ts.ModifierFlags.Export) || names.has(name);
+}
+
+/** Require the purpose of each member consumers can use directly. */
+function publicMember(member)
+{
+  if (member.name && ts.isPrivateIdentifier(member.name))
+    return false;
+  const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected;
+  return !(ts.getCombinedModifierFlags(member) & hidden);
+}
+
+/** Identify signatures without names, including dictionary keys and callable interfaces. */
+function memberName(member)
+{
+  if (member.name)
+    return member.name.getText();
+  if (ts.isIndexSignatureDeclaration(member))
+    return '[index]';
+  if (ts.isCallSignatureDeclaration(member))
+    return '[call]';
+  if (ts.isConstructSignatureDeclaration(member))
+    return '[new]';
+  if (ts.isConstructorDeclaration(member))
+    return 'constructor';
+}
+
+/** Find object fields inside unions, intersections and generic wrappers such as Readonly. */
+function checkTypeFields(type, owner, report)
+{
+  /** Continue with the field's own name when descending into a nested object. */
+  function visit(node)
+  {
+    if (ts.isTypeLiteralNode(node))
+      checkMembers(node.members, owner, report);
+    else
+      ts.forEachChild(node, visit);
+  }
+  if (type)
+    visit(type);
+}
+
+/** Treat a constructor parameter that creates a public field like a class property. */
+function checkParameterFields(constructor, owner, report)
+{
+  for (const parameter of constructor.parameters)
+  {
+    if (ts.isParameterPropertyDeclaration(parameter, constructor))
+      checkMembers([parameter], owner, report);
+  }
+}
+
+/** Include the owner to prevent a missing field description from moving to another public type. */
+function checkMembers(members, owner, report)
+{
+  for (const member of members)
+  {
+    if (ts.isConstructorDeclaration(member))
+      checkParameterFields(member, owner, report);
+    const name = memberName(member);
+    if (!name || !publicMember(member))
+      continue;
+    const path = owner + '.' + name;
+    if (!hasValueSummary(member, name))
+      report(member, path);
+    checkTypeFields(member.type, path, report);
+  }
+}
+
+/** Each key of an exported object asserted as const names a choice consumers can use. */
+function checkStateChoices(expression, owner, report)
+{
+  if (!expression)
+    return;
+  const value = ts.skipOuterExpressions(expression);
+  if (!ts.isObjectLiteralExpression(value))
+    return;
+  for (let wrapper = value.parent; wrapper !== expression.parent; wrapper = wrapper.parent)
+  {
+    if (ts.isAssertionExpression(wrapper) && wrapper.type.getText() === 'const')
+    {
+      checkMembers(value.properties, owner, report);
+      return;
+    }
+  }
+}
+
+/** Document exported types at their definition and inspect their public members. */
+function checkType(statement, types, report)
+{
+  const name = statement.name?.text ?? 'default';
+  if (!isExported(statement, name, types))
+    return;
+  if (!hasValueSummary(statement, name))
+    report(statement, name);
+  if (ts.isTypeAliasDeclaration(statement))
+    checkTypeFields(statement.type, name, report);
+  else
+    checkMembers(statement.members, name, report);
 }
 
 /** Follow destructuring into local binding names, skipping omitted array elements. */
@@ -76,60 +185,86 @@ function collectBindings(binding, names)
   }
 }
 
-/** Require each public constant to have a declaration and purpose of its own. */
+/** Require a separate declaration for each public constant so its purpose is unambiguous. */
 function checkConstants(statement, exported, report)
 {
   const declarations = statement.declarationList;
   if (!(declarations.flags & ts.NodeFlags.Const))
     return;
-  const direct = ts.getCombinedModifierFlags(statement) & ts.ModifierFlags.Export;
-  const names = [];
   for (const declaration of declarations.declarations)
-    collectBindings(declaration.name, names);
-  for (const name of names)
   {
-    if (!direct && !exported.has(name))
-      continue;
-    if (names.length !== 1 || !hasValueSummary(statement, name))
-      report(statement, name);
+    const names = [];
+    collectBindings(declaration.name, names);
+    for (const name of names)
+    {
+      if (!isExported(statement, name, exported))
+        continue;
+      const separate = names.length === 1 && declarations.declarations.length === 1;
+      if (!separate || !hasValueSummary(statement, name))
+        report(declaration, name);
+      checkStateChoices(declaration.initializer, name, report);
+    }
   }
 }
 
 /** A default identifier has a declaration elsewhere. An inline default has only this statement. */
-function inlineDefault(statement)
+function checkDefault(statement, report)
 {
-  if (ts.isExportAssignment(statement))
-    return !ts.isIdentifier(ts.skipOuterExpressions(statement.expression));
-  if (!ts.isFunctionDeclaration(statement) && !ts.isClassDeclaration(statement))
-    return false;
-  return !statement.name && (ts.getCombinedModifierFlags(statement) & ts.ModifierFlags.Default);
+  const expression = statement.expression;
+  const value = ts.skipOuterExpressions(expression);
+  if (ts.isIdentifier(value))
+    return;
+  if (!hasValueSummary(statement, 'default'))
+    report(statement, 'default');
+  checkStateChoices(expression, 'default', report);
+  if (ts.isClassExpression(value))
+    checkMembers(value.members, 'default', report);
 }
 
-/** Inspect the first JSDoc block and each value exported by this module. */
-export function inspectModule(file, failures)
+/** Check all local public declarations, including anonymous functions and classes. */
+function checkDeclaration(statement, exported, report)
 {
-  const code = readFileSync(file, 'utf8');
+  if (ts.isVariableStatement(statement))
+    checkConstants(statement, exported.values, report);
+  else if (ts.isExportAssignment(statement))
+    checkDefault(statement, report);
+  else if (ts.isClassDeclaration(statement) || ts.isInterfaceDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement) || ts.isEnumDeclaration(statement))
+    checkType(statement, exported.types, report);
+  else if (ts.isFunctionDeclaration(statement))
+  {
+    const name = statement.name?.text ?? 'default';
+    if (isExported(statement, name, exported.values) && !hasValueSummary(statement, name))
+      report(statement, name);
+  }
+}
+
+/** Record missing descriptions by declaration kind and name, independent of line numbers. */
+export function moduleOmissions(file, code)
+{
+  const missing = [];
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
   const first = source.statements[0] ?? source.endOfFileToken;
   const introduction = fileTag(first.jsDoc?.[0]);
   const fileName = basename(file, extname(file));
   const title = fileName.replace(/[^\p{L}\p{N}]/gu, '');
   if (!hasSummary(introduction?.comment, title))
-    failures.push(file + ':1 @file');
+  {
+    const header = { rule: 'file', path: file, line: 1, detail: '@file' };
+    missing.push(header);
+  }
 
-  /** Identify the declaration that needs a separate summary, including local aliases. */
+  /** Keep repeated declarations separate even when their names match. */
   function report(statement, name)
   {
     const position = source.getLineAndCharacterOfPosition(statement.getStart());
-    failures.push(file + ':' + (position.line + 1) + ' ' + name);
+    const rule = ts.SyntaxKind[statement.kind];
+    const issue = { rule, path: file, detail: name, line: position.line + 1 };
+    missing.push(issue);
   }
 
-  const exported = localValueExports(source.statements);
+  const exported = localExports(source.statements);
   for (const statement of source.statements)
-  {
-    if (ts.isVariableStatement(statement))
-      checkConstants(statement, exported, report);
-    if (inlineDefault(statement) && !hasValueSummary(statement, 'default'))
-      report(statement, 'default');
-  }
+    checkDeclaration(statement, exported, report);
+  return missing;
 }

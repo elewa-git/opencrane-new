@@ -24,9 +24,16 @@ function write(file, contents) {
   writeFileSync(path, contents);
 }
 
-function check(base = '', ...args) {
-  const env = { ...process.env, BASE_SHA: base };
-  return spawnSync(process.execPath, [checker, ...args], { cwd: repository, env, encoding: 'utf8' });
+function checkWithBases(base, quality, args)
+{
+  const env = { ...process.env, BASE_SHA: base, QUALITY_BASE_SHA: quality };
+  const options = { cwd: repository, env, encoding: 'utf8' };
+  return spawnSync(process.execPath, [checker, ...args], options);
+}
+
+function check(base = '', ...args)
+{
+  return checkWithBases(base, '', args);
 }
 
 beforeEach(createRepository);
@@ -240,6 +247,7 @@ function distinguishLocalExports()
     'export { unrelated } from "./foreign.ts";',
     'export type { privateMode };',
     'export { type unrelated };',
+    summary,
     'export type Choice = typeof member;',
   );
   expect(result.status, result.stderr).toBe(0);
@@ -249,7 +257,7 @@ function distinguishLocalExports()
   expect(missing.stderr).toContain(modulePath + ':2 member');
 }
 
-test('follows local value exports and leaves types, private values and re-exports alone',
+test('follows local value exports and leaves private values and re-exports alone',
   distinguishLocalExports);
 
 function checkReviewedModules()
@@ -294,3 +302,170 @@ function checkFixtureModules()
 }
 
 test('keeps the demo fixture source documented after its move out of apps', checkFixtureModules);
+
+function checkPublicTypes()
+{
+  const result = checkModule(
+    introduction,
+    'export interface Policy {',
+    '  /** @returns true */',
+    '  allowed: boolean;',
+    '  canRead(): boolean;',
+    '  [id: string]: boolean;',
+    '}',
+    'export type { Saved as Stored };',
+    'type Saved = Readonly<{ value: { revision: string } }> & { updated?: boolean };',
+    'export enum Access { Granted, Refused }',
+    'export const Mode = { Deny: "deny", Ask: "ask" } as const;',
+    'export class Reader {',
+    '  public readonly amount = 0;',
+    '  private token = "test";',
+    '  #secret = "local";',
+    '  protected owner = "self";',
+    '}',
+    'interface Private { hidden: boolean }',
+    'export type { Private } from "./foreign.ts";',
+  );
+  expect(result.status).toBe(1);
+  const missing = [
+    'Policy', 'Policy.allowed', 'Policy.canRead', 'Policy.[index]', 'Saved',
+    'Saved.value', 'Saved.value.revision', 'Saved.updated', 'Access', 'Access.Granted',
+    'Access.Refused', 'Mode.Deny', 'Mode.Ask', 'Reader', 'Reader.amount',
+  ];
+  for (const name of missing)
+    expect(result.stderr).toContain(' ' + name + '\n');
+  for (const name of ['Reader.token', 'Reader.#secret', 'Reader.owner', 'Private'])
+    expect(result.stderr).not.toContain(name);
+}
+
+test('checks public declarations and fields including local type aliases and named states',
+  checkPublicTypes);
+
+function compareModuleSites()
+{
+  const file = 'apps/web/state/people/members.types.ts';
+  const before = [
+    'export interface Member {',
+    '  account: string;',
+    '  /** Confirm access before editing this member. */',
+    '  allowed: boolean;',
+    '}',
+    'export const quota = 1;',
+    'export type Plan = { member: string };',
+    'export default function () { return 1; }',
+  ];
+  write(file, before.join('\n'));
+  const base = commitBase(repository);
+  write(file, '\n' + before.join('\n'));
+  expect(check(base).status).toBe(0);
+  const audit = check(base, '--modules-all');
+  expect(audit.status).toBe(1);
+  for (const name of ['@file', 'Member.account', 'quota', 'Plan.member', 'default'])
+    expect(audit.stderr).toContain(' ' + name + '\n');
+  write(file, [
+    'export interface Member {',
+    '  account: string;',
+    '  allowed: boolean;',
+    '  joined: number;',
+    '}',
+    'export const balance = 1;',
+    'export type Plan = { account: string };',
+  ].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  for (const name of ['Member.allowed', 'Member.joined', 'balance', 'Plan.account'])
+    expect(result.stderr).toContain(' ' + name + '\n');
+  expect(result.stderr).not.toContain(' Member.account\n');
+  expect(result.stderr).not.toContain(' @file\n');
+}
+
+test('keeps old omissions at the same site and rejects replacement or newly undocumented sites',
+  compareModuleSites);
+
+function checkEveryProductRoot()
+{
+  const source = [
+    'libs/example/subdomain/src/example.ts',
+    'apps/example/src/main.mjs',
+    'apps/web/state/people/example.ts',
+  ];
+  for (const path of source)
+    write(path, 'export default { mode: "deny" };');
+  const excluded = [
+    'libs/example/test/support.ts', 'apps/example/src/example.spec.ts',
+    'apps/web/state/people/example.test.ts', 'libs/example/src/generated.d.ts',
+    'scripts/helper.mjs',
+  ];
+  for (const path of excluded)
+    write(path, 'export const skipped = 1;');
+  const result = check();
+  expect(result.status).toBe(1);
+  for (const file of source)
+  {
+    expect(result.stderr).toContain(file + ':1 @file');
+    expect(result.stderr).toContain(file + ':1 default');
+  }
+  expect(result.stderr).not.toContain('skipped');
+}
+
+test('applies the module rules to untracked product files and leaves test code alone',
+  checkEveryProductRoot);
+
+function maintainSeparateBaselines()
+{
+  write(modulePath, introduction);
+  const functionBase = commitBase(repository);
+  const constant = 'export const fallback = "deny";';
+  const helper = 'function retrieve() {}';
+  write(modulePath, [introduction, constant, helper].join('\n'));
+  const moduleBase = commitBase(repository);
+
+  const unchanged = checkWithBases(functionBase, moduleBase, []);
+  expect(unchanged.status).toBe(1);
+  expect(unchanged.stderr).toContain(' retrieve\n');
+  expect(unchanged.stderr).not.toContain(' fallback\n');
+
+  write(modulePath, [introduction, summary, constant].join('\n'));
+  const fixed = commitBase(repository);
+  write(modulePath, [introduction, constant].join('\n'));
+  const regression = check(fixed);
+  expect(regression.status).toBe(1);
+  expect(regression.stderr).toContain(' fallback\n');
+}
+
+test('uses the quality base only for public sites and retires fixed omissions after merge',
+  maintainSeparateBaselines);
+
+function acceptPublicTypes()
+{
+  const result = checkModule(
+    introduction,
+    '/** Hold the reviewed policy for one account. */',
+    'interface Policy {',
+    '  /** True only while the member still has access. */',
+    '  allowed: boolean;',
+    '  /** Name the revision the administrator checked. */',
+    '  revision: string;',
+    '}',
+    'export { type Policy as Review };',
+    '/** List the choices a policy can enforce. */',
+    'export const Mode = ({',
+    '  /** Refuse the operation immediately. */',
+    '  Deny: "deny",',
+    '  /** Request confirmation before continuing. */',
+    '  Ask: "ask",',
+    '} as const) satisfies Record<string, string>;',
+    '/** Keep the public decision available for the next read. */',
+    'export default class {',
+    '  /** Supply the policy for the current account. */',
+    '  constructor(',
+    '    /** Keep the checked policy visible to the caller. */',
+    '    public readonly policy: Policy,',
+    '  ) {}',
+    '}',
+  );
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('accepts separately documented fields, state keys and anonymous class exports',
+  acceptPublicTypes);
