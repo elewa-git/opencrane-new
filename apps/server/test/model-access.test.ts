@@ -550,6 +550,19 @@ async function iamFailureAndUnappliedMembershipReturn503() {
 it('returns no data when IAM is unavailable or a membership change is unapplied',
   iamFailureAndUnappliedMembershipReturn503);
 
+async function accessChecksPrecedeInputErrors()
+{
+  const badModel = await request('/api/org/models/%21/access', 'idp-bob');
+  const query = '/api/org/models/gpt-6-luna/access/candidates?kind=person';
+  const badKind = await request(query, 'idp-bob');
+  for (const response of [badModel, badKind])
+  {
+    expect(response.statusCode).toBe(403);
+    expect(response.json()).toEqual({ status: 'refused' });
+  }
+}
+it('checks admin access before validating model and candidate input', accessChecksPrecedeInputErrors);
+
 async function badModelAndCandidateInputReturns400() {
   const badModel = await request('/api/org/models/%21/access');
   expect(badModel.statusCode).toBe(400);
@@ -636,7 +649,7 @@ function changeBody(commandId: string, action = 'grant', granteeKind = 'member',
   return { commandId, action, granteeKind, granteeId, expectedSequence };
 }
 
-function writeAccess(body: Record<string, unknown>, sub = 'idp-owner',
+function writeAccess(body: ReturnType<typeof changeBody>, sub = 'idp-owner',
   orgId = 'org-acme', origin = 'https://app.example.test', modelId = 'gpt-6-sol', server = app) {
   return server.inject({ method: 'POST', url: `/api/org/models/${modelId}/access`, payload: body,
     headers: { origin, cookie: sessionCookie(config, {
@@ -699,7 +712,7 @@ const refusedChanges = [
     { granteeId: 'removed' }, 409],
 ] as const;
 async function refusesChange(name: string, sub: string, org: string, origin: string,
-  extra: Record<string, unknown>, code: number) {
+  extra: (typeof refusedChanges)[number][4], code: number) {
   const before = await nats.store.head();
   const expected = await nats.store.head(grantStream('model', 'gpt-6-sol'));
   const body = { ...changeBody(`refuse-${name.replaceAll(' ', '-')}`, 'grant', 'member', 'bob', expected), ...extra };
@@ -1172,6 +1185,35 @@ async function keepsUnseededStartingGrantsRevoked() {
 it('keeps unseeded person, shared assistant and team starting grants revoked',
   keepsUnseededStartingGrantsRevoked);
 
+async function unavailableMemberLookup()
+{
+  // A lookalike message from a failed lookup must not be treated as an access refusal.
+  const failure = { message: 'Wrong silo' };
+  const memberId = vi.fn<typeof resolveMemberId>();
+  memberId.mockRejectedValue(failure);
+  const feed = { memberId };
+  const modelAccess = { silo: 'acme', store: nats.store, db: database, binding, feed };
+  const options = { modelAccess };
+  const service = buildServer(config, options);
+  try
+  {
+    const identity = {
+      sub: 'idp-owner', orgId: 'org-acme', roles: [], authTime: 1790856000, exp: 2000000000,
+    };
+    const headers = { cookie: sessionCookie(config, identity).cookie };
+    const url = '/api/org/models/gpt-6-sol/access';
+    const read = { url, headers };
+    const response = await service.inject(read);
+    expect(response.statusCode).toBe(503);
+    expect(response.json()).toEqual({ status: 'unavailable' });
+  }
+  finally
+  {
+    await service.close();
+  }
+}
+it('reports a failed member lookup without disclosing its details', unavailableMemberLookup);
+
 async function iamUnavailableReadReturns503() {
   const unavailableBinding = { ...binding, apiUrl: 'http://127.0.0.1:1' };
   const unavailableApp = buildServer(config, {
@@ -1236,9 +1278,11 @@ async function aReadUsesTheAuthorityCheckedWhenItStarted() {
   const grantReadStarted = new Promise<void>(resolveGrantReadStarted);
   const grantReadGate = new Promise<void>(resolveGrantReadGate);
   const originalQuery = database.query.bind(database);
-  database.query = async function query<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[],
-  ) {
+  database.query = async function query<
+    Row extends Awaited<ReturnType<typeof originalQuery>>['rows'][number],
+    Value,
+  >(sql: string, values?: Value[])
+  {
     if (sql.includes('FROM model_access_grants a')) {
       startGrantRead();
       await grantReadGate;
