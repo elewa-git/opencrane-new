@@ -1,4 +1,4 @@
-import { getEventDefinition, memoryContextRecordedDataSchema } from '@opencrane/events';
+import { getEventDefinition, memoryContextRecordedDataSchema } from '../src/index.ts';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { readRecordedContext } from '../src/recorded-context.ts';

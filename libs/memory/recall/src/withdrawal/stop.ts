@@ -1,5 +1,5 @@
 import type { MemoryContextRecord } from '@opencrane/events';
-import { readRecordedContext } from '../recorded-context.ts';
+import { readRecordedContext } from '@opencrane/events';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary';
 
 const identityFields = ['conversationId', 'turnId', 'requesterId', 'assistantId',

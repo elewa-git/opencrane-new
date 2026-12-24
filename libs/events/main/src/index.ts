@@ -122,6 +122,7 @@ export { companyConnectionRefreshedDataSchema, companyConnectionCreatedDataSchem
   connectionOperationClosedDataSchema, connectionSelectedDataSchema,
   companyOptInSetDataSchema, connectionOAuthStartedDataSchema, connectionRefreshStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema } from './connections.ts';
+export { readRecordedContext } from './recorded-context.ts';
 export { memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
   type MemoryContextRecord } from './memory-context.ts';
 

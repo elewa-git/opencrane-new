@@ -13,6 +13,7 @@ producers and readers.
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
   Its `readEventFields` helper checks the fields a reader asks for.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.
+- [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
 - [`model-usage.ts`](model-usage.ts) checks the counts and price table shared by model receipts and settlements.

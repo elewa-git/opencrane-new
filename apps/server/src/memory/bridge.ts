@@ -1,5 +1,5 @@
 import type { Binding } from '@opencrane/authz';
-import { readRecordedContext } from '@opencrane/memory-recall/recorded-context';
+import { readRecordedContext } from '@opencrane/events';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore } from '@opencrane/event-store';

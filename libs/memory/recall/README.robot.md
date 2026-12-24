@@ -2,7 +2,7 @@
 
 ## Reading a saved turn
 
-Use `readRecordedContext` from `@opencrane/memory-recall/recorded-context`.
+Use `readRecordedContext` from [Events](../../events/main/README.robot.md#saved-memory-turns).
 The revision watcher, the Server bridge and the Stop check use the event
 validator for the whole record, including its source and conversation.
 Return the validator’s result, including defaults. Malformed JSON or an

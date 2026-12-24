@@ -10,6 +10,9 @@ that saved conversation data keeps private text out of records that must omit it
 
 ## Main files
 
+- [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
+  conversation and turn identity before a reader can use a record.
+
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
 - [`envelope.test.ts`](envelope.test.ts) checks the common fields.
 - [`generated-examples.test.ts`](generated-examples.test.ts) checks examples of registered events.

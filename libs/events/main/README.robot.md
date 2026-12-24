@@ -18,6 +18,15 @@ A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
 the scan found no malware using a list last updated at least 24 hours earlier.
 Omit the warning on other uploads. A later refresh cannot change a saved scan.
 
+## Saved Memory turns
+
+Import `readRecordedContext` from `@opencrane/events`. Give it the saved
+JSON for one `agent.memory_context_recorded` event. It checks the full
+event with `memoryContextRecordedEventSchema`, including the writer and
+conversation. It returns the validated record with its defaults. A broken
+JSON document raises `SyntaxError`. A rejected event raises `ZodError`.
+This checks the record format. Callers still need the current permissions.
+
 ## Memory tool definitions
 
 `memory-recall.ts` owns the existing Recall, Remember, Correct and Forget definitions.

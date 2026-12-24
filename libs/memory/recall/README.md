@@ -73,12 +73,12 @@ Server sends Stop to the matching computer.
 
 ## How to run or test it
 
-Run from the repository root. The [record checks](test/README.md) and
+Run from the repository root. The [record checks](../../events/main/test/recorded-context.test.ts) and
 proof tests run locally. The reference
 tests use the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
 
 ```sh
-nice -n 10 npm test -- libs/memory/recall/test
+nice -n 10 npm test -- libs/events/main/test/recorded-context.test.ts
 nice -n 10 npm run typecheck -w @opencrane/memory-recall
 nice -n 10 npm test -- apps/server/test/memory-recall-proof.test.ts
 nice -n 10 npm test -- apps/server/test/recall-references.test.ts
