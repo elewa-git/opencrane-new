@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, it } from 'vitest';
 
-import { discoverInventory } from '../../server/test/inventory.ts';
+import { discoverInventory } from '@opencrane/tools';
 import type { DemoCredentials } from '../src/demo.types.ts';
 import { createDemoServer } from '../src/server.ts';
 import { accountReply, inventoryReply } from './support/replies.ts';
