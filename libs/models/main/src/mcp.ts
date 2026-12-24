@@ -1,7 +1,8 @@
 /** @file Match the tool request and current turn to the silo's saved tool policy. */
 import {
-  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod, toolProtocolVersion,
+  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod,
 } from '@opencrane/protocol-tools-requests/call';
+import { toolProtocolVersion } from '@opencrane/protocol-tools-requests/request';
 import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
