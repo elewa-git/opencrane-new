@@ -2,11 +2,17 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { Turn } from '../turns/input/turn-frame.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 
+/** Turn details that determine which session settings may be used. */
 export type ComputerSessionFacts = {
+  /** Conversation that owns the session. */
   conversationId?: string | undefined;
+  /** Requested mode for ordinary or restricted execution. */
   executionMode?: Turn['executionMode'] | undefined;
+  /** Sharing rules that limit which private features are available. */
   sharingClass?: Turn['sharingClass'] | undefined;
+  /** Sender attempt that distinguishes unattended routine preparation. */
   senderAttemptId?: string | undefined;
+  /** Kind of assistant that will receive the instructions. */
   assistantKind?: 'personal' | 'team' | undefined;
 };
 

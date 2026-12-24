@@ -34,8 +34,22 @@ export async function readArtifact(id: string, offset: number) {
   return result.output;
 }
 
-export type Artifact = { id: string; reason: string }
-  | { id: string; name: string; size: number; sha256: string };
+/** A file ready to transfer or a record explaining why it was refused. */
+export type Artifact = {
+  /** Identity of the refused workspace file. */
+  id: string;
+  /** Reason the workspace scanner excluded this file. */
+  reason: string
+} | {
+  /** Identity used for subsequent reads. */
+  id: string;
+  /** File name to offer in the conversation. */
+  name: string;
+  /** Length of the file in bytes. */
+  size: number;
+  /** Digest used to check the transferred contents. */
+  sha256: string
+};
 
 export function parseArtifacts(value: unknown): Artifact[] {
   if (!Array.isArray(value) || value.length > 17) throw new Error('Invalid artifacts');

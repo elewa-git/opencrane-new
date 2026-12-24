@@ -11,7 +11,13 @@ type TerminalCommand = {
   output: string;
   result: string;
 };
-export type TerminalSnapshot = { commands: TerminalCommand[]; idle: boolean };
+/** The command list and activity state displayed together. */
+export type TerminalSnapshot = {
+  /** Most recent commands with their filtered output and results. */
+  commands: TerminalCommand[];
+  /** Whether the terminal is waiting for more work. */
+  idle: boolean
+};
 type CommandRun = { turnId: string; startedAt: number };
 
 function runningCommand(command: TerminalCommand): boolean {

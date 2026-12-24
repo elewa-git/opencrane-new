@@ -4,11 +4,17 @@ import { createInterface } from 'node:readline';
 import { isSafeFileName, isSafeId, MAX_UPLOAD_BYTES } from './file-rules.ts';
 import { record } from '../codex/http.ts';
 
+/** Metadata that describes the completed file expected by the receiver. */
 export interface WorkspaceFile {
+  /** Conversation that owns the upload. */
   conversationId: string;
+  /** Identity assigned to the transferred file. */
   fileId: string;
+  /** Checked workspace name. */
   name: string;
+  /** Expected length in bytes. */
   size: number;
+  /** Expected digest of the complete file. */
   sha256: string;
 }
 

@@ -8,8 +8,11 @@ import { wireReport, type BridgeReport } from '../reports/report-journal.ts';
 import { parseTurn, type TurnDriver } from '../turns/turn-runner.ts';
 import { filePackets } from '../files/files.ts';
 
+/** Connection state shared by the bridge and the active socket. */
 export interface BridgeSocketState {
+  /** Current connection to Server when present. */
   socket?: WebSocket;
+  /** Whether this connection has resumed report delivery. */
   resumed: boolean;
 }
 

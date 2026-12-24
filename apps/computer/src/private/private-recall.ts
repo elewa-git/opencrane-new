@@ -5,6 +5,7 @@ import { record } from '../codex/http.ts';
 import { parseTools, type Turn } from '../turns/input/turn-frame.ts';
 import type { PrivateThreadBinding, threadLoads } from '../turns/threads/thread-loads.ts';
 
+/** Identify the owner of the private thread before attaching a session. */
 export type RecallOwner = Omit<PrivateThreadBinding, 'session' | 'tools' | 'grant' | 'checkTools'>;
 
 function recallTools(input: Turn) {

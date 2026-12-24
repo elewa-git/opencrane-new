@@ -34,7 +34,9 @@ function logFailure(error: unknown, operation: string) {
   const entry = { level: 'warn', operation, err: failureDetails(error) };
   process.stderr.write(`${JSON.stringify(entry)}\n`);
 }
+/** Validated page request from the command line. */
 export type WebRequest = z.infer<typeof inputSchema>;
+/** Fetch one authorised page or reject with a failure. */
 export type WebRequestHandler = (input: WebRequest) => Promise<WebFetchResult>;
 export type { WebRefusalReason } from './web-responses.ts';
 
