@@ -44,12 +44,3 @@ export const Origin = {
   Restricted: 'restricted',
   Hidden: 'hidden',
 } as const;
-
-/** Expected conversation, review and bridge fields for a requested side chat. */
-export const StartWire = {
-  Direct: 'direct',
-  Queued: 'queued',
-  Model: 'model',
-  SharedOnly: 'shared_only',
-  Acknowledged: 'ack',
-} as const;

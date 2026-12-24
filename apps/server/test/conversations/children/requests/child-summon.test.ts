@@ -26,8 +26,9 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../../support/duplicate-window.ts';
 import {
   ChatEvent, Person, Mode, Reply, ChildEvent, ChatAccess, ChildFailure,
+  StartWire,
 } from '../wire-examples.ts';
-import { StartCase, StartWire } from './request-cases.ts';
+import { StartCase } from './request-cases.ts';
 
 const eventSchema = eventEnvelopeSchema(savedEventFields);
 let context: Awaited<ReturnType<typeof summonFixture>>;

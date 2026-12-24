@@ -23,8 +23,9 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
 import { testAuthConfig } from '../../../support/test-auth-config.ts';
 import {
   ChatEvent, Person, Mode, Reply, Method, SocketCommand, ChatAccess,
+  StartWire,
 } from '../wire-examples.ts';
-import { StartCase, StartWire } from './request-cases.ts';
+import { StartCase } from './request-cases.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;

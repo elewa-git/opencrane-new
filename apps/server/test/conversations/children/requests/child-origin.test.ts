@@ -16,8 +16,9 @@ import { childFixture, childSession } from '../../../support/child-fixture.ts';
 import {
   ChatEvent, ChatStream, Conversation, Person, Mode, Join, Content, Reply, Method,
   ChatAccess,
+  StartWire,
 } from '../wire-examples.ts';
-import { SourceCase, Delay, Origin, StartWire } from './request-cases.ts';
+import { SourceCase, Delay, Origin } from './request-cases.ts';
 
 type SavedProjection = { row: z.core.util.JSONType };
 type ProxyRequest = Pick<IncomingMessage, 'url' | 'method'> & AsyncIterable<Buffer | string>;
