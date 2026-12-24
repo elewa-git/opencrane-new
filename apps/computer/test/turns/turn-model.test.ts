@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { reportJournal, wireReport, type BridgeReport } from '../../src/reports/report-journal.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
+import { nativeTurnTermination } from '../../src/turns/turn-outcome.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { readAcknowledgedGrant } from '../../src/turns/active/grant.ts';
 import { GrantRequests } from '../../src/turns/active/grant-requests.ts';
@@ -356,10 +357,12 @@ async function recordsTerminalReason(testCase: TerminalReasonCase) {
         threadId: 'thread', item: { type: 'commandExecution' },
       } });
     }
-    test.runner.complete({ method: 'turn/completed', params: {
-      threadId: 'thread', turn: { id: 'codex-turn', status: testCase.status,
-        error: { message: testCase.nativeError } },
-    } });
+    const turn = { id: 'codex-turn', status: testCase.status };
+    const error = testCase.nativeError;
+    const outcome = error === undefined ? turn : { ...turn, error: { message: error } };
+    const params = { threadId: 'thread', turn: outcome };
+    const notification = { method: 'turn/completed', params };
+    test.runner.complete(notification);
     const terminal = test.reports.at(-1)!;
     expect(terminal).toMatchObject({ type: 'agent.turn_failed', reason: testCase.reason,
       nativeTermination: 'turn_completed' });
@@ -432,6 +435,14 @@ async function retriesFailedInterrupt() {
 }
 it('retries a failed interrupt and shares the successful retry with later Stops',
   retriesFailedInterrupt);
+
+function refusesListAsTerminalStatus()
+{
+  const turn = { id: 'codex-turn', status: ['completed'] };
+  const evidence = nativeTurnTermination(turn, turn.id);
+  deepStrictEqual(evidence, undefined);
+}
+it('requires a status string before recording proof of termination', refusesListAsTerminalStatus);
 
 async function nativeCompletionEvidence(nativeTurnId: string, withArtifacts: boolean) {
   const test = modelFixture('gpt-6-luna');

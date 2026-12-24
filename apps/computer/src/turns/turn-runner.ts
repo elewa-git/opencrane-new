@@ -8,6 +8,7 @@ import { logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { privateRecall } from '../private/private-recall.ts';
+import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
 import { BridgeGate } from '../bridge/bridge-gate.ts';
 import { modelForTask } from '@opencrane/models/routing';
@@ -798,9 +799,10 @@ class TurnRunner {
   }
 
   /** Keep one ordered notification queue per bridge across socket changes. */
-  complete<Message extends object>(value: Message)
+  complete<Message>(value: Message)
   {
-    this.notifications.complete(value);
+    const event = jsonObject(value);
+    this.notifications.complete(event);
   }
 
   /** Release a closed thread and its remaining grant. */
