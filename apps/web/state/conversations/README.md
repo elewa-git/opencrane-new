@@ -52,9 +52,9 @@ reply cannot replace a newer check or reopen a dismissed request.
 [Tool announcements](chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.
 
-[Assistant chat requests](chat-session-http.ts) check each reply with Protocol.
+[Assistant chat requests](requests/chat-session-http.ts) check each reply with Protocol.
 When a send might have succeeded, the workspace looks up the original message
-before offering to retry it. The [command types](chat-session-http.types.ts)
+before offering to retry it. The [command types](requests/chat-session-http.types.ts)
 keep the conversation and the saved request together.
 
 The [reply display types](markdown/README.md) describe the diagram
@@ -95,7 +95,7 @@ The [conversation list](conversation-list.store.ts) loads Recent or Archived
 conversations and earlier welcomes. Searching again cancels the previous
 read. When a saved link is missing from the current page, the same reader
 checks both sections. [List types](conversation-list.types.ts) distinguish
-a changed list from a loss of access. The [pending message](pending-message.types.ts)
+a changed list from a loss of access. The [pending message](requests/pending-message.types.ts)
 keeps the id, text, files and choices the person submitted.
 
 The [transcript](chat-state.ts) keeps [turns and tool activity](chat-state.types.ts) together.

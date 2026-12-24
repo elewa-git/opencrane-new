@@ -74,7 +74,7 @@ export function operation(node) {
 // Keep raw request functions inside state. Some modules also export display helpers.
 // An empty list means every runtime export in that module makes requests.
 const requestModules = new Map([
-  ['state/conversations/chat-session-http', [
+  ['state/conversations/requests/chat-session-http', [
     'readChatIdentity', 'requestChat', 'postChat', 'readChatTail', 'savedChatChange', 'sendChatMessage',
   ]],
   ['state/conversations/direct/requests/chat-api', []],

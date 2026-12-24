@@ -231,9 +231,9 @@ function rejectsWrapper(source)
 }
 
 test.each([
-  "import { requestChat } from '../../state/conversations/chat-session-http'",
+  "import { requestChat } from '../../state/conversations/requests/chat-session-http'",
   "export * as api from '../../state/conversations/direct/requests/chat-api'",
-  "import { postChat as post } from '../../state/conversations/chat-session-http.ts'",
+  "import { postChat as post } from '../../state/conversations/requests/chat-session-http.ts'",
   "import { postOnboardingCommand as send } from '../../state/onboarding/requests/onboarding-command'",
   "import { requestChange } from '../../state/memory/requests/memory-change'",
   "import * as api from '../../state/models/providers/provider-api'",
@@ -261,7 +261,7 @@ function checksFeatureHelper(source)
 
 test.each([
   "export function start() { return fetch('/members') }",
-  "import { requestChat as send } from '../../../../state/conversations/chat-session-http';"
+  "import { requestChat as send } from '../../../../state/conversations/requests/chat-session-http';"
     + "export function load() { send(path) }",
   "export { postOnboardingCommand } from '../../../../state/onboarding/requests/onboarding-command'",
 ])('checks a helper in a feature even without a decorator via %s', checksFeatureHelper);
@@ -269,7 +269,7 @@ test.each([
 function permitsPureImports()
 {
   const source = `
-import { ReadFailure, type requestChat } from '../../state/conversations/chat-session-http';
+import { ReadFailure, type requestChat } from '../../state/conversations/requests/chat-session-http';
 import type { ProviderRow } from '../../state/models/providers/provider-api';
 import { followsReview } from '../../state/memory/requests/memory-change';
 import { sendUpload } from './local-action';
@@ -278,7 +278,7 @@ ${component} {}`;
   writeFileSync(join(repository, file), source);
   mkdirSync(join(repository, 'apps/web/state'), { recursive: true });
   writeFileSync(join(repository, 'apps/web/state/page.store.ts'),
-    "import { requestChat } from './conversations/chat-session-http'; export { requestChat }");
+    "import { requestChat } from './conversations/requests/chat-session-http'; export { requestChat }");
   const result = check();
   expect(result.status, result.stderr).toBe(0);
 }

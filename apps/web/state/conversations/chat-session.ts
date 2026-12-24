@@ -13,13 +13,13 @@ import { waitForRead } from '../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './chat-state';
-import { ChatSendFailure, type SendFailure } from './chat-session-http.types';
+import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from './chat-session-stop';
 import { sessionWaiting } from './chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
-  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
+  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';
 import { ReadMarker } from './read-marker.store';
-import type { PendingChatMessage } from './pending-message.types';
+import type { PendingChatMessage } from './requests/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   selectedSessionAssistant }

@@ -3,7 +3,7 @@ import { TurnAuthor, type Turn } from './chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { ConversationReadFailure } from './conversation-list.types';
 import { findConversation } from './conversation-list.store';
-import type { PendingChatMessage } from './pending-message.types';
+import type { PendingChatMessage } from './requests/pending-message.types';
 
 /** Keep a new session id for retries and take a copy of the selected attachments. */
 export function createPendingMessage(

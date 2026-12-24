@@ -2,7 +2,7 @@ import { effect, signal, type EffectCleanupRegisterFn } from '@angular/core';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetStopState } from '@opencrane/protocol-models-spending/values';
 
-import { isChatAccessFailure, requestChat } from '../../conversations/chat-session-http';
+import { isChatAccessFailure, requestChat } from '../../conversations/requests/chat-session-http';
 import type { BudgetStopInputs, SavedBudgetStop } from './budget-stop.types';
 
 /** Keep the latest readable stop for one notice and ignore replies from earlier selections. */

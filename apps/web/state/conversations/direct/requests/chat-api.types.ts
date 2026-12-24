@@ -6,7 +6,7 @@ import type {
 import type { z } from 'zod';
 import { ConversationMode, ConversationReadFailure } from '../../conversation-list.types';
 import type { HistoryPage } from '../../chat-history.types';
-import type { PendingChatMessage } from '../../pending-message.types';
+import type { PendingChatMessage } from '../../requests/pending-message.types';
 
 /** Begin a colleague search before the server has returned a cursor. */
 export const firstColleaguePage = '';

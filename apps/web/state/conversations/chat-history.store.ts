@@ -9,7 +9,7 @@ import { shortTime } from '../presentation';
 import { toolTransitionAnnouncement } from './chat-announcement';
 import type { ChatHistorySession, HistoryPage } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
-  from './chat-session-http';
+  from './requests/chat-session-http';
 import { applyComputerMessage, updateComputerStatus } from './chat-session-status';
 import type { ChatSessionStop } from './chat-session-stop';
 import { shouldAnnounceBudgetStop } from './chat-state';

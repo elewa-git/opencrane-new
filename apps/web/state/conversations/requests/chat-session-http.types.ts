@@ -1,6 +1,6 @@
 /** @file Describe the checked requests and replies for chats with an assistant. */
 
-import { ConversationMode } from './conversation-list.types';
+import { ConversationMode } from '../conversation-list.types';
 import type { PendingChatMessage } from './pending-message.types';
 
 /** Keep the command id and turn together when a member stops an answer. */
