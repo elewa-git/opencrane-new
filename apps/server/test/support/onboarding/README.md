@@ -12,6 +12,7 @@ scenario choose whether to update the personal settings projection.
 
 - [Sign-in](onboarding-login.ts) returns the destination chosen by the authentication callback.
 - [Completed welcome](completed-welcome.ts) saves answers and the final completion receipt.
+- [Welcome fields](welcome-example.types.ts) link those examples to one survey and final answer.
 
 ## How it connects
 

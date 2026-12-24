@@ -6,12 +6,13 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { WelcomeOverrides } from './welcome-example.types.ts';
 
 const defaultMember = { silo: 'test', memberId: 'alice' };
 
 /** Save each welcome event under the same identity as the chat session. */
 export async function appendWelcomeExample(store: EventStore, type: string,
-  overrides: Record<string, unknown> = {}, id?: string, member = defaultMember) {
+  overrides: WelcomeOverrides = {}, id?: string, member = defaultMember) {
   const example = getEventDefinition(type)!.example;
   const fields = z.record(z.string(), z.unknown()).parse(example);
   const data = { ...fields, memberId: member.memberId, ...overrides };
