@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import type { PersonalProfileRow } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { assistantChoice, readRevocation } from '../../../../../test/support/personal-tool-commands';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { assistantChoice, readRevocation } from '../../../../../../test/support/personal-tool-commands';
 import type { ConnectionReply, ProfilePage }
-  from '../../../../../test/support/personal-tool-replies.types';
+  from '../../../../../../test/support/personal-tool-replies.types';
 import { ToolConnectionsComponent } from './tool-connections.component';
 
 const saved: PersonalProfileRow = {

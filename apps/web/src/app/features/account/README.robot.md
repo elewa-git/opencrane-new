@@ -105,7 +105,7 @@ Manage connection opens the member's saved profiles, including after a grant is
 removed. Saving a choice or revoking a key refreshes the tool statuses.
 [Assistant choices](../../../../state/tools/key-assistants.store.ts) keep an uncertain
 selection with its original reference. The status check reads the result before
-refreshing the list. [Tool permissions](../tools/personal/tool-permissions.component.ts)
+refreshing the list. [Tool permissions](../tools/personal/permissions/tool-permissions.component.ts)
 show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permissions.store.ts)
 saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
@@ -115,7 +115,7 @@ name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.
 
-The [saved connections panel](../tools/personal/tool-connections.component.ts)
+The [saved connections panel](../tools/personal/connections/tool-connections.component.ts)
 opens a [store](../../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is
 shown separately and never means a grant. A blocked profile stays visible.

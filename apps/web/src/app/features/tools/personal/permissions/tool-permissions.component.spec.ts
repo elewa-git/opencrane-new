@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { personalToolChoiceSchema, type PersonalToolPermission } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { ToolPermissionsComponent } from './tool-permissions.component';
 
 async function savesAndReloads() {

@@ -1,4 +1,4 @@
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { PersonalConnectionNoticeComponent } from './personal-connection-notice.component';
 

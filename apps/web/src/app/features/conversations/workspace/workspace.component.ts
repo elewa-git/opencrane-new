@@ -1,6 +1,6 @@
 /** @file Connect assistant conversations to the composer, transcript and session panels. */
 
-import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal-connection-notice.component';
+import { PersonalConnectionNoticeComponent } from '../../tools/personal/notice/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 import { SignOutComponent } from '../../identity/elements/sign-out.component';

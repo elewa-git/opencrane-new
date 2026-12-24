@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, effect, HostListener, input, type O
 import { PersonalConnectionReason } from '@opencrane/protocol';
 
 import { PersonalConnectionNoticeStore }
-  from '../../../../../state/tools/personal-connection-notice.store';
+  from '../../../../../../state/tools/personal-connection-notice.store';
 
 /** Show the next step for each app the selected assistant needs. */
 @Component({

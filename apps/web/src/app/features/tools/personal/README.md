@@ -18,13 +18,13 @@ A successful account check alone gives an assistant no new permission.
 
 | Screen | What a member can do |
 | --- | --- |
-| [Notice in chat](personal-connection-notice.component.ts) | See what the selected assistant needs and open the right app without losing a draft. |
+| [Notice in chat](notice/personal-connection-notice.component.ts) | See what the selected assistant needs and open the right app without losing a draft. |
 | [My tools](my-tools.component.ts) | Find an app, ask for one or open the matching connection from chat. |
-| [Saved profiles](tool-connections.component.ts) | Inspect an account and review its local revocation. |
+| [Saved profiles](connections/tool-connections.component.ts) | Inspect an account and review its local revocation. |
 | [Connect with a key](credentials/personal-key.component.ts) | Verify a key, check the account and choose it explicitly. |
 | [Sign in with the app](oauth/personal-oauth.component.ts) | Check the provider, review scopes and resume a sign-in. |
 | [Assistant choices](credentials/key-assistants.component.ts) | Choose assistants for the selected profile. |
-| [Tool permissions](tool-permissions.component.ts) | Check the organisation's rules and save a personal choice. |
+| [Tool permissions](permissions/tool-permissions.component.ts) | Check the organisation's rules and save a personal choice. |
 
 ## How it connects
 
