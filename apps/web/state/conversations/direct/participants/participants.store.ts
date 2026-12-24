@@ -1,15 +1,17 @@
+/** @file Track the people a member can add to or remove from the selected group chat. */
+
 import { signal } from '@angular/core';
 import { chatParticipantCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
-} from './requests/chat-api';
+} from '../requests/chat-api';
 import {
   ParticipantEvent, type ParticipantChange,
-} from '../direct-update.types';
-import { ReadState } from '../read-state.types';
-import type { Colleague } from '../recipient-picker.types';
-import { newDirectCommandId } from './requests/command-id';
+} from '../../direct-update.types';
+import { ReadState } from '../../read-state.types';
+import type { Colleague } from '../../recipient-picker.types';
+import { newDirectCommandId } from '../requests/command-id';
 
 type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';
 type Action = z.infer<typeof chatParticipantCommandSchema>['action'];
@@ -37,20 +39,35 @@ function isNotPresent(present: Set<string>, person: Colleague): boolean {
   return !present.has(person.memberId);
 }
 
+/** Manage the current participant review, including checks for a lost reply. */
 export class DirectChatParticipants {
+  /** Choose between a closed panel, a read and a pending membership change. */
   readonly state = signal<State>('closed');
+  /** Show the people currently in the group conversation. */
   readonly rows = signal<{ memberId: string; displayName: string | null }[]>([]);
+  /** Keep the search text while the participant panel remains open. */
   readonly query = signal('');
+  /** Offer colleagues who have yet to join this chat. */
   readonly eligibleColleagues = signal<Colleague[]>([]);
+  /** Continue the current search until the server reports its end. */
   readonly nextColleagueCursor = signal<string | null>('');
+  /** Distinguish an empty result from a search that needs another check. */
   readonly colleagueSearchState = signal<ReadState>(ReadState.Idle);
+  /** Explain the last membership result beside the controls. */
   readonly notice = signal('');
+  /** Check an unresolved request using the id sent with it. */
   readonly commandId = signal('');
+  /** Remember which membership action the member asked to perform. */
   readonly action = signal<Action | ''>('');
+  /** Submit the change against the membership the member reviewed. */
   readonly accessPosition = signal(0);
+  /** Offer membership changes only when the latest reply allows them. */
   readonly canManage = signal(false);
+  /** Let a participant leave when the current group rules allow it. */
   readonly canLeave = signal(false);
+  /** Prevent overlapping checks for the same command. */
   readonly checking = signal(false);
+  /** Remember the colleague whose eligibility needs checking again. */
   readonly stale = signal<Colleague | undefined>(undefined);
   private request: AbortController | undefined;
   private colleagueSearchRequest: AbortController | undefined;

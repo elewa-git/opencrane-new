@@ -11,12 +11,12 @@ import { DirectChatArchive } from './archive.store';
 import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
 import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
 import { ChildReview } from './child-review.store';
-import { DirectChatColleagues } from './colleagues.store';
+import { DirectChatColleagues } from './participants/colleagues.store';
 import { DirectDraftStore } from './draft.store';
 import { DirectHistoryStore } from './history.store';
 import { ReadState } from '../read-state.types';
 import { PageState, type DirectHistoryControls, type DirectPageView } from './page.types';
-import { DirectChatParticipants } from './participants.store';
+import { DirectChatParticipants } from './participants/participants.store';
 import { DirectConversationRows } from './rows.store';
 import { directConversationById } from './transcript';
 

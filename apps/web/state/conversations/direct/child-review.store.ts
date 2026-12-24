@@ -6,7 +6,7 @@ import {
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
 import { ParticipantEvent } from '../direct-update.types';
-import { directColleagueById } from './colleague-lookup';
+import { directColleagueById } from './participants/colleague-lookup';
 import type { Colleague } from '../recipient-picker.types';
 import {
   ChildAssistantState, type PendingChild, type ReviewedChild,

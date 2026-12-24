@@ -4,7 +4,7 @@ import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import {
   directColleagueById, otherParticipant,
-} from '../../../../../../state/conversations/direct/colleague-lookup';
+} from '../../../../../../state/conversations/direct/participants/colleague-lookup';
 import type { Colleague } from '../../../../../../state/conversations/recipient-picker.types';
 import { phoneMaxWidth } from '../../../../../../state/viewport';
 

@@ -5,7 +5,7 @@ import type { Colleague } from './recipient-picker.types';
 import type { PendingClose } from './close-review.types';
 import { checkDirectChange, closeConversation } from './direct/requests/chat-api';
 import { DirectResult } from './direct/requests/chat-api.types';
-import { directColleagueById } from './direct/colleague-lookup';
+import { directColleagueById } from './direct/participants/colleague-lookup';
 import { newDirectCommandId } from './direct/requests/command-id';
 import { utcDateTime } from '../presentation';
 

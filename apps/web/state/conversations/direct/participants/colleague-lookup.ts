@@ -1,3 +1,5 @@
+/** @file Match known colleagues to the member ids recorded in a conversation. */
+
 /** Find the other member of a conversation between two people. */
 export function otherParticipant(participantIds: string[], memberId: string): string | undefined {
   for (const participantId of participantIds) {

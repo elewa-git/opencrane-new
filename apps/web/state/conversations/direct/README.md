@@ -34,10 +34,10 @@ command id when a reply goes missing so the screen can check the result.
   original id so a status check never starts the work again.
 - [Command ids](requests/command-id.ts) distinguish a new request from a later
   check of the same request.
-- [Colleague lookup](colleague-lookup.ts) matches names to member ids and
+- [Colleague lookup](participants/colleague-lookup.ts) matches names to member ids and
   keeps the latest names when a search returns a different page.
-- [Colleague search](colleagues.store.ts) keeps known names and ignores late results.
-- [Participants](participants.store.ts) checks the current group and changes its membership.
+- [Colleague search](participants/colleagues.store.ts) keeps known names and ignores late results.
+- [Participants](participants/participants.store.ts) checks the current group and changes its membership.
 - [Archive choices](archive.store.ts) track the original join and the saved list position.
 - [Drafts](draft.store.ts) remember the unsent text for each colleague or
   conversation. Changing the people in a group requires a new audience review.

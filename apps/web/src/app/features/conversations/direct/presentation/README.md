@@ -17,7 +17,7 @@ focus and scrolling.
 ## How it connects
 
 The [conversation screen](../direct-chat.component.ts) supplies the
-selected rows and [colleague names](../../../../../../state/conversations/direct/colleague-lookup.ts).
+selected rows and [colleague names](../../../../../../state/conversations/direct/participants/colleague-lookup.ts).
 Only the host page starts a request.
 
 ## How to run or test it
