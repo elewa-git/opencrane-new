@@ -3,11 +3,13 @@ import { assert, it } from 'vitest';
 
 import { remoteEvidence, toolObservationSchema } from '../src/observation.ts';
 
+const receivedResponse = 'responded';
+
 /** Distinguish a refusal before the send from an unconfirmed response after the send. */
 function recordsRemoteOutcome()
 {
   assert.equal(remoteEvidence('not_dispatched'), 'adapter_dispatch_refused');
-  assert.equal(remoteEvidence('responded'), 'adapter_response_received');
+  assert.equal(remoteEvidence(receivedResponse), 'adapter_response_received');
   assert.equal(remoteEvidence('outcome_unknown'), 'adapter_transport_uncertain');
 }
 
@@ -16,7 +18,7 @@ function checksGatewayEvidence()
 {
   const entry = {
     id: '00000000-0000-4000-8000-000000000001',
-    toolOutcome: 'responded',
+    toolOutcome: receivedResponse,
     observedAt: '2026-01-01T00:00:00Z',
     durationMs: 1,
   };

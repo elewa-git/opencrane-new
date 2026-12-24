@@ -1,3 +1,4 @@
+/** @file Check how a reviewed publication becomes a fixed set of gateway routes. */
 import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -133,6 +134,8 @@ it('renders fixed routes and each reviewed member with its own rule and constant
 
 function personalRequests(managed: boolean)
 {
+  const expectedRoute = 'personal-model';
+  const authentication = 'strict';
   const modelAccess = managed ? { managedCalls: true as const } : { keyFile: settings.keyFile };
   const options = { port: settings.port, readinessPort: settings.readinessPort,
     decisionUrl: settings.decisionUrl, issuer: settings.issuer, upstream: settings.upstream,
@@ -140,14 +143,14 @@ function personalRequests(managed: boolean)
   const config = gatewayConfig(options);
   function personalRoute(candidate: typeof config.routes[number])
   {
-    return candidate.name === 'personal-model';
+    return candidate.name === expectedRoute;
   }
   const personal = config.routes.find(personalRoute);
   deepStrictEqual(personal, {
-    name: 'personal-model', gateways: 'default',
+    name: expectedRoute, gateways: 'default',
     matches: [{ path: { exact: '/personal/v1/responses' }, method: 'POST' }],
     policies: {
-      jwtAuth: { mode: 'strict', preserveToken: true, issuer: settings.issuer,
+      jwtAuth: { mode: authentication, preserveToken: true, issuer: settings.issuer,
         audiences: ['agentgateway'],
         location: { header: { name: 'authorization', prefix: 'Bearer ' } },
         jwks: { url: settings.decisionUrl + '/jwks.json' } },

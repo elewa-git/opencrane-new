@@ -1,9 +1,15 @@
 /** @file Provide the tool definitions used to exercise Memory access through the gateway. */
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 
-const recallReview = { action: 'Read saved memory', consequence: 'Saved facts are returned.',
+const reviewedActions = {
+  Recall: 'Read saved memory',
+  Remember: 'Save memory',
+  Change: 'Change saved memory',
+} as const;
+
+const recallReview = { action: reviewedActions.Recall, consequence: 'Saved facts are returned.',
   targetArgument: 'scopeId', fields: ['scopeId', 'query'], stepUp: false };
-const rememberReview = { action: 'Save memory', consequence: 'A new personal fact is saved.',
+const rememberReview = { action: reviewedActions.Remember, consequence: 'A new personal fact is saved.',
   targetArgument: 'scopeId', fields: ['scopeId', 'text', 'dependsOn'], stepUp: false };
 const recallDeclaration = { name: 'recall', reviewed: true, costCents: 0,
   review: recallReview };
@@ -13,7 +19,7 @@ const rememberDeclaration = { name: 'remember', reviewed: true, costCents: 0,
 export const recallTool = toolEvidence(recallDeclaration);
 /** Identify the fields reviewed before a test can save a fact. */
 export const rememberTool = toolEvidence(rememberDeclaration);
-const changeReview = { action: 'Change saved memory', consequence: 'A fact is replaced or forgotten.',
+const changeReview = { action: reviewedActions.Change, consequence: 'A fact is replaced or forgotten.',
   targetArgument: 'memoryId', fields: ['memoryId', 'expectedRevision'], stepUp: false };
 const forgetDeclaration = { name: 'forget', reviewed: true, costCents: 0,
   review: changeReview };
