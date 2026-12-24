@@ -195,3 +195,41 @@ function otherApprovalNames()
 }
 
 test('leaves shadowed and unrelated approval names unresolved', otherApprovalNames);
+
+/** Resolve both normal and renamed imports at the catalogue's saved choice. */
+function namedPermissionEvents()
+{
+  const module = '@opencrane/events-tools-permissions';
+  const direct = "import { ToolPermissionEventType } from '" + module + "';";
+  const alias = "import { ToolPermissionEventType as Permission } from '" + module + "';";
+  const fields = 'const fields = { silo, subject, type: ToolPermissionEventType.ModeSet, data };';
+  const aliased = fields.replace('ToolPermissionEventType', 'Permission');
+  const save = 'serverEvent(fields);';
+  const named = recordedType(direct + fields + save);
+  const renamed = recordedType(alias + aliased + save);
+  const expected = 'permission.tool_mode_set';
+  expect(named).toBe(expected);
+  expect(renamed).toBe(expected);
+}
+
+/** Reject a lookalike permission object even when its name matches the event owner. */
+function otherPermissionNames()
+{
+  const source = "import { ToolPermissionEventType } from '@opencrane/events-tools-permissions';";
+  const call = 'serverEvent({ type: ToolPermissionEventType.ModeSet, data });';
+  const alternatives = [
+    source.replace('events-tools-permissions', 'events') + call,
+    source.replace('import {', 'import type {') + call,
+    source.replace('ToolPermissionEventType', 'Modes as ToolPermissionEventType') + call,
+    source + 'function write(ToolPermissionEventType) { ' + call + ' }',
+  ];
+  const expected = 'unresolved ToolPermissionEventType.ModeSet';
+  for (const example of alternatives)
+  {
+    const name = recordedType(example);
+    expect(name).toBe(expected);
+  }
+}
+
+test('identifies a personal tool permission even under an import alias', namedPermissionEvents);
+test('leaves shadowed and unrelated permission names unresolved', otherPermissionNames);

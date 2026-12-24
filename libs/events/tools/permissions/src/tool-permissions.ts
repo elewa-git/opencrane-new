@@ -8,6 +8,12 @@ import {
   toolModeSchema,
 } from '@opencrane/events-tools-catalogue/modes';
 
+/** Name the change recorded when a member chooses how a tool may run. */
+export const ToolPermissionEventType = {
+  /** Keep the reviewed mode with the member, server and tool it applies to. */
+  ModeSet: 'permission.tool_mode_set',
+} as const;
+
 type AccessMode = z.infer<typeof toolModeSchema>;
 const integer = z.int();
 
