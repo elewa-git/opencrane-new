@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { authorityFence, type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
 import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
@@ -63,7 +64,7 @@ afterAll(closeStore);
 let rows: StoredEvent[];
 let activity: Awaited<ReturnType<typeof decisionActivity>>;
 
-function row(subject: string, type: string, data: object, sequence = 1, silo = 'test') {
+function row(subject: string, type: string, data: EventPayload, sequence = 1, silo = 'test') {
   const id = randomUUID();
   const event = { id, commandId: id, silo, subject, type, data,
     source: 'opencrane-server', correlation: {}, time: new Date().toISOString() };

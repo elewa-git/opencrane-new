@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { systemClock, type Clock } from '@opencrane/event-store';
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
@@ -37,7 +38,7 @@ const requesterId = uuid('requester');
 const assistantId = uuid('assistant');
 
 function row(subject: string, sequence: number, type: string,
-  data: Record<string, unknown>): StoredEvent {
+  data: EventPayload): StoredEvent {
   const id = uuid(`${subject}-${sequence}`);
   const correlation = { request: uuid(`${id}-request`),
     conversation: uuid(subject), turn: uuid(`${id}-turn`) };

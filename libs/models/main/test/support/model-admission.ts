@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { memberAuthorisation, decisionAuthorityFence, readDecisionGrants } from '@opencrane/authz';
 import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
   type StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '../../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
@@ -22,7 +23,7 @@ export const managedKeyReference = providerSecretRef(silo, providerId, keyComman
 const binding = { silo, apiUrl: 'https://permissions.example.test',
   storeId: '01ARZ3NDEKTSV4RRFFQ69G5FAV', authorizationModelId: '01ARZ3NDEKTSV4RRFFQ69G5FAW' };
 
-type SaveEvent = (subject: string, type: string, data: unknown, member?: string,
+type SaveEvent = (subject: string, type: string, data: EventPayload, member?: string,
   commandId?: string) => StoredEvent;
 
 export interface AdmissionScenario {
@@ -39,7 +40,7 @@ export interface AdmissionScenario {
 function admissionHistory() {
   const rows: StoredEvent[] = [];
   /** Save a validated server event at its position in this test's history. */
-  function save(subject: string, type: string, data: unknown, memberId = 'bob', commandId?: string) {
+  function save(subject: string, type: string, data: EventPayload, memberId = 'bob', commandId?: string) {
     const sequence = rows.length + 1;
     const id = 'event-' + sequence;
     const principal = { kind: 'human' as const, id: memberId };
