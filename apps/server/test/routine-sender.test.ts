@@ -73,6 +73,9 @@ import {
   completedNativeTurn,
 } from './support/routines/sender-company-result.ts';
 
+type BridgeFrame = string | Buffer | Uint8Array;
+type FrameSink = { send(data: BridgeFrame, options: { binary?: boolean }): void };
+
 const proposedEvent = z.object({ type: z.string() });
 beforeEach(setup);
 afterEach(cleanup);
@@ -470,7 +473,7 @@ async function losesReply(stage: string) {
     const link = await computer.wake();
     if (stage === 'send') {
       const send = link.socket.send.bind(link.socket);
-      function loseSend(bytes: Parameters<typeof send>[0]) {
+      function loseSend(bytes: BridgeFrame) {
         const text = z.string().parse(bytes);
         const frame = frameSchema.parse(JSON.parse(text));
         expect(frame['type']).toBe('turn');
@@ -478,7 +481,7 @@ async function losesReply(stage: string) {
         lost = true;
         forbidden();
       }
-      vi.spyOn(link.socket, 'send').mockImplementationOnce(loseSend);
+      vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementationOnce(loseSend);
     }
     return link;
   }
@@ -514,14 +517,14 @@ async function refusesChangedStart(field: string) {
   const computer = await recordingComputer();
   const link = await computer.wake();
   const send = link.socket.send.bind(link.socket);
-  function alter(bytes: Parameters<typeof send>[0]) {
+  function alter(bytes: BridgeFrame) {
     const text = z.string().parse(bytes);
     const frame = frameSchema.parse(JSON.parse(text));
     expect(frame['type']).toBe('turn');
     frame[field] = 'different';
     send(JSON.stringify(frame));
   }
-  vi.spyOn(link.socket, 'send').mockImplementationOnce(alter);
+  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementationOnce(alter);
   function closed() {
     return link.socket.readyState === link.socket.CLOSED || computer.closedSessions > 0;
   }
@@ -739,8 +742,8 @@ it('retains the first native session when another start returns a distinct id', 
 
 async function refusesSecondPreparation() {
   const link = await preparedComputer.wake();
-  let refusal: unknown;
-  function rememberRefusal(error: unknown) {
+  let refusal: Error | undefined;
+  function rememberRefusal(error: Error) {
     refusal = error;
   }
   const preparation = link.prepareRoutineThread(preparationIdentity());
@@ -794,7 +797,7 @@ async function runningProhibition(
   expect(link.socket.readyState).toBe(link.socket.OPEN);
   expect(preparedComputer.closedSessions).toBe(0);
   const rows = await history(nats.store, 'routine-orders', 'test');
-  let state;
+  let state: RoutineState | undefined;
   for (const row of rows) state = foldRoutine(state, row.event);
   expect(state?.activeRun?.occurrenceId).toBe('occurrence');
   expect(state?.lastRun).toBeNull();
@@ -909,7 +912,7 @@ it.each(['paying_group', 'assistant'] as const)(
   ceilingChangeAtFinalRelease, 25_000);
 async function retriesRoutineStop(failure: 'send' | 'cleanup') {
   const link = await startRunning();
-  const cleared = Promise.withResolvers<Record<string, unknown>>();
+  const cleared = Promise.withResolvers<z.infer<typeof frameSchema>>();
   function received(raw: Buffer) {
     const frame = frameSchema.parse(JSON.parse(raw.toString()));
     if (frame['type'] === 'private_output_cleared') {
@@ -1019,10 +1022,10 @@ it('lost connection and replay cannot resurrect the prohibited routine', disconn
 
 async function stoppedBeforeGrant() {
   const link = await preparedComputer.wake();
-  const sending = vi.spyOn(link.socket, 'send');
+  const sending = vi.spyOn<FrameSink, 'send'>(link.socket, 'send');
   const send = sending.getMockImplementation()!;
   let held: string | undefined;
-  function holdGrant(bytes: Parameters<typeof send>[0]) {
+  function holdGrant(bytes: BridgeFrame) {
     if (typeof bytes === 'string' && bytes.includes('"type":"ack"') && bytes.includes('"token"')) {
       held = bytes;
       return;
@@ -1096,7 +1099,7 @@ async function completedRoutineClearsOutput(kind: 'Stop' | 'Access' | 'Denied' |
   const link = await startRunning();
   const send = WebSocket.prototype.send.bind(link.socket);
   let stops = 0;
-  function holdAcknowledgements(data: Parameters<typeof send>[0]) {
+  function holdAcknowledgements(data: BridgeFrame) {
     if (typeof data === 'string') {
       const frame = frameSchema.parse(JSON.parse(data));
       if (frame['type'] === 'ack') return;
@@ -1104,7 +1107,7 @@ async function completedRoutineClearsOutput(kind: 'Stop' | 'Access' | 'Denied' |
     }
     send(data);
   }
-  vi.spyOn(link.socket, 'send').mockImplementation(holdAcknowledgements);
+  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementation(holdAcknowledgements);
   preparedComputer.channel.notification({ method: 'item/agentMessage/delta',
     params: { threadId: selection.threadId, itemId: 'reply', delta: 'routine-private-canary' } });
   await delay(100);
@@ -1148,7 +1151,7 @@ async function routineRetriesUntilClearance() {
   let heldReceipt: string | undefined;
   let deliverReceipt: WebSocket['send'] | undefined;
   let stops = 0;
-  function holdReceipt(this: WebSocket, data: Parameters<typeof send>[0]) {
+  function holdReceipt(this: WebSocket, data: BridgeFrame) {
     if (typeof data === 'string') {
       const frame = frameSchema.parse(JSON.parse(data));
       if (frame['type'] === 'private_output_cleared') {
@@ -1160,7 +1163,7 @@ async function routineRetriesUntilClearance() {
     }
     send.call(this, data, {});
   }
-  vi.spyOn(WebSocket.prototype, 'send').mockImplementation(holdReceipt);
+  vi.spyOn<FrameSink, 'send'>(WebSocket.prototype, 'send').mockImplementation(holdReceipt);
   await saveProhibition('Stop');
   preparedComputer.finish(selection.threadId);
   await delay(100);
@@ -1277,7 +1280,7 @@ async function finishWithNativeEvidence(kind: 'terminal' | 'timeout' | 'connecti
     await expect(complete()).rejects.toThrow(/^Routine finish refused$/u);
   }
   const rows = await history(nats.store, 'routine-orders', 'test');
-  let state;
+  let state: RoutineState | undefined;
   for (const row of rows) state = foldRoutine(state, row.event);
   if (kind === 'terminal') {
     expect(state?.activeRun).toBeNull();
@@ -1397,14 +1400,14 @@ async function stopHeldAcknowledgement(kind: 'Stop' | 'Admin' | 'Denied') {
   const link = await preparedComputer.wake();
   let grants = 0;
   const send = WebSocket.prototype.send.bind(link.socket);
-  function recordFrame(bytes: Parameters<typeof send>[0]) {
+  function recordFrame(bytes: BridgeFrame) {
     if (typeof bytes === 'string') {
       const frame = frameSchema.parse(JSON.parse(bytes));
       if (frame['type'] === 'ack' && frame['token'] !== undefined) grants++;
     }
     send(bytes);
   }
-  vi.spyOn(link.socket, 'send').mockImplementation(recordFrame);
+  vi.spyOn<FrameSink, 'send'>(link.socket, 'send').mockImplementation(recordFrame);
   const sending = sendWithFixtureTime(sender, preparedComputer.wake);
   let stopEventId: string | undefined;
   try {
