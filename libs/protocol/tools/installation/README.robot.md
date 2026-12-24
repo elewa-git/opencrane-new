@@ -12,7 +12,9 @@ uses the [query check](src/registry-query.ts) from
 `@opencrane/protocol-tools-installation/registry-query`. The
 `registryQuerySchema` validator accepts only one `search`
 string. Reject control and format characters before trimming the term to
-check its length of 2 to 80 characters. Only Server contacts the registry.
+check its length of 2 to 80 characters. [Web](../../../../apps/web/state/tools/installation/registry-search.store.ts)
+uses the same `RegistryNameLength` limits before submission. Only Server contacts
+the registry.
 
 [Registration checks](src/tool-installation.ts) run in the browser. A
 `registrySearchReplySchema` result contains up to 20 entries. Each has
