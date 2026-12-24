@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
-import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from './bridge-examples.ts';
+import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
 
 const defaultImage = 'ocn-upload-computer:test';

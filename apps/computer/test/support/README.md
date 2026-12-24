@@ -9,6 +9,7 @@ Keep request setup, process probes and simulated executor output outside
 the production image. Exercise the real turn parser and Web client.
 
 ## Main files
+- [Bridge examples](bridge-examples.ts) name the recorded messages expected on a Computer connection.
 
 - [Sessions](sessions/README.md) prepare a turn and simulate workspace output.
 - [Web](web/README.md) supplies local sites and a bounded exchange folder.
