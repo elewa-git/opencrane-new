@@ -8,9 +8,16 @@ const savedCursor =
   'WyIyMjk3ZmE3ZWI0YjI2ZDc5ZDA4MjhkZTM4YjFhZDUxOTcyMTQ3YjBjZTg3ZThhYTUwMWEx' +
   'MTdkOGVkZjgwYzM5IiwidW5rbm93biIsbnVsbCwicHJvdmlkZXJzIiwibW9kZWwtYSJd';
 
+// Preserve the wire values from the page that produced the recorded cursor.
+const wire = {
+  Current: 'current',
+  ShowEvidence: 'view_evidence',
+  Check: 'check_status',
+} as const;
+
 const cursorSource: OverviewSource = {
   name: 'providers',
-  status: 'current',
+  status: wire.Current,
   checkedAt: '2026-02-01T00:00:00.000Z',
   checkpoint: 12,
   rows: [
@@ -21,7 +28,7 @@ const cursorSource: OverviewSource = {
       priority: 'ready',
       eventAt: '2026-01-01T00:00:00.000Z',
       revision: 3,
-      action: 'view_evidence',
+      action: wire.ShowEvidence,
       href: '/org/models',
     },
     {
@@ -31,7 +38,7 @@ const cursorSource: OverviewSource = {
       priority: 'unknown',
       eventAt: null,
       revision: 4,
-      action: 'check_status',
+      action: wire.Check,
       href: '/org/models',
     },
   ],
