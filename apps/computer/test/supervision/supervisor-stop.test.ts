@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { WebSocket } from 'ws';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { jsonObject, parseJson } from '../../src/json/message.ts';
@@ -23,7 +23,8 @@ function stopReceipt(reply: string)
   return jsonObject(parseJson(body));
 }
 
-async function control(computer: Computer, input = attempt, uid = 0) {
+async function control(computer: Computer, input = attempt, uid = 0)
+{
   await pauseBridgeCodex(computer);
   const script = `
 import { request } from 'node:http';
@@ -41,7 +42,8 @@ outgoing.end(process.argv[1]);
   return computer.exec('node', '--input-type=module', '-e', script, JSON.stringify(input));
 }
 
-async function inventory(computer: Computer) {
+async function inventory(computer: Computer)
+{
   const script = `
 import { readdirSync, readFileSync } from 'node:fs';
 const found = [];
@@ -63,7 +65,8 @@ console.log(JSON.stringify(found));
   return computer.exec('node', '--input-type=module', '-e', script);
 }
 
-async function waitForFile(computer: Computer, path: string) {
+async function waitForFile(computer: Computer, path: string)
+{
   const script = `
 import { existsSync } from 'node:fs';
 import { setTimeout } from 'node:timers/promises';
@@ -76,7 +79,8 @@ while (!existsSync(process.argv[1])) {
   await computer.exec('node', '--input-type=module', '-e', script, path);
 }
 
-async function launchTool(computer: Computer, source: string, uid = 1001) {
+async function launchTool(computer: Computer, source: string, uid = 1001)
+{
   await computer.write('/workspace/stop-fixture.py', source);
   const launcher = `
 import subprocess
@@ -88,7 +92,8 @@ print(child.pid)
   return computer.exec('/usr/bin/python3', '-I', '-c', launcher);
 }
 
-async function expectAdmissionClosed(computer: Computer) {
+async function expectAdmissionClosed(computer: Computer)
+{
   const script = `
 import { connect } from 'node:net';
 process.setgroups([]);
@@ -99,10 +104,11 @@ socket.on('data', () => { throw new Error('Executor admitted after stop'); });
 socket.on('close', () => process.stdout.write('closed'));
 socket.on('error', error => { throw error; });
 `;
-  expect(await computer.exec('node', '--input-type=module', '-e', script)).toBe('closed');
+  assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', script), 'closed');
 }
 
-async function stopsZombieWorker(helperUnavailable: boolean) {
+async function stopsZombieWorker(helperUnavailable: boolean)
+{
   const computer = await uploadComputer();
   try {
     const source = `
@@ -140,23 +146,23 @@ while pathlib.Path('/workspace/worker-writes').stat().st_size <= before:
     time.sleep(0.01)
 print('zombie leader with live worker')
 `;
-    expect(await computer.exec('/usr/bin/python3', '-I', '-c', ready))
-      .toBe('zombie leader with live worker');
-    expect(await inventory(computer)).not.toBe('[]');
+    const state = await computer.exec('/usr/bin/python3', '-I', '-c', ready);
+    assert.strictEqual(state, 'zombie leader with live worker');
+    assert.notStrictEqual(await inventory(computer), '[]');
     if (helperUnavailable) {
       // Simulate a helper that returns without stopping an otherwise endless worker.
       await computer.exec('ln', '-sf', '/bin/true', '/usr/bin/python3');
     }
     const result = await control(computer);
-    expect(result).toContain('"controlEnabled":false');
+    assert.include(result, '"controlEnabled":false');
     if (helperUnavailable) {
-      expect(result).toContain('400\n');
-      expect(result).not.toContain('"executionQuiet":true');
-      expect(await inventory(computer)).not.toBe('[]');
+      assert.include(result, '400\n');
+      assert.notInclude(result, '"executionQuiet":true');
+      assert.notStrictEqual(await inventory(computer), '[]');
     } else {
-      expect(result).toContain('200\n');
-      expect(result).toContain('"executionQuiet":true');
-      expect(await inventory(computer)).toBe('[]');
+      assert.include(result, '200\n');
+      assert.include(result, '"executionQuiet":true');
+      assert.strictEqual(await inventory(computer), '[]');
     }
     await expectAdmissionClosed(computer);
   } finally {
@@ -167,7 +173,8 @@ it.each([false, true])(
   'stops a live worker under a zombie leader or refuses proof if it never exits: %s',
   stopsZombieWorker, 60_000);
 
-async function refusesForkDuringScan(stage: string) {
+async function refusesForkDuringScan(stage: string)
+{
   const computer = await uploadComputer();
   try {
     const source = `
@@ -214,8 +221,8 @@ while True:
       await computer.write('/workspace/handoff-now', 'fork');
       await waitForFile(computer, '/workspace/handoff-done');
     }
-    expect(await computer.read('/workspace/handoff-pid')).not.toBe(firstPid);
-    expect(await inventory(computer)).not.toBe('[]');
+    assert.notStrictEqual(await computer.read('/workspace/handoff-pid'), firstPid);
+    assert.notStrictEqual(await inventory(computer), '[]');
     // Keep the worker alive until the observer forces the handoff inside the scan.
     await computer.exec('ln', '-sf', '/bin/true', '/usr/bin/setpriv');
     const fixturePath = new URL('../fixtures/supervisor-fork-race.ts', import.meta.url);
@@ -233,16 +240,17 @@ child.unref();
     await waitForFile(computer, '/workspace/fork-observer-ready');
     const parentPid = await computer.read('/workspace/handoff-pid');
     const result = await control(computer);
-    expect(await computer.read('/workspace/fork-injected')).toBe(stage);
-    expect(await computer.read('/workspace/handoff-done')).toBe('child running');
+    assert.strictEqual(await computer.read('/workspace/fork-injected'), stage);
+    assert.strictEqual(await computer.read('/workspace/handoff-done'), 'child running');
     const childPid = await computer.read('/workspace/handoff-pid');
-    expect(childPid).not.toBe(parentPid);
+    assert.notStrictEqual(childPid, parentPid);
     const childStatus = await computer.read(`/proc/${childPid}/status`);
-    expect(childStatus).not.toMatch(/State:\s+[ZX]/u);
-    expect(result).toBe('400\n{"error":"Stop proof unavailable","controlEnabled":false}');
-    expect(await inventory(computer)).not.toBe('[]');
+    assert.notMatch(childStatus, /State:\s+[ZX]/u);
+    assert.strictEqual(result, '400\n{"error":"Stop proof unavailable","controlEnabled":false}');
+    assert.notStrictEqual(await inventory(computer), '[]');
     const saved = await computer.read('/home/agent/supervisor/stopped.json');
-    expect(parseJson(saved)).toMatchObject(attempt);
+    const receipt = expect(parseJson(saved));
+    receipt.toMatchObject(attempt);
   } finally {
     await computer.close();
   }
@@ -251,19 +259,21 @@ it.each(['directory', 'observed-worker'])(
   'refuses a detached process handing work to a late child at the %s barrier',
   refusesForkDuringScan, 60_000);
 
-async function refusesRootHelper() {
+async function refusesRootHelper()
+{
   const computer = await uploadComputer();
   try {
     const args = ['/usr/bin/python3', '-I', '/app/src/supervisor/stop-processes.py', '[]'];
-    await expect(computer.exec(...args))
-      .rejects.toThrow('Executor user required');
+    const command = expect(computer.exec(...args));
+    await command.rejects.toThrow('Executor user required');
   } finally {
     await computer.close();
   }
 }
 it('refuses to run the termination helper as root', refusesRootHelper, 60_000);
 
-async function stopsRealExecutors(failure: boolean) {
+async function stopsRealExecutors(failure: boolean)
+{
   const computer = await uploadComputer();
   let socket: WebSocket | undefined;
   try {
@@ -292,22 +302,27 @@ path.chmod(0o555)
       headers: { 'x-bridge-token': computer.credential.value },
     });
     await once(socket, 'open');
-    function acknowledge(bytes: Buffer) {
+    function acknowledge(bytes: Buffer)
+    {
       const report = sequencedReport.safeParse(parseJson(bytes.toString()));
       if (!report.success)
         return;
-      const acknowledgement = { type: BridgeExample.Acknowledge, sequence: report.data.sequence,
+      const acknowledgement = {
+        type: BridgeExample.Acknowledge, sequence: report.data.sequence,
         token: 'test-turn', expiresAt: Date.now() + 120_000 };
       socket?.send(JSON.stringify(acknowledgement));
     }
     socket.on('message', acknowledge);
     socket.send(JSON.stringify({ type: BridgeExample.Resume, since: 0 }));
-    const turn = { type: BridgeExample.Turn, id: 'blocked-turn', conversationId: 'conversation',
-      assistantId: 'assistant', text: 'UPLOAD_PDF_PROOF Read /workspace/uploads/conversation/pdf/project.pdf.md',
+    const turn = {
+      type: BridgeExample.Turn, id: 'blocked-turn', conversationId: 'conversation',
+      assistantId: 'assistant',
+      text: 'UPLOAD_PDF_PROOF Read /workspace/uploads/conversation/pdf/project.pdf.md',
       token: 'test-turn', expiresAt: Date.now() + 120_000 };
     socket.send(JSON.stringify(turn));
     await waitForFile(computer, '/workspace/detached.pid');
-    const privateTurn = { type: BridgeExample.Turn, id: 'private-stop', conversationId: 'private-stop',
+    const privateTurn = {
+      type: BridgeExample.Turn, id: 'private-stop', conversationId: 'private-stop',
       assistantId: 'assistant', executionMode: restrictedExecution, text: 'Say hello again.',
       token: 'pending', expiresAt: Date.now() + 120_000 };
     socket.send(JSON.stringify(privateTurn));
@@ -331,40 +346,41 @@ while (true) {
 `;
     await computer.exec('node', '--input-type=module', '-e', restrictedStarted);
     const before = await inventory(computer);
-    expect(before).toContain('exec-server');
-    expect(before).toContain('codex-code-mode-host');
-    expect(before).toContain('/bin/cat');
-    expect(before).toContain('setInterval');
-    expect(before).toContain('app-server');
+    assert.include(before, 'exec-server');
+    assert.include(before, 'codex-code-mode-host');
+    assert.include(before, '/bin/cat');
+    assert.include(before, 'setInterval');
+    assert.include(before, 'app-server');
     const bridgeCodexPid = await pauseBridgeCodex(computer);
     const bridgeCodexStatus = await computer.read(`/proc/${bridgeCodexPid}/status`);
     const bridgeCodexState = /^State:\s+([A-Zt])/mu.exec(bridgeCodexStatus)?.[1];
-    expect(bridgeCodexState).toBe('T');
+    assert.strictEqual(bridgeCodexState, 'T');
     const runningExecutors = await inventory(computer);
-    expect(runningExecutors).toContain('exec-server');
-    expect(runningExecutors).toContain('codex-code-mode-host');
-    expect(runningExecutors).toContain('/bin/cat');
-    expect(runningExecutors).toContain('setInterval');
-    expect(runningExecutors).toContain('app-server');
-    if (failure) await computer.exec('rm', '/usr/bin/python3');
+    assert.include(runningExecutors, 'exec-server');
+    assert.include(runningExecutors, 'codex-code-mode-host');
+    assert.include(runningExecutors, '/bin/cat');
+    assert.include(runningExecutors, 'setInterval');
+    assert.include(runningExecutors, 'app-server');
+    if (failure)
+      await computer.exec('rm', '/usr/bin/python3');
     let result = await boundControl(computer);
     if (failure) {
-      expect(result).toContain('400\n');
-      expect(result).toContain('"controlEnabled":false');
+      assert.include(result, '400\n');
+      assert.include(result, '"controlEnabled":false');
       await computer.restart();
       result = await control(computer);
     }
-    expect(result).toContain('200\n');
-    expect(result).toContain('"executionQuiet":true');
-    expect(result).toContain('"controlEnabled":false');
-    expect(result).toContain('"quietProof":"complete"');
-    expect(await inventory(computer)).toBe('[]');
+    assert.include(result, '200\n');
+    assert.include(result, '"executionQuiet":true');
+    assert.include(result, '"controlEnabled":false');
+    assert.include(result, '"quietProof":"complete"');
+    assert.strictEqual(await inventory(computer), '[]');
     const repeated = await control(computer);
-    expect(repeated).toContain('"executionQuiet":true');
+    assert.include(repeated, '"executionQuiet":true');
     await computer.restart();
     await expectAdmissionClosed(computer);
     // Keep viewing available after executor exit and desktop inventory checks.
-    expect(await computer.exec('pgrep', '-x', 'Xvnc')).toMatch(/^\d+$/u);
+    assert.match(await computer.exec('pgrep', '-x', 'Xvnc'), /^\d+$/u);
   } finally {
     socket?.terminate();
     await computer.close();
@@ -374,29 +390,32 @@ it.each([false, true])(
   'stops real executor and private children, including recovery after helper failure: %s',
   stopsRealExecutors, 60_000);
 
-async function refusesForgeryAndRecovers() {
+async function refusesForgeryAndRecovers()
+{
   const computer = await uploadComputer();
   try {
     for (const uid of [1000, 1001, 1002, 1003]) {
-      await expect(control(computer, attempt, uid)).rejects.toThrow('EACCES');
+      const denied = expect(control(computer, attempt, uid));
+      await denied.rejects.toThrow('EACCES');
     }
-    for (const change of [{ podUid: 'other' }, { generation: 2 }, { computerId: 'other' }]) {
-      expect(await boundControl(computer, change)).toContain('400\n');
+    const changes = [{ podUid: 'other' }, { generation: 2 }, { computerId: 'other' }];
+    for (const change of changes) {
+      assert.include(await boundControl(computer, change), '400\n');
     }
     const wrongPod = { ...attempt, podUid: 'another-pod' };
-    expect(await control(computer, wrongPod)).toContain('400\n');
+    assert.include(await control(computer, wrongPod), '400\n');
     const first = await control(computer);
-    expect(first).toContain('"takeoverId":"stop-test"');
-    expect(first).toContain('"affectedTurnIds":["blocked-turn"]');
-    expect(await boundControl(computer, { takeoverId: 'other' })).toContain('400\n');
+    assert.include(first, '"takeoverId":"stop-test"');
+    assert.include(first, '"affectedTurnIds":["blocked-turn"]');
+    assert.include(await boundControl(computer, { takeoverId: 'other' }), '400\n');
     const conflict = { ...attempt, takeoverId: 'another-attempt' };
-    expect(await control(computer, conflict)).toContain('400\n');
+    assert.include(await control(computer, conflict), '400\n');
     await computer.restart();
     const restored = await control(computer);
-    expect(restored).toContain('"controlEnabled":false');
+    assert.include(restored, '"controlEnabled":false');
     const firstReceipt = stopReceipt(first);
     const restoredReceipt = stopReceipt(restored);
-    expect(restoredReceipt).toEqual(firstReceipt);
+    assert.deepEqual(restoredReceipt, firstReceipt);
     const lateLaunch = `
 import { connect } from 'node:net';
 process.setgroups([]); process.setgid(1000); process.setuid(1000);
@@ -407,23 +426,26 @@ socket.on('error', error => { throw error; });
 `;
     for (const name of ['exec', 'host', 'private']) {
       const path = `/run/executor/${name}.sock`;
-      expect(await computer.exec('node', '--input-type=module', '-e', lateLaunch, path))
-        .toBe('closed');
+      const result = await computer.exec('node', '--input-type=module', '-e', lateLaunch, path);
+      assert.strictEqual(result, 'closed');
     }
-    expect(await inventory(computer)).toBe('[]');
-  } finally { await computer.close(); }
+    assert.strictEqual(await inventory(computer), '[]');
+  } finally {
+    await computer.close();
+  }
 }
 it('refuses forged stop requests and keeps all launch gates closed after a supervisor crash',
   refusesForgeryAndRecovers, 60_000);
 
-async function damagedGateStaysClosed() {
+async function damagedGateStaysClosed()
+{
   const computer = await uploadComputer();
   try {
     await computer.exec('node', '-e',
       "require('fs').writeFileSync('/home/agent/supervisor/stopped.json', '{')");
     await computer.restart();
-    expect(await control(computer)).toContain('400\n');
-    expect(await inventory(computer)).toBe('[]');
+    assert.include(await control(computer), '400\n');
+    assert.strictEqual(await inventory(computer), '[]');
     const script = `
 import { connect } from 'node:net';
 process.setgroups([]); process.setgid(1000); process.setuid(1000);
@@ -432,13 +454,16 @@ socket.on('data', () => { throw new Error('Damaged gate admitted work'); });
 socket.on('close', () => process.stdout.write('closed'));
 socket.on('error', error => { throw error; });
 `;
-    expect(await computer.exec('node', '--input-type=module', '-e', script)).toBe('closed');
-  } finally { await computer.close(); }
+    assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', script), 'closed');
+  } finally {
+    await computer.close();
+  }
 }
 it('keeps executor admission closed when a crash leaves an unreadable gate',
   damagedGateStaysClosed, 60_000);
 
-async function boundControl(computer: Computer, changes = {}) {
+async function boundControl(computer: Computer, changes = {})
+{
   await pauseBridgeCodex(computer);
   const helper = `
 import { spawnSync } from 'node:child_process';
@@ -452,7 +477,8 @@ else process.stdout.write('200\\n' + result.stdout);
   return computer.exec('node', '--input-type=module', '-e', helper, JSON.stringify(request));
 }
 
-async function preservesDesktop(child: boolean) {
+async function preservesDesktop(child: boolean)
+{
   const computer = await uploadComputer();
   let viewer: Promise<string> | undefined;
   try {
@@ -496,11 +522,11 @@ console.log(JSON.stringify(found));
 `;
     const before = await computer.exec('node', '--input-type=module', '-e', identities);
     const observed = desktopIdentities.parse(parseJson(before));
-    expect(observed).toHaveLength(4);
+    assert.lengthOf(observed, 4);
     const result = await control(computer);
     const quietProof = child ? QuietProof.Unavailable : QuietProof.Complete;
-    expect(result).toContain(`"quietProof":"${quietProof}"`);
-    expect(await computer.exec('node', '--input-type=module', '-e', identities)).toBe(before);
+    assert.include(result, `"quietProof":"${quietProof}"`);
+    assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', identities), before);
     await expectAdmissionClosed(computer);
   } finally {
     await computer.exec('touch', '/tmp/viewer-end');
