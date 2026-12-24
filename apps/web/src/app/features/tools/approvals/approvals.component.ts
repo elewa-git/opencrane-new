@@ -1,11 +1,13 @@
+/** @file Show tool requests in a conversation and pass the viewer’s choices to approval state. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, inject,
   input, output, type OnDestroy,
 } from '@angular/core';
-import { personalToolChoiceSchema, type ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol';
 import { ApprovalCardsStore } from '../../../../../state/tools/approvals/approval-cards.store';
 import {
-  ApprovalStatus, Decision,
+  ApprovalStatus, Decision, LastingChoice,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
@@ -16,6 +18,7 @@ import { ApprovalPresentation } from './elements/approval-presentation';
 import { ApprovalDecisionStatusComponent } from './elements/approval-decision-status.component';
 import { ApprovalFocus } from './elements/approval-focus';
 
+/** Keep each conversation’s review drawer and focus together with its approval cards. */
 @Component({
   selector: 'oc-approval-cards',
   imports: [
@@ -29,14 +32,18 @@ import { ApprovalFocus } from './elements/approval-focus';
 })
 export class ApprovalsComponent implements OnDestroy
 {
+  /** Open the request list for this conversation. */
   readonly conversationId = input.required<string>();
+  /** Offer actions only to the viewer entitled to decide. */
   readonly viewerId = input.required<string>();
+  /** Hide decisions for requests whose turns have stopped. */
   readonly stoppedTurnIds = input<string[]>([]);
+  /** Notify the workspace when a request needs this viewer’s attention. */
   readonly waitingOnViewer = output<boolean>();
 
   protected readonly status = ApprovalStatus;
   protected readonly decision = Decision;
-  protected readonly mode = personalToolChoiceSchema.shape.mode.enum;
+  protected readonly mode = LastingChoice;
   private readonly details = new ApprovalDrawerStore();
   protected readonly drawer = this.details.current;
 

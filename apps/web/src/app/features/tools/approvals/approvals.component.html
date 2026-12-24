@@ -61,10 +61,10 @@
               }
               @if (card.personalChoice && store.canDeny(card)) {
                 <button type="button" [disabled]="store.denyBlocked(card)"
-                  (click)="store.decide(card, decision.rejected, false, mode.block)">Block</button>
+                  (click)="store.decide(card, decision.rejected, false, mode.Block)">Block</button>
                 @if (card.personalChoice.canAllowAlways) {
                   <button type="button" [disabled]="store.approveBlocked(card)"
-                    (click)="store.decide(card, decision.approved, false, mode.allow)">Allow always</button>
+                    (click)="store.decide(card, decision.approved, false, mode.Allow)">Allow always</button>
                 }
               }
               <button class="details" type="button" (click)="openDrawerFromEvent(card, $event)">Details</button>
@@ -165,10 +165,10 @@
           }
           @if (card.personalChoice && store.canDeny(card)) {
             <button type="button" [disabled]="store.denyBlocked(card)"
-              (click)="store.decide(card, decision.rejected, true, mode.block)">Block</button>
+              (click)="store.decide(card, decision.rejected, true, mode.Block)">Block</button>
             @if (card.personalChoice.canAllowAlways) {
               <button type="button" [disabled]="store.approveBlocked(card)"
-                (click)="store.decide(card, decision.approved, true, mode.allow)">Allow always</button>
+                (click)="store.decide(card, decision.approved, true, mode.Allow)">Allow always</button>
             }
           }
         </div>

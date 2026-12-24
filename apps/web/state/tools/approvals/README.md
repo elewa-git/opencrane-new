@@ -13,7 +13,8 @@ personal tool choice only when the reviewed request permits it.
 ## Main files
 
 [The card store](approval-cards.store.ts) follows the current conversation
-and checks whether a person can act. Leaving the conversation stops any
+and checks whether a person can act. The [allowed choices](approval-cards.types.ts)
+match the personal permissions the browser can save from a request. Leaving the conversation stops any
 pending permission save from also approving the original action.
 [Approval state](approval-state.ts) compares the last choice with the current card.
 [Requests](requests/README.md) send the session token and check the receipt.

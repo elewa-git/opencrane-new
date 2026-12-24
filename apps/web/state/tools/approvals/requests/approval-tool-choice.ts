@@ -5,14 +5,13 @@ import {
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { approvalTimeoutMs } from './approval-read-signal';
-import type { LastingChoice } from '../approval-cards.types';
+import { LastingChoice } from '../approval-cards.types';
 
 /** Require an eligible personal connection for a lasting tool choice. */
 export function canSaveApprovalToolChoice(card: ApprovalCard, mode: LastingChoice)
 {
   const choice = card.personalChoice;
-  const block = personalToolChoiceSchema.shape.mode.enum.block;
-  return choice !== undefined && (mode === block || choice.canAllowAlways);
+  return choice !== undefined && (mode === LastingChoice.Block || choice.canAllowAlways);
 }
 
 /** Save the reviewed choice against its original sequence and check the receipt. */
