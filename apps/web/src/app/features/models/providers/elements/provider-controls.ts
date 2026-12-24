@@ -1,3 +1,7 @@
+/**
+ * @file Share keyboard focus and setup actions between Models and the Spending connection panel.
+ */
+
 import { Directive, type OnInit, type OnDestroy } from '@angular/core';
 import type { ProviderChecksStore } from '../../../../../../state/models/providers/provider-checks.store';
 import { CheckOutcome, LoadState, type ProviderView } from '../../../../../../state/models/providers/setup/provider-setup.types';

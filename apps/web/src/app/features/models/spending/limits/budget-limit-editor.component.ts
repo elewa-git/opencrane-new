@@ -1,3 +1,5 @@
+/** @file Let an admin review the current budget and edit limits in euros. */
+
 import {
   afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject, Injector,
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
@@ -10,6 +12,7 @@ import {
   type BudgetCommand, type BudgetEditorLoadState,
 } from '../../../../../../state/models/spending/limits/budget-limit.types';
 
+/** Show a checked budget draft and request a save or a check of an earlier change. */
 @Component({
   selector: 'oc-budget-limit-editor',
   imports: [SharedStateComponent],
@@ -19,13 +22,21 @@ import {
 })
 export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
 {
+  /** Display the last budget the server returned. */
   readonly budget = input.required<BudgetSummary>();
+  /** Indicate whether the page has finished reading the current budget. */
   readonly loadState = input.required<BudgetEditorLoadState>();
+  /** Keep the form in step with the outcome of the latest request. */
   readonly saveState = input.required<BudgetEditorSaveState>();
+  /** Show when the last confirmed change was recorded. */
   readonly evidenceAt = input<string>();
+  /** Identify the change when reporting its progress. */
   readonly changeReference = input('');
+  /** Send the checked limits and their scope to the parent page. */
   readonly saveRequested = output<BudgetCommand>();
+  /** Ask the page to check a save whose outcome is uncertain. */
   readonly checkStatus = output<void>();
+  /** Ask the page to hide spending details after a refused lookup. */
   readonly accessRefused = output<void>();
 
   private readonly injector = inject(Injector);

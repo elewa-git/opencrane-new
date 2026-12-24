@@ -1,3 +1,5 @@
+/** @file Show the recipients of each model selected during provider setup. */
+
 import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
 import { SetupProgress } from '../../../../../../../state/models/providers/setup/provider-setup.types';
 import { ModelAccessEditorComponent } from '../model-access-editor.component';
@@ -10,6 +12,7 @@ import {
 } from '../../../../../../../state/models/providers/access/model-access.types';
 import { formatTime, providerFacts } from '../../../../../../../state/models/providers/setup/provider-display';
 
+/** Keep access editors open while the admin checks the remaining models. */
 @Component({
   selector: 'oc-provider-setup-access',
   imports: [ModelAccessEditorComponent],
@@ -19,12 +22,19 @@ import { formatTime, providerFacts } from '../../../../../../../state/models/pro
 })
 export class ProviderSetupAccessComponent
 {
+  /** List the model ids selected for this connection. */
   readonly models = input<string[]>([]);
+  /** Show the saved connection details when setup finishes. */
   readonly provider = input<ProviderRow>();
+  /** Start loading access only when the admin reaches this step. */
   readonly active = input(false);
+  /** Replace the editors with the setup summary once the admin finishes. */
   readonly done = input(false);
+  /** Identify the provider revision at which the models were saved. */
   readonly modelsRevision = input<number>();
+  /** Report models with outstanding changes before the admin removes one. */
   readonly pendingModels = output<string[]>();
+  /** Tell the parent page to clear the connection when permission ends. */
   readonly lostAccess = output<void>();
   protected readonly store = new ProviderSetupAccessStore();
   protected readonly progress = SetupProgress;
