@@ -23,7 +23,9 @@ turn. [Recall](../recall/README.robot.md) checks the signed revisions.
 Use the private key check supplied by Server. Reject message sources
 on a new fact from an assistant.
 
-For Correct and Forget, combine the prepared scope history with later
+For Correct and Forget, pass the saved turn, the original permission check,
+its deadline and the prepared scope rows together as `AgentChangeAdmission`.
+Combine the prepared scope history with later
 changes. Confirm the conversation, turn and grants before using the
 result. Check every supporting revision including the target. Keep the
 target out of its own replacement's dependencies. A later loss of access

@@ -293,11 +293,6 @@
       "count": 2
     }
   },
-  "libs/memory/changes/src/agent/lineage.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "apps/server/src/memory/bridge.ts": {
     "max-lines-per-function": {
       "count": 1

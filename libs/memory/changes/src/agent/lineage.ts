@@ -1,22 +1,23 @@
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { memoryReferences, type MemoryContext } from '@opencrane/models';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 
 import { checkEvidence } from './evidence.ts';
 import type {
-  ConfirmRights, Evidence, Input, Reference, RememberLineageAccess,
+  AgentChangeAdmission, ConfirmRights, Evidence, Input, Reference, RememberLineageAccess,
 } from './admission.types.ts';
 
-export type { RememberLineageAccess } from './admission.types.ts';
+export type { AgentChangeAdmission, RememberLineageAccess } from './admission.types.ts';
 
 const turnData = z.object({ turnId: z.string() });
 
 /** Check access before and after reading changes to the turn. */
 function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, dependencies: Reference[], confirmRights: ConfirmRights,
-  deadline: number, target?: Reference) {
+  admission: AgentChangeAdmission, dependencies: Reference[], target: Reference)
+{
+  const { evidence, confirmRights, deadline } = admission;
   checkEvidence(context, evidence, dependencies, target);
   const confirmChanges = confirmLineageChanges(options, context, evidence, confirmRights, deadline);
   /** Confirm rights again after checking for later changes to this turn. */
@@ -67,24 +68,23 @@ function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
 }
 
 /** Check the proof and target before allowing a correction or deletion. */
-export async function checkAgentChange(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, input: Input, secret: string, confirmRights: ConfirmRights,
-  deadline: number, preparedRows?: StoredEvent[]) {
-  if (!input) {
+export async function checkAgentChange(options: MemoryOptions, secret: string,
+  context: MemoryContext, admission: AgentChangeAdmission, input: Input)
+{
+  if (!input)
     return;
-  }
-  if (input.operation !== 'correct' && input.operation !== 'forget') {
+  if (input.operation !== correctTool.name && input.operation !== forgetTool.name)
     return;
-  }
+
+  const { evidence, deadline, preparedRows } = admission;
   const target = { scopeId: input.scopeId, memoryId: input.memoryId,
     revision: input.expectedRevision };
   const loaded = evidence.chat.memoryContext?.references ?? [];
-  const dependencies = input.operation === 'correct' ? input.dependsOn : loaded;
+  const dependencies = input.operation === correctTool.name ? input.dependsOn : loaded;
   const proved = [...dependencies, target];
   checkRecallProof(secret, context, input.recallProof, proved,
     evidence.inputGeneration, target);
-  const confirmLineage = confirmAgentLineage(options, context, evidence, dependencies,
-    confirmRights, deadline, target);
+  const confirmLineage = confirmAgentLineage(options, context, admission, dependencies, target);
   if (!preparedRows) {
     throw new MemoryRefused();
   }

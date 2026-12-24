@@ -11,7 +11,7 @@ import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from '@opencrane/memory-recall/preparation';
-import { checkAgentChange } from '@opencrane/memory-changes/agent-lineage';
+import { checkAgentChange, type AgentChangeAdmission } from '@opencrane/memory-changes/agent-lineage';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from '@opencrane/memory-changes/remember-tool';
@@ -99,8 +99,14 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     if (parsed.request.method === 'tools/list') {
       result = toolList;
     }
-    const change = await checkAgentChange(options!, context, evidence, parsed.input, config.cookieSecret,
-      rights.confirm, deadline, prepared && 'rows' in prepared ? prepared.rows : undefined);
+    const changeAdmission: AgentChangeAdmission = {
+      evidence,
+      confirmRights: rights.confirm,
+      deadline,
+      preparedRows: prepared && 'rows' in prepared ? prepared.rows : undefined,
+    };
+    const change = await checkAgentChange(options!, config.cookieSecret, context,
+      changeAdmission, parsed.input);
     if (change) {
       const { scopeId, memoryId, recallProof: _proof, ...input } = change.input;
       function confirmReadiness() {

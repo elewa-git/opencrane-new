@@ -17,6 +17,14 @@ export type RememberLineageAccess = {
   deadline: number;
 };
 
+/** Keep the original scope history and deadline with the grants for this change. */
+export type AgentChangeAdmission = {
+  evidence: Evidence;
+  confirmRights: ConfirmRights;
+  deadline: number;
+  preparedRows: StoredEvent[] | undefined;
+};
+
 /** Keep the saved turn and the private keys with the access decision that admitted it. */
 export type RememberAdmission = {
   evidence: Evidence;
