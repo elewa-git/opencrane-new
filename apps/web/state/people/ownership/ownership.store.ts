@@ -13,11 +13,8 @@ import {
 } from './ownership-api';
 import {
   OwnershipRefusal, OwnershipResult, OwnershipReview, OwnershipRole, OwnershipStatus,
-  type OwnershipView, type PendingOwnershipChange,
+  type OwnerListState, type OwnershipView, type PendingOwnershipChange,
 } from './ownership.types';
-
-/** An empty owner list still counts as a successful read. */
-type OwnerListState = Exclude<ScreenState, typeof ScreenState.Missing>;
 
 /** Leave the reference blank when there is no pending change. */
 const missingReference = '';

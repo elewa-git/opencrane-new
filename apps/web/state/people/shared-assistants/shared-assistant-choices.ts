@@ -4,7 +4,8 @@ import type { z } from 'zod';
 import { classifyStatus, fetchGroup, fetchGroups } from '../groups/requests/groups-api';
 import { GroupReply, type Outcome } from '../groups/requests/groups.types';
 import {
-  assistantReply, modelReply, readFailure, ChoiceState, type AdminChoicesResult, type CheckedList,
+  assistantReply, modelReply, readFailure, ChoiceState, type AdminChoicesResult,
+  type CheckedList, type ModelChoice,
 } from './shared-assistant-admin.types';
 
 /** Combine the owner group, payer choices, current assistants and active models. */
@@ -66,12 +67,12 @@ async function readChoices<T extends CheckedList>(
 }
 
 /** Exclude retired models from the permission choices. */
-function modelIsActive(model: { id: string; retired?: boolean | undefined }): boolean
+function modelIsActive(model: ModelChoice): boolean
 {
   return !model.retired;
 }
 /** Keep the identifier used to match a model with its group permission. */
-function modelId(model: { id: string }): string
+function modelId(model: ModelChoice): string
 {
   return model.id;
 }
