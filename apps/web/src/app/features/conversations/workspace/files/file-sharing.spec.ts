@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 
-import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../../test/support/workspace-fixture';
-import { appendedChatResponse, messageCommand } from '../../../../../test/support/workspace-message';
+import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../../../test/support/workspace-fixture';
+import { appendedChatResponse, messageCommand } from '../../../../../../test/support/workspace-message';
 
 const time = '2026-11-28T05:00:00Z';
 const conversation = {
