@@ -71,7 +71,7 @@ unadmitted. Failed queue jobs remain visible to the operator and are retried at
 dispatcher startup. Hosted execution remains disabled.
 
 `test/hosted-image-local-tools.test.ts` builds the inert reviewed image from
-`libs/models/main/test/support/hosted-licence-fixture.py`. It uses the installed,
+`libs/tools/images/licences/test/hosted-licence-fixture.py`. It uses the installed,
 checksum-pinned Cosign and Syft binaries with the real input adapter, local HTTPS
 scanner and checked queue writer. A bad signature saves one rejection, and queue
 restart does not scan again. Wrong silo, attempt, image digest, repository and actor

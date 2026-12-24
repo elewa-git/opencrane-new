@@ -39,7 +39,7 @@ const manifestSchema = z.object({ config: z.object({ digest: z.string() }),
 
 async function localImage(directory: string, badSignature: boolean) {
   const output = execFileSync('python3',
-    ['libs/models/main/test/support/hosted-licence-fixture.py', 'allowed'],
+    ['libs/tools/images/licences/test/hosted-licence-fixture.py', 'allowed'],
     { timeout: 10_000, maxBuffer: 2 * 1024 * 1024 });
   const image = imageFixtureSchema.parse(JSON.parse(output.toString()) as unknown);
   const bundleDirectory = join(directory, silo, image.imageDigest);

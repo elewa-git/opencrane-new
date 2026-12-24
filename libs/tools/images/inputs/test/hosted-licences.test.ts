@@ -43,7 +43,7 @@ beforeAll(prepareTools, 120_000);
 async function inspect<Extra = never>(mode = 'allowed', fault = '',
   onSbom?: (sbom: Buffer, evidence: { imageDigest: string; platform: string;
     sbomDigest: string; packageCount: number }) => Promise<Extra>) {
-  const fixtureArguments = ['libs/models/main/test/support/hosted-licence-fixture.py', mode];
+  const fixtureArguments = ['libs/tools/images/licences/test/hosted-licence-fixture.py', mode];
   const output = execFileSync('python3', fixtureArguments);
   const fixture = fixtureSchema.parse(JSON.parse(output.toString()));
   const directory = await mkdtemp(join(tmpdir(), 'hosted-licence-test-'));

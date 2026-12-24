@@ -24,7 +24,7 @@ The renderer builds routes offline. The [live delivery tests](../../../models/ma
 need the private Models fixture that owns the child process, NATS JetStream and PostgreSQL.
 
 The [image checks](../src/hosted/README.md) use Cosign, Syft and Grype.
-The tests share an [image fixture](../../../models/main/test/support/hosted-licence-fixture.py)
+The tests share an [image fixture](../../images/licences/test/hosted-licence-fixture.py)
 with the [Ops worker tests](../../../../apps/ops/test/hosted-image-local-tools.test.ts).
 A local database fixture stands in for a deployed vulnerability database.
 

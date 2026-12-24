@@ -11,6 +11,9 @@ and refuses a review for another manifest.
 
 [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) starts the
 Python checker with the temporary directory used for the image.
+[hosted-licence-fixture.py](hosted-licence-fixture.py) constructs a small image
+and the matching review in memory. It can change a file, notice or package
+to exercise each reason for refusal.
 
 ## How it connects
 

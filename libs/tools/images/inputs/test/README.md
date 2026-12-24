@@ -14,6 +14,8 @@ during the licence review.
 [bundle.test.ts](bundle.test.ts) writes one local bundle per example.
 [hosted-licences.test.ts](hosted-licences.test.ts) checks a signed example
 against a separate review using the real Cosign and Syft tools.
+The [fixture generator](../../licences/test/hosted-licence-fixture.py) also
+supplies the Ops test so the job sees the same example.
 
 ## How it connects
 
