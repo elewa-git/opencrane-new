@@ -32,7 +32,7 @@ flowchart LR
   people["libs/people<br/>member removal"] -.-> protocol
   protocol -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
-  protocol -.-> events["libs/events<br/>record IDs and event data"]
+  protocol -.-> events["libs/events<br/>record IDs, event names and fields"]
 ```
 
 ## What it is responsible for
@@ -87,6 +87,15 @@ A recorded removal confirms when access ended. The browser can show that
 result while it waits to learn whether the other records are up to date.
 
 ### Chat and tools
+
+When a tool changes, Protocol [checks its saved definition](src/tool-definition.ts)
+before [Web compares the input fields](../../../apps/web/state/tools/tool-changes.ts).
+A field can contain a rule or a simple yes or no. A missing field means something
+different from a rule that refuses every value.
+
+The [socket check](src/messages.ts) keeps the original event for
+[Events](../../events/main/README.md) to validate. Chat and model lists can also
+carry [extra JSON fields](src/message-json.ts) from a newer server.
 
 A member can [choose](src/tool-permissions.ts) Allow, Ask or Block for a tool.
 Server gets the member from the session and the tool server from the request path.
