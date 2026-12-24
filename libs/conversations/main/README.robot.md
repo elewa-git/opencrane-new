@@ -395,6 +395,14 @@ reviewed tools and have an access binding for `mayOfferTurnTools` to return true
 Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
+Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
+Check the complete Computer report before reading its payload. Each report
+kind has a fixed set of fields for the saved event. Server checks the
+requester, turn, Memory policy and report sequence. It also decides whether
+to publish files and whether a replay needs a new event. The [tool tests](../../../apps/server/test/tool-reports.test.ts)
+cover forged reports and [shared chat tests](../../../apps/server/test/shared-child-reports.test.ts)
+check the admitted turn.
+
 [Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
 tell [Server](../../../apps/server/src/chat/bridge.ts) when a restricted turn
 must wait for its isolated process to exit. Routine starts have a sender attempt
