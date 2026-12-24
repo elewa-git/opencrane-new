@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/decision-request-body.ts",
-    "./signed-value": "./src/signed-value.validator.ts"
+    "./signed-value": "./src/signed-value.validator.ts",
+    "./types": "./src/signed-value.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

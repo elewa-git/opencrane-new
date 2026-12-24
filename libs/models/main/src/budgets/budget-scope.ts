@@ -10,8 +10,8 @@ import { BudgetScope } from '@opencrane/events-fields/budget';
 import { MemberAccessRefused } from '@opencrane/people';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
+import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 
-import type { UnverifiedCommand } from '../admission/decision-operations.types.ts';
 import { readBudgetResource } from './budget-resource.ts';
 
 const installationDefaultPayer = 'installation-default';
