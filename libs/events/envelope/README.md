@@ -19,9 +19,8 @@ run in memory and open no connections.
 ```mermaid
 flowchart LR
   store["Event Store<br/>save and replay"] -->|reads and writes| log["NATS JetStream<br/>saved records"]
-  store -.-> parse["Events<br/>select a validator"]
+  store -.-> parse["Events<br/>look up the event validator"]
   parse -.-> envelope["Envelope<br/>shared record checks"]
-  parse -.-> registry["Registry<br/>data checks by name"]
   envelope -.-> fields["Fields<br/>request references"]
   envelope -.-> definitions["Definitions<br/>saved data type"]
   worker["Ops<br/>process a saved change"] -.-> envelope
