@@ -1,12 +1,18 @@
 import { readDomains, setDomains, type EgressOptions } from '@opencrane/computers-destinations';
+import { egressDomainsCommandSchema } from '@opencrane/events';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 
+/** Pass the authenticated member to Destinations before returning any settings. */
 export async function getDomains(_request: FastifyRequest, reply: FastifyReply,
   options: EgressOptions, memberId: string) {
   return reply.send(await readDomains(options, memberId));
 }
 
+/** Validate the list after the route checks the session, silo and browser origin. */
 export async function saveDomains(request: FastifyRequest, reply: FastifyReply,
-  options: EgressOptions, memberId: string) {
-  return reply.send(await setDomains(options, memberId, request.body));
+  options: EgressOptions, memberId: string)
+{
+  const command = egressDomainsCommandSchema.parse(request.body);
+  const saved = await setDomains(options, memberId, command);
+  return reply.send(saved);
 }

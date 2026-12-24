@@ -1,5 +1,9 @@
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
+import type { egressDomainsCommandSchema } from '@opencrane/events';
 
 /** Use the same customer installation for identity checks and saved settings. */
 export interface EgressOptions { silo: string; store: EventStore; binding: Binding }
+
+/** Bind the list and expected sequence to the command id supplied for this change. */
+export type EgressDomainsCommand = ReturnType<typeof egressDomainsCommandSchema.parse>;

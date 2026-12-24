@@ -26,12 +26,14 @@ async function initialise() {
   expect((await nats.store.append({ event: joined, expectedSequence: 0 })).status).toBe('appended');
   await memberAuthorisation(binding).handler.handle(joined, pgDb(dbs.queue));
   const info = await nats.connection.request('$JS.API.STREAM.INFO.EVENTS');
-  const data: unknown = info.json();
-  const config = z.object({ config: z.record(z.string(), z.unknown()) }).parse(data).config;
+  const streamInfo = z.object({ config: z.record(z.string(), z.json()) });
+  const { config } = streamInfo.parse(info.json());
   const updated = { ...config, duplicate_window: 100_000_000 };
   const response = await nats.connection.request('$JS.API.STREAM.UPDATE.EVENTS',
     new TextEncoder().encode(JSON.stringify(updated)));
-  expect(z.object({ error: z.unknown().optional() }).parse(response.json()).error).toBeUndefined();
+  const streamUpdate = z.object({ error: z.json().optional() });
+  const { error } = streamUpdate.parse(response.json());
+  expect(error).toBeUndefined();
 }
 async function close() {
   await dbs?.close();
@@ -46,6 +48,10 @@ async function organisationDomainSettings() {
   expect(await settings.readDomains(options(), 'alice'))
     .toEqual({ domains: [], sequence: 0 });
   const command = { domains: ['Example.COM'], commandId: 'domain-list', expectedSequence: 0 };
+  const invalid = { ...command, expectedSequence: -1 };
+  const wrongSilo = { ...options(), silo: 'other' };
+  await expect(settings.setDomains(wrongSilo, 'alice', invalid)).rejects.toThrow('Wrong silo');
+  await expect(settings.setDomains(options(), 'unknown', invalid)).rejects.toBeInstanceOf(z.ZodError);
   const saved = await settings.setDomains(options(), 'alice', command);
   expect(saved.domains).toEqual(['example.com']);
   expect(saved.sequence).toBeGreaterThan(0);
@@ -85,6 +91,16 @@ async function httpSettingsCheckAccess() {
     const refused = await app.inject({ url: '/api/org/egress/domains', method: 'POST',
       headers: foreignHeaders, payload });
     expect(refused.statusCode).toBe(403);
+    const invalid = { ...payload, expectedSequence: -1 };
+    const invalidRequest = {
+      url: '/api/org/egress/domains', method: 'POST', headers, payload: invalid,
+    } as const;
+    const untrusted = { ...invalidRequest, headers: foreignHeaders };
+    const denied = await app.inject(untrusted);
+    expect(denied.statusCode).toBe(403);
+    const rejected = await app.inject(invalidRequest);
+    expect(rejected.statusCode).toBe(400);
+    expect(rejected.json()).toEqual({ status: 'refused' });
     const response = await app.inject({ url: '/api/org/egress/domains', method: 'POST',
       headers, payload });
     expect(response.statusCode).toBe(200);

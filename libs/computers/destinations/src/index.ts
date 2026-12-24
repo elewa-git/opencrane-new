@@ -6,7 +6,7 @@ import { ProviderConflict } from '@opencrane/models';
 import { activeMember, readActiveMember } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
-import type { EgressOptions } from './destinations.types.ts';
+import type { EgressDomainsCommand, EgressOptions } from './destinations.types.ts';
 
 export type { EgressOptions } from './destinations.types.ts';
 
@@ -26,7 +26,9 @@ export async function readDomains(options: EgressOptions, memberId: string) {
 }
 
 /** Check the saved revision and current admin rights before changing web access. */
-export async function setDomains(options: EgressOptions, memberId: string, value: unknown) {
+export async function setDomains(options: EgressOptions, memberId: string,
+  value: EgressDomainsCommand)
+{
   requireSilo(options);
   const input = egressDomainsCommandSchema.parse(value);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
