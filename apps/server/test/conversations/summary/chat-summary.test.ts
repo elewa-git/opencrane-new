@@ -1,3 +1,4 @@
+/** @file Check which saved messages and Computer reports the Server can safely replay. */
 import type { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { agentCommandRanDataSchema } from '@opencrane/events';
@@ -15,12 +16,42 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatCommand, chatHistory, type chatInput } from '@opencrane/conversations/commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
 import { chatDisplayData } from '@opencrane/conversations';
+import {
+  AccessCase, AssistantKind, Execution, MessageField, SessionContext, SharedEvent, WorkStatus,
+} from '../examples.ts';
+
+const ReadBack = {
+  Missing: 'missing',
+  Different: 'different',
+} as const;
+const ConcurrentWrite = {
+  Report: 'report',
+  Turn: 'turn',
+} as const;
+const BatchChange = {
+  Earlier: 'earlier',
+  Later: 'later',
+  Reordered: 'reordered',
+} as const;
+const UserCommand = {
+  Message: 'message',
+  Stop: 'stop',
+} as const;
+const SavedText = {
+  Partial: 'piece 1 piece 2 piece 3 ',
+  Complete: 'piece 1 piece 2 piece 3 piece 4 ',
+} as const;
+const RecallResult = {
+  Prepared: 'prepared',
+  NoOmissions: 'none',
+} as const;
+const infectedUpload = 'infected';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
 const subject = 'conversation-chat';
 const report = { conversationId: 'chat', turnId: 'message', assistantId: 'assistant',
-  requesterId: 'alice', type: 'agent.message_delta', messageId: 'reply', text: 'Hello' };
+  requesterId: 'alice', type: SharedEvent.MessageDelta, messageId: 'reply', text: 'Hello' };
 
 async function close() {
   vi.restoreAllMocks();
@@ -35,14 +66,14 @@ function event(id: string, type: string, data: EventPayload): EventEnvelope {
 async function setup() {
   nats = await natsFixture();
 
-  const joined = fixtureEvent('joined', 'member-alice', 'member.joined');
+  const joined = fixtureEvent('joined', 'member-alice', SharedEvent.MemberJoined);
   joined.data = { ...joined.data, memberId: 'alice' };
   await nats.seed([joined,
     event('created', 'conversation.created', {
-      conversationId: 'chat', assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session',
+      conversationId: 'chat', assistantId: 'assistant', createdBy: 'alice', mode: SessionContext.Agent,
     }),
-    event('message', 'message.posted', { conversationId: 'chat', authorId: 'alice',
-      authorKind: 'human', contentType: 'text', ...({ utterance: 'Hello' }) }),
+    event('message', SharedEvent.MessagePosted, { conversationId: 'chat', authorId: 'alice',
+      authorKind: MessageField.Human, contentType: MessageField.Text, ...({ utterance: 'Hello' }) }),
   ]);
 }
 async function record(sequence: number, previousSequence: number) {
@@ -52,7 +83,7 @@ async function warmReportReadsOnlyNewRows() {
   await setup();
   const events: EventEnvelope[] = [];
   for (let sequence = 1; sequence <= 498; sequence++) {
-    const base = event(`output-${sequence}`, 'agent.output_lost', {
+    const base = event(`output-${sequence}`, SharedEvent.OutputLost, {
       conversationId: 'chat', turnId: 'message',
     });
     const report = { computerId: 'computer', sequence, digest: 'a'.repeat(64) };
@@ -92,15 +123,15 @@ it('stores the masked command as a readable preview', async () => {
   await setup();
   const preview = 'rg ••• •••';
   const command = { sequence: 1, previousSequence: 0, conversationId: 'chat',
-    turnId: 'message', assistantId: 'assistant', type: 'agent.command_ran',
+    turnId: 'message', assistantId: 'assistant', type: SharedEvent.CommandRan,
     commandDigest: 'a'.repeat(64), exitCode: 0, activityLabel: 'Searched files', preview };
   expect(await recordReport(nats.store, context, command)).toBe('recorded');
   const history = await chatHistory(nats.store, 'test', 'chat');
-  const saved = history.find(row => row.event.type === 'agent.command_ran');
+  const saved = history.find(row => row.event.type === SharedEvent.CommandRan);
   expect(saved).toBeDefined();
   const data = agentCommandRanDataSchema.parse(saved?.event.data);
   expect(data.view).toEqual({ preview });
-  const display = chatDisplayData('agent.command_ran', data);
+  const display = chatDisplayData(SharedEvent.CommandRan, data);
   expect(display).toMatchObject({ preview });
   expect(display).not.toHaveProperty('view');
   const { preview: _preview, ...journalReplay } = command;
@@ -113,7 +144,7 @@ it('accepts a large masked preview and records it as a redacted view', async () 
   expect(preview.length).toBeLessThanOrEqual(16_384);
   expect(preview).toMatch(/^echo (?:••• )+…$/u);
   const command = { sequence: 1, previousSequence: 0, conversationId: 'chat',
-    turnId: 'message', assistantId: 'assistant', type: 'agent.command_ran',
+    turnId: 'message', assistantId: 'assistant', type: SharedEvent.CommandRan,
     commandDigest: 'a'.repeat(64), exitCode: 0, activityLabel: 'Ran a command',
     preview };
   expect(await recordReport(nats.store, context, command)).toBe('recorded');
@@ -137,9 +168,9 @@ async function refusesAClaimedSharedClassOnAPrivateSession() {
     assistantId: 'assistant',
     requesterId: 'alice',
     threadId: 'private-thread',
-    executionMode: 'restricted',
+    executionMode: Execution.Restricted,
     sharingClass: 'shared_only',
-    type: 'agent.turn_started',
+    type: SharedEvent.TurnStarted,
   };
   await expect(recordReport(nats.store, context, forged))
     .rejects.toThrow('Turn context class mismatch');
@@ -152,19 +183,19 @@ it('refuses a forged shared context class on a private session',
 async function seedAssistant() {
   await nats.seed([
     { ...event('assistant', 'assistant.created', {
-      assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+      assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal,
     }), subject: 'assistant-assistant' },
     { ...event('ready', 'computer.ready', {
       assistantId: 'assistant', computerId: 'computer', generation: 1,
     }), subject: 'computer-assistant' },
     { ...event('budget', 'budget.ceiling_set', {
-      scope: 'global', dailyCeilingCents: 2000, ceilingCents: 20000,
+      scope: AccessCase.Global, dailyCeilingCents: 2000, ceilingCents: 20000,
       setBy: 'alice', defaultPayingGroupId: 'personal',
     }), subject: 'budget-test' },
   ]);
 }
 const start = { conversationId: 'chat', turnId: 'message', threadId: 'thread',
-  status: 'started' as const };
+  status: WorkStatus.Started };
 async function turnReplayMakesNoAppend() {
   await setup();
   await seedAssistant();
@@ -178,12 +209,12 @@ async function turnReplayMakesNoAppend() {
   const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream('computer-assistant')) rows.push(row);
   function isStart(row: (typeof rows)[number]) {
-    return row.event.type === 'computer.turn_started';
+    return row.event.type === SharedEvent.ComputerStarted;
   }
   expect(rows.filter(isStart)).toHaveLength(1);
-  await turnCommand(nats.store, context, { ...start, status: 'completed' });
+  await turnCommand(nats.store, context, { ...start, status: WorkStatus.Completed });
   append.mockClear();
-  expect(await turnCommand(nats.store, context, { ...start, status: 'completed' })).toBeUndefined();
+  expect(await turnCommand(nats.store, context, { ...start, status: WorkStatus.Completed })).toBeUndefined();
   expect(append).not.toHaveBeenCalled();
 }
 it('checks turn repeats before an append that opts into historyChecked', turnReplayMakesNoAppend);
@@ -193,7 +224,7 @@ async function warmTurnReadsOnlyNewChatRows() {
   await seedAssistant();
   const events: EventEnvelope[] = [];
   for (let index = 0; index < 498; index++) {
-    events.push(event(`lost-${index}`, 'agent.output_lost', {
+    events.push(event(`lost-${index}`, SharedEvent.OutputLost, {
       conversationId: 'chat', turnId: 'message',
     }));
   }
@@ -202,7 +233,7 @@ async function warmTurnReadsOnlyNewChatRows() {
   const reads = countReads(nats.store);
   await turnCommand(nats.store, context, start);
   await turnCommand(nats.store, context, { ...start, replay: true });
-  await turnCommand(nats.store, context, { ...start, status: 'completed' });
+  await turnCommand(nats.store, context, { ...start, status: WorkStatus.Completed });
   function isConversationRead(call: (typeof reads.calls)[number]) {
     return call.subject === subject;
   }
@@ -219,7 +250,7 @@ async function keepsReplayAndGapRules() {
   await setup();
   expect(await record(1, 0)).toBe('recorded');
   const append = vi.spyOn(nats.store, 'append');
-  const lost = { ...report, sequence: 1, previousSequence: 0, type: 'agent.output_lost' };
+  const lost = { ...report, sequence: 1, previousSequence: 0, type: SharedEvent.OutputLost };
   expect(await recordReport(nats.store, context, lost)).toBe('duplicate');
   await expect(recordReport(nats.store, context, {
     ...report, sequence: 1, previousSequence: 0, text: 'Changed',
@@ -240,15 +271,15 @@ async function picksUpPostsAndClosure() {
   await setup();
   await seedAssistant();
   await record(1, 0);
-  await nats.seed([event('new-message', 'message.posted', {
-    conversationId: 'chat', authorId: 'bob', authorKind: 'human', contentType: 'text',
+  await nats.seed([event('new-message', SharedEvent.MessagePosted, {
+    conversationId: 'chat', authorId: 'bob', authorKind: MessageField.Human, contentType: MessageField.Text,
     ...({ utterance: 'New request' }),
   })]);
   const next = { ...report, turnId: 'new-message', requesterId: 'bob',
     sequence: 2, previousSequence: 1 };
   expect(await recordReport(nats.store, context, next)).toBe('recorded');
   await recordReport(nats.store, context, {
-    ...next, sequence: 3, previousSequence: 2, type: 'agent.turn_completed',
+    ...next, sequence: 3, previousSequence: 2, type: SharedEvent.TurnCompleted,
   });
   const nextStart = { ...start, turnId: 'new-message' };
   await expect(turnCommand(nats.store, context, nextStart)).rejects.toThrow('Turn is closed');
@@ -257,14 +288,14 @@ async function picksUpPostsAndClosure() {
 it('picks up a user post between reports and refuses a start after its final report',
   picksUpPostsAndClosure);
 
-async function refusesIncorrectReportReadBack(position: 'missing' | 'different') {
+async function refusesIncorrectReportReadBack(position: typeof ReadBack[keyof typeof ReadBack]) {
   await setup();
   const value = { ...report, sequence: 1, previousSequence: 0 };
   const append = nats.store.append.bind(nats.store);
   async function wrongPosition(command: AppendCommand) {
     const result = await append(command);
-    if (result.status !== 'appended') return result;
-    if (position === 'missing') return { ...result, sequence: result.sequence + 1 };
+    if (result.status !== WorkStatus.Appended) return result;
+    if (position === ReadBack.Missing) return { ...result, sequence: result.sequence + 1 };
     const saved = await readEventAt(nats.store, subject, result.sequence, Infinity);
     if (!saved) throw new Error('Missing fixture report');
     const other = { ...saved.event, id: 'other-report', commandId: 'other-report' };
@@ -275,19 +306,19 @@ async function refusesIncorrectReportReadBack(position: 'missing' | 'different')
   await expect(recordReport(nats.store, context, value)).rejects.toThrow(
     'Report sequence reused');
 }
-it.each(['missing', 'different'] as const)(
+it.each([ReadBack.Missing, ReadBack.Different] as const)(
   'refuses a %s event at the report append position with the existing error',
   refusesIncorrectReportReadBack);
 
-async function keepsConditionalAppend(operation: 'report' | 'turn') {
+async function keepsConditionalAppend(operation: typeof ConcurrentWrite[keyof typeof ConcurrentWrite]) {
   await setup();
   await seedAssistant();
   const append = nats.store.append.bind(nats.store);
   async function writeAfterHistory(command: AppendCommand) {
-    let concurrent = event('concurrent', 'agent.output_lost', {
+    let concurrent = event('concurrent', SharedEvent.OutputLost, {
       conversationId: 'chat', turnId: 'message',
     });
-    if (operation === 'turn') {
+    if (operation === ConcurrentWrite.Turn) {
       concurrent = { ...event('concurrent', 'computer.suspended', {
         assistantId: 'assistant', computerId: 'computer',
       }), subject: 'computer-assistant' };
@@ -296,7 +327,7 @@ async function keepsConditionalAppend(operation: 'report' | 'turn') {
     return append(command);
   }
   const writes = vi.spyOn(nats.store, 'append').mockImplementationOnce(writeAfterHistory);
-  if (operation === 'report') {
+  if (operation === ConcurrentWrite.Report) {
     expect(await record(1, 0)).toBe('recorded');
     expect(writes).toHaveBeenCalledTimes(2);
     const first = writes.mock.calls[0]![0];
@@ -312,7 +343,7 @@ async function keepsConditionalAppend(operation: 'report' | 'turn') {
       'Turn append conflict or unavailable');
   }
 }
-it.each(['report', 'turn'] as const)(
+it.each([ConcurrentWrite.Report, ConcurrentWrite.Turn] as const)(
   'keeps the conditional append when another writer changes the %s stream', keepsConditionalAppend);
 
 async function keepsSecondComputerStarts() {
@@ -328,7 +359,7 @@ async function keepsSecondComputerStarts() {
   expect(append).not.toHaveBeenCalled();
   const starts: StoredEvent[] = [];
   for await (const row of nats.store.readStream('computer-assistant')) {
-    if (row.event.type === 'computer.turn_started') starts.push(row);
+    if (row.event.type === SharedEvent.ComputerStarted) starts.push(row);
   }
   expect(starts).toHaveLength(2);
 }
@@ -350,23 +381,23 @@ async function checksRegroupedReplay(partlySaved: boolean) {
   const rows = await chatHistory(nats.store, 'test', 'chat');
   let text = '';
   for (const row of rows) {
-    if (row.event.type === 'agent.message_delta') {
+    if (row.event.type === SharedEvent.MessageDelta) {
       text += conversationUtteranceSchema.parse(row.event.data);
     }
   }
-  expect(text).toBe(partlySaved ? 'piece 1 piece 2 piece 3 ' : 'piece 1 piece 2 piece 3 piece 4 ');
+  expect(text).toBe(partlySaved ? SavedText.Partial : SavedText.Complete);
 }
 it.each([false, true])('checks every regrouped original (partly saved %s)',
   checksRegroupedReplay);
 
-async function refusesChangedBatchOriginal(change: 'earlier' | 'later' | 'reordered') {
+async function refusesChangedBatchOriginal(change: typeof BatchChange[keyof typeof BatchChange]) {
   await setup();
   const originals = [originalReport(1), originalReport(2), originalReport(3)];
   await recordReports(nats.store, context, originals);
   const submitted = [...originals];
-  if (change === 'earlier') submitted[0] = originalReport(1, 'changed');
-  if (change === 'later') submitted[1] = originalReport(2, 'changed');
-  if (change === 'reordered') {
+  if (change === BatchChange.Earlier) submitted[0] = originalReport(1, 'changed');
+  if (change === BatchChange.Later) submitted[1] = originalReport(2, 'changed');
+  if (change === BatchChange.Reordered) {
     submitted[0] = originalReport(1, originals[1]!.text);
     submitted[1] = originalReport(2, originals[0]!.text);
   }
@@ -375,14 +406,14 @@ async function refusesChangedBatchOriginal(change: 'earlier' | 'later' | 'reorde
     .rejects.toThrow('Report sequence reused');
   expect(append).not.toHaveBeenCalled();
 }
-it.each(['earlier', 'later', 'reordered'] as const)(
+it.each([BatchChange.Earlier, BatchChange.Later, BatchChange.Reordered] as const)(
   'refuses a replay with a changed %s original and an unchanged final report',
   refusesChangedBatchOriginal);
 async function savesStopWithoutRereadingStreamedReports() {
   await setup();
   const events: EventEnvelope[] = [];
   for (let sequence = 1; sequence <= 200; sequence++) {
-    const base = event(`piece-${sequence}`, 'agent.output_lost', {
+    const base = event(`piece-${sequence}`, SharedEvent.OutputLost, {
       conversationId: 'chat', turnId: 'message',
     });
     const report = { computerId: 'computer', sequence, digest: 'a'.repeat(64) };
@@ -412,18 +443,18 @@ it('saves Stop within two seconds without rereading an already consumed reply',
 
 async function keepsChatCommandsSeparateFromInvalidMemoryEvidence() {
   await setup();
-  const completed = event('completed', 'agent.turn_completed', {
+  const completed = event('completed', SharedEvent.TurnCompleted, {
     conversationId: 'chat', turnId: 'message',
   });
   const lateMemory = event('late-memory', 'agent.memory_context_recorded', {
     conversationId: 'chat', turnId: 'message', requesterId: 'alice', assistantId: 'assistant',
     computerId: 'computer', generation: 1, threadId: 'thread', inputGeneration: 'context',
-    action: 'prepared', delivery: null, callDigest: null, dispatchDigest: null,
+    action: RecallResult.Prepared, delivery: null, callDigest: null, dispatchDigest: null,
     additions: [], scopePositions: [], projectionGeneration: 'projection', byteCount: 0,
-    hasOmissions: false, reason: 'none',
+    hasOmissions: false, reason: RecallResult.NoOmissions,
   });
   lateMemory.source = 'opencrane-server';
-  lateMemory.principal = { kind: 'system', id: 'server' };
+  lateMemory.principal = { kind: MessageField.System, id: 'server' };
   lateMemory.correlation = {};
   await nats.seed([completed, lateMemory]);
   const commandContext = { silo: 'test', memberId: 'admin' };
@@ -454,7 +485,7 @@ async function bindsOnlyCleanOwnUploadsToTheMessage() {
   } };
   const rejected = { conversationId: 'chat', fileId: 'rejected-file',
     uploadedBy: 'admin', name: 'notes.txt', size: 5, sha256: 'a'.repeat(64),
-    reason: 'infected' };
+    reason: infectedUpload };
   await nats.seed([event('uploaded', 'file.uploaded', upload),
     event('foreign-upload', 'file.uploaded', anotherPerson),
     event('other-chat-upload', 'file.uploaded', anotherConversation),
@@ -491,14 +522,14 @@ async function bindsOnlyCleanOwnUploadsToTheMessage() {
   await expect(chatCommand(nats.store, commandContext, empty))
     .rejects.toThrow();
   const finalRows = await chatHistory(nats.store, 'test', 'chat');
-  expect(finalRows.filter(row => row.event.type === 'message.posted')).toHaveLength(2);
+  expect(finalRows.filter(row => row.event.type === SharedEvent.MessagePosted)).toHaveLength(2);
 }
 it('saves files-only messages with their clean own upload ids and checks retries',
   bindsOnlyCleanOwnUploadsToTheMessage);
 
-async function refusesAnOldReportId(operation: 'message' | 'stop', warm: boolean) {
+async function refusesAnOldReportId(operation: typeof UserCommand[keyof typeof UserCommand], warm: boolean) {
   await setup();
-  const oldReport = event('old-report', 'agent.output_lost', {
+  const oldReport = event('old-report', SharedEvent.OutputLost, {
     conversationId: 'chat', turnId: 'message',
   });
   // Publish without a broker duplicate entry, as after the duplicate window expires.
@@ -507,7 +538,7 @@ async function refusesAnOldReportId(operation: 'message' | 'stop', warm: boolean
   const before = await chatHistory(nats.store, 'test', 'chat');
   const commandContext = { silo: 'test', memberId: 'admin' };
   let input: z.input<typeof chatInput>;
-  if (operation === 'stop') {
+  if (operation === UserCommand.Stop) {
     input = { id: oldReport.id, conversationId: 'chat', stopTurnId: 'message' };
   } else {
     input = { id: oldReport.id, conversationId: 'chat', text: 'Next request' };
@@ -515,24 +546,24 @@ async function refusesAnOldReportId(operation: 'message' | 'stop', warm: boolean
   await expect(chatCommand(nats.store, commandContext, input)).rejects.toThrow('Id reused');
   expect(await chatHistory(nats.store, 'test', 'chat')).toEqual(before);
 }
-it.each(['message', 'stop'] as const)(
+it.each([UserCommand.Message, UserCommand.Stop] as const)(
   'refuses a %s reusing an old report id with a cold summary',
   refusesAnOldReportIdWithColdSummary);
-async function refusesAnOldReportIdWithColdSummary(operation: 'message' | 'stop') {
+async function refusesAnOldReportIdWithColdSummary(operation: typeof UserCommand[keyof typeof UserCommand]) {
   await refusesAnOldReportId(operation, false);
 }
-it.each(['message', 'stop'] as const)(
+it.each([UserCommand.Message, UserCommand.Stop] as const)(
   'refuses a %s reusing an old report id with a warm summary',
   refusesAnOldReportIdWithWarmSummary);
-async function refusesAnOldReportIdWithWarmSummary(operation: 'message' | 'stop') {
+async function refusesAnOldReportIdWithWarmSummary(operation: typeof UserCommand[keyof typeof UserCommand]) {
   await refusesAnOldReportId(operation, true);
 }
 
 async function keepsTheFirstCommandPosition() {
   await setup();
   const original = await readChatCommandFacts(nats.store, 'test', 'chat', 'message');
-  const repeated = event('message', 'message.posted', {
-    conversationId: 'chat', authorId: 'admin', authorKind: 'human', contentType: 'text',
+  const repeated = event('message', SharedEvent.MessagePosted, {
+    conversationId: 'chat', authorId: 'admin', authorKind: MessageField.Human, contentType: MessageField.Text,
     ...({ utterance: 'Changed request' }),
   });
   await nats.connection.request(wireSubject(subject), JSON.stringify(repeated));

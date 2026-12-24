@@ -68,6 +68,10 @@ export const SharedEvent = {
   MessageDelta: 'agent.message_delta',
   /** Finish an answer. */
   MessageCompleted: 'agent.message_completed',
+  /** Record a masked command preview. */
+  CommandRan: 'agent.command_ran',
+  /** Save the Computer assigned to the turn. */
+  ComputerStarted: 'computer.turn_started',
 } as const;
 
 /** Distinguish acknowledgements from commands on the live connection. */
@@ -112,6 +116,10 @@ export const MessageField = {
   Human: 'human',
   /** Send plain text. */
   Text: 'text',
+  /** Identify output from the assistant. */
+  Agent: 'agent',
+  /** Identify a service record. */
+  System: 'system',
 } as const;
 
 /** Identify a session and the source of the history it can use. */
