@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { until } from '@opencrane/authz/testing';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -15,7 +16,6 @@ import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function initialise() {

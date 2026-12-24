@@ -11,6 +11,9 @@ Check a complete record and prove that invalid metadata or data is refused.
 [Envelope cases](envelope.test.ts) use an independent greeting as the payload.
 They cover missing fields, defaults, extra fields and invalid times.
 
+[Saved fields](saved-fields.ts) gives replay tests a copy of a JSON object so they can
+change one field without changing the example used by other cases.
+
 ## How it connects
 
 The cases use the [shared checks](../src/envelope.ts) without loading the event

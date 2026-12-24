@@ -1,5 +1,6 @@
 import { routineDueSchema } from '../../../libs/events/main/src/routines.ts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { event } from '@opencrane/event-store/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { foldRoutine } from '@opencrane/events';
@@ -11,7 +12,6 @@ import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { pauseRoutineAfterDeactivation } from '../src/routine-assistant-pause.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let earlier: { eventId: string; position: number };

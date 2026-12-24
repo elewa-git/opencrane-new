@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -17,7 +18,6 @@ import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
   from '../src/routine-company-preflight.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

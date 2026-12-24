@@ -8,6 +8,7 @@ import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { createLogger } from '@opencrane/observability';
 import { watchChildRequests } from '../src/chat/child-recovery.ts';
 import * as authz from '@opencrane/authz';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { z } from 'zod';
 import { once } from 'node:events';
@@ -20,7 +21,6 @@ import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 const eventSchema = eventEnvelopeSchema(savedEventFields);
 let context: Awaited<ReturnType<typeof summonFixture>>;

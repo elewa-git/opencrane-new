@@ -7,6 +7,7 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
@@ -15,7 +16,6 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
-import { savedEventFields } from '../support/events/saved-fields.ts';
 import { event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };

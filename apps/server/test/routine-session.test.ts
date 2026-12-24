@@ -36,6 +36,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { foldRoutine } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';
@@ -66,7 +67,6 @@ import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

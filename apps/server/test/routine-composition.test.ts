@@ -11,6 +11,7 @@ import { until } from '@opencrane/authz/testing';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, rootTotals } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
@@ -36,7 +37,6 @@ import { createRoutineComposition, createRoutineCompanyDelivery }
   from '../src/routine-composition.ts';
 import { bindRoutineBudgetOwner } from '../src/routine-delivery-owner.ts';
 import { routineCompanyPreflightFromCustody } from '../src/routine-company-preflight.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

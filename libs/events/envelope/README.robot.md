@@ -35,3 +35,10 @@ Import [`data` and `readEventFields`](src/fields.ts) from
 `@opencrane/events-envelope/fields`. Both require an object with string keys. A malformed
 container throws. For a valid container, `readEventFields` returns the supplied
 schema's parse result. Every call reads the current payload afresh.
+
+## Replay fixtures
+
+Import `savedEventFields` from `@opencrane/events-envelope/testing` in tests. It checks a
+saved JSON object and copies its nested fields. Keep production checks on the
+event's own schema. The fixture intentionally permits edits that make an event
+invalid for its type.

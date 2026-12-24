@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { grantStream } from '@opencrane/authz';
 import { childRequestedDataSchema, childStartFailedEventSchema } from '@opencrane/events';
 import { conversations } from '@opencrane/projections';
@@ -12,7 +13,6 @@ import { addChildFirstInput, createRequestedChild, requestChild, retryChildReque
 import { summonFixture } from './support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;

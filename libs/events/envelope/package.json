@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/envelope.ts",
     "./fields": "./src/fields.ts",
+    "./testing": "./test/saved-fields.ts",
     "./types": "./src/envelope.types.ts"
   },
   "scripts": {

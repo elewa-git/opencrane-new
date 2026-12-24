@@ -7,6 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import * as authz from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { failingPublishStore } from '@opencrane/event-store/testing';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/protocol';
@@ -21,7 +22,6 @@ import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { retryChildRequest } from '@opencrane/conversations/children';
 import { startServer, parseJsonLines } from './support/process.ts';
 import { summonFixture } from './support/child-summon.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 const eventSchema = eventEnvelopeSchema(savedEventFields);

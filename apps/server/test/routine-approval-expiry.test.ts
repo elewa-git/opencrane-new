@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { AppendCommand } from '@opencrane/event-store';
 import { readApproval } from '@opencrane/models';
 import { expireRoutineApproval } from '../src/routine-approval-expiry.ts';
 import { expiryFixture } from './support/routine-expiry.ts';
 import { waitForDuplicateWindow } from './support/duplicate-window.ts';
-import { savedEventFields } from './support/events/saved-fields.ts';
 
 let fixture: Awaited<ReturnType<typeof expiryFixture>>;
 async function setup() { fixture = await expiryFixture(); }
