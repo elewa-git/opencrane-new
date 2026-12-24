@@ -11,7 +11,8 @@ Import `onboardingEntrySchema` directly from
 can name a pending survey or persona review from the same list of steps.
 
 `onboardingEntrySchema` checks the `next` field in `GET /api/onboarding/entry`.
-Only `survey`, `persona`, `welcome` and `workspace` are valid. The browser
+`SetupPage` lists the accepted values. Only `survey`, `persona`, `welcome`
+and `workspace` are valid. The browser
 maps those names to local addresses. It handles 204, 401 and 403 before
 looking for a destination. A 403 just after a confirmed invitation can be
 temporary, so the browser waits for membership in that case. [Entry tests](test/onboarding-entry.test.ts)
@@ -19,7 +20,8 @@ check all four names and reject arbitrary addresses.
 
 ## Progress and commands
 
-`progressSchema` checks the GET reply. The `Progress` type from
+`progressSchema` checks the GET reply. `OnboardingState` names the two
+survey and review states alongside the four states of the welcome chat. The `Progress` type from
 `@opencrane/protocol-agents-onboarding/types` includes the state,
 optional allowed actions and survey details. The generation must be positive
 and the position non-negative. A numeric next step must be from one to four.

@@ -2,8 +2,22 @@
 
 import { z } from 'zod';
 import { savedName, savedStyle, savedTasks, savedWork } from '@opencrane/protocol-agents-survey';
+import { SurveyStep, surveyStepCount } from '@opencrane/protocol-agents-survey/choices';
 
-const stepNumber = z.int().min(1).max(4);
+import { SetupPage, WelcomeStatus } from './entry.ts';
+
+/** Distinguish survey and review from the states of the welcome conversation. */
+export const OnboardingState = {
+  ...WelcomeStatus,
+  /** Collect the next answer or correct a previously saved step. */
+  Survey: SetupPage.Survey,
+  /** Wait for the member to review the current persona. */
+  Review: 'review',
+} as const;
+
+const integer = z.int();
+const positiveStep = integer.min(SurveyStep.Name);
+const stepNumber = positiveStep.max(surveyStepCount);
 const stepIdentity = z.object({ step: stepNumber });
 const summaryStep = z.object({ answers: stepIdentity });
 const recognised = z.discriminatedUnion('step', [savedName, savedWork, savedStyle, savedTasks]);
@@ -19,28 +33,43 @@ function inSurveyOrder(steps: z.infer<typeof summaryStep>[]): boolean
 {
   for (const [index, entry] of steps.entries())
   {
-    if (entry.answers.step !== index + 1)
+    if (entry.answers.step !== index + SurveyStep.Name)
       return false;
   }
   return true;
 }
 
+const number = z.number();
+const whole = number.int();
+const generation = whole.positive();
+const position = whole.nonnegative();
+const stepNumbers = z.array(summaryStep);
+const savedSteps = z.array(savedStep);
+const actions = z.array(z.string());
+
 /** Check step order for persona review and welcome without exposing private answers. */
 export const surveySummarySchema = z.object({
-  generation: z.number().int().positive(), position: z.number().int().nonnegative(),
-  steps: z.array(summaryStep).refine(inSurveyOrder),
+  generation,
+  position,
+  steps: stepNumbers.refine(inSurveyOrder),
 });
 
 /** Read the state and next step even when a saved answer needs correcting. */
 const progressSchema = z.object({
-  state: z.enum(['not_started', 'survey', 'review', 'welcome_active',
-    'completion_pending', 'completed']),
-  allowedActions: z.array(z.string()).optional(),
+  state: z.enum([
+    OnboardingState.NotStarted,
+    OnboardingState.Survey,
+    OnboardingState.Review,
+    OnboardingState.Active,
+    OnboardingState.Pending,
+    OnboardingState.Completed,
+  ]),
+  allowedActions: actions.optional(),
   survey: z.object({
-    generation: z.number().int().positive(),
-    position: z.number().int().nonnegative(),
+    generation,
+    position,
     nextStep: stepNumber.nullable(),
-    steps: z.array(savedStep).refine(inSurveyOrder),
+    steps: savedSteps.refine(inSurveyOrder),
   }),
 });
 

@@ -1,6 +1,6 @@
 /** @file Guide one member through the survey and confirm each saved answer. */
 import { computed, signal } from '@angular/core';
-import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { OnboardingState, progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
 import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 import {
   savedName, savedStyle, savedTasks, surveyReceiptSchema, unknownSurveyStatusSchema,
@@ -20,7 +20,6 @@ import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
 import { SaveSubject, SurveyState, WorkDecision } from './survey.types';
 
-const awaitingReview = 'review';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore
@@ -248,7 +247,7 @@ export class SurveyStore
   /** Show the review link only after a confirmed survey and outside the task editor. */
   canReview(): boolean
   {
-    return this.progress()?.state === awaitingReview && !this.choices.editingCompletedTasks();
+    return this.progress()?.state === OnboardingState.Review && !this.choices.editingCompletedTasks();
   }
 
   /** Reopen the final answer after the survey has reached review. */

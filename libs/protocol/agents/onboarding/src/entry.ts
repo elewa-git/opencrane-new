@@ -14,7 +14,19 @@ export const WelcomeStatus = {
   Completed: 'completed',
 } as const;
 
+/** Name the four destinations Server can offer after the member signs in. */
+export const SetupPage = {
+  /** Collect private answers for a personal assistant. */
+  Survey: 'survey',
+  /** Let the member review a draft before approving it. */
+  Persona: 'persona',
+  /** Resume the first conversation. */
+  Welcome: 'welcome',
+  /** Enter the workspace after setup. */
+  Workspace: 'workspace',
+} as const;
+
 /** Only accept a page the browser knows how to open after sign-in. */
 export const onboardingEntrySchema = z.object({
-  next: z.enum(['survey', 'persona', 'welcome', 'workspace']),
+  next: z.enum([SetupPage.Survey, SetupPage.Persona, SetupPage.Welcome, SetupPage.Workspace]),
 });

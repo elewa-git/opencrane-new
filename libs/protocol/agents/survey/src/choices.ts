@@ -13,7 +13,7 @@ export const SurveyStep = {
 } as const;
 
 /** Count the four saved survey answers before offering review or welcome. */
-export const surveyStepCount = 4;
+export const surveyStepCount = SurveyStep.Tasks;
 
 /** Name the tone requested for assistant replies. */
 export const SurveyTone = {
