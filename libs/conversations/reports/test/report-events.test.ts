@@ -1,4 +1,5 @@
-import { expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { it } from 'vitest';
 
 import { reportData } from '@opencrane/conversations-reports';
 import { reportSchema } from '@opencrane/conversations-reports/schema';
@@ -75,15 +76,15 @@ function matchesSavedEvent(example: typeof reports[number])
 {
   const frame = { ...identity, ...example };
   const report = reportSchema.parse(frame);
-  expect(report.type).toBe(example.type);
+  assert.equal(report.type, example.type);
   const definition = getEventDefinition(report.type);
   if (!definition)
     throw new Error(`Unregistered Computer report ${report.type}`);
 
-  expect(definition.stream).toBe(wire.Conversation);
+  assert.equal(definition.stream, wire.Conversation);
   const data = reportData(report, identity.assistantId);
   const parsed = definition.dataSchema.parse(data);
-  expect(parsed).toEqual(data);
+  assert.deepEqual(parsed, data);
 }
 
 it.each(reports)('maps $type to its saved conversation event', matchesSavedEvent);
@@ -93,7 +94,7 @@ function refusesOtherEvents()
   // A valid event name alone does not allow a Computer to request the write.
   const frame = { ...identity, type: wire.ServerAdmission };
   const result = reportSchema.safeParse(frame);
-  expect(result.success).toBe(false);
+  assert.equal(result.success, false);
 }
 
 it('keeps Server turn admission outside the Computer report contract', refusesOtherEvents);
@@ -114,7 +115,7 @@ function checksStartChoice(executionMode: typeof wire.Restricted | typeof wire.M
     conversationId: identity.conversationId, turnId: identity.turnId, assistantId: 'verified',
     threadId: start.threadId, executionMode, sharingClass: wire.SharedOnly,
   };
-  expect(fields).toEqual(expected);
+  assert.deepEqual(fields, expected);
 }
 
 const permittedModes = [wire.Restricted, wire.MemoryFree] as const;
@@ -129,7 +130,7 @@ function usesLegacyReason()
     conversationId: identity.conversationId, turnId: identity.turnId,
     reason: wire.BridgeInterrupted, nativeTermination: wire.NativeCompletion,
   };
-  expect(fields).toEqual(expected);
+  assert.deepEqual(fields, expected);
 }
 
 it('keeps the interruption reason for older failures without a reason', usesLegacyReason);
@@ -143,7 +144,7 @@ function writesPlainText()
     conversationId: identity.conversationId, turnId: identity.turnId,
     messageId: message.messageId, contentType: wire.PlainText, utterance: message.text,
   };
-  expect(fields).toEqual(expected);
+  assert.deepEqual(fields, expected);
 }
 
 it('writes message text in the original plain text format', writesPlainText);
@@ -159,7 +160,7 @@ const invalidChoices = [
 function refusesInvalidChoice(frame: typeof invalidChoices[number])
 {
   const result = reportSchema.safeParse(frame);
-  expect(result.success).toBe(false);
+  assert.equal(result.success, false);
 }
 
 it.for(invalidChoices)('rejects an unsupported report choice %#', refusesInvalidChoice);
