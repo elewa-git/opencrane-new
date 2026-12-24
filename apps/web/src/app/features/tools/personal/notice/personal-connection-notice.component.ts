@@ -1,3 +1,5 @@
+/** @file Explain missing personal connections for the assistant selected in chat. */
+
 import { ChangeDetectionStrategy, Component, effect, HostListener, input, type OnDestroy }
   from '@angular/core';
 
@@ -15,8 +17,11 @@ import { PersonalConnectionNoticeStore }
 })
 export class PersonalConnectionNoticeComponent implements OnDestroy
 {
+  /** Follow the assistant selected in the current workspace. */
   readonly assistantId = input.required<string>();
+  /** Identify the conversation to resume after visiting My tools. */
   readonly conversationId = input('');
+  /** Keep a draft available when the member follows a connection link. */
   readonly hasDraft = input(false);
 
   protected readonly reason = PersonalConnectionReason;

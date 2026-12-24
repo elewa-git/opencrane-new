@@ -1,7 +1,10 @@
+/** @file Collect assistant choices for one personal account. */
+
 import { ChangeDetectionStrategy, Component, input, output,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import { KeyAssistantsStore } from '../../../../../../state/tools/personal/credentials/key-assistants.store';
 
+/** Keep the saved choices visible while the store confirms a change. */
 @Component({
   selector: 'oc-key-assistants',
   template: `<fieldset [disabled]="store.busy() || !store.currentKey() || store.pending() || !store.settings()">
@@ -25,11 +28,17 @@ import { KeyAssistantsStore } from '../../../../../../state/tools/personal/crede
 })
 export class KeyAssistantsComponent implements OnInit, OnDestroy, OnChanges
 {
+  /** Identify the integration that will use the account. */
   readonly serverId = input.required<string>();
+  /** Identify the saved profile whose assistant choices are on screen. */
   readonly profileId = input.required<string>();
+  /** Check each change against the version of the profile the member saw. */
   readonly profileRevision = input.required<number>();
+  /** Allow changes only for the selected account. */
   readonly selected = input.required<boolean>();
+  /** Reload the choices when the surrounding page refreshes its profiles. */
   readonly refreshVersion = input(0);
+  /** Tell the account list when the store confirms a new selection. */
   readonly changed = output();
   private readonly notify = this.changed.emit.bind(this.changed);
   protected readonly store = new KeyAssistantsStore(

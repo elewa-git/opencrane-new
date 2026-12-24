@@ -1,3 +1,5 @@
+/** @file Show a member’s saved accounts and confirm requests to revoke access. */
+
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild, type OnDestroy, type OnInit } from '@angular/core';
 import { ToolListState } from '../../../../../../state/tools/personal/my-tools.types';
 import { ToolConnectionsStore } from '../../../../../../state/tools/personal/connections/tool-connections.store';

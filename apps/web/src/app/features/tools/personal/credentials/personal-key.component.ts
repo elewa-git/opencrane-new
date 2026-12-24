@@ -1,9 +1,12 @@
+/** @file Connect a tool with a personal key without keeping the key in browser state. */
+
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
 import type { PersonalProfileMetadata } from '@opencrane/protocol';
 import { PersonalKeyStore } from '../../../../../../state/tools/personal/credentials/personal-key.store';
 import { PersonalOAuthComponent } from '../oauth/personal-oauth.component';
 
+/** Provide the password field and focus controls used during account verification. */
 @Component({
   selector: 'oc-personal-key',
   imports: [PersonalOAuthComponent],
@@ -18,9 +21,13 @@ import { PersonalOAuthComponent } from '../oauth/personal-oauth.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges {
+  /** Identify the integration that will check the key. */
   readonly serverId = input.required<string>();
+  /** Supply the existing profile when changing a saved key. */
   readonly profile = input<PersonalProfileMetadata | null>(null);
+  /** Report the verified profile so the member can choose it explicitly. */
   readonly profileSaved = output<PersonalProfileMetadata>();
+  /** Tell the surrounding list when account selection succeeds. */
   readonly changed = output();
   private readonly keyInput = viewChild<ElementRef<HTMLInputElement>>('keyInput');
   private readonly status = viewChild<ElementRef<HTMLParagraphElement>>('status');
