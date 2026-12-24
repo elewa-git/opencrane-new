@@ -1,4 +1,6 @@
-import { assert, expect, it } from 'vitest';
+/** @file Check the welcome dialogue, saved replies and commands using independently written examples. */
+
+import { assert, it } from 'vitest';
 import {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, welcomeArchiveReceiptSchema,
   welcomeArchiveCommandSchema,
@@ -6,10 +8,30 @@ import {
 import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 
+// Keep the examples independent of the production validators.
+const wire = {
+  Confirmed: 'confirmed',
+  Started: 'onboarding.welcome_started',
+  Answered: 'onboarding.welcome_answer_recorded',
+  Archived: 'onboarding.welcome_archive_set',
+  Pending: 'completion_pending',
+  NotStarted: 'not_started',
+  Active: 'welcome_active',
+  Script: 'welcome-v1',
+  DifferentScript: 'different',
+  WeeklyHelp: 'weekly_help',
+  WithAssistant: 'assistant',
+  NoAssistant: 'no_assistant',
+  Assigned: 'assigned',
+  Start: 'start',
+  Answer: 'answer',
+  Archive: 'archive',
+} as const;
+
 const saved = {
-  status: 'welcome_active', welcomeId: 'welcome-one', scriptVersion: 'welcome-v1',
-  variant: 'assistant', assignmentStatus: 'assigned', position: 3, answered: 0,
-  nextStep: 'weekly_help', question: 'What would help?', answer: null,
+  status: wire.Active, welcomeId: 'welcome-one', scriptVersion: wire.Script,
+  variant: wire.WithAssistant, assignmentStatus: wire.Assigned, position: 3, answered: 0,
+  nextStep: wire.WeeklyHelp, question: 'What would help?', answer: null,
   startedAt: '2026-10-26T16:12:00Z', completedAt: null,
 } as const;
 const survey = { generation: 3, position: 7, steps: [
@@ -17,49 +39,53 @@ const survey = { generation: 3, position: 7, steps: [
     { answers: { step: 3 } }, { answers: { step: 4 } },
   ] };
 
-function readWelcome() {
+function readWelcome(): void
+{
   const first = {
-    status: 'not_started', nextStep: null, answered: 0,
+    status: wire.NotStarted, nextStep: null, answered: 0,
     assistantAssigned: false, requiredStep: null,
-  };
-  expect(savedWelcomeSchema.parse(first)).toEqual(first);
-  expect(savedWelcomeSchema.parse(saved)).toEqual(saved);
-  const unknownScript = { ...saved, scriptVersion: 'different' };
-  expect(savedWelcomeSchema.safeParse(unknownScript).success).toBe(false);
+  } as const;
+  assert.deepEqual(savedWelcomeSchema.parse(first), first);
+  assert.deepEqual(savedWelcomeSchema.parse(saved), saved);
+  const unknownScript = { ...saved, scriptVersion: wire.DifferentScript };
+  assert.isFalse(savedWelcomeSchema.safeParse(unknownScript).success);
   const broken = { ...saved, generation: 0 };
-  expect(savedWelcomeSchema.safeParse(broken).success).toBe(false);
+  assert.isFalse(savedWelcomeSchema.safeParse(broken).success);
 }
 
-function checkProgress() {
+function checkProgress(): void
+{
   const approval = { revision: 2, revisionId: 'r2' };
   const approved = { survey, approval };
-  expect(welcomeProgressSchema.parse(approved)).toEqual(approved);
+  assert.deepEqual(welcomeProgressSchema.parse(approved), approved);
   const skipped = { survey, approval: null };
-  expect(welcomeProgressSchema.parse(skipped)).toEqual(skipped);
-  expect(welcomeProgressSchema.safeParse({ survey }).success).toBe(false);
+  assert.deepEqual(welcomeProgressSchema.parse(skipped), skipped);
+  const missingApproval = { survey };
+  assert.isFalse(welcomeProgressSchema.safeParse(missingApproval).success);
 }
 
-function checkReceipts() {
-  const confirmed = { status: 'confirmed', commandId: 'command-one' };
-  const started = { ...confirmed, operation: 'onboarding.welcome_started' };
+function checkReceipts(): void
+{
+  const confirmed = { status: wire.Confirmed, commandId: 'command-one' };
+  const started = { ...confirmed, operation: wire.Started };
   const answer = {
-    ...confirmed, operation: 'onboarding.welcome_answer_recorded', status: 'completion_pending',
+    ...confirmed, operation: wire.Answered, status: wire.Pending,
   };
-  expect(welcomeReceiptSchema.parse(started)).toEqual(started);
-  expect(welcomeReceiptSchema.parse(answer)).toEqual(answer);
+  assert.deepEqual(welcomeReceiptSchema.parse(started), started);
+  assert.deepEqual(welcomeReceiptSchema.parse(answer), answer);
   const command: WelcomeArchiveCommand = {
     commandId: confirmed.commandId, welcomeId: saved.welcomeId,
     archived: true, expectedArchivePosition: 1,
   };
   const archived = {
-    ...confirmed, operation: 'onboarding.welcome_archive_set',
+    ...confirmed, operation: wire.Archived,
     position: command.expectedArchivePosition + 1,
   };
-  expect(welcomeArchiveReceiptSchema.parse(archived)).toEqual(archived);
-  expect(welcomeReceiptSchema.safeParse(archived).success).toBe(false);
-  expect(welcomeArchiveReceiptSchema.safeParse(answer).success).toBe(false);
+  assert.deepEqual(welcomeArchiveReceiptSchema.parse(archived), archived);
+  assert.isFalse(welcomeReceiptSchema.safeParse(archived).success);
+  assert.isFalse(welcomeArchiveReceiptSchema.safeParse(answer).success);
   const invalid = { ...archived, position: 0 };
-  expect(welcomeArchiveReceiptSchema.safeParse(invalid).success).toBe(false);
+  assert.isFalse(welcomeArchiveReceiptSchema.safeParse(invalid).success);
 }
 
 it('reads the saved welcome even before a survey generation was recorded', readWelcome);
@@ -72,35 +98,36 @@ function refusesIncompleteSteps(): void
   const first = { answers: { step: 1 } };
   const fourCopies = { ...survey, steps: [first, first, first, first] };
   const repeated = { survey: fourCopies, approval: null };
-  expect(welcomeProgressSchema.safeParse(repeated).success).toBe(false);
+  assert.isFalse(welcomeProgressSchema.safeParse(repeated).success);
   const invalid = { ...survey, steps: [null] };
-  expect(welcomeProgressSchema.safeParse({ survey: invalid, approval: null }).success).toBe(false);
+  const missingStep = { survey: invalid, approval: null };
+  assert.isFalse(welcomeProgressSchema.safeParse(missingStep).success);
 }
 
 it('rejects repeated or missing survey steps in a welcome summary', refusesIncompleteSteps);
 
 const command = {
-  commandId: 'command-one', generation: 1, expectedPosition: 0, scriptVersion: 'welcome-v1',
+  commandId: 'command-one', generation: 1, expectedPosition: 0, scriptVersion: wire.Script,
 };
 
 /** Keep approval details on starts and answers on the saved question. */
 function checkWelcomeCommands(): void
 {
-  const start = { ...command, operation: 'start', variant: 'no_assistant' };
-  const assigned = { ...start, variant: 'assistant', revision: 3, revisionId: 'revision-one' };
-  const answer = { ...command, operation: 'answer', stepId: 'weekly_help', stepNumber: 1,
-    welcomeId: 'welcome-one', answer: 'Help with my week' };
-  expect(welcomeCommandSchema.parse(start)).toEqual(start);
-  expect(welcomeCommandSchema.parse(assigned)).toEqual(assigned);
-  expect(welcomeCommandSchema.parse(answer)).toEqual(answer);
+  const start = { ...command, operation: wire.Start, variant: wire.NoAssistant };
+  const assigned = { ...start, variant: wire.WithAssistant, revision: 3, revisionId: 'revision-one' };
+  const answer = { ...command, operation: wire.Answer, stepId: wire.WeeklyHelp, stepNumber: 1,
+    welcomeId: 'welcome-one', answer: 'Help with my week' } as const;
+  assert.deepEqual(welcomeCommandSchema.parse(start), start);
+  assert.deepEqual(welcomeCommandSchema.parse(assigned), assigned);
+  assert.deepEqual(welcomeCommandSchema.parse(answer), answer);
   const invalid = [
     { ...start, commandId: 'invalid id' }, { ...start, generation: 0 },
-    { ...assigned, revision: 0 }, { ...start, operation: 'archive' },
+    { ...assigned, revision: 0 }, { ...start, operation: wire.Archive },
     { ...start, answer: 'unexpected' }, { ...answer, stepNumber: 2 },
     { ...answer, answer: '' }, { ...answer, revision: 1 },
   ];
   for (const body of invalid)
-    expect(welcomeCommandSchema.safeParse(body).success).toBe(false);
+    assert.isFalse(welcomeCommandSchema.safeParse(body).success);
 }
 
 /** Archive retries must include the last position seen for this welcome. */
@@ -109,11 +136,11 @@ function checkArchiveCommands(): void
   const archive: WelcomeArchiveCommand = {
     commandId: 'command-one', welcomeId: 'welcome-one', archived: true, expectedArchivePosition: 0,
   };
-  expect(welcomeArchiveCommandSchema.parse(archive)).toEqual(archive);
+  assert.deepEqual(welcomeArchiveCommandSchema.parse(archive), archive);
   const negative = { ...archive, expectedArchivePosition: -1 };
-  const extra = { ...archive, operation: 'start' };
-  expect(welcomeArchiveCommandSchema.safeParse(negative).success).toBe(false);
-  expect(welcomeArchiveCommandSchema.safeParse(extra).success).toBe(false);
+  const extra = { ...archive, operation: wire.Start };
+  assert.isFalse(welcomeArchiveCommandSchema.safeParse(negative).success);
+  assert.isFalse(welcomeArchiveCommandSchema.safeParse(extra).success);
 }
 
 it('checks the fields for starting a welcome and answering its question', checkWelcomeCommands);
@@ -121,17 +148,17 @@ it('checks the expected position of an archive command', checkArchiveCommands);
 
 // Keep these response examples independent of the request validator.
 const alternateWelcome = {
-  Variant: 'no_assistant',
-  Step: 'continue_to_workspace',
+  Variant: wire.NoAssistant,
+  Continue: 'continue_to_workspace',
   OtherVariant: 'other',
-  OtherStep: 'unrecognised',
+  Unsupported: 'unrecognised',
 } as const;
 
 /** A saved welcome can contain either supported question, or none after the answer. */
 function checkReturnedQuestion(): void
 {
   const alternate = {
-    ...saved, variant: alternateWelcome.Variant, nextStep: alternateWelcome.Step,
+    ...saved, variant: alternateWelcome.Variant, nextStep: alternateWelcome.Continue,
   };
   const finished = { ...alternate, nextStep: null };
   const checked = savedWelcomeSchema.parse(alternate);
@@ -139,7 +166,7 @@ function checkReturnedQuestion(): void
   assert.deepEqual(checked, alternate);
   assert.deepEqual(answered, finished);
   const otherVariant = { ...alternate, variant: alternateWelcome.OtherVariant };
-  const otherStep = { ...alternate, nextStep: alternateWelcome.OtherStep };
+  const otherStep = { ...alternate, nextStep: alternateWelcome.Unsupported };
   const variantResult = savedWelcomeSchema.safeParse(otherVariant);
   const stepResult = savedWelcomeSchema.safeParse(otherStep);
   assert.isFalse(variantResult.success);
