@@ -23,8 +23,10 @@ back to the workspace. The menu never starts another connection.
 
 ## How to run or test it
 
-Run the [navigation tests](../panel/navigation.spec.ts) from the repository root.
+Run the [navigation tests](../panel/navigation.spec.ts) and the [shortcut check](session-shortcuts.directive.spec.ts)
+from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include=src/app/features/conversations/workspace/panel/navigation.spec.ts
+nice -n 10 npm run test -w apps/web -- --watch=false --include=src/app/features/conversations/workspace/panel/navigation.spec.ts \
+  --include=src/app/features/conversations/workspace/navigation/session-shortcuts.directive.spec.ts
 ```
