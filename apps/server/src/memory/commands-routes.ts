@@ -13,6 +13,9 @@ import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
 import { MemoryBusy } from '@opencrane/memory-changes';
 import { limits, MemoryConflict, readParams } from '@opencrane/memory-history';
 
+type SaveResult = Awaited<ReturnType<typeof remember>>;
+type BindingResult = Awaited<ReturnType<typeof bindMaintenance>>;
+
 /** Register private writes and receipt lookups together with startup recovery. */
 export function registerMemoryCommands(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {
@@ -111,7 +114,7 @@ async function handleCommand(request: FastifyRequest, options: MemoryOptions, re
   const path = readParams.strip().parse(request.params);
   const scope = await resolveScope(options, requester, path.scopeId);
   if (request.method === 'POST') {
-    let result;
+    let result: SaveResult | BindingResult;
     if (request.routeOptions.url?.endsWith('/maintenance/binding')) {
       result = await bindMaintenance(options, requester, scope, request.body);
     } else {

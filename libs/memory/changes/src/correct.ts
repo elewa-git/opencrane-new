@@ -14,7 +14,7 @@ import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
 import { MemoryConflict } from '@opencrane/memory-history';
@@ -26,6 +26,8 @@ import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
   from './change-authority.ts';
 
 type State = Awaited<ReturnType<typeof commandHistory>>;
+type FactData = ReturnType<typeof memoryValueEventSchema.parse>['data'];
+type VersionedFact = Extract<FactData, { schemaVersion: 1 }>;
 
 /** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string) {
@@ -34,7 +36,7 @@ function factReservation(options: MemoryOptions, scopeId: string, requester: str
 }
 /** Find the latest revision of this fact for the requested owner and scope. */
 function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
-  let latest;
+  let latest: VersionedFact | undefined;
   for (const row of rows) {
     if (row.event.type !== 'memory.written' && row.event.type !== 'memory.corrected') {
       continue;
@@ -132,7 +134,7 @@ export async function correct(options: MemoryOptions, requester: string,
     return options.db.lock!(`memory-fact:${options.silo}:${scope.scopeId}:${memoryId}`,
       execute, { timeoutMs: 100 });
   }
-  let release;
+  let release: Awaited<ReturnType<typeof acquireMemoryWrite>>;
   try {
     release = await acquireMemoryWrite(options.silo, requester, scope.scopeId);
   } catch (error) {
@@ -282,7 +284,7 @@ async function appendCorrection(options: MemoryOptions, input: Input,
   const command = { event, expectedSequence: expectedSequence!,
     historyChecked: true as const, deadline: fresh.deadline,
     ...(agent ? { checkAccess } : {}) };
-  let result;
+  let result: AppendResult;
   try {
     result = await options.store.append(command);
   } catch (error) {

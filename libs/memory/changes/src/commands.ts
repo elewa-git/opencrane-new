@@ -16,7 +16,7 @@ import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
 import { memoryWrittenEventSchema } from '@opencrane/events';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance/binding.ts';
@@ -288,7 +288,7 @@ async function appendPrepared(options: MemoryOptions, input: Input,
     const command = { event, expectedSequence: rows.at(-1)?.sequence ?? 0,
       historyChecked: true as const, deadline: fresh.deadline,
       ...(agent ? { checkAccess: agent.checkAccess } : {}) };
-    let result;
+    let result: AppendResult;
     try {
       /** Save the fact only at the expected position in the scope. */
       async function append() {
