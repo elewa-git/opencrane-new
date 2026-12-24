@@ -5,7 +5,17 @@ import type { ToolActivityRecord } from '../turns/chat-state.types';
 import type { ReadState } from '../read-state.types';
 
 /** Keep the current conversation available while its saved details load. */
-export type ActivitySession = Pick<ChatSession, 'selected' | 'denied' | 'turns' | 'refresh'>;
+export interface ActivitySession
+{
+  /** Read activity only for the current conversation. */
+  readonly selected: ChatSession['selected'];
+  /** Discard private details when the member loses access. */
+  readonly denied: ChatSession['denied'];
+  /** Match each activity to the reply that produced it. */
+  readonly turns: ChatSession['turns'];
+  /** Check the saved transcript again before opening a missing action. */
+  refresh: ChatSession['refresh'];
+}
 
 /** A selected request always has a saved summary, even during its first check. */
 export type NativeDetailState =
@@ -21,9 +31,19 @@ export interface ToolDetails
 }
 
 /** Limit panel decisions to the session and its saved link checks. */
-export type PanelSession = Pick<ChatSession,
-  'selected' | 'denied' | 'requestedUnavailable' | 'requestedLookupFailed' | 'conversations'
->;
+export interface PanelSession
+{
+  /** Identify the current session for previews and capture. */
+  readonly selected: ChatSession['selected'];
+  /** Hide protected details after a refusal. */
+  readonly denied: ChatSession['denied'];
+  /** Keep the unavailable link in view until the member chooses another session. */
+  readonly requestedUnavailable: ChatSession['requestedUnavailable'];
+  /** Keep retry available while a saved link is still unconfirmed. */
+  readonly requestedLookupFailed: ChatSession['requestedLookupFailed'];
+  /** Search only the conversations the member can still open. */
+  readonly conversations: ChatSession['conversations'];
+}
 
 /** Keep the same tab selected when the person switches between a side panel and a drawer. */
 export const WorkspaceTab = {
