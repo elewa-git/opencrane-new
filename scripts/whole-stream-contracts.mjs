@@ -1,6 +1,8 @@
+/** @file Compare the original readers with their extracted request and permission checks. */
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { sameImplementation } from './ci/module-moves.mjs';
+import { sameDeclarations } from './whole-stream-moves.mjs';
 
 // Retire these two comparisons when both handlers are in the base revision.
 const welcome = {
@@ -146,4 +148,16 @@ export function movedCommandSchema(previous, old, file, program)
   const expected = old.content.slice(0, imported.getStart(source)) + contract.replacement.join('\n') +
     old.content.slice(imported.end, block.start) + old.content.slice(block.end + 1);
   return sameImplementation(expected, reader.text);
+}
+
+// Remove these comparisons when the split sources and their counts are in the base revision.
+const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
+const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
+const readExport = 'export { change, visibleAssistant };';
+
+/** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
+export function sameAssistantReads(before, handler, operations) {
+  const readers = { content: operations, wiring: [readExport], names: assistantReads };
+  const routes = { content: handler, wiring: [readImport] };
+  return sameDeclarations(before, [readers, routes]);
 }

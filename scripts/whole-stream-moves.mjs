@@ -218,11 +218,6 @@ export function sameAfterListMove(before, program, file, movedReader) {
   return false;
 }
 
-// Remove these comparisons when the split sources and their counts are in the base revision.
-const assistantReads = new Set(['turnDetails', 'visibleAssistant', 'assistantRow', 'change', 'isBusy']);
-const readImport = "import { change, visibleAssistant } from '@opencrane/agents-shared/reads';";
-const readExport = 'export { change, visibleAssistant };';
-
 /** Allow two files to use the same binding but reject duplicates within a file. */
 function addBindings(bindings, names) {
   for (const name of names) {
@@ -277,13 +272,6 @@ function sameDeclarations(before, files) {
     remaining = other;
   }
   return !remaining.length && isDeepStrictEqual(original.bindings, bindings);
-}
-
-/** Accept only the reviewed handover of both reads, keeping each declaration in one place. */
-export function sameAssistantReads(before, handler, operations) {
-  const readers = { content: operations, wiring: [readExport], names: assistantReads };
-  const routes = { content: handler, wiring: [readImport] };
-  return sameDeclarations(before, [readers, routes]);
 }
 
 const handler = 'apps/ops/src/departure-cleanup.ts';

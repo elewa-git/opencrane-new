@@ -4,13 +4,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { sameImplementation } from './ci/module-moves.mjs';
 import {
-  sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
+  sameMovedModule, sameAfterListMove, movedDeparture,
   budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { committedModelBuilder, consumesCommittedMove } from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { permissionReads } from './permission-moves.mjs';
-import { movedCommandSchema } from './whole-stream-contracts.mjs';
+import { movedCommandSchema, sameAssistantReads } from './whole-stream-contracts.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
 const baselinePath = 'scripts/whole-stream-reads.json';
