@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Pool } from 'pg';
 import type { FastifyInstance } from 'fastify';
+import type { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, permissionStore } from '@opencrane/authz/testing';
@@ -12,7 +13,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 import { buildServer } from '../../../src/server.ts';
-import type { JoinResult, JoinStore } from '@opencrane/people/join';
+import type { joinInputSchema, JoinResult, JoinStore } from '@opencrane/people/join';
 import { testAuthConfig, tamperCookie } from '../../support/test-auth-config.ts';
 import { failOnRepeatedReceiptRead } from '../../support/member-receipts.ts';
 
@@ -70,13 +71,16 @@ function sessionHeaders(identity: SessionData) {
     cookie: `${config.cookieName}=${encodeSession(config, identity)}`,
   };
 }
-function accept(body: unknown = input, identity: SessionData = session) {
+type AcceptanceCommand = ReturnType<typeof joinInputSchema.parse>;
+type InvitationPatch = Partial<ReturnType<typeof memberInvitedDataSchema.parse>>;
+
+function accept(body: AcceptanceCommand = input, identity: SessionData = session) {
   const headers = sessionHeaders(identity);
   const payload = JSON.stringify(body);
   const request = { method: 'POST' as const, url: '/members/join', payload, headers };
   return app.inject(request);
 }
-function invitation(patch: Record<string, unknown> = {}, silo = 'acme') {
+function invitation(patch: InvitationPatch = {}, silo = 'acme') {
   return {
     ...event(randomUUID(), 'member-alice', 'member.invited'), silo,
     data: { memberId: 'alice', invitationId: 'invite-alice', email: 'alice@example.test', role: 'admin',
@@ -84,7 +88,7 @@ function invitation(patch: Record<string, unknown> = {}, silo = 'acme') {
       expiresAt: '2026-10-02T12:00:00Z', ...patch },
   };
 }
-async function invite(patch: Record<string, unknown> = {}, silo = 'acme') {
+async function invite(patch: InvitationPatch = {}, silo = 'acme') {
   const result = await nats.store.append({ event: invitation(patch, silo), expectedSequence: 0 });
   expect(result.status).toBe('appended');
 }
@@ -1059,7 +1063,7 @@ async function invalidAdmission(kind: string) {
   expect((await nats.store.append({ event: earlier, expectedSequence: 0 })).status)
     .toBe('appended');
   const previous = await nats.store.head('member-alice');
-  const patch = kind === 'owner' ? { role: 'owner' } : {};
+  const patch: InvitationPatch = kind === 'owner' ? { role: 'owner' } : {};
   const next = invitation(patch);
   expect((await nats.store.append({ event: next, expectedSequence: previous })).status)
     .toBe('appended');
@@ -1391,7 +1395,7 @@ it('accepts an email-only invitation at exactly 60 minutes since sign-in',
   acceptsSignInBoundary);
 
 async function emailInvitationState(kind: string) {
-  let patch: Record<string, unknown> = { invitedIdentity: undefined };
+  let patch: InvitationPatch = { invitedIdentity: undefined };
   if (kind === 'expired') patch = { ...patch, expiresAt: clock.toISOString() };
   await invite(patch);
   let reason = 'expired_invitation';
