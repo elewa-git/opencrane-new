@@ -8,8 +8,6 @@ import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { turnRunner } from '../turns/turn-runner.ts';
 import type { TurnDriver } from '../turns/turn-driver.ts';
 
-export type { BridgeReport } from '../reports/report-journal.ts';
-
 /** Durable reports are sent in arrival order; each thread waits for its own start acknowledgement. */
 export function bridgeChannel(server: Server, driver: TurnDriver,
   approvals?: ReturnType<typeof approvalHolds>) {
