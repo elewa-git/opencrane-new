@@ -10,6 +10,8 @@ lifetime of signed tokens.
 
 ## Main files
 
+- [Computer summaries](computer-summary.ts) check turn ownership and replay a request to
+  control the desktop. The Server reads the same phases before accepting a pause.
 - [command-capability.ts](command-capability.ts) checks that a signed pass covers the exact command, silo and intended recipient.
 - [`config.ts`](config.ts) checks sign-in settings, including the optional public provider name.
 - [credentials.ts](credentials.ts) checks the saved computer and model choice before signing a turn pass.

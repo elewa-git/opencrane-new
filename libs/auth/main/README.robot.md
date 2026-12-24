@@ -139,6 +139,10 @@ and records readiness again. Token values never enter events or projections.
 
 ## Computer summary
 
+Import `ComputerControlPhase`, `readComputerControl` and `computerSummary` directly from
+`@opencrane/auth/computer-summary`. The phase describes what the Computer stream confirms.
+An unverified transition cannot grant control or release an existing pause.
+
 Native descendant start/close records parse but do not enter the authority summary's
 turn or thread maps. `computerCredentials.turn` refuses `task: native_descendant`
 before issuance. This keeps saved delegation records separate from executable chat turns.
