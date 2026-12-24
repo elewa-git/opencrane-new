@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 
+const futureReceipt = 'future_receipt';
+const privateReply = 'private_reply';
 const malformed = [null, true, [], 4, 'receipt', {}, { type: null }, { type: 1 }];
 
 /** Reject unlabelled input before any receipt handler sees it. */
@@ -14,7 +16,7 @@ function refusesMalformedFrame(candidate: typeof malformed[number])
 /** Route new kinds to their own validators without changing any of their fields. */
 function keepsOriginalFrame()
 {
-  const frame = { type: 'future_receipt', evidence: { entries: [1, 2] } };
+  const frame = { type: futureReceipt, evidence: { entries: [1, 2] } };
   const received = computerFrameSchema.parse(frame);
   expect(received).toBe(frame);
 }
@@ -24,10 +26,12 @@ function preservesUnexpectedFields()
 {
   const encoded = '{"type":"private_reply","text":"private","__proto__":{"extra":1}}';
   const received = computerFrameSchema.parse(JSON.parse(encoded));
-  const fields = { type: z.literal('private_reply'), text: z.string() };
+  const fields = { type: z.literal(privateReply), text: z.string() };
   const operation = z.strictObject(fields);
-  expect(Object.hasOwn(received, '__proto__')).toBe(true);
-  expect(operation.safeParse(received).success).toBe(false);
+  const hasUnexpectedKey = Object.hasOwn(received, '__proto__');
+  const result = operation.safeParse(received);
+  expect(hasUnexpectedKey).toBe(true);
+  expect(result.success).toBe(false);
 }
 
 it.for(malformed)('refuses a malformed computer frame %#', refusesMalformedFrame);

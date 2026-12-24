@@ -12,8 +12,8 @@ The [Server bridge](../../../apps/server/src/chat/bridge.ts) uses the
 [private output reader](../../../apps/server/src/chat/private-output.ts) to decode
 each message. This part of [Conversations](../README.md) checks for a
 string `type` and returns the same object, including unexpected fields.
-The private reply handler
-can then reject a reply containing a field it does not allow.
+The private reply handler can then reject a reply containing a field
+it does not allow.
 
 The check runs in Server and needs no network connection or database.
 
