@@ -15,6 +15,8 @@ still holds when the next attempt begins.
   failure belongs to.
 - [Retrying](child-retry.test.ts) checks the receipt returned to a person
   who repeats a request.
+- [Recovery cases](recovery-cases.ts) name the interrupted stages and
+  expected replies alongside the [shared wire examples](../wire-examples.ts).
 - [Restart recovery](child-recovery.test.ts) resumes a saved request
   without a second HTTP submission.
 - [Bridge retries](child-bridge-retry.test.ts) check how Server keeps a
