@@ -133,6 +133,43 @@ function refusesLaterImports() {
 }
 test('rejects a later type import even without a package cycle', refusesLaterImports);
 
+/** Exercise the small tool contracts and the higher-level catalogue as distinct packages. */
+function toolPackages()
+{
+  library('tools/dispatch', '@opencrane/tools-dispatch');
+  library('tools/remote', '@opencrane/tools-remote');
+  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/approvals', '@opencrane/tools-approvals');
+  library('models/main', '@opencrane/models');
+}
+
+/** The gateway validates both the selected destination and the reply before recording it. */
+function allowsToolChecks()
+{
+  toolPackages();
+  write('libs/models/main/src/route.ts', "import '@opencrane/tools-dispatch';");
+  write('libs/models/main/src/reply.ts', "import '@opencrane/tools-remote';");
+  write('libs/tools/catalogue/src/load.ts', "import '@opencrane/models';");
+  expect(ruleNames(['libs'])).toEqual([]);
+}
+test('allows Models to use the tool contracts before the catalogue reads Models', allowsToolChecks);
+
+/** A tool check must work without importing the callers or their approval workflows. */
+function refusesToolCycle(caller, dependency, rule)
+{
+  toolPackages();
+  write('libs/' + caller + '/src/use.ts', "import type {Value} from '@opencrane/" + dependency + "';");
+  expect(ruleNames(['libs'])).toEqual([rule]);
+}
+test.each([
+  ['tools/dispatch', 'models', 'library-order-tools-dispatch'],
+  ['tools/remote', 'models', 'library-order-tools-remote'],
+  ['tools/remote', 'tools-approvals', 'library-order-tools-remote'],
+  ['tools/dispatch', 'tools-catalogue', 'library-order-tools-dispatch'],
+  ['models/main', 'tools-catalogue', 'library-order-models'],
+  ['models/main', 'tools-approvals', 'library-order-models'],
+])('rejects the tool dependency from %s to %s', refusesToolCycle);
+
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {
   library('memory/main', '@opencrane/memory');

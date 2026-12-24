@@ -147,13 +147,21 @@ The app then supplies an answer or operation.
 
 1. Events, Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
-3. Isolation, People, Secrets, shared Memory (`libs/memory/main`), Models
-4. Conversations, Agents, Computers, Files, Tools, Admin
+3. Isolation, People, Secrets, shared Memory (`libs/memory/main`),
+   tool checks (`libs/tools/dispatch` and `libs/tools/remote`), Models
+4. Conversations, Agents, Computers, Files, remaining Tools packages, Admin
 5. Memory History, Recall and Changes, then Routines when reopened
 
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
 needs Projections. These edges explain the extra positions in the order.
 Keep every library in dependency-cruiser's public entry point rules.
+
+Models uses [tool destinations and observations](../../libs/tools/dispatch/README.md)
+and [remote reply checks](../../libs/tools/remote/README.md) during dispatch.
+Both packages run without a gateway process or permission store. They cannot
+import Models or the later Tools packages. Catalogue publication and approval
+checks depend on Models. Importing either back into Models would make each
+side depend on the other.
 
 Models and Conversations can use the shared Memory package to check stored
 facts before a call. It cannot import either caller or any other Memory
