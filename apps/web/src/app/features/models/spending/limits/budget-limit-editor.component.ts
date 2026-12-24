@@ -5,6 +5,7 @@ import {
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
 } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
+import { PresentationState } from '../../../../core/presentation.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { BudgetLimitStore } from '../../../../../../state/models/spending/limits/budget-limit.store';
 import {
@@ -41,6 +42,7 @@ export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
 
   private readonly injector = inject(Injector);
   private readonly scopeInput = viewChild<ElementRef<HTMLSelectElement>>('scopeInput');
+  protected readonly notices = PresentationState;
   protected readonly saved = BudgetEditorSaveState;
   protected readonly scopes = BudgetScope;
   protected readonly lookup = ChoiceState;
@@ -73,7 +75,8 @@ export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
   /** Skip the focus change if the editor has already closed. */
   private focusScope(): void
   {
-    this.scopeInput()?.nativeElement.focus();
+    const input = this.scopeInput();
+    input?.nativeElement.focus();
   }
 
   /** Send a checked draft or focus the first invalid amount on the open form. */
@@ -90,6 +93,9 @@ export class BudgetLimitEditorComponent implements OnChanges, OnDestroy
     if (!invalid || this.store.disabled() || !this.store.expanded())
       return;
     if (event.target instanceof HTMLFormElement)
-      event.target.querySelector<HTMLInputElement>('#' + invalid)?.focus();
+    {
+      const field = event.target.querySelector<HTMLInputElement>('#' + invalid);
+      field?.focus();
+    }
   }
 }

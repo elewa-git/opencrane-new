@@ -2,6 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
+import { PresentationState } from '../../../../core/presentation.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
 import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../../state/models/spending/effects/effect-rules';
@@ -17,6 +18,7 @@ import { SpendingReadState } from '../../../../../../state/models/spending/spend
 })
 export class HeldEffectsListComponent
 {
+  protected readonly notices = PresentationState;
   /** Keep the last successful list when a refresh fails. */
   protected readonly reads = SpendingReadState;
   /** Show the recorded calls that are still awaiting a decision. */

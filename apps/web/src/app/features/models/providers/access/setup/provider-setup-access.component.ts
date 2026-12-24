@@ -12,6 +12,9 @@ import {
 } from '../../../../../../../state/models/providers/access/model-access.types';
 import { formatTime, providerFacts } from '../../../../../../../state/models/providers/setup/provider-display';
 
+const grantAdded = '✓';
+const grantRemoved = 'Removed';
+
 /** Keep access editors open while the admin checks the remaining models. */
 @Component({
   selector: 'oc-provider-setup-access',
@@ -69,7 +72,7 @@ export class ProviderSetupAccessComponent
   protected label(outcome: AccessOutcome): string
   {
     if (outcome.phase === AccessPhase.Saved)
-      return outcome.operation === GrantAction.grant ? '✓' : 'Removed';
+      return outcome.operation === GrantAction.grant ? grantAdded : grantRemoved;
     if (outcome.phase === AccessPhase.Applying)
       return 'Applying';
     if (outcome.phase === AccessPhase.Uncertain)

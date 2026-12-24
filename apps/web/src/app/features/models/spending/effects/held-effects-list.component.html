@@ -12,7 +12,8 @@
         <oc-grain-loader height="52px" /><oc-grain-loader height="52px" />
       </div>
     } @else if (loadState() === reads.Failed && effects().length === 0) {
-      <oc-shared-state kind="failed" message="Spend evidence could not be loaded."
+      <oc-shared-state [kind]="notices.Failed"
+        message="Spend evidence could not be loaded."
         [showAction]="false" />
       <button type="button" (click)="retry.emit()">Try again</button>
     } @else if (effects().length === 0) {

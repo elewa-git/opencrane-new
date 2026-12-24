@@ -12,21 +12,22 @@
   <ng-content />
 
   @if (saveState() === saved.Applying) {
-    <oc-shared-state kind="applying" message="Saving budget…" [showAction]="false"
+    <oc-shared-state [kind]="notices.Applying"
+      message="Saving budget…" [showAction]="false"
       [changeReference]="changeReference()" />
   } @else if (saveState() === saved.Confirmed) {
-    <oc-shared-state kind="confirmed" message="Budget saved"
+    <oc-shared-state [kind]="notices.Confirmed" message="Budget saved"
       [evidenceAt]="evidenceAt()" [changeReference]="changeReference()" />
   } @else if (saveState() === saved.Unknown) {
-    <oc-shared-state kind="unknown"
+    <oc-shared-state [kind]="notices.Unknown"
       message="Could not confirm the change. Check status before editing again."
       [changeReference]="changeReference()" (action)="checkStatus.emit()" />
   } @else if (saveState() === saved.ChoiceUnavailable) {
-    <oc-shared-state kind="needs_input"
+    <oc-shared-state [kind]="notices.NeedsInput"
       message="This spending choice is unavailable. Choose another group or active shared assistant."
       [showAction]="false" />
   } @else if (saveState() === saved.NeedsInput) {
-    <oc-shared-state kind="needs_input"
+    <oc-shared-state [kind]="notices.NeedsInput"
       message="Choose a different group or assistant and check the amounts."
       [showAction]="false" />
   }
