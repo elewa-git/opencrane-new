@@ -965,8 +965,9 @@ async function announcesRecovery(): Promise<void>
   assert.match(capture.fixture.componentInstance['chat'].announcement(), /Reconnected at/);
   assert.strictEqual(document.activeElement, field);
 
-  capture.fixture.componentInstance['chat'].announcement.set('');
-  capture.fixture.componentInstance['chat'].reconnectedAt.set('');
+  const progress = capture.fixture.componentInstance['chat'].progress;
+  progress.announce('');
+  progress.clearReconnect();
   capture.socket.onmessage?.(new MessageEvent('message', {
     data: JSON.stringify({ ...readyMessage, computerState: wire.starting }),
   }));

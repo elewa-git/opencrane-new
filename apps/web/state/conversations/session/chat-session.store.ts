@@ -1,5 +1,6 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
+import { SessionProgressStore } from './session-progress.store';
 import { SessionListStore } from './session-list.store';
 import { SessionDelayStore } from './session-delay.store';
 import { SessionDraftsStore } from '../drafts/session-drafts.store';
@@ -12,7 +13,6 @@ import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatConversation }
   from '@opencrane/protocol';
-import type { ComputerState } from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
@@ -62,14 +62,16 @@ export class ChatSessionStore implements OnDestroy {
   readonly role = this.assignment.role;
   /** Use the personal assistant assigned to this member, if any. */
   readonly assistantId = this.assignment.assistantId;
+  /** Follow computer status and the latest reconnect across history and live updates. */
+  readonly progress = new SessionProgressStore();
   /** Show the current state of the computer running the assistant. */
-  readonly computer = signal<ComputerState>('ready');
+  readonly computer = this.progress.computer;
   /** Check that the service responsible for starting computers is ready. */
-  readonly dispatcherReady = signal(true);
+  readonly dispatcherReady = this.progress.dispatcherReady;
   /** Offer recovery after the session regains its computer. */
-  readonly computerRecovered = signal(false);
+  readonly computerRecovered = this.progress.computerRecovered;
   /** Identify which reply was interrupted by the loss of the computer. */
-  readonly computerLostAt = signal('');
+  readonly computerLostAt = this.progress.computerLostAt;
   /** Keep Memory disabled until the private checks succeed. */
   readonly memoryAdmission = this.assignment.memoryAdmission;
   /** Identify the interrupted turn that the member can resume. */
@@ -106,9 +108,9 @@ export class ChatSessionStore implements OnDestroy {
   /** Show the latest failure that the member can act on. */
   readonly error = signal('');
   /** Tell a screen reader about changes to the active conversation. */
-  readonly announcement = signal('');
+  readonly announcement = this.progress.announcement;
   /** Record when the live conversation last reconnected. */
-  readonly reconnectedAt = signal('');
+  readonly reconnectedAt = this.progress.reconnectedAt;
   /** Prevent further display and requests after the member loses access. */
   readonly denied = signal(false);
   private readonly sendFailure = signal<SendFailure>(undefined);
@@ -187,7 +189,7 @@ export class ChatSessionStore implements OnDestroy {
     const revision = this.revision;
     const attempt = ++this.loadAttempt;
     this.error.set('');
-    this.announcement.set('');
+    this.progress.announce('');
     this.loading.set(true);
     this.sessions.beginRead();
     try {
@@ -270,9 +272,7 @@ export class ChatSessionStore implements OnDestroy {
       ? sessionDefaults(conversation.assistantKind)
       : sessionDefaults(undefined);
     this.executionMode.set(configuration.executionMode);
-    this.error.set(''); this.loading.set(true); this.computer.set('ready');
-    this.computerRecovered.set(false);
-    this.computerLostAt.set('');
+    this.error.set(''); this.loading.set(true); this.progress.resetComputer();
     history.replaceState({}, '', `/workspace?conversation=${encodeURIComponent(id)}`);
     try {
       await this.catchUp(id, revision);
@@ -287,7 +287,7 @@ export class ChatSessionStore implements OnDestroy {
   chooseMemoryFree(): void {
     if (this.busy() || this.queued()) return;
     this.executionMode.set('memory_free');
-    this.announcement.set(
+    this.progress.announce(
       'Memory-free selected. This turn has no earlier context and writes to the shared disk.');
   }
   /** Keep the existing execution mode until the current send has finished. */
@@ -304,17 +304,15 @@ export class ChatSessionStore implements OnDestroy {
     this.selected.set(''); this.transcript.replace([]); this.error.set('');
     this.readMarker.clear();
     this.history.resetPosition();
-    this.computer.set('ready');
+    this.progress.resetComputer();
     this.loading.set(false);
-    this.computerRecovered.set(false);
-    this.computerLostAt.set('');
     this.executionMode.set('restricted');
     history.replaceState({}, '', '/workspace');
   }
   /** Keep the original text and file references together so a retry sends the same request. */
   async send(text: string): Promise<boolean> {
     if (!this.canSend(text)) return false;
-    this.reconnectedAt.set('');
+    this.progress.clearReconnect();
     if (!this.pending) {
       const memoryFree = this.teamSession() && this.executionMode() === 'memory_free';
       const attachmentIds = this.uploadBatch.readyIds();
@@ -565,9 +563,7 @@ export class ChatSessionStore implements OnDestroy {
     this.transcript.replace([]);
     this.sessions.clear();
     this.assignment.clear();
-    this.computer.set('ready');
-    this.computerRecovered.set(false);
-    this.computerLostAt.set('');
+    this.progress.resetComputer();
     this.selected.set('');
     this.history.clearDenied();
     this.readMarker.purge();
@@ -575,8 +571,8 @@ export class ChatSessionStore implements OnDestroy {
     this.stopState.reset();
     this.sendFailure.set(undefined);
     this.busy.set(false);
-    this.announcement.set('');
-    this.reconnectedAt.set('');
+    this.progress.announce('');
+    this.progress.clearReconnect();
     this.history.disconnect();
     history.replaceState({}, '', '/workspace');
     this.error.set('');

@@ -414,17 +414,16 @@ it('shows the fresh-computer lost-request notice only for the affected last turn
   const capture = await createCaptureWorkspace(recoveredTurnRows('done'), [], 'team');
   try {
     const chat = capture.fixture.componentInstance['chat'];
-    chat.computerRecovered.set(true);
-    chat.computerLostAt.set('2026-10-06T10:03:00Z');
+    chat.progress.recordRecovery(true, '2026-10-06T10:03:00Z');
     capture.fixture.detectChanges();
     expect(capture.root.textContent).not.toContain("Your last request didn't complete");
     chat.transcript.replace(recoveredTurnRows('lost'));
     capture.fixture.detectChanges();
     expect(capture.root.textContent).toContain("Your last request didn't complete");
-    chat.computerLostAt.set('2026-10-06T10:04:00Z');
+    chat.progress.recordRecovery(true, '2026-10-06T10:04:00Z');
     capture.fixture.detectChanges();
     expect(capture.root.textContent).not.toContain("Your last request didn't complete");
-    chat.computerLostAt.set('2026-10-06T10:03:00Z');
+    chat.progress.recordRecovery(true, '2026-10-06T10:03:00Z');
     const later = recoveredTurnRows('done');
     later[0]!['id'] = 'later';
     later[0]!['position'] = 3;
@@ -509,7 +508,7 @@ it('pauses queued Retry during recovery and keeps the pending message mode', asy
     capture.setMessageStatus(503);
     await chat.send('Wait for recovery');
     const before = capture.postBodies.length;
-    chat.computer.set('recovering');
+    chat.progress.updateComputer('recovering');
     capture.setMessageStatus(200);
     capture.fixture.detectChanges();
     const retry = capture.root.querySelector<HTMLButtonElement>('.connection-strip button')!;
@@ -576,7 +575,7 @@ it('keeps partial lost output and counts only a genuinely completed turn as conf
     const chat = capture.fixture.componentInstance['chat'];
     const withoutCompletion = chat.rows().slice(0, -1);
     chat.transcript.replace(withoutCompletion);
-    chat.computer.set('ready');
+    chat.progress.updateComputer('ready');
     capture.fixture.detectChanges();
     const stopButtons = [...capture.root.querySelectorAll('button')]
       .filter(isStopButton);
@@ -590,8 +589,7 @@ it('clears recovered state when switching chats before the new feed arrives', as
   const capture = await createCaptureWorkspace();
   try {
     const chat = capture.fixture.componentInstance['chat'];
-    chat.computerRecovered.set(true);
-    chat.computerLostAt.set('2026-10-06T10:03:00Z');
+    chat.progress.recordRecovery(true, '2026-10-06T10:03:00Z');
     const selection = chat.select('another');
     expect(chat.computerRecovered()).toBe(false);
     expect(chat.computerLostAt()).toBe('');

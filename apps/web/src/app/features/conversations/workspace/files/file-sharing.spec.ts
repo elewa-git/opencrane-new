@@ -141,7 +141,7 @@ async function blocksUnavailableSessions() {
   const context = await mountWorkspace();
   const chat = context.fixture.componentInstance['chat'];
   expect(chat.canSend('Share')).toBe(true);
-  chat.computer.set('recovering');
+  chat.progress.updateComputer('recovering');
   expect(chat.canSend('Share')).toBe(false);
   expect(await chat.send('Share')).toBe(false);
   expect(context.posted).toHaveLength(0);
@@ -149,7 +149,7 @@ async function blocksUnavailableSessions() {
   expect(context.share.disabled).toBe(true);
   context.share.click();
   expect(context.posted).toHaveLength(0);
-  chat.computer.set('ready');
+  chat.progress.updateComputer('ready');
   expect(chat.canSend('Share')).toBe(true);
   const rows = chat.rows();
   const closed = { id: 'close', position: 4, type: 'conversation.closed' as const, time,

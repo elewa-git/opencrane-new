@@ -9,10 +9,9 @@ import { isPrivateFrame } from '../../connection/private-frame';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
 import { shortTime } from '../../presentation';
 import { toolTransitionAnnouncement } from '../turns/chat-announcement';
-import type { ChatHistorySession, HistoryPage } from './chat-history.types';
+import type { ChatHistorySession } from './chat-history.types';
 import { chatError, isChatAccessFailure, readChatTail, ReadFailure, requestChat }
   from '../requests/chat-session-http';
-import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';
 import type { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import { shouldAnnounceBudgetStop } from '../turns/chat-state';
 import { conversationSubscription } from '../direct/updates/direct-update';
@@ -22,7 +21,6 @@ import type { PrivateReplyStore } from '../personal/private-reply.store';
 const historyPageSize = 50;
 const firstConnection = 'Reconnected at';
 const laterConnection = 'Reconnected again at';
-const noRecordedTime = '';
 const reconnectConfirmation = "You're caught up";
 
 /** Order saved live updates by position before applying the buffer. */
@@ -91,8 +89,8 @@ export class ChatHistoryStore
     this.needsReplacement = false;
     this.stopState.reset();
     this.reconnectCount = 0;
-    this.chat.reconnectedAt.set('');
-    this.chat.announcement.set('');
+    this.chat.progress.clearReconnect();
+    this.chat.progress.announce('');
   }
 
   /** Start the next subscription at the beginning of the selected history. */
@@ -202,10 +200,10 @@ export class ChatHistoryStore
   {
     this.conversationReady = false;
     this.caughtUpValue.set(false);
-    this.chat.reconnectedAt.set('');
-    const announcement = this.chat.announcement();
+    this.chat.progress.clearReconnect();
+    const announcement = this.chat.progress.announcement();
     if (announcement.includes(reconnectConfirmation))
-      this.chat.announcement.set('');
+      this.chat.progress.announce('');
   }
 
   /** Follow the selected conversation only when its socket is open. */
@@ -256,7 +254,7 @@ export class ChatHistoryStore
             break;
           }
           this.generation = feed.generation;
-          this.updateComputer(feed);
+          this.chat.progress.applyPage(feed);
           for (const row of feed.rows)
             this.apply(row);
           // Keep the saved position when a page contains only hidden records.
@@ -296,7 +294,7 @@ export class ChatHistoryStore
     this.position = feed.position;
     this.generation = feed.generation;
     this.olderBeforeValue.set(feed.before ?? null);
-    this.updateComputer(feed);
+    this.chat.progress.applyPage(feed);
     this.needsReplacement = false;
     for (const row of feed.rows)
     {
@@ -304,15 +302,6 @@ export class ChatHistoryStore
       this.stopState.apply(row);
     }
     this.updateSummaries();
-  }
-
-  /** Read missing computer fields consistently on both full and incremental pages. */
-  private updateComputer(feed: HistoryPage): void
-  {
-    updateComputerStatus(this.chat.computer, this.chat.announcement, feed.computerState);
-    this.chat.dispatcherReady.set(feed.dispatcherReady ?? true);
-    this.chat.computerRecovered.set(feed.computerRecovered ?? false);
-    this.chat.computerLostAt.set(feed.computerLostAt ?? noRecordedTime);
   }
 
   /** Refresh list titles and statuses only after the new rows are visible. */
@@ -358,10 +347,10 @@ export class ChatHistoryStore
     this.sawReconnecting = false;
     this.reconnectCount += 1;
     const connectedAt = new Date().toISOString();
-    this.chat.reconnectedAt.set(connectedAt);
+    this.chat.progress.reconnected(connectedAt);
     const words = this.reconnectCount === 1 ? firstConnection : laterConnection;
     const time = shortTime(connectedAt);
-    this.chat.announcement.set(`${words} ${time}. ${reconnectConfirmation}.`);
+    this.chat.progress.announce(`${words} ${time}. ${reconnectConfirmation}.`);
   }
 
   /** Apply only public messages for the open conversation while the member has access. */
@@ -389,7 +378,7 @@ export class ChatHistoryStore
     }
     this.conversationReady = message.type === chatUpdateKind.ready || this.conversationReady;
     this.generation = message.generation;
-    applyComputerMessage(this.chat, message);
+    this.chat.progress.receive(message);
     if (message.row)
       this.acceptSocketRow(message.row);
     if (message.type === chatUpdateKind.ready && !this.historyLoading && !this.historyFailure())
@@ -429,10 +418,10 @@ export class ChatHistoryStore
     const toolAnnouncement = toolTransitionAnnouncement(
       added, this.conversationReady, row, this.chat.turns());
     if (toolAnnouncement)
-      this.chat.announcement.set(toolAnnouncement);
+      this.chat.progress.announce(toolAnnouncement);
     if (added && announceBudgetStop)
     {
-      this.chat.announcement.set(`Spending limit reached · ${shortTime(row.time)}`);
+      this.chat.progress.announce(`Spending limit reached · ${shortTime(row.time)}`);
     }
   }
 

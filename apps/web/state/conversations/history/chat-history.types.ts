@@ -1,10 +1,10 @@
 /** @file Describe the session and access checks needed to load a page of chat history. */
 
-import type { Signal, WritableSignal } from '@angular/core';
+import type { Signal } from '@angular/core';
 import type { chatFeedSchema } from '@opencrane/protocol';
 import type { z } from 'zod';
 
-import type { ComputerMessageState } from '../progress/chat-session-status.types';
+import type { SessionProgressStore } from '../session/session-progress.store';
 import type { SessionListStore } from '../session/session-list.store';
 import type { TranscriptStore } from './transcript.store';
 import type { Turn } from '../turns/chat-state.types';
@@ -13,7 +13,7 @@ import type { Turn } from '../turns/chat-state.types';
 export type HistoryPage = z.infer<typeof chatFeedSchema>;
 
 /** Connect one chat's saved history to the session that checks access and owns the socket. */
-export interface ChatHistorySession extends ComputerMessageState
+export interface ChatHistorySession
 {
   /** Ignore incoming updates for other conversations. */
   readonly selected: Signal<string>;
@@ -27,8 +27,8 @@ export interface ChatHistorySession extends ComputerMessageState
   readonly transcript: TranscriptStore;
   /** Use the displayed turns when choosing an announcement. */
   readonly turns: Signal<Turn[]>;
-  /** Show when the last reconnect completed. */
-  readonly reconnectedAt: WritableSignal<string>;
+  /** Keep live status and recovery announcements with the current conversation. */
+  readonly progress: SessionProgressStore;
   /** Identify a visit even when the reader leaves and reopens the same conversation. */
   currentRevision(): number;
   /** Remove all private data when a read fails its access check. */
