@@ -5,7 +5,8 @@ import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
-import { knownLabel, type PresentationState } from '../../presentation';
+import { knownLabel } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 import {
   InstallPhase, InstallSource, type RemotePhase, registrationsUrl, noAdminAccess,
 } from './installation.types';

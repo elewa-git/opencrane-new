@@ -2,7 +2,7 @@
 
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Tell the dialog which viewer can safely display a checked response. */
 export const PreviewKind = {

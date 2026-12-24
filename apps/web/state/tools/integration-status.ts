@@ -1,4 +1,4 @@
-import type { PresentationState } from '../presentation';
+import type { PresentationState } from '../../src/app/core/presentation.types';
 
 export type PublicationChangeState = 'loading' | 'disabled' | 'reviewing' | 'publishing' | 'applying'
   | 'unknown-review' | 'unknown-publication' | 'conflict' | 'failed' | 'confirmed';

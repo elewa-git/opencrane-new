@@ -3,7 +3,7 @@
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
 import { TurnAuthor } from '../../conversations/chat-state.types';
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Track the browser's request separately from the saved screenshot in the transcript. */
 export const CapturePhase = {

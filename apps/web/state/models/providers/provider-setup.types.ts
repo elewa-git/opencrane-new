@@ -1,4 +1,4 @@
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 import type { ProviderRow } from './provider.types';
 
 /** Keep the order shown in the setup dialog. */

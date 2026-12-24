@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { PresentationState } from '../../../../state/presentation';
-export type { PresentationState } from '../../../../state/presentation';
+import type { PresentationState } from '../../core/presentation.types';
 
 type StateGlyph = 'not_configured' | 'dot' | 'spinner' | 'check' | 'failed'
   | 'unknown' | 'access_changed' | 'paused' | 'block' | 'dash' | 'clock';

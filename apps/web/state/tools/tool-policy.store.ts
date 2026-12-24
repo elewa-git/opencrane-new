@@ -2,7 +2,7 @@ import { computed, signal, type Signal } from '@angular/core';
 import {
   readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
 } from '@opencrane/protocol';
-import type { PresentationState } from '../presentation';
+import type { PresentationState } from '../../src/app/core/presentation.types';
 import { readStoredPublication } from './publication-reference';
 import {
   initialToolPolicy, canReviewUnpublished, initialModeDisabled, hasName, modeWords,

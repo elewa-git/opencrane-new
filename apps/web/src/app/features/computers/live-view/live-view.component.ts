@@ -15,8 +15,9 @@ import {
 } from '@angular/core';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import {
-  SharedStateComponent, type PresentationState,
+  SharedStateComponent,
 } from '../../../elements/status/shared-state.component';
+import type { PresentationState } from '../../../core/presentation.types';
 import { CaptureStatusComponent } from '../capture-status.component';
 import { LiveViewStore } from '../../../../../state/computers/live-view/live-view.store';
 import {

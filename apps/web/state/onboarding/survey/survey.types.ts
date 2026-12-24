@@ -1,6 +1,6 @@
 /** @file Describe the survey screen and the groups it can show on the work step. */
 import type { WorkAnswers } from '@opencrane/protocol';
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { SetupState } from '../onboarding.types';
 
 /** Keep the page numbers aligned with the saved answer for each step. */

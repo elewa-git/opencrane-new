@@ -1,7 +1,8 @@
 /** @file Render examples of status messages and loading indicators outside the main menus. */
 
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import type { PresentationState } from '../../../core/presentation.types';
 import { Crease, DogEar } from '../../../elements/paper';
 import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';

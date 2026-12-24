@@ -10,6 +10,8 @@ browser operations out of the decisions about people and conversations.
 
 ## Main files
 
+- [Presentation states](presentation.types.ts) name messages that screens and
+  stores share without loading a whole component.
 - [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
   permission failure and decides whether to offer keyboard selection.
 - [Organisation menu](organisation-menu.ts) recognises the roles that see setup links.

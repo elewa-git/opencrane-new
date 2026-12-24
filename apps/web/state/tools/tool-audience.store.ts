@@ -8,7 +8,7 @@ import {
   type ToolAudienceReference,
 } from '@opencrane/protocol';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
-import type { PresentationState } from '../presentation';
+import type { PresentationState } from '../../src/app/core/presentation.types';
 
 type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';
   granteeId: string; displayName: string };

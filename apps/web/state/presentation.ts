@@ -1,8 +1,4 @@
-import type { SharedStateKind } from '@opencrane/protocol';
-
-// Change labels for the screen only. Saved events and HTTP states keep their names.
-export type PresentationState = SharedStateKind | 'applying' | 'confirmed' | 'paused'
-  | 'blocked' | 'refused' | 'removed' | 'waiting' | 'scheduled' | 'expired';
+/** @file Format dates and labels shared by Web stores and their presentation helpers. */
 
 const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',

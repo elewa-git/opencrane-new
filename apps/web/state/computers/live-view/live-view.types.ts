@@ -3,7 +3,7 @@
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Load the browser viewer after Server admits the current conversation. */
 export type ViewerConstructor = typeof RFB;
