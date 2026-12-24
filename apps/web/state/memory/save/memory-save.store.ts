@@ -5,15 +5,15 @@ import type { MemorySaveResult } from '@opencrane/protocol-memory-receipts/types
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
 import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
-import { changeUrl, requestChange } from './requests/memory-change';
-import { ChangeStatus } from './requests/memory-change.types';
-import { firstTrustedSource, waitForRetry } from './requests/memory-panel-reads';
+import { changeUrl, requestChange } from '../requests/memory-change';
+import { ChangeStatus } from '../requests/memory-change.types';
+import { firstTrustedSource, waitForRetry } from '../requests/memory-panel-reads';
 import {
   storeBytes,
   storePayload,
   storeSourceLabel,
   storeValidation,
-} from './memory-panel-store-input';
+} from '../memory-panel-store-input';
 import { SaveState, type PendingSave, type SaveContext } from './memory-save.types';
 
 const noCommandId = '';

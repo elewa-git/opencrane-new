@@ -1,4 +1,4 @@
-import { SaveState, type SaveContext } from '../../../../state/memory/memory-save.types';
+import { SaveState, type SaveContext } from '../../../../state/memory/save/memory-save.types';
 import { Directive, input, output } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';

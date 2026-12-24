@@ -6,9 +6,9 @@ import { memoryCorrectionCommandSchema, memoryForgetCommandSchema } from '@openc
 import { memoryCorrectionResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact as Fact } from '@opencrane/protocol-memory-reads/types';
-import { fixtureElement } from '../../../../test/support/fixture-element';
-import { MemoryPanelComponent } from './memory-panel.component';
-import { dialogFixture } from '../../../../test/support/dialog-fixture';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { MemoryPanelComponent } from '../memory-panel.component';
+import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 
 const fact: Fact = { memoryId: 'one', revision: 7, text: 'Private original text', kind: 'preference',
   pinned: true, expiresAt: '2027-01-01T00:00:00Z', savedAt: '2026-10-02T10:00:00Z' };

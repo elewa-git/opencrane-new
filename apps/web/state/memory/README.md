@@ -16,7 +16,8 @@ check the original command without creating another fact.
 ## Main files
 
 [Requests](requests/README.md) checks incoming replies. [Forget](forget/README.md)
-keeps each removal separate while the panel stays open.
+keeps each removal separate while the panel stays open. [Save](save/README.md)
+tracks a new fact. [Edit](edit/README.md) corrects a specific revision.
 
 | File | What it does |
 | --- | --- |
@@ -26,7 +27,7 @@ keeps each removal separate while the panel stays open.
 | [Read results](requests/memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
 | [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
-| [Save](memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
+| [Save](save/memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
 [The Forget store](forget/memory-forget.store.ts) tracks the exact revision being
 reviewed. A receipt for an earlier revision leaves the request unconfirmed.
@@ -35,7 +36,7 @@ from [Protocol](../../../../libs/protocol/memory/receipts/README.md) for
 that operation. It sends the command only on the first request and
 uses its id for later status checks.
 
-[The editor store](memory-edit.store.ts) keeps the draft and revision together
+[The editor store](edit/memory-edit.store.ts) keeps the draft and revision together
 until Server confirms a correction. After acceptance it waits for the new
 revision to appear. A failed refresh can repeat the read without repeating
 the correction.

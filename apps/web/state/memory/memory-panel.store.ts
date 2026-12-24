@@ -29,7 +29,7 @@ import {
   type ForgetReview,
   type MemoryContext,
 } from './memory-panel.types';
-import { MemorySaveStore } from './memory-save.store';
+import { MemorySaveStore } from './save/memory-save.store';
 
 /** Clear the last readable text whenever Server withdraws that revision. */
 const hiddenReasons = new Set<string>([

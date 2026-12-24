@@ -1235,7 +1235,7 @@ only. Group and assistant-notes forget and edit, unpin and store Undo have no co
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
 see [the receipt](../../docs/process/screen-p4-13-forget/receipt.md).
 
-Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/memory-edit.store.ts)
+Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/edit/memory-edit.store.ts)
 keeps one target per visit. Confirm only the next revision of the reviewed
 fact in the selected scope. The component observes the visible window height
 to keep the buttons above the phone keyboard. Only text changes; kind, pin and expiry come from the detail revision.
@@ -1435,7 +1435,7 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 
 ## Memory store and receipts
 
-[MemorySaveStore](state/memory/memory-save.store.ts) posts facts to
+[MemorySaveStore](state/memory/save/memory-save.store.ts) posts facts to
 `/api/memory/:scopeId/facts`. It checks both the write and the status reply with
 [the save validator](../../libs/protocol/memory/receipts/src/receipts.ts).
 A receipt for another scope leaves the command unconfirmed.

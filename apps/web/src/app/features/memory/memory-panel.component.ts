@@ -21,10 +21,10 @@ import {
 import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
-import { SaveState } from '../../../../state/memory/memory-save.types';
+import { SaveState } from '../../../../state/memory/save/memory-save.types';
 import { Overlay } from '../../elements/dialogs/overlay';
 import { factKindLabel, focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
-import { MemoryEditComponent } from './memory-edit.component';
+import { MemoryEditComponent } from './edit/memory-edit.component';
 import { MemoryForgetComponent } from './forget/memory-forget.component';
 import type { ForgetTarget } from './forget/memory-forget.types';
 

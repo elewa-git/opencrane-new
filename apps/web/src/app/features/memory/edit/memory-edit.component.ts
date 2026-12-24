@@ -12,11 +12,11 @@ import { DatePipe } from '@angular/common';
 import { fromEvent, map, of } from 'rxjs';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryReadReason } from '@opencrane/protocol-memory-reads/values';
-import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
-import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
-import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
-import type { DetailRead } from '../../../../state/memory/requests/memory-panel-reads.types';
-import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
+import { MemoryFocusStore } from '../../../../../state/memory/focus/memory-focus.store';
+import { MemoryEditStore } from '../../../../../state/memory/edit/memory-edit.store';
+import { EditState, type EditorContext } from '../../../../../state/memory/edit/memory-edit.types';
+import type { DetailRead } from '../../../../../state/memory/requests/memory-panel-reads.types';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 
 /** Keep the actions visible above a phone's on-screen keyboard. */
 function visibleHeight(): string

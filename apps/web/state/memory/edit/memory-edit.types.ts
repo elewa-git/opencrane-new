@@ -3,7 +3,7 @@ import type { Signal } from '@angular/core';
 import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts/types';
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
-import type { DetailRead } from './requests/memory-panel-reads.types';
+import type { DetailRead } from '../requests/memory-panel-reads.types';
 
 /** Choose the controls available at each step of a correction. */
 export const EditState = {

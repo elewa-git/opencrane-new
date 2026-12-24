@@ -6,12 +6,12 @@ import type { MemoryCorrectionResult } from '@opencrane/protocol-memory-receipts
 import { MemoryChangeOutcome } from '@opencrane/protocol-memory-receipts/values';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
-import { changeUrl, followsReview, requestChange } from './requests/memory-change';
-import { ChangeStatus } from './requests/memory-change.types';
+import { changeUrl, followsReview, requestChange } from '../requests/memory-change';
+import { ChangeStatus } from '../requests/memory-change.types';
 import { EditState, type CorrectionReceipt, type EditorContext } from './memory-edit.types';
-import { detailUrl, readDetail, waitForRetry } from './requests/memory-panel-reads';
-import { ReadOutcome, type DetailRead } from './requests/memory-panel-reads.types';
-import { storeValidation } from './memory-panel-store-input';
+import { detailUrl, readDetail, waitForRetry } from '../requests/memory-panel-reads';
+import { ReadOutcome, type DetailRead } from '../requests/memory-panel-reads.types';
+import { storeValidation } from '../memory-panel-store-input';
 
 const emptyMessage = '';
 const revisionWaitMs = 5_000;
