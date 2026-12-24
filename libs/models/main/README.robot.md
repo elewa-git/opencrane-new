@@ -234,6 +234,10 @@ gateway binding checks. Tool availability, review, protocol and expiry checks st
 `activityReadOptions`, `ActivityReadOptions` and `utcInstant` so status reads
 apply the same rules as a decision.
 
+The [turn check](../../conversations/turns/README.robot.md) matches completions,
+failures and Stop requests to the turn being checked. A later message can invalidate
+an approval even when that turn has yet to end.
+
 Its `readOriginalCallStatus` reads saved approval, decision, dispatch and computer
 history before the server's final read-access check. The server asks the original
 live computer for a retained-call signal after checking the reader's access.

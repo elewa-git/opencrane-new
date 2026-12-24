@@ -12,7 +12,7 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { closesDecisionTurn } from '../approvals.ts';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';

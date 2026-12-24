@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import type { z } from 'zod';
+import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -24,20 +25,6 @@ export function invalidatesApproval(event: EventEnvelope, turnId: string) {
   }
   return closesDecisionTurn(event, turnId);
 }
-
-export function closesDecisionTurn(event: EventEnvelope, turnId: string) {
-  const closingTypes = [
-    'agent.turn_completed', 'agent.turn_failed', 'agent.turn_stop_requested',
-  ];
-  if (!closingTypes.includes(event.type)) {
-    return false;
-  }
-  const fields = turnIdSchema.parse(event.data);
-  return fields.turnId === turnId;
-}
-
-const turnIdFields = { turnId: z.string() };
-export const turnIdSchema = z.object(turnIdFields);
 
 export async function approvalInvalidation(store: EventStore, silo: string,
   read: ApprovalInvalidationRead) {

@@ -20,7 +20,7 @@ import { history } from '@opencrane/event-store';
 import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,
   type ApprovalInvalidationRead } from './approval-invalidation.ts';
 import { approvalPolicyChange } from './approval-cancellation.ts';
-export { invalidatesApproval, closesDecisionTurn } from './approval-invalidation.ts';
+export { invalidatesApproval } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import type { mcpPolicy } from './mcp.ts';

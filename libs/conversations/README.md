@@ -13,7 +13,8 @@ history for each conversation.
 the [server](../../apps/server/src/chat/routes.ts). The [main package](main/README.md)
 checks participation, saves messages and selects the exchanges an assistant
 may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
-and receives its replies.
+and receives its replies. [Turn endings](turns/README.md) lets a caller
+check whether a saved change ended the particular turn it is still processing.
 
 [Event Store](../event-store/README.md) saves the chat history in NATS
 JetStream. Conversations uses PostgreSQL to find older changes quickly.

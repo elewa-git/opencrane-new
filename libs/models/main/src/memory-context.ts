@@ -16,7 +16,7 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
-import { closesDecisionTurn } from './approvals.ts';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';

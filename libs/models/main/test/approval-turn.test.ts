@@ -3,7 +3,8 @@ import { assert, it } from 'vitest';
 
 import { serverEvent } from '@opencrane/event-store';
 
-import { closesDecisionTurn, invalidatesApproval } from '../src/approval-invalidation.ts';
+import { closesDecisionTurn } from '@opencrane/conversations-turns';
+import { invalidatesApproval } from '../src/approval-invalidation.ts';
 
 const completed = 'agent.turn_completed';
 const ended = [completed, 'agent.turn_failed', 'agent.turn_stop_requested'];
