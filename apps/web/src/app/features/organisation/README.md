@@ -57,5 +57,5 @@ From the repository root, run
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false \
-  --include='src/app/features/organisation/**/*.spec.ts' --include='../state/navigation/*.spec.ts'
+  --include='src/app/features/organisation/**/*.spec.ts' --include='../state/navigation/**/*.spec.ts'
 ```

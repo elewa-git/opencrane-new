@@ -1,8 +1,8 @@
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { AppPageStore } from './app-page.store';
-import { NavigationStore } from './navigation.store';
+import { NavigationStore } from '../navigation.store';
 
 function restore() {
   vi.unstubAllGlobals();

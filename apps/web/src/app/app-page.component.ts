@@ -36,7 +36,7 @@ import {
 import { SurveyComponent } from './features/agents/welcome/survey.component';
 import { PersonaReviewComponent } from './features/agents/welcome/persona-review.component';
 import { WelcomeChatComponent } from './features/agents/welcome/welcome-chat.component';
-import { AppPageStore } from '../../state/navigation/app-page.store';
+import { AppPageStore } from '../../state/navigation/workspace/app-page.store';
 import { NAVIGATE } from './core/navigate';
 import { organisationName } from './core/organisation-name';
 

@@ -1,11 +1,14 @@
+/** @file Hold the workspace closed until the saved welcome step permits this address. */
+
 import { signal, type Signal, type WritableSignal } from '@angular/core';
-import type { Navigate } from '../../src/app/core/navigate';
-import type { OrganisationPage } from './organisation-pages';
-import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
-import { EntryKind, EntryPage } from '../onboarding/entry.types';
+import type { Navigate } from '../../../src/app/core/navigate';
+import type { OrganisationPage } from '../organisation-pages';
+import { onboardingEntry, reportEntryFailure } from '../../onboarding/entry';
+import { EntryKind, EntryPage } from '../../onboarding/entry.types';
 
 type WorkspaceEntry = 'checking' | 'failed' | 'open';
 
+/** Keep access to the current page separate from earlier navigation requests. */
 export class AppPageStore {
   private readonly navigate: Navigate;
   private readonly workspacePath: boolean;
@@ -15,8 +18,11 @@ export class AppPageStore {
   private readonly overviewPagesValue = signal<readonly OrganisationPage[]>([]);
   private readonly workspaceEntryValue: WritableSignal<WorkspaceEntry>;
 
+  /** Hide links as soon as the overview or history request loses access. */
   readonly overviewAccessLost = this.overviewAccessLostValue.asReadonly();
+  /** Only show destinations the current organisation overview allows. */
   readonly overviewPages = this.overviewPagesValue.asReadonly();
+  /** Tell the page when it can show its content or offer a retry. */
   readonly workspaceEntry: Signal<WorkspaceEntry>;
 
   /** Keep the workspace closed until progress has been checked for this address. */
