@@ -1,12 +1,12 @@
 /** @file Let the organisation manage its OpenAI connection alongside its spending settings. */
 
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import { OverlayPanelComponent } from '../../../../elements/dialogs/overlay-panel.component';
 import {
   OrgOpenAiConnectionStore,
-} from '../../../../../state/models/providers/org-openai-connection.store';
-import { ProviderStatus } from '../../../../../state/models/providers/requests/provider.types';
-import { ProviderControls } from './elements/provider-controls';
+} from '../../../../../../state/models/providers/org-openai-connection.store';
+import { ProviderStatus } from '../../../../../../state/models/providers/requests/provider.types';
+import { ProviderControls } from '../elements/provider-controls';
 
 /** Show the connection controls available to the current administrator. */
 @Component({

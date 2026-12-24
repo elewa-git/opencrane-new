@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 import { ProviderSetupAccessComponent } from './provider-setup-access.component';
-import { ModelTableComponent } from './model-table.component';
+import { ModelTableComponent } from './table/model-table.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/setup/provider-setup.types';

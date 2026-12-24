@@ -70,7 +70,7 @@ grants and show tasks in registry order.
 keep the dialog’s focus and browser navigation on the page. The stores expose
 read-only signals for progress, consent and the saved facts.
 
-The [model table](../../../src/app/features/models/providers/model-table.component.ts) supplies the
+The [model table](../../../src/app/features/models/providers/table/model-table.component.ts) supplies the
 enabled connections and the registry for this visit.
 [Protocol](../../../../../libs/protocol/main/src/providers/README.md) checks
 the replies from [Server](../../../../server/README.md). A refusal stops the
@@ -89,7 +89,7 @@ The [access tests](../../../src/app/features/models/providers/model-access-edito
 check paging, lost replies, stale requests and recovery after a reload.
 The [setup tests](../../../src/app/features/models/providers/provider-setup-access.component.spec.ts)
 check independent changes to two models and clearing details on access loss.
-The [table tests](../../../src/app/features/models/providers/model-table.component.spec.ts) check
+The [table tests](../../../src/app/features/models/providers/table/model-table.component.spec.ts) check
 incomplete results, refusals during refresh and the return to the selected row.
 Run them from the repository root.
 

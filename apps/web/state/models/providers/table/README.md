@@ -14,12 +14,12 @@ checks [assistant use](model-usage.ts).
 
 ## How it connects
 
-The [Models table](../../../../src/app/features/models/providers/model-table.component.ts)
+The [Models table](../../../../src/app/features/models/providers/table/model-table.component.ts)
 opens the [access editor](../access/README.md). Closing the editor refreshes the affected
 grants.
 
 ## How to run or test it
 
 Run the [table
-tests](../../../../src/app/features/models/providers/model-table.component.spec.ts) with the
+tests](../../../../src/app/features/models/providers/table/model-table.component.spec.ts) with the
 [provider suite](../README.md#how-to-run-or-test-it).

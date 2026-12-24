@@ -1,12 +1,12 @@
-import { expectSinglePaidCheck } from '../../../../../test/support/provider-paid-check';
+import { expectSinglePaidCheck } from '../../../../../../test/support/provider-paid-check';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   providerCommand, type SeenProviderCommand,
-} from '../../../../../test/support/provider-command.types';
+} from '../../../../../../test/support/provider-command.types';
 import { OrgOpenAiConnectionComponent } from './org-openai-connection.component';
-import { fixtureElement, requiredButton } from '../../../../../test/support/model-controls';
-import type { ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
+import { fixtureElement, requiredButton } from '../../../../../../test/support/model-controls';
+import type { ProviderRow } from '../../../../../../state/models/providers/requests/provider.types';
 
 type Fixture = ComponentFixture<OrgOpenAiConnectionComponent>;
 const time = '2026-12-13T09:00:00Z';

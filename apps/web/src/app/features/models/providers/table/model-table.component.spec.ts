@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { ModelRegistryComponent } from './model-registry.component';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { ModelRegistryComponent } from '../model-registry.component';
 
 function showDialog(this: HTMLDialogElement): void { this.setAttribute('open', ''); }
 function closeDialog(this: HTMLDialogElement): void { this.removeAttribute('open'); }

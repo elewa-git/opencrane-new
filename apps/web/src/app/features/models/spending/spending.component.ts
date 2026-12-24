@@ -9,7 +9,7 @@ import { SpendingStore } from '../../../../../state/models/spending/spending.sto
 import {
   heldEffects, spendingLoaded, waitingCount,
 } from '../../../../../state/models/spending/spending-view';
-import { OrgOpenAiConnectionComponent } from '../providers/org-openai-connection.component';
+import { OrgOpenAiConnectionComponent } from '../providers/spending/org-openai-connection.component';
 import { ChatGptConnectionComponent } from '../../account/elements/connection/chatgpt-connection.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';

@@ -15,11 +15,11 @@ targets.
 ## How it connects
 
 The [Models page](../model-registry.component.ts) and [Spending
-panel](../org-openai-connection.component.ts) each supply their own [provider
+panel](../spending/org-openai-connection.component.ts) each supply their own [provider
 store](../../../../../../state/models/providers/README.md).
 
 ## How to run or test it
 
 Run the [Models](../model-registry.component.spec.ts) and [connection
-tests](../org-openai-connection.component.spec.ts) with the [provider
+tests](../spending/org-openai-connection.component.spec.ts) with the [provider
 suite](../README.md#how-to-run-or-test-it).
