@@ -35,7 +35,7 @@ import {
 } from './memory.ts';
 import { modernDelegationExample } from './delegation.ts';
 import { ownershipEvents } from '@opencrane/events-people-ownership';
-import { providerEvents } from './provider-events.ts';
+import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';
 import { mcpInstanceEvents } from './mcp-instance.ts';

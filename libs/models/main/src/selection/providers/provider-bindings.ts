@@ -7,7 +7,7 @@ import {
   providerRetiredSchema,
   providerIdSchema,
   providerModelIdSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-models-providers';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';

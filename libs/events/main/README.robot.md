@@ -44,6 +44,13 @@ record. On a valid record, check `result.success` before using `result.data`.
 Only the supplied schema decides the output fields and any conversions.
 See [the event data tests](test/event-data.test.ts).
 
+## Model providers
+
+Import [provider checks](../models/providers/README.robot.md) directly from
+`@opencrane/events-models-providers`. The registry keeps provider configuration
+and verification records in catalogue order. The record for enabling managed
+calls belongs to the budget stream.
+
 ## Model usage
 
 Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`

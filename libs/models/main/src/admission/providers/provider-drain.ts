@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
-import { providerIdSchema, providerDrainSchema } from '@opencrane/events';
+import { providerIdSchema, providerDrainSchema } from '@opencrane/events-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Binding } from '@opencrane/authz';

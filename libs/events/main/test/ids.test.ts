@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { legacyIdentifierTextSchema, providerIdSchema } from '../src/index.ts';
+import { legacyIdentifierTextSchema } from '../src/index.ts';
+import { providerIdSchema } from '@opencrane/events-models-providers';
 import { recordIdPattern, recordIdSchema } from '@opencrane/events-fields/ids';
 import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 

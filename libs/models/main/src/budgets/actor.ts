@@ -12,8 +12,8 @@ import {
   effectResolvedDataSchema,
   effectUncertainDataSchema,
   effectObservedDataSchema,
-  providerDispatchedSchema,
 } from '@opencrane/events';
+import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { checkedManagedReservation } from '@opencrane/budgets-replay/reservation';
 import { emptyBudget, budgetStopId,

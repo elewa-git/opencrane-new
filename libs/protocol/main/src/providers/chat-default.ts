@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { providerIdSchema } from '@opencrane/events';
+import { providerIdSchema } from '@opencrane/events-models-providers';
 
 /** Bind the command to the provider revision and pause the administrator reviewed. */
 export const providerSwitchOnCommandSchema = z.object({

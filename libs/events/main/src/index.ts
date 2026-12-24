@@ -16,11 +16,6 @@ export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema
 export { effectResolvedDataSchema, effectUncertainDataSchema } from './data.ts';
 export { legacyMemberRole, memberCommandRefusedSchema } from './identity-events.ts';
 
-export { providerDrainSchema, providerBindingSchema, providerRetiredSchema,
-  providerIdSchema, providerModelIdSchema, providerKeySchema,
-  providerModelsSchema, providerRequestedSchema,
-  providerDispatchedSchema, providerResultSchema } from './provider-events.ts';
-
 export { conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';
 
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';

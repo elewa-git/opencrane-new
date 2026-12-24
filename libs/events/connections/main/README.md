@@ -10,7 +10,7 @@ the key itself. For example, `secret:calendar-1` names a stored credential.
 
 These [connection events](../README.md) belong to the [Record domain](../../../../docs/architecture/areas.md#record).
 [Account records](../../main/src/connections.ts) and
-[provider records](../../main/src/provider-events.ts) use the same check.
+[provider records](../../models/providers/src/providers.ts) use the same check.
 It runs in memory without a network or database call.
 
 ```mermaid

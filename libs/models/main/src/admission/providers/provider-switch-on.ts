@@ -7,14 +7,13 @@ import {
   budgetReservedDataSchema,
 } from '@opencrane/events/budget-reservations';
 import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
+import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
 import {
-  computerTurnStartedDataSchema,
-  computerTurnClosedDataSchema,
   providerBindingSchema,
   providerDrainSchema,
   providerRetiredSchema,
   providerIdSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-models-providers';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,

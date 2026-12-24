@@ -24,6 +24,7 @@ and defines the reports about lost replies and private processes exiting.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Grants](grants/README.md) for records that give or withdraw access to a resource.
+Use [Model providers](models/providers/README.md) to check saved connections and verification results.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use the [People guide](people/README.md) to find the
 [membership checks](people/membership/README.md) for members and teams.

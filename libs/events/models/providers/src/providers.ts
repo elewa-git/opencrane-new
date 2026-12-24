@@ -1,10 +1,14 @@
+/** @file Check saved model connections, provider choices and verification attempts during replay. */
+
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { centsSchema } from '@opencrane/events-fields';
 import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
 import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 
+/** Use a record ID to identify the connection that supplies a model. */
 export const providerIdSchema = recordIdSchema;
+/** Allow dots in the model names selected on a provider connection. */
 export const providerModelIdSchema = z.string().regex(/^[\w.-]{1,200}$/u);
 const id = providerIdSchema;
 const modelId = providerModelIdSchema;
@@ -19,8 +23,10 @@ export const providerKeySchema = z.strictObject({
   ...base,
   secretRef: secretRefSchema,
 });
+/** Read the selected models for a revision without granting anyone access. */
 export const providerModelsSchema = z.object({ ...base,
   models: z.array(modelId).max(11) }).strict();
+/** Check a saved model choice or pause for one assistant or the silo default. */
 export const providerBindingSchema = z.object({ ...base,
   kind: z.enum(['assistant', 'silo_default']), dependantId: id, task: z.literal('chat_turn'),
   expectedProviderSequence: z.int().nonnegative(), sourceRevision: revision.optional(),
@@ -30,6 +36,7 @@ export const providerBindingSchema = z.object({ ...base,
 const managedCallsSchema = z.object({ ...base,
   expectedProviderSequence: z.int().nonnegative(),
 }).strict();
+/** Check when an administrator started or cancelled a pause before retirement. */
 export const providerDrainSchema = z.object({ ...base,
   expectedProviderSequence: z.int().nonnegative(), expectedDrainSequence: z.int().nonnegative(),
   draining: z.boolean(),
@@ -48,6 +55,7 @@ const providerRetiredFieldsSchema = z.object({ ...base,
   expectedProviderSequence: z.int().nonnegative(),
   choices: z.array(retirementChoice).max(200),
 }).strict();
+/** Reject duplicate choices, a changed model on pause or a replacement on the retired provider. */
 function validateRetirementChoices(payload: z.infer<typeof providerRetiredFieldsSchema>,
   context: z.RefinementCtx) {
   const seen = new Set<string>();
@@ -65,13 +73,17 @@ function validateRetirementChoices(payload: z.infer<typeof providerRetiredFields
     seen.add(key);
   }
 }
+/** Keep each reviewed choice with the provider revision that was retired. */
 export const providerRetiredSchema = providerRetiredFieldsSchema.superRefine(
   validateRetirementChoices);
 const verification = { ...base, attemptId: id, kind: z.enum(['reachability', 'model']),
   model: modelId.optional(), reservedCents: centsSchema.optional() };
+/** Validate a request to check one provider revision and its optional spending limit. */
 export const providerRequestedSchema = z.object(verification).strict();
+/** Tie a dispatched check to its attempt and any spending reservation. */
 export const providerDispatchedSchema = z.object({ ...verification,
   reservationId: z.uuid().optional() }).strict();
+/** Check the recorded outcome and any cost in euro cents for a provider check. */
 export const providerResultSchema = z.object({ ...verification,
   reservationId: z.uuid().optional(), settledCents: centsSchema.optional(),
   outcome: z.enum(['pass', 'fail', 'unknown', 'skipped', 'budget_refused']),
@@ -82,6 +94,7 @@ const example = {
   providerId: 'primary', provider: 'openai' as const, name: 'Primary', revision: 1,
   changedBy: 'owner',
 };
+/** Register the provider and budget records with their accepted fields and examples. */
 export const providerEvents = [
   event('provider.created', 'provider', 'An admin named a provider connection.',
     providerCreatedSchema, example),
@@ -109,4 +122,5 @@ export const providerEvents = [
     providerResultSchema, { ...verificationExample, outcome: 'pass' }),
 ];
 
+/** Keep the third revision of the example provider consistent across the saved changes. */
 function baseExample() { return { providerId: 'primary', revision: 3, changedBy: 'owner' }; }

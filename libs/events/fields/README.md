@@ -67,5 +67,5 @@ const priceCents = centsSchema.parse(150);
 ## Where to read more
 
 - [Field limits](README.robot.md) explains the exact formats.
-- [Provider events](../main/src/provider-events.ts) apply the amount check to prices.
+- [Provider events](../models/providers/src/providers.ts) check reserved and settled amounts.
 - [Command activity](../main/src/command-activity.ts) records a digest of a command.

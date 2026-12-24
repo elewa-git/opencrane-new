@@ -6,10 +6,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import {
-  legacyMemberRole,
-  providerModelIdSchema,
-} from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import { providerModelIdSchema } from '@opencrane/events-models-providers';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';

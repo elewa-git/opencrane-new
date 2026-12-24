@@ -1,6 +1,6 @@
 import { providerSwitchOnCommandSchema } from '@opencrane/protocol';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { providerIdSchema, providerKeySchema } from '@opencrane/events';
+import { providerIdSchema, providerKeySchema } from '@opencrane/events-models-providers';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';

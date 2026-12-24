@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, it } from 'vitest';
-import { providerIdSchema } from '@opencrane/events';
+import { providerIdSchema } from '@opencrane/events-models-providers';
 import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '../src/index.ts';
 
 const command = {

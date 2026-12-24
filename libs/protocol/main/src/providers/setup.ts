@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { providerBindingSchema } from '@opencrane/events';
+import { providerBindingSchema } from '@opencrane/events-models-providers';
 
 import { providerDrainStatusSchema } from './chat-default.ts';
 import { providerChangeReceiptSchema } from './registry.ts';
