@@ -137,7 +137,7 @@ Use the [dev stack](../../infra/dev-stack/README.md) for the full product.
 - [Application index](../README.md)
 - [README.robot.md](README.robot.md): routes, settings, folders, limits and tests.
 - [apps/server](../server/README.md): sessions, permissions and saved changes.
-- [Chat](src/app/chat/README.md): conversations, files and assistant work.
+- [Chat](src/app/features/conversations/workspace/README.md): conversations, files and assistant work.
 - [People directory and membership](src/app/features/people/README.md)
 - [Accepting invitations](src/app/features/people/invitations/README.md)
 - [Shared assistants](src/app/features/people/shared-assistants/README.md)

@@ -49,7 +49,7 @@ as a download. An SVG image stays on Server's protected route.
 
 ## How it connects
 
-[Chat](../../src/app/chat/README.md) and the [preview dialog](../../src/app/features/files/preview/README.md)
+[Chat](../../src/app/features/conversations/workspace/README.md) and the [preview dialog](../../src/app/features/files/preview/README.md)
 use the [file route](../../../server/src/files/README.md). A link identifies
 a file but gives the reader no extra permission. The store tells the dialog
 when to ask the workspace for a fresh access check. Server decides whether

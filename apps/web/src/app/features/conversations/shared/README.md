@@ -20,7 +20,7 @@ The [session store](../../../../../state/conversations/shared-session.store.ts)
 loads the list from [Server](../../../../../../server/src/assistants/README.md)
 and clears private details if access is refused.
 The [chat routes](../../../../../../server/src/chat/README.md) check the
-paying group again. The member enters the [workspace](../../../chat/README.md)
+paying group again. The member enters the [workspace](../workspace/README.md)
 when both the conversation and access records reflect the saved change.
 
 ## How to run or test it

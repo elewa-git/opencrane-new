@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { classify, parseNumstat, ratio, weeklyChanges } from './size-report.mjs';
 
 function classifiesTrackedPaths() {
-  assert.equal(classify('apps/web/src/app/chat/workspace.spec.ts'), 'tests');
+  assert.equal(classify('apps/web/src/app/features/conversations/workspace/workspace.component.spec.ts'), 'tests');
   assert.equal(classify('apps/server/src/main.ts'), 'source');
   assert.equal(classify('libs/models/src/model.test.ts'), 'tests');
   assert.equal(classify('libs/auth/test/fixtures/token.json'), 'tests');

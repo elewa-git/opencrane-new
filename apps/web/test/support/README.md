@@ -46,7 +46,7 @@ arrives.
 ## How it connects
 
 The [website tests](../README.md) and the specs beside
-[chat](../../src/app/chat/README.md) choose the scenario and the assertions.
+[chat](../../src/app/features/conversations/workspace/README.md) choose the scenario and the assertions.
 Only the tests replace the browser's network calls.
 
 ## How to run or test it
@@ -54,5 +54,5 @@ Only the tests replace the browser's network calls.
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/chat/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='app/features/conversations/workspace/*.spec.ts'
 ```

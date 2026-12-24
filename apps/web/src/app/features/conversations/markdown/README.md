@@ -33,9 +33,9 @@ if the drawing fails.
 
 ## How it connects
 
-[Assistant sessions](../../../chat/README.md) and [direct chat](../direct/README.md)
+[Assistant sessions](../workspace/README.md) and [direct chat](../direct/README.md)
 use the same formatting. The [diagram frame](../../../../../public/mermaid-renderer.html)
-runs the drawing code. [Cancellation](until-aborted.ts) lets the page stop waiting
+runs the drawing code. [Cancellation](../../../../../state/conversations/until-aborted.ts) lets the page stop waiting
 if a private reply disappears.
 
 ## How to run or test it
@@ -43,5 +43,5 @@ if a private reply disappears.
 Run the formatting, link, frame and cancellation checks from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/markdown/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/markdown/*.spec.ts' --include='../state/conversations/until-aborted.spec.ts'
 ```

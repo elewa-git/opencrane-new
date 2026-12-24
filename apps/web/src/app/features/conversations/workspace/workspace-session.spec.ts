@@ -1,15 +1,15 @@
-import { fixtureElement } from '../../../test/support/fixture-element';
-import type { WorkspacePost } from '../../../test/support/workspace-capture.types';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { WorkspacePost } from '../../../../../test/support/workspace-capture.types';
 import { type ApprovalCard, type ChatRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
-import { Workspace } from './workspace';
-import { ChatComposerComponent } from '../features/conversations/elements/chat-composer.component';
-import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
-import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
-import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import { Workspace } from './workspace.component';
+import { ChatComposerComponent } from '../elements/chat-composer.component';
+import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
+import { typeWorkspaceMessage } from '../../../../../test/support/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
-} from '../../../test/support/workspace-capture';
+} from '../../../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
 

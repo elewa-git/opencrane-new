@@ -18,7 +18,7 @@ picture and lets the person ask chat to save a screenshot.
 
 ## How it connects
 
-[Chat](../../chat/README.md) supplies the conversation.
+[Chat](../conversations/workspace/README.md) supplies the conversation.
 [Computer state](../../../../state/computers/README.md) follows the permission
 notices that Server sends alongside the desktop images.
 

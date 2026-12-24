@@ -23,7 +23,7 @@ animates three coloured paper wings around a triangle. Its
 
 ## How it connects
 
-[Chat](../../chat/README.md) supplies text while waiting for a reply.
+[Chat](../../features/conversations/workspace/README.md) supplies text while waiting for a reply.
 [Integrations](../../features/tools/integrations/README.md) and
 [Spending](../../features/models/spending/README.md) supply results and handle actions.
 The [presentation states](../../../../state/presentation.ts) give stores and the

@@ -9,7 +9,7 @@ import { IntegrationRegisterComponent } from './features/tools/integrations/inte
 import { IntegrationDetailComponent } from './features/tools/integrations/integration-detail.component';
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
 import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
-import { Workspace } from './chat/workspace';
+import { Workspace } from './features/conversations/workspace/workspace.component';
 import { DirectChat } from './features/conversations/direct/direct-chat.component';
 import { ConversationsComponent } from './features/conversations/conversations.component';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';

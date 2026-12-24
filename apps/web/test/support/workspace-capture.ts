@@ -4,7 +4,7 @@ import type { ApprovalCard, ChatRow, ServerMessage } from '@opencrane/protocol';
 import { readWorkspacePost } from './workspace-command.validator';
 import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { Workspace } from '../../src/app/chat/workspace';
+import { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
 import { dialogFixture } from './dialog-fixture';
 import {
   RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike,

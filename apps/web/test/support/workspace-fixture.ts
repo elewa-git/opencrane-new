@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
 import { fixtureElement } from './fixture-element';
-import { Workspace } from '../../src/app/chat/workspace';
+import { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
 
 /** Return a checked approval list for scenarios without a pending decision. */
 export function emptyApprovalPage(): Response

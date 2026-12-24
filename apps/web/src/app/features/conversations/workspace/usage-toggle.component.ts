@@ -1,17 +1,17 @@
 import {
   ChangeDetectionStrategy, Component, computed, inject, input, signal, viewChild,
 } from '@angular/core';
-import { AccountBudget } from '../features/account/elements/account-budget.component';
-import { PlanUsage } from '../features/account/elements/plan-usage.component';
-import { Overlay } from '../elements/dialogs/overlay';
-import { AiUsage } from './ai-usage';
-import { UsageRecovery } from './usage-recovery';
+import { AccountBudget } from '../../account/elements/account-budget.component';
+import { PlanUsage } from '../../account/elements/plan-usage.component';
+import { Overlay } from '../../../elements/dialogs/overlay';
+import { AiUsage } from '../../../../../state/conversations/ai-usage';
+import { UsageRecovery } from './usage-recovery.component';
 
 @Component({
   selector: 'oc-usage-toggle',
   imports: [AccountBudget, Overlay, PlanUsage, UsageRecovery],
-  templateUrl: './usage-toggle.html',
-  styleUrl: './usage-toggle.css',
+  templateUrl: './usage-toggle.component.html',
+  styleUrl: './usage-toggle.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UsageToggle {

@@ -1,9 +1,9 @@
 import type { ChatContext } from '@opencrane/protocol';
-import { deferredReply } from '../../../test/support/deferred-reply';
+import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
-  sendAfterDisconnect, sendPlanTrial } from '../../../test/support/welcome-workspace';
-import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
-import { ChatSession } from './chat-session';
+  sendAfterDisconnect, sendPlanTrial } from '../../../../../test/support/welcome-workspace';
+import { typeWorkspaceMessage } from '../../../../../test/support/workspace-message';
+import { ChatSession } from '../../../../../state/conversations/chat-session';
 
 it('checks setup once when the private test finishes and requires a fresh choice', async () => {
   const account = { email: 'fixture@example.com', organisationLimitReached: true,

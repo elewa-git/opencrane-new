@@ -1,5 +1,5 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { currentPlanUsage } from '../../../state/account/current-plan-usage';
+import { currentPlanUsage } from '../account/current-plan-usage';
 import { ChatSession } from './chat-session';
 
 @Injectable()

@@ -19,7 +19,7 @@ current link before offering any actions.
 ## How it connects
 
 [Account](../README.md) and [Spending](../../models/spending/README.md)
-use the same connection controls. [Chat](../../../chat/README.md) also
+use the same connection controls. [Chat](../../conversations/workspace/README.md) also
 uses the budget and plan displays. Each card has its own [store](../../../../../state/account/README.md).
 All three pages use the same [expiry check](../../../../../state/account/current-plan-usage.ts).
 

@@ -1,16 +1,16 @@
-import { fixtureElement } from '../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
 import type { ChatRow } from '@opencrane/protocol';
-import { readPostedMessage, readSessionCreation } from '../../../test/support/workspace-command.validator';
-import type { DownloadScenario } from '../../../test/support/workspace-capture.types';
+import { readPostedMessage, readSessionCreation } from '../../../../../test/support/workspace-command.validator';
+import type { DownloadScenario } from '../../../../../test/support/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
-import { Workspace } from './workspace';
-import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
-import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
-import { appendedChatResponse, savedFileReceipt } from '../../../test/support/workspace-message';
+import { Workspace } from './workspace.component';
+import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
+import { appendedChatResponse, savedFileReceipt } from '../../../../../test/support/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, screenshotRow,
   politeStatusText,
-} from '../../../test/support/workspace-capture';
+} from '../../../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
 

@@ -1,30 +1,30 @@
-import { SessionDrafts } from '../../../state/conversations/session-drafts';
-import { PersonalAssignment } from '../../../state/conversations/personal-assignment';
-import { PrivateReplyState } from '../../../state/conversations/private-reply';
-import { sendUpload } from '../../../state/files/upload';
-import { canStartUpload, uploadWaitReason } from '../../../state/conversations/chat-session-upload';
-import { UploadBatch } from '../../../state/files/upload-batch';
-import { ChatHistoryStore } from '../../../state/conversations/chat-history.store';
+import { SessionDrafts } from './session-drafts';
+import { PersonalAssignment } from './personal-assignment';
+import { PrivateReplyState } from './private-reply';
+import { sendUpload } from '../files/upload';
+import { canStartUpload, uploadWaitReason } from './chat-session-upload';
+import { UploadBatch } from '../files/upload-batch';
+import { ChatHistoryStore } from './chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { WebSocketService } from '../../../state/connection/websocket.service';
-import { waitForRead } from '../../../state/connection/read-retry';
+import { WebSocketService } from '../connection/websocket.service';
+import { waitForRead } from '../connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
-  from '../../../state/conversations/chat-state';
-import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
-import { ChatSessionStop, type StopScreen } from '../../../state/conversations/chat-session-stop';
-import { sessionWaiting } from '../../../state/conversations/chat-session-status';
+  from './chat-state';
+import { ChatSendFailure, type SendFailure } from './chat-session-http.types';
+import { ChatSessionStop, type StopScreen } from './chat-session-stop';
+import { sessionWaiting } from './chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
-  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../../../state/conversations/chat-session-http';
-import { ReadMarker } from '../../../state/conversations/read-marker.store';
-import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
+  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './chat-session-http';
+import { ReadMarker } from './read-marker.store';
+import type { PendingChatMessage } from './pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   selectedSessionAssistant }
-  from '../../../state/conversations/conversations-data';
+  from './conversations-data';
 
 @Injectable()
 export class ChatSession implements OnDestroy {
@@ -168,9 +168,11 @@ export class ChatSession implements OnDestroy {
       if (this.isCurrentLoad(revision, attempt)) this.loading.set(false);
     }
   }
+  /** Reject late identity or saved session replies from an earlier visit or load. */
   private isCurrentLoad(revision: number, attempt: number): boolean {
     return revision === this.revision && attempt === this.loadAttempt;
   }
+  /** Open a saved link only after checking the latest list and the member’s access. */
   private async resumeRequested(id: string, revision: number, attempt: number): Promise<void> {
     const requested = await resumeAgentSession(id, this.conversations());
     if (!this.isCurrentLoad(revision, attempt)) return;
@@ -239,12 +241,14 @@ export class ChatSession implements OnDestroy {
     }
     finally { if (revision === this.revision) this.loading.set(false); }
   }
+  /** Let the next turn start without earlier context when no message is pending. */
   chooseMemoryFree(): void {
     if (this.busy() || this.queued()) return;
     this.executionMode.set('memory_free');
     this.announcement.set(
       'Memory-free selected. This turn has no earlier context and writes to the shared disk.');
   }
+  /** Keep the existing execution mode until the current send has finished. */
   choosePrivate(): void {
     if (this.busy() || this.queued()) return;
     this.executionMode.set('restricted');
@@ -313,6 +317,7 @@ export class ChatSession implements OnDestroy {
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
   }
+  /** Discard protected data when another request reports that access changed. */
   clearAfterAccessChange(): void { this.clearDenied(); }
   /** Refresh the active chat without changing the selection after a late reply. */
   async refresh(): Promise<boolean> {
@@ -328,6 +333,7 @@ export class ChatSession implements OnDestroy {
       return false;
     }
   }
+  /** Retry the selected history or load the conversation list for a new draft. */
   async retryRead(): Promise<void> {
     if (this.selected()) await this.refresh();
     else await this.load();
@@ -337,14 +343,18 @@ export class ChatSession implements OnDestroy {
   {
     return this.history.loadOlder();
   }
+  /** Let the read marker advance only after the browser has shown the newest messages. */
   async markRendered(nearNewest: boolean): Promise<void> {
     await this.readMarker.rendered(this.rows(), this.caughtUp(),
       document.visibilityState === 'visible', nearNewest);
   }
+  /** Reconnect only while the member still has access. */
   reconnect(): void { if (!this.denied()) this.socket.connect(); }
+  /** Look up the payer of the selected assistant session for the group name. */
   selectedPayingGroupId(): string {
     return selectedSessionPayingGroupId(this.conversations(), this.selected());
   }
+  /** Clear the private reply before asking the assistant to stop. */
   async stop(): Promise<void> {
     this.privateState.clear();
     await this.stopState.stop();
@@ -367,6 +377,7 @@ export class ChatSession implements OnDestroy {
     this.socket.disconnect();
   }
 
+  /** Distinguish a missing Stop confirmation from a saved ending for this turn. */
   stopNotConfirmedFor(turnId = this.active()?.id ?? ''): boolean {
     return this.stopState.notConfirmedFor(turnId);
   }
@@ -397,10 +408,12 @@ export class ChatSession implements OnDestroy {
       && previous.joinEventId !== current.joinEventId) this.history.resetForNewJoin();
     this.readMarker.setRow(current);
   }
+  /** Require a visible page and a current transcript before marking a message read. */
   private readAllowed(): boolean {
     return !this.denied() && this.caughtUp() && document.visibilityState === 'visible'
       && Boolean(this.selected());
   }
+  /** Refresh the transcript after a new join before returning its read position. */
   private async reloadReadRow(): Promise<ChatConversation | undefined> {
     const previousJoin = this.selectedConversation()?.joinEventId;
     await this.list();
@@ -492,6 +505,7 @@ export class ChatSession implements OnDestroy {
       if (revision === this.revision) this.uploadBatch.uploading.set(false);
     }
   }
+  /** Retry only a file that still belongs to the current draft. */
   retryUpload(key: string): Promise<void> {
     return this.uploadBatch.retryKey(key, this.queued());
   }
@@ -500,6 +514,7 @@ export class ChatSession implements OnDestroy {
   {
     return this.history.catchUp(id, revision);
   }
+  /** Keep the original command id available while a message awaits confirmation. */
   queuedReference(): string {
     return this.pending?.id ?? '';
   }

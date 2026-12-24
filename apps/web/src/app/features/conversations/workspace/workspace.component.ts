@@ -1,67 +1,67 @@
-import { PersonalConnectionNoticeComponent } from '../features/tools/personal/personal-connection-notice.component';
+import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
-import { SignOutComponent } from '../elements/sign-out.component';
-import { isOwnerOrAdmin } from '../../../state/navigation/organisation-pages';
-import { HingeDrawerComponent } from '../elements/dialogs/hinge-drawer.component';
-import { NavigationMenuComponent } from '../elements/dialogs/navigation-menu.component';
-import { PaperSurface, DogEar } from '../elements/paper';
-import { GrainLoaderComponent } from '../elements/status/grain-loader.component';
-import { FlutterLoaderComponent } from '../elements/status/flutter-loader.component';
-import { SharedStateComponent } from '../elements/status/shared-state.component';
-import { ApprovalCards } from '../features/tools/approvals/approvals.component';
-import { AssistantMarkdownComponent } from '../features/conversations/markdown/assistant-markdown.component';
-import { BudgetStopNotice } from '../features/models/spending/budget-stop-notice.component';
-import { ConversationFileCardComponent } from '../features/files/conversation-file-card.component';
-import { CaptureStatusComponent } from '../features/computers/capture-status.component';
-import { ToolActivityLineComponent } from '../features/conversations/workspace/tool-activity-line.component';
-import { activityExpanded, nextExpandedActivity, turnTools } from '../features/conversations/workspace/activity-panel';
-import { RecoveryNoticeComponent } from '../features/conversations/workspace/recovery-notice.component';
-import { MemoryFreeNoticeComponent } from '../features/conversations/workspace/memory-free-notice.component';
-import { MemoryPanelComponent } from '../features/memory/memory-panel.component';
-import { movePanelTab } from '../features/conversations/workspace/panel-tab-keyboard';
+import { SignOutComponent } from '../../../elements/sign-out.component';
+import { isOwnerOrAdmin } from '../../../../../state/navigation/organisation-pages';
+import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
+import { PaperSurface, DogEar } from '../../../elements/paper';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { FlutterLoaderComponent } from '../../../elements/status/flutter-loader.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { ApprovalCards } from '../../tools/approvals/approvals.component';
+import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
+import { BudgetStopNotice } from '../../models/spending/budget-stop-notice.component';
+import { ConversationFileCardComponent } from '../../files/conversation-file-card.component';
+import { CaptureStatusComponent } from '../../computers/capture-status.component';
+import { ToolActivityLineComponent } from './tool-activity-line.component';
+import { activityExpanded, nextExpandedActivity, turnTools } from './activity-panel';
+import { RecoveryNoticeComponent } from './recovery-notice.component';
+import { MemoryFreeNoticeComponent } from './memory-free-notice.component';
+import { MemoryPanelComponent } from '../../memory/memory-panel.component';
+import { movePanelTab } from './panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,
   computed, effect, inject, signal,
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChatIconComponent } from '../elements/chat-icon.component';
-import { BrandMarkComponent } from '../elements/brand-mark.component';
-import { findSessions, personalSessions, teamSessions } from '../../../state/conversations/session-search';
-import { isTeamConversation, workspaceTitle } from '../../../state/conversations/conversations-data';
-import { AiUsage } from './ai-usage';
-import { UsageRecovery } from './usage-recovery';
-import { UsageToggle } from './usage-toggle';
-import { ChatSession } from './chat-session';
-import { canShareFile, requestFileShare } from './file-sharing';
-import { turnLabel } from '../../../state/conversations/chat-announcement';
-import { PayingGroupName } from '../../../state/conversations/paying-group-name';
-import { ScreenshotCapture } from '../../../state/files/screenshot-capture';
-import { WorkspaceFilesStore } from '../../../state/files/workspace-files.store';
+import { ChatIconComponent } from '../../../elements/chat-icon.component';
+import { BrandMarkComponent } from '../../../elements/brand-mark.component';
+import { findSessions, personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
+import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
+import { AiUsage } from '../../../../../state/conversations/ai-usage';
+import { UsageRecovery } from './usage-recovery.component';
+import { UsageToggle } from './usage-toggle.component';
+import { ChatSession } from '../../../../../state/conversations/chat-session';
+import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
+import { turnLabel } from '../../../../../state/conversations/chat-announcement';
+import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
+import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
+import { WorkspaceFilesStore } from '../../../../../state/files/workspace-files.store';
 import {
   budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, isAgentTurn,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
-} from '../../../state/conversations/chat-state';
-import { TurnAuthor, type ToolActivityRecord } from '../../../state/conversations/chat-state.types';
-import { ChatComposerComponent, composerReason } from '../features/conversations/elements/chat-composer.component';
-import { ChatSetupComponent } from '../elements/chat-setup.component';
-import { DraftWelcomeComponent } from '../features/conversations/workspace/draft-welcome.component';
-import { CloseReview } from '../../../state/conversations/close-review.store';
-import { CloseReviewDialogComponent } from '../features/conversations/elements/close-review-dialog.component';
-import { FileDrop } from '../features/files/file-drop.directive';
-import { WebSocketService } from '../../../state/connection/websocket.service';
-import { FoldLoaderComponent } from '../elements/status/fold-loader.component';
-import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
-import { LiveViewComponent } from '../features/computers/live-view/live-view.component';
-import { organisationName } from '../core/organisation-name';
+} from '../../../../../state/conversations/chat-state';
+import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
+import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
+import { ChatSetupComponent } from '../../../elements/chat-setup.component';
+import { DraftWelcomeComponent } from './draft-welcome.component';
+import { CloseReview } from '../../../../../state/conversations/close-review.store';
+import { CloseReviewDialogComponent } from '../elements/close-review-dialog.component';
+import { FileDrop } from '../../files/file-drop.directive';
+import { WebSocketService } from '../../../../../state/connection/websocket.service';
+import { FoldLoaderComponent } from '../../../elements/status/fold-loader.component';
+import { FilePreviewComponent } from '../../files/preview/file-preview.component';
+import { LiveViewComponent } from '../../computers/live-view/live-view.component';
+import { organisationName } from '../../../core/organisation-name';
 
 import {
   fileCreator, fileName, fileType, hasScreenshotFile, imageThumbnailUrl,
   savedScanWarning, screenshotFacts,
-} from '../../../state/files/file-presentation';
-import { shortTime, utcDateTime } from '../../../state/presentation';
-import { fileUrl } from '../../../state/files/file-url';
+} from '../../../../../state/files/file-presentation';
+import { shortTime, utcDateTime } from '../../../../../state/presentation';
+import { fileUrl } from '../../../../../state/files/file-url';
 
 @Component({
   selector: 'oc-workspace',
@@ -73,9 +73,9 @@ import { fileUrl } from '../../../state/files/file-url';
     NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggle, UsageRecovery,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
-  templateUrl: './workspace.html',
+  templateUrl: './workspace.component.html',
   styleUrls: [
-    './workspace.css', '../features/conversations/markdown/transcript.css', './panel.css', './tool-details.css',
+    './workspace.component.css', '../markdown/transcript.css', './panel.css', './tool-details.css',
     './approval-header.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -90,6 +90,7 @@ export class Workspace implements OnInit {
   protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
   // Opening a draft makes the workspace ignore unfinished reads.
+  /** Wait for the member and conversation list before creating a new draft. */
   protected readonly canOpenDraft = () =>
     Boolean(this.chat.memberId()) && this.chat.sessionListLoaded() && !this.chat.railLoading();
   protected readonly closeReview = new CloseReview(
@@ -152,6 +153,7 @@ export class Workspace implements OnInit {
   private focusAccess = false;
   private focusedUnavailable = false;
   private nativeDetailGeneration = 0;
+  /** Track selections, access and focus changes for the lifetime of this workspace. */
   constructor() {
     effect(this.rememberRecoveryFocus.bind(this));
     effect(this.resetCaptureWhenSessionChanges.bind(this));
@@ -160,12 +162,15 @@ export class Workspace implements OnInit {
     effect(this.checkPayingGroupName.bind(this));
     afterEveryRender(this.afterRender.bind(this));
   }
+  /** Load the member and their saved conversations when the page opens. */
   ngOnInit(): void { void this.chat.load(); }
 
+  /** Show the current payer only while this conversation remains available. */
   private checkPayingGroupName(): void {
     this.payingGroup.update(this.chat.selectedPayingGroupId(), this.chat.denied());
   }
 
+  /** Dismiss a close review when the member can no longer see the conversation. */
   private clearCloseAfterDenial(): void {
     if (this.chat.denied()) this.closeReview.clear();
   }
@@ -173,6 +178,7 @@ export class Workspace implements OnInit {
   protected readonly send = this.chat.send.bind(this.chat);
   protected readonly shareFile = requestFileShare.bind(null, this.chat);
   protected readonly canShareFile = canShareFile.bind(null, this.chat);
+  /** Request a turn without earlier context and return focus to the message box. */
   protected selectMemoryFree(): void {
     this.chat.chooseMemoryFree();
     this.focusComposer();
@@ -191,6 +197,7 @@ export class Workspace implements OnInit {
   protected memoryAdmissionDetail(): string {
     return this.chat.memoryAdmission().failing.join(' ');
   }
+  /** Distinguish a private session with a shared assistant from a personal chat. */
   private messagePlaceholder(): string {
     if (!this.teamSession()) return 'Message your agent…';
     const sessionTitle = this.chat.selectedConversation()?.title;
@@ -208,6 +215,7 @@ export class Workspace implements OnInit {
       if (document.getElementById('message')) this.focusPendingComposer();
     }
   }
+  /** Close navigation and focus the new draft after the session list has loaded. */
   protected newSession(): void {
     if (!this.canOpenDraft()) return;
     this.focusComposerAfterNavigation = this.rail();
@@ -216,6 +224,7 @@ export class Workspace implements OnInit {
     this.rail.set(false);
     if (!this.focusComposerAfterNavigation) this.focusComposer();
   }
+  /** Wait for navigation and open dialogs to finish before moving focus to the composer. */
   private focusPendingComposer(): void {
     if (!this.focusComposerAfterNavigation || this.rail() || this.chat.loading()) {
       return;
@@ -227,6 +236,7 @@ export class Workspace implements OnInit {
     this.focusComposerAfterNavigation = false;
     this.focusComposer();
   }
+  /** Close the session picker while the selected conversation loads. */
   protected select(id: string): void {
     this.focusComposerAfterNavigation = true;
     void this.chat.select(id);
@@ -242,6 +252,7 @@ export class Workspace implements OnInit {
       this.panel.set(!this.panelExpanded());
     }
   }
+  /** Close the activity drawer before moving focus into the transcript. */
   protected jumpToTool(id: string): void {
     if (this.panelOverlay()) {
       // Keep the transcript inactive until the drawer has closed.
@@ -251,6 +262,7 @@ export class Workspace implements OnInit {
       this.focusTool(id);
     }
   }
+  /** Expand a preview or jump to the original tool action when no preview is available. */
   protected showActivity(tool: ToolActivityRecord): void {
     if (!tool.preview) {
       this.jumpToTool(tool.id);
@@ -259,12 +271,14 @@ export class Workspace implements OnInit {
     const next = nextExpandedActivity(this.expandedActivity(), this.chat.selected(), tool.id);
     this.expandedActivity.set(next);
   }
+  /** Return focus to the requested tool when the phone drawer finishes closing. */
   protected sessionPanelClosed(): void {
     this.panelOverlay.set(false);
     const targetId = this.pendingToolFocus;
     this.pendingToolFocus = '';
     if (targetId) this.focusTool(targetId);
   }
+  /** Highlight a tool action and bring its button into view. */
   private focusTool(id: string): void {
     this.highlightedToolId.set(id);
     const target = document.getElementById('tool-' + id);
@@ -272,14 +286,17 @@ export class Workspace implements OnInit {
     target.scrollIntoView({ block: 'center' });
     target.focus();
   }
+  /** Keep the current highlight only while the person clicks within tool activity. */
   protected clearToolHighlight(event: MouseEvent): void {
     const target = event.target;
     if (target instanceof Element && target.closest('.tool-line, .activity-row')) return;
     this.highlightedToolId.set('');
   }
+  /** Check whether a group of actions contains the one selected in Activity. */
   protected isHighlighted(tools: ToolActivityRecord[]): boolean {
     return hasHighlightedTool(tools, this.highlightedToolId());
   }
+  /** Open a native tool request and refresh its saved details for this visit. */
   protected openToolDetails(record: ToolActivityRecord, opener: HTMLElement): void {
     if (!record.nativeRequestId) {
       return;
@@ -289,11 +306,13 @@ export class Workspace implements OnInit {
     this.nativeDetailState.set('loading');
     void this.refreshNativeDetails(record.id, generation);
   }
+  /** Invalidate outstanding detail reads when the dialog closes. */
   protected closeToolDetails(): void {
     this.nativeDetailGeneration += 1;
     this.toolDetails.set(undefined);
     this.nativeDetailState.set('ready');
   }
+  /** Apply a late result only to the same open tool, conversation and visit. */
   private async refreshNativeDetails(recordId: string, generation: number): Promise<void> {
     const conversationId = this.chat.selected();
     const refreshed = await this.chat.refresh();
@@ -302,9 +321,11 @@ export class Workspace implements OnInit {
     if (this.toolDetails()?.record.id !== recordId) return;
     this.nativeDetailState.set(refreshed ? 'ready' : 'failed');
   }
+  /** Display the saved tool time in UTC. */
   protected toolTime(record: ToolActivityRecord): string {
     return utcDateTime(record.time);
   }
+  /** Follow changes to the open request and close it when it leaves the transcript. */
   private followOpenToolDetails(): void {
     const details = this.toolDetails();
     if (!details) return;
@@ -317,9 +338,11 @@ export class Workspace implements OnInit {
     this.toolDetails.set(undefined);
     requestAnimationFrame(this.focusTranscript.bind(this));
   }
+  /** Restore keyboard focus when the selected action disappears. */
   private focusTranscript(): void {
     this.transcriptElement()?.nativeElement.focus();
   }
+  /** Show Files in the phone drawer or the desktop panel. */
   protected showFiles(): void {
     this.panelTab.set('files');
     if (!this.desktop()) {
@@ -331,6 +354,7 @@ export class Workspace implements OnInit {
   protected readonly hasScreenshotFile = hasScreenshotFile;
   protected readonly screenshotFacts = screenshotFacts;
   protected readonly savedScanWarning = savedScanWarning;
+  /** Show the file fallback when the browser cannot load a thumbnail. */
   protected hideBrokenThumbnail(event: Event): void {
     const image = event.currentTarget;
     if (!(image instanceof HTMLImageElement)) return;
@@ -338,6 +362,7 @@ export class Workspace implements OnInit {
     if (fallback instanceof HTMLElement) fallback.hidden = false;
     image.hidden = true;
   }
+  /** Close phone controls when the corresponding desktop controls become available. */
   protected resized(): void {
     this.desktop.set(globalThis.innerWidth >= 1100);
     if (this.desktop()) this.panelOverlay.set(false);
@@ -369,6 +394,7 @@ export class Workspace implements OnInit {
     this.previousCaptureConversation = conversationId;
     this.previousCaptureDenied = denied;
   }
+  /** Remember whether the message box had focus when computer recovery started. */
   private rememberRecoveryFocus(): void {
     const state = this.chat.computer();
     if (state === 'recovering' && this.previousComputerState !== 'recovering') {
@@ -376,12 +402,14 @@ export class Workspace implements OnInit {
     }
     this.previousComputerState = state;
   }
+  /** Restore typing after recovery only if the user has not moved focus elsewhere. */
   private restoreRecoveryFocus(): void {
     if (!this.restoreComposerAfterRecovery || this.chat.computer() !== 'ready') return;
     this.restoreComposerAfterRecovery = false;
     const active = document.activeElement;
     if (active === document.body || active?.id === 'message') this.focusComposer();
   }
+  /** Apply focus, scrolling and read updates once the new content is visible. */
   private afterRender(): void {
     if (this.chat.requestedUnavailable() && !this.focusedUnavailable) {
       this.focusedUnavailable = true;
@@ -407,6 +435,7 @@ export class Workspace implements OnInit {
     this.focusPendingComposer();
     this.restoreRecoveryFocus();
   }
+  /** Keep the current scroll position while earlier messages are still loading. */
   private scrollAfterContentChange(): void {
     const element = this.transcriptElement()?.nativeElement;
     if (!element || this.chat.denied()) return;
@@ -419,11 +448,13 @@ export class Workspace implements OnInit {
     }
     requestAnimationFrame(this.scrollTranscriptToBottom.bind(this, element));
   }
+  /** Show the latest content and check whether the message can be marked read. */
   private scrollTranscriptToBottom(element: HTMLElement): void {
     if (this.chat.denied()) return;
     element.scrollTop = element.scrollHeight;
     this.markReadAfterRender();
   }
+  /** Keep the same message visible after prepending an older page. */
   private restoreOlderScroll(
     element: HTMLElement,
     snapshot: NonNullable<Workspace['olderScroll']>,
@@ -434,16 +465,19 @@ export class Workspace implements OnInit {
     element.scrollTop = snapshot.top + element.scrollHeight - snapshot.height;
     this.markReadAfterRender();
   }
+  /** Report whether the rendered transcript is close to the newest message. */
   private markReadAfterRender(): void {
     const element = this.transcriptElement()?.nativeElement;
     if (!element) return;
     const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
     void this.chat.markRendered(remaining < 80);
   }
+  /** Check for newly visible messages when the person returns to the page. */
   @HostListener('document:visibilitychange')
   protected visibilityChanged(): void {
     if (document.visibilityState === 'visible') this.markReadAfterRender();
   }
+  /** Request an older page near the top and update which messages have been seen. */
   protected transcriptScrolled(): void {
     this.markReadAfterRender();
     const element = this.transcriptElement()?.nativeElement;
@@ -451,6 +485,7 @@ export class Workspace implements OnInit {
       || this.chat.olderLoading() || this.chat.olderFailure()) return;
     void this.loadOlder(element);
   }
+  /** Remember the scroll position only for a page that adds visible messages. */
   private async loadOlder(element: HTMLElement): Promise<void> {
     const oldestTurnId = this.chat.turns()[0]?.id;
     const snapshot = { height: element.scrollHeight, top: element.scrollTop,
@@ -464,6 +499,7 @@ export class Workspace implements OnInit {
     // Restore after the page has rendered, even if a live update rendered first.
     requestAnimationFrame(this.restoreOlderScroll.bind(this, element, snapshot));
   }
+  /** Retry the older page while the transcript remains on screen. */
   protected retryOlder(): void {
     const element = this.transcriptElement()?.nativeElement;
     if (element) void this.loadOlder(element);
@@ -474,19 +510,23 @@ export class Workspace implements OnInit {
     if (this.desktop()) return this.panel() ?? (!!this.chat.selected() || this.chat.denied());
     return this.panelOverlay();
   }
+  /** Avoid exposing a title after access loss or a failed saved link. */
   private currentTitle(): string {
     const unavailable = this.chat.denied() || this.chat.requestedUnavailable()
       || this.chat.requestedLookupFailed();
     return workspaceTitle(unavailable, this.chat.selected(),
       this.chat.turns(), this.chat.conversations());
   }
+  /** Show elapsed whole seconds without displaying negative durations. */
   protected duration(start: string, end: string): number { return Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / 1000)); }
+  /** Leave open dialogs in control of keyboard shortcuts. */
   protected shortcut(event: KeyboardEvent): void {
     // Keep workspace shortcuts out of a dialog while it handles the keyboard.
     if (document.querySelector('dialog[open]')) return;
     if ((event.metaKey || event.ctrlKey) && (event.key.toLowerCase() === 'n' || (event.shiftKey && event.key.toLowerCase() === 'a'))) { event.preventDefault(); this.newSession(); }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); this.searchDialog()?.nativeElement.showModal(); }
   }
+  /** Return the keyboard to the message box when it exists. */
   protected focusComposer(): void { document.getElementById('message')?.focus(); }
   /** Follow the active session and leave other sessions on their saved list status. */
   protected rowStatus(id: string, status = 'open'): string
@@ -501,9 +541,13 @@ export class Workspace implements OnInit {
     const current = replies.at(-1)?.state ?? status;
     return this.displayStatus(current);
   }
+  /** Show a lost turn as a failure in the conversation list. */
   private displayStatus(status: string): string { return status === 'lost' ? 'failed' : status; }
+  /** Use the open label when a saved status has no display text. */
   protected words(status: string): string { return ({ working: 'Working', done: 'Done', stopped: 'Stopped', failed: 'Failed', closed: 'Closed', open: 'Open' } as Record<string, string>)[status] ?? 'Open'; }
+  /** Display message times using the reader’s local clock. */
   protected time(value: string): string { return shortTime(value); }
+  /** Give the latest announcement priority over the general loading status. */
   protected conversationStatus(): string {
     const announcement = this.chat.announcement();
     if (announcement) return announcement;
@@ -511,12 +555,15 @@ export class Workspace implements OnInit {
     if (this.chat.denied()) return 'Conversation access changed';
     return 'Conversation loaded';
   }
+  /** Check both the saved session and new events before allowing a write. */
   protected isClosedConversation(): boolean {
     return this.closeReview.isClosed(this.chat.selectedConversation(), this.chat.rows());
   }
   protected readonly fileCreator = fileCreator;
   protected readonly fileUrl = fileUrl;
   protected readonly imageThumbnailUrl = imageThumbnailUrl;
+  /** Show the file name without the workspace directory. */
   protected name(path: string): string { return fileName(path); }
+  /** Provide the file label used by the attachment list. */
   protected type(path: string): string { return fileType(path); }
 }

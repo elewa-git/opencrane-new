@@ -24,7 +24,7 @@ and displays its latest checked results.
 
 ## How it connects
 
-[Chat](../../../chat/README.md) supplies the conversation, viewer and stopped
+[Chat](../../conversations/workspace/README.md) supplies the conversation, viewer and stopped
 turns. [Approval state](../../../../../state/tools/approvals/README.md) decides
 when the requester needs to act again. [Server](../../../../../../server/src/chat/README.md)
 checks access and records the choice. The assistant runs an authorised call

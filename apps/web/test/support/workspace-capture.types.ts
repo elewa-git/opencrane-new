@@ -5,7 +5,7 @@ import type {
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
-import type { Workspace } from '../../src/app/chat/workspace';
+import type { Workspace } from '../../src/app/features/conversations/workspace/workspace.component';
 import type { SocketLike } from '../../state/connection/socket-factory';
 import type { readWorkspacePost } from './workspace-command.validator';
 

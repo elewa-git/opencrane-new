@@ -22,7 +22,7 @@ session before starting another one.
 
 ## How it connects
 
-[Direct chat](direct/README.md) shares the [workspace](../../chat/README.md)
+[Direct chat](direct/README.md) shares the [workspace](workspace/README.md)
 message box and close dialog. The
 [Server chat routes](../../../../../server/src/chat/README.md) check access,
 record the conversation and report the result of an earlier request.

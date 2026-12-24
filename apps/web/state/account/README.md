@@ -32,7 +32,7 @@ supplies budget updates. A refusal ends the subscription before another
 account check decides whether to offer a retry.
 
 [Account controls](../../src/app/features/account/elements/README.md) and
-[Chat](../../src/app/chat/README.md) supply readings checked by
+[Chat](../../src/app/features/conversations/workspace/README.md) supply readings checked by
 [Protocol](../../../../libs/protocol/main/README.md). The timer never asks
 the provider for another reading.
 

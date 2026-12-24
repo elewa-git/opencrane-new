@@ -24,7 +24,7 @@ group can be different.
 [group requests](../../../../../state/people/groups-api.ts) read the group and
 available payers. [Server](../../../../../../server/README.md) records the
 [assistant](../../../../../../../libs/agents/shared/README.md).
-Members open a private session through [Chat](../../../chat/README.md).
+Members open a private session through [Chat](../../conversations/workspace/README.md).
 
 ## How to run or test it
 

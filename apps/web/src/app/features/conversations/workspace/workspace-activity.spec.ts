@@ -1,11 +1,11 @@
 import type { ApprovalCard } from '@opencrane/protocol';
-import type { WorkspacePost } from '../../../test/support/workspace-capture.types';
-import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
-import { appendedChatResponse } from '../../../test/support/workspace-message';
+import type { WorkspacePost } from '../../../../../test/support/workspace-capture.types';
+import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
+import { appendedChatResponse } from '../../../../../test/support/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
   runningToolRows, sendConversationReady,
-} from '../../../test/support/workspace-capture';
+} from '../../../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
 

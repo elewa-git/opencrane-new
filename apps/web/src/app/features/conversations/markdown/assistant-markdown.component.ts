@@ -9,7 +9,7 @@ import { parseMarkdown, type MarkdownBlock } from './markdown-parser';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
-import { untilAborted } from './until-aborted';
+import { untilAborted } from '../../../../../state/conversations/until-aborted';
 
 @Component({
   selector: 'oc-assistant-markdown',

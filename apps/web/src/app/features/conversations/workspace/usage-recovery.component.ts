@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { AiUsage } from './ai-usage';
+import { AiUsage } from '../../../../../state/conversations/ai-usage';
 
 @Component({
   selector: 'oc-usage-recovery',

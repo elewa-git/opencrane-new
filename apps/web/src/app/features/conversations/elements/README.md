@@ -15,7 +15,7 @@ gives the member a chance to cancel before sending the request.
 
 ## How it connects
 
-The [workspace](../../../chat/README.md) and [direct chat](../direct/README.md)
+The [workspace](../workspace/README.md) and [direct chat](../direct/README.md)
 decide when sending is available. The [close review](../../../../../state/conversations/close-review.store.ts)
 keeps the original request so the member can check a lost reply.
 
@@ -24,5 +24,5 @@ keeps the original request so the member can check a lost reply.
 Run the keyboard tests and the close checks in the workspace from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/elements/*.spec.ts' --include='app/chat/workspace*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/elements/*.spec.ts' --include='app/features/conversations/workspace/workspace*.spec.ts'
 ```

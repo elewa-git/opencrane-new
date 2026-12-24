@@ -22,6 +22,12 @@ personal assistant when starting a draft. [Session search](session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
 
+The [assistant session](chat-session.ts) loads the member and their chats.
+It owns the draft, access checks and socket for one workspace. On access loss it
+clears private content and ignores late replies. [AI usage](ai-usage.ts) follows
+the chosen plan. [File sharing](file-sharing.ts) asks the assistant for a new
+copy through the usual message flow without overwriting an existing draft.
+
 [Assistant history](chat-history.store.ts) loads the newest page first. It keeps
 live replies aside during a read so the member sees each saved message once.
 After a rebuild it replaces rows from the previous history. The
@@ -36,6 +42,9 @@ so a reader does not hear old actions again on reconnect.
 When a send might have succeeded, the workspace looks up the original message
 before offering to retry it. The [command types](chat-session-http.types.ts)
 keep the conversation and the saved request together.
+
+[Cancellation](until-aborted.ts) releases the page when a reply disappears while
+the browser is copying its text or drawing a diagram.
 
 A [private reply](private-reply.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.

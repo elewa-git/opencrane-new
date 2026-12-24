@@ -17,7 +17,7 @@ the file and any recovery action supplied by the store.
 
 ## How it connects
 
-[Chat](../../../chat/README.md) supplies the file and handles requests to
+[Chat](../../conversations/workspace/README.md) supplies the file and handles requests to
 check access again. The [file store](../../../../../state/files/README.md)
 limits the read to 20 MiB and releases local copies. The
 [file route](../../../../../../server/src/files/README.md) checks permission

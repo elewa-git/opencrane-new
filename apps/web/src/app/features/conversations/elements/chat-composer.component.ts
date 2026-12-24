@@ -1,6 +1,6 @@
 // Follows OpenCrane 1's conversation-composer.component.ts; commit 10abd0ef6 (AGPL-3.0-or-later).
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
-import type { ChatSession } from '../../../chat/chat-session';
+import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import type { UploadChip } from '../../../../../state/files/upload-batch';

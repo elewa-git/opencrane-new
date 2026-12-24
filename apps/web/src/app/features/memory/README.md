@@ -30,7 +30,7 @@ unavailable message. Refused access and other errors appear straight away.
 
 ## How it connects
 
-[Chat](../../chat/README.md) supplies the current session context.
+[Chat](../conversations/workspace/README.md) supplies the current session context.
 The [Memory stores](../../../../state/memory/README.md) own each visit and its
 requests. They clear the previous person's data before reading another scope.
 [Shared dialogs](../../elements/dialogs/README.md) contain the forms.

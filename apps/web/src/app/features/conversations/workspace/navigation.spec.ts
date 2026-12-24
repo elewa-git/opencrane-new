@@ -1,11 +1,11 @@
-import { fixtureElement } from '../../../test/support/fixture-element';
-import type { WorkspaceReadReply } from '../../../test/support/workspace-capture.types';
-import { emptyApprovalPage } from '../../../test/support/workspace-fixture';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import type { WorkspaceReadReply } from '../../../../../test/support/workspace-capture.types';
+import { emptyApprovalPage } from '../../../../../test/support/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { BrowserSession } from '../../../state/identity/browser-session';
-import { ChatSession } from './chat-session';
-import { Workspace } from './workspace';
-import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
+import { BrowserSession } from '../../../../../state/identity/browser-session';
+import { ChatSession } from '../../../../../state/conversations/chat-session';
+import { Workspace } from './workspace.component';
+import { SOCKET_FACTORY, type SocketLike } from '../../../../../state/connection/socket-factory';
 
 function showModal(this: HTMLDialogElement): void {
   this.setAttribute('open', '');

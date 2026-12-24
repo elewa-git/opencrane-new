@@ -40,7 +40,7 @@ They make no requests of their own.
 
 [Sign-in](../features/identity/sign-in/README.md),
 [invitation acceptance](../features/people/invitations/README.md) and
-[Chat](../chat/README.md) all use the button. It tells the
+[Chat](../features/conversations/workspace/README.md) all use the button. It tells the
 [browser session](../../../state/identity/README.md) to stop private updates
 before the browser posts to [Server](../../../../server/README.md).
 

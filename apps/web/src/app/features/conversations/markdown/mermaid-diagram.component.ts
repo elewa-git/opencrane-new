@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, effect, inject, InjectionToken, input, signal,
   type OnDestroy,
 } from '@angular/core';
-import { untilAborted } from './until-aborted';
+import { untilAborted } from '../../../../../state/conversations/until-aborted';
 
 type RenderMermaid = (code: string, signal?: AbortSignal) => Promise<{ svg: string }>;
 

@@ -21,7 +21,7 @@ After an unexpected disconnection, vary the retry delay up to 30 seconds.
 A policy closure clears the recent list and tells the page to remove protected
 content. It does not schedule a reconnect. Signing out closes the socket too.
 
-[People](../people/README.md) and [chat](../../src/app/chat/README.md) may
+[People](../people/README.md) and [chat](../../src/app/features/conversations/workspace/README.md) may
 need to wait for a saved change to appear. Each reader decides which replies
 can be retried. Cancelling a read also stops the pending wait.
 
@@ -49,10 +49,10 @@ only for the expected member.
 ## How to run or test it
 
 Run the [wait tests](read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
-[private delivery tests](../../src/app/chat/private-reply.spec.ts) from the repository root.
+[private delivery tests](../conversations/private-reply.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \\
   --include='../state/connection/*.spec.ts' \\
-  --include='app/chat/private-reply.spec.ts'
+  --include='../state/conversations/private-reply.spec.ts'
 ```

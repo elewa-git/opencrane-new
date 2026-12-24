@@ -1,4 +1,4 @@
-import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { deferredReply } from '../../test/support/deferred-reply';
 import { untilAborted } from './until-aborted';
 
 async function forwardFailure<Reason>(reason: Reason)

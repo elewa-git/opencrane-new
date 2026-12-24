@@ -4,7 +4,7 @@ import { chatContextSchema, type ChatContext, type ChatRow, type ServerMessage }
 import { readPostedMessage, readSessionCreation } from './workspace-command.validator';
 import { expect, vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';
-import { ChatSession } from '../../src/app/chat/chat-session';
+import { ChatSession } from '../../state/conversations/chat-session';
 import { mountWorkspaceFixture } from './workspace-fixture';
 import { typeWorkspaceMessage } from './workspace-message';
 

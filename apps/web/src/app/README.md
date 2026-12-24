@@ -29,7 +29,7 @@ Use the [package guide](../../README.md#folders) for the website as a whole.
 | Journey | Pages and supporting code |
 | --- | --- |
 | Join a workspace | [Claim ownership](features/identity/claim/README.md), [sign in](features/identity/sign-in/README.md), [entry](../../state/onboarding/README.md), [survey, persona review and welcome chat](features/agents/welcome/README.md) |
-| Work with an assistant | [Chat](chat/README.md), [live view](features/computers/live-view/README.md), [memory](features/memory/README.md) |
+| Work with an assistant | [Chat](features/conversations/workspace/README.md), [live view](features/computers/live-view/README.md), [memory](features/memory/README.md) |
 | Change an account or organisation | [Personal settings](features/account/README.md), [My tools](features/tools/personal/README.md), [organisation](features/organisation/README.md), [people](features/people/README.md), [ownership](features/people/ownership/README.md), [change history](features/record/history/README.md) |
 | Choose a model or manage costs | [Models](features/models/providers/README.md), [spending](features/models/spending/README.md) |
 | Add and manage tools | [Integrations](features/tools/integrations/README.md), [tool installation](features/tools/installation/README.md), [tool policy](features/tools/policy/README.md) |

@@ -17,7 +17,7 @@ send selected files to the composer when uploads are available.
 
 ## How it connects
 
-[Chat](../../chat/README.md) supplies the path and conversation.
+[Chat](../conversations/workspace/README.md) supplies the path and conversation.
 [Server](../../../../../server/src/files/README.md) decides whether this
 member can read the file. The browser keeps its copy only for the preview.
 
