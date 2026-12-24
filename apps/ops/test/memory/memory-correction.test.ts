@@ -1,6 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { StoredEvent } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/memory/references';
 import { HandlerRuntime, type Handler } from '@opencrane/handlers';
@@ -11,11 +12,19 @@ import {
   memoryCorrectedEventSchema,
   memoryValueEventSchema,
   type MemoryIdentity,
+  type memoryWrittenDataSchema,
 } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '@opencrane/projections/testing';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { scanNightlyMemory } from '../../src/nightly-memory.ts';
+
+type SavedMemory = ReturnType<typeof memoryWrittenDataSchema.parse>;
+type ProjectedCorrection = {
+  revision: string;
+  sources: SavedMemory['sources'];
+  search_text: string;
+};
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;
@@ -45,7 +54,7 @@ afterEach(async function cleanup() {
 });
 
 function memoryRecord(memoryId: string, revision = 1,
-  dependsOn: { scopeId: string; memoryId: string; revision: number }[] = []) {
+  dependsOn: SavedMemory['dependsOn'] = []) {
   const identity = { ...root, memoryId, revision };
   keys.provision(identity);
   const encrypted = keys.encrypt(identity, `Private ${memoryId} revision ${revision}`);
@@ -65,7 +74,7 @@ function memoryRecord(memoryId: string, revision = 1,
 }
 
 async function save(memoryId: string, revision = 1,
-  dependsOn: { scopeId: string; memoryId: string; revision: number }[] = []) {
+  dependsOn: SavedMemory['dependsOn'] = []) {
   const record = memoryRecord(memoryId, revision, dependsOn);
   await nats.seed([record]);
   return record;
@@ -99,7 +108,7 @@ it('appends a correction whose scope, owner and revision key agree', async funct
 });
 
 async function history() {
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(`scope-${scopeId}`)) {
     rows.push(row);
   }
@@ -123,7 +132,7 @@ it('publishes only revision four, preserves its links and erases the old depende
     const correction = await correctedChain();
     await save('fresh-child', 1, [{ scopeId, memoryId: 'root', revision: 4 }]);
     const before = await readdir(directory);
-    function visibleOnly(identity: MemoryIdentity, value: { ciphertext: string; keyId: string }) {
+    function visibleOnly(identity: MemoryIdentity, value: Parameters<typeof keys.decrypt>[1]) {
       if (identity.memoryId !== 'source' && identity.memoryId !== 'fresh-child' &&
           (identity.memoryId !== 'root' || identity.revision !== 4)) {
         throw new Error('Hidden content was decrypted');
@@ -152,7 +161,7 @@ it('publishes only revision four, preserves its links and erases the old depende
     expect(await readMemoryFactIds(storage.db, 'test', scopeId)).toEqual([
       { memory_id: 'source' }, { memory_id: 'root' }, { memory_id: 'fresh-child' },
     ]);
-    const result = await storage.db.query(`SELECT revision, sources, search_text
+    const result = await storage.db.query<ProjectedCorrection>(`SELECT revision, sources, search_text
       FROM memory_facts WHERE memory_id='root'`);
     expect(result.rows).toEqual([{ revision: '4',
       sources: [{ memberId: 'alice', commandId: 'statement' }],
@@ -189,7 +198,7 @@ it('recovers correction cleanup, records exhaustion and keeps later revision key
       expect(keys.status({ ...root, revision: 4 })).toBe('destroyed');
       expect(keys.status({ ...root, revision: 5 })).toBe('available');
       expect(keys.status(candidate)).toBe('available');
-      const records = [];
+      const records: EventEnvelope[] = [];
       for (const row of await history()) {
         if (row.event.type === 'memory.cleanup_recorded') records.push(row.event);
       }
@@ -461,7 +470,7 @@ it('ignores duplicate correction delivery without adding a second change',
     const projection = memoryProjection(keys);
     await replay.run(projection);
     expect(await replay.checkpoint(projection)).toBe(3);
-    const changes = await storage.db.query(
+    const changes = await storage.db.query<{ position: string }>(
       'SELECT position FROM memory_changes WHERE change_id=$1', [correction.id]);
     expect(changes.rows).toEqual([{ position: '2' }]);
     expect(await readMemoryFactIds(storage.db, 'test', scopeId)).toEqual([{ memory_id: 'root' }]);
