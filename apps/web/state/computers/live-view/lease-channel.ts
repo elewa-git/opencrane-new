@@ -192,7 +192,7 @@ class ViewerPort implements RawChannel
       this.socket.send(data);
       return;
     }
-    let bytes: Uint8Array;
+    let bytes: Uint8Array<ArrayBuffer>;
     if (data instanceof ArrayBuffer)
       bytes = new Uint8Array(data);
     else

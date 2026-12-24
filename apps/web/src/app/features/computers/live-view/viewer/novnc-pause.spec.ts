@@ -45,7 +45,7 @@ function imageData(width: number, height: number)
 class FakeSocket extends EventTarget
 {
   binaryType: BinaryType = 'blob';
-  readyState = 0;
+  readyState: WebSocket['readyState'] = 0;
   protocol = 'binary';
   sent: Uint8Array[] = [];
 
