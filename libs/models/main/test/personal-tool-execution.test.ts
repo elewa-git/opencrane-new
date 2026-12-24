@@ -4,6 +4,7 @@ import { readApproval, decideApproval } from '../src/approvals.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
+import type { PersonalToolChoice } from '@opencrane/protocol';
 import { fixture } from './fixture.ts';
 import { body, prepare, send } from './support/mcp-dispatch-fixture.ts';
 
@@ -11,7 +12,7 @@ async function personalExecution() {
   const setup = await fixture();
   onTestFinished(setup.close.bind(setup));
   const headers = await prepare(setup);
-  const command = { toolName: 'write', mode: 'block', expectedSequence: 0,
+  const command: PersonalToolChoice = { toolName: 'write', mode: 'block', expectedSequence: 0,
     commandId: randomUUID() };
   const blocked = await setPersonalToolChoice(setup.nats.store, setup.binding,
     'alice', 'fixture', command);
@@ -26,7 +27,7 @@ async function personalExecution() {
   if (blocked.status !== 'appended') {
     throw new Error('Expected saved Block');
   }
-  const ask = { ...command, mode: 'ask', expectedSequence: blocked.sequence,
+  const ask: PersonalToolChoice = { ...command, mode: 'ask', expectedSequence: blocked.sequence,
     commandId: randomUUID() };
   const changed = await setPersonalToolChoice(setup.nats.store, setup.binding,
     'alice', 'fixture', ask);

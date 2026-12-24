@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { personalToolPermissionsSchema } from '@opencrane/protocol';
+import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencrane/protocol';
 import { randomUUID } from 'node:crypto';
 import { changeConnectionSelection } from '@opencrane/models';
 import { savePersonalKey } from '@opencrane/tools';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
-import { expect, it, onTestFinished } from 'vitest';
+import { expect, it, onTestFinished, vi } from 'vitest';
 import { buildServer } from '../src/server.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
@@ -155,6 +155,47 @@ async function noAccountNeeded() {
 }
 
 it('marks granted tools as ready when no account is needed', noAccountNeeded, 120_000);
+
+/**
+ * An invalid change and an invalid query both return 400.
+ * Check which validator ran so a change in the order cannot hide behind the same status.
+ */
+async function _checkChoiceInputOrder()
+{
+  const { setup, app } = await listFixture('none');
+  const url = `/api/my/tools/${setup.serverId}/permissions`;
+  const payload = { toolName: '', mode: 'block' };
+  const withoutOrigin = { method: 'POST' as const, url, headers: headers('alice'), payload };
+  const origin = new URL(config.redirectUri).origin;
+  const withOrigin = { ...withoutOrigin, headers: { ...withoutOrigin.headers, origin } };
+  const extraQuery = { ...withOrigin, url: `${url}?memberId=bob` };
+  const invalid = { status: 'refused', reason: 'invalid_input' };
+  const checked = vi.spyOn(personalToolChoiceSchema, 'parse');
+
+  try
+  {
+    const missingOrigin = await app.inject(withoutOrigin);
+    expect(missingOrigin.statusCode).toBe(403);
+    expect(checked).not.toHaveBeenCalled();
+
+    const badQueryAndBody = await app.inject(extraQuery);
+    expect(badQueryAndBody.statusCode).toBe(400);
+    expect(badQueryAndBody.json()).toEqual(invalid);
+    expect(checked).not.toHaveBeenCalled();
+
+    const badBody = await app.inject(withOrigin);
+    expect(badBody.statusCode).toBe(400);
+    expect(badBody.json()).toEqual(invalid);
+    expect(checked).toHaveBeenCalledOnce();
+  }
+  finally
+  {
+    checked.mockRestore();
+  }
+}
+
+it('checks the origin and empty query before reading a personal tool choice',
+  _checkChoiceInputOrder, 120_000);
 
 async function ownToolChoices() {
   const { setup, app, profiles } = await listFixture('none');

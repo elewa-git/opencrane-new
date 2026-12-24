@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { expect, it, onTestFinished } from 'vitest';
 import { readPersonalToolChoice, readToolPolicy } from '@opencrane/models';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
@@ -22,6 +23,29 @@ async function saveChoice(setup: Setup, mode: 'allow' | 'ask' | 'block') {
     commandId: randomUUID() };
   return setPersonalToolChoice(setup.nats.store, setup.binding, 'alice', 'fixture', command);
 }
+
+/** Reject an invalid sequence even if a caller bypasses the HTTP route. */
+async function _refuseInvalidSequence()
+{
+  const setup = await approvalFixture();
+  onTestFinished(setup.close);
+  const command = {
+    toolName: 'write',
+    mode: 'ask' as const,
+    expectedSequence: -1,
+    commandId: randomUUID(),
+  };
+  const submitted = setPersonalToolChoice(setup.nats.store, setup.binding,
+    'alice', 'fixture', command);
+
+  await expect(submitted).rejects.toThrow(z.ZodError);
+  const choice = await readPersonalToolChoice(setup.nats.store, 'test', 'alice',
+    'fixture', 'write');
+  expect(choice.mode).toBeNull();
+  expect(choice.sequence).toBe(0);
+}
+
+it('rejects an invalid direct choice before saving it', _refuseInvalidSequence, 120_000);
 
 async function personalAsk() {
   const setup = await approvalFixture();

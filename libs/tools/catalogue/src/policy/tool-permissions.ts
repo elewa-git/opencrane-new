@@ -1,15 +1,17 @@
 import { toolDecision } from '@opencrane/models';
 import type { Binding } from '@opencrane/authz';
 import { serverEvent, type EventStore } from '@opencrane/event-store';
-import { personalToolChoiceSchema } from '@opencrane/events';
+import { personalToolChoiceSchema, type PersonalToolChoice } from '@opencrane/protocol';
 import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { readToolPolicy } from '@opencrane/models';
 import { choiceSubject } from '@opencrane/models';
 
 /** Save a member’s choice only while the server still permits it. */
 export async function setPersonalToolChoice(store: EventStore, binding: Binding,
-  memberId: string, serverId: string, raw: unknown) {
-  const command = personalToolChoiceSchema.parse(raw);
+  memberId: string, serverId: string, input: PersonalToolChoice)
+{
+  // Direct callers must meet the same rules as a request from Server.
+  const command = personalToolChoiceSchema.parse(input);
   const deadline = store.clock.now() + 10_000;
   // Load tool history before starting the short access check so long histories can finish.
   const policy = await readToolPolicy(store, binding.silo, serverId, deadline);

@@ -182,6 +182,13 @@ with its ID and whether the member can start a session. A saved change reference
 alone keeps the choice pending. The [receipt](test/key-assistants.test.ts)
 must also have a positive revision before the browser can update the list.
 
+[PersonalToolChoice](src/tool-permissions.types.ts) comes from the strict
+`personalToolChoiceSchema` that [Events](../../events/main/src/tool-permissions.ts)
+supplies. A command contains only `toolName`, `mode`, `expectedSequence` and
+`commandId`. [Server](../../../apps/server/src/integrations/tool-permissions.ts)
+and [Tools](../../tools/catalogue/src/policy/tool-permissions.ts) use that same
+schema. The caller must supply a non-negative integer sequence and a UUID.
+
 Tool permission rows accept Allow, Ask, Block or no saved choice. The saved-choice
 receipt schema is shared by Settings and chat. Only the requester's pending
 approval card includes `personalChoice`, with its server id, latest saved position

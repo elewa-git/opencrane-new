@@ -45,7 +45,11 @@ trial or a tested plan. It returns no provider message or suggested retry time.
 
 The [personal tool API](../../docs/api/tool-permissions.md) reads and changes
 only the signed-in member’s choices. For a change, pass the verified member id,
-server id and body to the [Tools command](../../libs/tools/catalogue/README.robot.md#personal-tool-choices).
+server id and [checked choice](../../libs/protocol/main/README.robot.md#personal-tool-choices)
+to the [Tools command](../../libs/tools/catalogue/README.robot.md#personal-tool-choices).
+Check membership and origin first. Parse the server id and require an empty
+query before reading the body. The [route tests](test/my-tools.test.ts) check
+the order even when both the query and the body are invalid.
 The bridge applies the member’s Allow, Ask or Block choice before offering tools. The models process checks that choice when deciding calls.
 Admin Ask and Block still apply, and person/assistant grants remain required.
 

@@ -73,7 +73,11 @@ list cannot reuse an approval. Server still owns the private connection and
 
 The [route](../../../apps/server/src/integrations/tool-permissions.ts) supplies
 the signed-in member and the server id. Only this route and the two direct
-tests import `@opencrane/tools-catalogue/tool-permissions`.
+tests import `@opencrane/tools-catalogue/tool-permissions`. Server checks the
+body after checking membership, the path and the query. The command uses
+the same [Protocol check](../../protocol/main/README.robot.md#personal-tool-choices)
+for direct callers before reading the policy. An invalid sequence leaves the
+member’s saved choice unchanged.
 
 [setPersonalToolChoice](src/policy/tool-permissions.ts) reads the policy with a
 ten-second deadline before starting the shorter access check. Require a

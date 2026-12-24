@@ -3,8 +3,8 @@ import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { MemberAccessRefused } from '@opencrane/people';
 import { readPersonalToolPermissions } from '@opencrane/projections';
-import { personalToolPermissionsSchema, recordIdSchema }
-  from '@opencrane/protocol';
+import { personalToolChoiceSchema, personalToolPermissionsSchema, recordIdSchema,
+  type PersonalToolPermission } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
@@ -20,6 +20,7 @@ const unavailable = personalConnectionRefusal('unavailable', 'unavailable');
 const accessRequired = personalConnectionRefusal('access_required');
 const invalidInput = personalConnectionRefusal('invalid_input');
 
+/** Let members review or change their own permissions for a tool server. */
 export function registerToolPermissions(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions, catalogue?: IntegrationOptions['catalogue']) {
   const url = '/api/my/tools/:serverId/permissions';
@@ -27,6 +28,7 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
   app.post(url, postOptions, handler);
 
+  /** Check membership and request details before loading permissions or saving a choice. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     try {
       const write = request.method === 'POST';
@@ -35,9 +37,11 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
       const { memberId, options: available } = context;
       const { serverId } = parameters.parse(request.params);
       emptyQuery.parse(request.query);
-      if (write) {
+      if (write)
+      {
+        const command = personalToolChoiceSchema.parse(request.body);
         const result = await setPersonalToolChoice(available.store, available.binding,
-          memberId, serverId, request.body);
+          memberId, serverId, command);
         if (result.status === 'conflict') {
           reply.code(409);
           return reply.send(result);
@@ -58,7 +62,7 @@ export function registerToolPermissions(app: FastifyInstance, config: AuthConfig
       }
       const policy = await catalogue.tools(available.silo, serverId);
       const saved = await readPersonalToolPermissions(available.db, available.silo, memberId, serverId);
-      const rows = [];
+      const rows: PersonalToolPermission[] = [];
       for (const tool of policy?.tools ?? []) {
         function matchesTool(choice: { toolName: string }) {
           return choice.toolName === tool.name;
