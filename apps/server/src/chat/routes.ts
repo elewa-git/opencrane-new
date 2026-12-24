@@ -163,6 +163,10 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
   }
 }
 
+/**
+ * Return a chat view or check progress on one command.
+ * Check the member's choices for the current join before looking for a visible chat change.
+ */
 async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   options: ChatOptions, memberId: string, secret: string,
   conversationId: string | undefined, commandId: string | undefined,
@@ -182,6 +186,7 @@ async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   return reply.code(404).send(change);
 }
 
+/** Return the current participants on a read or send the receipt for a membership change. */
 async function participantReply(request: FastifyRequest, reply: FastifyReply,
   options: ChatOptions, memberId: string, conversationId: string) {
   if (request.method === 'GET') {
@@ -425,6 +430,10 @@ async function write(
   return chatCommand(options.store, context, input, checkFresh);
 }
 
+/**
+ * Check every proposed participant before creating a new group chat.
+ * Require another review if the team changed since the member chose its participants.
+ */
 async function groupCreationAuthority(options: ChatOptions,
   input: ChatCommand, operation: ChatWriteOperation, fresh: Fresh,
   snapshot: Awaited<ReturnType<typeof reviewedGroup>>) {
@@ -454,6 +463,10 @@ async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
   }
 }
 
+/**
+ * Check that the member can start a chat with this assistant.
+ * Keep watching the paying group for a team assistant until the write.
+ */
 async function assistantCreation(
   options: ChatOptions, memberId: string,
   input: Extract<ChatCommand, { assistantId: string }>, fresh: Fresh,
