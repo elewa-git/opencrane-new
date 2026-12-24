@@ -12,6 +12,7 @@
     "./decision-types": "./src/admission/decision-listener.types.ts",
     "./pricing": "./src/selection/pricing.ts",
     "./gateway": "./src/admission/gateway.ts",
+    "./gateway-types": "./src/admission/gateway.types.ts",
     "./gateway-generation": "./src/admission/gateway-generation.ts",
     "./publication": "./src/publication.ts",
     "./tool-policy": "./src/tool-policy.ts",

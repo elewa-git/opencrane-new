@@ -42,7 +42,8 @@ Check permission again before making the connection and while it stays open.
 - [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
 - [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
   tells Tools which actions the administrator allowed.
-- [gateway.ts](gateway.ts) starts the gateway and records usage from its reports.
+- [Gateway settings](gateway.types.ts) describe which routes the process loads and
+  where it records usage. [gateway.ts](gateway.ts) starts the gateway and reads those reports.
 - [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.

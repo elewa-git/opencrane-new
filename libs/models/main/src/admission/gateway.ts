@@ -1,6 +1,7 @@
+/** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
@@ -15,6 +16,7 @@ import { z } from 'zod';
 import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
+import type { GatewaySettings, McpRoute, UsageCursor } from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
 const MAYBE_DISPATCHED = new Set([408, 504]);
@@ -90,7 +92,6 @@ function personalModelRoute(decision: URL, issuer: string) {
   };
 }
 
-interface McpRoute { serverId: string; connectionId: string; upstream: string }
 /** Check the computer and tool call before forwarding the single-use permit to Models. */
 export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   const segment = recordIdSchema;
@@ -194,9 +195,6 @@ const observation = z.union([
     cachedInputTokens: z.int().nonnegative().optional(), cacheWriteTokens: z.int().nonnegative().optional() }).strict(),
   z.object({ id: z.uuid(), outcome: z.literal('error') }).strict(),
 ]);
-export interface UsageCursor {
-  offset: number;
-}
 
 /** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: BudgetActor, line: string) {
@@ -330,10 +328,6 @@ function nativeUsage(line: string, id: string) {
   return parsed.data;
 }
 
-export type GatewayModelRoute =
-  | { managedCalls: true; keyFile?: string }
-  | { managedCalls?: false; keyFile: string };
-
 /** Keep private request data out of gateway startup errors. */
 function safeGatewayStderr(line: string) {
   const trimmed = line.trim();
@@ -354,13 +348,7 @@ function safeGatewayStderr(line: string) {
 }
 
 /** Verify the configured binary and wait for both gateway listeners to be ready. */
-export async function startGateway(options: GatewayModelRoute & {
-  binary: string; configFile: string; usageFile: string;
-  port: number; readinessPort: number; decisionUrl: string; issuer: string; upstream?: string;
-  mcpRoutes?: McpRoute[];
-  egressDecisionUrl?: string;
-  onChildSpawn?: (child: ChildProcess, stop: (signal?: NodeJS.Signals) => Promise<void>) => void;
-}) {
+export async function startGateway(options: GatewaySettings) {
   const build = process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64';
   const expected = AGENTGATEWAY_SHA256_BY_BUILD[build];
   if (sha256Hex(await readFile(options.binary)) !== expected) throw new Error('Gateway digest mismatch');
