@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
-import { hostedImageCheckRequestedSchema } from '@opencrane/events';
+import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store';
 import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
