@@ -12,8 +12,8 @@ import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-
 import type { Inputs } from '@opencrane/tools-images-contracts/scan';
 import {
   digest, blob, attemptSchema, configurationSchema, manifestSchema, imageConfigSchema,
-  type Attempt, type Configuration,
 } from '@opencrane/tools-images-contracts/settings';
+import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
 import { z } from 'zod';
 
 const refusal = 'Trusted image inputs unavailable';

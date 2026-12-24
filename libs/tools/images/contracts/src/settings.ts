@@ -14,8 +14,6 @@ const pathSchema = z.string().min(1);
 const attemptSchema = z.object({ silo: z.string(), serverId: z.string(),
   attemptId: z.number().int().positive(), imageDigest: digestSchema,
   platform: hostedImagePlatformSchema });
-/** Identify the saved attempt whose image bytes the worker may request. */
-type Attempt = z.infer<typeof attemptSchema>;
 /** Read trusted paths and the publisher, scanner and tool settings for one silo. */
 const configurationSchema = z.object({
   silo: pathSchema, bundleDirectory: pathSchema,
@@ -28,8 +26,6 @@ const configurationSchema = z.object({
     reviewPath: pathSchema, binaryPath: pathSchema, databasePath: pathSchema,
     databaseDigest: digestSchema }),
 });
-/** Describe the operator settings validated before opening the local image bundle. */
-type Configuration = z.infer<typeof configurationSchema>;
 /** Bound the number of layers and check how each layer names its file. */
 const manifestSchema = z.object({ layers: z.array(z.object({
   digest: z.string().regex(blob), mediaType: z.string(), size: z.number().int().nonnegative(),
@@ -38,4 +34,3 @@ const manifestSchema = z.object({ layers: z.array(z.object({
 const imageConfigSchema = z.object({ rootfs: z.object({ diff_ids: z.array(z.string()) }) });
 
 export { digest, blob, attemptSchema, configurationSchema, manifestSchema, imageConfigSchema };
-export type { Attempt, Configuration };
