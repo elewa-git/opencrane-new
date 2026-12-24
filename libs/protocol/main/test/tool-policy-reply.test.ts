@@ -45,3 +45,25 @@ function acceptsRecordedPositions()
 }
 
 it('accepts only positive saved positions for chat and personal choices', acceptsRecordedPositions);
+
+function checksToolSuggestions()
+{
+  const policy = {
+    serverId: 'catalogue', sequence: 4, connectionId: 'connection',
+    accountMode: 'personal', published: true,
+  };
+  const entry = {
+    name: 'read', revision: 'current', reviewed: true, readOnly: true, mode: 'block',
+  };
+  for (const suggestion of ['ask', 'allow', 'block']) {
+    const tools = [{ ...entry, suggestion }];
+    const result = toolPolicySchema.safeParse({ ...policy, tools });
+    assert.equal(result.success, suggestion !== 'block');
+  }
+
+  const modeKeys = toolPolicySchema.shape.tools.element.shape.mode.enum;
+  const choices = { allow: 'allow', ask: 'ask', block: 'block' };
+  assert.deepEqual(modeKeys, choices);
+}
+
+it('keeps Block as a saved mode and accepts only Ask or Allow as suggestions', checksToolSuggestions);
