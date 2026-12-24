@@ -15,7 +15,7 @@ import { viewTiming } from './viewing/view-timing.ts';
 import {
   checkFailureDetails, checkOutcome, leaseCheckDetails,
 } from '@opencrane/computers-viewing/lease';
-import { timeStage } from '@opencrane/computers-viewing';
+import { timeStage } from '@opencrane/computers-viewing/timing';
 import { viewerStream, desktopStream } from '@opencrane/computers';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from '@opencrane/computers-viewing/lease';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';

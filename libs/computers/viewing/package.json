@@ -16,6 +16,7 @@
     "./control": "./src/control/takeover.ts",
     "./pausing": "./src/control/bridge-pausing.ts",
     "./pause-time": "./src/control/pause-observation.ts",
+    "./timing": "./src/view-timing.ts",
     "./lease": "./src/view-lease.ts"
   },
   "scripts": {

@@ -103,7 +103,9 @@ checks the Pod lookup and stream with a local command. The
 
 ## Timing
 
-`timeStage` reports a start when requested, then the elapsed time on success
+Import `timeStage` from [Viewing timing](src/view-timing.ts) through
+`@opencrane/computers-viewing/timing`. It reports a start when requested,
+then the elapsed time on success
 or failure. A failure reaches the caller unchanged. Server chooses the log
 level, fields and session ID for each operation.
 
