@@ -11,10 +11,12 @@ identify a saved grant or removal. A local selection grants no permission.
 
 [Grants](grant.types.ts) describes recipients, operations and responses.
 [Resources](resource.types.ts) identifies what a member or group may use.
+It also distinguishes missing tool details from unconfirmed membership or grants.
 
 ## How it connects
 
-[Model access](../models/providers/access/README.md) uses the grant choices.
+[Model access](../models/providers/access/README.md) and
+[tool access](../tools/access/README.md) use the same actions and receipts.
 The [directory](../people/README.md) uses the resource names to explain a grant.
 [Protocol](../../../../libs/protocol/models/access/README.md) checks access replies.
 

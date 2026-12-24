@@ -17,27 +17,46 @@ import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-a
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import { bothProjectionsCurrent } from '../../projections';
 import { integrationServerUrl } from '../register-address';
-import type { PresentationState } from '../../../src/app/core/presentation.types';
-import type { AccessReply } from '../../access/grant.types';
+import { PresentationState } from '../../../src/app/core/presentation.types';
+import {
+  GranteeKind, GrantAction, GrantOperation, GrantRefusal, GrantState, type AccessReply,
+} from '../../access/grant.types';
+import { GrantResource, ToolSection } from '../../access/resource.types';
+import { ProjectionState } from '../../projections.types';
 import type {
   AudienceRecipient, Edit, ExplanationAssistant, ToolAudienceEvents,
 } from './tool-audience.types';
 
+const candidatesPerPage = 50;
+const requestTimeoutMs = 10_000;
+const applyingMessage = 'Applying';
+const selectExplanation = 'Choose a person and assistant to explain access.';
+const accessConflict = 'Access changed. Refresh before choosing again.';
+const unchangedAudience = 'Nothing changed. Refresh the audience.';
+const chooseAssistant = 'Choose an assistant to explain access.';
+const noAssistants = 'No assistants are available for this person.';
+const savedAudience = 'Saved audience';
+const emptyAudience = 'No audience yet';
+
+// A missing tool policy or usage limit does not invalidate a checked assistant relationship.
+const unrelatedSections = new Set<string>(Object.values(ToolSection));
+
 /** Keep grants and removals tied to the selected server and tool. */
-export class ToolAudienceStore {
+export class ToolAudienceStore
+{
   private readonly listValue = signal<ToolAudience | undefined>(undefined);
   private readonly candidatesValue = signal<ModelAccessCandidatesResponse | undefined>(undefined);
   private readonly editValue = signal<Edit | undefined>(undefined);
   private readonly pendingValue = signal<ToolAudienceReference | undefined>(undefined);
-  private readonly kindValue = signal<AudienceRecipient>('member');
+  private readonly kindValue = signal<AudienceRecipient>(GranteeKind.member);
   private readonly busyValue = signal(false);
   private readonly pickingValue = signal(false);
-  private readonly stateValue = signal<PresentationState>('checking');
+  private readonly stateValue = signal<PresentationState>(PresentationState.Checking);
   private readonly messageValue = signal('Loading access…');
   private readonly explanationPersonValue = signal('');
   private readonly explanationAssistantValue = signal('');
   private readonly explanationAssistantsValue = signal<ExplanationAssistant[]>([]);
-  private readonly explanationMessageValue = signal('Choose a person and assistant to explain access.');
+  private readonly explanationMessageValue = signal(selectExplanation);
 
   /** Show the saved grants for the selected tool. */
   readonly list = this.listValue.asReadonly();
@@ -77,7 +96,8 @@ export class ToolAudienceStore {
 
   /** Check the same inputs that the policy page uses to enable or disable editing. */
   constructor(serverId: Signal<string>, toolName: Signal<string>, disabled: Signal<boolean>,
-    events: ToolAudienceEvents) {
+    events: ToolAudienceEvents)
+  {
     this.serverId = serverId;
     this.toolName = toolName;
     this.disabled = disabled;
@@ -85,41 +105,57 @@ export class ToolAudienceStore {
   }
 
   /** Restore an unresolved permission change before offering another edit. */
-  start(): void {
+  start(): void
+  {
     try {
       const raw = sessionStorage.getItem(this.storageKey());
-      if (raw) this.pendingValue.set(toolAudienceReferenceSchema.parse(JSON.parse(raw)));
+      if (raw)
+        this.pendingValue.set(toolAudienceReferenceSchema.parse(JSON.parse(raw)));
     } catch {
       // Keep unreadable recovery read-only until the page can be checked by an admin.
-      this.stateValue.set('unknown');
+      this.stateValue.set(PresentationState.Unknown);
       this.messageValue.set('The saved reference could not be read. Access cannot be changed here.');
       return;
     }
-    if (this.pending()) void this.check();
-    else void this.refresh();
+    if (this.pending()) {
+      void this.check();
+    } else {
+      void this.refresh();
+    }
   }
+
   /** Cancel access checks when the audience editor closes. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
+
   /** Keep a second permission change from interrupting a review or save. */
-  private isLocked(): boolean {
+  private isLocked(): boolean
+  {
     return this.busy() || this.disabled() || !!this.pending() || !!this.edit()
-      || !this.list()?.canManage || this.state() !== 'ready' && this.state() !== 'confirmed';
+      || !this.list()?.canManage
+      || this.state() !== PresentationState.Ready && this.state() !== PresentationState.Confirmed;
   }
+
   /** Read the saved audience only when no change is awaiting confirmation. */
-  async refresh(): Promise<void> {
-    if (this.busy() || this.pending()) return;
+  async refresh(): Promise<void>
+  {
+    if (this.busy() || this.pending())
+      return;
     this.busyValue.set(true);
     await this.readAccess();
     this.busyValue.set(false);
   }
+
   /** Check the server’s grant list before presenting a new choice. */
-  private async readAccess(sequence = 0): Promise<boolean> {
+  private async readAccess(sequence = 0): Promise<boolean>
+  {
     const reply = await this.call('', toolAudienceSchema);
-    if (!reply) return false;
+    if (!reply)
+      return false;
     if (reply.code !== 200 || reply.data === undefined || reply.data.serverId !== this.serverId()) {
-      this.show('failed', 'Access could not be checked. This is not a denial.');
+      this.show(PresentationState.Failed, 'Access could not be checked. This is not a denial.');
       return false;
     }
     const list = reply.data;
@@ -127,25 +163,32 @@ export class ToolAudienceStore {
     this.listValue.set(list);
     if (!list.complete || list.expectedSequence < sequence
       || !bothProjectionsCurrent(list.projection)) {
-      this.show('applying', 'Access is still updating or the list is incomplete.');
+      this.show(PresentationState.Applying, 'Access is still updating or the list is incomplete.');
       return false;
     }
-    this.show('ready', list.grants.length ? 'Saved audience' : 'No audience yet');
+    this.show(PresentationState.Ready, list.grants.length ? savedAudience : emptyAudience);
     return true;
   }
+
   /** Find the next page of people or assistants available for a grant. */
-  async add(kind: AudienceRecipient, after?: string): Promise<void> {
-    if (this.locked()) return;
-    if (!after) this.candidatesValue.set(undefined);
+  async add(kind: AudienceRecipient, after?: string): Promise<void>
+  {
+    if (this.locked())
+      return;
+    if (!after)
+      this.candidatesValue.set(undefined);
     this.kindValue.set(kind);
     this.pickingValue.set(true);
     const read = ++this.candidateRead;
-    const cursor = after ? `&after=${encodeURIComponent(after)}` : '';
-    const page = `/candidates?kind=${kind}&limit=50${cursor}`;
+    let page = `/candidates?kind=${kind}&limit=${candidatesPerPage}`;
+    if (after)
+      page += `&after=${encodeURIComponent(after)}`;
     const reply = await this.call(page, modelAccessCandidatesResponseSchema);
-    if (!reply || read !== this.candidateRead) return;
+    if (!reply || read !== this.candidateRead)
+      return;
     this.pickingValue.set(false);
-    if (reply.code !== 200 || reply.data === undefined || reply.data.projection.content !== 'current') {
+    if (reply.code !== 200 || reply.data === undefined
+      || reply.data.projection.content !== ProjectionState.current) {
       this.candidatesValue.set(undefined);
       this.messageValue.set('Candidates could not be checked. Choose Person or Assistant to check again.');
       return;
@@ -161,35 +204,45 @@ export class ToolAudienceStore {
     }
     this.candidatesValue.set({ ...reply.data, rows: [...rows.values()] });
   }
+
   /** Match both the kind and ID before treating a permission as a duplicate. */
-  alreadyGranted(id: string): boolean {
+  alreadyGranted(id: string): boolean
+  {
     for (const row of this.list()?.grants ?? []) {
-      if (row.granteeKind === this.kind() && row.granteeId === id && row.state === 'granted') {
+      if (row.granteeKind === this.kind() && row.granteeId === id && row.state === GrantState.granted) {
         return true;
       }
     }
     return false;
   }
+
   /** Stage one grant or removal for review without changing permissions yet. */
   choose(granteeKind: AudienceRecipient, granteeId: string,
-    displayName: string, action: Edit['action']): void {
-    if (this.locked() || action === 'grant' && this.alreadyGranted(granteeId)) return;
+    displayName: string, action: Edit['action']): void
+  {
+    if (this.locked() || action === GrantAction.grant && this.alreadyGranted(granteeId))
+      return;
     this.editValue.set({ granteeKind, granteeId, displayName, action });
     this.candidateRead += 1;
     this.candidatesValue.set(undefined);
     this.pickingValue.set(false);
     this.events.focus();
   }
+
   /** Discard the choice and return focus to the audience. */
-  cancel(): void {
+  cancel(): void
+  {
     this.editValue.set(undefined);
     this.events.focus();
   }
+
   /** Record the reviewed permission against the displayed audience revision. */
-  async save(): Promise<void> {
+  async save(): Promise<void>
+  {
     const edit = this.edit();
     const list = this.list();
-    if (!edit || !list || this.busy() || this.pending() || this.disabled()) return;
+    if (!edit || !list || this.busy() || this.pending() || this.disabled())
+      return;
     const command = { commandId: crypto.randomUUID(), expectedSequence: list.expectedSequence,
       action: edit.action, granteeKind: edit.granteeKind, granteeId: edit.granteeId };
     this.pendingValue.set({ commandId: command.commandId, action: command.action });
@@ -197,56 +250,65 @@ export class ToolAudienceStore {
     this.events.pendingChange(true);
     this.editValue.set(undefined);
     this.busyValue.set(true);
-    this.show('applying', 'Applying');
+    this.show(PresentationState.Applying, applyingMessage);
     this.events.focus();
     const reply = await this.call('/changes', toolAudienceStatusSchema, command);
-    if (!reply) return;
+    if (!reply)
+      return;
     this.busyValue.set(false);
-    if (reply.code === 409 || reply.code === 200 && reply.data?.status === 'no_effect') {
+    if (reply.code === 409 || reply.code === 200 && reply.data?.status === GrantRefusal.NoEffect) {
       this.pendingValue.set(undefined);
       this.store();
-      this.show('needs_input', reply.code === 409
-        ? 'Access changed. Refresh before choosing again.' : 'Nothing changed. Refresh the audience.');
+      const message = reply.code === 409 ? accessConflict : unchangedAudience;
+      this.show(PresentationState.NeedsInput, message);
       return;
     }
     // Read the original receipt even when HTTP accepted the change or lost its reply.
     await this.check();
   }
+
   /** Follow the original permission change before clearing its reference. */
-  async check(): Promise<void> {
+  async check(): Promise<void>
+  {
     const pending = this.pending();
-    if (!pending || this.busy()) return;
+    if (!pending || this.busy())
+      return;
     this.busyValue.set(true);
     const path = `/changes/${encodeURIComponent(pending.commandId)}`;
     const reply = await this.call(path, toolAudienceChangeSchema);
-    if (!reply) return;
-    const operation = pending.action === 'grant' ? 'grant.given' : 'grant.revoked';
-    this.show('unknown', 'Outcome unknown. Check the original reference.');
+    if (!reply)
+      return;
+    const operation = pending.action === GrantAction.grant ? GrantOperation.Given : GrantOperation.Revoked;
+    this.show(PresentationState.Unknown, 'Outcome unknown. Check the original reference.');
     if (reply.code === 200 && reply.data !== undefined && reply.data.serverId === this.serverId()
       && reply.data.commandId === pending.commandId && reply.data.operation === operation) {
-      this.show('applying', 'Applying');
+      this.show(PresentationState.Applying, applyingMessage);
       if (bothProjectionsCurrent(reply.data.projection)
         && await this.readAccess(reply.data.sequence)) {
         this.pendingValue.set(undefined);
         this.store();
-        this.show('confirmed', 'Saved. Nobody can use these tools before publication.');
+        this.show(PresentationState.Confirmed, 'Saved. Nobody can use these tools before publication.');
       }
     }
     this.busyValue.set(false);
     this.events.focus();
   }
+
   /** Offer people with a current grant for an access explanation. */
-  explanationPeople(): ToolAudience['grants'] {
+  explanationPeople(): ToolAudience['grants']
+  {
     const people: ToolAudience['grants'] = [];
     for (const row of this.list()?.grants ?? []) {
-      if (row.state === 'granted' && row.granteeKind === 'member') {
+      if (row.state === GrantState.granted && row.granteeKind === GranteeKind.member) {
         people.push(row);
       }
     }
     return people;
   }
+
   /** Check that the requested person is still in the list. */
-  private offersExplanationPerson(personId: string): boolean {
+  private offersExplanationPerson(personId: string): boolean
+  {
     for (const person of this.explanationPeople()) {
       if (person.granteeId === personId) {
         return true;
@@ -254,8 +316,10 @@ export class ToolAudienceStore {
     }
     return false;
   }
+
   /** Check the selected person’s assistants before offering an explanation. */
-  async selectExplanationPerson(personId: string): Promise<void> {
+  async selectExplanationPerson(personId: string): Promise<void>
+  {
     if (this.locked()) {
       return;
     }
@@ -278,7 +342,6 @@ export class ToolAudienceStore {
       return;
     }
     // Accept dated assistant context only when its membership and grant reads succeeded.
-    const unrelatedSections = new Set(['use_availability', 'tool_policy', 'tool_limits']);
     for (const section of reply.data.unavailableSections) {
       if (!unrelatedSections.has(section)) {
         return;
@@ -286,7 +349,7 @@ export class ToolAudienceStore {
     }
     const assistants: ExplanationAssistant[] = [];
     for (const row of reply.data.rows) {
-      if (row.resourceType !== 'mcp_server' || row.resourceId !== this.serverId()) {
+      if (row.resourceType !== GrantResource.ToolServer || row.resourceId !== this.serverId()) {
         continue;
       }
       for (const assistant of row.eligibility.assistants) {
@@ -295,11 +358,13 @@ export class ToolAudienceStore {
       }
     }
     this.explanationAssistantsValue.set(assistants);
-    this.explanationMessageValue.set(assistants.length
-      ? 'Choose an assistant to explain access.' : 'No assistants are available for this person.');
+    const explanation = assistants.length ? chooseAssistant : noAssistants;
+    this.explanationMessageValue.set(explanation);
   }
+
   /** Keep only an assistant returned for the chosen person. */
-  selectExplanationAssistant(assistantId: string): void {
+  selectExplanationAssistant(assistantId: string): void
+  {
     if (this.locked()) {
       return;
     }
@@ -311,25 +376,31 @@ export class ToolAudienceStore {
       }
     }
   }
+
   /** Use the current grant list to name the selected assistant. */
-  private assistantName(assistantId: string): string {
+  private assistantName(assistantId: string): string
+  {
     for (const row of this.list()?.grants ?? []) {
-      if (row.granteeKind === 'assistant' && row.granteeId === assistantId) {
+      if (row.granteeKind === GranteeKind.assistant && row.granteeId === assistantId) {
         return row.displayName;
       }
     }
     return assistantId;
   }
+
   /** Discard both selections and invalidate older relationship checks. */
-  private clearExplanation(): void {
+  private clearExplanation(): void
+  {
     this.explanationRead += 1;
     this.explanationPersonValue.set('');
     this.explanationAssistantValue.set('');
     this.explanationAssistantsValue.set([]);
-    this.explanationMessageValue.set('Choose a person and assistant to explain access.');
+    this.explanationMessageValue.set(selectExplanation);
   }
+
   /** Link to the requested tool only after checking both selections. */
-  explanation(): string | undefined {
+  explanation(): string | undefined
+  {
     const person = this.explanationPerson();
     const assistant = this.explanationAssistant();
     if (this.locked() || !person || !assistant || !this.toolName()) {
@@ -338,25 +409,35 @@ export class ToolAudienceStore {
     const query = new URLSearchParams({ requester: person, assistant, tool: this.toolName() });
     return `/org/integrations/${encodeURIComponent(this.serverId())}/access/explanation?${query}`;
   }
+
   /** Keep the status message and its presentation in step. */
-  private show(state: PresentationState, message: string): void {
+  private show(state: PresentationState, message: string): void
+  {
     this.stateValue.set(state);
     this.messageValue.set(message);
   }
+
   /** Keep unresolved permission changes separate for each server. */
-  private storageKey(): string {
+  private storageKey(): string
+  {
     return `tool-audience:${this.serverId()}`;
   }
+
   /** Retain the pending change in this tab until the result is known. */
-  private store(): void {
+  private store(): void
+  {
     try {
       const pending = this.pending();
-      if (pending) sessionStorage.setItem(this.storageKey(), JSON.stringify(pending));
-      else sessionStorage.removeItem(this.storageKey());
+      if (pending) {
+        sessionStorage.setItem(this.storageKey(), JSON.stringify(pending));
+      } else {
+        sessionStorage.removeItem(this.storageKey());
+      }
     } catch {
       // Keep the original reference in memory if browser storage is blocked.
     }
   }
+
   /** Send the access request to the selected integration. */
   private async call<Reply, Input>(
     suffix: string,
@@ -367,6 +448,7 @@ export class ToolAudienceStore {
     const path = `${integrationServerUrl(this.serverId())}/access${suffix}`;
     return this.fetchReply(path, schema, command);
   }
+
   /** Apply one deadline to the read and clear private details on refusal. */
   private async fetchReply<Reply, Input>(
     path: string,
@@ -374,7 +456,8 @@ export class ToolAudienceStore {
     command?: z.input<typeof modelAccessCommandSchema>,
   ): Promise<AccessReply<Reply> | undefined>
   {
-    const signal = AbortSignal.any([this.request.signal, AbortSignal.timeout(10_000)]);
+    const deadline = AbortSignal.timeout(requestTimeoutMs);
+    const signal = AbortSignal.any([this.request.signal, deadline]);
     const options: RequestInit = { signal, cache: 'no-store' };
     if (command) {
       options.method = 'POST';
@@ -391,15 +474,17 @@ export class ToolAudienceStore {
         this.editValue.set(undefined);
         this.pendingValue.set(undefined);
         this.store();
-        this.show('access_changed', 'Access changed. Details cleared.');
+        this.show(PresentationState.AccessChanged, 'Access changed. Details cleared.');
         this.events.accessEnded(response);
       }
-      if (this.request.signal.aborted) return undefined;
+      if (this.request.signal.aborted)
+        return undefined;
       const result = schema.safeParse(await response.json());
       if (!this.request.signal.aborted)
         return { code: response.status, data: result.data };
     } catch {
-      if (!this.request.signal.aborted) return { code: 0, data: undefined };
+      if (!this.request.signal.aborted)
+        return { code: 0, data: undefined };
     }
     return undefined;
   }

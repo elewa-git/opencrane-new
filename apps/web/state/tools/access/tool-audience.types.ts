@@ -1,7 +1,11 @@
 /** @file Describe a grant under review and the page actions that follow a decision. */
 
+import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
 import type { ToolAudienceReference } from '@opencrane/protocol-tools-access/types';
 import type { GranteeKind } from '../../access/grant.types';
+
+/** Recognise a former member even when older grants still appear in the audience. */
+export const Membership = toolGrantMembershipSchema.unwrap().enum;
 
 /** Limit direct edits to people and assistants. Existing group grants remain visible. */
 export type AudienceRecipient = typeof GranteeKind.member | typeof GranteeKind.assistant;

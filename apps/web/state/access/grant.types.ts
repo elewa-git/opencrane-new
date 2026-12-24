@@ -7,7 +7,7 @@ import {
 /** Distinguish an assistant’s own grant from the member’s or the group’s. */
 export const GranteeKind = modelAccessGrantSchema.shape.granteeKind.enum;
 
-/** Count only current grants when showing the audience of a model. */
+/** Count only current grants when showing who has access. */
 export const GrantState = modelAccessGrantSchema.shape.state.enum;
 
 /** Use the action names accepted by the grant command. */

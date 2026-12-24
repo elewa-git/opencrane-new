@@ -19,7 +19,7 @@ import {
   type Departure, type Detail, type MemberAccessSource, type MemberGrantStatus,
 } from '../../../../../state/people/members/members.types';
 import { MemberDetailStore } from '../../../../../state/people/members/member-detail.store';
-import { GrantResource } from '../../../../../state/access/resource.types';
+import { GrantResource, ToolSection } from '../../../../../state/access/resource.types';
 
 const unnamedGroup = 'a group';
 const unavailableSection = 'Another part of access could not be checked';
@@ -201,9 +201,9 @@ const sectionWords: Record<string, string> = {
   retained_content: 'Some saved content is still catching up',
   changed_inventory: 'Access changed during this read',
   permissions: 'Some permission checks were unavailable',
-  tool_policy: 'Some tool settings could not be read',
-  tool_limits: 'There are more tools than this list can show',
-  use_availability: 'Current use could not be checked',
+  [ToolSection.Policy]: 'Some tool settings could not be read',
+  [ToolSection.Limits]: 'There are more tools than this list can show',
+  [ToolSection.Availability]: 'Current use could not be checked',
 };
 
 /** Identify the part of the access list that could not be checked. */
