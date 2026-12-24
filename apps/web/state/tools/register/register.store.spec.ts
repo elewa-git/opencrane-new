@@ -68,5 +68,28 @@ async function ignoresClosedRegister(): Promise<void>
   assert.isUndefined(store.loadedAt());
 }
 
+async function rejectsMalformedList(): Promise<void>
+{
+  const request = vi.fn<typeof fetch>();
+  const list = Response.json({ rows: [row], loadedAt });
+  const invalid = Response.json({ rows: [{ ...row, toolsAllowed: '2' }], loadedAt });
+  request.mockResolvedValueOnce(list);
+  request.mockResolvedValueOnce(invalid);
+  vi.stubGlobal('fetch', request);
+  const moveFocus = vi.fn<() => void>();
+  const store = new IntegrationRegisterStore(moveFocus);
+  await store.load();
+  await store.load();
+  const [address, options] = request.mock.calls[1] ?? [];
+  assert.strictEqual(address, '/api/org/integrations');
+  assert.deepEqual(options?.headers, { accept: 'application/json' });
+  assert.strictEqual(store.loadState(), 'failed');
+  assert.deepEqual(store.rows(), [row]);
+  assert.strictEqual(store.loadedAt(), loadedAt);
+  assert.lengthOf(moveFocus.mock.calls, 0);
+  store.close();
+}
+
+it('keeps the checked list when a refresh contains an invalid tool count', rejectsMalformedList);
 it('keeps dated register rows on failure and clears them on refusal', losesAccessAfterLoad);
 it('discards late register reads when a visit ends', ignoresClosedRegister);
