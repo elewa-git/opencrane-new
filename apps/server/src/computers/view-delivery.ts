@@ -1,4 +1,14 @@
-import { monotonicClock, type LeaseClock, type ViewLease } from '@opencrane/computers-viewing/lease';
+import { monotonicClock, type LeaseClock } from '@opencrane/computers-viewing/lease';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
+
+/** Limit delivery to checking permission and sharing its remaining time with the viewer. */
+interface DeliveryPermission
+{
+  /** Check immediately before forwarding bytes, even if the expiry timer is late. */
+  allows(now?: number): boolean;
+  /** Read the current deadline or a pause after access expires. */
+  notice(): LeaseNotice;
+}
 
 interface ViewerSink {
   send(data: Buffer | string): void;
@@ -28,13 +38,13 @@ export class ViewDelivery {
   private browserBytes = 0;
   private desktopBytes = 0;
 
-  private readonly lease: Pick<ViewLease<unknown>, 'allows' | 'notice'>;
+  private readonly lease: DeliveryPermission;
   private readonly expiresAt: number;
   private readonly stopSession: (reason: DeliveryFault) => void;
   private readonly clock: LeaseClock;
 
   constructor(
-    lease: Pick<ViewLease<unknown>, 'allows' | 'notice'>,
+    lease: DeliveryPermission,
     expiresAt: number,
     stopSession: (reason: DeliveryFault) => void,
     clock: LeaseClock = monotonicClock,
