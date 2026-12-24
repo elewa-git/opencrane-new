@@ -13,7 +13,7 @@ cannot silently bypass a test.
 
 The [process helper](process.ts) uses loopback and test-only sign-in settings.
 It waits for the health endpoint and exposes the listening port, captured
-output, exit result and shutdown method.
+output, [exit result and shutdown method](process.types.ts).
 
 [Hook targets](nats-hooks.ts) find the close expression and append signature.
 [Target tests](nats-hooks.test.ts) check both brace positions and reject

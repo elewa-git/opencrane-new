@@ -10,7 +10,8 @@ import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { onTestFinished } from 'vitest';
 import { WebSocket } from 'ws';
-import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process/process.ts';
+import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
+import type { RunningServer } from './support/process/process.types.ts';
 import { checkReplicas, type Delivery } from './realtime-replicas-check.ts';
 
 interface ReplicaOptions {

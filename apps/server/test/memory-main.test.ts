@@ -16,7 +16,8 @@ import { grantPackageReads } from '../../../infra/package/package-database.ts';
 import { lockPackageTestRoles } from '../../../infra/package/pilot-restore-postgres-fixture.ts';
 import * as memoryAccess from '@opencrane/memory';
 import { remember } from '@opencrane/memory-changes/commands';
-import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process/process.ts';
+import { startServer, TEST_OIDC_ENV } from './support/process/process.ts';
+import type { RunningServer } from './support/process/process.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof databases>>;
