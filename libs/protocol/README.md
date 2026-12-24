@@ -19,6 +19,9 @@ the caller’s memory. They need no separate service or database.
 before sending it. The [website](../../apps/web/state/account/account.store.ts)
 checks what arrived before it displays the result.
 
+[Identity sessions](identity/sessions/README.md) checks the sign-in flag,
+a suggested display name and the reply to a first-owner claim.
+
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the
 separate records kept in the event log and supplies common checks for IDs.

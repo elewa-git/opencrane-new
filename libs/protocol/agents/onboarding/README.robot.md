@@ -40,7 +40,7 @@ access to each group and which revision can be approved.
 
 ## Identity and save results
 
-The [Protocol session check](../../main/README.robot.md#identity)
+The [Protocol session check](../../identity/sessions/README.robot.md)
 `sessionIdentitySchema` reads `authenticated` and a nullable `user` from
 `GET /auth/me`. A user may have no name. The form treats that as an empty
 suggestion. A signed-out reply clears private drafts.

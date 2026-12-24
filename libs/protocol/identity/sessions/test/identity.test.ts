@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { sessionIdentitySchema, sessionStatusSchema, SiloClaimReason, siloClaimReplySchema, SiloClaimStatus } from '../src/index.ts';
+import {
+  sessionIdentitySchema, sessionStatusSchema, SiloClaimReason, siloClaimReplySchema,
+  SiloClaimStatus,
+} from '../src/identity.ts';
 
 function distinguishSessionReplies()
 {

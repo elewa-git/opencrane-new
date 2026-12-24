@@ -76,22 +76,6 @@ which links to show from the viewer and capabilities. The server still
 checks each destination. [Reply tests](test/overview.test.ts) cover missing
 menu fields, invalid cursors and unsupported task values.
 
-## Identity
-
-[Session checks](src/identity.ts) read two parts of the same `GET /auth/me` reply.
-`sessionStatusSchema` needs only a boolean `authenticated`. It ignores
-`user`, even if the name is malformed. `sessionIdentitySchema` also requires
-`user`, either `null` or an object with an optional string `name`.
-Both drop unknown fields. A missing sign-in flag differs from a valid
-`false`. Each caller handles the HTTP result and decides how to display a name.
-
-`siloClaimReplySchema` takes its accepted results from `SiloClaimStatus`.
-`SiloClaimReason` lists the reasons the browser can explain. Other string
-reasons still parse so a newer server can refuse a claim safely. Omit the
-reason when none is available. Only HTTP 201 with `claimed` confirms first
-ownership. The [identity tests](test/identity.test.ts) cover missing fields,
-malformed sessions and unknown results.
-
 ## Welcome survey
 
 [Entry](../agents/onboarding/README.robot.md#entry) exports
@@ -102,8 +86,9 @@ The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 [Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
 the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
 two operations. `surveyCommandSchema` checks those operations as well as
-restart, revision and approval. The store uses `sessionIdentitySchema`, `surveyReceiptSchema`
-and `unknownSurveyStatusSchema` for suggestions and save results.
+restart, revision and approval. The store checks [the signed-in name](../identity/sessions/README.robot.md)
+for suggestions. It uses `surveyReceiptSchema` and `unknownSurveyStatusSchema`
+for save results.
 The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
 handles commands and saved results.
@@ -397,7 +382,7 @@ The [command and receipt types](src/ownership.types.ts) preserve these distincti
 data or a missing member.
 
 [Invitation acceptance](test/invitation-join.test.ts) checks two replies.
-`sessionStatusSchema` keeps only the boolean `authenticated` field from
+[The session check](../identity/sessions/README.robot.md) keeps only the boolean `authenticated` field from
 `GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
 string reason from `POST /members/join`. Both a first join and an already
 accepted invitation can proceed to the entry check.

@@ -1,3 +1,4 @@
+/** @file Check the session details and first-owner replies Web receives from Server. */
 import { z } from 'zod';
 
 /** Check the sign-in flag without requiring personal details. */

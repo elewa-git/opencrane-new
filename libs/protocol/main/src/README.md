@@ -29,7 +29,6 @@ reader may do now.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
   [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
   describe each part of a checked page.
-- [`identity.ts`](identity.ts) checks session details and first-owner replies.
 - [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
 - [Tool definitions](tool-definition.ts) check saved input fields before a review.

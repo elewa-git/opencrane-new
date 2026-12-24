@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import type { z } from 'zod';
 import {
-  surveyCommandSchema, type chatGroupsSchema, type sessionIdentitySchema,
-  type surveyReceiptSchema, type Progress,
+  surveyCommandSchema, type chatGroupsSchema, type surveyReceiptSchema, type Progress,
 } from '@opencrane/protocol';
+import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { NAVIGATE, type Navigate } from '../../../core/navigate';
 import { SurveyComponent } from './survey.component';

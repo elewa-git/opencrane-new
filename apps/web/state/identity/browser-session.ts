@@ -1,5 +1,5 @@
 import { Injectable, type OnDestroy } from '@angular/core';
-import { sessionStatusSchema } from '@opencrane/protocol';
+import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import { Subject } from 'rxjs';
 
 /** Ignore a focus event while the document is still hidden. */

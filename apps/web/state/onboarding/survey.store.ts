@@ -1,9 +1,10 @@
 import { computed, signal } from '@angular/core';
 import {
-  progressSchema, savedName, savedWork, savedStyle, savedTasks,
-  sessionIdentitySchema, surveyReceiptSchema, unknownSurveyStatusSchema,
-  type Progress, type SurveyAction, type SurveyCommand, type WorkAnswers,
+  progressSchema, savedName, savedWork, savedStyle, savedTasks, surveyReceiptSchema,
+  unknownSurveyStatusSchema, type Progress, type SurveyAction, type SurveyCommand,
+  type WorkAnswers,
 } from '@opencrane/protocol';
+import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../src/app/core/navigate';
 import { postOnboardingCommand } from './onboarding-command';
 import { readOnboardingReply } from './onboarding-reply';

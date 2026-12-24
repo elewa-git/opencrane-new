@@ -15,7 +15,7 @@ the short period for which Web may keep showing the picture.
 
 ## Where it fits
 
-This is the public entry point for [Protocol](../README.md).
+This is the main package of [Protocol](../README.md).
 The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
 and other libraries import these definitions into their own processes.
 The [public entry point](src/index.ts) also exposes the survey, persona and
@@ -36,8 +36,8 @@ flowchart LR
 ## What it is responsible for
 
 - Define shared reply shapes and share the record ID checks used by the browser.
-- Check which details the website can use from a session, such as a suggested name.
-- Recognise first-owner results and the reply to an invitation before opening the next page.
+- Check invitation replies after [Identity](../identity/sessions/README.md)
+  confirms the format of the sign-in reply.
 - Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
 - Check the [saved file receipt](src/append-receipt.ts) for an upload or a screenshot.
 - Check each [owner change](src/ownership.ts) against the event it records.
@@ -127,14 +127,13 @@ pending while a hold remains, and a root allowance by itself records no charge.
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol/main` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/main/test/identity.test.ts` for the
-[session tests](test/identity.test.ts). A signed-out reply includes a null user.
-A missing user field would fail this check.
+Run `nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts` for the
+[socket tests](test/messages.test.ts). The first greeting needs some text.
 
 ```ts
-import { sessionIdentitySchema } from '@opencrane/protocol';
+import { helloMessageSchema } from '@opencrane/protocol';
 
-const session = sessionIdentitySchema.parse({ authenticated: false, user: null });
+const message = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
 ```
 
 ## Where to read more
