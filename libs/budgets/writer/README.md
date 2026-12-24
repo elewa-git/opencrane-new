@@ -24,6 +24,9 @@ flowchart LR
   actor -->|apply change| replay["Budget replay"]
 ```
 
+[Budget operations](src/budget-writer.types.ts) supply the event name
+and fields. The event catalogue checks the fields before a write.
+
 ## What it is responsible for
 
 Preserve the original command and stream position across an interrupted

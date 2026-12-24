@@ -2,6 +2,8 @@
 import {
   matchesObservation, observedPayload, reconcileCharge, redundantTimeout,
 } from './settlement/settlement-amount.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
   type DispatchQueueDeadline } from '@opencrane/budgets-writer';
@@ -100,7 +102,7 @@ export class BudgetActor {
     return accessDeadline(options);
   }
   /** Write one budget event and carry its access check through to the append. */
-  private async append(type: string, payload: unknown, id: string = randomUUID(),
+  private async append(type: string, payload: EventPayload, id: string = randomUUID(),
     confirmAccess?: () => Promise<void>, deadline?: number) {
     const event = envelope(this.silo, `budget-${this.silo}`, type, payload, id, this.now());
     const expires = Math.min(this.commandDeadline, this.accessDeadline(confirmAccess, deadline));
@@ -160,7 +162,7 @@ export class BudgetActor {
   setRootAllowance(raw: unknown, fresh?: () => Promise<void>,
     deadline?: number) {
     /** Save the allowance through the same writer as every other spending change. */
-    const append = async (type: string, payload: unknown) => {
+    const append: AppendBudgetChange = async (type, payload) => {
       await fresh?.();
       await this.append(type, payload, undefined, fresh, deadline);
     };

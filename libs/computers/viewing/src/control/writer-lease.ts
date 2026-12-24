@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { randomUUID } from 'node:crypto';
@@ -66,7 +67,7 @@ function commandId(eventId: string, subject: string) {
 }
 /** Append once at the checked position and verify the saved event before returning. */
 async function append(store: EventStore, silo: string, subject: string,
-  type: string, data: Record<string, unknown>, input: Return,
+  type: string, data: EventPayload, input: Return,
   sequence: number, checkAccess: AccessCheck, system = false) {
   const event = envelope(silo, subject, type, data);
   event.id = commandId(input.commandId, subject);

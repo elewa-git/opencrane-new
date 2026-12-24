@@ -6,13 +6,16 @@
   "description": "Check whether a spending change was saved when the event log did not reply.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/budget-writer.ts"
+    ".": "./src/budget-writer.ts",
+    "./types": "./src/budget-writer.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
-    "@opencrane/events-envelope": "0.1.0"
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/events-fields": "0.1.0"
   }
 }

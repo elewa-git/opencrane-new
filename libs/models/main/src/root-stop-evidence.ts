@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -18,7 +19,6 @@ import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 type Root = BudgetState['roots'][number];
 export type RootStopReason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
 type StopEvidence = StoredEvent & { routine?: RoutineState };
-type Append = (type: string, payload: unknown) => Promise<void>;
 
 export async function readRootStopEvidence(store: EventStore, subject: string, position: number,
   deadline = performance.now() + 10_000) {
@@ -355,7 +355,7 @@ function matchesReason(root: Root, reason: RootStopReason, source: StopEvidence)
   }
 }
 export async function saveRootStop(state: BudgetState, silo: string, rootId: string,
-  reason: RootStopReason, source: StopEvidence, append: Append) {
+  reason: RootStopReason, source: StopEvidence, append: AppendBudgetChange) {
   function matchesRoot(root: Root) {
     return root.rootId === rootId;
   }

@@ -12,6 +12,9 @@ charging a second time. The caller supplies the decision and the lease.
 [budget-writer.ts](budget-writer.ts) keeps pending writes, checks their
 outcomes and limits the time available to repeat an access check.
 
+[The append callback](budget-writer.types.ts) restricts the changes a
+budget operation can ask the writer to record.
+
 ## How it connects
 
 The [event store](../../../event-store/main/README.md) supplies saved

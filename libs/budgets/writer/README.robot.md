@@ -6,6 +6,11 @@ Import `BudgetWriter` from `@opencrane/budgets-writer`. Supply an event store,
 silo id and a synchronous callback that applies a confirmed row. The caller
 owns the lease and serialises commands. Only the service starts the process.
 
+Use `AppendBudgetChange` from `@opencrane/budgets-writer/types` for a
+budget operation that supplies the event name and fields. The type accepts
+only registered budget names. The catalogue checks the payload for the
+selected change before the store accepts a write.
+
 ## Recovery
 
 - `ready` allows the next request. `recovering` retains the original event,
