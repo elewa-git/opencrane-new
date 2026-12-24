@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { type Binding, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { prepareMemoryReceipts } from '../src/memory-preparation.ts';
+import { prepareMemoryDecision } from '../src/memory-prepare-request.ts';
 import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
@@ -366,3 +367,63 @@ async function refusesUnsavedRestrictedMode(mode: typeof refusedExecutionModes[n
 }
 it.each(refusedExecutionModes)('refuses memory without a saved restricted mode (%s)',
   refusesUnsavedRestrictedMode);
+
+/** Refuse a denied preparation before touching its body. Validate a success before loading rights. */
+async function checksPreparationReply()
+{
+  const denied = new Response('not JSON', { status: 403 });
+  const saved = { preparationId: randomUUID(), inputGeneration: 'generation', extra: true };
+  const malformed = new Response(JSON.stringify(saved));
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  fetch.mockResolvedValueOnce(denied);
+  fetch.mockResolvedValueOnce(malformed);
+  const requestId = randomUUID();
+  const route = {
+    serverId: 'memory', connectionId: 'server', generation: 'generation', upstream: 'localhost:1',
+  };
+  function requireLeader()
+  {
+    return Promise.resolve();
+  }
+  function sign()
+  {
+    return Promise.resolve('test-preparation');
+  }
+  const memoryContext = vi.fn(sign);
+  const options = { routes: [route], requireLeader };
+  const identity = { memory: { memoryContext } };
+  const request = JSON.stringify(body);
+  function prepareForRoute(enabled: boolean)
+  {
+    return prepareMemoryDecision(enabled, store, binding, claims, request, headers,
+      requestId, options, identity);
+  }
+  try
+  {
+    await expect(prepareForRoute(false)).resolves.toEqual({ preparation: undefined, reads: undefined });
+    expect(memoryContext).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    await expect(prepareForRoute(true)).rejects.toThrow('Memory preparation refused');
+    expect(denied.bodyUsed).toBe(false);
+    await expect(prepareForRoute(true)).rejects.toThrow(z.ZodError);
+    expect(malformed.bodyUsed).toBe(true);
+    const expected = {
+      ...claims, requestId, preparing: true, operation: 'recall', contentAccess: 'private',
+      callId: 'call', bodyDigest: parsed.bodyDigest, contextPosition: 0, scopes: [scopeId],
+      dispatch: {
+        permitDigest: '0'.repeat(64), backendGeneration: route.generation,
+        schemaDigest: '0'.repeat(64), policyRevision: 0,
+      },
+    };
+    expect(memoryContext).toHaveBeenCalledTimes(2);
+    expect(memoryContext).toHaveBeenCalledWith(expected, expect.any(Number));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(decisionActivity).not.toHaveBeenCalled();
+  }
+  finally
+  {
+    fetch.mockRestore();
+  }
+}
+
+it('checks Memory preparation status and shape before reading the turn', checksPreparationReply);

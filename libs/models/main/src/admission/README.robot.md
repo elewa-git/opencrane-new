@@ -1175,7 +1175,10 @@ short access check or signing the executable control. Preparation uses a separat
 `preparing: true` credential with the original two-second signature lifetime.
 Only its initial authentication uses that lifetime; loading has its own ten-second
 limit. The returned random `preparationId` and `inputGeneration` become signed claims
-on the later control. The preparation credential is refused on the execution route.
+on the later control. The [preparation claims](../memory-prepare-request.types.ts) carry the selected
+operation and its binding to the original request. Check the status before reading
+the reply, then require exactly a preparation id and input generation before
+loading permissions. The preparation credential is refused on the execution route.
 The memory route allows 15 seconds for the HTTP authorisation response so preparation
 can finish. This transport timeout does not extend the signed pass or access deadline.
 

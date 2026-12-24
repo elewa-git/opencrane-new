@@ -9,13 +9,16 @@ import type { IncomingHttpHeaders } from 'node:http';
 import { parseMemoryRequest } from './mcp.ts';
 import type { ThreadIdentity } from './memory-context.ts';
 import type { McpDispatchOptions } from './mcp-dispatch.ts';
+import type { MemoryPreparationClaims, MemoryPreparationSigner }
+  from './memory-prepare-request.types.ts';
 
 const resultSchema = z.strictObject({ preparationId: z.uuid(), inputGeneration: z.string() });
 
 /** Ask the backend to prepare a signed operation before starting the short access check. */
 async function requestMemoryPreparation(claims: ThreadIdentity, raw: string,
   headers: IncomingHttpHeaders, requestId: string, options: McpDispatchOptions | undefined,
-  sign: ((claims: Record<string, unknown>, expiresAt: number) => Promise<string>) | undefined) {
+  sign: MemoryPreparationSigner | undefined)
+{
   const parsed = parseMemoryRequest(raw, headers);
   const input = parsed.input;
   if (!input) {
@@ -35,7 +38,7 @@ async function requestMemoryPreparation(claims: ThreadIdentity, raw: string,
   if (!route?.generation || !sign) throw new Error('Memory preparation unavailable');
   const dispatch = { permitDigest: '0'.repeat(64), backendGeneration: route.generation,
     schemaDigest: '0'.repeat(64), policyRevision: 0 };
-  const payload = { ...claims, operation: input.operation, scopes: [input.scopeId],
+  const payload: MemoryPreparationClaims = { ...claims, operation: input.operation, scopes: [input.scopeId],
     contentAccess: 'private', bodyDigest: parsed.bodyDigest,
     callId: parsed.request.params._meta.callId, requestId, contextPosition: 0,
     dispatch, preparing: true };
@@ -49,16 +52,17 @@ async function requestMemoryPreparation(claims: ThreadIdentity, raw: string,
     signal: AbortSignal.timeout(preparationMs) };
   const response = await fetch(`http://${route.upstream}/mcp/memory/server/prepare`, request);
   if (!response.ok) throw new Error('Memory preparation refused');
-  const result: unknown = await response.json();
-  return { ...resultSchema.parse(result), operation: input.operation };
+  const result = resultSchema.parse(await response.json());
+  return { ...result, operation: input.operation };
 }
 
 /** Load the matching reads only after the backend has prepared this operation. */
 export async function prepareMemoryDecision(memoryRoute: boolean, store: EventStore,
   binding: Binding, claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders,
   requestId: string, options: McpDispatchOptions | undefined,
-  identity: { conversationHistory?: DecisionConversationReader; memory?: { memoryContext:
-    (claims: Record<string, unknown>, expiresAt: number) => Promise<string> } }) {
+  identity: { conversationHistory?: DecisionConversationReader;
+    memory?: { memoryContext: MemoryPreparationSigner } })
+{
   let preparation: Awaited<ReturnType<typeof requestMemoryPreparation>>;
   let reads: Awaited<ReturnType<typeof prepareMemoryReads>> | undefined;
   if (memoryRoute) {
