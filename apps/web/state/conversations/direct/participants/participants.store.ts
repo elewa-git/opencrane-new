@@ -1,8 +1,6 @@
 /** @file Track the people a member can add to or remove from the selected group chat. */
 
 import { signal } from '@angular/core';
-import { chatParticipantCommandSchema } from '@opencrane/protocol';
-import { z } from 'zod';
 import {
   changeParticipant, checkDirectChange, fetchParticipants, searchColleagues,
 } from '../requests/chat-api';
@@ -12,11 +10,12 @@ import {
 import { ReadState } from '../../read-state.types';
 import type { Colleague } from '../../recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
-import type { ParticipantIdentity } from './participants.types';
+import { ChangeState, DirectResult } from '../requests/chat-api.types';
+import {
+  MembershipAction, ParticipantState, type MembershipChange, type ParticipantIdentity,
+} from './participants.types';
 
-type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';
-type Action = z.infer<typeof chatParticipantCommandSchema>['action'];
-type Change = { action: 'add' | 'remove'; participantId: string } | { action: 'leave' };
+const firstColleaguePage = '';
 
 /** Match the participant by member id even if their name changed. */
 function isColleague(memberId: string, person: Colleague): boolean {
@@ -42,15 +41,15 @@ function isNotPresent(present: Set<string>, person: Colleague): boolean {
 
 /** Manage the current participant review, including checks for a lost reply. */
 export class DirectChatParticipantsStore {
-  private readonly stateValue = signal<State>('closed');
+  private readonly stateValue = signal<ParticipantState>(ParticipantState.Closed);
   private readonly rowsValue = signal<{ memberId: string; displayName: string | null }[]>([]);
   private readonly queryValue = signal('');
   private readonly eligibleColleaguesValue = signal<Colleague[]>([]);
-  private readonly nextColleagueCursorValue = signal<string | null>('');
+  private readonly nextColleagueCursorValue = signal<string | null>(firstColleaguePage);
   private readonly colleagueSearchStateValue = signal<ReadState>(ReadState.Idle);
   private readonly noticeValue = signal('');
   private readonly commandIdValue = signal('');
-  private readonly actionValue = signal<Action | ''>('');
+  private readonly actionValue = signal<MembershipAction>(MembershipAction.None);
   private readonly accessPositionValue = signal(0);
   private readonly canManageValue = signal(false);
   private readonly canLeaveValue = signal(false);
@@ -107,31 +106,31 @@ export class DirectChatParticipantsStore {
   /** Load current members or offer to check an unresolved change. */
   async open(): Promise<void> {
     if (this.commandId()) {
-      this.stateValue.set('unknown');
+      this.stateValue.set(ParticipantState.Unconfirmed);
       this.noticeValue.set('The result is unknown. Check the original change status.');
       return;
     }
-    this.stateValue.set('loading');
+    this.stateValue.set(ParticipantState.Loading);
     this.noticeValue.set('');
     this.staleValue.set(undefined);
     this.queryValue.set('');
     await this.read();
-    if (this.state() === 'ready' && this.canManage()) await this.searchEligible();
+    if (this.state() === ParticipantState.Ready && this.canManage()) await this.searchEligible();
   }
 
   /** Stop outstanding reads when the participant panel is dismissed. */
   close(): void {
-    this.stateValue.set('closed');
+    this.stateValue.set(ParticipantState.Closed);
   }
 
   /** Forget protected participant details and pending changes before another selection. */
   reset(): void {
     this.request?.abort();
     this.colleagueSearchRequest?.abort();
-    this.stateValue.set('closed');
+    this.stateValue.set(ParticipantState.Closed);
     this.rowsValue.set([]);
     this.commandIdValue.set('');
-    this.actionValue.set('');
+    this.actionValue.set(MembershipAction.None);
     this.accessPositionValue.set(0);
     this.canManageValue.set(false);
     this.canLeaveValue.set(false);
@@ -139,25 +138,28 @@ export class DirectChatParticipantsStore {
     this.noticeValue.set('');
     this.queryValue.set('');
     this.eligibleColleaguesValue.set([]);
-    this.nextColleagueCursorValue.set('');
+    this.nextColleagueCursorValue.set(firstColleaguePage);
     this.colleagueSearchStateValue.set(ReadState.Idle);
     this.staleValue.set(undefined);
   }
 
   /** Exclude people who have already joined this conversation. */
   eligible(): Colleague[] {
-    const memberIds = this.rows().map(memberIdOf);
+    const participants = this.rows();
+    const memberIds = participants.map(memberIdOf);
     const present = new Set(memberIds);
     const stale = this.stale();
     if (stale) present.add(stale.memberId);
-    return this.eligibleColleagues().filter(isNotPresent.bind(null, present));
+    const eligible = this.eligibleColleagues();
+    const available = isNotPresent.bind(null, present);
+    return eligible.filter(available);
   }
 
   /** Start a fresh search for someone who could join the conversation. */
   setQuery(query: string): void {
     this.queryValue.set(query);
     this.eligibleColleaguesValue.set([]);
-    this.nextColleagueCursorValue.set('');
+    this.nextColleagueCursorValue.set(firstColleaguePage);
     void this.searchEligible();
   }
 
@@ -169,17 +171,17 @@ export class DirectChatParticipantsStore {
 
   /** Ask Server to add the selected colleague. */
   async add(memberId: string): Promise<void> {
-    await this.send({ action: 'add', participantId: memberId });
+    await this.send({ action: MembershipAction.Add, participantId: memberId });
   }
 
   /** Ask Server to remove the selected participant. */
   async remove(memberId: string): Promise<void> {
-    await this.send({ action: 'remove', participantId: memberId });
+    await this.send({ action: MembershipAction.Remove, participantId: memberId });
   }
 
   /** Request removal of the current member from this conversation. */
   async leave(): Promise<void> {
-    await this.send({ action: 'leave' });
+    await this.send({ action: MembershipAction.Leave });
   }
 
   /** Keep the participant drawer aligned with the live changes accepted by the conversation. */
@@ -190,12 +192,16 @@ export class DirectChatParticipantsStore {
     this.request?.abort();
     const participants = this.rows();
     if (change.type === ParticipantEvent.Removed) {
-      this.rowsValue.set(participants.filter(isNotParticipant.bind(null, participantId)));
+      const keep = isNotParticipant.bind(null, participantId);
+      const remaining = participants.filter(keep);
+      this.rowsValue.set(remaining);
       return;
     }
     if (participants.some(isColleague.bind(null, participantId)))
       return;
-    const colleague = this.colleagues().find(isColleague.bind(null, participantId));
+    const known = this.colleagues();
+    const matches = isColleague.bind(null, participantId);
+    const colleague = known.find(matches);
     this.rowsValue.set([...participants, {
       memberId: participantId,
       displayName: colleague?.displayName ?? null,
@@ -205,18 +211,18 @@ export class DirectChatParticipantsStore {
   /** Refresh an open participant list without losing an outstanding change. */
   async refreshCurrent(): Promise<void> {
     const conversationId = this.conversationId();
-    if (!conversationId || this.state() === 'closed' || !this.readAllowed()) return;
+    if (!conversationId || this.state() === ParticipantState.Closed || !this.readAllowed()) return;
     this.request?.abort();
     const request = new AbortController();
     this.request = request;
     const result = await fetchParticipants(conversationId, request.signal);
     if (request.signal.aborted || conversationId !== this.conversationId()
       || !this.readAllowed()) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== DirectResult.Ok) {
       this.noticeValue.set('Participants could not be refreshed. Try again.');
       return;
     }
@@ -235,29 +241,29 @@ export class DirectChatParticipantsStore {
     const result = await checkDirectChange(conversationId, commandId, new AbortController().signal);
     this.checkingValue.set(false);
     if (conversationId !== this.conversationId() || !this.readAllowed()) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
     }
-    if (result.kind !== 'ok') {
-      this.stateValue.set('unknown');
+    if (result.kind !== DirectResult.Ok) {
+      this.stateValue.set(ParticipantState.Unconfirmed);
       this.noticeValue.set('The result is still unknown. Check this change again.');
       return;
     }
-    if (result.value.projection.iam === 'applying'
-      || result.value.projection.content === 'applying') {
-      this.stateValue.set('applying');
+    if (result.value.projection.iam === ChangeState.Applying
+      || result.value.projection.content === ParticipantState.Applying) {
+      this.stateValue.set(ParticipantState.Applying);
       this.noticeValue.set('Applying participant change…');
       return;
     }
-    const wasLeave = this.action() === 'leave';
+    const wasLeave = this.action() === MembershipAction.Leave;
     this.commandIdValue.set('');
-    this.actionValue.set('');
+    this.actionValue.set(MembershipAction.None);
     if (wasLeave) {
       this.accessChanged();
       return;
     }
-    this.stateValue.set('ready');
+    this.stateValue.set(ParticipantState.Ready);
     this.noticeValue.set('Participant change confirmed.');
     await this.read();
   }
@@ -272,12 +278,12 @@ export class DirectChatParticipantsStore {
     const result = await fetchParticipants(conversationId, request.signal);
     if (request.signal.aborted || conversationId !== this.conversationId()
       || !this.readAllowed()) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
     }
-    if (result.kind !== 'ok') {
-      this.stateValue.set('failed');
+    if (result.kind !== DirectResult.Ok) {
+      this.stateValue.set(ParticipantState.Failed);
       this.noticeValue.set('Participants could not be loaded. Try again.');
       return;
     }
@@ -285,7 +291,7 @@ export class DirectChatParticipantsStore {
     this.accessPositionValue.set(result.value.accessPosition);
     this.canManageValue.set(result.value.canManage);
     this.canLeaveValue.set(result.value.canLeave);
-    this.stateValue.set('ready');
+    this.stateValue.set(ParticipantState.Ready);
   }
 
   /** Ignore a late result after the search has changed or the panel has closed. */
@@ -296,14 +302,15 @@ export class DirectChatParticipantsStore {
     const request = new AbortController();
     this.colleagueSearchRequest = request;
     this.colleagueSearchStateValue.set(ReadState.Loading);
-    const result = await searchColleagues(this.query().trim(), request.signal, after);
+    const query = this.query();
+    const result = await searchColleagues(query.trim(), request.signal, after);
     if (request.signal.aborted || conversationId !== this.conversationId()
       || !this.readAllowed()) return;
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== DirectResult.Ok) {
       this.colleagueSearchStateValue.set(ReadState.Failed);
       return;
     }
@@ -315,44 +322,46 @@ export class DirectChatParticipantsStore {
   }
 
   /** Submit one change against the reviewed membership position. */
-  private async send(change: Change): Promise<void> {
+  private async send(change: MembershipChange): Promise<void> {
     const conversationId = this.conversationId();
-    if (!conversationId || this.state() !== 'ready') return;
+    if (!conversationId || this.state() !== ParticipantState.Ready) return;
     const commandId = newDirectCommandId('participant');
     this.commandIdValue.set(commandId);
     this.actionValue.set(change.action);
-    this.stateValue.set('applying');
+    this.stateValue.set(ParticipantState.Applying);
     this.noticeValue.set('Applying participant change…');
     const result = await changeParticipant(conversationId, {
       ...change, id: commandId, expectedAccessPosition: this.accessPosition(),
     }, new AbortController().signal);
     if (conversationId !== this.conversationId() || !this.readAllowed()) return;
-    if (result.kind === 'access_changed' && change.action === 'add' && result.status === 403) {
-      this.staleValue.set(this.colleagues().find(isColleague.bind(null, change.participantId)));
+    if (result.kind === DirectResult.AccessChanged && change.action === MembershipAction.Add && result.status === 403) {
+      const known = this.colleagues();
+      const matches = isColleague.bind(null, change.participantId);
+      this.staleValue.set(known.find(matches));
       this.commandIdValue.set('');
-      this.actionValue.set('');
+      this.actionValue.set(MembershipAction.None);
       await this.read();
-      if (this.state() === 'ready' && this.readAllowed()) {
+      if (this.state() === ParticipantState.Ready && this.readAllowed()) {
         this.noticeValue.set('That colleague is no longer in the company.');
         await this.refreshColleagues();
       }
       return;
     }
-    if (result.kind === 'access_changed') {
+    if (result.kind === DirectResult.AccessChanged) {
       this.accessChanged();
       return;
     }
-    if (result.kind === 'unavailable' || result.kind === 'access_applying') {
-      this.stateValue.set('unknown');
+    if (result.kind === DirectResult.Unavailable || result.kind === DirectResult.Applying) {
+      this.stateValue.set(ParticipantState.Unconfirmed);
       this.noticeValue.set('The reply was lost. Check the original change status.');
       return;
     }
-    if (result.kind !== 'ok') {
+    if (result.kind !== DirectResult.Ok) {
       this.commandIdValue.set('');
-      this.actionValue.set('');
-      this.stateValue.set('ready');
+      this.actionValue.set(MembershipAction.None);
+      this.stateValue.set(ParticipantState.Ready);
       this.noticeValue.set('Participants changed. Refresh the list before trying again.');
-      if (change.action === 'add') await this.refreshColleagues();
+      if (change.action === MembershipAction.Add) await this.refreshColleagues();
       await this.read();
       return;
     }

@@ -23,6 +23,11 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
+import {
+  ChangeState, DirectEvent, DirectMode,
+} from '../../../../../state/conversations/direct/requests/chat-api.types';
+import { ParticipantState } from '../../../../../state/conversations/direct/participants/participants.types';
+import { SendPhase, SendState } from '../../../../../state/conversations/direct/sending/sending.types';
 import { DirectViewStore } from '../../../../../state/conversations/direct/view/direct-view.store';
 import { DirectFocus } from '../../../../../state/conversations/direct/view/direct-focus.types';
 import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
@@ -68,6 +73,12 @@ export class DirectChatComponent implements OnInit, OnDestroy
   protected readonly exceedsDirectRecipientLimit = exceedsDirectRecipientLimit;
   /** Keep the page and its access notice on the same set of states. */
   protected readonly visitState = PageState;
+  protected readonly mode = DirectMode;
+  protected readonly events = DirectEvent;
+  protected readonly participantState = ParticipantState;
+  protected readonly sendPhase = SendPhase;
+  protected readonly sendState = SendState;
+  protected readonly changeState = ChangeState;
   /** Show the list and transcript independently while their reads settle. */
   protected readonly readState = ReadState;
   /** Offer another assistant lookup only after the previous one failed. */
@@ -149,7 +160,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Move focus into the participant panel once the group membership is available. */
   protected async openParticipants(): Promise<void>
   {
-    if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== 'group')
+    if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== DirectMode.Group)
       return;
     this.view.enterParticipants();
     await this.page.participantManager.open();
@@ -159,7 +170,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Return focus only after the pending membership change has settled. */
   protected closeParticipants(): void
   {
-    if (this.page.participantManager.state() === 'applying')
+    if (this.page.participantManager.state() === ParticipantState.Applying)
       return;
     this.page.participantManager.close();
     this.view.leaveParticipants();
