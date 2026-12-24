@@ -1,9 +1,7 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import {
-  chatListSchema, chatMessageRefusalSchema, type ChatConversation,
-} from '@opencrane/protocol';
+import { chatListSchema, type ChatConversation } from '@opencrane/protocol';
 import { sessionDefaults } from '@opencrane/protocol-conversations/session-defaults';
 
 import { WebSocketStore } from '../../connection/websocket.store';
@@ -28,6 +26,7 @@ import {
   chatError, chatFailureMessage, isChatAccessFailure, MessageRefused, postChat,
   readChatIdentity, requestChat, savedChatChange,
 } from '../requests/chat-session-http';
+import { ChatMessageRefusal } from '../requests/chat-session-http.types';
 import { SessionExecutionMode } from '../session-mode.types';
 import { hasSavedClose } from '../turns/chat-state';
 import { SessionDelayStore } from './session-delay.store';
@@ -404,8 +403,8 @@ export class ChatSessionStore implements OnDestroy
   private async sendFailed(error: Error): Promise<void>
   {
     this.delivery.failed(error);
-    const reasons = chatMessageRefusalSchema.shape.reason.enum;
-    if (error instanceof MessageRefused && error.reason === reasons.personal_plan_refused)
+    if (error instanceof MessageRefused
+      && error.reason === ChatMessageRefusal.personal_plan_refused)
       return this.assignment.planRefused();
     this.fail(error);
   }

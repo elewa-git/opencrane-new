@@ -2,21 +2,22 @@
 
 import { computed, effect, signal } from '@angular/core';
 import {
-  chatContextSchema, chatGptPlanRefusalSchema, currentChatGptUsage, memoryAdmissionSchema,
+  chatContextSchema, currentChatGptUsage,
   type ChatContext, type MemoryAdmission, type ServerMessage,
 } from '@opencrane/protocol';
+import { issues as setupIssue } from '../../../src/app/core/chat/chat-setup.types';
 import { currentMemberName } from '../../presentation';
 import type { ChatIdentity } from '../requests/chat-session-http.types';
 import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
-import type { AssignmentState } from './personal-assignment.types';
+import {
+  memoryAdmissionDisabled, PersonalPlanRefusal, type AssignmentState,
+} from './personal-assignment.types';
 import { TurnAuthor, TurnState, type Turn } from '../turns/chat-state.types';
 import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 
-const setupIssue = chatContextSchema.shape.personalChatIssue.unwrap().enum;
-const planRefusal = chatGptPlanRefusalSchema.shape.reason.enum;
 const failedModelRequest = 'model_error';
 const contextMessages = {
   Subscribe: 'subscribe',
@@ -45,7 +46,7 @@ export class PersonalAssignmentStore
   /** Use the personal assistant assigned to this member, if any. */
   readonly assistantId = this.assistantIdValue.asReadonly();
   private readonly memoryAdmissionValue = signal<MemoryAdmission>({
-    state: memoryAdmissionSchema.shape.state.value, failing: ['Private memory checks have not all passed.'],
+    state: memoryAdmissionDisabled, failing: ['Private memory checks have not all passed.'],
   });
   /** Keep Memory disabled until the private checks succeed. */
   readonly memoryAdmission = this.memoryAdmissionValue.asReadonly();
@@ -236,7 +237,7 @@ export class PersonalAssignmentStore
     this.roleValue.set(undefined);
     this.assistantIdValue.set(null);
     this.displayNameValue.set(currentMemberName);
-    this.memoryAdmissionValue.set({ state: memoryAdmissionSchema.shape.state.value, failing: [] });
+    this.memoryAdmissionValue.set({ state: memoryAdmissionDisabled, failing: [] });
     this.personalConnectionsValue.set(false);
   }
 
@@ -314,7 +315,7 @@ export class PersonalAssignmentStore
     const previous = this.plan()?.usage?.checkedAt;
     this.apply(context);
     // Leave a new failure alone until its matching draft has been recovered.
-    if (this.planRefusal() !== planRefusal.usage_limit)
+    if (this.planRefusal() !== PersonalPlanRefusal.usage_limit)
       return;
     const usage = currentChatGptUsage(this.plan()?.usage, Math.floor(Date.now() / 1000));
     if (!usage?.windows.length || usage.checkedAt <= (previous ?? 0))

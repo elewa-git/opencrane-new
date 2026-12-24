@@ -1,9 +1,17 @@
 /** @file Describe the session values used to check the personal assistant and plan. */
 
 import type { Signal } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol';
+import {
+  chatGptPlanRefusalSchema, memoryAdmissionSchema, type ChatConversation,
+} from '@opencrane/protocol';
 import type { SessionDraftsStore } from '../drafts/session-drafts.store';
 import type { Turn } from '../turns/chat-state.types';
+
+/** Explain a refusal using the same reason checked by the browser's plan validator. */
+export const PersonalPlanRefusal = chatGptPlanRefusalSchema.shape.reason.enum;
+
+/** Show the private memory restriction when the chat context reports this admission state. */
+export const memoryAdmissionDisabled = memoryAdmissionSchema.shape.state.value;
 
 /** Apply the checked assignment to the session that requested it. */
 export interface AssignmentState

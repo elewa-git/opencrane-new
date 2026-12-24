@@ -10,6 +10,9 @@ Drop a private reply when the session closes, the member stops it or access chan
 ## Main files
 
 The [assignment](personal-assignment.store.ts) tracks the current member and selected plan.
+The [assignment choices](personal-assignment.types.ts) explain a refused plan or disabled Memory
+using the same values as the incoming chat contract. The [setup choices](../../../src/app/core/chat/README.md)
+identify which account or service needs attention.
 The [private reply](private-reply.store.ts) holds the current assistant output for this visit.
 
 ## How it connects

@@ -17,6 +17,8 @@ available choices. The [payer lookup](paying-group-name.store.ts) reads the curr
 
 The [workspace](../../../src/app/features/conversations/workspace/README.md) reads
 both values. The [account plan](../../account/plan/README.md) supplies usage readings.
+The [assignment choices](../personal/personal-assignment.types.ts) and
+[setup choices](../../../src/app/core/chat/README.md) distinguish a plan refusal from a spending limit.
 A change of payment source does not submit a draft.
 
 ## How to run or test it

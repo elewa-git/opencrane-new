@@ -1,8 +1,11 @@
 /** @file Describe the checked requests and replies for chats with an assistant. */
 
-import type { ChatContext } from '@opencrane/protocol';
+import { chatMessageRefusalSchema, type ChatContext } from '@opencrane/protocol';
 import { ConversationMode } from '../list/conversation-list.types';
 import type { PendingChatMessage } from './pending-message.types';
+
+/** Distinguish an unfinished welcome from a refused personal plan when sending a message. */
+export const ChatMessageRefusal = chatMessageRefusalSchema.shape.reason.enum;
 
 /** Show a signed-in display name without changing the checked chat context. */
 export type ChatIdentity = {

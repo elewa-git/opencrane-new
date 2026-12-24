@@ -10,8 +10,10 @@ import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
 import { currentMemberName } from '../../presentation';
 import { retryRead } from '../../connection/reads/read-retry';
-import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
-import type { ChatIdentity, SavedChatCommand } from './chat-session-http.types';
+import {
+  ChatMessageRefusal, ChatSendFailure,
+  type ChatCommand, type ChatIdentity, type SavedChatCommand, type SendFailure,
+} from './chat-session-http.types';
 import type { PendingChatMessage } from './pending-message.types';
 
 const requestTimeoutMs = 15_000;
@@ -106,8 +108,9 @@ async function checkMessageRefusal(response: Response, personalPlan: boolean): P
   } catch (cause) {
     throw new ReadFailure(response.status, { cause: chatError.parse(cause) });
   }
-  const reasons = chatMessageRefusalSchema.shape.reason.enum;
-  const expected = planRefusal ? reasons.personal_plan_refused : reasons.welcome_required;
+  const expected = planRefusal
+    ? ChatMessageRefusal.personal_plan_refused
+    : ChatMessageRefusal.welcome_required;
   if (refusal.success && refusal.data.reason === expected) {
     throw new MessageRefused(expected);
   }

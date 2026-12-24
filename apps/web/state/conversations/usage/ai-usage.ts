@@ -1,7 +1,8 @@
 /** @file Keep the displayed assistant allowance in sync with the selected payment choice. */
 
 import { computed, inject, Injectable } from '@angular/core';
-import { chatContextSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol';
+import { issues } from '../../../src/app/core/chat/chat-setup.types';
+import { PersonalPlanRefusal } from '../personal/personal-assignment.types';
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { UsageMode } from './ai-usage.types';
 import { currentPlanUsage } from '../../account/plan/current-plan-usage';
@@ -41,8 +42,7 @@ export class AiUsage
   /** Accept a confirmed refusal even before the next allowance reading. */
   private limitReached(): boolean
   {
-    const reasons = chatGptPlanRefusalSchema.shape.reason.enum;
-    return this.remaining() === 0 || this.assignment.planRefusal() === reasons.usage_limit;
+    return this.remaining() === 0 || this.assignment.planRefusal() === PersonalPlanRefusal.usage_limit;
   }
 
   /** Keep the payment choice stable while a message or account check is in flight. */
@@ -55,7 +55,6 @@ export class AiUsage
   /** Treat a refusal during setup in the same way as a limit on the current offer. */
   private checkOrganisationLimit(): boolean
   {
-    const issues = chatContextSchema.shape.personalChatIssue.unwrap().enum;
     return this.assignment.plan()?.organisationLimitReached === true
       || this.chat.setupIssue() === issues.spending;
   }
