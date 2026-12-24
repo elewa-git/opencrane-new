@@ -10,7 +10,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { installWorker } from '../src/integrations/install-worker.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
-import { budgets, BudgetActor, readBudget, settlementHandler } from '@opencrane/models';
+import { budgets, BudgetActor, settlementHandler } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { history } from '@opencrane/event-store';

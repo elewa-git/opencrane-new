@@ -20,6 +20,8 @@ define the data that can be saved.
 flowchart LR
   writer["Budget writer"] -.-> limits["Spending limits"]
   server["Server"] -.-> limits
+  server -.-> pages["Budget pages"]
+  pages -.-> replay
   limits -.-> replay["Budget replay"]
   writer -.-> replay
   accounts["Spending projection"] -.-> replay
@@ -31,6 +33,8 @@ flowchart LR
 
 [Spending limits](ceilings/README.md) checks retries, restores a missing
 default payer and verifies who can see a saved receipt.
+The [page reader](pages/README.md) reads the saved snapshot and can apply newer
+events before returning the balance.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
 

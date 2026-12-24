@@ -6,7 +6,7 @@ import { jetstream } from '@nats-io/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, type Query } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
-import { readBudget } from '../src/budgets/budget-read.ts';
+import { readBudget } from '@opencrane/budgets-pages';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { budgetSummary, totals } from '@opencrane/budgets-replay';

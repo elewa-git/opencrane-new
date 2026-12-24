@@ -678,7 +678,7 @@ Read group and model access checkpoints as needed, candidate ids, limits and
 resource summaries within one ten-second deadline. Check the deadline before
 each query and before returning the page. Send the same deadline to the
 [team or assistant query](../../../../projections/main/src/model-access.ts) and
-the [saved budget read](budget-read.ts). Only a caller supplying an event
+the [saved budget read](../../../../budgets/pages/src/budget-read.ts). Only a caller supplying an event
 store also asks for a separate replay. A missing checkpoint means
 the page may still change. Advance from the last examined id even when a page
 has no eligible choices. When the budget table is behind, report the limit as

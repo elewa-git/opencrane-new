@@ -12,8 +12,8 @@ import {
   BudgetCapStatus, BudgetChoicesStatus,
 } from '@opencrane/protocol-models-budgets/choices';
 
-import type { BudgetPageOptions as ReadOptions } from './budget-page.types.ts';
-import { readBudget } from './budget-read.ts';
+import type { BudgetPageOptions as ReadOptions } from '@opencrane/budgets-pages/types';
+import { readBudget } from '@opencrane/budgets-pages';
 import { readBudgetResource } from './budget-resource.ts';
 
 type ChoiceQuery = z.infer<typeof budgetChoicesQuerySchema>;

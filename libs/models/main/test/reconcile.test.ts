@@ -1,6 +1,6 @@
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { readBudget } from '../src/budgets/budget-read.ts';
+import { readBudget } from '@opencrane/budgets-pages';
 import { BudgetActor } from '../src/index.ts';
 import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';

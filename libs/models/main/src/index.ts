@@ -3,7 +3,6 @@
 export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
   type SpendingCall } from './budgets/accounting/accounting.ts';
 export { privateCallers } from './admission/private-callers.ts';
-export type { BudgetPageOptions } from './budgets/budget-page.types.ts';
 export { loadPage as readBudgetChoices } from './budgets/budget-choices.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
 export { pendingBudgetStops, type BudgetStop } from './budgets/pending-budget-stops.ts';
@@ -19,7 +18,6 @@ export type { DecisionConversationReader } from './admission/decision-conversati
 export type { ChildStartRequest } from './admission/decision-operations.types.ts';
 export { ingestUsage, gatewayUsage } from './admission/gateway.ts';
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
-export { readBudget } from './budgets/budget-read.ts';
 export { taskRouting, modelForTask, type TaskKind } from './selection/routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';

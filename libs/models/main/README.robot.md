@@ -51,7 +51,7 @@ and [hosted tools](#hosted-image-admission-receipts).
 
 A continuation tells [Server](../../../apps/server/src/models/README.md)
 where to resume a report. Server supplies the secret, validated query and
-[budget page options](src/budgets/budget-page.types.ts). Models returns the
+[budget page options](../../budgets/pages/src/budget-page.types.ts). Models returns the
 allowed response fields and signs the next position. Each of the following
 readers uses its own signing prefix and restart error.
 

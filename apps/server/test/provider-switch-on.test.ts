@@ -6,8 +6,9 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
 import {
   BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled, providerCommand,
-  providerSecretRef, readBudget, readEffect, resolveEffect,
+  providerSecretRef, readEffect, resolveEffect,
 } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';

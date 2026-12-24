@@ -19,8 +19,9 @@ import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import {
-  readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting, readBudget,
+  readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, taskRouting,
 } from '@opencrane/models';
+import { readBudget } from '@opencrane/budgets-pages';
 import { totals, budgetSummary } from '@opencrane/budgets-replay';
 import { models, priceTableId, shortContextTokens } from '@opencrane/models-pricing';
 import type { Query } from '@opencrane/projections';

@@ -2,7 +2,7 @@
 import { OutgoingMessage, ServerResponse } from 'node:http';
 import { parseEventByType } from '@opencrane/events/parse';
 import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest';
-import { readBudget } from '../src/index.ts';
+import { readBudget } from '@opencrane/budgets-pages';
 import { history } from '@opencrane/event-store';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 import { fixture } from './fixture.ts';
