@@ -13,8 +13,93 @@ import {
 import { messagePostedDataSchema } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
+
+const member = 'human';
+const service = 'system';
+const assistant = 'agent';
+const humanOperator = { kind: member, id: 'operator' } as const;
+const registered = 'mcp.server_registered';
+const hosted = 'hosted';
+const remote = 'remote';
+const upstream = { host: 'api.example.com', port: 443 };
+const imageInstallation = { platform: 'linux/amd64', attemptId: 1, upstream };
+const digest = 'a'.repeat(64);
+const registration = {
+  serverId: 'server',
+  registeredBy: humanOperator.id,
+  kind: hosted,
+  locator: `registry.example.com/org/server@sha256:${digest}`,
+};
+const installation = { ...registration, installation: imageInstallation };
+const record = {
+  id: 'installation-1',
+  silo: 'example',
+  subject: 'mcp-server',
+  time: '2026-01-01T00:00:00.000Z',
+  source: 'registration-test',
+  type: registered,
+  correlation: {},
+  data: installation,
+};
+const image = { ...record, principal: humanOperator };
+
+/** Require a validated first installation and the same principal who registered it. */
+function checkInstallation()
+{
+  const expected = {
+    serverId: registration.serverId,
+    locator: registration.locator,
+    installation: imageInstallation,
+  };
+  const saved = readHostedInstallation(image);
+  const actual = expect(saved);
+  actual.toEqual(expected);
+}
+
+/** Reject an unrelated event, a missing principal, a service, an agent and a different member. */
+function rejectOtherPrincipals()
+{
+  const system = { kind: service, id: humanOperator.id } as const;
+  const agent = { kind: assistant, id: humanOperator.id } as const;
+  const other = { ...humanOperator, id: 'other' };
+  const changed = 'mcp.tools_changed';
+  const reports = [
+    { ...image, type: changed },
+    record,
+    { ...image, principal: system },
+    { ...image, principal: agent },
+    { ...image, principal: other },
+  ];
+  for (const report of reports)
+  {
+    const result = readHostedInstallation(report);
+    const check = expect(result);
+    check.toBeUndefined();
+  }
+}
+
+/** Reject malformed records and registrations that never requested this scan. */
+function rejectOtherRegistrations()
+{
+  const webServer = { ...registration, kind: remote, locator: 'https://example.com/mcp' };
+  const retry = { ...imageInstallation, attemptId: 2 };
+  const noDigest = { ...installation, locator: 'registry.example.com/org/server' };
+  const records = [registration, webServer, noDigest, { ...installation, installation: retry }];
+  for (const data of records)
+  {
+    const report = { ...image, data };
+    const result = readHostedInstallation(report);
+    const check = expect(result);
+    check.toBeUndefined();
+  }
+}
+
+it('reads the image and first attempt saved by the registering member', checkInstallation);
+it('rejects installation claims from other events and principals', rejectOtherPrincipals);
+it('rejects unpinned images, later attempts and other registrations', rejectOtherRegistrations);
 
 /** Check that recording an uncertain cost and resolving it use the same validators as replay. */
 function checkEffectContracts()

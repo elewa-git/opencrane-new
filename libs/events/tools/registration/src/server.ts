@@ -1,12 +1,20 @@
 /** @file Check the saved tool server source and the options allowed for that source. */
 import { z } from 'zod';
 
+import { PrincipalKind } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { id } from '@opencrane/events-fields';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 
 import { hostedImageInstallationSchema } from './installation.ts';
 import { hostedLocatorSchema, remoteLocatorSchema } from './locators.ts';
 import { ToolServerSource } from './source.types.ts';
+
+/** Identify the saved request that starts a tool server's history. */
+export const ToolRegistrationEventType = {
+  /** Record the address or pinned image supplied by the registering member. */
+  Registered: 'mcp.server_registered',
+} as const;
 
 const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };
 const remoteRegistration = z.strictObject({
@@ -32,4 +40,26 @@ export const mcpServerRegisteredDataSchema = z.discriminatedUnion('kind', [
 function credentialFreeInstallation(data: z.infer<typeof hostedRegistration>): boolean
 {
   return data.installation === undefined || data.credentialContract === undefined;
+}
+
+/**
+ * Read the first image installation only when the registering member issued the command.
+ * Callers must still check the silo, stream and command they are reading.
+ */
+export function readHostedInstallation(event: EventEnvelope)
+{
+  if (event.type !== ToolRegistrationEventType.Registered)
+    return;
+  if (event.principal?.kind !== PrincipalKind.Human)
+    return;
+  const result = mcpServerRegisteredDataSchema.safeParse(event.data);
+  if (!result.success)
+    return;
+  const record = result.data;
+  if (record.kind !== ToolServerSource.Hosted || !record.installation)
+    return;
+  if (record.registeredBy !== event.principal.id)
+    return;
+  const { serverId, locator, installation } = record;
+  return { serverId, locator, installation };
 }

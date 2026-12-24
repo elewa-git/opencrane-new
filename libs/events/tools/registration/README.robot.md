@@ -21,6 +21,16 @@ and port. The installation object must be complete. A registration can
 request installation or declare [startup credentials](../credentials/README.robot.md).
 The validator refuses a record that combines them.
 
+## First installation
+
+Use `ToolRegistrationEventType.Registered` and `readHostedInstallation` from
+`@opencrane/events-tools-registration/server` when reading the first installation.
+The reader requires a human principal whose identifier matches `registeredBy`.
+It returns the server identifier, pinned locator and checked installation.
+A malformed payload, a remote server or a registration without a first attempt
+returns no installation. Callers check which silo and stream they are reading,
+which command they expect and whether the member may act.
+
 ## Replay
 
 The [projection](../../../projections/main/src/mcp-catalogue.ts) uses the same

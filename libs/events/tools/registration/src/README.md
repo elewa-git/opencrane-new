@@ -12,7 +12,8 @@ Keep the source names used in the event log and catalogue in agreement.
 [locators.ts](locators.ts) checks the address or image associated with that source.
 [platform.ts](platform.ts) checks the Linux image architecture for installation, scanning and discovery.
 [installation.ts](installation.ts) checks the first attempt to install a hosted image.
-[server.ts](server.ts) selects the permitted settings for the recorded source.
+[server.ts](server.ts) checks the settings for the recorded source and ties an installation
+to the member who registered the server.
 
 ## How it connects
 
