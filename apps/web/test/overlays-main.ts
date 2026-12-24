@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
+import { _WatchStartup } from '../src/startup-error';
 import { HingeDrawer } from '../src/app/ui/hinge-drawer';
 import { ModalSheet } from '../src/app/ui/modal-sheet';
 
@@ -20,12 +21,10 @@ import { ModalSheet } from '../src/app/ui/modal-sheet';
       </oc-modal-sheet>
     }`,
 })
-class OverlayVisualHost {
+class OverlayVisualHost
+{
   protected readonly drawer = location.search === '?drawer';
 }
 
-function reportFailure(error: unknown): void {
-  console.error(error);
-}
-
-void bootstrapApplication(OverlayVisualHost).catch(reportFailure);
+const startup = bootstrapApplication(OverlayVisualHost);
+void _WatchStartup(startup);

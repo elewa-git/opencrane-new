@@ -23,6 +23,7 @@ Individual Angular components keep their specs alongside the component.
 - [private-reply-browser.test.ts](private-reply-browser.test.ts) exercises a private reply.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.
 - [live-view-main.ts](live-view-main.ts) and [overlays-main.ts](overlays-main.ts) start isolated browser views.
+  Both use the [website startup check](../src/startup-error.ts) to report failures.
 - [Support](support/README.md) supplies controlled replies and workspace setup.
 
 ## How it connects
