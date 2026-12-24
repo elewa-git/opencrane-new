@@ -129,7 +129,9 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     const executableOptions = { mode: 0o755 };
     mkdirSync(join(directory, 'bin'));
     mkdirSync(join(directory, 'libs/example'), directoryOptions);
-    mkdirSync(join(directory, 'scripts'), directoryOptions);
+    mkdirSync(join(directory, 'scripts/ci'), directoryOptions);
+    const runner = new URL('./quality.mjs', import.meta.url);
+    writeFileSync(join(directory, 'scripts/ci/quality.mjs'), readFileSync(runner));
     writeFileSync(join(directory, 'bin/npm'), npmFixture, executableOptions);
     writeFileSync(join(directory, 'scripts/readme-baseline.json'), '[]\n');
     writeFileSync(join(directory, 'libs/example/README.md'), '# Example\n\nAdded in #123.\n');
@@ -146,6 +148,9 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     const result = spawnSync('bash', ['-e', '-c', documentationCommands()], execution);
 
     assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stdout, /lint:readmes.*FAIL/u);
+    assert.match(result.stdout, /lint:guides.*PASS/u);
+    assert.match(result.stdout, /lint:changelog.*PASS/u);
     assert.match(result.stderr, /Remove ticket or phase references from libs\/example\/README.md:3/u);
   } finally {
     const cleanup = { recursive: true, force: true };

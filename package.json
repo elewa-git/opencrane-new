@@ -23,6 +23,7 @@
     "audit:architecture": "node scripts/ci/architecture.mjs --strict",
     "lint": "node scripts/ci/quality.mjs lint",
     "quality": "node scripts/ci/quality.mjs source",
+    "quality:docs": "node scripts/ci/quality.mjs docs",
     "quality:full": "node scripts/ci/quality.mjs full",
     "quality:strict": "node scripts/ci/quality.mjs strict",
     "quality:tools": "sh scripts/ci/check-tools.sh",

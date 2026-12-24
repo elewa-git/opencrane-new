@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url';
 /** Include newly registered lint commands automatically. Contract scans need a specific project. */
 export function checks(mode)
 {
+  if (mode === 'docs')
+    return ['lint:docs', 'lint:readmes', 'lint:guides', 'lint:links', 'lint:changelog'];
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   const names = [];
   for (const name of Object.keys(scripts))
@@ -26,7 +28,7 @@ export function checks(mode)
   if (mode === 'source')
     return names;
   if (mode !== 'full')
-    throw new Error('Choose lint, source, strict or full.');
+    throw new Error('Choose docs, lint, source, strict or full.');
   names.push('quality:web-build', 'quality:web-test', 'test');
   return names;
 }
