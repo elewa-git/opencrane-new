@@ -114,7 +114,6 @@ export type {
   MemoryChangeTarget,
   MemoryCorrectionCommand,
   MemoryForgetCommand,
-  MemorySaveCommand,
 } from './memory/changes.types.ts';
 export {
   inputSchema as memoryCorrectionCommandSchema,

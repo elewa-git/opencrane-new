@@ -9,6 +9,7 @@ Reuse the rules for text, source references and earlier facts.
 ## Main files
 
 [save.ts](save.ts) combines the command ID, text and fields of a written fact.
+[save.types.ts](save.types.ts) describes the request after these checks pass.
 
 ## How it connects
 

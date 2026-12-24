@@ -2,8 +2,8 @@
 import type {
   MemoryCorrectionCommand,
   MemoryForgetCommand,
-  MemorySaveCommand,
 } from '@opencrane/protocol';
+import type { MemorySaveCommand } from '@opencrane/protocol-memory-save/types';
 
 /** A decision applies only to the revision shown during review. */
 export interface MemoryRevision

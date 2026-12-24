@@ -3,10 +3,7 @@ import type { z } from 'zod';
 import type { memoryChangeTargetSchema } from './changes.ts';
 import type { inputSchema, memoryAgentCorrectionCommandSchema } from './correct.ts';
 import type { forgetInput } from './forget.ts';
-import type { commandInput } from '@opencrane/protocol-memory-save';
 
-/** Record a new fact for the selected collection. */
-export type MemorySaveCommand = z.infer<typeof commandInput>;
 /** Identify the scope and fact whose access Server must check. */
 export type MemoryChangeTarget = z.infer<typeof memoryChangeTargetSchema>;
 /** Require the references an assistant used in preparing its correction. */

@@ -2,7 +2,9 @@
 
 See [Saving a Memory fact](README.md) for the workflow. Import `commandInput`
 from `@opencrane/protocol-memory-save`. The [validator](src/save.ts)
-checks a new fact. Corrections and removal require an earlier revision.
+checks a new fact. Import [`MemorySaveCommand`](src/save.types.ts) from
+`@opencrane/protocol-memory-save/types` for the checked request.
+Corrections and removal require an earlier revision.
 
 ## Text and references
 

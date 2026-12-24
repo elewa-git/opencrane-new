@@ -1,5 +1,5 @@
 import { commandInput } from '@opencrane/protocol-memory-save';
-import type { MemorySaveCommand as Input } from '@opencrane/protocol';
+import type { MemorySaveCommand as Input } from '@opencrane/protocol-memory-save/types';
 import { readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';

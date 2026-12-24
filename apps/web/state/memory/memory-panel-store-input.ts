@@ -1,5 +1,5 @@
 /** @file Check a draft and the selected source before requesting a saved fact or preference. */
-import type { MemorySaveCommand } from '@opencrane/protocol';
+import type { MemorySaveCommand } from '@opencrane/protocol-memory-save/types';
 import { commandInput as memorySaveCommand } from '@opencrane/protocol-memory-save';
 import type {
   MemoryFact,
