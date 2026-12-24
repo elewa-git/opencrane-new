@@ -50,12 +50,13 @@ async function checkCleanup(rows: ReturnType<typeof savedRow>[])
   const attempts: string[] = [];
 
   /** Capture cleanup writes for the historic rows supplied directly to the recovery worker. */
-  async function recordAttempt(command: AppendCommand): Promise<AppendResult>
+  function recordAttempt(command: AppendCommand): Promise<AppendResult>
   {
     const event = ending.parse(command.event);
     assert.strictEqual(event.data.reason, cancelled);
     attempts.push(event.data.turnId);
-    return { status: appended, sequence: rows.length + attempts.length };
+    const receipt: AppendResult = { status: appended, sequence: rows.length + attempts.length };
+    return Promise.resolve(receipt);
   }
 
   const append = vi.spyOn(nats.store, 'append');
