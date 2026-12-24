@@ -1,4 +1,9 @@
 import { mkdtemp, rename, rm } from 'node:fs/promises';
+import type {
+  memoryCorrectedEventSchema,
+  memoryForgottenDataSchema,
+  memoryWrittenDataSchema,
+} from '@opencrane/events';
 import { databases } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/models';
@@ -9,6 +14,13 @@ import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
 import { expect, it, onTestFinished } from 'vitest';
 import { listFacts, memorySnapshot } from '@opencrane/memory-history';
 import { recallReferences } from '@opencrane/memory-recall';
+
+type CorrectedData = ReturnType<typeof memoryCorrectedEventSchema.parse>['data'];
+type FixtureChanges = {
+  'memory.written': ReturnType<typeof memoryWrittenDataSchema.parse>;
+  'memory.corrected': Extract<CorrectedData, { schemaVersion: 1 }>;
+  'memory.forgotten': ReturnType<typeof memoryForgottenDataSchema.parse>;
+};
 
 const silo = 'test';
 const scopeId = memoryScopeId(silo, 'person', 'alice');
@@ -37,25 +49,35 @@ async function fixture(time?: string) {
   await runner.initialise(projection);
   const options = { silo, store: nats.store, db, keyDirectory };
   let sequence = 0;
-  async function append(type: string, data: unknown) {
+  /** Check that every test event carries the fields for its own operation. */
+  async function append<Name extends keyof FixtureChanges>(type: Name, data: FixtureChanges[Name])
+  {
     const envelope = { ...event(`record-${sequence}`, subject, type), data };
     if (time) envelope.time = time;
     const result = await nats.store.append({ event: envelope, expectedSequence: sequence });
     if (result.status !== 'appended') throw new Error('Append failed');
     sequence = result.sequence;
   }
+  /** First writes start at revision one. A correction must name the revision it replaced. */
   async function write(memoryId: string, dependsOn: ReturnType<typeof ref>[] = [],
     revision = 1, expiresAt: string | null = null) {
     const identity = { silo, ...scope, memoryId, revision };
     const keyFile = keys.provision(identity).slice(4);
-    const data = { schemaVersion: 1, ...scope, memoryId, revision, dependsOn,
-      kind: 'fact', pinned: false, expiresAt, sources: [], ...keys.encrypt(identity, 'Synthetic') };
-    if (revision === 1) {
-      await append('memory.written', data);
-    } else {
+    const encrypted = keys.encrypt(identity, 'Synthetic');
+    const data = { schemaVersion: 1 as const, ...scope, memoryId, dependsOn,
+      kind: 'fact' as const, pinned: false, expiresAt, sources: [], ...encrypted };
+    if (revision === 1)
+    {
+      const written: FixtureChanges['memory.written'] = { ...data, revision };
+      await append('memory.written', written);
+    }
+    else
+    {
       const supersedes = { memoryId, revision: revision - 1 };
-      await append('memory.corrected', { ...data, reason: 'human', supersedes,
-        expectedRevision: revision - 1 });
+      const corrected: FixtureChanges['memory.corrected'] = {
+        ...data, revision, reason: 'human', supersedes, expectedRevision: revision - 1,
+      };
+      await append('memory.corrected', corrected);
     }
     return `${keyDirectory}/${keyFile}`;
   }
@@ -133,15 +155,16 @@ async function incomplete() {
 }
 it('refuses mixed ownership, pre-rebuild rows and gaps in saved links', incomplete);
 
+/** Cross both page limits and check that a missing key affects only its dependants. */
 async function batchedLinks() {
   const test = await fixture();
-  const sources = [];
+  const sources: ReturnType<typeof ref>[] = [];
   for (let index = 0; index < 65; index += 1) {
     const id = `source-${index}`;
     sources.push(ref(id));
     await test.write(id);
   }
-  const roots = [];
+  const roots: ReturnType<typeof ref>[] = [];
   for (let index = 0; index < 9; index += 1) {
     const id = `derived-${index}`;
     const offset = Math.min(index * 8, sources.length - 32);
