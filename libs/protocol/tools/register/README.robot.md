@@ -3,6 +3,9 @@
 Read the [register guide](README.md) for the route and its callers.
 Import the [validators](src/integrations.ts) from `@opencrane/protocol-tools-register`.
 
+Import [IntegrationRow and IntegrationsResponse](src/integrations.types.ts) from
+`@opencrane/protocol-tools-register/types` for checked rows and lists.
+
 ## Successful read
 
 `GET /api/org/integrations` returns `integrationsResponseSchema` on success.

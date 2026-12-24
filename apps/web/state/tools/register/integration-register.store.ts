@@ -1,7 +1,7 @@
 /** @file Load and filter the administrator’s list of integrations. */
 
 import { computed, signal } from '@angular/core';
-import type { IntegrationRow } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { LoadState } from '../../connection/reads/read-state.types';
 import { requestIntegrationRegister, readIntegrationRegister } from '../register-api';
 import { needsAttention, needsReview } from './integration-filters';

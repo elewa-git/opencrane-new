@@ -1,7 +1,7 @@
 /** @file List the organisation’s tool connections, add-on requests and web access settings. */
 
 import { ChangeDetectionStrategy, Component, type OnDestroy, type OnInit } from '@angular/core';
-import type { IntegrationRow } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { LoadState } from '../../../../../state/connection/reads/read-state.types';
 import { newIntegrationAddress } from '../../../../../state/navigation/organisation/organisation-pages';
 import { checkTimeLabel } from '../../../../../state/presentation';

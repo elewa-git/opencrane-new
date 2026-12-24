@@ -36,9 +36,3 @@ export const integrationsRefusalSchema = z.object({
   reason: z.enum(['no_session', 'wrong_silo', 'admin_required']),
   requiredRole: z.literal('Owner or Admin').optional(),
 }).strict();
-
-/** Describe a checked row of the organisation register. */
-export type IntegrationRow = z.infer<typeof integrationRowSchema>;
-
-/** Pair all permitted register rows with their read time. */
-export type IntegrationsResponse = z.infer<typeof integrationsResponseSchema>;

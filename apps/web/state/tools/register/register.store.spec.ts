@@ -1,7 +1,7 @@
 /** @file Keep the last checked register while refreshing and clear it when access ends. */
 
 import { afterEach, assert, it, vi } from 'vitest';
-import type { IntegrationRow } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { IntegrationRegisterStore } from './integration-register.store';
 

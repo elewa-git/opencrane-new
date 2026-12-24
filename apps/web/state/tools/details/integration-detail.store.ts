@@ -7,7 +7,7 @@ import {
   isReadyPublication, toolPolicySchema,
   type ToolPolicy,
 } from '@opencrane/protocol';
-import type { IntegrationRow } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { policyToolsUrl } from '../policy/tool-policy-http';
 import { canReviewUnpublished } from '../policy/tool-policy-choices';

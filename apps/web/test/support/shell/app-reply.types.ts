@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { addonRequestsSchema, myToolsSchema } from '@opencrane/protocol';
-import type { IntegrationsResponse } from '@opencrane/protocol-tools-register';
+import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import type { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import type { groupsResponseSchema } from '@opencrane/protocol-people-groups';

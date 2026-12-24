@@ -6,7 +6,8 @@
   "description": "Check the organisation list of integration servers and the reason for a refusal.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/integrations.ts"
+    ".": "./src/integrations.ts",
+    "./types": "./src/integrations.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

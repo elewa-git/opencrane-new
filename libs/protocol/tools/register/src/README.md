@@ -9,6 +9,7 @@ Keep each reply strict. Treat an unread tool count separately from a count of ze
 ## Main files
 
 The [register validators](integrations.ts) check rows, complete lists and refusals.
+The [response types](integrations.types.ts) describe the checked output.
 
 ## How it connects
 

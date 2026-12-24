@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import type {
   toolPublicationStatusSchema, ToolPolicy,
 } from '@opencrane/protocol';
-import type { IntegrationsResponse } from '@opencrane/protocol-tools-register';
+import type { IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 /** Distinguish status checks from the list and policy reads that supply their context. */

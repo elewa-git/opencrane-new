@@ -5,7 +5,7 @@ import {
   addonRequestsSchema,
   myToolsSchema,
 } from '@opencrane/protocol';
-import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register';
+import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol-tools-register/types';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 import { accountResponseSchema } from '@opencrane/protocol-people-members';
 import { groupsResponseSchema } from '@opencrane/protocol-people-groups';
