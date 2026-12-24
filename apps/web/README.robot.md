@@ -1163,7 +1163,10 @@ turn and model requests and do not qualify a fresh installation. See the
 change of requester, group, assistant or access. A denied visit clears private
 state and sends no request, including on initial render. Changing scope cancels
 pending reads and discards the draft, its source, the search and review targets.
-The component owns the native controls, dialog focus and session inputs.
+The component connects native controls and session inputs.
+A separate [focus store](state/memory/focus/memory-focus.store.ts) per
+dialog remembers the button to refocus. A confirmed removal moves focus
+after the rows update. A new visit cancels any pending focus change.
 
 [The shared reader](state/memory/requests/memory-panel-reads.ts) checks each successful
 response with the [Protocol validator](../../libs/protocol/memory/reads/src/reads.ts)

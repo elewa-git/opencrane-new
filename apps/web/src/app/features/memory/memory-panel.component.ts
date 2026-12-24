@@ -1,15 +1,11 @@
 /** @file Display the active Memory visit and pass the member’s actions to the panel store. */
 import {
-  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   effect,
-  inject,
-  Injector,
   input,
   untracked,
   viewChild,
-  type AfterRenderRef,
   type OnDestroy,
 } from '@angular/core';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
@@ -22,6 +18,7 @@ import {
   scopeName,
   sourceLink,
 } from '../../../../state/memory/requests/memory-panel-reads';
+import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
 import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/memory-save.types';
@@ -51,6 +48,8 @@ export class MemoryPanelComponent implements OnDestroy
   readonly accessDenied = input(false);
 
   protected readonly editor = viewChild(MemoryEditComponent);
+  protected readonly detailFocus = new MemoryFocusStore();
+  protected readonly saveFocus = new MemoryFocusStore();
   protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
   protected readonly saveForm = this.panel.saveForm;
   protected readonly MemoryFactKind = MemoryFactKind;
@@ -66,10 +65,6 @@ export class MemoryPanelComponent implements OnDestroy
   protected readonly savedDate = savedDate;
   protected readonly sourceLink = sourceLink;
   protected readonly scopeKeydown = scopeKeydown;
-  protected storeOpener: HTMLElement | undefined;
-  protected detailOpener: HTMLElement | undefined;
-  private readonly renderOptions = { injector: inject(Injector) };
-  private pendingFocus: AfterRenderRef | undefined;
 
   /** Make the parent session the only trigger for a new visit. */
   constructor()
@@ -99,9 +94,8 @@ export class MemoryPanelComponent implements OnDestroy
   /** Keep focus from returning to a control in an earlier visit. */
   private releaseFocus(): void
   {
-    this.pendingFocus?.destroy();
-    this.detailOpener = undefined;
-    this.storeOpener = undefined;
+    this.detailFocus.release();
+    this.saveFocus.release();
   }
 
   /** Forward the native search field to the current visit. */
@@ -115,7 +109,7 @@ export class MemoryPanelComponent implements OnDestroy
   protected openFact(fact: MemoryFact, event: Event): void
   {
     if (event.currentTarget instanceof HTMLElement)
-      this.detailOpener = event.currentTarget;
+      this.detailFocus.remember(event.currentTarget);
     void this.panel.openFact(fact);
   }
 
@@ -123,7 +117,7 @@ export class MemoryPanelComponent implements OnDestroy
   protected detailOverlayClosed(): void
   {
     this.panel.closeDetail();
-    this.detailOpener = undefined;
+    this.detailFocus.closed();
   }
 
   /** Keep the active editor in place until its reply is known. */
@@ -141,17 +135,15 @@ export class MemoryPanelComponent implements OnDestroy
     const index = this.panel.forgetAccepted(target);
     if (index === undefined)
       return;
-    this.detailOpener = undefined;
-    this.pendingFocus?.destroy();
     const restore = focusAfterForget.bind(null, index);
-    this.pendingFocus = afterNextRender(restore, this.renderOptions);
+    this.detailFocus.restoreAfterRender(restore);
   }
 
   /** Return focus to the button that opened this form. */
   protected openStore(event?: Event): void
   {
     if (event?.currentTarget instanceof HTMLElement)
-      this.storeOpener = event.currentTarget;
+      this.saveFocus.remember(event.currentTarget);
     this.panel.openStore();
   }
 
@@ -159,7 +151,7 @@ export class MemoryPanelComponent implements OnDestroy
   protected storeOverlayClosed(): void
   {
     this.saveForm.cancel();
-    this.storeOpener = undefined;
+    this.saveFocus.closed();
   }
 
   /** Forward text from the native control. */

@@ -12,6 +12,7 @@ import { DatePipe } from '@angular/common';
 import { fromEvent, map, of } from 'rxjs';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryReadReason } from '@opencrane/protocol-memory-reads/values';
+import { MemoryFocusStore } from '../../../../state/memory/focus/memory-focus.store';
 import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
 import type { DetailRead } from '../../../../state/memory/requests/memory-panel-reads.types';
@@ -68,11 +69,14 @@ export class MemoryEditComponent implements OnDestroy
   protected readonly EditState = EditState;
   protected readonly MemoryReadReason = MemoryReadReason;
   protected readonly viewportHeight = observeHeight();
-  protected opener: HTMLElement | undefined;
+  protected readonly focus = new MemoryFocusStore();
+  protected readonly cancelLabel = 'Cancel';
+  protected readonly hiddenLabel = '';
 
   /** Clear the editor's private state when the selected detail closes. */
   ngOnDestroy(): void
   {
+    this.focus.release();
     this.store.dispose();
   }
 
@@ -86,7 +90,7 @@ export class MemoryEditComponent implements OnDestroy
   protected open(event: Event): void
   {
     if (this.store.open() && event.currentTarget instanceof HTMLElement)
-      this.opener = event.currentTarget;
+      this.focus.remember(event.currentTarget);
   }
 
   /** Ignore events that did not come from the draft field. */

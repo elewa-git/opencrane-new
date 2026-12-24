@@ -9,9 +9,9 @@
 }
 @if (store.state() !== EditState.Closed && store.state() !== EditState.Accepted) {
 <oc-modal-sheet [open]="store.state() !== EditState.Closed && store.state() !== EditState.Accepted" title="Edit fact"
-  [backLabel]="store.state() === EditState.Sending || store.state() === EditState.Unconfirmed ? '' : 'Cancel'"
+  [backLabel]="store.state() === EditState.Sending || store.state() === EditState.Unconfirmed ? hiddenLabel : cancelLabel"
   [dismissDisabled]="store.state() === EditState.Sending || store.state() === EditState.Unconfirmed || store.state() === EditState.Reading"
-  [returnFocusTo]="opener" (closed)="store.cancel()">
+  [returnFocusTo]="focus.opener()" (closed)="store.cancel()">
   <p>Only you · Your memory</p>
   @if (store.state() === EditState.Editing) {
     <p>Current revision r{{ store.revision()?.revision }} ·
@@ -37,7 +37,7 @@
     @if (store.state() === EditState.Editing) {
       <button type="button" class="save" [disabled]="!!store.validation()" (click)="store.save()">
         Save correction</button>
-      <button type="button" (click)="store.cancel()">Cancel</button>
+      <button type="button" (click)="store.cancel()">{{ cancelLabel }}</button>
     } @else if (store.state() === EditState.Conflict) {
       <button type="button" (click)="store.refresh()">Refresh and review</button>
     } @else if (store.state() === EditState.Unconfirmed) {

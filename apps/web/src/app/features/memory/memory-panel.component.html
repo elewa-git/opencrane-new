@@ -72,7 +72,7 @@
     </div>
     @if (panel.selectedFact()) {
       <dialog class="detail" [ocOverlay]="!!panel.selectedFact()" #detailOverlay="ocOverlay"
-        [returnFocusTo]="detailOpener" [attr.aria-labelledby]="detailOverlay.titleId"
+        [returnFocusTo]="detailFocus.opener()" [attr.aria-labelledby]="detailOverlay.titleId"
         (overlayClosed)="detailOverlayClosed()">
         <button id="memory-detail-back" class="back" type="button"
           (click)="panel.closeDetail()">‹ Back to memory</button>
@@ -130,7 +130,7 @@
     }
     @if (saveForm.visible()) {
       <dialog class="store" [ocOverlay]="saveForm.visible()" #storeOverlay="ocOverlay"
-        [returnFocusTo]="storeOpener"
+        [returnFocusTo]="saveFocus.opener()"
         [dismissDisabled]="saveForm.dismissDisabled()"
         [attr.aria-labelledby]="storeOverlay.titleId"
         (overlayClosed)="storeOverlayClosed()">

@@ -40,6 +40,9 @@ until Server confirms a correction. After acceptance it waits for the new
 revision to appear. A failed refresh can repeat the read without repeating
 the correction.
 
+[Dialog focus](focus/README.md) keeps each return target separate. A change of
+scope cancels pending keyboard actions as well as the previous requests.
+
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
