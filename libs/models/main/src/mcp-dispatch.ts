@@ -17,7 +17,6 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEv
   from './mcp-dispatch-request.ts';
 import { requireRemoteReply } from '@opencrane/tools-remote/reply';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
-/* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
