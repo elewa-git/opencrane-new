@@ -42,7 +42,6 @@ function logFailure(error: unknown, operation: string) {
 export type WebRequest = z.infer<typeof inputSchema>;
 /** Fetch one authorised page or reject with a failure. */
 export type WebRequestHandler = (input: WebRequest) => Promise<WebFetchResult>;
-export type { WebRefusalReason } from './web-responses.ts';
 
 /** Read and validate the file before processing a request. */
 async function readRequest(path: string) {
