@@ -6,7 +6,8 @@
   "description": "Check records that give or withdraw access to a shared resource.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/grants.ts"
+    ".": "./src/grants.ts",
+    "./recipients": "./src/recipients.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

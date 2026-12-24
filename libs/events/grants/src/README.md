@@ -11,6 +11,8 @@ or withdraws access to a resource. Callers decide who can act.
 
 [Grant checks](grants.ts) keep a grant and its revocation distinct so that
 earlier revocations can omit the kind of recipient.
+[Recipient checks](recipients.ts) define the three kinds of recipient and
+reject other values.
 
 ## How it connects
 

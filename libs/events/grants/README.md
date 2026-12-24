@@ -25,7 +25,7 @@ flowchart LR
 ## What it is responsible for
 
 - Require the resource, its recipient and the person who gave or withdrew access.
-- Distinguish a member, a team and an assistant.
+- Distinguish a [member, a team and an assistant](src/recipients.ts).
 - Read earlier revocations that recorded only the recipient’s identifier.
 
 ## Processes it handles
