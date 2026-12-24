@@ -1,16 +1,18 @@
 /** @file Keep saved assistant sessions and the result of opening a linked conversation together. */
 
-import { signal } from '@angular/core';
+import { computed, signal, type Signal } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 
 import {
-  displayAgentSessions, includeRequestedConversation, updateSessionSummaries,
+  displayAgentSessions, includeRequestedConversation, isTeamConversation,
+  sessionById, updateSessionSummaries,
 } from '../conversations-data';
 import type { Turn } from '../turns/chat-state.types';
 
 /** Keep a failed read separate from a missing link so the workspace offers the right recovery. */
 export class SessionListStore
 {
+  private readonly selected: Signal<string>;
   private readonly rows = signal<ChatConversation[]>([]);
   private readonly loading = signal(true);
   private readonly unavailable = signal(false);
@@ -21,6 +23,10 @@ export class SessionListStore
 
   /** Offer the visible sessions and any additional conversation opened from a saved link. */
   readonly conversations = this.rows.asReadonly();
+  /** Follow the checked row when the current id or list changes. */
+  readonly selectedConversation = computed(this.currentRow.bind(this));
+  /** Use a group payer only for a team assistant. */
+  readonly teamSession = computed(this.currentSessionIsShared.bind(this));
   /** Keep the navigation list busy until the corresponding request completes. */
   readonly railLoading = this.loading.asReadonly();
   /** Allow a fresh load after a failure that left no selected conversation. */
@@ -33,6 +39,24 @@ export class SessionListStore
   readonly requestedUnavailable = this.missingLink.asReadonly();
   /** Ask the member to retry when a link could not be checked. */
   readonly requestedLookupFailed = this.failedLink.asReadonly();
+
+  /** Read the selected id without taking control of navigation. */
+  constructor(selected: Signal<string>)
+  {
+    this.selected = selected;
+  }
+
+  /** Read the assistant, payer and access details for the selected draft. */
+  private currentRow(): ChatConversation | undefined
+  {
+    return sessionById(this.conversations(), this.selected());
+  }
+
+  /** Keep a new personal draft separate from earlier shared sessions. */
+  private currentSessionIsShared(): boolean
+  {
+    return isTeamConversation(this.selectedConversation());
+  }
 
   /** Cancel any previous retry countdown when a new request starts. */
   beginRead(): void

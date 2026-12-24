@@ -67,7 +67,7 @@ export function selectedSessionPayingGroupId(
   conversations: ChatConversation[], selectedId: string,
 ): string
 {
-  const selectedRow = conversations.find(isSelectedConversation.bind(null, selectedId));
+  const selectedRow = sessionById(conversations, selectedId);
   if (!selectedRow || selectedRow.mode !== ConversationMode.Assistant)
     return '';
   return selectedRow.payingGroupId ?? '';
@@ -89,6 +89,14 @@ export function includeRequestedConversation(
       return rows;
   }
   return [...rows, requested];
+}
+
+/** Look up the saved session before asking for another page or accepting a new draft. */
+export function sessionById(
+  sessions: ChatConversation[], conversationId: string,
+): ChatConversation | undefined
+{
+  return sessions.find(isSelectedConversation.bind(null, conversationId));
 }
 
 /** Match the selected session using its saved identifier. */
@@ -115,7 +123,7 @@ export async function resumeAgentSession(
   conversationId: string, known: ChatConversation[],
 ): Promise<AgentResume>
 {
-  let row = known.find(isSelectedConversation.bind(null, conversationId));
+  let row = sessionById(known, conversationId);
   if (!row) {
     try {
       row = await findConversation(conversationId) ?? undefined;

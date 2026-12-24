@@ -28,7 +28,7 @@ import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../requests/chat-session-http';
 import { ReadMarkerStore } from '../history/read-marker.store';
 import type { PendingChatMessage } from '../requests/pending-message.types';
-import { isTeamConversation,
+import { sessionById,
   resumeAgentSession, selectedSessionPayingGroupId,
   selectedSessionAssistant }
   from '../conversations-data';
@@ -37,8 +37,11 @@ import { isTeamConversation,
 @Injectable()
 export class ChatSessionStore implements OnDestroy {
   private readonly socket = inject(WebSocketService);
+  private readonly selectedValue = signal('');
+  /** Identify the current conversation or leave it empty for a new draft. */
+  readonly selected = this.selectedValue.asReadonly();
   /** Keep session titles and link checks separate from the selected transcript. */
-  readonly sessions = new SessionListStore();
+  readonly sessions = new SessionListStore(this.selected);
   /** Offer sessions the current member can open. */
   readonly conversations = this.sessions.conversations;
   /** Combine saved, earlier and pending messages for this visit. */
@@ -50,9 +53,6 @@ export class ChatSessionStore implements OnDestroy {
   readonly privateReply = this.privateState.reply;
   /** Identify the reply whose private content can no longer be shown. */
   readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId;
-  private readonly selectedValue = signal('');
-  /** Identify the current conversation or leave it empty for a new draft. */
-  readonly selected = this.selectedValue.asReadonly();
   /** Follow the member’s checked personal assignment and plan. */
   readonly assignment: PersonalAssignmentStore = new PersonalAssignmentStore(this.socket, this);
   /** Identify the sender of this member’s own messages. */
@@ -135,10 +135,9 @@ export class ChatSessionStore implements OnDestroy {
   /** Show the recorded messages, files and assistant progress in reading order. */
   readonly turns = this.timeline.turns;
   /** Resolve the current id against the checked list of sessions. */
-  readonly selectedConversation = computed(() =>
-    this.conversations().find(row => row.conversationId === this.selected()));
+  readonly selectedConversation = this.sessions.selectedConversation;
   /** Use the shared assistant’s payer when the selected conversation requires it. */
-  readonly teamSession = computed(() => isTeamConversation(this.selectedConversation()));
+  readonly teamSession = this.sessions.teamSession;
   /** Resolve the assistant for the current session or the member’s draft. */
   readonly selectedAssistantId = computed(
     selectedSessionAssistant.bind(null, this.selectedConversation, this.assistantId));
@@ -270,7 +269,7 @@ export class ChatSessionStore implements OnDestroy {
     this.selectedValue.set(id);
     this.transcript.replace([]);
     this.history.resetPosition();
-    const conversation = this.conversations().find(row => row.conversationId === id);
+    const conversation = this.selectedConversation();
     this.readMarker.setRow(conversation);
     const configuration = conversation?.mode === ConversationMode.Assistant
       ? sessionDefaults(conversation.assistantKind)
@@ -497,7 +496,7 @@ export class ChatSessionStore implements OnDestroy {
       for (let attempt = 0; attempt < 50; attempt++) {
         await this.list();
         if (revision !== this.revision) return;
-        if (this.conversations().some(row => row.conversationId === conversationId)) break;
+        if (sessionById(this.conversations(), conversationId)) break;
         if (attempt === 49) throw new Error('Creation catch-up timed out');
         await waitForRead(200);
       }
