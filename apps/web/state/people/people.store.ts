@@ -5,9 +5,8 @@ import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
 import type { GroupFailure } from './groups/requests/groups.types';
-import { Tab, type PendingCreate } from './people.types';
+import { Tab, type DirectoryNotice, type LoadState, type PendingCreate } from './people.types';
 
-type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
 
 /** Filter groups and follow one creation request for the directory visit. */
 export class PeopleStore {
@@ -21,8 +20,7 @@ export class PeopleStore {
   private readonly draftNameValue = signal('');
   private readonly sendingValue = signal(false);
   private readonly operationValue = signal('Loading groups…');
-  private readonly operationKindValue = signal<'checking' | 'applying' | 'confirmed' | 'unknown'
-    | 'failed' | 'access_changed' | 'not_configured' | 'refused' | 'removed'>('checking');
+  private readonly operationKindValue = signal<DirectoryNotice>('checking');
   private readonly changeReferenceValue = signal<string | undefined>(undefined);
   private readonly highlightedGroupIdValue = signal<string | undefined>(undefined);
   private readonly checkTimeValue = signal<string | undefined>(undefined);

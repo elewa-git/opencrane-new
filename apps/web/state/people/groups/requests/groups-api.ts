@@ -9,12 +9,12 @@ import {
 } from '@opencrane/protocol-people-groups';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import {
-  GroupReply, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
+  GroupReply, type GroupMethod, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
   type GroupChange, type MembershipChange, type Outcome, type Receipt, type RemoveMember,
 } from './groups.types';
 
 /** Distinguish losing access to a read from refusal of one particular change. */
-export function classifyStatus(status: number, method: 'GET' | 'POST'): FailureKind
+export function classifyStatus(status: number, method: GroupMethod): FailureKind
 {
   // A refused read clears protected data; a refused command can have a group-level cause.
   if (status === 401 || (status === 403 && method === 'GET'))

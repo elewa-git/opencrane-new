@@ -1,20 +1,17 @@
 /** @file Follow one group's membership changes until the directory and access agree. */
 
 import { computed, signal, type Signal } from '@angular/core';
-import type { SharedStateKind } from '@opencrane/protocol';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './requests/groups-api';
 import {
   GroupReply, MembershipAction, type GroupFailure, type MembershipChange, type Outcome,
   type PendingChange,
 } from './requests/groups.types';
-import type { Member, RemovalDraft } from './group-detail.types';
+import type { ActionState, GroupNotice, Member, RemovalDraft } from './group-detail.types';
 import type { MemberDirectory } from '../members/search/member-search.types';
 import type { ScreenState } from '../people.types';
 import { checkTimeLabel } from '../group-wording';
 
-type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';
-type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
 const ACCEPTED_REMOVAL_DETAIL = 'The server accepted the change. Its records are not current yet.';
 const UNKNOWN_REMOVAL_DETAIL =
   'We could not tell whether the server recorded it. Check its status before retrying.';
