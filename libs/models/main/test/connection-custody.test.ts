@@ -1,6 +1,7 @@
 /** @file Check who can keep and use a connection after a membership change. */
 /* eslint max-lines: ["error", { max: 6104, skipBlankLines: true, skipComments: true }] */
 import { saveCompanyBearerConnection, foldCompanyConnection } from '../src/company-bearer.ts';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { prepareCompanyOAuthAttempt } from '@opencrane/tools-accounts/testing/company';
 import { changeCompanyOptIn } from '@opencrane/tools';
@@ -345,7 +346,7 @@ async function consentStartFixture(identityVerification?: IdentityVerification) 
   for (const row of input.rows) {
     row.event.silo = 'test';
     if (row.event.type === 'mcp.server_reviewed') {
-      const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+      const data = savedEventFields.parse(row.event.data);
       row.event.data = { ...data, policyRevision: await events.store.head(row.event.subject) };
     }
     await events.seed([row.event]);
@@ -1869,7 +1870,8 @@ async function keepsEarlierPosition() {
   // Keep a valid saved profile with a different reference below the stage's expected position.
   const rows = await history(events.store, test.subject, 'test');
   const changed = structuredClone(rows);
-  const dataSchema = z.looseObject({ secretRef: z.string() });
+  const profileFields = z.object({ secretRef: z.string() });
+  const dataSchema = profileFields.catchall(savedEventFields.valueType);
   const data = dataSchema.parse(changed[0]!.event.data);
   data.secretRef = 'secret:another';
   changed[0]!.event.data = data;
@@ -3327,7 +3329,7 @@ async function refusesForeignClaimReadback() {
   async function* foreignClaim(subject: string, from?: number, deadline?: number) {
     for await (const row of read(subject, from, deadline)) {
       if (subject === test.subject && row.event.type === 'connection.oauth_exchange_claimed') {
-        const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+        const data = savedEventFields.parse(row.event.data);
         const event = { ...row.event, data: { ...data, workerId: 'different-worker' } };
         yield { ...row, event };
       } else {
@@ -3891,7 +3893,7 @@ async function checksRefreshHistory(mode: string) {
             delayed = true;
           } else {
             const altered = structuredClone(row);
-            const schema = z.object({ activation: z.record(z.string(), z.unknown()) });
+            const schema = z.object({ activation: savedEventFields });
             const payload = schema.parse(altered.event.data);
             delete payload.activation['configurationDigest'];
             if (mode === 'bearer') {
@@ -4139,7 +4141,7 @@ async function checksRefreshClaimReplay() {
     for (const patch of patches) {
       const altered = structuredClone(rows);
       const claim = altered[4]!;
-      const data = z.record(z.string(), z.unknown()).parse(claim.event.data);
+      const data = savedEventFields.parse(claim.event.data);
       claim.event.data = { ...data, ...patch };
       expect(foldConnection(altered).data).toBeUndefined();
     }
@@ -4156,7 +4158,7 @@ async function checksRefreshClaimReplay() {
     const repeated = [...rows, { ...rows[4]!, sequence: rows[4]!.sequence + 1 }];
     expect(foldConnection(repeated).data).toBeUndefined();
     const wrongConsent = structuredClone(rows.slice(0, 3));
-    const data = z.record(z.string(), z.unknown()).parse(wrongConsent[1]!.event.data);
+    const data = savedEventFields.parse(wrongConsent[1]!.event.data);
     wrongConsent[1]!.event.data = { ...data, purpose: 'refresh' };
     expect(foldConnection(wrongConsent).data).toBeUndefined();
     expect(test.sends).toBe(1);
@@ -5292,7 +5294,7 @@ async function companyFixture(enable = true, accountMode = 'company', withTools 
   let registrationRevision = 0;
   for (const row of setup.rows) {
     row.event.silo = 'test';
-    const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+    const data = savedEventFields.parse(row.event.data);
     if (row.event.type === 'mcp.server_discovered' || row.event.type === 'mcp.server_reviewed') {
       row.event.data = { ...data, accountMode };
     }
@@ -5616,7 +5618,7 @@ async function companyReplayTampering(field: string) {
   await test.save();
   const rows = await test.rows();
   const row = rows[0]!;
-  const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+  const data = savedEventFields.parse(row.event.data);
   if (field === 'subject' || field === 'silo' || field === 'source') {
     row.event[field] = 'forged';
   } else {

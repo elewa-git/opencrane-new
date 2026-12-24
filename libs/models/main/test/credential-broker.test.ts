@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { z } from 'zod';
 import { afterAll, afterEach, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { databases, until } from '@opencrane/authz/testing';
@@ -381,7 +382,7 @@ async function invalidDecision(kind: string) {
         if (kind === 'missing') {
           continue;
         }
-        const data = z.record(z.string(), z.unknown()).parse(copy.event.data);
+        const data = savedEventFields.parse(copy.event.data);
         if (kind === 'deny') {
           data['outcome'] = 'deny';
         } else {

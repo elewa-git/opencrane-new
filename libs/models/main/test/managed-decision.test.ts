@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { decisionActivity } from '../src/decision-activity.ts';
@@ -186,7 +187,7 @@ async function isolatesSharedCustody() {
   await setup.secrets.save(reference, 'other-silo-fixture-value');
   const initial = rows.slice(0, 3);
   function otherSilo(row: typeof rows[number]) {
-    const payload = data(row.event);
+    const payload = savedEventFields.parse(row.event.data);
     if (row.event.type === 'provider.key_saved') payload['secretRef'] = reference;
     return { ...row.event, silo: 'other', data: payload };
   }
