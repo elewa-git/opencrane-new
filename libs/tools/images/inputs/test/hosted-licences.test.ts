@@ -1,3 +1,4 @@
+/** @file Check that the signed tool image and its reviewed inventory reach the scanners intact. */
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -6,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { inspectHostedLicences } from '../src/hosted/hosted-licences.ts';
-import { scanPinnedHostedSbom } from '../src/hosted/hosted-vulnerabilities.ts';
+import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
+import { scanPinnedHostedSbom } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 
 const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const encodedKey = keys.publicKey.export({ type: 'spki', format: 'pem' });

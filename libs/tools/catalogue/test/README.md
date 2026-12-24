@@ -15,7 +15,7 @@ Keep reports and untrusted files out of the results returned to Ops.
 - [gateway-renderer.test.ts](gateway-renderer.test.ts) checks routes, headers and usage reporting.
 - [Publisher tests](../../images/verification/test/README.md) check signatures and image bytes.
 - [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) runs the checker in a temporary directory.
-- [hosted-licences.test.ts](hosted-licences.test.ts) checks packages and notices against the review.
+- [The inventory tests](../../images/inputs/test/hosted-licences.test.ts) checks packages and notices against the review.
 - [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
 
 ## How it connects

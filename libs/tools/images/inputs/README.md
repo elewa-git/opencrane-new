@@ -49,12 +49,13 @@ const settings = await configuration(path, silo);
 await scannerReady(settings.parsed);
 ```
 
-Run the [file tests](test/README.md) from the repository root. The Ops tests
-also require the disposable database and local scanner tools described in the [Ops guide](../../../../apps/ops/README.robot.md#hosted-image-check-jobs).
+Run the [file and inventory tests](test/README.md) from the root on Linux.
+The inventory tests use Cosign and Syft. The Ops checks also require a
+disposable database and the scanner tools described in the [Ops guide](../../../../apps/ops/README.robot.md#hosted-image-check-jobs).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/images/inputs
-nice -n 10 npx vitest run libs/tools/images/inputs/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/inputs/test
 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-check.test.ts
 nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/hosted-image-local-tools.test.ts
 ```

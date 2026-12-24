@@ -13,6 +13,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
+  "devDependencies": {
+    "zod": "4.6.6"
+  },
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",

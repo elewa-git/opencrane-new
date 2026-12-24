@@ -1,27 +1,34 @@
-# Local image file tests
+# Local image file and inventory tests
 
-Use temporary files to check which inputs the worker can trust.
+Check which files the worker can trust and which packages the scanners see.
 
 ## What it is responsible for
 
 Check file size limits, the scanner address, changes to private settings
-and the link between the manifest and the uncompressed layers.
+and the link between the manifest and the uncompressed layers. Verify
+that the inventory sent for vulnerability checks is the one approved
+during the licence review.
 
 ## Main files
 
 [bundle.test.ts](bundle.test.ts) writes one local bundle per example.
-Each example removes its directory even after a failed check.
+[hosted-licences.test.ts](hosted-licences.test.ts) checks a signed example
+against a separate review using the real Cosign and Syft tools.
 
 ## How it connects
 
-The tests use the [operator settings](../src/operator.ts) and
-[bundle reader](../src/bundle.ts) directly. The [Ops tests](../../../../../apps/ops/test/hosted-image-local-tools.test.ts)
-also check the local signing, licence and scanning tools.
+The file tests use the [operator settings](../src/operator.ts) and
+[bundle reader](../src/bundle.ts) directly. The inventory tests combine
+the [publisher check](../../verification/README.md) with licence checks
+and a controlled vulnerability report. The [Ops tests](../../../../../apps/ops/test/hosted-image-local-tools.test.ts)
+check the complete job against a disposable database.
 
 ## How to run or test it
 
-Run these file checks from the root without starting a database.
+Run from the root on Linux. File tests need only temporary storage.
+Inventory tests also use Python 3 and the versions of Cosign, Syft
+and Grype installed by the test scripts. The database is a test fixture.
 
 ```sh
-nice -n 10 npx vitest run libs/tools/images/inputs/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/tools/images/inputs/test
 ```
