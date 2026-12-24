@@ -11,7 +11,9 @@ returned fixture and must call `close` after use.
 ## Main files
 
 [upload-computer.ts](upload-computer.ts) supplies the Computer and the
-WebSocket connection used by the calling tests.
+WebSocket connection used by the calling tests. The
+[fixture settings](upload-computer.types.ts) describe the image, credentials
+and isolation choices.
 
 ## How it connects
 

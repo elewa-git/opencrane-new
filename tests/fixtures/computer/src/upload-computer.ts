@@ -14,15 +14,8 @@ import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { z } from 'zod';
 import { WebSocket } from 'ws';
+import type { InstallationCredential, UploadComputerOptions } from './upload-computer.types.ts';
 const exec = promisify(execFile);
-
-export type UploadComputerOptions = {
-  image?: string;
-  protected?: boolean;
-  holdPrivateTool?: boolean;
-  installedSource?: boolean;
-  environment?: Record<string, string>;
-};
 
 export async function openComputerBridge(url: string, credential: string): Promise<WebSocket> {
   const options = { headers: { 'x-bridge-token': credential } };
@@ -112,7 +105,7 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
     };
     await start();
     const ready = () => until(async () => { try { return (await fetch(`${url}/health`)).ok; } catch { return false; } }, 30_000);
-    async function install(token: { value: string; id: string; expiresAt: number; verifier?: unknown }, uid = 0) {
+    async function install(token: InstallationCredential, uid = 0) {
       const args = ['exec', '-i', '--user', String(uid), container!,
         '/usr/bin/env', '-u', 'NODE_OPTIONS', '/usr/local/bin/node', '--disable-sigusr1',
         '--experimental-strip-types', '/app/src/install-credential.ts'];
