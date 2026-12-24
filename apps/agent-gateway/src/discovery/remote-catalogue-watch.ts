@@ -1,7 +1,7 @@
 /** @file Refresh reviewed remote tools while the silo holds the dispatch lease. */
 import { z } from 'zod';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import {
   isMemoryPolicyInstallation,
   memoryPolicyLocator,
@@ -13,13 +13,12 @@ import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import type { RemoteNetwork } from '@opencrane/isolation';
 import { readCatalogueState } from '@opencrane/models';
-import type { Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
+import { checkAndReport } from '@opencrane/tools-catalogue/gateway/report-check';
+import { mcpCatalogueWatch } from '@opencrane/tools-catalogue/monitor';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import type { InventoryMethod } from '@opencrane/tools-discovery/types';
-
-import { checkAndReport } from './gateway/report-check.ts';
-import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 
 const membershipIntervalMs = 1000;
 const membershipDeadlineMs = 1000;

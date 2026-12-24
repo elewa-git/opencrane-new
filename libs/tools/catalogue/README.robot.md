@@ -55,8 +55,8 @@ request id. The caller receives `resultJson`.
 
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests) provides
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
-The [monitor](src/remote-catalogue-watch.ts) runs inside Server’s models process.
-Import `remoteCatalogueWatch` from `@opencrane/tools-catalogue/remote-watch`.
+The [monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) runs on the current budget leader.
+Agent Gateway supplies the monitor to the private launcher.
 See the [inventory tests](../../../apps/server/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 
@@ -362,7 +362,7 @@ require a claimed secondary slot and `MCP_PERSONAL_K3D=1` for live workloads.
 
 [Server](../../../apps/server/src/models-main.ts) supplies `remoteCatalogueWatch`
 with a database connection, event store and leadership check.
-The [remote monitor](src/remote-catalogue-watch.ts) reads at most 32 catalogue entries
+The [remote monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) reads at most 32 catalogue entries
 for this silo, sharing a one-second deadline with the leadership check. A failed read
 removes all servers from the current list. Only the exact Memory installation
 uses local definitions. Other supported installations use remote discovery.

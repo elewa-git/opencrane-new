@@ -30,12 +30,12 @@ installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
-  gateway["Agent Gateway<br/>installation"] -.-> catalogue
+  gateway["Agent Gateway<br/>installation and refresh"] -.-> catalogue
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
   catalogue -.-> store["libs/events and libs/event-store<br/>saved changes and write receipts"]
-  catalogue -->|installs settings and checks the response| gateway["Agent Gateway<br/>active tool settings"]
+  catalogue -->|installs settings and checks the response| gateway
   catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
   catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
 ```
@@ -45,7 +45,7 @@ flowchart LR
 - Check addresses in the public registry without contacting any listed service.
 - Register a remote address once for this silo and return its saved discovery result.
 - Request descriptions without forwarding a member’s credentials.
-- [Check remote tools](src/remote-catalogue-watch.ts) again before their saved lists expire.
+- [Check remote tools](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) again before their saved lists expire.
 - Check tool descriptions and show why a declaration was refused.
 - Match a hosted tool list to the exact workload under review.
 - Confirm that a stop request still applies before reporting the tool absent.

@@ -10,7 +10,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 ```mermaid
 flowchart LR
   admin-api["apps/admin-api"] -.-> admin-apiLibs["admin-permissions, admin-requests, auth<br/>event-store, observability, people<br/>projections"]
-  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-tools-catalogue<br/>events-tools-registration, isolation, models<br/>models-lifecycle, observability, protocol-json<br/>tools-catalogue, tools-discovery"]
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-tools-catalogue, events-tools-registration, isolation<br/>models, models-lifecycle, observability<br/>projections, protocol-json, tools-catalogue<br/>tools-discovery"]
   approver["apps/approver"] -.-> approverLibs["authz, models, models-pricing<br/>observability"]
   budget["apps/budget"] -.-> budgetLibs["models, projections"]
   computer["apps/computer"] -.-> computerLibs["events, events-fields, isolation<br/>models"]
@@ -27,7 +27,7 @@ for the rules that apply when adding a dependency.
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
 | [`apps/admin-api`](../../apps/admin-api/README.md) | `admin-api` | `admin-permissions`, `admin-requests`, `auth`, `event-store`, `observability`, `people`, `projections` |
-| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `protocol-json`, `tools-catalogue`, `tools-discovery` |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `tools-catalogue`, `tools-discovery` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `models-pricing`, `observability` |
 | [`apps/budget`](../../apps/budget/README.md) | `budget` | `models`, `projections` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `events-fields`, `isolation`, `models` |

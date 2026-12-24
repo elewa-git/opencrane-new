@@ -21,7 +21,6 @@ before asking Models to prepare gateway settings.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
 - [The gateway worker](gateway/configuration-worker.ts) delivers current settings.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.
-- [remote-catalogue-watch.ts](remote-catalogue-watch.ts) finds the servers due for another check.
 - [addon-append.ts](addon-append.ts) ties the change to the tool revision the admin reviewed.
 - [addon-requests.ts](addon-requests.ts) checks a member's request and the
   admin's decision, including the selected tool's latest review.
@@ -30,7 +29,7 @@ before asking Models to prepare gateway settings.
 ## How it connects
 
 The [installation worker](../../../../apps/agent-gateway/src/discovery/install-worker.ts)
-and [catalogue monitor](remote-catalogue-watch.ts)
+and [catalogue monitor](../../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts)
 use [Isolation's HTTPS client](../../../isolation/main/src/network/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
 and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/admission/gateway-generation.ts).

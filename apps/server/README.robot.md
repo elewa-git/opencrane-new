@@ -4153,8 +4153,8 @@ this part. Fresh-install qualification and paid calls are NOT RUN.
 
 ## Dispatch catalogue capture (#48 PR 3b, first split)
 
-`models-main.ts` runs [remoteCatalogueWatch](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
-from `@opencrane/tools-catalogue/remote-watch` under the budget leader. It polls at most
+The private launcher supplies Agent Gateway’s [catalogue monitor](../agent-gateway/src/discovery/remote-catalogue-watch.ts)
+to `models-main.ts` under the budget leader. It polls at most
 32 discovered remote catalogue rows in this silo, ordered by server id. It waits at most
 one second before polling again. Short catalogue TTLs bring the next poll forward.
 Registrations without discovery wait for the installer. Missing and overflow rows refuse calls.

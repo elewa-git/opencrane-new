@@ -1,6 +1,5 @@
 /** @file Supply the gateway operations used by the private launcher and its integration tests. */
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
-
+import { remoteCatalogueWatch } from '../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts';
 import { startGateway } from '../../apps/agent-gateway/src/main.ts';
 import type { GatewayServices } from '../../apps/server/src/models-main.types.ts';
 

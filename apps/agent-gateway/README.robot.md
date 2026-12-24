@@ -47,6 +47,16 @@ evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds t
 [The history test](../server/test/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
 runs and an interrupted read. Each old event is delivered once while the worker runs.
 
+## Catalogue refresh
+
+[The private launcher](../../infra/dev-stack/private-gateway.ts) supplies the
+[monitor](src/discovery/remote-catalogue-watch.ts) and the gateway process together.
+The monitor shares the lease connection for registration reads. It uses
+`@opencrane/tools-catalogue/monitor` for freshness decisions and calls the
+remote inventory client only for a matching registration. The bundled Memory
+policy stays local. Stop the timer and abort pending work on loss of leadership.
+See the [limits and failure cases](../../libs/tools/catalogue/README.robot.md#keeping-the-catalogue-current).
+
 ## Tool permits
 
 [startToolListener](src/tool-listener.ts) binds an unused loopback port.

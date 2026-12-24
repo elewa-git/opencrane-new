@@ -19,8 +19,8 @@ requests descriptions from remote tool servers and uses the
 The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
 [cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.
-The [models process](../../../apps/server/src/models-main.ts) uses the
-[remote monitor](../catalogue/src/remote-catalogue-watch.ts) to keep
+The [budget leader](../../../apps/server/src/models-main.ts) uses Agent Gateway’s
+[remote monitor](../../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) to keep
 that list current. Tools delivers the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 

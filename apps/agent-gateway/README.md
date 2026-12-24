@@ -10,7 +10,7 @@ checks the permit and connects to the site.
 ## Where it fits
 
 The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
-gateway and relay listener to the [models process](../server/src/models-main.ts).
+gateway, catalogue monitor and relay listener to the [models process](../server/src/models-main.ts).
 After [Budget](../budget/README.md) starts the writer and the process starts
 Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
 process. The process stops both before Budget releases its lease.
@@ -22,7 +22,7 @@ flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
   gateway -->|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
-  gateway -->|Discovery result| events
+  gateway -->|Discovery result or catalogue change| events
   gateway -->|Present a tool permit| tools["Private tool listener"]
   gateway -->|Connect to the permitted port| listener["Local listener"]
   listener -->|Hand over the socket| relay["Models relay"]
@@ -44,6 +44,9 @@ gateway keeps the receiver that can consume it.
 
 The [installation agent](src/discovery/README.md) reads registrations from the
 silo event log. It checks the registered address and saves the list for review.
+The [refresh worker](src/discovery/remote-catalogue-watch.ts) checks the list
+again while the budget leader holds its lease. A changed list puts calls on
+hold until the new description has been reviewed.
 Server reads the result from the log. Discovery cannot run a tool.
 
 ## Processes it handles

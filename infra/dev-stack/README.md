@@ -16,8 +16,7 @@ the request body. The saved approval use identifies the gateway’s decision.
 
 ## Where it fits
 
-This package belongs to infrastructure. Docker Compose runs the local services;
-[infra/devbox](../devbox/README.md) prepares Kubernetes for assistant computers.
+Docker Compose runs the local services. [Devbox](../devbox/README.md) prepares Kubernetes.
 The launcher starts the apps with their service connections and private settings.
 [Gateway startup and catalogue checks](private-gateway.ts) share the budget leader's lifetime.
 Local tests use the [Isolation library](../../libs/isolation/README.md) to check

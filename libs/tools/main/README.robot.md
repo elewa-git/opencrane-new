@@ -24,7 +24,7 @@ To check the returned tool list, import `discoverInventory` directly from
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
 workload client to `stopMcpInstanceHandler`.
 
-Import `remoteCatalogueWatch` from `@opencrane/tools-catalogue/remote-watch`.
+Agent Gateway supplies the monitor to the private launcher.
 Use the [worker](../catalogue/src/gateway/configuration-worker.ts),
 [delivery](../catalogue/src/gateway/gateway-delivery.ts) and
 [renderer](../catalogue/src/gateway/gateway-renderer.ts) directly from

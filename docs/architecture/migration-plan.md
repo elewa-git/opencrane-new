@@ -338,8 +338,8 @@ share a process until a permit can be checked safely across replicas.
    the scheduler, routine callbacks or Routines code.
 3. **Keep traffic with the gateway.** Preserve the separation between permission
    and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
-   and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
-   behind the agent-only MCP path. Agent Gateway already owns the
+   behind the agent-only MCP path. Agent Gateway now owns both
+   [catalogue refresh](../../apps/agent-gateway/src/discovery/remote-catalogue-watch.ts) and the
    [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
    It reads registrations from the event log and opens no public port. Preserve reviewed destinations, credential
    isolation, approvals and the final access check before a send.

@@ -14,6 +14,10 @@ An installation identity can request descriptions only. It cannot invoke a tool.
 [install-worker.ts](install-worker.ts) checks the registration before each
 request, reads the inventory and resumes unfinished checks after a restart.
 
+[The refresh worker](remote-catalogue-watch.ts) checks for changes after installation.
+It reads the current registrations, renews bundled Memory locally and asks remote
+servers for their tool lists. Losing the lease stops further requests.
+
 ## How it connects
 
 [Server](../../../server/src/integrations/README.md) saves a registration.

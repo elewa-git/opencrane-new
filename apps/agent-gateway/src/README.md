@@ -21,6 +21,9 @@ It refuses permission requests and does not serve signing keys.
 [The listener](relay-listener.ts) asks the operating system for a free port.
 It returns the address only after the port opens. On shutdown it releases the port.
 
+[Catalogue refresh](discovery/remote-catalogue-watch.ts) checks the approved tool lists
+under the same lease as the gateway process.
+
 ## How it connects
 
 [The current private launcher](../../../infra/dev-stack/private-services.ts) supplies the listener to
