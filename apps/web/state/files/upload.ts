@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { fileUploadReceiptSchema } from '@opencrane/protocol';
 import { fileRefusalWords } from './file-refusal-words.ts';
 import { fetchConversationRead } from '../conversations/direct/chat-api';
-import { uploadReceipt, type UploadReceipt } from '../conversations/chat-state';
+import type { UploadReceipt } from '../conversations/chat-state';
 
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
@@ -16,15 +17,26 @@ const unavailable = 'Upload unavailable. Retry when the connection returns.';
 const refusalDetails = z.object({ reason: z.string() });
 
 /** Explain recognised refusals and fall back to the HTTP status for unreadable replies. */
-function uploadRefusal(xhr: XMLHttpRequest) {
+function uploadRefusal(xhr: XMLHttpRequest)
+{
   const fallback = uploadRefusals[xhr.status] ?? unavailable;
   if (xhr.status !== 400 && xhr.status !== 415) return fallback;
   try {
-    const details = refusalDetails.parse(JSON.parse(xhr.responseText) as unknown);
+    const details = refusalDetails.parse(JSON.parse(xhr.responseText));
     return fileRefusalWords(details.reason, fallback);
   } catch {
     return fallback;
   }
+}
+
+/** Validate the complete save before passing the file details to the composer. */
+function savedUpload(body: string): UploadReceipt
+{
+  const saved = fileUploadReceiptSchema.parse(JSON.parse(body));
+  const receipt: UploadReceipt = { fileId: saved.fileId };
+  if (saved.scanWarning !== undefined)
+    receipt.scanWarning = saved.scanWarning;
+  return receipt;
 }
 
 /** Keep the file and request key for a retry until the server confirms the upload. */
@@ -44,9 +56,10 @@ export function sendUpload(conversation: string, file: File, key: string,
       }
     }
     /** Keep the warning from the original response while waiting for the saved files. */
-    async function confirmUpload() {
+    async function confirmUpload()
+    {
       try {
-        const saved = uploadReceipt.parse(JSON.parse(xhr.responseText) as unknown);
+        const saved = savedUpload(xhr.responseText);
         // Keep Ready pending until the saved upload can appear in the file list.
         const response = await fetchConversationRead(url, { signal: applying.signal });
         await response.body?.cancel();

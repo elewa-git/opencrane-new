@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../files/file-refusal-words.ts';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import { fileUploadReceiptSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 
 const normalColdStartSeconds = 15;
 
@@ -114,9 +114,9 @@ export function isBudgetStop(row: ChatRow): boolean {
 }
 
 // Read the same scan result when an upload completes and when the chat reopens.
-export const uploadReceipt = z.object({
+const uploadReceipt = z.object({
   fileId: z.string(),
-  scanWarning: z.literal('outdated').optional(),
+  scanWarning: fileUploadReceiptSchema.shape.scanWarning,
 });
 export type UploadReceipt = z.infer<typeof uploadReceipt>;
 

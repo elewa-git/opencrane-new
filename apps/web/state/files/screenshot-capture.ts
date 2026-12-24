@@ -1,7 +1,11 @@
 import { Injectable, signal, type OnDestroy } from '@angular/core';
+import { fileUploadReceiptSchema } from '@opencrane/protocol';
 import type { ChatAttachment } from '../conversations/chat-state';
-import { utcDateTime } from '../presentation';
-import type { PresentationState } from '../presentation';
+import { utcDateTime, type PresentationState } from '../presentation';
+
+const createdStatus = 201;
+// A rejected screenshot may still have an id for its refusal in the timeline.
+const rejectedFileSchema = fileUploadReceiptSchema.pick({ fileId: true });
 
 const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the screenshot. '
   + 'Trying again repeats the same request, so it cannot make a second copy.';
@@ -110,9 +114,10 @@ export class ScreenshotCapture implements OnDestroy {
         },
       );
       const answeredAt = new Date().toISOString();
-      const result = await readReply(response);
-      if (requestNumber !== this.requestNumber) return;
-      this.applyReply(commandId, response.status, result, answeredAt, knownIds);
+      const fileId = await readCaptureFileId(response);
+      if (requestNumber !== this.requestNumber)
+        return;
+      this.applyReply(commandId, response.status, fileId, answeredAt, knownIds);
     } catch {
       if (requestNumber !== this.requestNumber) return;
       this.state.set({ phase: 'unknown', commandId, startedAt: new Date().toISOString() });
@@ -123,24 +128,28 @@ export class ScreenshotCapture implements OnDestroy {
   private applyReply(
     commandId: string,
     status: number,
-    result: CaptureReply,
+    fileId: string | undefined,
     answeredAt: string,
     knownIds: string[],
-  ): void {
-    if (status === 201) {
-      if (result.status === 'appended' && result.fileId !== undefined) {
+  ): void
+  {
+    if (status === createdStatus)
+    {
+      if (fileId !== undefined)
+      {
         this.state.set({
           phase: 'saved',
-          fileId: result.fileId,
-          repeated: knownIds.includes(result.fileId),
+          fileId,
+          repeated: knownIds.includes(fileId),
         });
         return;
       }
       this.state.set({ phase: 'unknown', commandId, startedAt: answeredAt });
       return;
     }
-    if (status === 422) {
-      this.state.set({ phase: 'rejected', fileId: result.fileId ?? '', answeredAt });
+    if (status === 422)
+    {
+      this.state.set({ phase: 'rejected', fileId: fileId ?? '', answeredAt });
       return;
     }
     if (status === 401 || status === 403) {
@@ -155,25 +164,21 @@ export class ScreenshotCapture implements OnDestroy {
   }
 }
 
-type CaptureReply = { status?: string; fileId?: string };
-
-/** Keep the HTTP outcome usable even when the response body is damaged. */
-async function readReply(response: Response): Promise<CaptureReply> {
-  try {
-    const value: unknown = await response.json();
-    if (!isRecord(value)) return {};
-    const reply: CaptureReply = {};
-    if (typeof value['status'] === 'string') reply.status = value['status'];
-    if (typeof value['fileId'] === 'string') reply.fileId = value['fileId'];
-    return reply;
-  } catch {
-    return {};
+/** Require a saved receipt on success and keep the HTTP outcome if the body is damaged. */
+async function readCaptureFileId(response: Response): Promise<string | undefined>
+{
+  const schema = response.status === createdStatus ? fileUploadReceiptSchema : rejectedFileSchema;
+  try
+  {
+    const reply = schema.safeParse(await response.json());
+    if (reply.success)
+      return reply.data.fileId;
+    return undefined;
   }
-}
-
-/** Check whether the response has properties before reading individual fields. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  catch
+  {
+    return undefined;
+  }
 }
 
 /** Explain the capture result and the actions safe to offer for that result. */

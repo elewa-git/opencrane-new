@@ -8,7 +8,7 @@ import {
   closePanelDialog, dialogFixture, openPanelDialog,
 } from '../../../test/support/dialog-fixture';
 import { RANDOM_SOURCE, SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
-import { appendedChatResponse, typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import { appendedChatResponse, savedFileReceipt, typeWorkspaceMessage } from '../../../test/support/workspace-message';
 
 interface CaptureWorkspace {
   fixture: ComponentFixture<Workspace>;
@@ -119,7 +119,7 @@ async function createCaptureWorkspace(
       }
       if (replyStatus === 422) rows.push(rejectedRow(rows.length + 1));
       const body = replyStatus === 201
-        ? { status: 'appended', fileId: 'screen' }
+        ? savedFileReceipt('screen', rows.length)
         : replyStatus === 422 ? { status: 'infected', fileId: 'rejected-screen' } : {};
       return Promise.resolve(new Response(JSON.stringify(body), { status: replyStatus }));
     }
@@ -722,7 +722,7 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
   expect(retry).toBeDefined(); retry!.click(); await vi.waitFor(() => expect(requests).toHaveLength(2));
   expect(keys).toHaveLength(2); expect(keys[1]).toBe(keys[0]);
   Object.defineProperty(requests[1], 'status', { value: 201 });
-  Object.defineProperty(requests[1], 'responseText', { value: JSON.stringify({ fileId: 'file' }) });
+  Object.defineProperty(requests[1], 'responseText', { value: JSON.stringify(savedFileReceipt('file', 1)) });
   requests[1]!.dispatchEvent(new Event('load'));
   const composer = root.querySelector('textarea')!; composer.value = 'Read it'; composer.dispatchEvent(new Event('input'));
   await new Promise(resolve => setTimeout(resolve, 0)); await fixture.whenStable();

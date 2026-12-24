@@ -2,6 +2,7 @@ import { recordIdPattern } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ScreenshotCapture, captureView, type CaptureState } from './screenshot-capture';
+import { savedFileReceipt } from '../../test/support/workspace-message';
 import type { ChatAttachment } from '../conversations/chat-state';
 
 interface RecordedFetch {
@@ -47,8 +48,11 @@ function fetchKey(requests: RecordedFetch[], index = 0): string | undefined {
   return new Headers(request.options?.headers).get('idempotency-key') ?? undefined;
 }
 
+const savedCapture = JSON.stringify(savedFileReceipt('file', 1));
+const newCapture = JSON.stringify(savedFileReceipt('new', 1));
+
 it.each([
-  { status: 201, body: '{"status":"appended","fileId":"file"}', phase: 'saved', kept: false },
+  { status: 201, body: savedCapture, phase: 'saved', kept: false },
   { status: 201, body: 'bad json', phase: 'unknown', kept: false },
   { status: 422, body: '{"fileId":"rejected"}', phase: 'rejected', kept: false },
   { status: 422, body: 'bad json', phase: 'rejected', kept: false },
@@ -70,7 +74,7 @@ it.each([
 
 it('sends the same key after 503 and replaces it for a new capture', async () => {
   const requests = stubFetch([
-    reply(503), reply(201, '{"status":"appended","fileId":"new"}'), reply(503),
+    reply(503), reply(201, newCapture), reply(503),
   ]);
   const capture = createCapture();
   await capture.start('chat', []);
@@ -84,7 +88,7 @@ it('sends the same key after 503 and replaces it for a new capture', async () =>
 it('sends the same key after an unknown outcome and replaces it for Screenshot', async () => {
   const requests = stubFetch([
     new TypeError('Network lost'), reply(503),
-    reply(201, '{"status":"appended","fileId":"new"}'),
+    reply(201, newCapture),
   ]);
   const capture = createCapture();
   await capture.start('chat', []);
@@ -101,7 +105,7 @@ it('sends the same key after an unknown outcome and replaces it for Screenshot',
 });
 
 async function sendsRequiredHeaders() {
-  const responses = [reply(201, '{"status":"appended","fileId":"file"}')];
+  const responses = [reply(201, savedCapture)];
   const requests = stubFetch(responses);
   const capture = createCapture();
   await capture.start('chat / one', []);
@@ -175,14 +179,14 @@ it('aborts on reset and ignores the late reply', async () => {
   const capture = createCapture();
   const pending = capture.start('chat', []);
   capture.reset();
-  finish(reply(201, '{"status":"appended","fileId":"file"}'));
+  finish(reply(201, savedCapture));
   await pending;
   expect(requestSignal?.aborted).toBe(true);
   expect(capture.state()).toEqual({ phase: 'idle' });
 });
 
 it('marks a file as repeated when it was already known when the request began', async () => {
-  stubFetch([reply(201, '{"status":"appended","fileId":"file"}')]);
+  stubFetch([reply(201, savedCapture)]);
   const capture = createCapture();
   await capture.start('chat', ['file']);
   expect(capture.state()).toEqual({ phase: 'saved', fileId: 'file', repeated: true });
@@ -242,3 +246,37 @@ it('uses the screenshot event time as saved evidence', () => {
   expect(model?.evidenceAt).toBe('2026-10-02T10:42:00Z');
   expect(model?.message).toBe('Screenshot saved');
 });
+
+const incompleteScreenshots = [
+  '{"status":"appended","fileId":"file"}',
+  '{"status":"appended","fileId":"file","sequence":-1}',
+  '{"status":"appended","fileId":"not an id","sequence":1}',
+  '{"status":"appended","fileId":"file","sequence":1,"scanWarning":true}',
+  '{"status":"infected","fileId":"file","sequence":1}',
+];
+
+async function waitsForStatusCheck(body: string)
+{
+  const requests = stubFetch([reply(201, body)]);
+  const capture = createCapture();
+  await capture.start('chat', []);
+  const pending = capture.state();
+  expect(pending.phase).toBe('unknown');
+  if (pending.phase !== 'unknown')
+    throw new Error('Missing pending capture');
+  expect(pending.commandId).toBe(fetchKey(requests));
+  await capture.repeat('chat', []);
+  expect(requests).toHaveLength(1);
+}
+
+it.each(incompleteScreenshots)('waits for a file check after a damaged save %s', waitsForStatusCheck);
+
+async function keepsRejectedIdentity()
+{
+  stubFetch([reply(422, '{"status":false,"fileId":"rejected-file"}')]);
+  const capture = createCapture();
+  await capture.start('chat', []);
+  expect(capture.state()).toMatchObject({ phase: 'rejected', fileId: 'rejected-file' });
+}
+
+it('keeps a valid rejection id even when the rejection status is damaged', keepsRejectedIdentity);

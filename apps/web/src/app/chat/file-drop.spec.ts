@@ -1,6 +1,7 @@
+import { savedFileReceipt } from '../../../test/support/workspace-message';
 import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
 
-const requests: { request: XMLHttpRequest; file: unknown }[] = [];
+const requests: { request: XMLHttpRequest; file: File }[] = [];
 const uploadKeys: string[] = [];
 const conversation = {
   conversationId: 'chat', createdBy: 'me', assistantId: 'assistant',
@@ -30,7 +31,10 @@ function fetchWorkspace(rows: object[], input: RequestInfo | URL) {
 async function renderWorkspace(width = 1280, rows: object[] = []) {
   vi.stubGlobal('innerWidth', width);
   function ignoreRequest() {}
-  function captureRequest(this: XMLHttpRequest, file: unknown) {
+  function captureRequest(this: XMLHttpRequest, file: Parameters<XMLHttpRequest['send']>[0])
+  {
+    if (!(file instanceof File))
+      throw new Error('Expected a file upload');
     requests.push({ request: this, file });
   }
   function captureHeader(name: string, value: string) {
@@ -88,7 +92,8 @@ function drag(target: Element, type: string, files: File[] = [], nonFileType = '
 function finishUpload(index: number, status = 201) {
   const request = requests[index]!.request;
   Object.defineProperty(request, 'status', { configurable: true, value: status });
-  const responseText = JSON.stringify({ fileId: `file-${index}` });
+  const receipt = savedFileReceipt(`file-${index}`, index + 1);
+  const responseText = JSON.stringify(receipt);
   Object.defineProperty(request, 'responseText', { value: responseText });
   request.dispatchEvent(new Event('load'));
 }

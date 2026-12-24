@@ -68,7 +68,7 @@ export { toolReviewDefinitionSchema } from './tool-definition.ts';
 export type {
   ToolReviewDefinition, ToolReviewField, ToolReviewInput,
 } from './tool-definition.types.ts';
-export { appendReceiptSchema } from './append-receipt.ts';
+export { appendReceiptSchema, fileUploadReceiptSchema } from './append-receipt.ts';
 export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
 } from './tool-publication.ts';

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { mountWorkspaceFixture } from '../../../test/support/workspace-fixture';
-import { appendedChatResponse, messageCommand, typeWorkspaceMessage } from '../../../test/support/workspace-message';
+import {
+  appendedChatResponse, messageCommand, savedFileReceipt, typeWorkspaceMessage,
+} from '../../../test/support/workspace-message';
 
 function resetBrowser() {
   vi.restoreAllMocks();
@@ -163,7 +165,7 @@ async function keepDraftOnUpload(outdated: boolean) {
   try {
     function acknowledge(this: XMLHttpRequest) {
       Object.defineProperty(this, 'status', { value: 201 });
-      const response = { fileId: 'file', scanWarning: outdated ? 'outdated' : undefined };
+      const response = savedFileReceipt('file', 1, outdated);
       Object.defineProperty(this, 'responseText', { value: JSON.stringify(response) });
       this.dispatchEvent(new Event('load'));
     }

@@ -1620,6 +1620,12 @@ restores them after each test. Access-loss checks open the preview before cleari
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.
 
+After HTTP 201 for a file or screenshot, [check the receipt](../../libs/protocol/main/src/append-receipt.ts)
+for `appended`, a positive sequence, a valid file id and any scan warning.
+A damaged receipt leaves the upload available to retry or the screenshot
+waiting for a file check. HTTP 422 still reports a rejected screenshot,
+even when the body is unreadable.
+
 `state/files/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
 GET succeeds. It reuses `fetchConversationRead`: HTTP 425 or 409 retries every
 100 ms for at most 50 attempts, within a ten-second request limit. Other failures

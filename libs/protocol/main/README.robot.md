@@ -169,6 +169,12 @@ between a saved revocation and confirmation of the exact event type.
 sequence. `chatAppendReceiptSchema` and `personalToolChoiceReceiptSchema` are the same
 check. A saved position alone cannot prove that a publication has taken effect.
 
+For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
+the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
+Both a new save and a retry return the original file id and stream position.
+[Receipt tests](test/file-upload-receipt.test.ts) cover incomplete replies,
+invalid positions and damaged warnings.
+
 ## Personal tool choices
 
 [Assistant choices](src/personal-connections.ts) need a row for each assistant

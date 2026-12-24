@@ -1,3 +1,4 @@
+import { savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow } from '@opencrane/protocol';
 import { ChatSession } from './chat-session';
@@ -344,7 +345,7 @@ function ignoreRequest(): void {
 }
 function completeUpload(this: XMLHttpRequest): void {
   const savedStatus = { value: 201 };
-  const file = { fileId: 'file' };
+  const file = savedFileReceipt('file', 1);
   const savedBody = { value: JSON.stringify(file) };
   Object.defineProperty(this, 'status', savedStatus);
   Object.defineProperty(this, 'responseText', savedBody);

@@ -16,10 +16,12 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
-The [upload request](upload.ts) waits for the file list to catch up.
+The [upload request](upload.ts) and [screenshot capture](screenshot-capture.ts)
+check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
+before reporting success. An upload then waits for the file list to catch up.
 The [batch](upload-batch.ts) tracks progress and lets a person send the
 attachment once its delivery appears in the conversation.
-[Screenshot capture](screenshot-capture.ts) keeps the original reference
+Screenshot capture keeps the original reference
 when a reply goes missing and ignores late replies after a reset.
 
 [File refusal messages](file-refusal-words.ts) explain rejected uploads and

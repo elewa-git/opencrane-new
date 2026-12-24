@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [File receipts](file-upload-receipt.test.ts) check the saved position and
+  file id before the browser can confirm a save.
 - [Member removal](member-removal.test.ts) checks the reviewed fields and the
   public command type.
 - [Ownership](ownership.test.ts) checks both forms of appointment and the

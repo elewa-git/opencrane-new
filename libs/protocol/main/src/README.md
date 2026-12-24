@@ -19,7 +19,8 @@ reader may do now.
 - [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
-- [`append-receipt.ts`](append-receipt.ts) checks the position saved for a chat or tool change.
+- [`append-receipt.ts`](append-receipt.ts) checks saved positions for chat and tool changes.
+  It also checks the file id and optional scan warning for uploads and screenshots.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.
   The [member's view](session-assistant.types.ts) leaves out administrative grants.
