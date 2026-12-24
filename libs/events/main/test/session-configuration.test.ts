@@ -63,6 +63,13 @@ const teamInput: SessionConfigurationInput = {
   conversation: { payingGroupId: 'group' }, assistantKind: 'team',
   assistantPayingGroupId: 'group', memoryEnabled: false,
 };
+const routinePreparation = {
+  routineId: 'routine',
+  occurrenceId: 'occurrence',
+  claimId: 'claim',
+  claimPosition: 1,
+  workerId: 'worker',
+};
 const cases: ConfigurationCase[] = [
   { name: 'personal without qualified memory', input: personalInput, expected: personal },
   { name: 'personal with qualified memory',
@@ -81,7 +88,7 @@ const cases: ConfigurationCase[] = [
     conversation: { contextKind: 'shared_child' } },
     expected: { ...child, payerMatchesAssistant: false, assistantPayerRequired: false, uploads: true } },
   { name: 'routine run', input: { ...teamInput,
-    conversation: { payingGroupId: 'group', routinePreparation: {} } }, expected: routine },
+    conversation: { payingGroupId: 'group', routinePreparation } }, expected: routine },
   { name: 'shared assistant with a different payer', input: { ...teamInput,
     conversation: { payingGroupId: 'other' } },
     expected: { ...teamPrivate, payerMatchesAssistant: false } },
