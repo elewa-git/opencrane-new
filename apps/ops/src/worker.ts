@@ -10,11 +10,20 @@ import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
+import { auditTrail } from '@opencrane/projections/audit';
+import { computers } from '@opencrane/projections/computers';
+import { conversations } from '@opencrane/projections/conversations';
+import { delegations } from '@opencrane/projections/delegations';
+import { files } from '@opencrane/projections/files';
+import { conversationKeys } from '@opencrane/projections/keys';
+import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
+import { members } from '@opencrane/projections/members';
+import { memoryProjection } from '@opencrane/projections/memory';
+import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
+import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { routines } from '@opencrane/projections/routines';
 import type { Projection } from '@opencrane/projections/runner';
-import { auditTrail, members, mcpCatalogue, computers, delegations, routines,
-  conversations, files, conversationKeys, memoryKeys, memoryProjection, memoryProjectionDatabaseUrl,
-} from '@opencrane/projections';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz';
