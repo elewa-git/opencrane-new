@@ -15,10 +15,13 @@ const command = {
 function checksFirstRevision()
 {
   const parsed = providerSwitchOnCommandSchema.parse(command);
-  expect(providerSwitchOnCommandSchema.shape.commandId).toBe(recordIdSchema);
-  expect(parsed).toStrictEqual(command);
-  expectTypeOf(parsed).toEqualTypeOf<ProviderSwitchOnCommand>();
-  expectTypeOf(parsed).toEqualTypeOf<typeof command>();
+  const commandIdCheck = expect(providerSwitchOnCommandSchema.shape.commandId);
+  commandIdCheck.toBe(recordIdSchema);
+  const parsedCheck = expect(parsed);
+  parsedCheck.toStrictEqual(command);
+  const parsedType = expectTypeOf(parsed);
+  parsedType.toEqualTypeOf<ProviderSwitchOnCommand>();
+  parsedType.toEqualTypeOf<typeof command>();
 }
 
 it('accepts a first revision with zero provider and pause positions', checksFirstRevision);
@@ -37,7 +40,9 @@ const invalid = [
 /** Do not turn a pause command or an incomplete position into permission to start calls. */
 function rejectsInvalidCommand(input: (typeof invalid)[number])
 {
-  expect(providerSwitchOnCommandSchema.safeParse(input).success).toBe(false);
+  const result = providerSwitchOnCommandSchema.safeParse(input);
+  const accepted = expect(result.success);
+  accepted.toBe(false);
 }
 
 it.each(invalid)('refuses an invalid switch-on command %j', rejectsInvalidCommand);
