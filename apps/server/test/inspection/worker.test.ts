@@ -6,6 +6,9 @@ import * as threads from 'node:worker_threads';
 
 import { afterEach, beforeEach, it, vi } from 'vitest';
 
+/** Keep the wire value independent of the parser so a renamed refusal breaks the test. */
+const ExpectedRefusal = { InvalidFile: 'invalid_file' } as const;
+
 type WorkerEvents = { message: [string | Error]; error: [Error]; exit: [number] };
 
 class TestWorker extends EventEmitter<WorkerEvents>
@@ -118,7 +121,7 @@ async function hidesPrivateErrors()
   current.emit('message', 'ready');
   current.emit('message', new Error('private filename and parser details'));
   current.stopped.resolve(1);
-  const refusal = { message: 'File inspection failed', reason: 'invalid_file' };
+  const refusal = { message: 'File inspection failed', reason: ExpectedRefusal.InvalidFile };
   await assert.rejects(inspection, refusal);
 }
 
