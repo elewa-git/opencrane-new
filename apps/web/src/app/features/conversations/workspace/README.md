@@ -71,8 +71,8 @@ The workspace reports window changes and restores focus when the drawer closes.
 The [activity panel](../../../../../state/conversations/activity-panel.store.ts) tracks the expanded action for this
 session. The workspace keeps the original button for focus. The panel only
 uses the latest detail check while that request is still open.
-The [usage button](usage-toggle.component.ts) opens the selected
-plan or budget. The [recovery options](usage-recovery.component.ts) show
+The [usage button](usage/usage-toggle.component.ts) opens the selected
+plan or budget. The [recovery options](usage/usage-recovery.component.ts) show
 which plan changes the member can make.
 
 ### Replies and Stop

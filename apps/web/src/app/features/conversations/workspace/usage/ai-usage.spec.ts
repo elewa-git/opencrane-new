@@ -1,7 +1,7 @@
 import type { ChatGptUsage } from '@opencrane/protocol';
-import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../../../test/support/welcome-workspace';
-import { typeWorkspaceMessage } from '../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../state/conversations/chat-session';
+import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../../../../test/support/welcome-workspace';
+import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
+import { ChatSession } from '../../../../../../state/conversations/chat-session';
 
 const now = Math.floor(Date.now() / 1000);
 const metered = {

@@ -33,8 +33,8 @@ import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.comp
 import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
-import { UsageRecoveryComponent } from './usage-recovery.component';
-import { UsageToggleComponent } from './usage-toggle.component';
+import { UsageRecoveryComponent } from './usage/usage-recovery.component';
+import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
