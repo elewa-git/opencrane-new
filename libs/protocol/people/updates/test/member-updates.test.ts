@@ -10,6 +10,7 @@ const wire = {
   Joined: 'joined',
   Ready: 'ready',
   Unsupported: 'offline',
+  Administrator: 'administrator',
 } as const;
 
 const member = {
@@ -74,7 +75,7 @@ function checkedRoles()
     const parsed = memberStateSchema.parse(change);
     assert.strictEqual(parsed.role, role);
   }
-  const unsupported = { ...member, role: 'administrator' };
+  const unsupported = { ...member, role: wire.Administrator };
   const result = memberStateSchema.safeParse(unsupported);
   assert.isFalse(result.success);
 }

@@ -130,7 +130,8 @@ function contextRoles()
     const parsed = chatContextSchema.parse(reply);
     assert.strictEqual(parsed.role, role);
   }
-  const unsupported = { ...context, role: 'administrator' };
+  const administrator = 'administrator';
+  const unsupported = { ...context, role: administrator };
   const result = chatContextSchema.safeParse(unsupported);
   assert.isFalse(result.success);
 }
