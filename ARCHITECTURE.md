@@ -50,9 +50,10 @@ Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [Admin API listener](apps/admin-api/src/permission-setter/listener.ts) can
-serve permission settings on its own local port. The [replica test](apps/admin-api/test/permission-setter.test.ts)
-uses separate sockets and a shared event history. A saved demotion prevents a
+The [Admin API process](apps/admin-api/src/main.ts) can serve permission settings
+on its own local port. The [replica tests](apps/admin-api/test/permission-setter.test.ts)
+cover separate sockets sharing one event history and an independent process that
+reopens the saved settings after a read-only restart. A saved demotion prevents a
 second read or write even if OpenFGA still reports the old role. The installed
 routes still run in [Server](apps/server/src/server.ts). The separate listener
 does not yet receive ingress traffic or ask Agent Gateway for permission.

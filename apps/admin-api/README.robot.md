@@ -1,4 +1,24 @@
-# Admin API listener contract
+# Admin API process and listener
+
+## Process settings
+
+Run `npm start -w apps/admin-api` with the [Auth configuration](../../libs/auth/main/README.robot.md)
+and [Event Store client settings](../../libs/event-store/main/README.robot.md) for one silo.
+The process opens the existing JetStream stream. It never provisions a stream or
+creates database tables.
+
+| Setting | Contract |
+| --- | --- |
+| `OIDC_EXPECTED_ORG_ID` | Required for all installations. Use the same organisation, cookie settings and redirect URI as Server. |
+| `SILO_ID` | Identifies the installation that owns the events and member rows. |
+| `OPENFGA_API_URL`, `OPENFGA_STORE_ID`, `OPENFGA_MODEL_ID` | Select the existing authorisation service, store and model for that silo. |
+| `DATABASE_URL` | PostgreSQL connection for the member feed and projected reads. |
+| `PORT` | Required decimal port from 0 to 65535 on loopback. Zero selects a free port. |
+| `PILOT_RESTORE_READ_ONLY` | Set to `true` to block writes. Omission or `false` enables authorised changes. Other values stop startup. |
+
+At info level the ready log includes `adminPort`. On SIGINT or SIGTERM, let
+Fastify drain active requests before closing the membership feed, projection
+pool and event connection. A startup or shutdown failure sets a non-zero exit code.
 
 ## Inputs and lifetime
 
@@ -30,6 +50,7 @@ cover independent processes and permission checks through Agent Gateway.
 ## Verification
 
 Run the [package commands](README.md#how-to-run-or-test-it).
-The [socket test](test/permission-setter.test.ts) uses three listeners in one process.
-It exercises one saved command on two addresses, read-only recovery and a stale
-OpenFGA assignment after a role change in JetStream.
+The [socket tests](test/permission-setter.test.ts) use three listeners in one process
+to exercise a repeated command and a stale OpenFGA assignment. They also start
+the [executable](src/main.ts) as a child process, record a setting using the
+rebuilt membership tables and restart with writes blocked.

@@ -4,15 +4,18 @@ import { rejects } from 'node:assert/strict';
 
 import { assert, it, onTestFinished } from 'vitest';
 
+import { loadAuthConfig } from '@opencrane/auth';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { egressDomainsStateSchema } from '@opencrane/events';
 import type { GroupOptions } from '@opencrane/people';
-import { pgDb } from '@opencrane/projections';
+import { createLogger } from '@opencrane/observability/logger';
+import { members, pgDb, ProjectionRunner } from '@opencrane/projections';
 
 import { startAdminApi } from '../src/permission-setter/listener.ts';
+import { launchAdmin } from './process.ts';
 
 const organisation = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(organisation);
@@ -34,7 +37,7 @@ function memberId(silo: string, issuer: string, subject: string): Promise<string
 }
 
 /** Save Alice's appointment and apply it to the authorisation service before the first request. */
-async function services(): Promise<GroupOptions>
+async function services()
 {
   const nats = await natsFixture();
   onTestFinished(nats.close);
@@ -46,16 +49,39 @@ async function services(): Promise<GroupOptions>
   onTestFinished(closeDatabases);
   const binding = await createStore(access.apiUrl, siloId);
   const db = pgDb(databasesForTest.queue);
+  const identity = { issuer: config.issuerUrl, sub: account };
+  const human = 'human' as const;
+  const principal = { kind: human, id: account };
   const data = {
     memberId: 'alice', role: administrator, displayName: 'Alice', email: 'alice@example.test',
+    identity, invitationId: 'invite-alice',
   };
-  const joined = { ...event('joined'), data };
+  const joined = { ...event('joined'), data, principal };
   const command = { event: joined, expectedSequence: 0 };
   const saved = await nats.store.append(command);
   assert.equal(saved.status, 'appended');
   const membership = memberAuthorisation(binding);
   await membership.handler.handle(joined, db);
-  return { silo: binding.silo, store: nats.store, db, binding, feed: { memberId } };
+  const permissions = { silo: binding.silo, store: nats.store, db, binding, feed: { memberId } };
+  const database = databasesForTest.queue.options.connectionString;
+  if (!database)
+    throw new Error('Missing test database address');
+  const env = {
+    ...nats.env(),
+    PORT: '0',
+    LOG_LEVEL: 'info',
+    DATABASE_URL: database,
+    SILO_ID: binding.silo,
+    OPENFGA_API_URL: binding.apiUrl,
+    OPENFGA_STORE_ID: binding.storeId,
+    OPENFGA_MODEL_ID: binding.authorizationModelId,
+    OIDC_EXPECTED_ORG_ID: organisation.expectedOrgId,
+    OIDC_CLIENT_ID: config.clientId,
+    OIDC_ISSUER_URL: config.issuerUrl,
+    OIDC_REDIRECT_URI: config.redirectUri,
+    OIDC_COOKIE_SECRET: config.cookieSecret,
+  };
+  return { permissions, env, reader: nats.reader };
 }
 
 /** Each replica owns a different socket and borrows the same silo connections. */
@@ -112,7 +138,7 @@ async function demoteAdministrator(permissions: GroupOptions)
 /** Keep recovery, browser checks and retries independent of Web Server and its sockets. */
 async function replayAcrossListeners()
 {
-  const permissions = await services();
+  const { permissions } = await services();
   await checkBinding(permissions);
   const first = await listen(permissions);
   const second = await listen(permissions);
@@ -149,3 +175,35 @@ async function replayAcrossListeners()
 
 it('shares saved settings across replicas without serving other routes',
   replayAcrossListeners, fixtureDeadlineMs);
+
+/** Require a separate process to resolve the signed caller through the rebuilt member table. */
+async function serveProjectedMember()
+{
+  const { permissions, env, reader } = await services();
+  const logger = createLogger('admin-test');
+  const projection = new ProjectionRunner(permissions.db, reader, logger);
+  await projection.initialise(members);
+  await projection.run(members);
+  const auth = loadAuthConfig(env);
+  const cookie = sessionCookie(auth);
+  const headers = { ...cookie, origin, 'content-type': 'application/json' };
+  const change = { commandId: 'save', expectedSequence: 0, domains: ['example.org'] };
+  const request = { method: 'POST', headers, body: JSON.stringify(change) };
+  const writer = await launchAdmin(env);
+  const response = await fetch(writer.url + domainPath, request);
+  const saved = await savedDomains(response);
+  assert.deepEqual(saved.domains, change.domains);
+  await writer.stop();
+
+  const restore = { ...env, PILOT_RESTORE_READ_ONLY: 'true' };
+  const restored = await launchAdmin(restore);
+  const denied = await fetch(restored.url + domainPath, request);
+  assert.equal(denied.status, 503);
+  const read = { headers: cookie };
+  const recovered = await fetch(restored.url + domainPath, read);
+  assert.deepEqual(await savedDomains(recovered), saved);
+  await restored.stop();
+}
+
+it('starts, changes a setting and reopens read-only without Web Server',
+  serveProjectedMember, fixtureDeadlineMs);

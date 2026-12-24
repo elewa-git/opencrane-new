@@ -8,7 +8,8 @@ assistants may use. They can review these settings while Web Server is offline.
 
 ## Where it fits
 
-The [permission setter](src/permission-setter/README.md) accepts a browser
+The [process](src/main.ts) opens its own connections to the existing event
+store and PostgreSQL database. The [permission setter](src/permission-setter/README.md) accepts a browser
 session for one organisation. It asks the [Admin libraries](../../libs/admin/README.md)
 to identify the member and check their current role before reading or saving a setting.
 
@@ -23,7 +24,7 @@ flowchart LR
 ```
 
 The [installed Server](../server/src/server.ts) still hosts these routes.
-The separate listener is exercised locally. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+Admin API can run as a separate local process. The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
 routes requests from ingress directly to Admin API once the gateway can check
 the administrator's permission. The listener has no connection to Approver.
 
@@ -42,13 +43,18 @@ calls and budget settlement to their respective services.
 
 ## How to run or test it
 
-Run these commands from the repository root. The test needs Docker and
-the local NATS binary. It opens temporary loopback ports.
+Run these commands from the repository root. The tests need Docker and
+the local NATS binary. They open temporary loopback ports.
 
 ```sh
 nice -n 10 npm run typecheck -w apps/admin-api
 nice -n 10 npx vitest run apps/admin-api/test
 ```
+
+To run against an existing development installation, supply its
+[service settings](README.robot.md#process-settings) and a free local port.
+Use `npm start -w apps/admin-api`. The service reports its port when ready.
+Stop it with Ctrl+C.
 
 ## Folders
 

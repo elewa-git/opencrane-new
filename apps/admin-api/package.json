@@ -6,19 +6,22 @@
   "description": "Handle organisation permission settings on an independent HTTP listener.",
   "license": "AGPL-3.0-or-later",
   "scripts": {
+    "start": "node --experimental-strip-types src/main.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@opencrane/admin-permissions": "0.1.0",
     "@opencrane/admin-requests": "0.1.0",
     "@opencrane/auth": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/observability": "0.1.0",
     "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
     "fastify": "5.12.6"
   },
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
-    "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
-    "@opencrane/projections": "0.1.0"
+    "zod": "4.6.6"
   }
 }

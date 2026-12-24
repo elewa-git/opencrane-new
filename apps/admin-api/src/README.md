@@ -8,12 +8,14 @@ Open and close HTTP listeners independently of Web Server and the agent connecti
 
 ## Main files
 
+[main.ts](main.ts) connects to the event store and projections and handles shutdown.
+[settings.ts](settings.ts) checks the organisation, silo, port and recovery setting.
 The [permission setter](permission-setter/README.md) serves settings for models,
 tools and websites.
 
 ## How it connects
 
-The caller supplies the organisation, sign-in settings and connections.
+The process uses the installed organisation and sign-in settings.
 [Admin](../../../libs/admin/README.md) owns the checks and commands.
 
 ## How to run or test it
