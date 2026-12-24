@@ -15,7 +15,7 @@ import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
 export type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
 
 /** Ask the Computer to start one turn from a saved message. */
-export const turnFrameType = 'turn';
+export const startTurnFrame = 'turn';
 
 /** Read the turn reference when checking whether a message has already been handled. */
 export const turnIdData = z.object({ turnId: z.string() });
@@ -91,7 +91,7 @@ export function turnMessage(conversation: AgentSession, rows: ChatRows,
     ? attachmentsBefore(rows, uploads, message.sequence, posted.attachmentIds) : [];
   const requester = z.object({ authorId: z.string() }).parse(message.event.data);
   const text = conversationUtteranceSchema.parse(message.event.data);
-  const turn = { type: turnFrameType, id: message.event.id, conversationId: conversation.conversationId,
+  const turn = { type: startTurnFrame, id: message.event.id, conversationId: conversation.conversationId,
     requesterId: requester.authorId, assistantId: conversation.assistantId, text, executionMode,
     attachments: attachments.slice(-100), omittedAttachments: Math.max(0, attachments.length - 100),
     token: 'preparing', expiresAt: Date.now() + 120_000 };

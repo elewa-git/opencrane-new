@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import { turnFrameType } from '@opencrane/conversations/bridge-input';
+import { startTurnFrame } from '@opencrane/conversations/bridge-input';
 import type { StoredEvent } from '@opencrane/event-store';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { principalSchema } from '@opencrane/events/envelope';
@@ -480,7 +480,7 @@ async function rebuildScannedUploads()
       assert.strictEqual(await computer.read(path), editedPdf);
       assert.strictEqual(await computer.read(path + '.md'), editedText);
       await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'read-pdf', conversationId: 'conversation', text: 'Read the uploaded PDF.' });
-      link.socket.send(JSON.stringify({ type: turnFrameType, id: 'read-pdf', conversationId: 'conversation', assistantId: 'assistant',
+      link.socket.send(JSON.stringify({ type: startTurnFrame, id: 'read-pdf', conversationId: 'conversation', assistantId: 'assistant',
         text: `UPLOAD_PDF_PROOF Read ${path}.md and tell me the project code.`, token: 'preparing', expiresAt: Date.now()+120_000 }));
       const completedReport = ComputerReportType.TurnCompleted;
       const messageReport = ComputerReportType.MessageCompleted;
@@ -571,7 +571,7 @@ async function rebuildScannedUploads()
       check.include(JSON.stringify(output), 'Project code: Willow-47.');
       const question = 'What is the project code in the attached PDF?';
       await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: inlineTurn, conversationId: 'conversation', text: question });
-      link.socket.send(JSON.stringify({ type: turnFrameType, id: inlineTurn, conversationId: 'conversation', assistantId: 'assistant',
+      link.socket.send(JSON.stringify({ type: startTurnFrame, id: inlineTurn, conversationId: 'conversation', assistantId: 'assistant',
         text: question, attachments: [{ fileId: file.fileId, name: file.name, mime: file.mime }], token: 'preparing', expiresAt: Date.now()+120_000 }));
       await until(inlineCompleted, 60_000);
       const inlineAnswer = await latestReply();
