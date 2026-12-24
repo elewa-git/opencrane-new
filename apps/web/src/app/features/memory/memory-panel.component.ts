@@ -23,7 +23,13 @@ import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/save/memory-save.types';
 import { Overlay } from '../../elements/dialogs/overlay';
-import { factKindLabel, focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
+import {
+  factContextLabel,
+  factKindLabel,
+  focusAfterForget,
+  scopeKeydown,
+  storeKindFromEvent,
+} from './memory-controls';
 import { MemoryEditComponent } from './edit/memory-edit.component';
 import { MemoryForgetComponent } from './forget/memory-forget.component';
 import type { ForgetTarget } from './forget/memory-forget.types';
@@ -53,6 +59,9 @@ export class MemoryPanelComponent implements OnDestroy
   protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
   protected readonly saveForm = this.panel.saveForm;
   protected readonly MemoryFactKind = MemoryFactKind;
+  protected readonly sourceLinkLabel = 'Open source conversation';
+  protected readonly sourceWithoutLinkLabel = 'Source available';
+  protected readonly factContextLabel = factContextLabel;
   protected readonly factKindLabel = factKindLabel;
   protected readonly MemoryReadStatus = MemoryReadStatus;
   protected readonly MemoryScopeKind = MemoryScopeKind;
@@ -123,7 +132,8 @@ export class MemoryPanelComponent implements OnDestroy
   /** Keep the active editor in place until its reply is known. */
   protected openForget(event: Event): void
   {
-    if (this.editor()?.changePending())
+    const editor = this.editor();
+    if (editor?.changePending())
       return;
     if (event.currentTarget instanceof HTMLElement)
       this.panel.openForget(event.currentTarget);

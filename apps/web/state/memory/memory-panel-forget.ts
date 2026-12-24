@@ -5,33 +5,45 @@ import { MemoryReadReason } from '@opencrane/protocol-memory-reads/values';
 import type { ForgetReview } from './memory-panel.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
-export function withoutHiddenFactText(memoryId: string, facts: PageFact[],
-  reason: string): PageFact[] {
+export function withoutHiddenFactText(
+  memoryId: string,
+  facts: PageFact[],
+  reason: string,
+): PageFact[]
+{
   if (reason === MemoryReadReason.Forgotten) {
-    return facts.filter(hasDifferentMemoryId.bind(null, memoryId));
+    const keep = hasDifferentMemoryId.bind(null, memoryId);
+    return facts.filter(keep);
   }
-  return facts.map(clearFactText.bind(null, memoryId));
+  const clearText = clearFactText.bind(null, memoryId);
+  return facts.map(clearText);
 }
 
 /** Preserve the row position when protected text is no longer available. */
-function clearFactText(memoryId: string, fact: PageFact): PageFact {
-  if (fact.memoryId !== memoryId || 'reason' in fact) return fact;
+function clearFactText(memoryId: string, fact: PageFact): PageFact
+{
+  if (fact.memoryId !== memoryId || 'reason' in fact)
+    return fact;
   // Keep the row, but discard text that the server has quarantined or destroyed.
   return { ...fact, text: '' };
 }
 
 /** Keep unrelated facts visible after a removal. */
-function hasDifferentMemoryId(memoryId: string, fact: PageFact): boolean {
+function hasDifferentMemoryId(memoryId: string, fact: PageFact): boolean
+{
   return fact.memoryId !== memoryId;
 }
 
 /** Remember the position of the removed row for keyboard focus. */
-export function factIndex(memoryId: string, facts: PageFact[]): number {
-  return facts.findIndex(hasMemoryId.bind(null, memoryId));
+export function factIndex(memoryId: string, facts: PageFact[]): number
+{
+  const matches = hasMemoryId.bind(null, memoryId);
+  return facts.findIndex(matches);
 }
 
 /** Locate the fact affected by the current receipt. */
-function hasMemoryId(memoryId: string, fact: PageFact): boolean {
+function hasMemoryId(memoryId: string, fact: PageFact): boolean
+{
   return fact.memoryId === memoryId;
 }
 
@@ -41,7 +53,8 @@ export function withoutForgetTarget<Opener>(
   targets: ForgetReview<Opener>[],
 ): ForgetReview<Opener>[]
 {
-  return targets.filter(isDifferentTarget.bind(null, target));
+  const keep = isDifferentTarget.bind(null, target);
+  return targets.filter(keep);
 }
 
 /** Keep separate reviews even when they concern the same fact. */

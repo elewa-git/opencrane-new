@@ -183,7 +183,8 @@ export class MemoryPanelStore<Opener>
   currentScopeKind(): Scope['scopeKind'] | undefined
   {
     const matches = scopeHasId.bind(null, this.selectedScope());
-    const scope = this.scopes().find(matches);
+    const scopes = this.scopes();
+    const scope = scopes.find(matches);
     return scope?.scopeKind;
   }
 
@@ -437,6 +438,7 @@ export class MemoryPanelStore<Opener>
   /** Ignore late receipts for a review that has already closed. */
   private isCurrentForget(target: ForgetReview<Opener>): boolean
   {
-    return this.forgetTargets().includes(target) && this.selectedScope() === target.scopeId;
+    const targets = this.forgetTargets();
+    return targets.includes(target) && this.selectedScope() === target.scopeId;
   }
 }

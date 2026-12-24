@@ -2,6 +2,22 @@
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
 
+/** Recognise the browser keys that move between Memory collections. */
+const ScopeKey = {
+  /** Select the preceding collection. */
+  Previous: 'ArrowLeft',
+  /** Select the following collection. */
+  Next: 'ArrowRight',
+} as const;
+
+/** Use the same pin description in the list and the open fact. */
+export function factContextLabel(pinned: boolean): string
+{
+  if (pinned)
+    return 'Pinned for initial context; loading is not enabled yet';
+  return 'Not pinned';
+}
+
 /** Give the list and detail view the same label for each saved kind. */
 export function factKindLabel(kind: MemoryFact['kind'] | undefined): string
 {
@@ -24,9 +40,10 @@ export function storeKindFromEvent(event: Event): MemoryFact['kind'] | undefined
 /** Move keyboard focus and selection together between scopes. */
 export function scopeKeydown(event: KeyboardEvent): void
 {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
+  if (event.key !== ScopeKey.Previous && event.key !== ScopeKey.Next)
     return;
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.scopes button'));
+  const choices = document.querySelectorAll<HTMLButtonElement>('.scopes button');
+  const buttons = Array.from(choices);
   const target = event.target;
   if (!(target instanceof HTMLButtonElement))
     return;
@@ -34,7 +51,7 @@ export function scopeKeydown(event: KeyboardEvent): void
   if (currentIndex < 0 || buttons.length === 0)
     return;
   event.preventDefault();
-  const direction = event.key === 'ArrowRight' ? 1 : -1;
+  const direction = event.key === ScopeKey.Next ? 1 : -1;
   const nextIndex = (currentIndex + direction + buttons.length) % buttons.length;
   const nextButton = buttons[nextIndex];
   nextButton?.focus();
@@ -42,7 +59,8 @@ export function scopeKeydown(event: KeyboardEvent): void
 }
 
 /** Return focus to the following row or the panel heading. */
-export function focusAfterForget(index: number): void {
+export function focusAfterForget(index: number): void
+{
   const rows = document.querySelectorAll<HTMLButtonElement>('.memory .fact');
   const focusTarget = rows[index] ?? document.querySelector<HTMLElement>('#memory-title');
   focusTarget?.focus();
