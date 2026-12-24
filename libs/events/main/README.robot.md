@@ -295,11 +295,12 @@ The computer schemas use `task: native_descendant` for the separate native forma
 Native computer envelopes also require the matching server principal/source and computer subject.
 These checks validate records, not ancestry or access. Native execution stays disabled.
 
-Import `@opencrane/events` through [src/index.ts](src/index.ts).
-`recordIdPattern` is `/^[\w-]{1,200}$/u`; `recordIdSchema` checks strings with it.
-`providerIdSchema` is the same schema. `@opencrane/events/ids` exposes only these
-ID checks for the computer image, which includes selected event modules. Model IDs and chat route IDs keep their
-separate patterns. `assistant-grant.ts` chooses the model or record ID rule by resource type.
+Use `@opencrane/events/ids` for [record identifiers](src/ids.ts). Both the
+Computer and backend callers can check IDs without loading the registry.
+`recordIdPattern` accepts 1–200 ASCII letters, digits, underscores or hyphens.
+`recordIdSchema` checks a string against that pattern. `providerIdSchema`
+is the same schema. Model IDs and chat route IDs keep their separate patterns.
+`assistant-grant.ts` chooses the model or record ID rule by resource type.
 The root export [legacyIdentifierTextSchema](src/legacy-identifier.ts) preserves
 JavaScript's original `String` conversion for older grant and team receipt lookups.
 It can produce text from a number or a missing value. It does not check record ids.

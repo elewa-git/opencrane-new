@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { savedAssistantConsent } from '@opencrane/models';
 import { invalidBody } from './instance-routes.ts';
 import { personalConnectionRefusal, logPersonalConnectionFailure }

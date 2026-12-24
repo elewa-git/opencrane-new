@@ -1,7 +1,7 @@
 import { measureMemoryStep } from '@opencrane/memory/timing';
 import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
   type ThreadIdentity } from '@opencrane/memory/tool-context';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { grantStream, type Binding } from '@opencrane/authz';

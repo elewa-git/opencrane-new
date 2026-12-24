@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { readRecordedContext, recordIdSchema as identifier } from '@opencrane/events';
+import { readRecordedContext } from '@opencrane/events';
+import { recordIdSchema as identifier } from '@opencrane/events/ids';
 import { approvalActivity } from '@opencrane/models';
 
 import type { TurnHistoryOptions } from '../admission.ts';

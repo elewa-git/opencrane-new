@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';

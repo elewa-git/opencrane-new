@@ -36,7 +36,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema,
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';`;
 const handlerImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';

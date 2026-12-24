@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { currentMembership } from '@opencrane/people';

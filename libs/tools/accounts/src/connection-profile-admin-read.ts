@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { connectionAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';

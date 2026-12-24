@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memorySearchTerms } from '@opencrane/projections';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { MemoryRefused } from '@opencrane/memory';

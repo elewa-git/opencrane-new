@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { personalConnectionCreation } from '@opencrane/events';
 import { z } from 'zod';
 import { foldConnectionSelection } from '@opencrane/models';

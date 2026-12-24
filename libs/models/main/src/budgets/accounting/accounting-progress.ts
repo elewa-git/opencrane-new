@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { auditRecordSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

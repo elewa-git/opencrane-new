@@ -1,5 +1,5 @@
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';

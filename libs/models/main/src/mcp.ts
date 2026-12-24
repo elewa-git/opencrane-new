@@ -1,4 +1,5 @@
-import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
+import { effectiveToolMode } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
 import type { GatewayAcknowledgement } from '@opencrane/events';

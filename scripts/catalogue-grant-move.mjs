@@ -15,7 +15,7 @@ const operationNames = new Set([
   'AccessCommand', 'checkOriginal', 'appendGrant', 'prepareTargets', 'activeTarget',
 ]);
 const routeImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';

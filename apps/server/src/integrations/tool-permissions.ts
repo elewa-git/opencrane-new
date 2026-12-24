@@ -3,7 +3,8 @@ import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
 import { MemberAccessRefused } from '@opencrane/people';
 import { readPersonalToolPermissions } from '@opencrane/projections';
-import { personalToolChoiceSchema, personalToolPermissionsSchema, recordIdSchema,
+import { recordIdSchema } from '@opencrane/events/ids';
+import { personalToolChoiceSchema, personalToolPermissionsSchema,
   type PersonalToolPermission } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';

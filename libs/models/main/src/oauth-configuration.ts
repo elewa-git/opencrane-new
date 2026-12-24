@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { recordIdSchema as id } from '@opencrane/events';
+import { recordIdSchema as id } from '@opencrane/events/ids';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 
 export { digestSchema, scopes };

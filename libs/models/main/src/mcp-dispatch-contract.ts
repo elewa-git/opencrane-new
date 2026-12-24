@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';

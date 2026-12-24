@@ -1,5 +1,5 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
 import type { GatewayModelRoute } from '@opencrane/models/gateway-types';

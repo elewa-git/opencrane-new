@@ -1,15 +1,11 @@
 import { z } from 'zod';
 
 import {
-  agentNativeConsentRefusedDataSchema,
-  agentNativeRequestRefusedDataSchema,
-  agentToolCallFinishedDataSchema,
-  agentToolCallStartedDataSchema,
-  artifactListSchema,
-  commandActivityLabelSchema,
-  recordIdSchema,
-  storageSafeTextSchema,
+  agentNativeConsentRefusedDataSchema, agentNativeRequestRefusedDataSchema,
+  agentToolCallFinishedDataSchema, agentToolCallStartedDataSchema, artifactListSchema,
+  commandActivityLabelSchema, storageSafeTextSchema,
 } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 

@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 /* Keep audit field selection beside its readers. */
 /* eslint max-lines: ["error", { max: 545, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';

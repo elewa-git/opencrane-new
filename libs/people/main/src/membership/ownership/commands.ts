@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { legacyMemberRole } from '@opencrane/events';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, ownershipWriteAccess } from '@opencrane/authz';

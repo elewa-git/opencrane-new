@@ -808,7 +808,7 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
@@ -937,7 +937,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events';
+  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
@@ -1350,7 +1350,8 @@ const removalTransfer = {
   folder: 'libs/protocol/main/src',
   packageName: '@opencrane/protocol',
   file: 'members.ts',
-  ids: "import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';",
+  ids: "import { welcomeStartedDataSchema } from '@opencrane/events';\n" +
+    "import { recordIdSchema } from '@opencrane/events/ids';",
   schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
   publish: 'export { removalBody as memberRemovalCommandSchema };',
   barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
@@ -1442,6 +1443,7 @@ function refusesCommandTransfer(_case, edit)
 test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
 
 const changedRemovalCommands = [
+  ['a redirected ID check', { ids: removalTransfer.ids.replace('events/ids', 'other') }],
   ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
   ['the original reader left in place', { keepPrevious: true }],
   ['a changed validator', { schema: removalTransfer.schema.replace('.strict()', '') }],

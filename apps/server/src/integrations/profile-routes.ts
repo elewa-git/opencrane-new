@@ -2,7 +2,7 @@ import { hasGetBody } from './profile-request.ts';
 import { registerPersonalOAuthRoutes } from './personal-oauth-routes.ts';
 import { registerToolPermissions } from './tool-permissions.ts';
 import { registerAddonRequests } from './addon-requests.ts';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { registerPersonalConnectionNeeds } from './personal-needs-route.ts';
 import { registerPersonalKeyRoutes } from './personal-key-routes.ts';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';

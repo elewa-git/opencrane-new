@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
 import { readDeploymentQualification } from '../qualification/reader.ts';

@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';

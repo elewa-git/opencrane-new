@@ -1,4 +1,5 @@
-import { recordIdSchema, fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
