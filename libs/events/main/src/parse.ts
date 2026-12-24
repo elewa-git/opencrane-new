@@ -15,17 +15,12 @@ import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEv
 import { checkDelegationEvent } from './delegation.ts';
 import { checkRoutineEvent } from './routines.ts';
 import { validMcpInstanceEvent } from './mcp-instance.ts';
-// Parses a raw event by binding its `type` field to the registry, so
-// `data` is checked against that type's own schema instead of the generic
-// `z.unknown()` placeholder. This is what should sit in front of every
-// command handler, projection and reaction: an event whose type nobody
-// registered is rejected outright, and an event whose data breaks its
-// type's own rules (for example a `message.posted` carrying plaintext
-// `text` instead of an encrypted `ciphertext`, which events.md rule 5
-// forbids) is rejected too.
+// Select the registered schema before handing saved fields to a reader.
+// For example, message.posted must carry ciphertext. Refuse a record
+// that contains plain text even if its shared metadata passes.
 import { z } from 'zod';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventEnvelope, EventInput } from '@opencrane/events-envelope/types';
 import { getEventDefinition } from './event-lookup.ts';
 
 // A minimal check just to read `type` safely off an input we don't know
@@ -157,7 +152,7 @@ function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
 }
 
 /** Keep each MCP server change on the stream named by its server ID. */
-function validMcpIdentity(event: EventEnvelope): boolean {
+function validMcpIdentity<Payload>(event: EventInput<Payload>): boolean {
   if (typeof event.data !== 'object' || event.data === null) {
     return false;
   }

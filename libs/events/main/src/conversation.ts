@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { ConversationEventType } from './chat-event-type.ts';
 import { principalSchema } from '@opencrane/events-envelope';
-import type { EventEnvelope } from '@opencrane/events-envelope/types';
+import type { EventInput } from '@opencrane/events-envelope/types';
 
 const text = z.string();
 const conversationIdentity = z.object({ conversationId: text.min(1) });
@@ -16,7 +16,7 @@ const participationChanges = new Set<string>([
 ]);
 
 /** Read the saved ID only when the subject matches the current or earlier stream. */
-export function conversationEventId(event: EventEnvelope): string
+export function conversationEventId<Payload>(event: EventInput<Payload>): string
 {
   const identity = conversationIdentity.safeParse(event.data);
   if (!identity.success || !event.silo) {
@@ -32,7 +32,7 @@ export function conversationEventId(event: EventEnvelope): string
 }
 
 /** Require a command from the member who owns the saved preference. */
-export function validPreferenceIdentity(event: EventEnvelope): boolean
+export function validPreferenceIdentity<Payload>(event: EventInput<Payload>): boolean
 {
   const owner = preferenceOwner.safeParse(event.data);
   if (!owner.success) {

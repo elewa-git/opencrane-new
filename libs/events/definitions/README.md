@@ -8,7 +8,8 @@ For example, a record of a new message needs a conversation, the author and the 
 ## Where it fits
 
 This [Events](../README.md) package helps each domain describe what it records.
-The [registry](../main/src/registry.ts) collects these descriptions.
+[Envelope](../envelope/README.md) uses the shared record type for readers that
+have yet to select a specific event. The [registry](../main/src/registry.ts) collects these descriptions.
 [Event Store](../../event-store/README.md) uses them to check changes before writing
 to NATS JetStream, the event log. Building a definition opens no connection.
 
@@ -17,6 +18,7 @@ flowchart LR
   budgets["Budget events<br/>spending changes"] -.-> definitions["Definitions<br/>typed examples"]
   registry["Registry<br/>all event kinds"] -.-> budgets
   registry -.-> definitions
+  envelope["Envelope<br/>saved fields"] -.-> definitions
   store["Event Store<br/>checked writes"] -.-> registry
   store -->|saves changes| log["NATS JetStream<br/>event log"]
 ```

@@ -4,7 +4,11 @@
 
 Use `import type` from [`@opencrane/events-envelope/types`](src/envelope.types.ts)
 for `CorrelationIds`, `Principal` and `EventEnvelope`. The supplied data validator
-determines the payload type after a successful parse.
+determines the payload type after a successful parse. An envelope without a
+specific validator exposes [EventPayload](../definitions/src/definition.types.ts).
+Use `EventInput<Payload>` when checking data received before validation. Its
+metadata is already checked. Its data can still be malformed. Pass that data
+to the reader's schema before using individual fields.
 
 Import the [validators](src/envelope.ts) from `@opencrane/events-envelope`.
 `eventEnvelopeSchema` checks one strict object. The id, type, source, subject and

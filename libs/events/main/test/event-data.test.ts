@@ -1,7 +1,23 @@
+/** @file Check the data a reader may use before and after selecting an event schema. */
 import { assert, expect, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
+import type { EventDefinition, EventPayload } from '@opencrane/events-definitions/types';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { data, readEventFields } from '@opencrane/events-envelope/fields';
 import { conversationEventId, validPreferenceIdentity } from '../src/conversation.ts';
+
+// A reader without a selected event type may still rely on named fields.
+type RegisteredPayload = z.output<EventDefinition['dataSchema']>;
+const registeredPayload = expectTypeOf<RegisteredPayload>();
+registeredPayload.toEqualTypeOf<EventPayload>();
+const storedPayload = expectTypeOf<EventEnvelope['data']>();
+storedPayload.toEqualTypeOf<EventPayload>();
+
+// Once the reader selects a schema, keep its more precise field types.
+type PositionSchema = z.ZodObject<{ sequence: z.ZodNumber }>;
+type Position = EventEnvelope<PositionSchema>['data'];
+const selectedPosition = expectTypeOf<Position>();
+selectedPosition.toEqualTypeOf<{ sequence: number }>();
 
 /** Leave field validation to the schema for the recorded event type. */
 function readsObjectFields()
@@ -182,8 +198,10 @@ function checksPreferenceOwner()
     { ...preference, principal: undefined },
     { ...preference, commandId: undefined },
   ];
+  type InvalidPreferenceData = (typeof invalid)[number]['data'];
   for (const record of invalid) {
-    assert.isFalse(validPreferenceIdentity(record));
+    const valid = validPreferenceIdentity<InvalidPreferenceData>(record);
+    assert.isFalse(valid);
   }
 }
 

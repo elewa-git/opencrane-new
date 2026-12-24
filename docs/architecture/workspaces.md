@@ -67,7 +67,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/definitions`](../../libs/events/definitions/README.md) | `events-definitions` | None |
 | [`libs/events/effects`](../../libs/events/effects/README.md) | `events-effects` | `events-fields`, `events-models-usage` |
 | [`libs/events/egress`](../../libs/events/egress/README.md) | `events-egress` | `events-definitions`, `events-envelope`, `events-fields` |
-| [`libs/events/envelope`](../../libs/events/envelope/README.md) | `events-envelope` | `events-fields` |
+| [`libs/events/envelope`](../../libs/events/envelope/README.md) | `events-envelope` | `events-definitions`, `events-fields` |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
 | [`libs/events/grants`](../../libs/events/grants/README.md) | `events-grants` | `events-fields` |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-agents`, `events-budgets`, `events-computers`, `events-computers-viewing`, `events-connections`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-definitions`, `events-effects`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-models-providers`, `events-people-membership`, `events-people-ownership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration` |

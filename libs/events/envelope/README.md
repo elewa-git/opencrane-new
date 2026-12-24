@@ -12,7 +12,9 @@ The [Events domain](../README.md) shares these rules between writers and readers
 [Event Store](../../event-store/main/README.md) saves and reads records in NATS
 JetStream. The [catalogue parser](../main/src/parse.ts) selects the data validator
 for the event name. A reader that already knows the expected data can use this
-package alone. All checks run in memory and open no connections.
+package alone. The [event definition](../definitions/README.md) describes which
+fields a reader can use before it selects a specific event type. All checks
+run in memory and open no connections.
 
 ```mermaid
 flowchart LR
@@ -21,6 +23,7 @@ flowchart LR
   parse -.-> envelope["Envelope<br/>shared record checks"]
   parse -.-> registry["Registry<br/>data checks by name"]
   envelope -.-> fields["Fields<br/>request references"]
+  envelope -.-> definitions["Definitions<br/>saved data type"]
   worker["Ops<br/>process a saved change"] -.-> envelope
   server["Server<br/>read a command result"] -.-> envelope
 ```

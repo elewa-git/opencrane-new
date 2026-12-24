@@ -10,8 +10,10 @@ booleans, null, lists or nested records. Optional fields may be undefined.
 Keep the event-specific parser at the write boundary. It checks required
 names, limits and the meaning of each field.
 
-A reader that looks up an event by name can rely on `example` being an
-`EventPayload`. A reader with the specific schema also sees its field types.
+A reader that looks up an event by name gets an `EventPayload` from the
+example and from a successful data check. [Envelope](../envelope/README.md)
+uses the same type for saved data. A reader with the specific schema also
+sees its field types.
 
 Pass the event type, stream prefix, description, Zod data schema and example in order.
 The [builder](src/definition.ts) returns those five values under `type`, `stream`,

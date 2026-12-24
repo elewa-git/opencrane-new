@@ -14,7 +14,8 @@ export type EventPayload = {
 };
 
 /** Describe one saved event and the example used to check its fields. */
-export interface EventDefinition<DataSchema extends z.ZodType = z.ZodType> {
+export interface EventDefinition<DataSchema extends z.ZodType = z.ZodType<EventPayload>>
+{
   /** Name the saved change in the past tense, such as `member.joined`. */
   readonly type: string;
   /** Identify the stream prefix, such as `member` for `member-<user>`. */
