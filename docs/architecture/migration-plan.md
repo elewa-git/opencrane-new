@@ -215,6 +215,15 @@ network addresses and connects to a checked address for Models and Tools.
 an unsent request from one that may have reached the tool. Moving these shared
 checks into Tools would make Models depend on a library that already uses it.
 
+The inventory puts gateway preparation and call checks in Tools.
+[Tool policy](../../libs/models/main/src/mcp.ts) imports
+[`gatewayAdmission`](../../libs/models/main/src/admission/gateway-admission.ts),
+which checks the [saved routes](../../libs/models/main/src/admission/gateway-generation.ts).
+The [dispatcher](../../libs/models/main/src/mcp-dispatch.ts) also checks the
+acknowledgement before sending. Keep both checks in Models so
+[Tools](../../libs/tools/catalogue/src/gateway/README.md) can use the same
+saved routes for delivery without a reverse import.
+
 ### Starting a side conversation
 
 The pinned inventory proposed Conversations for all of `chat/child-start.ts`.

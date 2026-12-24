@@ -586,7 +586,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/gateway-admission.ts": {
+  "libs/models/main/src/admission/gateway-admission.ts": {
     "max-params": {
       "count": 1
     }

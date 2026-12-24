@@ -591,8 +591,9 @@ intents prepare in order even when both were saved before either preparation.
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
 [delivery worker](../../tools/catalogue/src/gateway-configuration-worker.ts).
 `@opencrane/models/gateway-publication` supplies the route builders and checks
-the current generation and members against the saved publication. An acknowledgement
-must match the live configuration and stream position before dispatch.
+the [generation and its members](src/admission/gateway-generation.ts) against
+the saved publication. [Admission](src/admission/gateway-admission.ts) checks
+the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4
 

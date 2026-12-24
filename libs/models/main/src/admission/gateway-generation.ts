@@ -2,24 +2,27 @@ import { gatewayConfigurationSchema } from '@opencrane/events';
 import { wireSubject, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { toolPolicyFromRows } from './tool-policy.ts';
-import { publicationDigest, publicationEntry } from './publication.ts';
+import { toolPolicyFromRows } from '../tool-policy.ts';
+import { publicationDigest, publicationEntry } from '../publication.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type PreparationLimits = { signal: AbortSignal; deadline: number };
 type ConfigurationStore = Pick<EventStore, 'append' | 'head' | 'readEvent' | 'readStream'>;
 
 export class PublicationUnavailable extends Error {
+  /** Report a missing or changed publication without exposing the saved settings. */
   constructor() {
     super('Publication is unavailable');
     this.name = 'PublicationUnavailable';
   }
 }
 
+/** Select requests so a delivery receipt cannot replace the saved settings. */
 function requested(row: StoredEvent) {
   return row.event.type === 'gateway.configuration_requested';
 }
 
+/** Check the saved request before using its routes in another generation. */
 function configurationFromRow(row: StoredEvent): Configuration {
   if (row.event.type !== 'gateway.configuration_requested') {
     throw new Error('Unexpected gateway configuration event');
@@ -27,20 +30,24 @@ function configurationFromRow(row: StoredEvent): Configuration {
   return gatewayConfigurationSchema.parse(row.event.data);
 }
 
+/** Validate the server id as part of the stream name before reading it. */
 function exactMcpSubject(serverId: string) {
   const subject = `mcp-${serverId}`;
   wireSubject(subject);
   return subject;
 }
 
+/** Stop loading saved changes when the caller cancels the preparation. */
 async function preparationHistory(store: ConfigurationStore, silo: string, subject: string,
   limits: PreparationLimits) {
   const { signal, deadline } = limits;
   signal.throwIfAborted();
   const cancelled = Promise.withResolvers<never>();
+  /** Wake the caller even if the store has yet to return another event. */
   function abort() {
     cancelled.reject(new Error('Gateway preparation cancelled'));
   }
+  /** Read this silo’s events only while the preparation is still active. */
   async function read() {
     const rows: StoredEvent[] = [];
     for await (const row of store.readStream(subject, 1, deadline)) {
@@ -60,6 +67,7 @@ async function preparationHistory(store: ConfigurationStore, silo: string, subje
   }
 }
 
+/** Require the exact reviewed change before adding this server to the gateway. */
 async function currentMember(store: ConfigurationStore, silo: string, serverId: string,
   changeRef: string, limits: PreparationLimits) {
   const subject = exactMcpSubject(serverId);
@@ -75,7 +83,9 @@ async function currentMember(store: ConfigurationStore, silo: string, serverId: 
   return { entry, changeRef, sourceSequence: state.sequence, fragmentDigest: intent.fragmentDigest };
 }
 
+/** Check the source record and current policy against the same published route. */
 export function gatewayMemberCurrent(rows: StoredEvent[], member: Configuration['members'][number]) {
+  /** Rebuild the publication as it stood when this route was prepared. */
   function atSource(row: StoredEvent) {
     return row.sequence <= member.sourceSequence;
   }
@@ -97,6 +107,7 @@ export function gatewayMemberCurrent(rows: StoredEvent[], member: Configuration[
     publicationDigest(member.entry) === member.fragmentDigest;
 }
 
+/** Require every member and the latest saved request to match before delivery. */
 export async function gatewayConfigurationCurrent(store: ConfigurationStore, silo: string,
   record: Configuration, deadline = performance.now() + 10_000) {
   const configurationSubject = `gateway-config-${silo}`;
@@ -119,6 +130,7 @@ export async function gatewayConfigurationCurrent(store: ConfigurationStore, sil
   return latest !== undefined && configurationFromRow(latest).recordDigest === recordDigest;
 }
 
+/** Keep other servers only while their saved publications still apply. */
 async function currentCarriedMembers(store: ConfigurationStore, silo: string,
   previous: Configuration | undefined, serverId: string, limits: PreparationLimits) {
   const members: Configuration['members'] = [];
@@ -132,6 +144,7 @@ async function currentCarriedMembers(store: ConfigurationStore, silo: string,
   return members;
 }
 
+/** Save one generation for this change and reuse it on a retry. */
 export async function prepareGatewayConfiguration(store: ConfigurationStore, silo: string,
   serverId: string, changeRef: string, attempt?: PreparationLimits): Promise<Configuration> {
   const deadline = attempt?.deadline ?? performance.now() + 60_000;
@@ -148,6 +161,7 @@ export async function prepareGatewayConfiguration(store: ConfigurationStore, sil
     const records = requests.map(configurationFromRow);
     for (const record of records) {
       if (record.changeRef === changeRef) {
+        /** Reject a repeated change reference that belongs to a different server. */
         function matchesIntent(member: Configuration['members'][number]) {
           return member.entry.serverId === serverId && member.changeRef === changeRef;
         }

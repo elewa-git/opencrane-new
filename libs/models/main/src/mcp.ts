@@ -1,6 +1,6 @@
 import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
 import { isToolPolicyAvailable } from '@opencrane/projections';
-import { gatewayAdmission } from './gateway-admission.ts';
+import { gatewayAdmission } from './admission/gateway-admission.ts';
 import type { GatewayAcknowledgement } from '@opencrane/events';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';

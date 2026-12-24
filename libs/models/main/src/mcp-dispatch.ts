@@ -12,7 +12,7 @@ import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import type { GatewayAcknowledgement } from '@opencrane/events';
-import { requireGatewayAcknowledgement, requireGatewayPosition } from './gateway-admission.ts';
+import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';

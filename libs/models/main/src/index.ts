@@ -83,7 +83,7 @@ export { providerSwitchOn } from './admission/providers/provider-switch-on.ts';
 export { publishToolPolicy } from './tool-policy.ts';
 export { publicationEntry } from './publication.ts';
 export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUnavailable }
-  from './gateway-generation.ts';
+  from './admission/gateway-generation.ts';
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
 export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './budgets/root-budget.ts';
 

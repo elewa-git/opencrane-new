@@ -34,6 +34,8 @@ Check permission again before making the connection and while it stays open.
 - [decision-conversation-catchup.ts](decision-conversation-catchup.ts) shares a pending read.
 - [decision-summary.ts](decision-summary.ts) retains payer facts without keeping message text.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
+- [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
+- [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
 - [gateway-publication.ts](gateway-publication.ts) gives Tools the model routes and
   checks needed to load a reviewed list without importing private files.
 - [gateway.ts](gateway.ts) starts the gateway and records usage from its reports.

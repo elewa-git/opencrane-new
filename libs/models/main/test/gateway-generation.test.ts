@@ -6,7 +6,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/gateway-generation.ts';
+import { prepareGatewayConfiguration, gatewayConfigurationCurrent } from '../src/admission/gateway-generation.ts';
 import { publicationDigest, publicationEntry } from '../src/publication.ts';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 

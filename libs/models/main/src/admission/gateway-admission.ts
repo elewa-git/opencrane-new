@@ -2,13 +2,14 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { GatewayAcknowledgement } from '@opencrane/events';
 import { gatewayMemberCurrent } from './gateway-generation.ts';
-import type { toolPolicyFromRows } from './tool-policy.ts';
+import type { toolPolicyFromRows } from '../tool-policy.ts';
 
 type ReadAcknowledgement = () => GatewayAcknowledgement | null;
 type Binding = Pick<GatewayAcknowledgement, 'generation' | 'recordDigest' | 'position'>;
 const headers = ['x-opencrane-gateway-generation', 'x-opencrane-record-digest',
   'x-opencrane-server-id', 'x-opencrane-connection-id', 'x-opencrane-review-revision'];
 
+/** Require the live gateway to confirm the same settings and saved position. */
 export function requireGatewayAcknowledgement(binding: Binding,
   acknowledged?: ReadAcknowledgement) {
   const current = acknowledged?.();
@@ -18,6 +19,7 @@ export function requireGatewayAcknowledgement(binding: Binding,
   }
 }
 
+/** Reject a replacement saved since the gateway confirmed this route. */
 export async function requireGatewayPosition(store: EventStore, silo: string,
   binding: Binding | undefined, acknowledged: ReadAcknowledgement | undefined, deadline: number) {
   if (!binding) return;
@@ -26,6 +28,7 @@ export async function requireGatewayPosition(store: EventStore, silo: string,
   requireGatewayAcknowledgement(binding, acknowledged);
 }
 
+/** Match the request headers to a published route and its delivery receipt. */
 export async function gatewayAdmission(store: EventStore, silo: string, server: string,
   connection: string, rows: StoredEvent[], policy: ReturnType<typeof toolPolicyFromRows>,
   supplied: IncomingHttpHeaders, deadline: number, acknowledged?: ReadAcknowledgement) {
@@ -38,6 +41,7 @@ export async function gatewayAdmission(store: EventStore, silo: string, server: 
   }
   const current = acknowledged?.();
   if (!current) throw new Error('Gateway acknowledgement unavailable');
+  /** Find the reviewed connection for this particular tool server. */
   function matchesServer(member: GatewayAcknowledgement['members'][number]) {
     return member.entry.serverId === server && member.entry.connectionId === connection;
   }

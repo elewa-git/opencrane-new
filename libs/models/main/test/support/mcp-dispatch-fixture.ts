@@ -5,7 +5,7 @@ import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { readToolPolicy, readApproval, decideApproval } from '../../src/index.ts';
 import { reviewToolPolicy, publishToolPolicy } from '../../src/tool-policy.ts';
-import { prepareGatewayConfiguration } from '../../src/gateway-generation.ts';
+import { prepareGatewayConfiguration } from '../../src/admission/gateway-generation.ts';
 import { gatewayDelivery } from '@opencrane/tools';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '../fixture.ts';
 import { freePort } from '../gateway-delivery-fixture.ts';

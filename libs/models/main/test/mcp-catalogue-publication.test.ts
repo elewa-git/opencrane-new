@@ -5,7 +5,7 @@ import { parseEventByType } from '@opencrane/events';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/gateway-generation.ts';
+import { prepareGatewayConfiguration, PublicationUnavailable } from '../src/admission/gateway-generation.ts';
 import { mcpCatalogueWatch } from '@opencrane/tools';
 import { publicationDigest, publicationEntry } from '../src/publication.ts';
 import { readToolPolicy } from '../src/tool-policy.ts';

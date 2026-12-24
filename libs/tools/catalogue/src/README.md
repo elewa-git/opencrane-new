@@ -36,7 +36,7 @@ The [installation worker](../../../../apps/server/src/integrations/install-worke
 and [catalogue monitor](remote-catalogue-watch.ts)
 use [Isolation's HTTPS client](../../../isolation/main/src/network/remote-https.ts) through Tools.
 [Ops](../../../../apps/ops/src/worker.ts) checks the publication in NATS JetStream
-and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/gateway-generation.ts).
+and takes the PostgreSQL lock before [preparing settings](../../../models/main/src/admission/gateway-generation.ts).
 [Delivery](gateway/README.md) uses the same lock.
 
 ## How to run or test it
