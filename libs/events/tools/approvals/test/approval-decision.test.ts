@@ -1,7 +1,8 @@
 /** @file Check saved human decisions independently of the approval card or permission rules. */
 import { assert, it } from 'vitest';
 
-import { approvalDecidedDataSchema, type ApprovalDecidedData } from '../src/approval-decision.ts';
+import { approvalDecidedDataSchema } from '../src/approval-decision.ts';
+import type { ApprovalDecidedData } from '../src/approval-decision.types.ts';
 
 const identity = { approvalId: 'appr_1', decidedBy: 'mem_1' };
 const approved = { ...identity, decision: 'approved' } as const satisfies ApprovalDecidedData;

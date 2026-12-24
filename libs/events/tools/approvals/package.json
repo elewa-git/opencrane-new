@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/approval-cancellation.ts",
-    "./decision": "./src/approval-decision.ts"
+    "./decision": "./src/approval-decision.ts",
+    "./decision-types": "./src/approval-decision.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

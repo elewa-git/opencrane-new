@@ -11,6 +11,3 @@ export const approvalDecidedDataSchema = z
     reason: z.string().min(1).optional(),
   })
   .strict();
-
-/** Keep the reviewed choice available for typed replay and test examples. */
-export type ApprovalDecidedData = z.infer<typeof approvalDecidedDataSchema>;
