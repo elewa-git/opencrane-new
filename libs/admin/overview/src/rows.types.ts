@@ -18,7 +18,7 @@ export interface OverviewRow extends TaskFields
 }
 
 /** Keep the progress of one read alongside the tasks it produced. */
-export interface OverviewSource extends Pick<Source, 'name' | 'status' | 'checkedAt'>
+export interface OverviewSource extends Source
 {
   /** Keep the last applied event position if the source could report one. */
   checkpoint: number | null;
