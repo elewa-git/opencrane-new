@@ -325,6 +325,21 @@ class ImageLayerTests(unittest.TestCase):
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, "Packaged scanner imports are incomplete")
 
+    def test_document_worker_inspects_files_in_the_packaged_server(self):
+        source = """
+            import assert from 'node:assert/strict';
+            import { inspectFile } from '@opencrane/files';
+
+            const bytes = Buffer.from('Meeting at ten.');
+            assert.equal(await inspectFile('notes.txt', bytes), 'text/plain');
+            await assert.rejects(inspectFile('notes.pdf', bytes), { reason: 'content_mismatch' });
+        """
+        command = ["docker", "run", "--rm", "--network", "none", "--read-only",
+                   self.inspection["Id"], "node", "--experimental-strip-types",
+                   "--input-type=module", "-e", source]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, "Packaged document inspection failed")
+
     def test_worker_scanner_import_is_packaged(self):
         command = ["docker", "run", "--rm", "--network", "none", "--read-only",
                    self.inspection["Id"], "node", "--experimental-strip-types",
