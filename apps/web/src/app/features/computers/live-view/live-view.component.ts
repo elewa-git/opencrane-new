@@ -1,6 +1,6 @@
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
-import { CaptureStatus } from '../capture-status.component';
+import { CaptureStatusComponent } from '../capture-status.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,7 +44,7 @@ export const LIVE_VIEWER = new InjectionToken<ViewerLoader>(
 
 @Component({
   selector: 'oc-live-view',
-  imports: [SharedStateComponent, CaptureStatus, ModalSheetComponent],
+  imports: [SharedStateComponent, CaptureStatusComponent, ModalSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-view.component.html',
   styleUrl: './live-view.component.css',

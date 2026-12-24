@@ -7,12 +7,12 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { PaperSurface } from '../../../elements/paper';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { CloseReviewDialog } from '../elements/close-review-dialog.component';
+import { CloseReviewDialogComponent } from '../elements/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
-import { AssistantMarkdown } from '../markdown/assistant-markdown.component';
-import { ChatComposer } from '../elements/chat-composer.component';
+import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
+import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
   directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,
@@ -30,8 +30,8 @@ import {
 /** Show direct and group messages and keep focus and scrolling with this screen. */
 @Component({
   selector: 'oc-direct-chat',
-  imports: [SharedStateComponent, ChatComposer, PaperSurface, NavigationMenuComponent, RecipientPickerComponent,
-    ModalSheetComponent, CloseReviewDialog, AssistantMarkdown],
+  imports: [SharedStateComponent, ChatComposerComponent, PaperSurface, NavigationMenuComponent, RecipientPickerComponent,
+    ModalSheetComponent, CloseReviewDialogComponent, AssistantMarkdownComponent],
   templateUrl: './direct-chat.component.html',
   styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

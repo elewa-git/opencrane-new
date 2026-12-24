@@ -14,7 +14,7 @@ import { fileUrl } from '../../../../state/files/file-url';
   styleUrl: './conversation-file-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConversationFileCard {
+export class ConversationFileCardComponent {
   readonly conversationId = input.required<string>();
   readonly path = input.required<string>();
   readonly createdAt = input.required<string>();

@@ -10,7 +10,7 @@ import { CloseDialog, type CloseReview } from '../../../../../state/conversation
   styleUrl: './close-review-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CloseReviewDialog
+export class CloseReviewDialogComponent
 {
   readonly row = input<ChatConversation | undefined>();
   readonly closed = input(false);

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BrandMarkComponent } from '../../../elements/brand-mark.component';
-import { ChatIcon } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../elements/chat-icon.component';
 
 @Component({
   selector: 'oc-draft-welcome',
-  imports: [BrandMarkComponent, ChatIcon],
+  imports: [BrandMarkComponent, ChatIconComponent],
   templateUrl: './draft-welcome.component.html',
   styleUrl: './draft-welcome.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DraftWelcome {
+export class DraftWelcomeComponent {
   readonly assigned = input.required<boolean>();
   readonly recipient = input.required<boolean>();
   readonly canSuggest = input.required<boolean>();

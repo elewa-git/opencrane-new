@@ -9,7 +9,7 @@ import type { CaptureViewModel } from '../../../../state/files/screenshot-captur
   styleUrl: './capture-status.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CaptureStatus {
+export class CaptureStatusComponent {
   readonly capture = input<CaptureViewModel>();
   readonly checking = input(false);
   readonly busy = input(false);

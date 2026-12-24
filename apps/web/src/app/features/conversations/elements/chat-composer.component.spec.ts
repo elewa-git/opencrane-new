@@ -1,9 +1,9 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
-import { ChatComposer } from './chat-composer.component';
+import { ChatComposerComponent } from './chat-composer.component';
 
 async function hidesDropStateWithoutAttach(mode: 'directMode' | 'teamSession' | 'reason') {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   const inputValue = mode === 'reason' ? 'Chat unavailable' : true;
   fixture.componentRef.setInput(mode, inputValue);
   fixture.componentRef.setInput('fileDrag', true);
@@ -21,7 +21,7 @@ it.each(['directMode', 'teamSession', 'reason'] as const)(
 );
 
 it('sends on Enter, keeps Shift+Enter and IME composition, and swaps Send for Stop', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('draft', 'Hello');
   const sent: string[] = []; fixture.componentInstance.submitted.subscribe(text => sent.push(text));
   await fixture.whenStable();
@@ -39,7 +39,7 @@ it('sends on Enter, keeps Shift+Enter and IME composition, and swaps Send for St
 });
 
 it('chooses an upload from the attach menu', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   await fixture.whenStable();
   const root = fixtureElement(fixture);
   root.querySelector<HTMLButtonElement>('[aria-label="Attach"]')!.click();
@@ -53,7 +53,7 @@ it('chooses an upload from the attach menu', async () => {
 });
 
 it('keeps file selection disabled while a message is queued for retry', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('queued', true);
   await fixture.whenStable();
   const root = fixtureElement(fixture);
@@ -63,7 +63,7 @@ it('keeps file selection disabled while a message is queued for retry', async ()
 });
 
 it('keeps typing available while an attachment uploads and waits on Enter', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('draft', 'Read this');
   fixture.componentRef.setInput('busy', true);
   fixture.componentRef.setInput('waitingForFiles', 'Uploading attachments…');
@@ -79,7 +79,7 @@ it('keeps typing available while an attachment uploads and waits on Enter', asyn
 });
 
 it('locks a direct-chat draft during a pending send', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('directMode', true);
   fixture.componentRef.setInput('draft', 'First message');
   fixture.componentRef.setInput('busy', true);
@@ -90,7 +90,7 @@ it('locks a direct-chat draft during a pending send', async () => {
 });
 
 it('waits for files on Enter even when a message is not busy', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('draft', 'Read this');
   fixture.componentRef.setInput('waitingForFiles', 'Preparing files…');
   const sent: string[] = [];
@@ -105,7 +105,7 @@ it('waits for files on Enter even when a message is not busy', async () => {
 });
 
 it('sends a ready file without text and lets a refused file be removed', async () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('attachments', [
     { key: 'ready', name: 'notes.txt', fileId: 'file', progress: 100, state: 'ready' },
     { key: 'refused', name: 'unsafe.pdf', progress: 100, state: 'failed',

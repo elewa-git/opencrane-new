@@ -1614,10 +1614,11 @@ both controls, including cancellation, and checks named-file status, Retry and S
 with multiple chips against an intercepted API.
 Composer and sent states were captured at 1280 and 390 px with intercepted
 replies in `docs/process/chat-attachments/`. The file-sharing journey records fresh-install checks separately from these intercepted captures.
-`file-drop.spec.ts` checks workspace drag events at the upload request boundary.
+[The drop tests](src/app/features/files/file-drop.directive.spec.ts) check workspace drag events at the upload request boundary.
 The batch cases use Angular signals and run in `state/files/upload-batch.spec.ts` with the
 other Angular tests.
-`composer.spec.ts` checks that chats without Attach have no drop controls.
+[The composer tests](src/app/features/conversations/elements/chat-composer.component.spec.ts)
+check that chats without Attach have no drop controls.
 Each workspace suite uses the [same browser setup](test/support/workspace-capture.ts)
 to install the missing dialog methods and restore them after every test. Access-loss checks open the preview before clearing it.
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
@@ -2003,7 +2004,7 @@ WebSocket replies, including a missed broadcast. It checks the rendered reply an
 connection state in a development build. Uploads
 reuse a connected socket so they do not discard an unrelated reply.
 
-The workspace renders this signal separately from saved rows, using `AssistantMarkdown`.
+The workspace renders this signal separately from saved rows, using `AssistantMarkdownComponent`.
 Clearance removes its DOM, citation labels and generic status. A cleared or lost personal
 reply shows “Reply unavailable”; output-loss metadata never hides a valid live reply.
 A turn start received during subscription catch-up cannot enable delivery.

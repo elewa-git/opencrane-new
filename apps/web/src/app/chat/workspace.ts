@@ -11,14 +11,14 @@ import { GrainLoaderComponent } from '../elements/status/grain-loader.component'
 import { FlutterLoaderComponent } from '../elements/status/flutter-loader.component';
 import { SharedStateComponent } from '../elements/status/shared-state.component';
 import { ApprovalCards } from '../features/tools/approvals/approvals.component';
-import { AssistantMarkdown } from '../features/conversations/markdown/assistant-markdown.component';
+import { AssistantMarkdownComponent } from '../features/conversations/markdown/assistant-markdown.component';
 import { BudgetStopNotice } from '../features/models/spending/budget-stop-notice.component';
-import { ConversationFileCard } from '../features/files/conversation-file-card.component';
-import { CaptureStatus } from '../features/computers/capture-status.component';
-import { ToolActivityLine } from '../features/conversations/workspace/tool-activity-line.component';
+import { ConversationFileCardComponent } from '../features/files/conversation-file-card.component';
+import { CaptureStatusComponent } from '../features/computers/capture-status.component';
+import { ToolActivityLineComponent } from '../features/conversations/workspace/tool-activity-line.component';
 import { activityExpanded, nextExpandedActivity, turnTools } from '../features/conversations/workspace/activity-panel';
-import { RecoveryNotice } from '../features/conversations/workspace/recovery-notice.component';
-import { MemoryFreeNotice } from '../features/conversations/workspace/memory-free-notice.component';
+import { RecoveryNoticeComponent } from '../features/conversations/workspace/recovery-notice.component';
+import { MemoryFreeNoticeComponent } from '../features/conversations/workspace/memory-free-notice.component';
 import { MemoryPanelComponent } from '../features/memory/memory-panel.component';
 import { movePanelTab } from '../features/conversations/workspace/panel-tab-keyboard';
 import {
@@ -27,7 +27,7 @@ import {
   viewChild, type OnInit,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { ChatIcon } from '../elements/chat-icon.component';
+import { ChatIconComponent } from '../elements/chat-icon.component';
 import { BrandMarkComponent } from '../elements/brand-mark.component';
 import { findSessions, personalSessions, teamSessions } from '../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../state/conversations/conversations-data';
@@ -43,11 +43,11 @@ import {
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from '../../../state/conversations/chat-state';
-import { ChatComposer, composerReason } from '../features/conversations/elements/chat-composer.component';
+import { ChatComposerComponent, composerReason } from '../features/conversations/elements/chat-composer.component';
 import { ChatSetupComponent } from '../elements/chat-setup.component';
-import { DraftWelcome } from '../features/conversations/workspace/draft-welcome.component';
+import { DraftWelcomeComponent } from '../features/conversations/workspace/draft-welcome.component';
 import { CloseReview } from '../../../state/conversations/close-review.store';
-import { CloseReviewDialog } from '../features/conversations/elements/close-review-dialog.component';
+import { CloseReviewDialogComponent } from '../features/conversations/elements/close-review-dialog.component';
 import { FileDrop } from '../features/files/file-drop.directive';
 import { WebSocketService } from '../../../state/connection/websocket.service';
 import { FoldLoaderComponent } from '../elements/status/fold-loader.component';
@@ -67,10 +67,10 @@ import { fileUrl } from '../../../state/files/file-url';
   selector: 'oc-workspace',
   imports: [
     PersonalConnectionNoticeComponent, HingeDrawerComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
-    SharedStateComponent, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
-    ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanelComponent, AssistantMarkdown,
-    FoldLoaderComponent, ChatComposer, DraftWelcome, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialog,
-    NgTemplateOutlet, ChatIcon, BrandMarkComponent, SignOutComponent, UsageToggle, UsageRecovery,
+    SharedStateComponent, ApprovalCards, BudgetStopNotice, ConversationFileCardComponent, CaptureStatusComponent,
+    ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
+    FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
+    NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggle, UsageRecovery,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.html',

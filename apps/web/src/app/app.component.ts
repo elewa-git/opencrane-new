@@ -11,7 +11,7 @@ import { ToolAccessExplanationComponent } from './features/tools/integrations/to
 import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './features/conversations/direct/direct-chat.component';
-import { Conversations } from './features/conversations/conversations.component';
+import { ConversationsComponent } from './features/conversations/conversations.component';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedStateComponent } from './elements/status/shared-state.component';
 import { StateSpecimenComponent } from './elements/status/state-specimen.component';
@@ -44,7 +44,7 @@ import { organisationName } from './core/organisation-name';
 @Component({
   selector: 'oc-app-page',
   imports: [
-    ClaimComponent, StateSpecimenComponent, McpInstallComponent, SharedStateComponent, SignInComponent, Workspace, DirectChat, Conversations,
+    ClaimComponent, StateSpecimenComponent, McpInstallComponent, SharedStateComponent, SignInComponent, Workspace, DirectChat, ConversationsComponent,
     ToolPolicyComponent, ToolAccessExplanationComponent,
     ModelsScreen, SpendingScreen, AuditComponent, IntegrationRegisterComponent, IntegrationDetailComponent,
     OrganisationShellComponent, OverviewComponent,

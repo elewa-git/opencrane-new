@@ -9,7 +9,7 @@ import { shortTime } from '../../../../../state/presentation';
   styleUrl: './recovery-notice.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RecoveryNotice {
+export class RecoveryNoticeComponent {
   readonly recovering = input(false);
   readonly resumed = input(false);
   readonly lastConfirmedAt = input('');

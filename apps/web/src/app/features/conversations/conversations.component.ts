@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
-import { ChatIcon } from '../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../elements/chat-icon.component';
 import { ConversationList } from '../../../../state/conversations/conversation-list.store';
 import type {
   ConversationListRow, ConversationSection,
@@ -9,12 +9,12 @@ import type {
 
 @Component({
   selector: 'oc-conversations',
-  imports: [NavigationMenuComponent, ChatIcon],
+  imports: [NavigationMenuComponent, ChatIconComponent],
   templateUrl: './conversations.component.html',
   styleUrl: './conversations.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Conversations implements OnInit, OnDestroy {
+export class ConversationsComponent implements OnInit, OnDestroy {
   protected readonly list = new ConversationList();
   protected readonly navigationOpen = signal(false);
   protected readonly menuOpener = viewChild<ElementRef<HTMLButtonElement>>('navigationOpener');

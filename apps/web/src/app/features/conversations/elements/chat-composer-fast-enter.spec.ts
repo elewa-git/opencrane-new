@@ -1,10 +1,10 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ChatComposer } from './chat-composer.component';
+import { ChatComposerComponent } from './chat-composer.component';
 
 @Component({
-  imports: [ChatComposer],
+  imports: [ChatComposerComponent],
   template: `<oc-chat-composer [draft]="draft()" (draftChange)="draft.set($event)"
     (submitted)="submitted.push($event)" />`,
 })

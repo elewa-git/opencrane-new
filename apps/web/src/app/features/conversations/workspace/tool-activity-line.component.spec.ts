@@ -1,6 +1,6 @@
 import { fixtureElement, renderedFixture } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
-import { ToolActivityLine } from './tool-activity-line.component';
+import { ToolActivityLineComponent } from './tool-activity-line.component';
 
 const commandRecords = [
   { label: 'Command completed', detail: 'Exit code 0', failed: false },
@@ -9,7 +9,7 @@ const commandRecords = [
 ];
 
 function assertCommandRecord(record: (typeof commandRecords)[number]): void {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'tool-1', label: record.label, detail: record.detail,
     failed: record.failed, time: '2026-10-04T10:00:00Z',
@@ -47,7 +47,7 @@ function assertCommandRecord(record: (typeof commandRecords)[number]): void {
 it.each(commandRecords)('expands and collapses $label inline', assertCommandRecord);
 
 it('shows a command label and plain failure reason on the transcript line', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'command-1', label: 'Ran a Python script', command: true,
     detail: 'The program is not installed on the computer', failed: true,
@@ -65,7 +65,7 @@ it('shows a command label and plain failure reason on the transcript line', () =
 });
 
 it('shows a masked command only when its transcript line expands', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'masked', label: 'Searched files', detail: 'Completed', command: true,
     preview: 'rg ••• •••', failed: false, time: '2026-10-04T10:00:00Z',
@@ -79,7 +79,7 @@ it('shows a masked command only when its transcript line expands', () => {
 });
 
 it('keeps native consent in its own drawer without inline controls', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'native-1', label: 'Unsupported native consent', detail: '',
     failed: true, time: '2026-10-04T10:00:00Z', nativeRequestId: 'request-1',
@@ -95,7 +95,7 @@ it('keeps native consent in its own drawer without inline controls', () => {
 });
 
 it('ignores an event without a button target', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'tool-1', label: 'Command completed', detail: 'Exit code 0',
     failed: false, time: '2026-10-04T10:00:00Z',
@@ -124,7 +124,7 @@ function assertToolState(
   toolState: (typeof toolStateCases)[number],
 ): void {
   const { status, failed, suffix, icon } = toolState;
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'tool-1', label: 'read_order', detail: 'Tool call in progress', failed,
     status, time: '2026-10-09T10:00:00Z',
@@ -143,7 +143,7 @@ function assertToolState(
 it.each(toolStateCases)('shows the $status state with words and a matching mark', assertToolState);
 
 it('keeps the tool details button keyboard reachable', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'tool-1', label: 'read_order', detail: 'Tool call completed', failed: false,
     status: 'completed', time: '2026-10-09T10:00:00Z',
@@ -159,7 +159,7 @@ it('keeps the tool details button keyboard reachable', () => {
 });
 
 it('wraps a maximum length tool name inside its button', () => {
-  const fixture = TestBed.createComponent(ToolActivityLine);
+  const fixture = TestBed.createComponent(ToolActivityLineComponent);
   fixture.componentRef.setInput('record', {
     id: 'tool-long-name', label: 'x'.repeat(200), detail: 'Tool call in progress',
     failed: false, status: 'running', time: '2026-10-09T10:00:00Z',

@@ -1,6 +1,6 @@
 import { fixtureElement, renderedFixture } from '../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
-import { ConversationFileCard } from './conversation-file-card.component';
+import { ConversationFileCardComponent } from './conversation-file-card.component';
 
 const screenshotFacts = {
   computerId: 'kijani-sales-01', generation: 4,
@@ -8,7 +8,7 @@ const screenshotFacts = {
 };
 
 it('does not offer Download for an assistant workspace file', () => {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'conversation / one');
   fixture.componentRef.setInput('path', 'notes/quarterly board.xlsx');
   fixture.componentRef.setInput('createdAt', '2026-10-04T10:00:00Z');
@@ -25,7 +25,7 @@ it('does not offer Download for an assistant workspace file', () => {
 });
 
 it('offers the encoded file route to a person who owns the upload', () => {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'conversation / one');
   fixture.componentRef.setInput('path', 'uploads/file id/quarterly board.pdf');
   fixture.componentRef.setInput('createdAt', '2026-10-04T10:00:00Z');
@@ -42,7 +42,7 @@ it('offers the encoded file route to a person who owns the upload', () => {
 });
 
 it('offers Download for a screenshot the viewer may read', () => {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'conversation');
   fixture.componentRef.setInput('path', 'uploads/conversation/screen/desktop.png');
   fixture.componentRef.setInput('createdAt', '2026-10-04T10:00:00Z');
@@ -55,7 +55,7 @@ it('offers Download for a screenshot the viewer may read', () => {
 });
 
 it('shows a caption, capture facts and the accessible preview action for screenshots', () => {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'conversation');
   fixture.componentRef.setInput('path', 'uploads/conversation/screen/desktop.png');
   fixture.componentRef.setInput('createdAt', screenshotFacts.capturedAt);
@@ -77,7 +77,7 @@ it('shows a caption, capture facts and the accessible preview action for screens
 });
 
 it('keeps focus on one screenshot button while retrying its thumbnail', () => {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'conversation');
   fixture.componentRef.setInput('path', 'uploads/conversation/screen/desktop.png');
   fixture.componentRef.setInput('createdAt', screenshotFacts.capturedAt);
@@ -106,7 +106,7 @@ it('keeps focus on one screenshot button while retrying its thumbnail', () => {
 });
 
 function showsImageThumbnail(extension: string) {
-  const fixture = TestBed.createComponent(ConversationFileCard);
+  const fixture = TestBed.createComponent(ConversationFileCardComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.componentRef.setInput('path', `uploads/chat/file/photo.${extension}`);
   fixture.componentRef.setInput('createdAt', '2026-10-04T10:00:00Z');

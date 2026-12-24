@@ -1,6 +1,6 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { AssistantMarkdown } from './assistant-markdown.component';
+import { AssistantMarkdownComponent } from './assistant-markdown.component';
 import { MERMAID_RENDERER } from './mermaid-diagram.component';
 
 function render(code: string) {
@@ -14,7 +14,7 @@ function render(code: string) {
 const renderMermaid = vi.fn(render);
 
 function mount(text: string) {
-  const fixture = TestBed.createComponent(AssistantMarkdown);
+  const fixture = TestBed.createComponent(AssistantMarkdownComponent);
   fixture.componentRef.setInput('text', text);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.detectChanges();
@@ -367,7 +367,7 @@ it('shows the Mermaid source as code when rendering fails', showsSourceWhenMerma
 
 it('keeps a nested Mermaid fence inside its outer code block', keepsNestedMermaidFenceAsCode);
 
-async function settleDiagram(fixture: ComponentFixture<AssistantMarkdown>) {
+async function settleDiagram(fixture: ComponentFixture<AssistantMarkdownComponent>) {
   function nextTask(resolve: (value: void) => void) {
     setTimeout(resolve, 0);
   }
@@ -505,7 +505,7 @@ async function cancelsPrivateDiagramWhenRemoved(): Promise<void> {
     return pending;
   }
   renderMermaid.mockImplementationOnce(draw);
-  const fixture = TestBed.createComponent(AssistantMarkdown);
+  const fixture = TestBed.createComponent(AssistantMarkdownComponent);
   fixture.componentRef.setInput('volatile', true);
   fixture.componentRef.setInput('text', '```mermaid\ngraph LR\nPrivate --> Plan\n```');
   fixture.detectChanges();

@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ChatComposer } from '../elements/chat-composer.component';
+import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { type SocketLike } from '../../../../../state/connection/socket-factory';
 import { readSubscription, reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
@@ -196,7 +196,7 @@ async function locksAfterCreateReceipt(): Promise<void> {
   await vi.waitFor(createConfirmed);
   expect(messageField(fixture).readOnly).toBe(true);
   messageField(fixture).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-  const composer = fixture.debugElement.query(By.directive(ChatComposer));
+  const composer = fixture.debugElement.query(By.directive(ChatComposerComponent));
   composer.triggerEventHandler('submitted', 'First message once');
   expect(messagePosts(api)).toHaveLength(0);
   held.release(reply({ rows: [], position: 0, generation: 1, computerState: 'not_applicable' }));

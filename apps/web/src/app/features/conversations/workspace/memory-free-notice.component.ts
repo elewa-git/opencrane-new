@@ -8,7 +8,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
   styleUrl: './memory-free-notice.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemoryFreeNotice {
+export class MemoryFreeNoticeComponent {
   readonly detail = input.required<string>();
   readonly memoryFreeSelected = output<void>();
 }

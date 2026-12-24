@@ -1,7 +1,7 @@
 import { type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ChatComposer } from '../elements/chat-composer.component';
+import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { DirectChat } from './direct-chat.component';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import {
@@ -533,7 +533,7 @@ async function keepsFirstSendAndEdits(): Promise<void> {
   expect(navigation.defaultPrevented).toBe(true);
   expect(root(fixture).querySelector('.conversation-row')?.getAttribute('aria-disabled')).toBe('true');
   // Dispatch directly too: the parent must refuse a second submit even without the child guard.
-  const composer = fixture.debugElement.query(By.directive(ChatComposer));
+  const composer = fixture.debugElement.query(By.directive(ChatComposerComponent));
   composer.triggerEventHandler('submitted', 'First draft');
   expect(messagePosts(api)).toHaveLength(1);
   typeDraft(fixture, 'An edit that arrived before the receipt');

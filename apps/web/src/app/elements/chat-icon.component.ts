@@ -31,4 +31,4 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   </svg>`,
   styles: `:host{display:inline-flex;width:16px;height:16px;flex-shrink:0;vertical-align:middle}svg{width:100%;height:100%}`,
 })
-export class ChatIcon { readonly name = input(''); }
+export class ChatIconComponent { readonly name = input(''); }

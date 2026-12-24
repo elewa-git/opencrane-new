@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DogEar } from '../../../elements/paper';
-import { MermaidDiagram } from './mermaid-diagram.component';
+import { MermaidDiagramComponent } from './mermaid-diagram.component';
 import { parseMarkdown, type MarkdownBlock } from './markdown-parser';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
@@ -13,13 +13,13 @@ import { untilAborted } from './until-aborted';
 
 @Component({
   selector: 'oc-assistant-markdown',
-  imports: [NgTemplateOutlet, DogEar, MermaidDiagram],
+  imports: [NgTemplateOutlet, DogEar, MermaidDiagramComponent],
   templateUrl: './assistant-markdown.component.html',
   styleUrls: ['./transcript.css', './assistant-markdown.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(focusin)': 'rememberFocus()', '(focusout)': 'forgetFocus()' },
 })
-export class AssistantMarkdown implements OnDestroy {
+export class AssistantMarkdownComponent implements OnDestroy {
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly lifetime = new AbortController();
   private returnFocus: HTMLElement | null = null;

@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { ChatIcon } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { terminalGlyph } from './approval-terminal-words';
 
 @Component({
   selector: 'oc-approval-terminal-line',
-  imports: [ChatIcon],
+  imports: [ChatIconComponent],
   templateUrl: './approval-terminal-line.component.html',
   styleUrl: './approval-terminal-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

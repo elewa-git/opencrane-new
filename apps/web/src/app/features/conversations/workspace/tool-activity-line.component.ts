@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { ChatIcon } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind, type ToolActivityRecord,
 } from '../../../../../state/conversations/chat-state';
@@ -7,12 +7,12 @@ import { utcDateTime } from '../../../../../state/presentation';
 
 @Component({
   selector: 'oc-tool-activity-line',
-  imports: [ChatIcon],
+  imports: [ChatIconComponent],
   templateUrl: './tool-activity-line.component.html',
   styleUrl: './tool-activity-line.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToolActivityLine {
+export class ToolActivityLineComponent {
   readonly record = input.required<ToolActivityRecord>();
   readonly detailsOpened = output<HTMLElement>();
   protected readonly expanded = signal(false);

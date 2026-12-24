@@ -83,7 +83,7 @@ async function renderDiagram(
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MermaidDiagram implements OnDestroy {
+export class MermaidDiagramComponent implements OnDestroy {
   private readonly lifetime = new AbortController();
   readonly code = input.required<string>();
   readonly closed = input.required<boolean>();

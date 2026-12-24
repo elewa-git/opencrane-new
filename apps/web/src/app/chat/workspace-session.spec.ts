@@ -3,7 +3,7 @@ import type { WorkspacePost } from '../../../test/support/workspace-capture.type
 import { type ApprovalCard, type ChatRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
-import { ChatComposer } from '../features/conversations/elements/chat-composer.component';
+import { ChatComposerComponent } from '../features/conversations/elements/chat-composer.component';
 import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';
@@ -93,7 +93,7 @@ it('shows Waiting on you without adding another live announcement', async () => 
 });
 
 it('uses Enter in the message field to submit its text', () => {
-  const fixture = TestBed.createComponent(ChatComposer);
+  const fixture = TestBed.createComponent(ChatComposerComponent);
   fixture.componentRef.setInput('draft', 'Check the order note');
   fixture.detectChanges();
   const submitted: string[] = [];

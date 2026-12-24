@@ -1,9 +1,9 @@
 import { renderedFixture } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
-import { AssistantMarkdown } from './assistant-markdown.component';
+import { AssistantMarkdownComponent } from './assistant-markdown.component';
 
 function mount(text: string) {
-  const fixture = TestBed.createComponent(AssistantMarkdown);
+  const fixture = TestBed.createComponent(AssistantMarkdownComponent);
   fixture.componentRef.setInput('text', text);
   const root = renderedFixture(fixture);
   return { fixture, root };
