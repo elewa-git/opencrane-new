@@ -26,6 +26,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Share the [execution choices and message formats](src/fields.ts) used by readers.
 - Identify the conversation and turn that each report describes.
 - Check the text saved with a message or reasoning summary.
 - Keep a member’s request to stop distinct from a budget stop.

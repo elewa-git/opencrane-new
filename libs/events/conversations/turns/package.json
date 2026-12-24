@@ -6,6 +6,7 @@
   "description": "Check the events that record an assistant turn in a conversation.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./fields": "./src/fields.ts",
     "./lifecycle": "./src/lifecycle.ts",
     "./messages": "./src/messages.ts",
     "./stop": "./src/turn-stop.ts"

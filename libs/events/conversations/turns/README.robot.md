@@ -1,5 +1,8 @@
 # Assistant turn contracts
 
+Import `turnExecutionModeSchema`, `turnSharingClassSchema` and `messageContentTypeSchema`
+from [the shared fields](src/fields.ts) at `@opencrane/events-conversations-turns/fields`.
+
 ## Progress and outcomes
 
 Import [lifecycle checks](src/lifecycle.ts) from

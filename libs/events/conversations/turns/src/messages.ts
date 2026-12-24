@@ -2,19 +2,18 @@
 import { z } from 'zod';
 import { conversationProseSchema } from '@opencrane/events-conversations-prose';
 import { id } from '@opencrane/events-fields';
+import { messageContentTypeSchema, turnIdentityFields } from './fields.ts';
 
 /** Check each saved piece of a reply and the final message used during replay. */
-export const agentMessageCompletedDataSchema = z
-  .object({
-    conversationId: id,
-    turnId: id,
-    messageId: id,
-    utterance: conversationProseSchema,
-    contentType: z.enum(['text', 'markdown']),
-  })
-  .strict();
+export const agentMessageCompletedDataSchema = z.strictObject({
+  ...turnIdentityFields,
+  messageId: id,
+  utterance: conversationProseSchema,
+  contentType: messageContentTypeSchema,
+});
 
 /** Retain the reasoning summary with the conversation it belongs to. */
-export const agentReasoningSummarisedDataSchema = z
-  .object({ conversationId: id, turnId: id, utterance: conversationProseSchema })
-  .strict();
+export const agentReasoningSummarisedDataSchema = z.strictObject({
+  ...turnIdentityFields,
+  utterance: conversationProseSchema,
+});
