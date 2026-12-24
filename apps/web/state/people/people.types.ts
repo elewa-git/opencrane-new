@@ -1,6 +1,7 @@
 /** @file Share the directory tabs, membership sources and notices across the People screens. */
 
-import { groupRowSchema, sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol';
+import { groupRowSchema } from '@opencrane/protocol-people-groups';
 
 /** Choose the directory view for members, groups or invitations. */
 export const Tab = {

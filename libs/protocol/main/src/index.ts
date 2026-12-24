@@ -84,9 +84,6 @@ export {
   type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
 } from './shared-assistants.ts';
 export type { SessionAssistant } from './session-assistant.types.ts';
-export { groupRowSchema, groupsResponseSchema, groupReceiptSchema, groupChangeSchema,
-  createGroupCommandSchema, removeMemberCommandSchema, addMemberCommandSchema,
-  type GroupRow } from './groups.ts';
 export {
   effectStatusSchema,
   effectListResponseSchema,

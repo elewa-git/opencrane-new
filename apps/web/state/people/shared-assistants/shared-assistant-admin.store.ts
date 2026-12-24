@@ -3,10 +3,10 @@
 import { bothProjectionsCurrent } from '../../projections';
 import { signal, type Signal } from '@angular/core';
 import {
-  sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
-  type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
-  type GroupRow,
+  sharedAssistantReceiptSchema, sharedAssistantChangeSchema, type SharedAssistantRow,
+  type SharedAssistantGrant, type SharedAssistantCreateCommand,
 } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 import { classifyStatus } from '../groups/requests/groups-api';
 import { GroupReply } from '../groups/requests/groups.types';
 import { readAdminChoices } from './shared-assistant-choices';

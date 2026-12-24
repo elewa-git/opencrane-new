@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import {
   addMemberCommandSchema, removeMemberCommandSchema, type createGroupCommandSchema,
   type groupChangeSchema, type groupReceiptSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-people-groups';
 
 /** Create a group under the same id used for status checks. */
 export type CreateGroup = z.output<typeof createGroupCommandSchema>;

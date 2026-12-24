@@ -26,6 +26,8 @@ a suggested display name and the reply to a first-owner claim.
 step-downs against the saved event fields. [Member updates](people/updates/README.md)
 checks the position and contents of live directory messages. [Desktop viewing](computers/viewing/README.md)
 checks a viewing ticket and how long Web may keep showing the picture.
+[Groups](people/groups/README.md) checks who belongs to a group and how to
+recognise a saved change before all permissions have updated.
 [Member access](people/inventory/README.md) checks tool explanations and
 the information an administrator sees before removing someone.
 [Computer inventory](computers/inventory/README.md) describes the list

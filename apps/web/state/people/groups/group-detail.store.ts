@@ -1,7 +1,8 @@
 /** @file Follow one group's membership changes until the directory and access agree. */
 
 import { computed, signal, type Signal } from '@angular/core';
-import type { GroupRow, SharedStateKind } from '@opencrane/protocol';
+import type { SharedStateKind } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './requests/groups-api';
 import {
   GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,

@@ -2,9 +2,10 @@
 
 import { z } from 'zod';
 import {
-  sharedAssistantListSchema, sharedAssistantModelsSchema,
-  type GroupRow, type SharedAssistantCreateCommand, type SharedAssistantRow,
+  sharedAssistantListSchema, sharedAssistantModelsSchema, type SharedAssistantCreateCommand,
+  type SharedAssistantRow,
 } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 
 /** Keep HTTP failures distinct from checked lists even if a reply contains both fields. */
 export const readFailure = z.object({ httpStatus: z.number() });

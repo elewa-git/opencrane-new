@@ -50,6 +50,7 @@ flowchart LR
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
 - Check the list of shared assistants and the outcome of creating one for a group.
+  [Groups](../people/groups/README.md) checks the directory used to select the payer.
 - Check policy replies once [Tools](../tools/installation/README.md)
   has checked the registration and the first tool list.
 - Keep a tool's saved audience separate from permission changes still being applied.

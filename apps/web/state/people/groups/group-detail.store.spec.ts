@@ -1,6 +1,6 @@
 import { isSignal, signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { groupRowSchema } from '@opencrane/protocol';
+import { groupRowSchema } from '@opencrane/protocol-people-groups';
 import { GroupDetailStore } from './group-detail.store';
 import { GroupSearchStore } from './group-search.store';
 

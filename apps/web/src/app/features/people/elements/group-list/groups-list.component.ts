@@ -1,7 +1,7 @@
 /** @file List groups and their shared assistants in the directory. */
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { GroupRow } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../../../state/people/group-wording';
 import { PeopleNotice, MembershipSource } from '../../../../../../state/people/people.types';

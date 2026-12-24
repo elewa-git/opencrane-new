@@ -6,7 +6,7 @@ import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,
   removeMemberCommandSchema, type GroupRow,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-people-groups';
 import {
   GroupReply, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
   type GroupChange, type MembershipChange, type Outcome, type Receipt, type RemoveMember,

@@ -48,6 +48,9 @@ reader may do now.
 
 ## How it connects
 
+Web takes the [group directory checks](../../people/groups/src/README.md)
+from the People package. A shared assistant can name a group as its payer.
+
 The [server](../../../../apps/server/README.md) checks access before sharing data. The
 [browser](../../../../apps/web/README.md) checks the response shape before displaying it.
 

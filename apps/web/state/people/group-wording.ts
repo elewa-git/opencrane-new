@@ -1,6 +1,6 @@
 /** @file Check proposed group names and format membership and access labels. */
 
-import type { GroupRow } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 
 type Grant = GroupRow['access']['grants'][number];
 

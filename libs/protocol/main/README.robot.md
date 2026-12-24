@@ -286,11 +286,9 @@ The optional `dispatcherReady` boolean travels in chat history and WebSocket
 `ready` frames. Older servers omit it, which clients treat as ready. The field
 does not name an internal process or maintenance command.
 
-The People & groups screen uses `groupRowSchema`, `groupsResponseSchema`,
-`groupReceiptSchema`, `groupChangeSchema` and `createGroupCommandSchema` for its
-flat group reads and create command. `removeMemberCommandSchema` checks the
-strict member-removal request. `addMemberCommandSchema` checks an addition with
-the same three fields.
+[Group contracts](../people/groups/README.robot.md) cover directory reads, group
+changes and confirmation that both the directory and permission updates have finished.
+
 Spending reads use `effectListResponseSchema` and
 `effectDetailResponseSchema`. Price table names can include version punctuation.
 Detail accepts optional nullable `resolutionReceipt` with only `changeRef`, `eventId`,

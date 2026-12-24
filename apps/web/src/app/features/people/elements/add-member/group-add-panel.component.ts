@@ -4,7 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnDestroy,
 } from '@angular/core';
-import type { GroupRow } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 import { GroupSearchStore } from '../../../../../../state/people/groups/group-search.store';
 import {
   MemberSearch, type MemberDirectory,

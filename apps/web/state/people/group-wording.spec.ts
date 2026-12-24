@@ -3,7 +3,7 @@
 import { expect, it } from 'vitest';
 import { grantResourceLabel, isDuplicateName, newGroupId, useGrants }
   from './group-wording';
-import type { GroupRow } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol-people-groups';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
 const row: GroupRow = {

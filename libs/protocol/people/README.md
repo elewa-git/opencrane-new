@@ -11,6 +11,7 @@ a connected reader applies it.
 
 ## Main files
 
+[Groups](groups/README.md) checks membership lists, commands and saved changes.
 [Access reviews](inventory/README.md) check recorded grants, tool details and
 the changes an administrator must review before removing a member.
 [Ownership](ownership/README.md) checks owner lists, requests and receipts.
