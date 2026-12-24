@@ -47,7 +47,7 @@ type Conflict = { kind: typeof MemberResult.Conflict; reason: string };
 export type RoleResult<T> = ReadResult<T> | { kind: typeof MemberResult.Invalid } | Conflict;
 export type RemovalResult = ReadResult<MemberRemovalReceipt> | Conflict;
 
-/** Track the result of reading the member, even when access has been lost. */
+/** Track a member or group read, including missing records and lost access. */
 export type ScreenState = 'loading' | 'ready' | 'failed' | 'missing' | 'access';
 /** Load the access list only after the full member details have arrived. */
 export type AccessState = 'idle' | 'loading' | 'ready' | 'failed';

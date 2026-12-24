@@ -63,6 +63,8 @@ what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/read-retry.ts).
 Both the member and tool pages use the [same types](members.types.ts) to
 show where access came from and whether the service could check it.
+Member and group details also share the same five read states. A missing
+record has its own message so the page can distinguish it from a failed check.
 The [shared assistant page](../../src/app/features/people/shared-assistants/README.md) also uses the group
 lookup to identify the owner and paying group. A failed refresh keeps a draft.
 A refusal from any read clears the group and assistant choices, even if

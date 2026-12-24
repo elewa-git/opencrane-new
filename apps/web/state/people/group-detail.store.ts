@@ -5,10 +5,10 @@ import {
   GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
 } from './groups.types';
 import type { MemberDirectory } from './member-search.types';
+import type { ScreenState } from './members.types';
 import { checkTimeLabel } from './group-wording';
 
 type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';
-type ScreenState = 'loading' | 'ready' | 'missing' | 'failed' | 'access';
 type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
 type Member = GroupRow['members'][number];
 const ACCEPTED_REMOVAL_DETAIL = 'The server accepted the change. Its records are not current yet.';
