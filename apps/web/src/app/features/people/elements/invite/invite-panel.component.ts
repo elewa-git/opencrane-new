@@ -3,11 +3,11 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy,
 } from '@angular/core';
-import { writeClipboardText } from '../../../core/clipboard';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { InviteStage } from '../../../../../state/people/invitations/invite.types';
-import { InviteStore } from '../../../../../state/people/invitations/invite.store';
+import { writeClipboardText } from '../../../../core/clipboard';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { HingeDrawerComponent } from '../../../../elements/dialogs/hinge-drawer.component';
+import { InviteStage } from '../../../../../../state/people/invitations/invite.types';
+import { InviteStore } from '../../../../../../state/people/invitations/invite.store';
 
 /** Handle the invitation drawer and pass edits to its store. */
 @Component({

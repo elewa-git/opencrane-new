@@ -9,7 +9,7 @@ import { GrainLoaderComponent } from '../../../elements/status/grain-loader.comp
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { GroupDetailStore } from '../../../../../state/people/groups/group-detail.store';
 import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
-import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';
+import { GroupDetailComponent, type RemoveRequested } from '../elements/membership/group-detail.component';
 import { grantResourceLabel } from '../../../../../state/people/group-wording';
 
 /** Pass additions and reviewed removals to one store for the visit. */

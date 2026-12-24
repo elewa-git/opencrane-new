@@ -2,10 +2,10 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { DogEar } from '../../../elements/paper';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { DogEar } from '../../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
-  sharedAssistantIds, sourceLabel, useGrants } from '../../../../../state/people/group-wording';
+  sharedAssistantIds, sourceLabel, useGrants } from '../../../../../../state/people/group-wording';
 
 /** Ask the parent to review a removal and remember where to return focus. */
 export type RemoveRequested = {

@@ -3,8 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
   installQuietDialog, replacesAndRestoresDialogMethod,
-} from '../../../../../test/support/dialog-fixture';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+} from '../../../../../../test/support/dialog-fixture';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { invitationCommandSchema, invitationEmailInputSchema } from '@opencrane/protocol';
 import { InvitePanelComponent } from './invite-panel.component';
 

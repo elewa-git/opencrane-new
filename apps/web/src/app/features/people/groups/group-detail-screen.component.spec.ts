@@ -7,7 +7,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GroupDetailScreenComponent } from './group-detail-screen.component';
-import { GroupDetailComponent } from '../elements/group-detail.component';
+import { GroupDetailComponent } from '../elements/membership/group-detail.component';
 import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
 
 const group: GroupRow = {

@@ -2,8 +2,8 @@
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../../state/people/group-wording';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../../../state/people/group-wording';
 
 /** Render the groups that match the directory filter. */
 @Component({ selector: 'oc-groups-list', imports: [SharedStateComponent], templateUrl: './groups-list.component.html',

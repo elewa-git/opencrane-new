@@ -9,9 +9,9 @@ import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.com
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { PeopleStore, type Tab } from '../../../../../state/people/people.store';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
-import { GroupsListComponent } from '../elements/groups-list.component';
-import { MembersListComponent } from '../elements/members-list.component';
-import { InvitePanelComponent } from '../elements/invite-panel.component';
+import { GroupsListComponent } from '../elements/group-list/groups-list.component';
+import { MembersListComponent } from '../elements/member-list/members-list.component';
+import { InvitePanelComponent } from '../elements/invite/invite-panel.component';
 
 /** Connect the selected tab and open drawers to the directory store. */
 @Component({

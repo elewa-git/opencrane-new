@@ -20,7 +20,7 @@ browser operations out of the decisions about people and conversations.
 
 ## How it connects
 
-[Invitations](../features/people/elements/invite-panel.component.ts) and
+[Invitations](../features/people/elements/invite/invite-panel.component.ts) and
 [code in messages](../features/conversations/markdown/README.md) use the same clipboard.
 [Sign-in](../features/identity/sign-in/README.md) uses navigation.
 [Connection state](../../../state/connection/README.md) handles live updates

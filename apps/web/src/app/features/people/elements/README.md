@@ -12,14 +12,14 @@ search still clears protected details.
 
 ## Main files
 
-- `members-list.component.ts` shows search results from the
+- [members-list.component.ts](member-list/README.md) shows search results from the
   [member list store](../../../../../state/people/members/search/members.store.ts) and reports permission to invite.
-- `groups-list.component.ts` shows the groups and their shared assistants.
-- `group-detail.component.ts` lists members and opens a removal review through its parent.
+- [groups-list.component.ts](group-list/README.md) shows the groups and their shared assistants.
+- [group-detail.component.ts](membership/README.md) lists members and opens a removal review through its parent.
 - [group-add-panel.component.ts](add-member/README.md) passes search text to a
   [search store](../../../../../state/people/groups/group-search.store.ts) for this panel.
   The store waits for typing to pause and ignores earlier results.
-- `invite-panel.component.ts` handles focus and copying. Its
+- [invite-panel.component.ts](invite/README.md) handles focus and copying. Its
   [invitation store](../../../../../state/people/invitations/invite.store.ts) checks the
   address and requests a link with an expiry.
 - `people.css` supplies shared styles for the screens and these controls.
