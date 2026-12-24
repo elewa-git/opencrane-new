@@ -1,68 +1,116 @@
-import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+/** @file Pause selected OpenFGA replies while a viewing test changes a member’s access. */
+
 import { once } from 'node:events';
+import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { buffer as readBuffer } from 'node:stream/consumers';
 import { z } from 'zod';
 
 const check = z.object({ tuple_key: z.object({ object: z.string(), relation: z.string() }) });
+const loopback = '127.0.0.1';
+const defaultReplyCount = 2;
 
-export async function holdOpenFgaReply(apiUrl: string, object: string, relation: string,
-  replies = 2) {
+/** Relay a failed request as a gateway error so the test cannot mistake it for permission. */
+function gatewayFailure(outgoing: ServerResponse)
+{
+  outgoing.writeHead(502);
+  outgoing.end();
+}
+
+/** Hold successful replies for one object and relation until the caller releases or closes them. */
+export async function holdOpenFgaReply(
+  apiUrl: string,
+  object: string,
+  relation: string,
+  replies = defaultReplyCount,
+)
+{
   const observed = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
   let held = 0;
 
-  async function forward(incoming: IncomingMessage, outgoing: ServerResponse) {
-    const chunks: Buffer[] = [];
-    for await (const part of incoming) {
-      chunks.push(Buffer.isBuffer(part) ? part : Buffer.from(String(part)));
-    }
-    const body = Buffer.concat(chunks);
-    let hold = false;
-    if (incoming.url?.endsWith('/check')) {
-      const query = check.safeParse(JSON.parse(body.toString()));
-      hold = query.success && query.data.tuple_key.object === object &&
-        query.data.tuple_key.relation === relation;
-    }
-    async function relay(response: IncomingMessage) {
+  /** Leave unrelated access checks and all other API requests unaffected. */
+  function selected(incoming: IncomingMessage, body: Buffer)
+  {
+    if (!incoming.url?.endsWith('/check'))
+      return false;
+    const query = check.safeParse(JSON.parse(body.toString()));
+    if (!query.success)
+      return false;
+    const tuple = query.data.tuple_key;
+    return tuple.object === object && tuple.relation === relation;
+  }
+
+  /** Preserve the body, headers and response of each request through the local proxy. */
+  async function forward(incoming: IncomingMessage, outgoing: ServerResponse)
+  {
+    const body = await readBuffer(incoming);
+    const hold = selected(incoming, body);
+
+    /** Wake the test once the requested number of successful replies are waiting. */
+    async function relay(response: IncomingMessage)
+    {
       if (hold && response.statusCode === 200) {
         held++;
-        if (held === replies) observed.resolve();
+        if (held === replies)
+          observed.resolve();
         await released.promise;
       }
       outgoing.writeHead(response.statusCode ?? 502, response.headers);
       response.pipe(outgoing);
     }
-    function respond(response: IncomingMessage) {
+
+    /** Leave the proxy free to handle another request while a reply is held. */
+    function respond(response: IncomingMessage)
+    {
       void relay(response);
     }
-    const upstream = request(`${apiUrl}${incoming.url}`,
-      { method: incoming.method, headers: incoming.headers }, respond);
-    upstream.on('error', function failed() {
-      outgoing.writeHead(502);
-      outgoing.end();
-    });
+
+    /** End the response if the local OpenFGA process is unavailable. */
+    function failed()
+    {
+      gatewayFailure(outgoing);
+    }
+
+    const options = { method: incoming.method, headers: incoming.headers };
+    const upstream = request(apiUrl + incoming.url, options, respond);
+    upstream.on('error', failed);
     upstream.end(body);
   }
 
-  function handle(incoming: IncomingMessage, outgoing: ServerResponse) {
-    function fail(error: unknown) {
-      observed.reject(error);
-      outgoing.writeHead(502);
-      outgoing.end();
+  /** Pass a failed request back to the waiting test with its original cause. */
+  async function handle(incoming: IncomingMessage, outgoing: ServerResponse)
+  {
+    try {
+      await forward(incoming, outgoing);
+    } catch (cause) {
+      observed.reject(cause);
+      gatewayFailure(outgoing);
     }
-    void forward(incoming, outgoing).catch(fail);
   }
+
   const proxy = createServer(handle);
-  proxy.listen(0, '127.0.0.1');
+  proxy.listen(0, loopback);
   await once(proxy, 'listening');
   const address = proxy.address();
-  if (!address || typeof address === 'string') throw new Error('Missing OpenFGA proxy port');
-  async function close() {
+  if (!address || typeof address === 'string')
+    throw new Error('Missing OpenFGA proxy port');
+
+  /** Listen before closing so an immediate shutdown cannot leave the caller waiting. */
+  async function waitForClose(): Promise<void>
+  {
+    await once(proxy, 'close');
+  }
+
+  /** Release every outstanding reply before waiting for the proxy to stop. */
+  async function close()
+  {
     released.resolve();
-    const closed = once(proxy, 'close');
+    const closed = waitForClose();
     proxy.close();
     proxy.closeAllConnections();
     await closed;
   }
-  return { apiUrl: `http://127.0.0.1:${address.port}`, observed: observed.promise,
-    release: released.resolve, close };
+
+  const proxyUrl = 'http://' + loopback + ':' + address.port;
+  return { apiUrl: proxyUrl, observed: observed.promise, release: released.resolve, close };
 }
