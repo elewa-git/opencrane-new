@@ -10,6 +10,7 @@ optional fields appear.
 ## Main files
 
 - [Socket messages](messages.test.ts) check the request and reply lists.
+  [Connection checks](../../connection/checks/test/README.md) cover individual greetings and event checks.
 - [Message fields](message-fields.test.ts) check extra JSON fields from newer servers.
   The socket must keep every event key for the registry to check.
 - [Add-on requests](addon-requests.test.ts) check trimmed text and reject

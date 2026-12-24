@@ -45,7 +45,7 @@ Run these commands at the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-connection-checks
-nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts
+nice -n 10 npx vitest run libs/protocol/connection/checks/test
 ```
 
 Check a greeting before sending it down the socket.
