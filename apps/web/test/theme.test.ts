@@ -2,7 +2,7 @@
 // (jsdom) never loads the global stylesheet, so this file runs under the
 // root vitest instead, where it can read the files from disk.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 function readCss(path: string): string {
   return readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -70,13 +70,17 @@ describe('state text contrast', () => {
   });
 });
 
-it('uses the accessible state text colour for checking, actions and the specimen', () => {
+function checkNoticeContrast()
+{
   const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
   const specimenCss = readCss('../src/app/features/organisation/states/state-specimen.component.css');
-  expect(stateCss).toMatch(/\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
-  expect(stateCss).toMatch(/\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
-  expect(specimenCss).toMatch(/\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);
-});
+  assert.match(stateCss, /\[data-glyph-name='spinner'\]\s*\{[^}]*var\(--oc-accent-dark\)/u);
+  assert.match(stateCss, /\.state-action\s*\{[^}]*var\(--oc-accent-dark\)/u);
+  assert.match(specimenCss, /\.interaction\s*\{[^}]*var\(--oc-accent-dark\)/u);
+}
+
+it('uses the accessible state text colour for checking, actions and the specimen',
+  checkNoticeContrast);
 
 it('keeps paused text readable and uses amber only for its glyph', () => {
   const stateCss = readCss('../src/app/elements/status/shared-state.component.css');
