@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
 import { readResponse, readResponseText } from '@opencrane/secrets';
-import { containsCredentialText, credentialPatterns } from '@opencrane/secrets';
+import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
 import { maxRequestBodyBytes } from '../decision-request-body.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }

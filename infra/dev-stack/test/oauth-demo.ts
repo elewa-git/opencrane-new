@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { randomUUID } from 'node:crypto';
 import type { DemoCredentials } from '../../../tests/fixtures/demo-mcp/src/credential-tools.ts';
 import { credentialPatterns, containsCredentialText }
-  from '@opencrane/secrets';
+  from '@opencrane/secrets/credential-patterns';
 import { writeFile } from 'node:fs/promises';
 import { localOAuthProvider, localOAuthSubject } from '../../../apps/server/test/support/oauth-provider.ts';
 

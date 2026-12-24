@@ -13,7 +13,7 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEv
   toolDispatchPrefix, toolReceiver,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 /* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
