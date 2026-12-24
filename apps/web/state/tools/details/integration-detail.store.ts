@@ -16,27 +16,29 @@ import { buildIntegrationFacts } from './facts/integration-facts-map';
 import { findIntegrationRow, needsReview } from '../register/integration-filters';
 import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage } from './integration-status';
-import type { PublicationChangeState } from './integration-status.types';
-import type { IntegrationDetailEvents } from './integration-detail.types';
-import type { ToolsReadState } from './facts/integration-facts.types';
+import { PublicationChangeState, PublicationResult } from './integration-status.types';
+import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';
+import { ToolsReadState } from './facts/integration-facts.types';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from '../comparison/tool-changes';
-import type { AccountReviewChoice } from '../policy/tool-policy.types';
+import { ToolAccount, type AccountReviewChoice } from '../policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from '../publication/review-command';
 
-type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
+const oneTool = 'tool';
+const severalTools = 'tools';
 
 /** Read one server and follow its current review through publication or refusal. */
-export class IntegrationDetailStore {
+export class IntegrationDetailStore
+{
   private readonly rowValue = signal<IntegrationRow | undefined>(undefined);
   private readonly policyValue = signal<ToolPolicy | undefined>(undefined);
   private readonly loadedAtValue = signal('');
-  private readonly stateValue = signal<DetailState>('loading');
-  private readonly toolsReadStateValue = signal<ToolsReadState>('loading');
+  private readonly stateValue = signal<DetailState>(DetailState.Loading);
+  private readonly toolsReadStateValue = signal<ToolsReadState>(ToolsReadState.Loading);
   private readonly refreshingValue = signal(false);
   private readonly showRefreshValue = signal(false);
   private readonly hasRenderedProtectedContentValue = signal(false);
-  private readonly changeStateValue = signal<PublicationChangeState>('loading');
+  private readonly changeStateValue = signal<PublicationChangeState>(PublicationChangeState.Loading);
   private readonly changeRefValue = signal('');
 
   /** Identify the server and its reported connection state. */
@@ -72,12 +74,13 @@ export class IntegrationDetailStore {
 
   private readonly serverId: Signal<string>;
   private readonly initialPolicy: Signal<ToolPolicy | undefined>;
-  private readonly view: Signal<'detail' | 'changes'>;
+  private readonly view: Signal<IntegrationView>;
   private readonly events: IntegrationDetailEvents;
 
   /** Tie the reviewed policy and publication to this visit and its selected server. */
   constructor(serverId: Signal<string>, initialPolicy: Signal<ToolPolicy | undefined>,
-    view: Signal<'detail' | 'changes'>, events: IntegrationDetailEvents) {
+    view: Signal<IntegrationView>, events: IntegrationDetailEvents)
+  {
     this.serverId = serverId;
     this.initialPolicy = initialPolicy;
     this.view = view;
@@ -85,8 +88,9 @@ export class IntegrationDetailStore {
   }
 
   /** Restore the original publication reference before loading changes. */
-  start(): void {
-    if (this.view() === 'changes') {
+  start(): void
+  {
+    if (this.view() === IntegrationView.Changes) {
       this.publicationCommandId = readStoredPublication(this.serverId());
       this.changeRefValue.set(this.publicationCommandId);
     }
@@ -94,41 +98,47 @@ export class IntegrationDetailStore {
   }
 
   /** Stop outstanding reads so a closed page cannot restore private details. */
-  close(): void {
+  close(): void
+  {
     // Stop both reads so a removed page cannot use protected data from an old reply.
     this.request.abort();
   }
 
   /** Avoid overlapping reads or another request after access is lost. */
-  refresh(): void {
-    if (this.refreshing() || this.state() === 'loading' || this.accessLost) return;
-    if (this.changeState() === 'reviewing') return;
+  refresh(): void
+  {
+    if (this.refreshing() || this.state() === DetailState.Loading || this.accessLost)
+      return;
+    if (this.changeState() === PublicationChangeState.Reviewing)
+      return;
     if (this.publicationCommandId) {
       void this.checkPublicationChange();
       return;
     }
     this.refreshingValue.set(true);
-    this.toolsReadStateValue.set('loading');
-    this.changeStateValue.set('loading');
+    this.toolsReadStateValue.set(ToolsReadState.Loading);
+    this.changeStateValue.set(PublicationChangeState.Loading);
     void this.load();
   }
 
   /** Require a current tool list and a reviewable comparison before saving. */
-  canReviewChanges(): boolean {
+  canReviewChanges(): boolean
+  {
     const policy = this.policy();
-    return this.view() === 'changes' && this.toolsReadState() === 'loaded' &&
-      this.changeState() === 'disabled' && !!policy &&
+    return this.view() === IntegrationView.Changes && this.toolsReadState() === ToolsReadState.Loaded &&
+      this.changeState() === PublicationChangeState.Disabled && !!policy &&
       (this.initialPolicy() ? canReviewUnpublished(policy) : policy.driftHeld === true) &&
       policy.connectionId !== null && policy.accountMode !== null &&
-      (policy.accountMode !== 'personal' || !!policy.identityTool) &&
+      (policy.accountMode !== ToolAccount.personal || !!policy.identityTool) &&
       policy.catalogue?.tools !== undefined && this.comparison()?.reviewable === true &&
       !this.checkExpired();
   }
 
   /** Apply the chosen account settings only while the policy can still be edited. */
-  accountSelected(choice: AccountReviewChoice): void {
+  accountSelected(choice: AccountReviewChoice): void
+  {
     const policy = this.policy();
-    if (!policy || this.changeState() !== 'disabled') {
+    if (!policy || this.changeState() !== PublicationChangeState.Disabled) {
       return;
     }
     const selectedPolicy = { ...policy, ...choice, identityTool: choice.identityTool };
@@ -145,16 +155,19 @@ export class IntegrationDetailStore {
   readonly publicationMessage = publicationStatusMessage;
 
   /** Show the shorter status panel once the publication process has started. */
-  compactPublication(): boolean {
+  compactPublication(): boolean
+  {
     const state = this.changeState();
-    return state !== 'loading' && state !== 'disabled' && state !== 'failed';
+    return state !== PublicationChangeState.Loading && state !== PublicationChangeState.Disabled && state !== PublicationChangeState.Failed;
   }
 
   /** Bind the review to the current tools and wait for its receipt before publishing. */
-  async reviewAndPublish(): Promise<void> {
+  async reviewAndPublish(): Promise<void>
+  {
     const policy = this.policy();
-    if (!policy || !this.canReviewChanges()) return;
-    this.changeStateValue.set('reviewing');
+    if (!policy || !this.canReviewChanges())
+      return;
+    this.changeStateValue.set(PublicationChangeState.Reviewing);
     const reviewId = globalThis.crypto.randomUUID();
     if (this.initialPolicy()) {
       this.publicationCommandId = reviewId;
@@ -163,59 +176,67 @@ export class IntegrationDetailStore {
     }
     try {
       const body = await reviewCommand(policy, reviewId);
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       const response = await this.sendChange('review', body);
-      if (!response || this.shouldIgnoreResult()) return;
+      if (!response || this.shouldIgnoreResult())
+        return;
       if (response.status === 409) {
         this.clearPublicationReference();
-        this.changeStateValue.set('conflict');
+        this.changeStateValue.set(PublicationChangeState.Conflict);
         return;
       }
       if (!response.ok) {
-        this.changeStateValue.set('unknown-review');
+        this.changeStateValue.set(PublicationChangeState.ReviewUnconfirmed);
         return;
       }
       const receipt = appendReceiptSchema.safeParse(await response.json());
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       if (!receipt.success || receipt.data.sequence <= policy.sequence) {
-        this.changeStateValue.set('unknown-review');
+        this.changeStateValue.set(PublicationChangeState.ReviewUnconfirmed);
         return;
       }
       await this.publish(receipt.data.sequence);
     } catch {
-      if (!this.shouldIgnoreResult()) this.changeStateValue.set('unknown-review');
+      if (!this.shouldIgnoreResult())
+        this.changeStateValue.set(PublicationChangeState.ReviewUnconfirmed);
     }
   }
 
   /** Keep the original command ID so a missing reply can be checked without resending. */
-  private async publish(reviewRevision: number): Promise<void> {
+  private async publish(reviewRevision: number): Promise<void>
+  {
     const commandId = globalThis.crypto.randomUUID();
     this.publicationCommandId = commandId;
     storePublication(this.serverId(), commandId);
     this.changeRefValue.set(commandId);
-    this.changeStateValue.set('publishing');
+    this.changeStateValue.set(PublicationChangeState.Publishing);
     const body = { commandId, expectedSequence: reviewRevision, reviewRevision };
     try {
       const response = await this.sendChange('publication', body);
-      if (!response || this.shouldIgnoreResult()) return;
+      if (!response || this.shouldIgnoreResult())
+        return;
       if (response.status === 409) {
         this.clearPublicationReference();
-        this.changeStateValue.set('conflict');
+        this.changeStateValue.set(PublicationChangeState.Conflict);
         return;
       }
       if (!response.ok) {
-        this.changeStateValue.set('unknown-publication');
+        this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
         return;
       }
       const receipt = appendReceiptSchema.safeParse(await response.json());
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       if (!receipt.success || receipt.data.sequence <= reviewRevision) {
-        this.changeStateValue.set('unknown-publication');
+        this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
         return;
       }
       await this.checkPublicationChange();
     } catch {
-      if (!this.shouldIgnoreResult()) this.changeStateValue.set('unknown-publication');
+      if (!this.shouldIgnoreResult())
+        this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
     }
   }
 
@@ -229,12 +250,14 @@ export class IntegrationDetailStore {
     const response = await fetch(url, { method: 'POST', credentials: 'same-origin',
       headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
       signal: this.request.signal });
-    if (this.shouldIgnoreResult() || this.isAccessRefusal(response)) return undefined;
+    if (this.shouldIgnoreResult() || this.isAccessRefusal(response))
+      return undefined;
     return response;
   }
 
   /** Follow the saved publication request before offering another decision. */
-  async checkPublicationChange(): Promise<void> {
+  async checkPublicationChange(): Promise<void>
+  {
     if (!this.publicationCommandId || this.accessLost) {
       return;
     }
@@ -271,18 +294,20 @@ export class IntegrationDetailStore {
       this.setPublicationState(status.data, originalId);
     } catch {
       if (!this.ignorePublicationCheck(checkSequence)) {
-        this.changeStateValue.set('unknown-publication');
+        this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
       }
     }
   }
 
   /** Discard a late check after a newer request or loss of access. */
-  private ignorePublicationCheck(checkSequence: number): boolean {
+  private ignorePublicationCheck(checkSequence: number): boolean
+  {
     return this.shouldIgnoreResult() || checkSequence !== this.publicationCheckSequence;
   }
 
   /** Check the current policy before deciding which publication the receipt covers. */
-  private async readPublicationPolicy(checkSequence: number): Promise<boolean> {
+  private async readPublicationPolicy(checkSequence: number): Promise<boolean>
+  {
     const options = { signal: this.request.signal };
     const response = await fetch(this.toolsUrl(), options);
     if (this.shouldIgnoreResult() || this.isAccessRefusal(response)) {
@@ -316,73 +341,86 @@ export class IntegrationDetailStore {
     originalId: string,
   ): void
   {
-    if (!raw || raw.status === 'disabled' || raw.changeRef !== originalId) {
-      this.changeStateValue.set('unknown-publication');
+    if (!raw || raw.status === PublicationResult.Disabled || raw.changeRef !== originalId) {
+      this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
       return;
     }
     const policy = this.policy();
     const oldPublication = isOlderPublication(policy) &&
       policy?.publication?.commandId === originalId;
-    if (raw.status === 'ready' && isReadyPublication(raw, policy, this.initialPolicy() !== undefined)) {
+    if (raw.status === PublicationResult.Ready && isReadyPublication(raw, policy, this.initialPolicy() !== undefined)) {
       this.clearPublicationReference();
-      this.changeStateValue.set(oldPublication ? 'disabled' : 'confirmed');
+      this.changeStateValue.set(oldPublication ? PublicationChangeState.Disabled : PublicationChangeState.Confirmed);
       return;
     }
-    if (oldPublication && (raw.status === 'applying' || raw.status === 'unknown')) {
+    if (oldPublication && (raw.status === PublicationResult.Applying || raw.status === PublicationResult.Unknown)) {
       // Release only the checked command when the policy has moved past its review.
       this.clearPublicationReference();
-      this.changeStateValue.set('disabled');
+      this.changeStateValue.set(PublicationChangeState.Disabled);
       return;
     }
-    if (raw.status === 'applying') {
-      this.changeStateValue.set('applying');
+    if (raw.status === PublicationResult.Applying) {
+      this.changeStateValue.set(PublicationChangeState.Applying);
       return;
     }
-    this.changeStateValue.set('unknown-publication');
+    this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
   }
 
   /** Forget the saved change in memory and in this tab. */
-  private clearPublicationReference(): void {
+  private clearPublicationReference(): void
+  {
     this.publicationCommandId = '';
     this.changeRefValue.set('');
     removeStoredPublication(this.serverId());
   }
 
   /** Announce the current read or publication result to assistive technology. */
-  announcementText(): string {
-    if (this.refreshing()) return 'Refreshing integration…';
-    if (this.state() === 'loading') return 'Loading integration…';
-    if (this.state() === 'failed' && this.row()) {
+  announcementText(): string
+  {
+    if (this.refreshing())
+      return 'Refreshing integration…';
+    if (this.state() === DetailState.Loading)
+      return 'Loading integration…';
+    if (this.state() === DetailState.Failed && this.row()) {
       return "Couldn't load this integration. The details below are from the last successful read.";
     }
-    if (this.state() === 'failed') return "Couldn't load this integration.";
-    if (this.toolsReadState() === 'failed' || this.toolsReadState() === 'list-failed') {
+    if (this.state() === DetailState.Failed)
+      return "Couldn't load this integration.";
+    if (this.toolsReadState() === ToolsReadState.Failed || this.toolsReadState() === ToolsReadState.ListFailed) {
       return "Couldn't check the tool policy.";
     }
-    if (this.state() === 'access') return 'You no longer have access to Integrations.';
-    if (this.state() === 'not-found') return 'Integration not found.';
-    if (this.toolsReadState() === 'loaded') return 'Integration details loaded.';
+    if (this.state() === DetailState.Access)
+      return 'You no longer have access to Integrations.';
+    if (this.state() === DetailState.NotFound)
+      return 'Integration not found.';
+    if (this.toolsReadState() === ToolsReadState.Loaded)
+      return 'Integration details loaded.';
     return '';
   }
 
   /** Count the reviewed tools for the summary shown to the administrator. */
-  toolsReviewedCount(): number {
+  toolsReviewedCount(): number
+  {
     const policy = this.policy();
-    if (!policy) return 0;
+    if (!policy)
+      return 0;
     let count = 0;
     for (const tool of policy.tools) {
-      if (tool.reviewed) count += 1;
+      if (tool.reviewed)
+        count += 1;
     }
     return count;
   }
 
   /** Explain which settings the administrator can review before publication. */
-  reviewDetail(): string {
+  reviewDetail(): string
+  {
     const policy = this.policy();
-    if (!policy) return 'Nothing is available to an assistant yet.';
+    if (!policy)
+      return 'Nothing is available to an assistant yet.';
     const count = this.toolsReviewedCount();
     const total = policy.tools.length;
-    const noun = total === 1 ? 'tool' : 'tools';
+    const noun = total === 1 ? oneTool : severalTools;
     return `Nothing is available to an assistant yet. ${count} of ${total} ${noun} reviewed.`;
   }
 
@@ -390,7 +428,8 @@ export class IntegrationDetailStore {
   readonly initialMode = initialToolMode;
 
   /** Show when the saved catalogue is on hold. */
-  driftHeld(): boolean {
+  driftHeld(): boolean
+  {
     return this.policy()?.driftHeld === true;
   }
 
@@ -401,120 +440,145 @@ export class IntegrationDetailStore {
   readonly driftSummary = toolChangeSummary;
 
   /** Warn when the recorded catalogue check is out of date. */
-  checkExpired(): boolean {
+  checkExpired(): boolean
+  {
     const policy = this.policy();
-    if (!policy?.catalogue) return false;
+    if (!policy?.catalogue)
+      return false;
     return policy.expiresAt === null || Date.parse(policy.expiresAt) <= Date.now();
   }
 
   /** Use the catalogue check time when available to date the displayed details. */
-  checkedTime(): string {
+  checkedTime(): string
+  {
     const checkedAt = this.policy()?.catalogue?.checkedAt ?? this.policy()?.checkedAt;
-    if (!checkedAt) return 'unknown';
+    if (!checkedAt)
+      return 'unknown';
     return new Date(checkedAt).toLocaleString('en-GB', { dateStyle: 'medium',
       timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
   }
 
   /** Compare the relevant saved versions before showing what changed. */
-  private toolComparison() {
+  private toolComparison()
+  {
     const policy = this.policy();
     return policy ? compareToolCatalogues(policy, this.initialPolicy() !== undefined) : null;
   }
 
   /** Keep the server row and tool check together when explaining availability. */
-  private integrationFacts() {
+  private integrationFacts()
+  {
     const row = this.row();
-    if (!row) return [];
+    if (!row)
+      return [];
     return buildIntegrationFacts(row, this.policy(), this.toolsReadState(), this.loadedAt());
   }
 
   /** Read the register before looking up tool settings for the selected server. */
-  private async load(): Promise<void> {
+  private async load(): Promise<void>
+  {
     try {
       const listResponse = await fetch('/api/org/integrations', {
         headers: { accept: 'application/json' }, signal: this.request.signal,
       });
-      if (this.shouldIgnoreResult()) return;
-      if (this.isAccessRefusal(listResponse)) return;
-      if (!listResponse.ok) throw new Error('register read failed');
+      if (this.shouldIgnoreResult())
+        return;
+      if (this.isAccessRefusal(listResponse))
+        return;
+      if (!listResponse.ok)
+        throw new Error('register read failed');
       const integrations = integrationsResponseSchema.parse(await listResponse.json());
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       const row = findIntegrationRow(integrations.rows, this.serverId());
       if (!row) {
         this.rowValue.set(undefined);
         this.policyValue.set(undefined);
-        this.stateValue.set('not-found');
+        this.stateValue.set(DetailState.NotFound);
         this.refreshingValue.set(false);
         return;
       }
       this.rowValue.set(row);
       this.loadedAtValue.set(integrations.loadedAt);
-      this.stateValue.set('ready');
+      this.stateValue.set(DetailState.Ready);
       this.hasRenderedProtectedContentValue.set(true);
       this.focusHeaderRefreshAfterMessageRetry();
       await this.loadToolPolicy();
     } catch {
-      if (this.shouldIgnoreResult()) return;
-      this.stateValue.set('failed');
-      this.toolsReadStateValue.set(this.row() ? 'list-failed' : 'failed');
+      if (this.shouldIgnoreResult())
+        return;
+      this.stateValue.set(DetailState.Failed);
+      this.toolsReadStateValue.set(this.row() ? ToolsReadState.ListFailed : ToolsReadState.Failed);
       this.refreshingValue.set(false);
       this.showRefreshValue.set(true);
     }
   }
 
   /** Check the selected server’s tools and keep the last usable result on failure. */
-  private async loadToolPolicy(): Promise<void> {
+  private async loadToolPolicy(): Promise<void>
+  {
     try {
       const toolsResponse = await fetch(this.toolsUrl(), {
         headers: { accept: 'application/json' }, signal: this.request.signal,
       });
-      if (this.shouldIgnoreResult() || this.isAccessRefusal(toolsResponse)) return;
+      if (this.shouldIgnoreResult() || this.isAccessRefusal(toolsResponse))
+        return;
       if (!toolsResponse.ok) {
         this.markToolsReadFailed();
         return;
       }
       const policy = toolPolicySchema.parse(await toolsResponse.json());
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       if (!bindInitialToolModes(policy, this.initialPolicy(), !!this.publicationCommandId)) {
-        this.changeStateValue.set('conflict');
+        this.changeStateValue.set(PublicationChangeState.Conflict);
       }
       this.policyValue.set(policy);
-      this.toolsReadStateValue.set('loaded');
-      this.stateValue.set('ready');
+      this.toolsReadStateValue.set(ToolsReadState.Loaded);
+      this.stateValue.set(DetailState.Ready);
       this.refreshingValue.set(false);
       this.hasRenderedProtectedContentValue.set(true);
-      if (this.view() === 'changes' && this.changeState() !== 'conflict') {
-        if (this.publicationCommandId) await this.checkPublicationChange();
-        else await this.readPublicationStatus();
+      if (this.view() === IntegrationView.Changes && this.changeState() !== PublicationChangeState.Conflict) {
+        if (this.publicationCommandId)
+          await this.checkPublicationChange();
+        else
+          await this.readPublicationStatus();
       }
     } catch {
-      if (!this.shouldIgnoreResult()) this.markToolsReadFailed();
+      if (!this.shouldIgnoreResult())
+        this.markToolsReadFailed();
     }
   }
 
   /** Keep existing details visible while reporting that the tool check failed. */
-  private markToolsReadFailed(): void {
-    this.toolsReadStateValue.set('failed');
-    this.stateValue.set('ready');
+  private markToolsReadFailed(): void
+  {
+    this.toolsReadStateValue.set(ToolsReadState.Failed);
+    this.stateValue.set(DetailState.Ready);
     this.refreshingValue.set(false);
     this.showRefreshValue.set(true);
     this.hasRenderedProtectedContentValue.set(true);
   }
 
   /** Read the saved publication result and ignore a reply that is no longer current. */
-  private async readPublicationStatus(): Promise<void> {
+  private async readPublicationStatus(): Promise<void>
+  {
     const url = `/api/org/integrations/${encodeURIComponent(this.serverId())}/publication`;
     try {
       const response = await fetch(url, { headers: { accept: 'application/json' },
         signal: this.request.signal });
-      if (this.shouldIgnoreResult() || this.isAccessRefusal(response)) return;
-      if (!response.ok) throw new Error('Publication status unavailable');
+      if (this.shouldIgnoreResult() || this.isAccessRefusal(response))
+        return;
+      if (!response.ok)
+        throw new Error('Publication status unavailable');
       const record = publicationRecordSchema.parse(await response.json());
-      if (this.shouldIgnoreResult()) return;
+      if (this.shouldIgnoreResult())
+        return;
       const reply = toolPublicationStatusSchema.safeParse(record);
       this.setCurrentPublicationState(reply.data);
     } catch {
-      if (!this.shouldIgnoreResult()) this.changeStateValue.set('failed');
+      if (!this.shouldIgnoreResult())
+        this.changeStateValue.set(PublicationChangeState.Failed);
     }
   }
 
@@ -524,77 +588,85 @@ export class IntegrationDetailStore {
     const policy = this.policy();
     // Let a newer drifted policy be reviewed when its saved publication belongs to the old one.
     if (isOlderPublication(policy)) {
-      this.changeStateValue.set('disabled');
+      this.changeStateValue.set(PublicationChangeState.Disabled);
       return;
     }
     if (!status)
     {
-      this.changeStateValue.set('failed');
+      this.changeStateValue.set(PublicationChangeState.Failed);
       return;
     }
-    if (status.status === 'disabled') {
-      this.changeStateValue.set('disabled');
+    if (status.status === PublicationResult.Disabled) {
+      this.changeStateValue.set(PublicationChangeState.Disabled);
       return;
     }
-    if (status.status === 'ready' &&
+    if (status.status === PublicationResult.Ready &&
         isReadyPublication(status, policy, this.initialPolicy() !== undefined)) {
-      this.changeStateValue.set('confirmed');
+      this.changeStateValue.set(PublicationChangeState.Confirmed);
       return;
     }
-    if (status.status === 'applying' || status.status === 'unknown') {
+    if (status.status === PublicationResult.Applying || status.status === PublicationResult.Unknown) {
       const reference = status.changeRef;
       this.publicationCommandId = reference;
       this.changeRefValue.set(reference);
       storePublication(this.serverId(), reference);
-      if (status.status === 'unknown') {
-        this.changeStateValue.set('unknown-publication');
+      if (status.status === PublicationResult.Unknown) {
+        this.changeStateValue.set(PublicationChangeState.PublicationUnconfirmed);
       } else {
-        this.changeStateValue.set('applying');
+        this.changeStateValue.set(PublicationChangeState.Applying);
       }
       return;
     }
-    this.changeStateValue.set('failed');
+    this.changeStateValue.set(PublicationChangeState.Failed);
   }
 
   /** Use the selected server ID as one escaped path segment. */
-  private toolsUrl(): string {
+  private toolsUrl(): string
+  {
     return `/api/org/integrations/${encodeURIComponent(this.serverId())}/tools`;
   }
 
   /** Keep a late reply from reopening a closed or refused page. */
-  private shouldIgnoreResult(): boolean {
+  private shouldIgnoreResult(): boolean
+  {
     return this.accessLost || this.request.signal.aborted;
   }
 
   /** Clear private details and the saved reference when the server refuses access. */
-  isAccessRefusal(response: Response): boolean {
-    if (response.status !== 401 && response.status !== 403) return false;
+  isAccessRefusal(response: Response): boolean
+  {
+    if (response.status !== 401 && response.status !== 403)
+      return false;
     this.accessLost = true;
     this.events.accessEnded(response);
     this.request.abort();
     this.rowValue.set(undefined);
     this.policyValue.set(undefined);
-    this.changeStateValue.set('loading');
+    this.changeStateValue.set(PublicationChangeState.Loading);
     this.changeRefValue.set('');
     this.publicationCommandId = '';
     removeStoredPublication(this.serverId());
     this.loadedAtValue.set('');
-    this.toolsReadStateValue.set('loading');
+    this.toolsReadStateValue.set(ToolsReadState.Loading);
     this.refreshingValue.set(false);
-    this.stateValue.set('access');
+    this.stateValue.set(DetailState.Access);
     this.focusAccessHeading();
     return true;
   }
 
   /** Focus the refusal after it replaces previously visible details. */
-  private focusAccessHeading(): void {
-    if (!this.hasRenderedProtectedContent()) return;
+  private focusAccessHeading(): void
+  {
+    if (!this.hasRenderedProtectedContent())
+      return;
     this.events.focusAccessHeading();
   }
 
   /** Return focus to the header when a retry removes its own button. */
-  private focusHeaderRefreshAfterMessageRetry(): void {
-    if (!this.refreshing()) return;
+  private focusHeaderRefreshAfterMessageRetry(): void
+  {
+    if (!this.refreshing())
+      return;
     this.events.focusHeaderRefresh();
   }
 }
