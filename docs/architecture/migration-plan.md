@@ -307,11 +307,18 @@ The initial check confirms the member's rights before a turn receives facts.
 Putting it in Changes would make Recall depend on Changes while the commands
 in Changes already need Recall to verify the revisions the assistant saw.
 
+The inventory also places `access-loss.ts` in Changes. Its only caller
+is `invalidation.ts` in Recall. Keep both in `libs/memory/recall/src/withdrawal/`
+so a grant check never has to import the write commands. Keep the change
+watcher in Changes. It passes a possible change to Recall, which verifies
+the cause before recording withdrawal. Server owns the polling interval
+and the live connection. It sends Stop only to the matching computer and turn.
+
 ```mermaid
 flowchart LR
   server["Server"] -->|writes and retries| changes["Changes"]
   server -->|initial load and later pages| recall["Recall"]
-  changes -->|checks a returned revision| recall
+  changes -->|checks a revision or reports a change| recall
   changes -->|checks a source| history["History"]
   recall -->|checks the page position| history
   changes --> access["Memory access"]
