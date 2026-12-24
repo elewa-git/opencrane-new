@@ -4,6 +4,7 @@ import { conversationStatus, isAgentTurn } from './turns/chat-state';
 import { TurnAuthor, type Turn } from './turns/chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { SessionExecutionMode } from './session-mode.types';
+import type { AgentResume } from './list/conversation-list.types';
 import { ConversationReadFailure } from './list/conversation-list.types';
 import { findConversation } from './list/conversation-list.store';
 import type { PendingChatMessage } from './requests/pending-message.types';
@@ -86,10 +87,6 @@ export function displayAgentSessions(rows: ChatConversation[]): ChatConversation
   }
   return sessions;
 }
-
-type AgentResume = { kind: 'found'; row: ChatConversation }
-  | { kind: 'missing' } | { kind: 'denied' } | { kind: 'unavailable' }
-  | { kind: 'changed' };
 
 /** Resume only a visible assistant session and distinguish a stale list from denied access. */
 export async function resumeAgentSession(

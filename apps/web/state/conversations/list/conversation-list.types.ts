@@ -52,3 +52,8 @@ export const ConversationReadFailure = {
   /** Keep the last confirmed page when the next one could not be read. */
   Unavailable: 'unavailable',
 } as const;
+
+/** Include the linked conversation only after confirming it belongs to an assistant. */
+export type AgentResume = { kind: 'found'; row: ChatConversation }
+  | { kind: 'missing' } | { kind: 'denied' } | { kind: 'unavailable' }
+  | { kind: 'changed' };
