@@ -408,7 +408,7 @@ function matchesPreparedReader(request, first, old)
     return Boolean(prepared && sameImplementation(prepared, content) && current &&
       importsBudgetReaders(current, request.program.getTypeChecker()));
   }
-  return movedImageCheck(previous, old, file, content, true);
+  return movedImageCheck(previous, old, file, content, first.move);
 }
 
 /** Match the unchanged implementation at a fresh path and consume each allowance at most once. */

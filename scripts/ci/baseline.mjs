@@ -19,7 +19,12 @@ export function baseCommit() {
 
 /** Read the old ledger from Git even when the proposed change edits the same file. */
 export function readAtBase(path) {
-  const base = baseCommit();
+  return readAtRevision(path, baseCommit());
+}
+
+/** Inspect the source as it stood at an earlier move without changing the working tree. */
+export function readAtRevision(path, base)
+{
   if (!base) {
     return undefined;
   }

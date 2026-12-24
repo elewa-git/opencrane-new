@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 import { importBindings, sameImplementation } from './ci/module-moves.mjs';
-import { readAtBase } from './ci/baseline.mjs';
+import { readAtBase, readAtRevision } from './ci/baseline.mjs';
 import { transferredAcknowledgement } from './gateway-acknowledgement-move.mjs';
 
 const originalMigration = 'libs/models/main/src/budget-migration.ts';
@@ -30,10 +30,21 @@ const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
 const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.types.ts';
 const gatewayManifest = 'libs/events/tools/gateway/package.json';
 
+/** Read all parts of a move from the same revision, including the original type exports. */
+function contentAtMove(file, revision)
+{
+  if (revision)
+    return readAtRevision(file, revision);
+  if (existsSync(file))
+    return readFileSync(file, 'utf8');
+}
+
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
-export function hasStatement(file, expected) {
-  if (!existsSync(file)) return false;
-  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest);
+export function hasStatement(file, expected, revision) {
+  const content = contentAtMove(file, revision);
+  if (!content)
+    return false;
+  const source = ts.createSourceFile(file, content, ts.ScriptTarget.Latest);
   for (const statement of source.statements) {
     if (statement.getText(source) === expected) return true;
   }
@@ -540,16 +551,18 @@ const firstImageEvents = [
 const firstImageImports = imageImports.replace(imageEventImports, firstImageEvents);
 
 /** Check the earlier Scan type move before transferring the single hosted image read. */
-export function movedImageCheck(previous, old, file, content, committed = false)
+export function movedImageCheck(previous, old, file, content, revision)
 {
   if (file !== imageHandler || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
     return false;
-  if (!existsSync(handlerTypes) || readAtBase(handlerTypes) !== undefined)
+  if (readAtBase(handlerTypes) !== undefined)
     return false;
-  const expected = committed ? firstImageImports : imageImports;
-  if (!_hasExactImports(content, expected) || !hasStatement(handlerIndex, scannerExport))
+  const expected = revision ? firstImageImports : imageImports;
+  if (!_hasExactImports(content, expected) || !hasStatement(handlerIndex, scannerExport, revision))
     return false;
-  const type = readFileSync(handlerTypes, 'utf8');
+  const type = contentAtMove(handlerTypes, revision);
+  if (!type)
+    return false;
   const source = ts.createSourceFile(handlerTypes, type, ts.ScriptTarget.Latest);
   if (source.statements.length !== 2 || !ts.isTypeAliasDeclaration(source.statements[1]))
     return false;
