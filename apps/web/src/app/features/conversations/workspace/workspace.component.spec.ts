@@ -381,12 +381,14 @@ it('clears an open session after a bare policy close without another socket', as
   transcript.scrollTop = 200;
   const socketCount = context.socketFactory.mock.calls.length;
 
+  vi.useFakeTimers();
   context.socket.onclose?.(new CloseEvent('close', { code: 1008 }));
   context.fixture.detectChanges();
   expect(context.root.textContent).toContain('You no longer have access');
+  // Run the focus change and pass the first possible reconnect without waiting on the browser.
+  await vi.advanceTimersByTimeAsync(550);
   await context.fixture.whenStable();
   context.fixture.detectChanges();
-  await new Promise(requestAnimationFrame);
 
   expect(context.root.textContent).toContain('You no longer have access');
   expect(context.root.textContent).not.toContain('screen.png');
@@ -394,7 +396,6 @@ it('clears an open session after a bare policy close without another socket', as
   expect(context.root.querySelector('oc-chat-composer')).toBeNull();
   expect(transcript.scrollTop).toBe(0);
   expect(document.activeElement).toBe(context.root.querySelector('.access-lock'));
-  await new Promise<void>(resolve => setTimeout(resolve, 550));
   expect(context.socketFactory).toHaveBeenCalledTimes(socketCount);
   context.fixture.destroy();
 });
