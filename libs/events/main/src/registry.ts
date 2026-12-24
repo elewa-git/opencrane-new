@@ -60,6 +60,7 @@ import {
   messagePostedDataSchema,
 } from './examples.ts';
 import * as data from './data.ts';
+import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
@@ -323,7 +324,7 @@ export const eventRegistry: readonly EventDefinition[] = [
   // Tools, approvals and effects
   event(DecisionEventType.ToolDispatchRecorded, 'decision',
     'The gateway or models process recorded a tool outcome, with permit-bound remote evidence.',
-    data.toolDispatchRecordedDataSchema, {
+    toolDispatchRecordedDataSchema, {
       conversationId: 'conv_1', turnId: 'turn_1', callId: 'call_1',
       serverId: 'mcp_1', toolName: 'write', requestId: '00000000-0000-4000-8000-000000000001',
       logicalRequestId: DIGEST_EXAMPLE, startedAt: '2026-10-09T00:00:00.000Z',
