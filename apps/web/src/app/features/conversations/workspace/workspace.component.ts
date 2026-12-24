@@ -17,8 +17,8 @@ import { CaptureStatusComponent } from '../../computers/capture-status.component
 import { ToolActivityLineComponent } from './tool-activity-line.component';
 import { ActivityPanelStore } from '../../../../../state/conversations/activity-panel.store';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
-import { RecoveryNoticeComponent } from './recovery-notice.component';
-import { MemoryFreeNoticeComponent } from './memory-free-notice.component';
+import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
+import { MemoryFreeNoticeComponent } from './memory/memory-free-notice.component';
 import { MemoryPanelComponent } from '../../memory/memory-panel.component';
 import { movePanelTab } from './panel-tab-keyboard';
 import {
