@@ -6,7 +6,7 @@ import type { IncomingMessage, Server as HttpServer } from 'node:http';
 import { URL } from 'node:url';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import {
   isOrganisationSession,
   readSessionCookie,
@@ -14,7 +14,6 @@ import {
   type SessionCookie,
 } from '@opencrane/auth';
 import {
-  subscribeSchema,
   chatSubscribeSchema,
   chatContextSubscribeSchema,
   errorMessageSchema,
@@ -23,6 +22,7 @@ import {
   validateEventMessageSchema,
   type HelloEcho,
 } from '@opencrane/protocol';
+import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
 import { contextSubscription } from './chat/context-live.ts';
 import { conversationSubscription } from './chat/realtime.ts';

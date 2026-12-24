@@ -1,4 +1,7 @@
-import { EffectReason, EffectState, recordIdPattern } from '@opencrane/protocol';
+/** @file Prepare spending decisions and check the evidence an administrator enters. */
+
+import { EffectReason, EffectState } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
 import { money } from '../../../src/app/elements/spending-money';
 import {
@@ -238,7 +241,7 @@ export function parseCents(text: string): number | undefined
 /** Check that the evidence reference follows the record identifier rules. */
 export function validReference(text: string): boolean
 {
-  return recordIdPattern.test(text.trim());
+  return isRecordId(text.trim());
 }
 
 /** Produce a consistent lowercase SHA-256 fingerprint only for valid hexadecimal input. */

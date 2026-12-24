@@ -13,7 +13,7 @@ import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
-import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events';
+import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';

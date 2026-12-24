@@ -3,6 +3,13 @@
 For people, read [README.md](README.md) first.
 Use `@opencrane/people` for saved membership and ownership checks.
 
+## Permission records
+
+The [request handler](src/decision.ts) keeps a separate
+[DecisionAudit](../decision-audit/README.robot.md) for each call. Record
+the verified identity only after the turn and access checks. A failed
+append cannot produce a permit or a second denial record.
+
 ## Checking grant results
 
 For lists, use `modelAccessCheckpoint`, `modelAccessProjectionStatus` and `modelGrantRow`
@@ -25,6 +32,7 @@ and [hosted tools](#hosted-image-admission-receipts).
   the last key check and retirement previews.
 - [Provider admission](src/admission/providers/README.robot.md) covers activation and draining.
 - [Accounting](src/budgets/accounting/README.md) describes the current charge shown in change history.
+- [Usage records](../../events/models/usage/README.robot.md) define the token counts on a receipt.
 - [Model pricing](src/selection/pricing.ts) supplies active models and the prices for saved receipts.
 - [Spending](src/budgets/README.robot.md) covers limits, reservations and recovery.
   [Access checks](src/budgets/settlement/effect-access.ts) for a saved resolution
@@ -71,6 +79,13 @@ Run the [call](../../../apps/server/test/spending.test.ts),
 [current charge](../../../apps/server/test/current-effects.test.ts) tests
 with PostgreSQL, NATS and OpenFGA.
 
+## Private listener
+
+[Approver](../../../apps/approver/README.md) uses `@opencrane/models/decision`
+to create a request handler. `@opencrane/models/decision-types` describes the
+inputs and lifetime of that listener. The pricing table comes from
+`@opencrane/models/pricing`. The application opens and closes the socket.
+
 ## Run and test
 
 `@opencrane/models/testing/members` exports `joinMembers(options, people)`.
@@ -88,8 +103,9 @@ With `PG_TEST_URL` set to a disposable test database, run the focused accounting
 nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=1
 ```
 
-The [private launcher](../../../infra/dev-stack/private-services.ts) supplies Approver
-to the [budget leader](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
+The [private launcher](../../../infra/dev-stack/private-services.ts) supplies
+Approver and [Budget](../../../apps/budget/src/main.ts) to the
+[models process](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
 binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three ports. On a fresh stream, the model process explicitly
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.
@@ -143,6 +159,13 @@ needs its exact single-use approval after a personal Allow is saved. Later calls
 without that id use the current personal choice.
 
 ## Access timing
+
+Check the [release fields](../../events/tools/credentials/README.robot.md#release-for-one-request)
+before confirming the selected account. Earlier audit records cannot authorise a new call.
+Issuing a personal release, checking its duration and limiting the permit all use
+[the same 30-second limit](../../events/tools/credentials/README.robot.md#stored-values).
+An earlier account expiry shortens the release. The broker checks the remaining
+time before handing the credential to the tool.
 
 The authority, paying-group, ordinary decision, credential-release and credential-send
 checks use `store.clock` for their two-second access limits. The budget actor uses the
@@ -234,6 +257,8 @@ normal permission and saved-policy checks.
 through the gateway. See the [offline read diagnosis](../../../docs/process/stage-b-read-failure/receipt.md).
 
 ## Takeover approval cancellation
+
+The [cancellation contract](../../events/tools/approvals/README.robot.md) checks the saved fields.
 
 `readApproval` reuses `readComputerControl`. Only a verified control with the exact
 assistant and affected turn can cancel. Computer identity before the approval request
@@ -598,9 +623,11 @@ intents prepare in order even when both were saved before either preparation.
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
 [delivery worker](../../tools/catalogue/src/gateway-configuration-worker.ts).
-`@opencrane/models/gateway-publication` supplies the route builders and checks
-the [generation and its members](src/admission/gateway-generation.ts) against
-the saved publication. [Admission](src/admission/gateway-admission.ts) checks
+Tools imports the route builders from `@opencrane/models/gateway` and checks
+the [generation and its members](src/admission/gateway-generation.ts) through
+`@opencrane/models/gateway-generation`. The [publication digest](src/publication.ts)
+and [tool policy](src/tool-policy.ts) come from `@opencrane/models/publication`
+and `@opencrane/models/tool-policy`. [Admission](src/admission/gateway-admission.ts) checks
 the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4
@@ -948,6 +975,10 @@ identical tools but a changed connection, account mode or revision declaration k
 the watch closed and make gateway preparation refuse the obsolete publication.
 
 ## Approval reply evidence
+
+The [approval record reader](src/approval-record.ts) checks `approval.decided`
+with the [saved decision schema](../../events/tools/approvals/src/approval-decision.ts).
+The decision records a member’s choice independently of a later tool reply.
 
 `readApproval` reads the last dispatch for the last consumed permit using the existing
 read deadline. `toolReplied` is true only for `adapter_response_received` with the

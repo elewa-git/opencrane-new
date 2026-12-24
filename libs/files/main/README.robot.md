@@ -5,7 +5,7 @@ The [public entry point](src/index.ts) only re-exports named bindings.
 
 ## Package contracts
 
-- [Submission](../submission/README.robot.md) provides `inspectFile`, `scanFile`,
+- [Submission](../submission/README.robot.md) provides `scanFile`,
   `ScanVerdict`, `FileRefusal`, `FileUnavailable`, `inspectionReason`,
   `isDependencyOutage` and `parseFileInput`.
 - [Storage](../storage/README.robot.md) provides `storageClient`. It imports

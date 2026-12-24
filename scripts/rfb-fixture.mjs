@@ -1,4 +1,4 @@
-import { liveViewAdmissionSchema } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 
 const admission = { ticket: 'fixture-ticket', sessionId: 'fixture-session' };
 

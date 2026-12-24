@@ -9,6 +9,7 @@
     "test:image": "node test/run.mjs"
   },
   "devDependencies": {
+    "@opencrane/auth": "0.1.0",
     "@opencrane/memory": "0.1.0"
   },
   "dependencies": {

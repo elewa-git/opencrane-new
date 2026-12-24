@@ -1,3 +1,4 @@
+/** @file Show the application and library dependencies declared in each npm workspace. */
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +78,21 @@ export function renderGraph(packages) {
   return [...diagram, '```', '', ...rows, ''].join('\n');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  writeFileSync(graphPath, workspaceGraph());
+/** Fail CI without rewriting a stale graph. Only the update command writes the document. */
+function main()
+{
+  const expected = workspaceGraph();
+  if (process.argv.includes('--check'))
+  {
+    if (readFileSync(graphPath, 'utf8') !== expected)
+    {
+      console.error('The workspace graph changed. Run npm run docs:workspaces and review the diff.');
+      process.exitCode = 1;
+    }
+    return;
+  }
+  writeFileSync(graphPath, expected);
 }
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main();

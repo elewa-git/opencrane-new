@@ -1,6 +1,8 @@
 import { systemClock } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
-import { getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { StoredEvent } from '@opencrane/event-store';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';

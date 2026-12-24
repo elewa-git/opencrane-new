@@ -8,7 +8,15 @@
 - Keep existing provider key and credential storage together in the Secrets library.
 - Give each library a domain guide. Server and Ops import only the assistant
   operations they need. Remove the forwarding package and both Agents indexes.
-- Check library size, app folders, forwarded exports and service listeners in CI.
+- Show existing problems and new failures separately in CI. Check library
+  size, app folders, forwarded exports, process ownership, typed replies,
+  domain values, Angular state, documentation and the saved dependency graph.
+- Start file inspection and the private network listener in Server. Ignore
+  late worker messages after shutdown and prevent reuse of a failed permit.
+- Run supervised private Memory checks from Server. Validate the reply to
+  each challenge and keep incomplete or changed installations unqualified.
+- Give model usage, Computer report names and Memory read replies separate
+  packages. Check every Protocol package and its tests as it joins the repository.
 - Check nested workspaces in CI and show their application dependencies in
   the [workspace map](../../docs/architecture/workspaces.md).
 - Check invitations, role changes, ownership and removals in People. Use
@@ -54,3 +62,7 @@
   repeated or missing steps before opening the next screen.
 - Return the original survey receipt when a saved answer has the same
   fields in a different order. A changed answer still raises a conflict.
+- Keep the original decision when a recovered model request cannot return
+  its reply. A failed reply no longer records a second decision under a new ID.
+- Send approved tool calls to Agent Gateway on a separate private port.
+  Approver can grant permission and cannot use the permit to send a call.

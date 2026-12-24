@@ -11,7 +11,9 @@ import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
   from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { gatewayObservationSchema, getEventDefinition, eventEnvelopeSchema } from '@opencrane/events';
+import { gatewayObservationSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
@@ -22,7 +24,7 @@ import { history } from '@opencrane/event-store';
 import { publicationDigest } from '../src/publication.ts';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/admission/gateway-generation.ts';
-import { startGateway } from '../src/admission/gateway.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { gatewayConfigurationWorker } from '@opencrane/tools';
 import { gatewayDelivery } from '@opencrane/tools';
 import { acquireGatewayTestLock, freePort, gatewayFixture }
@@ -225,7 +227,7 @@ async function recordsOnlyLiveAcknowledgement() {
   function spawned(value: ChildProcess) {
     child = value;
   }
-  const gateway = await startGateway({ ...setup.options.settings, onChildSpawn: spawned });
+  const gateway = await startTestGateway({ ...setup.options.settings, onChildSpawn: spawned });
   async function stop() {
     await gateway.stop('SIGKILL');
   }

@@ -15,32 +15,42 @@ check the original command without creating another fact.
 
 ## Main files
 
+[Requests](requests/README.md) checks incoming replies. [Forget](forget/README.md)
+keeps each removal separate while the panel stays open. [Save](save/README.md)
+tracks a new fact. [Edit](edit/README.md) corrects a specific revision.
+
 | File | What it does |
 | --- | --- |
 | [Panel store](memory-panel.store.ts) | Own the current scope, search, page, detail and removal reviews. Wait for access before loading anything. |
-| [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
+| [Reads](requests/memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
-| [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
-| [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
-| [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
-| [Save](memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
+| [Read results](requests/memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
+| [Readable scopes](memory-panel-data.ts) | Keep collections without read access out of the selector. |
+| [Save input](memory-panel-store-input.ts) | Use [the command validator](../../../../libs/protocol/main/src/memory/save.ts) for the draft and explain any text or audience errors. |
+| [Save](save/memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
-[The Forget store](memory-forget.store.ts) tracks the exact revision being
+[The Forget store](forget/memory-forget.store.ts) tracks the exact revision being
 reviewed. A receipt for an earlier revision leaves the request unconfirmed.
-[The request helper](memory-change.ts) checks replies with the validator
-for that operation. It sends the command only on the first request and
+[The request helper](requests/memory-change.ts) checks replies with the validator
+from [Protocol](../../../../libs/protocol/memory/receipts/README.md) for
+that operation. It sends the command only on the first request and
 uses its id for later status checks.
 
-[The editor store](memory-edit.store.ts) keeps the draft and revision together
+[The editor store](edit/memory-edit.store.ts) keeps the draft and revision together
 until Server confirms a correction. After acceptance it waits for the new
 revision to appear. A failed refresh can repeat the read without repeating
 the correction.
 
+[Dialog focus](focus/README.md) keeps each return target separate. A change of
+scope cancels pending keyboard actions as well as the previous requests.
+
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
-facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/main/src/memory/README.md)
+facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/memory/reads/README.md)
 to check each reply, then compares the scope and fact ids with the request.
+The [reply values](../../../../libs/protocol/memory/reads/src/read-values.ts)
+tell Web which sources can carry a label or link.
 The panel store holds one visit in memory. When the requester changes or
 loses access, it cancels pending reads and clears the draft and search.
 No fact text goes into browser storage.
@@ -50,5 +60,5 @@ No fact text goes into browser storage.
 Run the panel tests from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts' --include='../state/memory/**/*.spec.ts'
 ```

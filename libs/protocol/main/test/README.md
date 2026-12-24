@@ -19,19 +19,11 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Member removal](member-removal.test.ts) checks the reviewed fields and the
   public command type.
-- [Ownership](ownership.test.ts) checks both forms of appointment and the
-  separate receipt for an owner who stepped down.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [Live view](live-view.test.ts) checks the viewing ticket and the time limit
-  on permission to show the assistant's desktop.
-
 - [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.
-- [`audit-actor.test.ts`](audit-actor.test.ts) checks the identities allowed in change history.
-- [`identity.test.ts`](identity.test.ts) checks sign-in, name suggestions and ownership results.
-- [`tool-installation.test.ts`](tool-installation.test.ts) checks registration and missing tool details.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
 - [`tool-publication.test.ts`](tool-publication.test.ts) checks receipt fields and publication intent.
 - [`personal-key.test.ts`](personal-key.test.ts) checks key receipts and saved consent details.
@@ -57,7 +49,8 @@ optional fields appear.
 - [`conversation-list.test.ts`](conversation-list.test.ts) checks the reply for an expired list cursor.
 - [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names
   and the extra turn id required for a budget stop.
-- [`realtime.test.ts`](realtime.test.ts) covers live updates.
+- [`realtime.test.ts`](realtime.test.ts) checks that the shared socket accepts
+  [member updates](../../people/updates/README.md) in both directions.
 
 ## How it connects
 

@@ -5,8 +5,14 @@ import { isIP } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
-import { egressCloseSchema, egressDestinationSchema, egressObservationId,
-  egressObservationSchema, parseEventByType, type EventEnvelope } from '@opencrane/events';
+import {
+  egressCloseSchema,
+  egressDestinationSchema,
+  egressObservationId,
+  egressObservationSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { isPublicAddress } from '@opencrane/isolation';
 

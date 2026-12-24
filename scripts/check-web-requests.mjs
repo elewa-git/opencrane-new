@@ -78,17 +78,17 @@ const requestModules = new Map([
     'readChatIdentity', 'requestChat', 'postChat', 'readChatTail', 'savedChatChange', 'sendChatMessage',
   ]],
   ['state/conversations/direct/chat-api', []],
-  ['state/people/member-search-api', []],
-  ['state/people/members-api', []],
-  ['state/people/ownership-api', []],
-  ['state/people/groups-api', [
+  ['state/people/members/search/member-search-api', []],
+  ['state/people/members/members-api', []],
+  ['state/people/ownership/ownership-api', []],
+  ['state/people/groups/requests/groups-api', [
     'fetchGroups', 'fetchGroup', 'sendCreateGroup', 'sendRemoveMember', 'sendAddMember',
     'fetchChange', 'followChange',
   ]],
-  ['state/people/shared-assistant-choices', ['readAdminChoices']],
+  ['state/people/shared-assistants/shared-assistant-choices', ['readAdminChoices']],
   ['state/onboarding/entry', ['onboardingEntry']],
-  ['state/onboarding/survey-work', ['readCurrentGroups']],
-  ['state/onboarding/onboarding-command', ['postOnboardingCommand']],
+  ['state/onboarding/survey/survey-work', ['readCurrentGroups']],
+  ['state/onboarding/requests/onboarding-command', ['postOnboardingCommand']],
   ['state/models/providers/provider-api', [
     'readJson', 'readProvider', 'readProviders', 'readProviderChange', 'readRegistry',
     'sendProviderCommand',
@@ -96,8 +96,8 @@ const requestModules = new Map([
   ['state/models/spending/spending-reads', ['readBudget', 'readEffects', 'readEffect']],
   ['state/tools/approvals/approval-requests', ['requestApprovalPage', 'submitApprovalDecision']],
   ['state/tools/approvals/approval-tool-choice', ['saveApprovalToolChoice']],
-  ['state/memory/memory-change', ['requestChange']],
-  ['state/memory/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
+  ['state/memory/requests/memory-change', ['requestChange']],
+  ['state/memory/requests/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
   ['state/files/upload', ['sendUpload']],
 ]);
 

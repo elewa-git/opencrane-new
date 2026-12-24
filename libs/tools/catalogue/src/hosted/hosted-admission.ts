@@ -1,10 +1,14 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { randomUUID } from 'node:crypto';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { getEventDefinition, hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import {
+  hostedImageCheckedSchema,
+  hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
-  type EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { z } from 'zod';

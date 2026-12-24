@@ -1,14 +1,19 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, isComputerLifecycle, type ComputerSummary } from '@opencrane/auth';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
-import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema,
-  computerTurnStartedDataSchema, computerTurnClosedDataSchema,
-  type EventEnvelope, type RoutineState } from '@opencrane/events';
+import {
+  budgetRootAllowanceSetDataSchema,
+  budgetRootStoppedDataSchema,
+  computerTurnStartedDataSchema,
+  computerTurnClosedDataSchema,
+  type RoutineState,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { history } from '@opencrane/event-store';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 

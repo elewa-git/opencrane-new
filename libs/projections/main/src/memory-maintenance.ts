@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 
 type Run = z.infer<typeof memoryMaintenanceRecordedDataSchema>;
 

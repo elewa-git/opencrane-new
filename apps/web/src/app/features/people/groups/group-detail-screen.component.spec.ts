@@ -1,14 +1,15 @@
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import type { GroupChange, Receipt } from '../../../../../state/people/groups.types';
-import type { GroupRow } from '@opencrane/protocol';
+import type { GroupChange, Receipt } from '../../../../../state/people/groups/requests/groups.types';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GroupDetailScreenComponent } from './group-detail-screen.component';
-import { GroupDetailComponent } from '../elements/group-detail.component';
-import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
+import { GroupDetailComponent } from '../elements/membership/group-detail.component';
+import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
+import { checkDialogFocus } from '../../../../../test/people/dialog-focus';
 
 const group: GroupRow = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
@@ -673,3 +674,17 @@ function hasButton(root: HTMLElement, label: string): boolean {
   const buttons = [...root.querySelectorAll('button')];
   return buttons.some((button) => button.textContent?.trim() === label);
 }
+
+async function returnToGroupMember()
+{
+  const list = { rows: [group] };
+  const read = replyOnce(response(list));
+  const fixture = await mountWithFetch(read);
+  const root = rootElement(fixture);
+  const opener = root.querySelector('button[aria-label="Remove Alex Kim from Sales team"]');
+  if (!(opener instanceof HTMLButtonElement))
+    throw new Error('Expected the removal button for Alex');
+  checkDialogFocus(fixture, opener);
+}
+
+it('returns to the selected group member after Escape', returnToGroupMember);

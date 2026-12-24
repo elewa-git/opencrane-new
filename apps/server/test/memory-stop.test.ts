@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { memoryContextRecordedEventSchema, parseEventByType } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
+import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';

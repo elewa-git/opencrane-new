@@ -1,7 +1,7 @@
 import * as cfb from 'cfb';
 import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
-import { inspectFile } from '@opencrane/files';
+import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 
 const relationshipNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
 const officeNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';

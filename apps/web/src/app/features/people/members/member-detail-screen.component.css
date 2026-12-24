@@ -1,3 +1,5 @@
+@import '../elements/people.css';
+
 .member-detail-page { display: grid; gap: 18px; min-width: 0; }
 .page-heading { display: flex; justify-content: space-between; gap: 24px; align-items: start; }
 .page-heading h1 { margin: 0; }

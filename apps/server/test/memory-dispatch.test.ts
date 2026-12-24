@@ -24,7 +24,7 @@ import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import * as decisionAccess from '../../../libs/models/main/src/decision-activity.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

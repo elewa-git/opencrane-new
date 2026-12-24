@@ -1,4 +1,4 @@
-import type { HandlerName } from '@opencrane/events';
+import type { HandlerName } from '@opencrane/events/handlers';
 import { HandlerRuntime, registerHandler } from '@opencrane/handlers';
 import { prepareDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';

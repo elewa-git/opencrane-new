@@ -1,7 +1,10 @@
 import { readConversationProse } from '@opencrane/events';
-import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
-  messagePostedDataSchema, sessionConfiguration, type SessionConfiguration }
-  from '@opencrane/events';
+import {
+  agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
+  messagePostedDataSchema,
+} from '@opencrane/events';
+import { sessionConfiguration, type SessionConfiguration }
+  from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import type { ExecutionMode } from '../admission.ts';
 import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';

@@ -1,7 +1,10 @@
+/** @file Check a private turn with the bridge and Linux capabilities that ship to a silo. */
 import assert from 'node:assert/strict';
-import { until } from '@opencrane/authz/testing';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+
+import { until } from '@opencrane/authz/testing';
+
 import { openComputerBridge, uploadComputer } from '../../server/test/support/upload-computer.ts';
 
 process.chdir(fileURLToPath(new URL('../../..', import.meta.url)));
@@ -12,7 +15,8 @@ const capabilities = container.securityContext.capabilities;
 assert.deepEqual(capabilities.drop, ['ALL']);
 assert.deepEqual(capabilities.add, ['SETUID', 'SETGID', 'CHOWN', 'DAC_OVERRIDE']);
 const image = process.env.COMPUTER_TEST_IMAGE ?? 'ocn-computer-runtime';
-const computer = await uploadComputer(true, '', { image });
+const fixture = { image, installedSource: true };
+const computer = await uploadComputer(true, '', fixture);
 let socket;
 const reports = [];
 function receiveReport(raw) {

@@ -144,8 +144,8 @@ export default tseslint.config(
     // Plain Node scripts and root config files: none of these belong to a
     // package tsconfig, so they get no type-aware rules.
     files: [
-      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'apps/computer/test/*.mjs',
-      'libs/isolation/main/src/protection/supervisor.mjs',
+      'scripts/**/*.mjs', 'docs/process/**/*.mjs', 'apps/computer/test/**/*.mjs',
+      'apps/server/src/qualification/supervisor.mjs',
       '*.mjs', '*.cjs', 'vitest.config.ts',
     ],
     extends: [tseslint.configs.disableTypeChecked],

@@ -1,12 +1,16 @@
 /** @file Check, record and confirm changes to the model grants for one installation. */
 
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { assistantCreatedDataSchema, legacyMemberRole, providerModelIdSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  assistantCreatedDataSchema,
+  legacyMemberRole,
+  providerModelIdSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { models, providerAuthority, ProviderConflict, ProviderRefused }
   from '@opencrane/models';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';

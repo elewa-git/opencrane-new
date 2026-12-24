@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { memberCommandRefusedSchema } from '@opencrane/events';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 type RefusalStore = Pick<EventStore, 'readStream' | 'append' | 'head'>;

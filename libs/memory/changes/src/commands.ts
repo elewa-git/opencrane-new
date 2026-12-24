@@ -6,7 +6,7 @@ import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { setImmediate } from 'node:timers/promises';
@@ -16,7 +16,7 @@ import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
-import { memoryWrittenEventSchema } from '@opencrane/events';
+import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import type { AppendResult, StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';

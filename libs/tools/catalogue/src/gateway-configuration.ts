@@ -1,7 +1,8 @@
 import type { Db, Query } from '@opencrane/projections';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
-import { mcpPublicationIntentDataSchema, type EventEnvelope } from '@opencrane/events';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler, type HandlerAttempt } from '@opencrane/handlers';
 import { prepareGatewayConfiguration, PublicationUnavailable } from '@opencrane/models';
 import { history } from '@opencrane/event-store';

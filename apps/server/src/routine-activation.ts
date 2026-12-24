@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store';
 import { budgetExhaustedDataSchema, budgetRootAllowanceSetDataSchema,

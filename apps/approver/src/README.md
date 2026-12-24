@@ -9,6 +9,7 @@ budget leader stops the current process.
 
 ## Main files
 
+[main.types.ts](main.types.ts) describes which silo credentials and services the caller supplies.
 [main.ts](main.ts) binds the port and returns a private address and a close function.
 
 ## How it connects
@@ -16,6 +17,8 @@ budget leader stops the current process.
 The [launcher](../../../infra/dev-stack/private-services.ts) supplies the entry
 point to the existing budget leader. The [handler](../../../libs/models/main/src/decision.ts)
 checks requests using the credentials and writer supplied at startup.
+It receives the permit issuer from [Agent Gateway](../../agent-gateway/README.md).
+The separate gateway listener accepts the approved request.
 
 ## How to run or test it
 

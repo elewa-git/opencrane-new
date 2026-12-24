@@ -1,16 +1,7 @@
-// The event envelope every OpenCrane event uses.
-//
-// This mirrors the CloudEvents fields plan.md asks for (id, type, source,
-// time, subject, plus our own silo/principal/correlation fields) and wraps
-// a per-event-type `data` payload. See docs/architecture/events.md: the
-// event store is the only source of truth, and this is the shape every
-// event takes on its way in.
+/** @file Check the common fields around each saved event before a reader uses its data. */
 import { z } from 'zod';
 
-// The correlation ids that tie one call together across the event log:
-// a conversation, a turn inside it, a gateway permit, a budget reservation
-// and an approval. Every event carries whichever of these apply to it;
-// none are required, because not every event has all five.
+/** Check the optional identifiers that connect a request to its related records. */
 export const correlationIdsSchema = z
   .object({
     request: z.string().regex(/^[\w:.-]{1,300}$/u).optional(),
@@ -22,11 +13,10 @@ export const correlationIdsSchema = z
   })
   .strict();
 
+/** Link events for one conversation, turn, permit, reservation or approval. */
 export type CorrelationIds = z.infer<typeof correlationIdsSchema>;
 
-// Who caused the event: a person, an agent acting on someone's behalf, or
-// the system itself (a timer, a scheduled job). Some events genuinely have
-// no principal (for example a timer firing), so this field is optional.
+/** Identify the person, agent or system that caused an event when one was recorded. */
 export const principalSchema = z
   .object({
     id: z.string().min(1),
@@ -34,12 +24,14 @@ export const principalSchema = z
   })
   .strict();
 
+/** Describe the cause of a saved change without implying permission to make another. */
 export type Principal = z.infer<typeof principalSchema>;
 
 const reportReceipt = z.object({ sequence: z.int().positive(),
   digest: z.string().regex(/^[a-f0-9]{64}$/u) }).strict();
 const report = reportReceipt.extend({ computerId: z.string().min(1),
   preceding: z.array(reportReceipt).min(1).max(63).optional() }).strict().refine(orderedReports);
+/** Require earlier report receipts to precede the current sequence in increasing order. */
 function orderedReports(value: z.infer<typeof reportReceipt> & {
   preceding?: z.infer<typeof reportReceipt>[] | undefined;
 }) {
@@ -51,9 +43,7 @@ function orderedReports(value: z.infer<typeof reportReceipt> & {
   return true;
 }
 
-// Builds the envelope schema for one event type, given the zod schema for
-// its `data` payload. Every event in the registry is built this way, so
-// the envelope shape never drifts between event types.
+/** Combine shared metadata checks with the payload schema owned by an event definition. */
 export function eventEnvelopeSchema<DataSchema extends z.ZodType>(dataSchema: DataSchema) {
   return z
     .object({
@@ -81,11 +71,7 @@ export function eventEnvelopeSchema<DataSchema extends z.ZodType>(dataSchema: Da
     .strict();
 }
 
-// An envelope with an untyped `data` field, only so envelope.test.ts can test
-// the envelope's own shape. Every real event type has its own strict data
-// schema, so this is not exported from index.ts.
-export const unknownEventEnvelopeSchema = eventEnvelopeSchema(z.unknown());
-
+/** Use the event definition’s schema to recover the type of a checked payload. */
 export type EventEnvelope<DataSchema extends z.ZodType = z.ZodUnknown> = z.infer<
   ReturnType<typeof eventEnvelopeSchema<DataSchema>>
 >;

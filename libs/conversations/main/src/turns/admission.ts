@@ -1,7 +1,8 @@
 import { type TurnSummary } from '@opencrane/auth';
 import { authorityFence } from '@opencrane/authz';
 import { type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { sessionAssistantSchema, sessionConfiguration, type SessionAssistant } from '@opencrane/events';
+import { sessionAssistantSchema, type SessionAssistant } from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { turnBudgetStop, providerTurnAdmission } from '@opencrane/models';
 import { MemberAccessRefused, activeMember } from '@opencrane/people';

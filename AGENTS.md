@@ -91,6 +91,9 @@ Follow the [engineering standard](docs/process/standards.md).
 - At most two independent review passes: a different model reviews the diff,
   then verifies fixes and batched disputed findings. Remaining blockers go
   to the owner; the pass limit never turns failure into success.
+- Run the [quality checks](docs/architecture/quality-checks.md) with
+  `nice -n 10 npm run quality`. Review pre-existing findings using
+  `nice -n 10 npm run quality:strict` when splitting a domain.
 - Required checks (`lint`, `typecheck`, `test`, `check:events`) must pass
   before landing and on `main`; repair or revert failures before landing more.
 - Add new release notes as one plain Markdown file in `changes/unreleased/`,

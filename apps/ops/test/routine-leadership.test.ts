@@ -7,7 +7,7 @@ import { captureSession } from './support/routine-leadership.ts';
 import { withRoutineFixtureClock } from './support/routine-clock.ts';
 
 import * as projections from '@opencrane/projections';
-import * as models from '@opencrane/models';
+import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { foldRoutine } from '@opencrane/events';
@@ -195,7 +195,7 @@ async function dueFixture() {
   await auth.handler.handle(created, db);
   const modeSpy = vi.spyOn(SandboxClient.prototype, 'mode');
   modeSpy.mockImplementation(forbidden);
-  const gatewaySpy = vi.spyOn(models, 'startGateway');
+  const gatewaySpy = vi.spyOn(gateway, 'prepareGateway');
   gatewaySpy.mockImplementation(forbidden);
   const dispatchSpy = vi.spyOn(tools, 'mcpDispatch');
   dispatchSpy.mockImplementation(forbidden);

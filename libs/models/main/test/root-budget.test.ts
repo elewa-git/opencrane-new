@@ -2,7 +2,7 @@ import { replayBudgets } from '../src/budgets/accounting/accounting.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';

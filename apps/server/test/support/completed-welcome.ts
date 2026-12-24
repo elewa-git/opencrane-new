@@ -3,7 +3,7 @@ import { surveyHistory } from '@opencrane/agents-personal-onboarding/survey/hist
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const defaultMember = { silo: 'test', memberId: 'alice' };
 

@@ -14,9 +14,9 @@ import { sendBudgetStops } from './bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';
 import type { Client } from 'minio/dist/esm/minio.mjs';
-import { agentTurnStopRequestedDataSchema, fileUploadedDataSchema,
-  sessionAssistantSchema, sessionConfiguration }
+import { agentTurnStopRequestedDataSchema, fileUploadedDataSchema, sessionAssistantSchema }
   from '@opencrane/events';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { WebSocket } from 'ws';
 import type { connectMcpCatalogue } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';

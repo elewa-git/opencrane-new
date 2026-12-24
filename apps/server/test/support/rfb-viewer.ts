@@ -1,4 +1,5 @@
-import { viewLeaseNoticeSchema, type LeaseNotice } from '@opencrane/protocol';
+import { viewLeaseNoticeSchema } from '@opencrane/protocol-computers-viewing';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { expect } from 'vitest';

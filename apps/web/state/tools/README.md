@@ -16,9 +16,9 @@ looks for tools and checks who can use them.
 | Store | What it does |
 | --- | --- |
 | [Approval cards](approvals/README.md) | Keeps the decision for a single tool call with the conversation that requested it. |
-| [Registry search](registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
-| [Remote installation](mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
-| [Package installation](hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
+| [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
+| [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
+| [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
 | [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
 | [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
@@ -36,14 +36,17 @@ looks for tools and checks who can use them.
 | [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](tool-changes.ts) checks what changed between tool lists.
-It compares [saved values](tool-review-value.ts) by field name and keeps the
+[Protocol](../../../../libs/protocol/tools/definitions/README.md) checks the
+saved definition before comparison. Web then compares [saved values](tool-review-value.ts)
+by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
 [Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
 The [policy types](tool-policy.types.ts) take the available modes from the checked
 reply. A review also includes the name and digest of the exact tool definition.
 The [review command](review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
-[original reference](publication-reference.ts) and the
+[original reference](publication-reference.ts),
+[its identifier check](../../../../libs/protocol/record/ids/README.md) and the
 [gateway reply](../../../../libs/protocol/main/src/tool-publication.ts).
 It lets a person review a newer policy when the
 [previous publication](publication-ready.ts) belongs to an older revision.
@@ -64,20 +67,22 @@ access before a member decides whether to continue.
 
 ## How it connects
 
+The [installation stores](installation/README.md) keep the registry search
+and both kinds of registration with their drafts.
 The [installation screens](../../src/app/features/tools/installation/README.md),
 [register](../../src/app/features/tools/integrations/README.md),
 [tool rules](../../src/app/features/tools/policy/README.md),
 [personal connections](../../src/app/features/tools/personal/README.md) and
 [request panel](../../src/app/features/tools/elements/README.md)
 create these stores for each visit. They forward form values and manage
-keyboard focus. [Protocol](../../../../libs/protocol/main/README.robot.md#tool-installation)
+keyboard focus. [Protocol](../../../../libs/protocol/tools/installation/README.robot.md)
 checks the replies. [Server](../../../server/src/integrations/README.md)
 checks the source and records a registration. No saved registration gives
 a person or assistant permission to use the tools.
 
 ## How to run or test it
 
-Run the [installation](installation.store.spec.ts),
+Run the [installation](installation/installation.store.spec.ts),
 [register](register.store.spec.ts), [access](access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
@@ -85,5 +90,5 @@ and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/**/*.spec.ts'
 ```

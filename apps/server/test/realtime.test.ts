@@ -9,10 +9,12 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner, rebuildMemberProjection, type EventSource } from '@opencrane/projections';
-import { memberDirectorySchema, memberDetailSchema, realtimeMessageSchema, type RealtimeMessage } from '@opencrane/protocol';
+import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol';
+import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';
 
 const env = { ...TEST_OIDC_ENV, OIDC_EXPECTED_ORG_ID: 'org-acme', SILO_ID: 'test',

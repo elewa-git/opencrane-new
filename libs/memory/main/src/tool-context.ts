@@ -1,6 +1,6 @@
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
 import { z } from 'zod';
-import { recordIdSchema as identifier } from '@opencrane/events';
+import { recordIdSchema as identifier } from '@opencrane/events/ids';
 import { memoryContextLifetimeMs, type personalMemoryTools } from '@opencrane/events/memory-recall';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);

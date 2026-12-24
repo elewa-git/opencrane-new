@@ -8,7 +8,7 @@ Two people can also use the same assistant without sharing their private message
 
 ## Where it fits
 
-This back-end library runs inside [Server](../../../apps/server/src/main.ts).
+[Conversations](../README.md) runs inside [Server](../../../apps/server/src/main.ts).
 The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 [Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
@@ -21,9 +21,10 @@ saved turn to this connection and computer. The reply text stays in Server.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
-[Conversations](src/turns/computer-report.ts) checks reports and selects the
+[Conversations](src/turns/computer-report.ts) checks [Computer reports](../../events/conversations/reports/README.md) and selects the
 fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
+[Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
 
 [Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
 [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL tables from them.
@@ -46,13 +47,13 @@ chat with that group assistant, Conversations checks who started it.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests, turn delivery and passes"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
-  chat -.-> store["libs/event-store<br/>turns, closures and reviewed answers"]
+  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
+  chat -.-> store["libs/event-store<br/>saved chat history"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
-  chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
-  chat -.-> people["libs/people<br/>initial joins and group membership"]
-  chat -.-> isolation["libs/isolation<br/>personal key checks"]
+  chat -.-> memory["libs/memory<br/>facts used during turns"]
+  chat -.-> models["libs/models<br/>spending limits"]
+  chat -.-> auth["libs/authz<br/>assistant permissions"]
+  chat -.-> people["libs/people<br/>group membership"]
 ```
 
 ## What it is responsible for

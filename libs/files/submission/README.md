@@ -9,29 +9,31 @@ hide another format.
 
 ## Where it fits
 
-The [upload route](../../../apps/server/src/files/routes.ts) calls these
-operations through [uploadFile](src/upload.ts). The
-[screenshot route](../../../apps/server/src/computers/screenshots.ts) and
-[assistant publications](../../../apps/server/src/files/artifacts.ts) use
-the same operation. Server supplies a storage client for MinIO. The file
-record in NATS JetStream identifies the stored bytes.
-[Files](../main/README.md) also exposes the individual
-checks to the development stack.
-Inspection runs on a worker thread inside Server. Scanning runs in the separate
-[ClamAV service](../../../infra/clamav/service.mjs). The
-[development stack](../../../infra/dev-stack/scanner-settings.ts) sends a
-sample through the same scanner client when it checks readiness.
+[Server](../../../apps/server/src/files/routes.ts) checks the member’s session
+and calls [uploadFile](src/upload.ts). The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
+and [assistant uploads](../../../apps/server/src/files/artifacts.ts) use the
+same checks. [Server](../../../apps/server/src/files/inspection/README.md) starts a worker
+thread that runs the format checks in this package.
+[The scanner client](src/scanner.ts) sends the bytes to the separate
+[ClamAV service](../../../infra/clamav/service.mjs) over HTTPS.
+
+Server supplies a [storage client](../storage/README.md) for MinIO.
+[The file command](src/commands.ts) checks access to the conversation and
+records the result through [Event Store](../../event-store/README.md).
+The event in NATS JetStream identifies the file. MinIO holds its contents.
+The [development stack](../../../infra/dev-stack/scanner-settings.ts) uses
+[Files](../main/README.md) to send a sample through the same scanner client
+before declaring the service ready.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>routes and assistant files"] -.->|supplies bytes or a reader| submission["libs/files/submission<br/>file checks and uploads"]
+  server["apps/server<br/>upload routes"] -.-> submission["libs/files/submission<br/>checks and uploads"]
   files["libs/files/main<br/>shared file operations"] -.-> submission
-  submission -.-> chat["libs/conversations<br/>session and membership"]
-  submission -.-> store["libs/event-store<br/>conversation records"]
-  store -->|reads and saves changes| log["NATS JetStream<br/>saved file events"]
-  submission -->|checks document type| worker["Worker thread<br/>isolated file inspection"]
+  submission -.-> chat["libs/conversations<br/>chat participation"]
+  submission -.-> store["libs/event-store<br/>saved upload results"]
+  submission -->|checks file format| worker["Worker thread<br/>document inspection"]
   submission -->|sends bytes over HTTPS| scanner["ClamAV<br/>virus checks"]
-  submission -->|stores clean bytes| storage["MinIO<br/>private file storage"]
+  submission -->|stores accepted files| storage["MinIO<br/>private file storage"]
 ```
 
 ## What it is responsible for
@@ -71,18 +73,17 @@ nice -n 10 npx vitest run apps/server/test/assistant-files.test.ts
 nice -n 10 npx vitest run apps/server/test/office-upload.test.ts scripts/upload-scanner.test.mjs
 ```
 
-Use the package directly when checking inspection on its own.
+Use the same identity when a member retries an upload after losing the reply.
 
 ```ts
-import { inspectFile } from '@opencrane/files-submission';
+import { uploadIdentity } from '@opencrane/files-submission/upload';
 
-const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-const mime = await inspectFile('drawing.svg', drawing);
+const fileId = uploadIdentity('example', 'team-chat', 'member', 'request-1');
 ```
 
 ## Where to read more
 
 - [The domain map](../../../docs/architecture/areas.md#files) separates submission, delivery and storage.
-- [Source guide](src/README.md) locates the worker, scanner and refusal codes.
+- [Source guide](src/README.md) locates the parser, scanner and refusal codes.
 - [Inspection and scan contracts](README.robot.md) give the limits and settings.
 - [Upload API](../../../docs/architecture/upload-api.md) lists the reasons for refusals.

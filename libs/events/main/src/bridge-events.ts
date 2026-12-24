@@ -1,4 +1,4 @@
-import { ComputerReportType } from './computer-report-type.ts';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { event } from './definition.ts';
 import * as data from './data.ts';
 

@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import { z } from 'zod';
-import { eventEnvelopeSchema } from '@opencrane/events';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import type { EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import type { memorySink } from '@opencrane/observability/testing';

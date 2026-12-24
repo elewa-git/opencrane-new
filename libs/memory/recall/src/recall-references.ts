@@ -1,4 +1,4 @@
-import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events';
+import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { checkMemoryReferences } from '@opencrane/memory/references';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';

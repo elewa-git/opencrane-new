@@ -1,12 +1,12 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyConnectionCreatedDataSchema, companyConnectionRefreshedDataSchema,
   companyConnectionVerifiedDataSchema }
-  from '@opencrane/events';
+  from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

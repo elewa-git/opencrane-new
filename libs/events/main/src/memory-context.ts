@@ -1,3 +1,4 @@
+/** @file Check references to memories used by a private turn without storing their text. */
 import { recordIdSchema } from './ids.ts';
 /// <reference lib="dom" />
 import { z } from 'zod';
@@ -21,15 +22,19 @@ const recordSchema = z.strictObject({
   hasOmissions: z.boolean(),
   reason: z.enum(['none', 'content_changed', 'access_changed', 'expired', 'ended', 'unavailable']),
 });
+/** Describe the references and delivery details recorded for one turn. */
 export type MemoryContextRecord = z.infer<typeof recordSchema>;
+/** Reject delivery details that do not belong to the recorded action. */
 export const memoryContextRecordedDataSchema = recordSchema.refine(validAction);
 
+/** Require both call digests for Recall and neither for ordinary delivery. */
 function validLoad(data: MemoryContextRecord) {
   const recall = data.delivery === 'recall';
   return data.delivery !== null && data.reason === 'none' &&
     (!recall || data.additions.length <= 20) &&
     (data.callDigest !== null) === recall && (data.dispatchDigest !== null) === recall;
 }
+/** Allow only a completed load to record the references sent to the assistant. */
 function validAction(data: MemoryContextRecord) {
   if (data.action === 'loaded') {
     return validLoad(data);
@@ -48,18 +53,21 @@ function validAction(data: MemoryContextRecord) {
 }
 const envelope = eventEnvelopeSchema(memoryContextRecordedDataSchema);
 const encoder = new TextEncoder();
+/** Accept a bounded server record from its own conversation and reject Computer reports. */
 function validWriter(saved: z.infer<typeof envelope>) {
   const bytes = encoder.encode(JSON.stringify(saved));
   return saved.type === 'agent.memory_context_recorded' &&
     saved.subject === `conversation-${saved.data.conversationId}` &&
     saved.source === 'opencrane-server' && saved.report === undefined && bytes.byteLength <= 16384;
 }
+/** Check the saved conversation event before replaying changes to a turn’s context. */
 export const memoryContextRecordedEventSchema = envelope.refine(validWriter);
 const example: MemoryContextRecord = { conversationId: 'chat', turnId: 'turn',
   requesterId: 'alice', assistantId: 'assistant', computerId: 'computer', generation: 1,
   threadId: 'thread', inputGeneration: 'context', action: 'prepared', delivery: null,
   callDigest: null, dispatchDigest: null, additions: [], scopePositions: [],
   projectionGeneration: 'projection', byteCount: 0, hasOmissions: false, reason: 'none' };
+/** Register the private turn context record with an example that contains no memory text. */
 export const memoryContextEvent = event('agent.memory_context_recorded', 'conversation',
   'The server recorded memory references for one private turn without saving text.',
   memoryContextRecordedDataSchema, example);

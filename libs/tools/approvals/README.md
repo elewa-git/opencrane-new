@@ -22,17 +22,19 @@ asks this package to check each waiting call.
 [Models](../../models/main/README.md) supplies the approval and the current
 state of the turn. The [Event Store](../../event-store/main/README.md)
 reads the saved attempts from NATS JetStream.
+[Call status](../../protocol/tools/call-status/README.md) describes the attempt
+dates and retry result that can appear in the participant's reply.
 
 ```mermaid
 flowchart LR
-  member["Member in chat"] --> server["Server"]
-  server -->|checks a saved call| tools["Tools"]
-  tools --> approvals["Tool approvals"]
-  server -->|lists requests and checks waiting calls| approvals
-  approvals -->|reads the approval and turn| models["Models"]
-  approvals -->|reads saved events| store["Event Store on NATS JetStream"]
-  approvals -->|looks up request positions| db["PostgreSQL"]
-  server -->|checks that the call is still waiting| computer["Original computer"]
+  server["apps/server<br/>chat and computer connection"] -.-> tools["libs/tools/main<br/>saved call lookup"]
+  tools -.-> approvals["libs/tools/approvals<br/>attempts and waiting calls"]
+  server -.->|lists requests and checks waiting calls| approvals
+  approvals -.-> models["libs/models<br/>approval and turn state"]
+  approvals -.-> store["libs/event-store<br/>saved attempts"]
+  approvals -.-> projections["libs/projections<br/>events after indexing"]
+  approvals -->|looks up request positions| db["PostgreSQL<br/>audit index"]
+  server -->|checks whether the call still waits| computer["Computer<br/>original agent runtime"]
 ```
 
 ## What it is responsible for
@@ -66,18 +68,24 @@ nice -n 10 npm run typecheck -w @opencrane/tools-approvals
 nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/bridge-approvals.test.ts
 ```
 
-For example, the [route](../../../apps/server/src/chat/approvals.ts) starts with
-the requested call id and a deadline. It asks for saved records before proposing
-a retry to anyone.
+Read the saved attempts before checking the live computer. Passing
+`undefined` means the computer has yet to confirm the call. The
+[route](../../../apps/server/src/chat/approvals.ts) must still check the
+requester’s access before showing the result.
 
 ```ts
-import { readOriginalCallStatus } from '@opencrane/tools';
+import type { EventStore } from '@opencrane/event-store';
+import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 
-const saved = await readOriginalCallStatus(store, silo, logicalRequestId, undefined, readOptions);
+export function inspectCall(store: EventStore, silo: string, approvalId: string)
+{
+  return readOriginalCallStatus(store, silo, approvalId, undefined);
+}
 ```
 
 ## Where to read more
 
-- [Tools and accounts](../../../docs/architecture/areas.md#tools-and-accounts) explains the domain.
+- [Tools and accounts](../README.md) shows how discovery and account checks fit together.
+- [The domain map](../../../docs/architecture/areas.md#tools-and-accounts) explains who decides access.
 - [Source guide](src/README.md) links the reader and its callers.
 - [Retry rules](README.robot.md) cover matching, expiry and access.

@@ -1,11 +1,11 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { foldRoutine, routineRecordIdentitySchema, type EventEnvelope,
-  type RoutineState } from '@opencrane/events';
+import { foldRoutine, routineRecordIdentitySchema, type RoutineState } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 
 type Run = NonNullable<RoutineState['activeRun']>;

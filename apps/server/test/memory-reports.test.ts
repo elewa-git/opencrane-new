@@ -6,7 +6,7 @@ import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';

@@ -19,4 +19,4 @@ People who skip it go to the workspace once the server confirms their choice.
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/agents/welcome/*.spec.ts'`.
+`nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/agents/welcome/**/*.spec.ts'`.

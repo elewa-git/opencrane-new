@@ -9,11 +9,12 @@ or guarantee delivery to a collector.
 
 ## Public contract and usage
 
-Import `@opencrane/observability` through [src/index.ts](src/index.ts).
+Import `createLogger` from [the logger](src/logger.ts) at `@opencrane/observability/logger`.
+This lets a listener write diagnostics without starting the tracing service.
 From the repository root:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { createLogger } from '@opencrane/observability'; createLogger('example').info({operation: 'startup'}, 'ready')"
+node --experimental-strip-types --input-type=module -e "import { createLogger } from '@opencrane/observability/logger'; createLogger('example').info({operation: 'startup'}, 'ready')"
 ```
 
 Tests import `memorySink` from `@opencrane/observability/testing`. It collects the

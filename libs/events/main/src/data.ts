@@ -1,13 +1,15 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
-import { modelUsageSchema } from './model-usage.ts';
+import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
+import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
-import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';
+import { conversationProseSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
-import { credentialReleaseSchema } from './credential-release.ts';
+import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { budgetCallRetrySchema } from './budget-root.ts';
-import { hostedCredentialContractSchema } from './startup-credentials.ts';
+import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
 import { groupConversationSchema, sharedChildConversationSchema,
@@ -15,7 +17,6 @@ import { groupConversationSchema, sharedChildConversationSchema,
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
 export { assistantGrantSchema } from './assistant-grant.ts';
-export { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 import { nativeDelegationBindingSchema, hasDistinctDelegationChild } from './delegation.ts';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Data schemas for every event type in the registry except the four
@@ -123,9 +124,6 @@ export const memberRemovedDataSchema = z
     reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u).optional() })
   .strict();
 
-function hasNoNul(value: string) {
-  return !value.includes('\0');
-}
 export const teamCreatedDataSchema = z.object({
   teamId: id, name: id.refine(hasNoNul), createdBy: id,
   membershipSource: z.enum(['local', 'identity_provider']).optional(),
@@ -527,12 +525,6 @@ export const budgetExhaustedDataSchema = z.union([
 
 // --- Company brain -------------------------------------------------------
 
-export { memoryWrittenDataSchema } from './memory.ts';
-
-export { memoryCorrectedDataSchema } from './memory.ts';
-
-export { memoryForgottenDataSchema } from './memory.ts';
-
 export const memoryConsolidatedDataSchema = z
   .object({ scopeId: id, consolidationId: id, memoryIds: z.array(id).min(1) })
   .strict();
@@ -605,7 +597,8 @@ export const decisionRecordedDataSchema = z.object({
   logicalRequestId: digestSchema.optional(), serverId: id.optional(), toolName: id.optional(),
   requestId: id, requesterId: id.optional(), assistantId: id.optional(),
   conversationId: id.optional(), turnId: id.optional(), permitId: id.optional(),
-  route: z.enum(['model', 'mcp', 'egress']), outcome: z.enum(['allow', 'ask', 'deny']),
+  route: z.enum(DecisionRoute),
+  outcome: z.enum(DecisionOutcome),
   reason: reasonCodeSchema, contextDigest: digestSchema,
   release: credentialReleaseSchema.optional(),
 }).strict();

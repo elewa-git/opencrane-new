@@ -7,10 +7,12 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol';
+import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import { auditTrail, connectMemberFeed, conversations, members, pgDb, ProjectionRunner,
   readAudit, readAuditDetail, rebuildAuditProjection, memoryScopeId,
   memoryProjection } from '@opencrane/projections';

@@ -15,7 +15,7 @@ import { until } from '@opencrane/handlers/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner, conversations, type Db } from '@opencrane/projections';
 import * as projections from '@opencrane/projections';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema, type MemoryIdentity,
-  type memoryWrittenDataSchema } from '@opencrane/events';
+  type memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { StoredEvent } from '@opencrane/event-store';
-import { connectionSelectedDataSchema } from '@opencrane/events';
+import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { expect, it } from 'vitest';
 import { envelope } from '@opencrane/event-store';
 import { foldConnectionSelection } from '../src/connection-selection.ts';

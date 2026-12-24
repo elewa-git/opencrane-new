@@ -4,10 +4,9 @@ import {
   closeSync, existsSync, fsyncSync, linkSync, openSync, readFileSync, renameSync,
   rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import {
-  memoryWrittenIdentity, memoryRevisionIdentitySchema, memoryTextSchema,
-  type MemoryIdentity,
-} from '@opencrane/events';
+import { memoryWrittenIdentity, memoryRevisionIdentitySchema, type MemoryIdentity }
+  from '@opencrane/events/memory';
+import { memoryTextSchema } from '@opencrane/events/memory-text';
 
 const scopeOwnership = memoryRevisionIdentitySchema.pick({
   silo: true, scopeKind: true, ownerId: true,

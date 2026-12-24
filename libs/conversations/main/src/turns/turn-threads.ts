@@ -1,5 +1,5 @@
 import type { ThreadSummary } from '@opencrane/auth';
-import type { SessionConfiguration } from '@opencrane/events';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration';
 import { ReportRejected } from './report-rejected.ts';
 import { TurnAdmissionRejected } from './turn-authority.ts';
 

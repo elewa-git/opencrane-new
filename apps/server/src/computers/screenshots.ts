@@ -1,4 +1,5 @@
-import { recordIdSchema, fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -7,7 +8,8 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal } from '@opencrane/files';
-import { findPreviousUpload, uploadFile, uploadIdentity } from '@opencrane/files-submission/upload';
+import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
+import { uploadFile } from '../files/inspection/upload.ts';
 import type { FileOptions } from '../files/routes.ts';
 import { sameViewComputer, viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import type { LiveViewOptions } from '@opencrane/computers';

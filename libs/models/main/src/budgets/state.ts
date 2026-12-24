@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
-import { readEventFields, budgetExhaustedDataSchema, budgetStopReasonSchema,
-  budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
-  budgetRootStoppedDataSchema, modelUsageSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
+import {
+  budgetExhaustedDataSchema,
+  budgetStopReasonSchema,
+  budgetCallDispatchAdmittedDataSchema,
+  budgetRootAllowanceSetDataSchema,
+  budgetRootStoppedDataSchema,
+} from '@opencrane/events';
+import { modelUsageSchema } from '@opencrane/events-models-usage';
 import {
   callSchema, readCharge, readOutcome, readReservation, reservationSchema,
 } from './reservation.ts';

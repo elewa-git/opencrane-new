@@ -9,7 +9,7 @@ import { qualityBase } from './baseline.mjs';
 import {
   declarationName, recordDeclarations, transferredDeclarations,
 } from './declaration-moves.mjs';
-import { priorTree, regressions, workingTree } from './quality-files.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './quality-files.mjs';
 
 // Match ESLint's production limit in tests and shared fixtures as well.
 const parameterLimit = 5;
@@ -319,15 +319,9 @@ function main()
   const current = workingTree(selected, ['.']);
   const prior = strict ? new Map() : priorTree(qualityBase(), selected, ['.']);
   const { current: findings, blocked } = compare(prior, current);
-  const totals = new Map();
-  for (const issue of findings)
-    totals.set(issue.rule, (totals.get(issue.rule) ?? 0) + 1);
-  console.log('Outstanding TypeScript syntax findings', Object.fromEntries(totals));
+  reportFindings('TypeScript syntax', findings, blocked);
   for (const issue of blocked)
-  {
-    const detail = issue.detail.replace(/\s+/gu, ' ');
-    console.error(issue.path + ':' + issue.line, issue.rule, detail.slice(0, 140));
-  }
+    console.error(issue.path + (issue.line ? ':' + issue.line : ''), issue.rule);
   if (blocked.length)
     process.exitCode = 1;
 }

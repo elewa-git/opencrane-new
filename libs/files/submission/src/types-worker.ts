@@ -1,5 +1,6 @@
+/** @file Check file contents inside the bounded worker that Server supplies. */
+
 import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
-import { parentPort, workerData } from 'node:worker_threads';
 import { z } from 'zod';
 import * as cfb from 'cfb';
 import { extname } from 'node:path';
@@ -205,7 +206,7 @@ function shouldInspectSvg(extension: string, detectedMime: string | undefined): 
 }
 
 /** Check the claimed extension against the file contents and inspect recognised formats. */
-async function inspectFile(
+export async function inspectFile(
   name: string,
   bytes: Buffer,
   budget: OfficeBudget,
@@ -431,22 +432,4 @@ function inspectWorkbook(bytes: Buffer) {
     }
     offset += 4 + length;
   }
-}
-
-parentPort!.postMessage('ready');
-const input = z.object({ name: z.string(), bytes: z.instanceof(Uint8Array) }).parse(workerData as unknown);
-const budget: OfficeBudget = { bytes: 0, parts: 0 };
-void inspectFile(input.name, Buffer.from(input.bytes), budget, 0).then(
-  mime => parentPort!.postMessage(mime),
-  reportRefusal,
-);
-
-/** Return a fixed refusal reason without sending parser details to the server. */
-function reportRefusal(error: unknown) {
-  if (error instanceof InspectionRefusal) {
-    parentPort!.postMessage(error);
-    return;
-  }
-  const refusal = new InspectionRefusal(inspectionReason(error));
-  parentPort!.postMessage(refusal);
 }

@@ -9,34 +9,35 @@ continue after a restart and retry work that fails.
 
 ## Where it fits
 
-This is one of the packages that build everything from the
-[event log](../../../GLOSSARY.md#event-log-event-store).
-[apps/ops](../../../apps/ops/README.md), the background workers, starts the
-[dispatcher](../../../GLOSSARY.md#dispatcher), which reads new events and puts jobs
-on the list. It resumes after a brief interruption while receiving an event or
-confirming its acknowledgement. Workers that update read tables use the same
-limits when an event read is interrupted.
+[Handlers](../README.md) belongs to the [Record domain](../../../docs/architecture/areas.md#record).
+It runs inside the Ops worker.
+[Setup](../../../apps/ops/src/provisioning/provision.ts) creates the NATS
+consumer that tracks event deliveries. [Ops](../../../apps/ops/src/worker.ts)
+starts the [dispatcher](src/dispatcher.ts). Both import
+`@opencrane/handlers/dispatcher` directly.
 
-[Setup](../../../apps/ops/src/provisioning/provision.ts) creates the event consumer.
-[The worker](../../../apps/ops/src/worker.ts) starts reading from it. Both load
-[`@opencrane/handlers/dispatcher`](src/dispatcher.ts) directly.
+When a member joins, [Events](../../events/main/src/handlers.ts) lists the jobs
+that follow. The dispatcher saves the jobs and its place in the log together
+in PostgreSQL, then confirms delivery to NATS. If the confirmation is lost,
+the saved position tells the dispatcher which events it has already queued.
 
-Most reactions live in other packages. `libs/authz` updates permissions,
-`libs/models` handles AI access and spending, and `apps/ops` manages assistants and computers.
-This package also sends saved nightly memory identifiers to the decision process.
-The list is stored in PostgreSQL using pg-boss, a job queue library.
+Ops supplies the code for each job. For example, the
+[permission job](../../authz/main/src/members.ts) updates OpenFGA.
+The [nightly Memory job](src/memory-prepare.ts) sends the scope and night
+identifiers to [Approver](../../../apps/approver/README.md).
+Its [private route](../../models/main/src/admission/decision-maintenance.ts)
+checks the request before allowing preparation.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> handlers["libs/handlers<br/>background job queue"]
-  ops["apps/ops and dev startup<br/>background workers, including welcome completion"] -->|selects jobs and recovers interrupted reads| handlers
-  handlers -->|reports dispatch failure before lock cleanup| ops
-  nats["NATS JetStream<br/>event log"] -->|new events and redelivery| handlers
-  handlers -->|confirms saved work| nats
-  handlers -->|runs reactions and sends saved nightly identifiers| reactions["libs/models and libs/authz<br/>AI rules and permissions"]
-  handlers -.-> store["libs/event-store<br/>connection and record checks"]
-  handlers -.-> events["libs/events<br/>reaction subscriptions"]
-  handlers -->|stores jobs through its held connection; saves completion notes| pg["PostgreSQL<br/>database"]
+  ops["apps/ops<br/>background workers"] -.->|starts dispatcher| handlers["libs/handlers/main<br/>background job queue"]
+  nats["NATS JetStream<br/>saved event log"] -->|delivers events| handlers
+  handlers -->|confirms queued work| nats
+  handlers -.-> events["libs/events/main<br/>job subscriptions"]
+  handlers -.-> store["libs/event-store<br/>event decoding"]
+  handlers -->|saves jobs and position| pg["PostgreSQL<br/>job storage"]
+  handlers -->|runs registered permission job| authz["libs/authz/main<br/>permission updates"]
+  handlers -->|requests nightly preparation| decisions["apps/approver<br/>Memory preparation"]
 ```
 
 ## What it is responsible for
@@ -85,7 +86,8 @@ flowchart LR
 The setup command waits up to five seconds for each NATS stream lookup or creation
 request. This gives a busy server time to create the event log before workers start.
 
-These commands run from the repository root. The test command fetches the required
+The [dispatcher tests](test/dispatcher-handlers.test.ts) check which jobs Ops enables.
+Run these commands from the repository root. The test command fetches the required
 tools before running the tests. PostgreSQL tests also need `PG_TEST_URL`, a
 PostgreSQL admin connection whose role can create databases:
 
@@ -99,10 +101,10 @@ cancellation signal and deadline. Gateway preparation uses these limits to stop 
 and release its database lock when the attempt expires. This example
 registers a reaction that only runs a harmless query. A real reaction changes
 its own tables through the same transaction. The name must come from the reaction
-list in `libs/events`:
+list in `libs/events`.
 
 ```ts
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';
 

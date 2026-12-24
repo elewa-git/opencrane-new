@@ -7,7 +7,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { emptyToolPolicy, memoryScopeId } from '@opencrane/projections';
 import { memoryRights } from '../src/memory-context.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from '../src/loaded-memory.ts';
-import type { MemoryContextRecord } from '@opencrane/events';
+import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { MemberAccessRefused } from '@opencrane/people';
 import { parseMcpCall, parseMemoryRequest } from '../src/mcp.ts';
 import { z } from 'zod';

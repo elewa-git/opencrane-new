@@ -1,4 +1,4 @@
-# apps/server
+# Server
 
 ## What this is
 
@@ -7,33 +7,35 @@ It checks access, saves changes in the [event log](../../GLOSSARY.md#event-log-e
 and passes assistant work to the right computer.
 Welcome checks for a usable model before opening assistant chat.
 After welcome, the server checks model permissions and available payment options.
-A separate program here checks AI calls against spending limits and tool rules.
+A separate program checks spending pages and enforces the tool rules with Approver.
 A failed personal tool renewal leaves other chat tools available.
 Chat and My tools flag apps that need an admin to finish sign-in setup.
 Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 
-The back end receives browser requests from [apps/web](../web/README.md).
+[Web](../web/README.md) sends requests to Server and keeps chat connections open.
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
 [Agents](../../libs/agents/README.md) supplies welcome questions and creates shared assistants.
 [apps/ops](../ops/README.md) updates the read tables from saved events.
-Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
+Server and Ops use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 Isolation also protects Server from process memory dumps.
+Before releasing private Memory, [Server checks the installation](src/qualification/README.md)
+against the result the deployment owner saved.
+[Agent Gateway](../agent-gateway/README.md) supplies the local listener for each
+permitted connection from an assistant to an outside site.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
-  server -->|checks Memory writes and retries| changes["Memory changes"]
-  server -->|reads authorised facts and source links| history["Memory history"]
-  server -->|saves events and reads tables| data["NATS and PostgreSQL<br/>events and read tables"]
-  server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
-  server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
-  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, providers, spending, tools, networking and process protection"]
-  server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and computers"]
+  web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
+  server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
+  server -->|saves events| log["NATS JetStream<br/>silo event log"]
+  server -->|reads current views| db["PostgreSQL<br/>read tables"]
+  server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]
+  server -.-> chat["libs/conversations and libs/agents<br/>chat and onboarding"]
+  server -.-> tools["libs/tools and libs/secrets<br/>connections and credentials"]
 ```
 
 ## What it is responsible for
@@ -48,6 +50,7 @@ flowchart LR
 - Serve verified pilot restores with writes and assistant work held.
 - Deliver assignments, chat, replies, tool approvals and the stops that Models finds for a turn.
 - Check a member’s access before showing the outcome of an approved call.
+  Check the [company credential record](../../libs/events/tools/credentials/README.md) for a company call.
   Save short computer failure reasons so the website can explain a model response limit.
 - Deliver the owner's approved onboarding persona to their personal assistant.
   Save replies and checked files from personal chats with Memory on.
@@ -70,7 +73,7 @@ flowchart LR
 - Return permitted history, saved results, memory facts and routine details.
 - Ask [Projections](../../libs/projections/README.md) about saved routines before removing a member.
 - Deliver the member’s reviewed Memory tools in personal assistant chats.
-- Run the budget leader with [Approver](../approver/README.md) and check spending pages.
+- Run [Approver](../approver/README.md) while [Budget](../budget/README.md) holds the writer lease.
 
 Not built yet:
 
@@ -139,12 +142,9 @@ The server and models process need the services and settings described there.
 ## Where to read more
 
 - [Application index](../README.md)
-- [README.robot.md](README.robot.md): exact contracts, settings, folders and test details.
 - [Chat](src/chat/README.md): conversations and assistant work.
 - [Files](src/files/README.md): uploads and assistant files.
 - [Members](src/members/README.md): invitations, groups and ownership.
-- [apps/web](../web/README.md): the website that sends requests.
-- [apps/ops](../ops/README.md): workers that apply saved changes.
 - [Models](../../libs/models/README.md) checks AI access, tool rules, limits and charge reviews.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
 - [Glossary](../../GLOSSARY.md): shared words used in these guides.

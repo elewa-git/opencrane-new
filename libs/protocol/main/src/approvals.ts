@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { approvalCancelReasonSchema, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { approvalCancelReasonSchema } from '@opencrane/events-tools-approvals';
 import { appendReceiptSchema } from './append-receipt.ts';
 const text = z.string().min(1).max(8000);
 export const approvalReviewSchema = z.object({ action: text, tool: text, target: z.string().max(8000), data: text, destination: text, account: text, consequence: text }).strict();

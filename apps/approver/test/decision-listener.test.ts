@@ -1,3 +1,4 @@
+/** @file Verify the loopback listener, conflicting ports and shutdown during a request. */
 import { once } from 'node:events';
 import { request, Server } from 'node:http';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -14,10 +15,12 @@ async function refusesOccupiedPort()
   await actor.start();
   const conversationHistory = vi.fn<DecisionConversationReader>();
   const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
-  const first = await startDecision(actor, identity, binding);
+  const settings = { actor, identity, binding };
+  const first = await startDecision(settings);
   onTestFinished(first.close);
   const port = Number(new URL(first.url).port);
-  const other = startDecision(actor, identity, binding, port);
+  const occupied = { ...settings, port };
+  const other = startDecision(occupied);
   await expect(other).rejects.toMatchObject({ code: 'EADDRINUSE' });
 
   const keys = await fetch(first.url + '/jwks.json');
@@ -43,7 +46,8 @@ async function closePrivateListener()
   const conversationHistory = vi.fn<DecisionConversationReader>();
   const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
   const listen = vi.spyOn(Server.prototype, 'listen');
-  const listener = await startDecision(actor, identity, binding);
+  const settings = { actor, identity, binding };
+  const listener = await startDecision(settings);
   onTestFinished(listener.close);
   expect(listen).toHaveBeenCalledExactlyOnceWith(0, '127.0.0.1');
   const address = new URL(listener.url);

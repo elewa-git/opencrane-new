@@ -28,31 +28,23 @@ Closing search cancels delayed queries without losing the group command.
 
 ## Main files
 
-| File | Purpose |
+| Folder or file | Purpose |
 | --- | --- |
-| [ownership.store.ts](ownership.store.ts) | Review an appointment or step-down and check the pending command against the owner list. |
-| [shared-assistant-admin.types.ts](shared-assistant-admin.types.ts) | Keep the draft separate from the saved result. |
-| [shared-assistant-choices.ts](shared-assistant-choices.ts) | Check all four reads for lost access before showing assistant choices. |
-| [shared-assistant-admin.store.ts](shared-assistant-admin.store.ts) | Check choices, hold a group assistant draft and recover the original creation result. |
-| [people.store.ts](people.store.ts) | Select a tab, filter groups and follow a new group request. |
-| [members.store.ts](members.store.ts) | Keep the latest search and the invitation permission returned with it. |
-| [invitation-join.types.ts](invitation-join.types.ts) | Keep invitation steps and guidance for refusals consistent with the form. |
-| [invitation-join.store.ts](invitation-join.store.ts) | Check sign-in, accept an invitation and open the next page. |
-| [invite.types.ts](invite.types.ts) | Keep the checked invitation fields and the steps shown in the drawer together. |
-| [invite.store.ts](invite.store.ts) | Check the address, request a link and recover the original invitation. |
-| [member-search-api.ts](member-search-api.ts) | Search one page of members and retry reads during account setup. |
-| [member-detail.store.ts](member-detail.store.ts) | Coordinate one person's details, role and removal without overlapping changes. |
-| [members.types.ts](members.types.ts) | Keep a restricted header separate from details and access checks. |
-| [members-api.ts](members-api.ts) | Read a person's details and access, review departures, change a role or remove the person. |
-| [group-detail.store.ts](group-detail.store.ts) | Follow one membership change through confirmation and a fresh read. |
-| [group-search.store.ts](group-search.store.ts) | Wait for typing to pause and combine pages of distinct results. |
-| [group-wording.ts](group-wording.ts) | Check group names, choose group IDs and format labels for the directory and detail pages. |
-| [groups.types.ts](groups.types.ts) | Match each membership action to its Protocol request and receipt. |
-| [groups-api.ts](groups-api.ts) | Read groups, submit local changes and wait for membership and permissions to catch up. |
+| [Directory store](people.store.ts) | Select a tab, filter groups and follow a new group request. |
+| [Dialog focus](dialogs/README.md) | Remember which button opened a review separately from its command. |
+| [Tabs and notices](people.types.ts) | Share directory choices with lists and the invitation drawer. |
+| [Group labels](group-wording.ts) | Check names and explain grants across the directory and detail pages. |
+| [Members](members/README.md) | Review one person, change a role or confirm a departure. |
+| [Search](members/search/README.md) | Read one page at a time and report invitation permission. |
+| [Groups](groups/README.md) | Review local membership and follow an addition or removal. |
+| [Invitations](invitations/README.md) | Request a link and follow its acceptance after sign-in. |
+| [Ownership](ownership/README.md) | Review appointments and step-down requests. |
+| [Shared assistants](shared-assistants/README.md) | Check the payer and permissions before creating an assistant. |
 
-[Ownership requests](ownership-api.ts) read the current owner list and check
-the result of an appointment or step-down using the original command ID.
-The [outcomes](ownership.types.ts) distinguish loss of read access from a
+[Ownership requests](ownership/ownership-api.ts) read the current owner list and check
+the [saved reply](../../../../libs/protocol/people/ownership/README.md)
+to an appointment or step-down using the original command ID.
+The [outcomes](ownership/ownership.types.ts) distinguish loss of read access from a
 refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
@@ -61,7 +53,7 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/read-retry.ts).
-Both the member and tool pages use the [same types](members.types.ts) to
+Both the member and tool pages use the [same types](members/members.types.ts) to
 show where access came from and whether the service could check it.
 Member and group details also share the same five read states. A missing
 record has its own message so the page can distinguish it from a failed check.
@@ -72,34 +64,34 @@ another list returned malformed rows.
 
 ## How to run or test it
 
-The [invitation request tests](invite.store.spec.ts) check malformed replies
+The [invitation request tests](invitations/invite.store.spec.ts) check malformed replies
 and that an uncertain command can only be read again using the same id.
 
-The [invitation acceptance tests](invitation-join.store.spec.ts) distinguish a lost reply
+The [invitation acceptance tests](invitations/accept/invitation-join.store.spec.ts) distinguish a lost reply
 from a refusal. They check that a failed request cannot open the workspace
 even if its reply says the person joined.
 
 The [directory tests](people.store.spec.ts) check independent visits,
 invitation cancellation and loss of access while editing a draft.
-The [member request tests](members-api.spec.ts) distinguish permission loss
+The [member request tests](members/members-api.spec.ts) distinguish permission loss
 and incomplete replies from conflicts. A lost removal reply can still mean
 that the command was saved.
 
-The [member store tests](member-detail.store.spec.ts) check that visits are independent,
+The [member store tests](members/member-detail.store.spec.ts) check that visits are independent,
 that a screen only sees read-only signals and that leaving the page cancels
 outstanding reads and pending focus changes.
 
-The [group store tests](group-detail.store.spec.ts) cover search cancellation
+The [group store tests](groups/group-detail.store.spec.ts) cover search cancellation
 and an access refusal while a removal review is open.
 
-The [member search results](member-search.types.ts) distinguish a failed
+The [member search results](members/search/member-search.types.ts) distinguish a failed
 read from a new account waiting for access. Only a checked reply with status
 425 and the expected reason starts another attempt.
 
-Run the [member search tests](member-search-api.spec.ts) and
-[group tests](groups-api.spec.ts) with the People screens from the repository root.
+Run the [member search tests](members/search/member-search-api.spec.ts) and
+[group tests](groups/requests/groups-api.spec.ts) with the People screens from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
-  --include='../state/people/*.spec.ts' --include='src/app/features/people/**/*.spec.ts'
+  --include='../state/people/**/*.spec.ts' --include='src/app/features/people/**/*.spec.ts'
 ```

@@ -14,21 +14,21 @@ group can be different.
 ## Main files
 
 - [Administration screen](shared-assistant-admin.component.ts) displays choices and manages focus.
-- [Administration store](../../../../../state/people/shared-assistant-admin.store.ts) checks choices and follows each request.
+- [Administration store](../../../../../state/people/shared-assistants/shared-assistant-admin.store.ts) checks choices and follows each request.
 - [Form](shared-assistant-admin.component.html) shows the draft and the final review.
 - [Styles](shared-assistant-admin.component.css) keep the form and review together.
 
 ## How it connects
 
 [Group details](../groups/README.md) supplies the group ID. The
-[group requests](../../../../../state/people/groups-api.ts) read the group and
+[group requests](../../../../../state/people/groups/requests/groups-api.ts) read the group and
 available payers. [Server](../../../../../../server/README.md) records the
 [assistant](../../../../../../../libs/agents/shared/README.md).
 Members open a private session through [Chat](../../conversations/workspace/README.md).
 
 ## How to run or test it
 
-The [store tests](../../../../../state/people/shared-assistant-admin.store.spec.ts) check separate drafts, grants and cancellation.
+The [store tests](../../../../../state/people/shared-assistants/shared-assistant-admin.store.spec.ts) check separate drafts, grants and cancellation.
 The [screen tests](shared-assistant-admin.component.spec.ts) cover review,
 denied access and a lost reply. Run them from the repository root.
 

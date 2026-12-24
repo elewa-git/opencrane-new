@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { Client } from "pg";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type HandlerName } from "@opencrane/events";
+import type { HandlerName } from "@opencrane/events/handlers";
 import { event } from "@opencrane/event-store/testing";
 import { HandlerRuntime, registerHandler, upgradeHandlers } from "../src/index.ts";
 import { dispatch } from "../src/dispatcher.ts";

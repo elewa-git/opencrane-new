@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { storageSafeTextSchema } from './conversation-prose.ts';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { digestSchema, id } from '@opencrane/events-fields';
 import { commandActivityLabels } from './command-activity-label.ts';
 

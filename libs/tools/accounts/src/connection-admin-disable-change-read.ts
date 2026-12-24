@@ -1,8 +1,8 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionDisabledDataSchema } from '@opencrane/events';
+import { connectionDisabledDataSchema } from '@opencrane/events/connections';
 import { connectionOperationId, foldConnection } from '@opencrane/models';
 import { isPersonalProfile } from './connection-profile-admin-read.ts';
 import { history } from '@opencrane/event-store';

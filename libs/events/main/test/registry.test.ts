@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
-  approvalDecidedDataSchema,
   effectObservedDataSchema,
-  eventRegistry,
-  getEventDefinition,
-  listEventTypes,
   memberJoinedDataSchema,
   messagePostedDataSchema,
 } from '../src/index.ts';
+import { eventRegistry } from '../src/registry.ts';
+import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 
 describe('eventRegistry', () => {
   it('has no duplicate event types', () => {

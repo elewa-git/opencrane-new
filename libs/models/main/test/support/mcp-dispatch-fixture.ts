@@ -70,7 +70,7 @@ export async function send(setup: Fixture, value: string, changedBody = body,
   path = '/dispatch/mcp/fixture/installed') {
   const headers = { 'x-opencrane-mcp-permit': value, 'content-type': 'application/json' };
   const request = { method: 'POST', headers, body: changedBody };
-  return fetch(`${setup.options.decisionUrl}${path}`, request);
+  return fetch(`${setup.options.dispatchUrl}${path}`, request);
 }
 
 export async function reviewRestoration(setup: Fixture, commandId: string, mode = 'allow',

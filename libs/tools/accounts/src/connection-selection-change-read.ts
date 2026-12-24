@@ -1,8 +1,8 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionSelectedDataSchema } from '@opencrane/events';
+import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { validSelectionIdentity } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';

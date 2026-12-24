@@ -3,46 +3,45 @@
 ## What this is
 
 Shared message shapes for the OpenCrane browser app and back end.
-Import the checks from `@opencrane/protocol`. A schema describes what a
-message must contain. Callers can check a reply before using its contents.
-For example, [tool approvals](src/approvals.ts) describe the cards a person
-can see, the decision they send and the reply that confirms it was recorded.
-[Memory](src/memory/README.md) checks each fact and leaves out links to
-source conversations the person can no longer read. Corrections and deletions
-share one check for the scope and fact ids.
-[Desktop viewing](src/live-view.ts) defines the ticket that opens a view and
+Use the checks from `@opencrane/protocol` before relying on a reply.
+[Tool approvals](src/approvals.ts) cover the card, a person's decision and the saved reply.
+A cancelled card can show a [reason](../../events/tools/approvals/README.md).
+[Call status](../tools/call-status/README.md) describes the saved attempts for one call.
+[Memory commands](src/memory/README.md) check the scope, fact ids and text for Web and Server.
+[Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
+[Memory receipts](../memory/receipts/README.md) check the result of each change.
+[Desktop viewing](../computers/viewing/README.md) defines the ticket that opens a view and
 the short period for which Web may keep showing the picture.
 
 ## Where it fits
 
-This is the public entry point for [Protocol](../README.md).
+This is the main package of [Protocol](../README.md).
 The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
 and other libraries import these definitions into their own processes.
-The [main export list](src/index.ts) includes the checks for survey
-commands, saved answers, persona review and welcome chat from [Onboarding](../agents/onboarding/README.md). All checks run
-in memory. Server decides who may read the underlying records.
+The [public entry point](src/index.ts) also exposes the survey, persona and
+welcome checks from [Onboarding](../agents/onboarding/README.md). These
+checks run in memory. Server decides who may read the underlying records.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>browser app"] -.-> protocol["protocol/main<br/>public message checks"]
+  web["apps/web<br/>browser app"] -.-> protocol["libs/protocol/main<br/>public message checks"]
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
-  models["libs/models<br/>model access and spending"] -.-> protocol
-  people["libs/people<br/>member removal"] -.-> protocol
-  protocol -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
+  protocol -.-> answers["libs/protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
-  protocol -.-> events["libs/events<br/>record IDs, event names and fields"]
+  protocol -.-> events["libs/events<br/>record IDs, fields and cancellation reasons"]
 ```
 
 ## What it is responsible for
 
-- Define shared reply shapes and share the record ID checks used by the browser.
-- Check which details the website can use from a session, such as a suggested name.
-- Recognise first-owner results and the reply to an invitation before opening the next page.
-- Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
+- Define shared reply shapes. Browser callers check
+  [record identifiers](../record/ids/README.md) directly before making a request.
+- Check invitation replies after [Identity](../identity/sessions/README.md)
+  confirms the format of the sign-in reply.
+- Check the [removal command](src/member-removal.types.ts) against the fields
+  from a [departure review](../people/inventory/README.md).
 - Check the [saved file receipt](src/append-receipt.ts) for an upload or a screenshot.
-- Check each [owner change](src/ownership.ts) against the event it records.
 - Check the [provider command](src/providers/README.md) for the reviewed revision
   and both saved positions before an administrator starts managed calls.
 - Name why a chat default choice was refused so the browser can show what to do.
@@ -52,7 +51,9 @@ flowchart LR
 - Check the optional close permission in authorised conversation list rows.
 - Check the safe assistant service readiness field on chat history and live updates.
 - Check the list of shared assistants and the outcome of creating one for a group.
-- Check search results, registration references and the tool list a new server offers.
+  [Groups](../people/groups/README.md) checks the directory used to select the payer.
+- Check policy replies once [Tools](../tools/installation/README.md)
+  has checked the registration and the first tool list.
 - Keep a tool's saved audience separate from permission changes still being applied.
 - Check that the gateway has acknowledged the exact published settings.
 - Check values and keep only the fields each message permits.
@@ -85,10 +86,11 @@ The directory can wait for a new member's access to take effect. The
 checks whether a role change or a removal conflicts with a newer decision.
 A recorded removal confirms when access ended. The browser can show that
 result while it waits to learn whether the other records are up to date.
+[Ownership](../people/ownership/README.md) checks changes to the list of owners.
 
 ### Chat and tools
 
-When a tool changes, Protocol [checks its saved definition](src/tool-definition.ts)
+When a tool changes, [Tools](../tools/definitions/README.md) checks its saved definition
 before [Web compares the input fields](../../../apps/web/state/tools/tool-changes.ts).
 A field can contain a rule or a simple yes or no. A missing field means something
 different from a rule that refuses every value.
@@ -108,8 +110,8 @@ fallback for older records. The browser can also show a completed welcome and sa
 
 ### Change history and approvals
 
-History can identify the affected person, a saved operation and which readers have applied
-it. A parent chat link requires read access. A personal memory link requires an owner check.
+[History](../record/history/README.md) can identify the affected person,
+a saved operation and which readers have applied it. A parent chat link requires read access. A personal memory link requires an owner check.
 Refusals omit private computer and turn details. An approval can show when takeover ended
 it. A recorded tool reply gives no permission to repeat the action. Retry status includes
 the attempts and their dates without disclosing tool arguments or results.
@@ -121,7 +123,8 @@ refusal lets an admin choose a different group or assistant without losing a dra
 [The reply checks](README.robot.md#account-links-and-spending) distinguish it from
 a lost reply.
 
-History can show who resolved a charge, when they decided and what amount they recorded.
+[History](../record/history/README.md) can show who resolved a charge,
+when they decided and what amount they recorded.
 The current charge and any remaining hold have their own observation time. Amounts use
 integer euro cents. A missing amount differs from zero. A recorded resolution can remain
 pending while a hold remains, and a root allowance by itself records no charge.
@@ -129,13 +132,13 @@ pending while a hold remains, and a root allowance by itself records no charge.
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol/main` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/main/test/survey.test.ts` for the
-[answer checks](test/survey.test.ts). A person can leave the custom task blank.
+Run `nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts` for the
+[socket tests](test/messages.test.ts). The first greeting needs some text.
 
 ```ts
-import { savedTasks } from '@opencrane/protocol';
+import { helloMessageSchema } from '@opencrane/protocol';
 
-const answer = savedTasks.safeParse({ step: 4, tasks: ['draft_documents'], ownTask: null });
+const message = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
 ```
 
 ## Where to read more

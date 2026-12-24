@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { conversationEventId, type EventEnvelope } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';

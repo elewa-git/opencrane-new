@@ -1,10 +1,11 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { z } from 'zod';
 import {
-  toolAudienceReferenceSchema, type memberAccessSchema, type toolAudienceChangeSchema,
-  type MemberAccessRow, type ModelAccessCandidatesResponse, type ToolAudience,
-  type ToolAudienceReference,
+  toolAudienceReferenceSchema, type toolAudienceChangeSchema,
+  type ModelAccessCandidatesResponse, type ToolAudience, type ToolAudienceReference,
 } from '@opencrane/protocol';
+import type { memberAccessSchema } from '@opencrane/protocol-people-inventory';
+import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { ToolAudienceComponent } from './tool-audience.component';
 

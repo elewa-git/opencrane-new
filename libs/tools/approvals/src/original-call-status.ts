@@ -1,9 +1,8 @@
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema,
-  toolDispatchRecordedDataSchema }
-  from '@opencrane/events';
+import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { OriginalCallStatus } from '@opencrane/protocol';
+import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 import { history } from '@opencrane/event-store';
 import { invalidatesApproval, readApproval } from '@opencrane/models';
 import { approvalActivity, activityReadOptions, type ActivityReadOptions } from '@opencrane/models';

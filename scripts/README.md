@@ -18,7 +18,7 @@ checks when moving a responsibility between packages.
 ## Main files
 
 - [Desktop fixtures](rfb-fixture.mjs) check a viewing ticket and session id with
-  [Protocol](../libs/protocol/main/src/live-view.ts). Run
+  [Protocol](../libs/protocol/computers/viewing/src/live-view.ts). Run
   `nice -n 10 node scripts/check-live-view-production.mjs` to check that Chromium
   displays the expected pixel on desktop and phone screens.
 - [`check-folder-readmes.mjs`](check-folder-readmes.mjs) checks the documentation rules.
@@ -34,6 +34,16 @@ checks when moving a responsibility between packages.
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
+  If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
+  verifies the first committed copy against the original file. Import paths can change,
+  bindings can split across imports and new JSDoc can explain the code. The same commit
+  must delete the old path and transfer its allowance. Later edits, including type
+  extractions, must preserve every read expression and the recorded count. When history
+  is unavailable, the original comparison still applies.
+  The [event writer check](event-writers.mjs) recognises direct named imports
+  of `DecisionEventType` from `@opencrane/events-decisions`, including renamed
+  imports. It checks ownership against the same event name as a literal write.
+  A shadowed name, a different module or a missing field stays unresolved.
   When departure cleanup moves, each recorded read and writer can follow its operation once.
   The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
   the original Server handlers. Each read must have one owner after the split.
@@ -74,6 +84,8 @@ nice -n 10 npm run audit:functions
 `apps/*/src`, `apps/web/state` and `libs/**/src`. Moving a missing description to
 a different field, type or file fails even if the total stays the same. The checker
 includes untracked files and always checks `reviewedModules` in full.
+Document the public fields of an exported class even when a constant names
+the class or the package exports it under a different name.
 
 Use `--modules` to check specific paths without existing allowances. Use
 `--modules-all` to list every missing introduction or public description in app and
@@ -107,8 +119,10 @@ calls and the location of exported types. Run `audit:style-contracts` or
 `audit:typescript` to see inherited findings for each check.
 
 Root lint runs `lint:web-types` for the Web app, state and tests. It also runs
-`lint:protocol-types` for the shared messages and onboarding contracts under
-[Protocol](../libs/protocol/README.md). Both checks inspect explicit types first.
+`lint:protocol-types` for every package under [Protocol](../libs/protocol/README.md).
+The [Protocol check](ci/protocol-types.mjs) also checks that the closest
+package includes each source and test file in its own TypeScript project.
+Both checks inspect explicit types first.
 They then check the types inferred by the compiler in each project.
 For example, returning `new Map()` can lose the key and value types even when
 the function declares a typed result. Preserve both in the constructor.

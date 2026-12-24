@@ -1,4 +1,4 @@
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { grantStream } from '@opencrane/authz';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { envelope } from '@opencrane/event-store';

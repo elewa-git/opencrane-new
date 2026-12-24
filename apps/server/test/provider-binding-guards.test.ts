@@ -5,7 +5,8 @@ import * as authorisation from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import type { AppendCommand, AppendResult } from '@opencrane/event-store';
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { applyProvider, pgDb, providers, routines, ProjectionRunner,
   rebuildProviderProjection } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';

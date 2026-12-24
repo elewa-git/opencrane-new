@@ -37,7 +37,7 @@ and other tabs to stop before submitting the form. The
 
 The [claim page](../../src/app/features/identity/claim/README.md) clears the code
 from the field before it asks the store to submit the form.
-[Protocol](../../../../libs/protocol/main/README.robot.md#identity) checks the
+[Protocol](../../../../libs/protocol/identity/sessions/README.robot.md) checks the
 replies. [Server](../../../server/README.md) decides whether the person can claim.
 
 ## How to run or test it

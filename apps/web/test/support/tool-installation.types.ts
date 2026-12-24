@@ -1,8 +1,9 @@
 import type { z } from 'zod';
+import type { hostedAdmissionSchema } from '@opencrane/protocol';
 import type {
-  hostedAdmissionSchema, hostedChangeReplySchema, hostedRegistrationReplySchema,
-  mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
-} from '@opencrane/protocol';
+  hostedChangeReplySchema, hostedRegistrationReplySchema, mcpDiscoveryStatusSchema,
+  remoteRegistrationReplySchema,
+} from '@opencrane/protocol-tools-installation';
 
 /** A registration may return the server id with the reference when a package is submitted. */
 type HostedRegistration = z.input<typeof hostedRegistrationReplySchema> & { status?: 'appended' };

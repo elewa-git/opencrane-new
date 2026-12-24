@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,28 @@ function checksWorkingFiles() {
   const result = runCheck();
   expect(result.status).toBe(1);
 }
+
+function checksRemainingFilesAfterMove()
+{
+  trackFile('before.md', 'Guide');
+  renameSync(join(repository, 'before.md'), join(repository, 'after.md'));
+  trackFile('other.md', privateEmail);
+  const result = runCheck();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('other.md:1:');
+  expect(result.stderr).not.toContain('ENOENT');
+  expect(result.stderr).not.toContain(privateEmail);
+  trackFile('other.md', 'A public guide');
+  expect(runCheck().status).toBe(0);
+  trackFile('staged.md', privateEmail);
+  renameSync(join(repository, 'staged.md'), join(repository, 'new.md'));
+  const pending = runCheck();
+  expect(pending.status).toBe(1);
+  expect(pending.stderr).toContain('staged.md:1:');
+  expect(pending.stderr).not.toContain(privateEmail);
+}
+
+test('continues checking tracked content after an unstaged move', checksRemainingFilesAfterMove);
 
 function acceptsPublicFiles() {
   const placeholders = '<owner-email> <home> <stack-dir> <worktree> .tools/home/<id>';

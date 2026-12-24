@@ -1,7 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
-import type { EventEnvelope } from '@opencrane/events';
-import type { AuditRecord } from '@opencrane/protocol';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { routineOccurrenceKey } from './audit-routines.ts';
 
 export const auditIdentifier = z.string().regex(/^[\w:.-]{1,300}$/u);

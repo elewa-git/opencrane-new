@@ -72,7 +72,8 @@
     (removeRequested)="openReview($event)" (refreshRequested)="details.refreshMembers()" />
 }
 <oc-modal-sheet [open]="details.reviewOpen()" [title]="details.reviewTitle()" backLabel="Cancel"
-  [returnFocusTo]="reviewOpener" (closed)="details.closeReview()">
+  [returnFocusTo]="reviewFocus.opener()"
+  (closed)="details.closeReview()">
   @if (details.group() && details.reviewMember()) {
     @if (details.reviewGrants().length === 0) {
       <p>No tools, models or assistants are attached to this group.</p>

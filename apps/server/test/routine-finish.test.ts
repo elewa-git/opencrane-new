@@ -3,8 +3,9 @@ import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
-import { getEventDefinition, foldRoutine, type EventEnvelope,
-  type RoutineState } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { foldRoutine, type RoutineState } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { BudgetActor, budgets, readBudget, rebuildBudgetProjection, totals } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';

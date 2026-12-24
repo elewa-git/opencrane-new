@@ -1,6 +1,6 @@
 /** @file Read the same paths from a Git revision and from a developer's checkout. */
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, readFileSync } from 'node:fs';
 
 const productRoots = ['apps', 'libs'];
 const maxBuffer = 128 * 1024 * 1024;
@@ -83,4 +83,46 @@ export function regressions(before, after)
     allowances.set(key, remaining);
   }
   return added;
+}
+
+/** Count affected sites. An oversized folder or library counts once regardless of its size. */
+function countRules(issues)
+{
+  const totals = new Map();
+  for (const issue of issues)
+    totals.set(issue.rule, (totals.get(issue.rule) ?? 0) + 1);
+  return totals;
+}
+
+/** Show the remaining work alongside the findings that fail this run, without quoting source. */
+export function findingsTable(title, current, blocked)
+{
+  const rows = ['### ' + title, ''];
+  if (!current.length)
+    rows.push('No outstanding findings.');
+  else
+  {
+    const all = countRules(current);
+    const failures = countRules(blocked);
+    rows.push('| Rule | Outstanding | Blocking |', '| --- | ---: | ---: |');
+    for (const [rule, total] of all)
+      rows.push('| ' + rule + ' | ' + total + ' | ' + (failures.get(rule) ?? 0) + ' |');
+  }
+  return rows.join('\n') + '\n\n';
+}
+
+/** Publish the same counts locally and in the Actions job that ran the quality checks. */
+export function reportFindings(title, current, blocked)
+{
+  publishTable(findingsTable(title, current, blocked));
+}
+
+/** Keep the terminal and the CI job summary in sync for each non-empty table. */
+export function publishTable(table)
+{
+  if (!table)
+    return;
+  console.log(table);
+  if (process.env.QUALITY_STEP_SUMMARY)
+    appendFileSync(process.env.QUALITY_STEP_SUMMARY, table);
 }

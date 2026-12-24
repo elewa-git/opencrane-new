@@ -4,7 +4,7 @@ import type { tokenIssuer } from '@opencrane/auth';
 import type { Logger } from '@opencrane/observability';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.ts';
-import type { McpDispatchOptions } from '../mcp-dispatch.ts';
+import type { mcpDispatch, McpDispatchOptions } from '../mcp-dispatch.ts';
 import type { models } from '../selection/pricing.ts';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
@@ -24,6 +24,20 @@ export interface DecisionListener
   close: () => Promise<void>;
 }
 
+/** Allow Approver to bind and issue a permit without giving it the operation that sends a call. */
+export type ToolPermitIssuer = ReturnType<typeof mcpDispatch>['permits'];
+
+/** Keep the tool receiver and its outstanding permits under the same gateway owner. */
+export interface ToolListener
+{
+  /** Send authorised tool requests to this private address. */
+  url: string;
+  /** Supply only the permit operations to the permission handler. */
+  permits: ToolPermitIssuer;
+  /** Stop accepting calls and disconnect requests that have not finished. */
+  close: () => Promise<void>;
+}
+
 /** Use the same installation credentials and history reader throughout the decision. */
 export type DecisionServiceIdentity = EgressServiceIdentity & PersonalPlanOptions & {
   conversationHistory: DecisionConversationReader;
@@ -35,7 +49,10 @@ export type DispatchOptions = McpDispatchOptions & { childStart?: ChildStartHand
   maintenancePrepare?: MaintenancePrepare };
 
 /** Supply only the services available to this listener and its private diagnostic log. */
-export interface DecisionHandlerOptions {
+export interface DecisionHandlerOptions
+{
+  /** Issue a single-use permit when Agent Gateway has a receiver for it. */
+  permits?: ToolPermitIssuer | undefined;
   providers?: ProviderVerificationOptions | undefined;
   dispatchOptions?: DispatchOptions | undefined;
   egress?: EgressRelayRegistry | undefined;

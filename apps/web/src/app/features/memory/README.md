@@ -23,16 +23,19 @@ unavailable message. Refused access and other errors appear straight away.
 
 | File | What it does |
 | --- | --- |
-| `memory-panel.component.*` | Pass the session to the [panel store](../../../../state/memory/memory-panel.store.ts), display the results and manage keyboard focus. |
+| `memory-panel.component.*` | Pass the session to the [panel store](../../../../state/memory/memory-panel.store.ts), display results and pass keyboard actions to [dialog focus](../../../../state/memory/focus/README.md). |
 | [Memory state](../../../../state/memory/README.md) | Check read replies, label sources and distinguish a completed save from an uncertain one. |
-| `memory-edit.component.*` | Show the review form and the [editor store](../../../../state/memory/memory-edit.store.ts) result. |
-| `memory-forget.component.*`, [keyboard and focus controls](memory-controls.ts) | Show the removal review and restore focus after the [store](../../../../state/memory/memory-forget.store.ts) confirms removal. |
+| [Edit dialog](edit/README.md) | Show the review form and the [editor store](../../../../state/memory/edit/memory-edit.store.ts) result. |
+| [Forget dialog](forget/README.md), [keyboard and focus controls](memory-controls.ts) | Show the removal review and restore focus after the [store](../../../../state/memory/forget/memory-forget.store.ts) confirms removal. |
 
 ## How it connects
 
 [Chat](../conversations/workspace/README.md) supplies the current session context.
 The [Memory stores](../../../../state/memory/README.md) own each visit and its
 requests. They clear the previous person's data before reading another scope.
+[Memory controls](memory-controls.ts) use the fact kinds from
+[Protocol](../../../../../../libs/protocol/memory/reads/README.md) for both
+the selector and the labels on saved facts.
 [Shared dialogs](../../elements/dialogs/README.md) contain the forms.
 [The server](../../../../../server/README.md) decides which facts may be read or changed.
 Undo and group or assistant-notes editing and forgetting have no controls here.
@@ -44,5 +47,5 @@ Browse [all website pages and shared controls](../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts'
 ```

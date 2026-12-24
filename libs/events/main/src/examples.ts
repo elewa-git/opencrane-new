@@ -1,4 +1,4 @@
-import { modelUsageSchema } from './model-usage.ts';
+import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { conversationProseSchema } from './conversation-prose.ts';
 // Keep these four example event schemas together. They share the field shapes in data.ts,
 // and each other event type has its own strict schema there too.
@@ -38,18 +38,6 @@ export const messagePostedDataSchema = z
   .strict();
 
 export type MessagePostedData = z.infer<typeof messagePostedDataSchema>;
-
-// approval.decided — a person decided a pending "Ask" tool call.
-export const approvalDecidedDataSchema = z
-  .object({
-    approvalId: z.string().min(1),
-    decision: z.enum(['approved', 'rejected']),
-    decidedBy: z.string().min(1),
-    reason: z.string().min(1).optional(),
-  })
-  .strict();
-
-export type ApprovalDecidedData = z.infer<typeof approvalDecidedDataSchema>;
 
 // effect.observed — the gateway saw a real outbound call complete, and
 // this is trusted evidence (as opposed to a computer's own self-report).

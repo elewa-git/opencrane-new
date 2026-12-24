@@ -1,4 +1,5 @@
-import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';
+import { welcomeStartedDataSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 
 const memberId = recordIdSchema;

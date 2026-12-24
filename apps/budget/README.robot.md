@@ -1,0 +1,34 @@
+# Budget leadership
+
+## Entry point
+
+[The private launcher](../../infra/dev-stack/private-services.ts) passes
+`runBudget` to [runPrivateServices](../server/src/models-main.ts). The
+existing models process still owns both database pools and the event store.
+Budget starts no HTTP listener. It has no dependency on Approver, the gateway
+or any scheduled work.
+
+## Lease and defaults
+
+[runBudget](src/main.ts) calls the PostgreSQL [session lock](../../libs/projections/main/src/pg.ts)
+with `budget-leader:<silo>`. Inside that callback it creates one
+[BudgetActor](../../libs/models/main/src/budgets/actor.ts) on the supplied event store.
+`DEFAULT_PAYING_GROUP_ID` falls back to `installation-default` when unset.
+The writer's initial ceilings are 2,000 cents a day and 20,000 cents a month.
+Recorded limits survive restart. Replay and the period append finish before
+the caller receives the writer.
+
+## Failure and shutdown
+
+Reject if locking is unavailable or replay fails. Only a successful start
+invokes `serve(locked, actor)`. Keep the connection locked until the returned
+promise settles, including any listener cleanup. Let the database adapter
+release the lease. Return failures to the process that handles termination
+signals and closes the shared event store and pools.
+
+## Verification
+
+[The startup tests](test/main.test.ts) use temporary JetStream storage and
+a controlled lease. They check the exact lease key, locked connection, initial
+limits, default and configured payer, and cleanup after failure. They do not
+establish independent Pod restart or failover.

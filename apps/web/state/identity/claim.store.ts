@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
-import { sessionIdentitySchema, siloClaimReplySchema, SiloClaimReason, SiloClaimStatus } from '@opencrane/protocol';
+import {
+  sessionIdentitySchema, siloClaimReplySchema, SiloClaimReason, SiloClaimStatus,
+} from '@opencrane/protocol-identity-sessions';
 import { knownLabel } from '../presentation';
 import { ClaimState } from './claim.types';
 

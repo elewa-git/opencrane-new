@@ -23,6 +23,8 @@ const iterators = new Set([
 /** Look inside containers that carry values across callbacks, queues or promises. */
 const containers = new Set([
   'Array', 'ReadonlyArray', 'Promise', 'PromiseLike',
+  // PromiseSettledResult is a union. Only its fulfilled branch carries the result type.
+  'PromiseWithResolvers', 'PromiseFulfilledResult',
   'Set', 'ReadonlySet', 'WeakSet', 'Map', 'ReadonlyMap', 'WeakMap',
 ]);
 
@@ -74,11 +76,17 @@ function _evolves(node)
   return ts.isArrayLiteralExpression(value) && value.elements.length === 0;
 }
 
-/** Destructuring gives each leaf a separate type. A parameter can inherit any from its caller. */
-function _isBinding(node)
+/** Find a single name or literal key. Inspect each leaf of a destructured value separately. */
+function _bindingKey(node)
 {
-  return ts.isVariableDeclaration(node) || ts.isBindingElement(node) ||
-    ts.isParameter(node) || ts.isPropertyDeclaration(node) || ts.isPropertyAssignment(node);
+  if (!ts.isVariableDeclaration(node) && !ts.isBindingElement(node) &&
+      !ts.isParameter(node) && !ts.isPropertyDeclaration(node) && !ts.isPropertyAssignment(node))
+    return;
+  if (ts.isIdentifier(node.name))
+    return node.name;
+  const key = ts.isComputedPropertyName(node.name) ? node.name.expression : node.name;
+  if (ts.isStringLiteralLike(key) || ts.isNumericLiteral(key))
+    return key;
 }
 
 /** Avoid counting a construction twice when the variable already carries the same type. */
@@ -88,7 +96,7 @@ function _uncheckedConstruction(node, checker)
   const unchecked = _uncheckedType(checker.getTypeAtLocation(node), checker);
   if (!unchecked)
     return;
-  if (_isBinding(parent) && ts.isIdentifier(parent.name))
+  if (_bindingKey(parent))
   {
     const binding = checker.getTypeAtLocation(parent.name);
     if (_uncheckedType(binding, checker) === unchecked)
@@ -98,7 +106,7 @@ function _uncheckedConstruction(node, checker)
 }
 
 /** Check a typed target's initial value before its annotation can hide the source type. */
-function _inspectBinding(node, checker, report)
+function _inspectBinding(node, key, checker, report)
 {
   // Strict TypeScript gives an unannotated catch variable its own type. Check uses after narrowing.
   if (ts.isCatchClause(node.parent) && !node.type)
@@ -108,7 +116,7 @@ function _inspectBinding(node, checker, report)
   if (unchecked)
   {
     const label = _evolves(node) ? 'evolving' : 'binding';
-    report(node.name, label, node.name.text, unchecked);
+    report(node.name, label, key.text, unchecked);
     return;
   }
   if (!node.initializer || ts.isNewExpression(node.initializer))
@@ -116,7 +124,15 @@ function _inspectBinding(node, checker, report)
   const value = checker.getTypeAtLocation(node.initializer);
   const source = _uncheckedType(value, checker);
   if (source)
-    report(node.name, 'assignment', node.name.text, source);
+    report(node.name, 'assignment', key.text, source);
+}
+
+/** Compare literal keys by value in memory but never print a private field from a fixture. */
+function _displayName(node, name)
+{
+  if (ts.isStringLiteralLike(node) || ts.isNumericLiteral(node) || ts.isComputedPropertyName(node))
+    return '<property>';
+  return name;
 }
 
 /** Report locations and names only. Source expressions may contain private fixture data. */
@@ -129,7 +145,7 @@ function _inspect(file, checker)
   {
     const position = file.getLineAndCharacterOfPosition(node.getStart(file));
     const location = path + ':' + (position.line + 1);
-    const subject = name ? ' ' + name : '';
+    const subject = name ? ' ' + _displayName(node, name) : '';
     console.log(location + ' ' + label + subject + ' ' + problem);
     // Keep reporting the remaining files even after the first failed check.
     if (check)
@@ -180,8 +196,9 @@ export function inspectInferred(file, checker, report)
   /** Check the type used by callers, after annotations and contextual typing. */
   function _visit(node)
   {
-    if (_isBinding(node) && ts.isIdentifier(node.name))
-      _inspectBinding(node, checker, report);
+    const key = _bindingKey(node);
+    if (key)
+      _inspectBinding(node, key, checker, report);
     if (ts.isNewExpression(node))
     {
       const problem = _uncheckedConstruction(node, checker);

@@ -1,13 +1,16 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { createHmac } from 'node:crypto';
 import { z } from 'zod';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema,
-  parseEventByType } from '@opencrane/events';
+import {
+  memoryMaintenanceBoundDataSchema,
+  memoryMaintenanceRecordedDataSchema,
+} from '@opencrane/events/memory';
+import { parseEventByType } from '@opencrane/events/parse';
 import type { StoredEvent } from '@opencrane/event-store';
 import { selectMaintenanceInputs, type MaintenanceFact } from '@opencrane/projections';
 import { memoryAccessChecks, scopeAccess, readAssistant, MemoryRefused,

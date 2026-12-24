@@ -1,13 +1,17 @@
+/** @file Rebuild tool policy from saved registrations, reviews and publication records. */
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import {
-  getEventDefinition,
-  hostedCredentialContractSchema,
+  hostedCredentialContractSchema, startupRefusalSchema,
+} from '@opencrane/events-tools-credentials/startup';
+import { CredentialMode } from '@opencrane/events-tools-credentials/values';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import {
   mcpServerReviewedDataSchema,
   mcpPublicationIntentDataSchema,
   mcpConfigurationObservationSchema,
-  type EventEnvelope,
 } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
@@ -181,9 +185,10 @@ function applyConfigurationObservation(state: ToolPolicy, event: EventEnvelope,
   return observed;
 }
 
+/** Keep a failed start blocked until a new discovery confirms the server is safe to use. */
 function applyRejection(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy {
-  // Keep rejection through review until a checked discovery validates this server again.
-  if (isStartupRefusal(data)) {
+  const refusal = startupRefusalSchema.safeParse(data['reason']);
+  if (refusal.success) {
     return { ...state, rejected: true, startupReviewRequired: true };
   }
   return { ...state, rejected: true };
@@ -229,15 +234,11 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
   return tools?.map(blockTool) ?? null;
 }
 
+/** Ask for review when a hosted server has installation settings or uses credentials at startup. */
 function requiresStartupReview(data: Record<string, unknown>) {
   const contract = hostedCredentialContractSchema.safeParse(data['credentialContract']);
   return data['kind'] === 'hosted' && (data['installation'] !== undefined ||
-    (contract.success && contract.data.credentialMode !== 'per_call'));
-}
-
-function isStartupRefusal(data: Record<string, unknown>) {
-  return data['reason'] === 'startup_contract_unverified' ||
-    data['reason'] === 'lasting_startup_secret_required';
+    (contract.success && contract.data.credentialMode !== CredentialMode.PerCall));
 }
 
 function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: Catalogue) {

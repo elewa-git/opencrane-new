@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-tools-installation",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check registry searches and replies while an admin registers a tool server.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/tool-installation.ts",
+    "./registry-query": "./src/registry-query.ts",
+    "./types": "./src/tool-installation.types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

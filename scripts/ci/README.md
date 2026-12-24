@@ -25,11 +25,19 @@ flowchart LR
 
 ## What it is responsible for
 
-- Count files in each library and app folder. Find re-exports and service
-  listeners in libraries. Run `nice -n 10 npm run audit:architecture` for
+- List libraries and app folders above five files, largest first. Run
+  `nice -n 10 npm run lint:architecture` to see which ones grew.
+  Find re-exports and service
+  listeners in libraries. Check which process starts each child and handles
+  shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
+- Resolve names in the [supplied source files](bindings.mjs) for architecture checks
+  and the [event writer check](../event-writers.mjs). A local variable can hide an
+  imported name, so both checks look at the declaration visible at the point of use.
 - Check package guides, examples, JSDoc and Angular state ownership.
 - Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).
+  Find every [Protocol project](protocol-types.mjs), including nested packages,
+  and check that each one covers its tests.
   Compare new code with Git and keep the full list available for review.
 - Run image and browser tests in parallel jobs.
 - Balance four test jobs, called shards, using saved test durations and two workers each.
@@ -91,7 +99,7 @@ references in those guides. The README check uses Node and Git without extra ins
 
 The [size report](size-report.mjs) shows source and test lines for each app and
 library package. A library can have several packages. For example,
-`libs/agents/main` and `libs/agents/personal/onboarding` each have a row.
+`libs/agents/shared` and `libs/agents/personal/onboarding` each have a row.
 The report also compares the last two weeks on main and shows what a pull
 request adds and removes. It sets no pass or fail threshold.
 
@@ -102,10 +110,12 @@ to each total and how the report handles a package move.
 
 Run these from the repository root. The [quality runner](quality.mjs) prints
 each result, continues after a failure and returns a failed status if any
-check failed. A strict audit includes the remaining work on existing code.
+check failed. The summary shows outstanding findings and how many block
+this change. A strict audit treats every outstanding finding as blocking.
 
 | Command | What it checks |
 | --- | --- |
+| `nice -n 10 npm run quality:docs` | Guides, workspace graph, links, release notes and event catalogue |
 | `nice -n 10 npm run quality` | All lint commands, source types, event catalogue and CI tools |
 | `nice -n 10 npm run quality:strict` | The complete inventory for checks being introduced gradually |
 | `nice -n 10 npm run quality:full` | Source checks, Angular build and tests, then the root test suite |

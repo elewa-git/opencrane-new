@@ -10,6 +10,8 @@ describes the behaviour.
 
 ## Main files
 
+- [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
+  Models checks the binary and routes. The fixture owner must stop the child.
 - [Decision requests](test-decision.ts) exercise the policy handler on a temporary loopback port.
   The test supplies the budget actor and must close the port afterwards.
 

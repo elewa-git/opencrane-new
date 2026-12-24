@@ -80,3 +80,28 @@ function keepFailures()
 }
 
 test('failed and interrupted commands fail the gate while independent results survive', keepFailures);
+
+function documentationOnly()
+{
+  const expected = [
+    'lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog',
+    'check:events',
+  ];
+  assert.deepEqual(checks('docs'), expected);
+  for (const name of expected)
+    assert.ok(checks('source').includes(name), name);
+}
+
+test('keep the documentation and graph checks in both CI paths', documentationOnly);
+
+function comparePushWithPreviousRevision()
+{
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const lint = workflow.split('\n        id: lint\n')[1].split('\n      - name:')[0];
+  const base = "github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha";
+  assert.ok(lint.includes('          BASE_SHA: ${{ ' + base + ' }}'));
+  assert.doesNotMatch(lint, /QUALITY_BASE_SHA:/u);
+  assert.match(lint, /npm run lint\b/u);
+}
+
+test('use the previous revision for all lint gates on a main push', comparePushWithPreviousRevision);

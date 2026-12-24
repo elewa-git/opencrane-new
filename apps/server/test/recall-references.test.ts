@@ -3,7 +3,7 @@ import type {
   memoryCorrectedEventSchema,
   memoryForgottenDataSchema,
   memoryWrittenDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/memory';
 import { databases } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/memory/references';

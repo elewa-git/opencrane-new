@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 const failure = { id: 'failure', commandId: 'failure',
   type: 'conversation.child_start_failed', source: 'opencrane-server', silo: 'test',

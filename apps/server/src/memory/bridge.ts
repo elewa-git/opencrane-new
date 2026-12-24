@@ -5,8 +5,8 @@ import { readRecordedContext } from '@opencrane/events';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore } from '@opencrane/event-store';
-import { agentTurnStopRequestedDataSchema,
-  type MemoryContextRecord } from '@opencrane/events';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events';
+import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts, readChatStopRows, type ChatFacts } from '@opencrane/conversations/chat-summary';

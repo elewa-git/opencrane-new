@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type {
   FastifyBodyParser,
   FastifyError,
@@ -14,14 +14,15 @@ import type { ChatOptions } from '../chat/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
-import { uploadFile, uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { uploadFile } from './inspection/upload.ts';
 import {
   FileRefusal,
   FileUnavailable,
   isDependencyOutage,
   parseFileInput,
 } from '@opencrane/files';
-import type { SubmissionOptions } from '@opencrane/files-submission';
+import type { FileOptions as SubmissionOptions } from '@opencrane/files-submission/options';
 import { fileListApplying, findFileAtPath, visibleFiles } from '@opencrane/files/delivery';
 
 export interface FileOptions extends Omit<ChatOptions, 'keys'>, SubmissionOptions {

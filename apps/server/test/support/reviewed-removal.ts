@@ -5,7 +5,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
 import { computers, conversations, members, routines,
   type ProjectionRunner } from '@opencrane/projections';
-import { memberDepartureSchema } from '@opencrane/protocol';
+import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { expect } from 'vitest';
 import type { GroupOptions } from '@opencrane/tools';
 

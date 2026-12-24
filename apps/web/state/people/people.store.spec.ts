@@ -1,8 +1,8 @@
 import { isSignal, signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../test/support/deferred-reply';
-import { InviteStore } from './invite.store';
-import { MembersStore } from './members.store';
+import { InviteStore } from './invitations/invite.store';
+import { MembersStore } from './members/search/members.store';
 import { PeopleStore } from './people.store';
 
 function restore() {

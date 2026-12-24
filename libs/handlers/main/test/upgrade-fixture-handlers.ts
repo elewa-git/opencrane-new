@@ -1,4 +1,4 @@
-import type { HandlerName } from '@opencrane/events';
+import type { HandlerName } from '@opencrane/events/handlers';
 
 export const upgradeFixtureHandlerNames = [
   'update-openfga', 'seed-ownership', 'confirm-ownership', 'seed-model-grants',

@@ -8,7 +8,7 @@ import { createLogger } from '@opencrane/observability';
 import { until } from '@opencrane/authz/testing';
 import * as models from '@opencrane/people';
 import { ownershipCommand } from '@opencrane/people/ownership';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { z } from 'zod';
 
 const connection = await connectNats();

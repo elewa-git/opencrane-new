@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { selectMaintenanceInputs, type MaintenanceFact } from '../src/memory-maintenance.ts';
 
 function fact(memoryId: string, position: number, encryptedBytes = 4124): MaintenanceFact {

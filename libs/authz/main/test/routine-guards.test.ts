@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { checkRoutine } from '../src/routines.ts';
 import { supersededEvent } from '../src/backfill.ts';
 import { objectId, TupleClient, type Tuple } from '../src/client.ts';

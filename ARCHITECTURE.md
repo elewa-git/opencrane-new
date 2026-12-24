@@ -13,6 +13,7 @@ shows the saved outcome.
 | Which other areas does a feature need? | [Dependency graphs](docs/architecture/dependencies.md) and [44 examples](docs/architecture/domain-dependencies.csv) |
 | Where do screens, stores and contracts go? | [Web application](#web-application) |
 | How do we move safely? | [Prerequisite graph](#migration-order-and-proof) and [phased plan](docs/architecture/migration-plan.md) |
+| Which rules does CI check? | [Quality checks and review evidence](docs/architecture/quality-checks.md) |
 | Where should a reviewer start? | [Review context and open questions](docs/architecture/review-context.md) |
 
 The [system map](README.md) describes the running product. The starting revision is
@@ -45,13 +46,26 @@ flowchart LR
   isolation -->|manage the Pod| computer
 ```
 
-Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
+Follow the [survey store](apps/web/state/onboarding/survey/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [private launcher](infra/dev-stack/private-services.ts) supplies Approver to the
-[budget leader](apps/server/src/models-main.ts). The leader starts the gateway as a
-child process. The [Approver listener](apps/approver/src/main.ts)
+The [private launcher](infra/dev-stack/private-services.ts) supplies
+[Budget](apps/budget/README.md), Approver and [Agent Gateway](apps/agent-gateway/README.md)
+to the [models process](apps/server/src/models-main.ts). Budget takes the silo
+lease and starts one writer. The process keeps the same locked connection
+through shutdown. [Agent Gateway](apps/agent-gateway/src/main.ts) starts the reviewed
+binary after the writer and both private HTTP listeners are ready.
+For tool calls, [startup](libs/models/main/src/admission/gateway.ts) and
+[catalogue updates](libs/tools/catalogue/src/gateway/gateway-renderer.ts)
+keep the permission and delivery addresses separate. Approver can issue
+a permit. Only the [gateway receiver](apps/agent-gateway/src/tool-listener.ts)
+can consume it. The receiver removes it on the first attempt, even if the body
+or destination has changed. The permit still lives in the same process.
+For an approved connection to an outside site, the process supplies
+a [local TCP listener](apps/agent-gateway/src/README.md) to the
+[relay registry](libs/models/main/src/admission/egress-relay.ts).
+The [Approver listener](apps/approver/src/main.ts)
 opens a loopback port and uses the budget actor in the same Node process. The [packaged installation](infra/package/chart/templates/apps.yaml)
 runs the models container beside Server in one Pod. The
 [five independent deployments](#application-responsibilities) are the target.
@@ -62,7 +76,7 @@ The existing listener combines several jobs. These are the paths to separate.
 | --- | --- |
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
-| [Gateway](libs/models/main/src/admission/gateway.ts) | Checks permission there and also routes MCP dispatch through that process. Its [request handler](libs/models/main/src/decision.ts) still checks routine runs and calls the budget actor. |
+| [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
 | [Catalogue installation](apps/server/src/integrations/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Contact remote tool servers for discovery. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
 ## Business and platform libraries
@@ -123,8 +137,14 @@ Before the next call, Models checks the recorded revisions and the member's curr
 The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
+The [Web reader](apps/web/state/memory/requests/memory-panel-reads.ts) checks the reply
+with [Protocol](libs/protocol/memory/reads/README.md) and matches the scope
+and fact to the current request. A member can still read a fact after losing
+access to its source. Both the label and the link must then disappear.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
+Web [checks each receipt](libs/protocol/memory/receipts/README.md) against
+the change the member requested before confirming it.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
 revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
 when they change, expire or the person loses access. Server sends Stop to
@@ -133,6 +153,7 @@ the computer running that turn. All four packages run inside Server.
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
+  web -.->|validate each reply| readContract["Protocol · Memory reads"]
   server -->|scope and requester| memory["Shared Memory readers"]
   ops["Ops nightly worker"] -->|checks supporting revisions| memory
   models["Models"] -->|checks access history and revisions| memory
@@ -548,7 +569,7 @@ own changes without loading the budget writer to obtain those helpers.
 
 ### Following a welcome answer
 
-When welcome is enabled, [the store](apps/web/state/onboarding/welcome-chat.store.ts)
+When welcome is enabled, [the store](apps/web/state/onboarding/chat/welcome-chat.store.ts)
 sends the answer to [Server](apps/server/src/onboarding/routes.ts). The store checks the
 reply against [Protocol](libs/protocol/agents/onboarding/src/welcome.ts).
 A saved answer can remain pending until the worker records completion.
@@ -652,13 +673,21 @@ apps/web/
 │   │   └── status/
 │   └── features/
 │       ├── people/
-│       │   ├── elements/             Member picker and role badge
+│       │   ├── directory/            Member search and group creation
+│       │   ├── elements/             Lists, group controls and invitation drawer
+│       │   ├── groups/               Membership reviews
+│       │   ├── invitations/          Accept an invitation after sign-in
+│       │   ├── ownership/            Appointments and step-downs
+│       │   ├── shared-assistants/    Group assistant setup
 │       │   └── members/
-│       │       ├── members.component.ts
-│       │       ├── members.component.html
-│       │       ├── members.component.css
-│       │       └── members.component.spec.ts
-│       ├── agents/welcome/           Survey, persona and welcome screens
+│       │       ├── member-detail-screen.component.ts
+│       │       ├── member-detail-screen.component.html
+│       │       ├── member-detail-screen.component.css
+│       │       └── test/             Details, roles and departures
+│       ├── agents/welcome/
+│       │   ├── survey/               Survey form and screen tests
+│       │   ├── persona/              Review and confirmation dialogs
+│       │   └── chat/                 Saved welcome or assistant setup
 │       ├── conversations/            Workspace, direct chat and history
 │       ├── computers/                Live view and screenshots
 │       ├── tools/                    Integrations, accounts and approvals
@@ -670,13 +699,23 @@ apps/web/
 │       └── record/
 └── state/                            Angular state library private to Web
     ├── people/
-    │   └── members.store.ts
+    │   ├── people.store.ts           Directory visit and new group
+    │   ├── members/
+    │   │   ├── member-detail.store.ts
+    │   │   └── search/members.store.ts
+    │   ├── groups/                   Membership and search panel
+    │   ├── invitations/              Issue and accept links
+    │   ├── ownership/                Owner list and pending commands
+    │   └── shared-assistants/         Group choices and creation
     └── onboarding/
-        ├── onboarding-progress.store.ts
-        ├── onboarding-progress.store.spec.ts
-        ├── survey.store.ts
-        ├── persona-review.store.ts
-        └── welcome-chat.store.ts
+        ├── entry.ts                  Next page after sign-in
+        ├── requests/                 Shared sender and reply reader
+        ├── progress/                 Checked answers for one visit
+        ├── survey/
+        │   ├── survey.store.ts
+        │   └── drafts/               Name, style and task choices
+        ├── persona/                  Current revision and changes
+        └── chat/                     Answer and archive choice
 ```
 
 ### How a screen gets its data

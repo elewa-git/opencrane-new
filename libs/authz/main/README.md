@@ -2,31 +2,34 @@
 
 ## What this is
 
-Checks and updates who may use OpenCrane resources. It answers access questions
-for the server and AI access library using
-[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service), a permissions service.
-[libs/auth](../../auth/README.md) checks who you are; this package checks what you may do.
+Checks and updates who may use OpenCrane resources.
+[Auth](../../auth/README.md) identifies the caller. This package checks
+whether that caller may act, for example whether a member may use a
+particular assistant.
 
 ## Where it fits
 
-This shared library is used by [apps/server](../../../apps/server/README.md), the back
-end, [libs/models](../../models/README.md), the AI access library, and
-[apps/ops](../../../apps/ops/README.md), the background workers.
-A [reaction](../../../GLOSSARY.md#reaction-handler), work following a saved change,
-copies permission changes from the [event log](../../../GLOSSARY.md#event-log-event-store)
-into OpenFGA. Those records can be
-rebuilt from the log.
+[Authz](../README.md) implements the [permission checks](../../../docs/architecture/areas.md#permission)
+used by [Server](../../../apps/server/src/chat/personal-chat-setup.ts) and
+[Models](../../models/main/src/native-call-check.ts). A saved change to
+membership can affect access before background work finishes. The checks
+use the event history and the record of changes already applied to
+[OpenFGA](../../../GLOSSARY.md#openfga-permissions-service).
+
+[Ops](../../../apps/ops/src/worker.ts) runs the
+[permission update](src/members.ts) as a background job. It copies changes
+from the event log into OpenFGA. Operators can rebuild the permission
+records from that history.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> authz["libs/authz<br/>who may use what"]
-  server["apps/server<br/>back end"] -.->|checks chat and routine access| authz
-  models["libs/models<br/>AI access and spending"] -.->|checks turns, tool access and receipts| authz
-  ops["apps/ops<br/>background workers"] -.->|checks routine claims and run links| authz
-  authz -->|checks permissions, including routine ownership| fga["OpenFGA<br/>permissions service"]
-  authz -.->|reads membership before ownership| store["libs/event-store<br/>saved changes"]
-  authz -.->|reads older grant references| events["libs/events<br/>event definitions"]
-  authz -.-> handlers["libs/handlers<br/>background jobs"]
+  server["apps/server<br/>chat requests"] -.->|checks assistant access| authz["libs/authz/main<br/>permission checks and updates"]
+  models["libs/models<br/>AI access rules"] -.->|checks active turns| authz
+  ops["apps/ops<br/>background workers"] -.->|runs permission updates| authz
+  authz -->|checks and updates permissions| fga["OpenFGA<br/>permission service"]
+  authz -.-> store["libs/event-store<br/>saved access changes"]
+  authz -.-> events["libs/events<br/>event definitions"]
+  authz -.-> handlers["libs/handlers<br/>job registration"]
 ```
 
 ## What it is responsible for

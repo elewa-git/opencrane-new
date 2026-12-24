@@ -93,6 +93,10 @@ environment when a test needs to check the computer’s own secret values.
 
 ## Command activity reports
 
+[Report handling](src/chat/reports.ts) uses `ComputerReportType` from
+`@opencrane/events-conversations-reports`. Only Server may record a turn
+admission on the computer stream.
+
 Turn failure reports use the shared reasons in
 `@opencrane/events/bridge-failure-reason`. The server saves `model_output_limit`
 when Codex reaches its response length limit. It saves `model_access_refused`
@@ -196,6 +200,10 @@ This is a local fixture check. Native memory admission stays disabled. Fresh-ins
 recall qualification is NOT RUN. No access deadline or event contract changes.
 
 ## Bounded routine presence in member reviews
+
+[Routine outcome checks](src/routine-success.ts) use the
+[company release schema](../../libs/events/tools/credentials/README.robot.md#release-for-one-request)
+for already recorded calls. This check cannot start a new routine.
 
 Member inventory excludes routine references and category aggregation from its member
 index query. It calls `providerRoutinePresence` from `@opencrane/projections`.
@@ -1368,7 +1376,7 @@ Disabling secure cookies or allowing insecure OIDC HTTP is only for local testin
 
 ## File refusal reasons
 
-The [Files worker](../../libs/files/submission/src/types-worker.ts) chooses a fixed reason
+The [Files worker](src/files/inspection/types-worker.ts) chooses a fixed reason
 when inspection refuses a file. Its launcher checks the code after the worker copies the error. The upload response adds
 `reason`; the request log records only that code alongside ordinary request facts.
 Parser errors and document details never enter those lines. Refused inspection
@@ -2048,7 +2056,7 @@ their status meanings and the required replay for existing installations.
 Decision and observed outcome are separate. An allowed request
 with a saved tool start but no saved dispatch outcome reads `unknown`, even if a
 generic effect reports success. The outcome filter and rebuild preserve this result. The
-[shared response contract](../../libs/protocol/main/src/audit.ts) is strict and permits
+[shared response contract](../../libs/protocol/record/history/src/audit.ts) is strict and permits
 only fixed readable reasons. Run the `audit` ops worker alongside the existing
 projections. API startup enables these reads with the existing event store,
 database, member feed and OpenFGA settings; no conversation encryption key is needed.
@@ -2142,7 +2150,9 @@ and the fixed filters `version=latest` and `limit=100` to the
 at `https://registry.modelcontextprotocol.io/v0.1/servers`. The request has a
 five-second deadline and a 1 MiB response limit. It follows no redirects.
 
-[The route](src/integrations/registry-search.ts) performs the HTTP request.
+[Protocol](../../libs/protocol/tools/installation/src/registry-query.ts)
+checks the search term before [the route](src/integrations/registry-search.ts)
+performs the HTTP request.
 [Tools](../../libs/tools/catalogue/src/registry-search.ts) checks the reply.
 A successful search returns `{ rows: [{ name, description, version, locator }] }`.
 The first page supplies at most 20 distinct direct HTTPS addresses for active,
@@ -2352,6 +2362,11 @@ The tests above also cover these detail responses, conflicting settlement, slow
 history and unrelated chat activity. No new event or dependency is needed.
 
 Flat group administration is available through the [groups HTTP interface](../../docs/api/groups.md).
+[Group request checks](../../libs/protocol/people/groups/README.robot.md)
+validate the body and the optional path identifier. The [route](src/members/group-routes.ts)
+passes the completed request to `@opencrane/people/groups`. Missing membership is
+refused. An unexpected failure logs the route and error category before replying
+with HTTP 503. Neither the group name nor the submitted body belongs in this log.
 
 Group list, group detail, group command status, ownership and ownership command
 status GETs load their results before checking current event-backed membership
@@ -4891,10 +4906,29 @@ retry validation. Tests also cover receipt recovery after a later failure and re
 changed source, audience and spending fields in retry input.
 Activation, root allocation and bridge release are not built. Fresh-install qualification: NOT RUN.
 
+## Private Memory installation check
+
+[The reader](src/qualification/reader.ts) supplies a supervised probe to
+[Isolation](../../libs/isolation/main/src/protection/deployment.ts) for both
+personal tool requests and the current budget leader. The collector uses the
+same [launcher](src/qualification/container-process.ts). Keep
+[supervisor.mjs](src/qualification/supervisor.mjs) beside it in the image.
+The launcher reads that file as source for Docker exec. The administrator chooses
+the container and command. Never pass either from an assistant request.
+Pass the container ID, command arguments, input text and a response schema to
+`runInContainer`. A successful exit still requires valid JSON and a matching
+reply. The function returns the schema's output or rejects the request.
+See [the process limits](../../libs/isolation/main/README.robot.md#container-checks)
+and [the collector](../../scripts/private-memory-qualification/README.robot.md).
+
 ## Models relay startup (Part of #61)
 
 Inside the budget leader lock, `models-main.ts` calls `startEgress` once and passes its
-registry to `startDecision`. The library owns the private evidence directory, retained
+registry to `startDecision`. The [gateway listener](../agent-gateway/src/relay-listener.ts)
+binds an ephemeral port on `127.0.0.1` only after final confirmation. The registry
+keeps the port reserved until expiry even when a connection closes early.
+A bind failure records one failure and prevents a second use of the permit.
+The library owns the private evidence directory, retained
 receipt checks and bounded shutdown. The process supplies `egressDecisionUrl` and the
 signing service to enable supervised HTTPS requests from the computer bridge.
 Organisation settings control the optional domain list. General worker networking
@@ -7659,10 +7693,13 @@ reconnects cannot skip unfinished publication. The binding event has no reaction
 ## Private service startup
 
 [The current launcher](../../infra/dev-stack/private-services.ts) supplies
-[Approver](../approver/src/main.ts) to [runPrivateServices](src/models-main.ts).
-Start the launcher once with `npm run models -w apps/server`. The budget leader
-starts the listener only after acquiring the existing silo lease. It waits for
-the gateway and the listener to close before releasing that lease.
+[Budget](../budget/src/main.ts), [Approver](../approver/src/main.ts), the
+[relay host](../agent-gateway/README.robot.md) and the
+[gateway launcher](../agent-gateway/src/main.ts) to [runPrivateServices](src/models-main.ts).
+Start the launcher once with `npm run models -w apps/server`. Budget holds
+the existing silo lease and supplies the locked connection and started writer.
+The services close the gateway and listener before returning control to Budget.
+Only then does the process close the event store and both database pools.
 
 ## Saved routine Stop recovery
 

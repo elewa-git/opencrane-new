@@ -1,12 +1,15 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { Binding } from '@opencrane/authz';
 import { lostMemoryAccess } from './access-loss.ts';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema, memoryCorrectedEventSchema,
-  memoryForgottenEventSchema, type MemoryContextRecord } from '@opencrane/events';
+import {
+  memoryContextRecordedEventSchema,
+  type MemoryContextRecord,
+} from '@opencrane/events/memory-context';
+import { memoryCorrectedEventSchema, memoryForgottenEventSchema } from '@opencrane/events/memory';
 import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import { memoryReferences } from '@opencrane/memory/references';
 import { history } from '@opencrane/event-store';

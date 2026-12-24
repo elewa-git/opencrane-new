@@ -1,5 +1,5 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { envelope, readEventAt, type EventStore } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';

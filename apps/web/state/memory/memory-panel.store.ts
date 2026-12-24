@@ -1,6 +1,14 @@
+/** @file Keep a single Memory visit current when a person changes scope or loses access. */
 import { signal } from '@angular/core';
-import type { MemoryPage } from '@opencrane/protocol';
-import { canReadScope, type Fact, type PageFact, type Scope, type Source } from './memory-panel-data';
+import type {
+  MemoryFact as Fact,
+  MemoryPage,
+  MemoryPageFact as PageFact,
+  MemoryScope as Scope,
+  MemorySource as Source,
+} from '@opencrane/protocol-memory-reads/types';
+import { MemoryReadReason, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
+import { canReadScope } from './memory-panel-data';
 import { factIndex, withoutForgetTarget, withoutHiddenFactText } from './memory-panel-forget';
 import {
   isCurrentDetailRead,
@@ -12,8 +20,8 @@ import {
   scopeHasId,
   scopeUrl,
   selectedScopeAudience,
-} from './memory-panel-reads';
-import type { DetailRead, JsonRead } from './memory-panel-reads.types';
+} from './requests/memory-panel-reads';
+import { ReadOutcome, type DetailRead, type JsonRead } from './requests/memory-panel-reads.types';
 import {
   DetailState,
   ListState,
@@ -21,7 +29,14 @@ import {
   type ForgetReview,
   type MemoryContext,
 } from './memory-panel.types';
-import { MemorySaveStore } from './memory-save.store';
+import { MemorySaveStore } from './save/memory-save.store';
+
+/** Clear the last readable text whenever Server withdraws that revision. */
+const hiddenReasons = new Set<string>([
+  MemoryReadReason.Forgotten,
+  MemoryReadReason.Quarantined,
+  MemoryReadReason.Destroyed,
+]);
 
 /** Keep private facts and their pending requests within one visit to Memory. */
 export class MemoryPanelStore<Opener>
@@ -49,20 +64,35 @@ export class MemoryPanelStore<Opener>
   private listController?: AbortController;
   private detailController?: AbortController;
 
+  /** List the collections this person can currently read. */
   readonly scopes = this.scopeList.asReadonly();
+  /** Show one page of results for the selected collection and search. */
   readonly facts = this.factList.asReadonly();
+  /** Offer only the source information returned with the current detail. */
   readonly sources = this.sourceList.asReadonly();
+  /** Identify the collection used for subsequent reads and changes. */
   readonly selectedScope = this.scopeId.asReadonly();
+  /** Expose the fact only while its detail is available to this person. */
   readonly selectedFact = this.fact.asReadonly();
+  /** Allow a correction only when the current detail grants permission. */
   readonly detailCanCorrect = this.canCorrect.asReadonly();
+  /** Allow removal only when the current detail grants permission. */
   readonly detailCanForget = this.canForget.asReadonly();
+  /** Keep earlier removal reviews available while another fact is selected. */
   readonly forgetTargets = this.reviews.asReadonly();
+  /** Show whether the panel can offer collections for this visit. */
   readonly state = this.scopeStatus.asReadonly();
+  /** Distinguish an empty result from a failed or pending search. */
   readonly listState = this.listStatus.asReadonly();
+  /** Keep unavailable details separate from confirmed removals. */
   readonly detailState = this.detailStatus.asReadonly();
+  /** Hold the search text for this collection in page memory. */
   readonly query = this.search.asReadonly();
+  /** Identify the current results page or use null for the first page. */
   readonly cursor = this.page.asReadonly();
+  /** Offer the next page only when Server returned a cursor. */
   readonly nextCursor = this.next.asReadonly();
+  /** Keep the save draft and its recovery command within the current visit. */
   readonly saveForm = new MemorySaveStore(this.revoke.bind(this));
 
   /** Release the old view's focus targets whenever its permissions or scope change. */
@@ -90,12 +120,12 @@ export class MemoryPanelStore<Opener>
     const result = await readScopes(url, controller.signal, waiting);
     if (!isCurrentScopeRead(controller, requestId, this.scopeRequestId))
       return;
-    if (result.kind === 'access')
+    if (result.kind === ReadOutcome.AccessLost)
     {
       this.revoke();
       return;
     }
-    if (result.kind !== 'ok')
+    if (result.kind !== ReadOutcome.Checked)
     {
       this.scopeStatus.set(ScopeState.Unavailable);
       return;
@@ -153,7 +183,8 @@ export class MemoryPanelStore<Opener>
   currentScopeKind(): Scope['scopeKind'] | undefined
   {
     const matches = scopeHasId.bind(null, this.selectedScope());
-    const scope = this.scopes().find(matches);
+    const scopes = this.scopes();
+    const scope = scopes.find(matches);
     return scope?.scopeKind;
   }
 
@@ -220,16 +251,16 @@ export class MemoryPanelStore<Opener>
   {
     switch (result.kind)
     {
-      case 'access':
+      case ReadOutcome.AccessLost:
         this.revoke();
         return;
-      case 'invalid':
+      case ReadOutcome.Invalid:
         this.factList.set([]);
         this.listStatus.set(ListState.Invalid);
         this.page.set(null);
         this.next.set(null);
         return;
-      case 'conflict':
+      case ReadOutcome.Conflict:
       {
         const hadCursor = this.cursor() !== null;
         this.page.set(null);
@@ -240,10 +271,10 @@ export class MemoryPanelStore<Opener>
           this.listStatus.set(ListState.Conflict);
         return;
       }
-      case 'unavailable':
+      case ReadOutcome.Unavailable:
         this.listStatus.set(ListState.Unavailable);
         return;
-      case 'ok':
+      case ReadOutcome.Checked:
         this.showFacts(result.body.facts);
         this.next.set(result.body.nextCursor);
     }
@@ -287,22 +318,23 @@ export class MemoryPanelStore<Opener>
   {
     switch (result.kind)
     {
-      case 'access':
+      case ReadOutcome.AccessLost:
         this.revoke();
         return;
-      case 'ok':
+      case ReadOutcome.Checked:
         if (changed)
           this.stopList();
         this.replaceRevision(result.detail.fact);
         this.sourceList.set(result.detail.sources);
         this.canCorrect.set(result.detail.canCorrect === true);
-        this.canForget.set(result.detail.canForget && this.currentScopeKind() === 'person');
+        this.canForget.set(result.detail.canForget &&
+          this.currentScopeKind() === MemoryScopeKind.Person);
         this.detailStatus.set(DetailState.Ready);
         return;
-      case 'missing':
+      case ReadOutcome.Missing:
         this.markMissing(result.reason);
         return;
-      case 'unavailable':
+      case ReadOutcome.Unavailable:
         this.detailStatus.set(DetailState.Unavailable);
     }
   }
@@ -322,7 +354,7 @@ export class MemoryPanelStore<Opener>
   private markMissing(reason: string): void
   {
     const fact = this.selectedFact();
-    if (fact && ['forgotten', 'quarantined', 'destroyed'].includes(reason))
+    if (fact && hiddenReasons.has(reason))
     {
       this.hideFactText(fact.memoryId, reason);
       this.fact.set({ ...fact, text: '' });
@@ -353,7 +385,7 @@ export class MemoryPanelStore<Opener>
     if (!this.isCurrentForget(target))
       return undefined;
     const index = factIndex(target.memoryId, this.facts());
-    this.hideFactText(target.memoryId, 'forgotten');
+    this.hideFactText(target.memoryId, MemoryReadReason.Forgotten);
     this.closeDetail();
     return index;
   }
@@ -406,6 +438,7 @@ export class MemoryPanelStore<Opener>
   /** Ignore late receipts for a review that has already closed. */
   private isCurrentForget(target: ForgetReview<Opener>): boolean
   {
-    return this.forgetTargets().includes(target) && this.selectedScope() === target.scopeId;
+    const targets = this.forgetTargets();
+    return targets.includes(target) && this.selectedScope() === target.scopeId;
   }
 }

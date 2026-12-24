@@ -1,9 +1,9 @@
 /**
  * @file Run the current private services under one budget lease. The deployment supplies
- * the Approver entry point so Server never imports another application's source.
+ * Budget, Agent Gateway and Approver so Server need not import another application.
  */
 
-import type { ApproverServices, StartApprover } from './models-main.types.ts';
+import type { ApproverServices, BudgetLease, RunBudget, StartListeners } from './models-main.types.ts';
 import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
@@ -13,7 +13,7 @@ import type { ChildProcess } from 'node:child_process';
 import { remoteCatalogueWatch } from '@opencrane/tools';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
-import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
+import { readDeploymentQualification } from './qualification/reader.ts';
 // The lease chooses which process runs this worker. Budget decisions still only
 // append events to NATS.
 import { readFile, mkdir } from 'node:fs/promises';
@@ -22,14 +22,18 @@ import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-sto
 import { connectProjectionDb, type Db } from '@opencrane/projections';
 import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
-import { BudgetActor, startGateway, startEgress, ingestUsage,
+import type { BudgetActor } from '@opencrane/models/budget-actor';
+import { ingestUsage,
   managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
   from '@opencrane/models';
+import { startEgress } from '@opencrane/models/egress';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import type { JSONWebKeySet } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
+import type { RelayHost } from '@opencrane/models/egress-types';
+import type { RunningGateway, StartGateway } from '@opencrane/models/gateway-types';
 
 /** Refuse to start when a required setting is missing. */
 function required(name: string): string {
@@ -107,12 +111,12 @@ async function openServices()
 
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
-  locked: Db, resources: Awaited<ReturnType<typeof openServices>>, startDecision: StartApprover,
+  lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
+  relayHost: RelayHost, startGateway: StartGateway,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
-  const actor = new BudgetActor(events.store, silo);
-  await actor.start(2000, 20000, process.env['DEFAULT_PAYING_GROUP_ID'] ?? 'installation-default');
+  const { locked, actor } = lease;
   const issuer = required('TOKEN_ISSUER');
   const signingFile = process.env['TOKEN_SIGNING_KEY_FILE'];
   let memory: Awaited<ReturnType<typeof tokenIssuer>> | undefined;
@@ -204,7 +208,7 @@ async function runAsLeader(
   function egressReceiptRefused() {
     logger.error('egress_receipt_refused');
   }
-  const egress = await startEgress(events.store, silo, directory, egressReceiptRefused);
+  const egress = await startEgress(events.store, silo, directory, egressReceiptRefused, relayHost);
   /** Interrupt outstanding network relays when the process stops. */
   function closeRelays() {
     egress.registry.closeAll('unavailable');
@@ -215,8 +219,8 @@ async function runAsLeader(
     actor, identity, binding, port: decisionPort, providers: verification,
     dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
   };
-  const decision = await startDecision(services);
-  let gateway: Awaited<ReturnType<typeof startGateway>> | undefined;
+  const decision = await startListeners(services);
+  let gateway: RunningGateway | undefined;
   /** Identify a failed gateway update without logging credentials. */
   function configurationFailed(error: unknown) {
     const errorName = error instanceof Error ? error.name : typeof error;
@@ -236,6 +240,7 @@ async function runAsLeader(
     ...modelRoute,
     port: Number(required('MODEL_GATEWAY_PORT')),
     readinessPort: Number(required('MODEL_READINESS_PORT')),
+    dispatchUrl: decision.dispatchUrl,
     decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
     ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
     mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
@@ -285,20 +290,24 @@ async function runAsLeader(
 }
 
 /** Release the shared resources after the current leader and all its services have stopped. */
-export async function runPrivateServices(startDecision: StartApprover): Promise<void>
+export async function runPrivateServices(
+  startListeners: StartListeners, relayHost: RelayHost, startGateway: StartGateway,
+  runBudget: RunBudget,
+): Promise<void>
 {
   const resources = await openServices();
   const { db, personalDb, events, silo } = resources;
 
-  /** Keep the lock open for the full lifetime of the private services. */
-  async function lead(locked: Db)
+  /** Finish shutting down the private services before Budget releases the lease. */
+  async function serve(locked: Db, actor: BudgetActor)
   {
-    await runAsLeader(locked, resources, startDecision);
+    const lease = { locked, actor };
+    await runAsLeader(lease, resources, startListeners, relayHost, startGateway);
   }
 
   try
   {
-    await db.db.lock!(`budget-leader:${silo}`, lead);
+    await runBudget(db.db, events.store, silo, serve);
   }
   catch (error)
   {

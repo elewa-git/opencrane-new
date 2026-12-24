@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { rememberTool, recallTool } from '../src/memory/mcp.ts';
 import * as models from '@opencrane/models';
+import * as decisions from '@opencrane/models/decision';
 import * as commands from '@opencrane/memory-changes/commands';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
@@ -252,7 +253,7 @@ async function selectsRemember() {
   const facts = vi.spyOn(reads, 'listFacts');
   const context = vi.spyOn(delivery, 'readRecallContext');
   const append = vi.spyOn(EventStore.prototype, 'append');
-  const dispatch = vi.spyOn(models, 'decisionHandler');
+  const dispatch = vi.spyOn(decisions, 'decisionHandler');
   function restoreSpies() { vi.restoreAllMocks(); }
   onTestFinished(restoreSpies);
   const tools = await buildPrivateTurnRememberTools(input);

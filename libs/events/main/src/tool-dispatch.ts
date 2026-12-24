@@ -1,45 +1,87 @@
-import { recordIdSchema } from './ids.ts';
+/** @file Validate what the gateway knows about a tool call when it saves the dispatch result. */
 import { z } from 'zod';
+
+import { recordIdSchema } from './ids.ts';
 import { isToolCallText } from './tool-call.ts';
 
+/** Tell a reader whether the gateway can prove the tool received the request. */
+export const ToolDispatchOutcome = {
+  /** The gateway or adapter stopped before sending the request. */
+  NotDispatched: 'not_dispatched',
+  /** A response arrived, even if the tool reported an error. */
+  Responded: 'responded',
+  /** The request may have reached the tool, so a retry could repeat an action. */
+  OutcomeUnknown: 'outcome_unknown',
+} as const;
+
+/** Preserve the observation that led the gateway to record a dispatch outcome. */
+export const ToolDispatchEvidence = {
+  /** The connection failed before the gateway could send the call. */
+  ConnectionRefused: 'connection_refused',
+  /** The gateway declined to send the call. */
+  DispatchRefused: 'dispatch_refused',
+  /** The gateway received the tool's response. */
+  ResponseReceived: 'response_received',
+  /** The gateway lost contact without learning whether the tool ran. */
+  TransportUncertain: 'transport_uncertain',
+  /** The adapter reported a response for this request. */
+  AdapterResponseReceived: 'adapter_response_received',
+  /** The adapter could not tell whether the tool ran. */
+  AdapterTransportUncertain: 'adapter_transport_uncertain',
+  /** The adapter confirmed that it did not send the call. */
+  AdapterDispatchRefused: 'adapter_dispatch_refused',
+} as const;
+
+/** Match an approval and its dispatch to the same tool in the same conversation turn. */
 export const toolCallFields = {
+  /** Identify the conversation that requested the tool. */
   conversationId: recordIdSchema,
+  /** Identify the assistant turn within the conversation. */
   turnId: recordIdSchema,
+  /** Keep the provider's reference to this particular call. */
   callId: z.string().refine(isToolCallText),
+  /** Identify the server selected to run the tool. */
   serverId: recordIdSchema,
+  /** Name the tool requested from that server. */
   toolName: z.string().refine(isToolCallText),
 };
-export const toolDispatchRecordedDataSchema = z.object({
-  ...toolCallFields, requestId: z.uuid(), logicalRequestId: z.string().regex(/^[a-f0-9]{64}$/u),
-  approvalId: z.string().min(1).optional(), startedAt: z.iso.datetime(), durationMs: z.int().nonnegative(),
-  outcome: z.enum(['not_dispatched', 'responded', 'outcome_unknown']),
-  evidence: z.enum([
-    'connection_refused', 'dispatch_refused', 'response_received', 'transport_uncertain',
-    'adapter_response_received', 'adapter_transport_uncertain', 'adapter_dispatch_refused',
-  ]),
+
+const recordedDispatch = z.strictObject({
+  ...toolCallFields,
+  requestId: z.uuid(),
+  logicalRequestId: z.string().regex(/^[a-f0-9]{64}$/u),
+  approvalId: z.string().min(1).optional(),
+  startedAt: z.iso.datetime(),
+  durationMs: z.int().nonnegative(),
+  outcome: z.enum(Object.values(ToolDispatchOutcome)),
+  evidence: z.enum(Object.values(ToolDispatchEvidence)),
   adapter: z.strictObject({
     decisionId: z.uuid(),
     startId: z.string().regex(/^[a-f0-9-]{36}:tool-dispatch-started$/u),
     connectionId: recordIdSchema,
-    generation: z.int().positive(), recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+    generation: z.int().positive(),
+    recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
     reviewRevision: z.int().positive(),
   }).optional(),
-}).strict().refine(validAdapterEvidence);
+});
 
-function validAdapterEvidence(data: {
-  requestId: string; evidence: string; outcome: string; adapter?: { startId: string } | undefined;
-}) {
+/** Require an adapter's evidence to name this request and agree with the reported outcome. */
+function validAdapterEvidence(data: z.infer<typeof recordedDispatch>): boolean
+{
   if (data.adapter && data.adapter.startId !== `${data.requestId}:tool-dispatch-started`) {
     return false;
   }
-  if (data.evidence === 'adapter_dispatch_refused') {
-    return data.adapter !== undefined && data.outcome === 'not_dispatched';
+  if (data.evidence === ToolDispatchEvidence.AdapterDispatchRefused) {
+    return data.adapter !== undefined && data.outcome === ToolDispatchOutcome.NotDispatched;
   }
-  if (data.evidence === 'adapter_response_received') {
-    return data.adapter !== undefined && data.outcome === 'responded';
+  if (data.evidence === ToolDispatchEvidence.AdapterResponseReceived) {
+    return data.adapter !== undefined && data.outcome === ToolDispatchOutcome.Responded;
   }
-  if (data.evidence === 'adapter_transport_uncertain') {
-    return data.adapter !== undefined && data.outcome === 'outcome_unknown';
+  if (data.evidence === ToolDispatchEvidence.AdapterTransportUncertain) {
+    return data.adapter !== undefined && data.outcome === ToolDispatchOutcome.OutcomeUnknown;
   }
   return data.adapter === undefined;
 }
+
+/** Reject a saved dispatch if its adapter evidence belongs to another request or outcome. */
+export const toolDispatchRecordedDataSchema = recordedDispatch.refine(validAdapterEvidence);

@@ -17,7 +17,7 @@ const welcome = {
   folder: 'libs/protocol/agents/onboarding/src',
   packageName: '@opencrane/protocol-agents-onboarding',
   file: 'welcome-commands.ts',
-  ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
+  ids: ["import { chatIdSchema as idSchema } from '@opencrane/events';"],
   publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
   inputSchema as welcomeCommandSchema };`,
   exports: ['welcomeStartSchema', 'welcomeAnswerSchema', 'welcomeCommandSchema'],
@@ -34,7 +34,10 @@ const removal = {
   folder: 'libs/protocol/main/src',
   packageName: '@opencrane/protocol',
   file: 'members.ts',
-  ids: "import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';",
+  ids: [
+    "import { welcomeStartedDataSchema } from '@opencrane/events';",
+    "import { recordIdSchema } from '@opencrane/events/ids';",
+  ],
   publish: 'export { removalBody as memberRemovalCommandSchema };',
   exports: ['memberRemovalCommandSchema'],
 };
@@ -119,10 +122,12 @@ function sameContract(program, contract, block)
   // Only Welcome has a dedicated file. Members also contains the existing reply schemas.
   if (contract === welcome && source.statements.length !== welcome.names.length + 3)
     return false;
-  if (!statementWithText(source, contract.ids) || !statementWithText(source, contract.publish))
-    return false;
-  if (!statementWithText(source, "import { z } from 'zod';"))
-    return false;
+  const required = [...contract.ids, contract.publish, "import { z } from 'zod';"];
+  for (const statement of required)
+  {
+    if (!statementWithText(source, statement))
+      return false;
+  }
   return commandBlock(source, contract.names)?.text === block.text;
 }
 

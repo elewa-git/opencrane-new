@@ -563,6 +563,11 @@ const builderImports = [
   "import { randomUUID } from 'node:crypto';",
   "import { parseEventByType, type EventEnvelope } from '@opencrane/events';",
 ].join('\n');
+const movedBuilderImports = [
+  "import { randomUUID } from 'node:crypto';",
+  "import { parseEventByType } from '@opencrane/events/parse';",
+  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+].join('\n');
 const builder = [
   '/** Build the event. */',
   'export function envelope(data): EventEnvelope {',
@@ -599,7 +604,7 @@ function writeEventStore() {
     "export { envelope } from './model-event.ts';",
   ].join('\n'));
   writeFile(eventStore + 'event-history.ts', 'export function history() { return []; }');
-  writeFile(eventStore + 'model-event.ts', builderImports + '\n\n' + builder + '\n');
+  writeFile(eventStore + 'model-event.ts', movedBuilderImports + '\n\n' + builder + '\n');
 }
 
 /** Reproduce the two earlier declaration changes before moving the Models package. */
@@ -714,6 +719,9 @@ const modelsChanges = [
   [eventStore + 'model-event.ts', 'Build the event.', 'Changed.'],
   [eventStore + 'model-event.ts', 'id: randomUUID()', 'id: 1'],
   [eventStore + 'model-event.ts', 'node:crypto', './other.ts'],
+  [eventStore + 'model-event.ts', 'events/parse', 'events/other'],
+  [eventStore + 'model-event.ts', 'events/envelope', 'events/other'],
+  [eventStore + 'model-event.ts', 'import type { EventEnvelope', 'import { EventEnvelope'],
   [eventStore + 'index.ts', './event-history.ts', './wrong.ts'],
 ];
 
@@ -808,20 +816,23 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import type { EventEnvelope } from '@opencrane/events/envelope';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema as id } from '@opencrane/events/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
-import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
+import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -852,7 +863,7 @@ async function saveCompanyOptIn(store) {
   await authorityFence(store);
   return history(store, 'receipt');
 }`;
-const optInExport = 'export { id, type Choice, subjectFor, validIdentity };';
+const optInExport = 'export { type Choice, subjectFor, validIdentity };';
 const nextFold = [optInFoldImports, optInState, optInExport].join('\n');
 const nextCommand = [optInCommandImports, optInWrite].join('\n');
 const foldEntry = './src/company-opt-in-fold.ts';
@@ -899,10 +910,23 @@ const optInErrors = [
   ['existing fold', { existingFold: true }],
   ['entry point', { target: './src/index.ts' }],
   ['original alias', { previous: previousImports.replace('as digest', 'as other') }],
+  ['record identifier source', {
+    command: nextCommand.replace('@opencrane/events/ids', '@opencrane/events'),
+  }],
+  ['record identifier alias', {
+    command: nextCommand.replace('recordIdSchema as id', 'recordIdSchema as other'),
+  }],
+  ['indirect identifier export', {
+    fold: nextFold.replace(optInExport, 'export { id, type Choice, subjectFor, validIdentity };'),
+  }],
   ['history import', { command: nextCommand.replace('{ history }', '{ read as history }') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
-  ['type binding', { fold: nextFold.replace('type EventEnvelope', 'EventEnvelope') }],
+  ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
+  ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
+  ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
+  ['envelope source', { fold: nextFold.replace('events/envelope', 'events/other') }],
+  ['command envelope', { command: nextCommand.replace('events/envelope', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],
   ['fold body', { fold: nextFold.replace('rows.length', '0') }],
   ['extra declaration', { fold: nextFold + '\nconst extra = 1;' }],
@@ -937,7 +961,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events';
+  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
@@ -1059,10 +1083,13 @@ const storeType = "import type { EventStore } from '@opencrane/event-store';";
 const scanDeclaration = 'export type Scan = (store: EventStore, attempt: number) => Promise<void>;';
 const oldHandlerImport =
   "import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';";
-const imageImports = [
-  "import { isDeepStrictEqual } from 'node:util';",
+const originalImageEvents = [
   'import { getEventDefinition, hostedImageCheckRequestedSchema,',
   "  type EventEnvelope } from '@opencrane/events';",
+].join('\n');
+const imageImports = [
+  "import { isDeepStrictEqual } from 'node:util';",
+  originalImageEvents,
   storeType,
   oldHandlerImport,
   "import { readHostedImageScanAttempt } from '@opencrane/models';",
@@ -1071,7 +1098,13 @@ const imageImports = [
 ].join('\n');
 const currentHandlerImport = oldHandlerImport.replace('HandlerRuntime', 'HandlerRuntime, type Scan');
 const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImport);
-const catalogueImageImports = newImageImports.replace('@opencrane/models', '../index.ts');
+const newImageEvents = [
+  "import { getEventDefinition } from '@opencrane/events/event-lookup';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
+  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+].join('\n');
+const directImageImports = newImageImports.replace(originalImageEvents, newImageEvents);
+const catalogueImageImports = directImageImports.replace('@opencrane/models', '../index.ts');
 const imageHistory = 'store.readStream(trigger.subject, 1, deadline);';
 const imageOperations = [
   'function savedTrigger(store, trigger, deadline) { ' + imageHistory + ' }',
@@ -1137,6 +1170,8 @@ const changedImageChecks = [
   ['a renamed type', { imports: catalogueImageImports.replace('type Scan', 'type Scan as Other') }],
   ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
   ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
+  ['another lookup', { imports: catalogueImageImports.replace('events/event-lookup', 'events') }],
+  ['another envelope', { imports: catalogueImageImports.replace('events/envelope', 'events') }],
   ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],
 ];
 
@@ -1350,7 +1385,8 @@ const removalTransfer = {
   folder: 'libs/protocol/main/src',
   packageName: '@opencrane/protocol',
   file: 'members.ts',
-  ids: "import { recordIdSchema, welcomeStartedDataSchema } from '@opencrane/events';",
+  ids: "import { welcomeStartedDataSchema } from '@opencrane/events';\n" +
+    "import { recordIdSchema } from '@opencrane/events/ids';",
   schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
   publish: 'export { removalBody as memberRemovalCommandSchema };',
   barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
@@ -1442,6 +1478,7 @@ function refusesCommandTransfer(_case, edit)
 test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
 
 const changedRemovalCommands = [
+  ['a redirected ID check', { ids: removalTransfer.ids.replace('events/ids', 'other') }],
   ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
   ['the original reader left in place', { keepPrevious: true }],
   ['a changed validator', { schema: removalTransfer.schema.replace('.strict()', '') }],

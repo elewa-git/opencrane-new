@@ -37,10 +37,19 @@ The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. P
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.
 
-The [request handler](../decision.ts) sends `/dispatch/mcp/` requests to the
-[tool dispatcher](decision-internal.ts) before starting a new decision. A failure
+The [handler](../decision.ts) can ask the local gateway to issue permits.
+It cannot use them. For a new request, `verifyTurn`
+checks credentials, loads history and verifies any recorded routine allocation.
+It does not schedule work. `prepareCall` reads the body and any private context
+before starting the final access check. A failed reply uses the same
+[decision audit](../../../decision-audit/README.md) as the original request.
+
+The [gateway receiver](../../../../../apps/agent-gateway/src/tool-listener.ts)
+alone sends `/dispatch/mcp/` requests to the [tool dispatcher](../mcp-dispatch-request.ts).
+Startup and catalogue updates both require a plain loopback `dispatchUrl`
+on a different port from `decisionUrl` before installing a tool route. A failed permit check
 returns `403` with the refusal header. Only a refusal about previously loaded
-memory can also return its public reason.
+Memory can also return its public reason.
 
 Handle `GET /jwks.json`, signed budget changes and provider checks before the
 assistant's model or tool credentials. `POST /computer-lost` supplies a stream
@@ -233,7 +242,8 @@ change the global event position during a conditional budget append and stop the
 Ordinary model, tool and provider refusal observations keep their existing behaviour.
 The `default/personal-model` route has no company reservation. Only its HTTP 401
 authentication failures enter the gateway audit. Models records personal dispatches.
-`test/gateway-start.test.ts` checks 200, 401 and 403 control responses, alongside the
+[Gateway startup](../../../../../apps/agent-gateway/test/gateway-start.test.ts)
+checks 200, 401 and 403 control responses, alongside the
 existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
@@ -269,7 +279,10 @@ Remote MCP discovery uses the same [address checks](../../../../isolation/main/R
 The existing gateway assertions remain. Additional cases use these socket checks
 behind real gateway/NATS fixtures and check exact bytes without outer credentials.
 
-`src/admission/egress-relay.ts` owns one loopback listener and both sockets per permit.
+The [app listener](../../../../../apps/agent-gateway/src/relay-listener.ts)
+binds a private port per permit. The [registry](egress-relay.ts) checks access
+before calling `open()` and owns both connected sockets. On a failed bind it
+closes the listener, records `failed` once and refuses reuse of the permit.
 Registration validates the destination and accepts expiry only within the next 60 seconds.
 Each permit is accepted once per registry lifetime, including after expiry. Used permit
 ids remain in memory until the registry is discarded; expired listeners and sockets do not.
@@ -330,7 +343,7 @@ wider native qualification remains NOT RUN.
 ## Native egress route qualification
 
 P3-20 #61 PR 2 is split at the gateway prerequisite to stay below 600 changed lines.
-Production `models-main.ts` supplies `startGateway.egressDecisionUrl` using its private
+Production `models-main.ts` supplies `egressDecisionUrl` using its private
 decision listener, enabling CONNECT and `/egress/capability`. The opt-in control URL accepts only HTTP
 on `127.0.0.1` with an explicit port and no credentials, path, query or fragment.
 Only the `computer-egress` JWT audience can reach this route. Model, MCP and provider

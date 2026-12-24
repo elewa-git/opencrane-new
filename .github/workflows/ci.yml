@@ -102,8 +102,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         # Public runners have 16 GB of memory.
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          QUALITY_BASE_SHA: ${{ github.event.before }}
+          BASE_SHA: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
           NODE_OPTIONS: --max-old-space-size=8192
         run: /usr/bin/time -v nice -n 10 npm run lint
 
@@ -264,11 +263,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          nice -n 10 npm run lint:docs
-          nice -n 10 npm run lint:readmes
-          nice -n 10 npm run lint:guides
-          nice -n 10 npm run lint:links
-          nice -n 10 npm run lint:changelog
+          nice -n 10 node scripts/ci/quality.mjs docs
 
       - name: Keep event security rules checked on docs-only pull requests
         id: security

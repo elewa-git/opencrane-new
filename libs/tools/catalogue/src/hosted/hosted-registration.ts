@@ -1,10 +1,10 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
-import { egressDestinationSchema, getEventDefinition, hostedImageInstallationSchema }
-  from '@opencrane/events';
+import { egressDestinationSchema, hostedImageInstallationSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';

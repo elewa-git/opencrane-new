@@ -1,9 +1,14 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { assistantCreatedDataSchema, onboardingCompletedDataSchema,
-  parseEventByType, welcomeAnswerRecordedDataSchema, welcomeStartedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  assistantCreatedDataSchema,
+  onboardingCompletedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+  welcomeStartedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

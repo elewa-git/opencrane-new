@@ -5,9 +5,11 @@ import { checkCurrentMemoryHistory, maximumMemoryHistoryBytes, parseCurrentMemor
   from './pilot-memory-history.ts';
 import { join } from 'node:path';
 import {
-  personaRevisedDataSchema, surveyStepSavedDataSchema, welcomeAnswerRecordedDataSchema,
-  type EventEnvelope,
+  personaRevisedDataSchema,
+  surveyStepSavedDataSchema,
+  welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { onboardingKeyIdentity, type conversationKeys } from '@opencrane/projections';
 import { z } from 'zod';
 import { beginBackupDecryption, beginBackupEncryption, hashBackupBytes,

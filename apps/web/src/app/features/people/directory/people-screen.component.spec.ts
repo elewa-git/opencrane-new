@@ -1,8 +1,9 @@
 import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createGroupCommandSchema, type GroupRow } from '@opencrane/protocol';
+import { createGroupCommandSchema } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { PeopleScreenComponent } from './people-screen.component';
 
 const sampleGroup: GroupRow = {

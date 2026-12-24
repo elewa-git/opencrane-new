@@ -10,8 +10,13 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
+Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
+Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
+Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
-Use [Fields](fields/README.md) for the shared money, identifier, digest and reason checks.
+Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
+Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
 Its [main package](main/README.md) defines the fields and checks a record in
 memory. Each business domain decides when a change is allowed.
 [Event Store](../event-store/README.md) checks the record with Events and
@@ -60,7 +65,7 @@ nice -n 10 npx vitest run libs/events/main/test/parse.test.ts
 Look up the kind of history that holds a posted message. The result is `conversation`.
 
 ```ts
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const stream = getEventDefinition('message.posted')?.stream;
 ```

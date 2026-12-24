@@ -2,8 +2,10 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { RoutineState, companyCredentialReleaseSchema } from '@opencrane/events';
-import { approvalDecidedDataSchema, approvalUsedDataSchema,
+import type { RoutineState } from '@opencrane/events';
+import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import { approvalUsedDataSchema,
   toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { history } from '@opencrane/event-store';
@@ -14,7 +16,6 @@ import { connectionServer } from './connection-server.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 
-type Release = z.infer<typeof companyCredentialReleaseSchema>;
 type Ask = z.infer<typeof toolApprovalRequestedDataSchema>;
 
 function refuse(): never {

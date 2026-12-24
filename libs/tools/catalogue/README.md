@@ -14,27 +14,28 @@ and publication. [Server](../../../apps/server/src/integrations/install-worker.t
 asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
-checks the catalogue and arranges delivery. A shared PostgreSQL lock keeps
-preparation and delivery in order.
+checks the catalogue and arranges delivery. [Models](../../models/main/README.md)
+checks that the publication is still current. A shared PostgreSQL lock
+keeps preparation and delivery in order.
 [Conversations](../../conversations/main/README.md) keeps the offer when Server sends
 the same message again. Only the assistant can ask the gateway to use a tool.
 When a member stops a tool, Ops supplies the [Isolation client](../../isolation/README.md)
 that stops that particular run in Kubernetes.
 For a hosted tool, [Server](../../../apps/server/src/integrations/routes.ts) also
 sends the administrator’s [registration](src/hosted/hosted-registration.ts).
+[Tool credential records](../../events/tools/credentials/README.md) describe any startup requirements.
 The [image worker](../../../infra/clamav/image-worker.mjs) checks the saved
 installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
-  server["Server"] -.->|registers tools, checks access and saves choices| catalogue["Tool catalogue"]
-  ops["Ops"] -.->|checks publications and restores image jobs| catalogue
-  worker["Image worker"] -.->|claims a scan and submits the result| catalogue
-  catalogue -.->|records changes and reads decisions| store["Event Store"]
-  catalogue -.->|checks permissions| models["Models"]
-  catalogue -->|installs settings and checks the response| gateway["Agent Gateway"]
-  catalogue -.->|contacts remote sites and stops the saved run| isolation["Isolation"]
-  catalogue -->|holds the delivery lock| db["PostgreSQL"]
+  server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
+  ops["apps/ops<br/>publication and image checks"] -.-> catalogue
+  worker["Image worker<br/>scan results"] -.-> catalogue
+  catalogue -.-> store["libs/events and libs/event-store<br/>startup requirements and saved changes"]
+  catalogue -->|installs settings and checks the response| gateway["Agent Gateway<br/>active tool settings"]
+  catalogue -.-> isolation["libs/isolation<br/>remote sites and workloads"]
+  catalogue -->|holds the delivery lock| db["PostgreSQL<br/>shared locks"]
 ```
 
 ## What it is responsible for
@@ -57,6 +58,7 @@ flowchart LR
 - Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
 - [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
+  Check a [startup declaration](src/startup-credentials.ts) without loading the discovery worker.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - [Record add-on requests](src/addon-requests.ts) and check the selected tool before saving a decision.
@@ -120,12 +122,17 @@ nice -n 10 npm run typecheck -w @opencrane/tools-catalogue
 nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway-configuration.test.ts
 ```
 
-Supply a saved address, the network client and a cancellation signal.
+Use the saved address, the network client and a cancellation signal.
+Leaving out the cursor requests the first page of tool definitions.
 
 ```ts
-import { remoteRequest } from '@opencrane/tools-catalogue';
+import type { RemoteNetwork } from '@opencrane/isolation';
+import { remoteRequest } from '@opencrane/tools-catalogue/remote';
 
-const page = await remoteRequest(locator, 'tools/list', undefined, network, signal);
+export function firstPage(locator: string, network: RemoteNetwork, signal: AbortSignal)
+{
+  return remoteRequest(locator, 'tools/list', undefined, network, signal);
+}
 ```
 
 ## Where to read more

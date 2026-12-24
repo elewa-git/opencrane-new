@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { getEventDefinition, mcpInstanceStartSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { mcpInstanceStartSchema } from '@opencrane/events';
 import { McpKubernetes } from '@opencrane/isolation';
 import type { McpInstanceState } from '@opencrane/projections';
 

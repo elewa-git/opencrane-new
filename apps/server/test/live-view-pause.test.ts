@@ -1,4 +1,4 @@
-import { liveViewAdmissionSchema } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { setTimeout as delay } from 'node:timers/promises';

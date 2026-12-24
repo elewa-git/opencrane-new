@@ -20,7 +20,7 @@ People see an ordered list of tasks, links to admin pages and a way back to chat
 | File | What it does |
 | --- | --- |
 | [Organisation frame](shell/README.md) | Draw the sidebar, phone header and shared page area. |
-| [Addresses and permissions](../../../../state/navigation/organisation-pages.ts) | Names the pages and matches their addresses. |
+| [Addresses and permissions](../../../../state/navigation/organisation/organisation-pages.ts) | Names the pages and matches their addresses. |
 | [Overview](overview/README.md) | Shows the task list and safe actions. |
 
 ## How it connects
@@ -57,5 +57,5 @@ From the repository root, run
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false \
-  --include='src/app/features/organisation/**/*.spec.ts' --include='../state/navigation/*.spec.ts'
+  --include='src/app/features/organisation/**/*.spec.ts' --include='../state/navigation/**/*.spec.ts'
 ```

@@ -1,7 +1,10 @@
+import assert from 'node:assert/strict';
+
 import Fastify, { type FastifyInstance } from 'fastify';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, it, vi } from 'vitest';
 import { memberAuthorisation } from '@opencrane/authz';
 import { emptyToolPolicy } from '@opencrane/projections';
+import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
 import { integrationSessionHeaders } from './support/integration-session.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
@@ -19,24 +22,34 @@ const locator = 'https://tools.example.com/mcp';
 const sample = { name: 'com.example/tools', description: 'Find records', version: '1.2.3' };
 let app: FastifyInstance;
 
-function memberId() {
+function memberId()
+{
   return Promise.resolve('admin');
 }
-function rows() {
+
+function rows()
+{
   return Promise.resolve([]);
 }
-function tools() {
+
+function tools()
+{
   return Promise.resolve(emptyToolPolicy());
 }
-function setup() {
+
+function setup()
+{
   app = Fastify();
   const options = { silo: binding.silo, binding, feed: { memberId }, catalogue: { rows, tools } };
   registerIntegrationRoutes(app, config, options);
   check.mockResolvedValue({ status: 'ok', allowed: true });
-  vi.spyOn(access, 'check').mockImplementation(check);
+  const permission = vi.spyOn(access, 'check');
+  permission.mockImplementation(check);
   vi.stubGlobal('fetch', registry);
 }
-async function tearDown() {
+
+async function tearDown()
+{
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   registry.mockReset();
@@ -46,71 +59,92 @@ async function tearDown() {
 beforeEach(setup);
 afterEach(tearDown);
 
-function result(remotes: unknown[], status = 'active', isLatest = true) {
+type ListedAddress = {
+  type: string;
+  url?: string;
+};
+
+function result(remotes: ListedAddress[], status = 'active', isLatest = true)
+{
   const server = { ...sample, remotes, websiteUrl: 'https://unrelated.example.com' };
   const _meta = { 'io.modelcontextprotocol.registry/official': { status, isLatest } };
   return { server, _meta };
 }
 
-function remote(url: string) {
+function remote(url: string)
+{
   return { type: 'streamable-http', url };
 }
 
-async function search(address = url) {
+async function search(address = url)
+{
   return app.inject({ url: address, headers: headers('admin') });
 }
 
-async function checksAccess() {
+async function checksAccess()
+{
   const missing = await app.inject({ url });
-  expect(missing.statusCode).toBe(401);
+  assert.equal(missing.statusCode, 401);
   const wrongOrg = await app.inject({ url, headers: headers('admin', 'other') });
-  expect(wrongOrg.statusCode).toBe(403);
+  assert.equal(wrongOrg.statusCode, 403);
   check.mockResolvedValue({ status: 'ok', allowed: false });
-  expect((await search()).statusCode).toBe(403);
-  expect(check).toHaveBeenCalledWith('admin', 'admin');
-  expect(registry).not.toHaveBeenCalled();
+  const refused = await search();
+  assert.equal(refused.statusCode, 403);
+  assert.deepEqual(check.mock.calls.at(-1), ['admin', 'admin']);
+  assert.equal(registry.mock.calls.length, 0);
 }
 it('requires the current admin grant before searching outside the organisation', checksAccess);
 
-async function checksQuery() {
+async function checksQuery()
+{
   const queries = ['', '?search=a', '?search=%20%20', '?search=' + 'x'.repeat(81),
     '?search=first&search=second', '?search=one&extra=two', '?search=name%00hidden'];
   for (const query of queries) {
-    expect((await search(path + query)).statusCode).toBe(400);
+    const refused = await search(path + query);
+    assert.equal(refused.statusCode, 400);
   }
   const post = await app.inject({ method: 'POST', url, headers: headers('admin') });
-  expect(post.statusCode).toBe(404);
-  expect(registry).not.toHaveBeenCalled();
+  assert.equal(post.statusCode, 404);
+  assert.equal(registry.mock.calls.length, 0);
 }
 it('rejects writes and malformed or ambiguous searches before the public request', checksQuery);
 
-async function fetchesPublicMetadata() {
+async function fetchesPublicMetadata()
+{
   const remotes = [remote(locator), remote(locator + '/read')];
   const servers = [result(remotes), result(remotes)];
   registry.mockResolvedValue(Response.json({ servers }));
   const response = await search(path + '?search=tools%26limit%3D1');
-  expect(response.statusCode).toBe(200);
-  expect(response.headers['cache-control']).toBe('no-store');
-  expect(response.json()).toEqual({ rows: [
+  assert.equal(response.statusCode, 200);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const resultPage = registrySearchReplySchema.parse(response.json());
+  assert.deepEqual(response.json(), resultPage);
+  assert.deepEqual(resultPage, { rows: [
     { ...sample, locator }, { ...sample, locator: locator + '/read' },
   ] });
-  expect(registry).toHaveBeenCalledOnce();
-  const [request, options] = registry.mock.calls[0]!;
-  if (!(request instanceof URL)) throw new Error('Expected a registry URL');
-  const target = request;
-  expect(target.origin + target.pathname).toBe('https://registry.modelcontextprotocol.io/v0.1/servers');
-  expect(Object.fromEntries(target.searchParams)).toEqual({
+  assert.equal(registry.mock.calls.length, 1);
+  const first = registry.mock.calls[0];
+  if (!first)
+    throw new Error('Expected one registry call');
+  const [request, options] = first;
+  if (!(request instanceof URL))
+    throw new Error('Expected a registry URL');
+  const expected = 'https://registry.modelcontextprotocol.io/v0.1/servers';
+  assert.equal(request.origin + request.pathname, expected);
+  assert.deepEqual(Object.fromEntries(request.searchParams), {
     version: 'latest', search: 'tools&limit=1', limit: '100',
   });
-  expect(options).toMatchObject({ credentials: 'omit', redirect: 'error' });
-  expect(options?.headers).toEqual({ accept: 'application/json' });
-  expect(options?.signal).toBeInstanceOf(AbortSignal);
-  expect(options?.body).toBeUndefined();
+  assert.equal(options?.credentials, 'omit');
+  assert.equal(options?.redirect, 'error');
+  assert.deepEqual(options?.headers, { accept: 'application/json' });
+  assert.ok(options?.signal instanceof AbortSignal);
+  assert.equal(options?.body, undefined);
 }
 it('searches only the registry and returns distinct addresses without sending session data',
   fetchesPublicMetadata);
 
-async function filtersEntries() {
+async function filtersEntries()
+{
   const unsuitable = ['http://example.com', 'https://127.0.0.1/mcp', 'https://localhost/mcp',
     'https://api.example.com/{user}', 'https://{user}.example.com/mcp', 'https://site.local',
     'https://tools.example.com/mcp?token=value', 'https://token@tools.example.com/mcp',
@@ -122,23 +156,28 @@ async function filtersEntries() {
     result([...endpoints, { type: 'sse', url: locator }, { type: 'stdio' }])];
   registry.mockResolvedValue(Response.json({ servers }));
   const response = await search();
-  expect(response.statusCode).toBe(200);
-  expect(response.json()).toEqual({ rows: [] });
+  assert.equal(response.statusCode, 200);
+  const resultPage = registrySearchReplySchema.parse(response.json());
+  assert.deepEqual(response.json(), resultPage);
+  assert.deepEqual(resultPage, { rows: [] });
 }
 it('excludes inactive, older, unverified and unsuitable remote entries', filtersEntries);
 
-async function limitsRows() {
-  const remotes = [];
+async function limitsRows()
+{
+  const remotes: ListedAddress[] = [];
   for (let index = 0; index < 25; index++) {
     remotes.push(remote(locator + '/' + index));
   }
   registry.mockResolvedValue(Response.json({ servers: [result(remotes)] }));
   const response = await search();
-  expect(response.json<{ rows: unknown[] }>().rows).toHaveLength(20);
+  const resultPage = registrySearchReplySchema.parse(response.json());
+  assert.equal(resultPage.rows.length, 20);
 }
 it('limits the total even for a single server with many addresses', limitsRows);
 
-async function failsClosed() {
+async function failsClosed()
+{
   const failures = [
     Response.redirect('https://unrelated.example.com'), new Response(null, { status: 429 }),
     Response.json({ unexpected: 'sensitive' }), new Response('<html>unavailable</html>'),
@@ -147,11 +186,12 @@ async function failsClosed() {
   for (const failure of failures) {
     registry.mockResolvedValueOnce(failure);
     const response = await search();
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'unavailable' });
+    assert.equal(response.statusCode, 503);
+    assert.deepEqual(response.json(), { status: 'unavailable' });
   }
   registry.mockRejectedValueOnce(new Error('network timeout'));
-  expect((await search()).statusCode).toBe(503);
+  const failed = await search();
+  assert.equal(failed.statusCode, 503);
 }
 it('keeps upstream failures and malformed or oversized pages separate from no matches',
   failsClosed);

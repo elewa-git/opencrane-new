@@ -1,8 +1,7 @@
 import type { PreparePersonalOAuth } from './personal-mcp-dispatch.types.ts';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import type { toolCredentialReleaseSchema } from '@opencrane/events';
-import type { z } from 'zod';
+import type { PersonalCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import type { connectionCustody } from '@opencrane/secrets';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { credentialBroker, credentialBrokerContext } from './credential-broker.ts';
@@ -14,7 +13,6 @@ export interface PersonalCredentialDispatch {
   loadConfiguration: OAuthConfigurationLoader;
 }
 
-type Release = z.infer<typeof toolCredentialReleaseSchema>;
 
 export interface PersonalCredentialRequest {
   decisionId: string;

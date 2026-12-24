@@ -1,3 +1,4 @@
+import { runProbe } from '../../apps/server/src/qualification/reader.ts';
 import { hash } from '@opencrane/events/digest';
 import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -90,6 +91,7 @@ function releaseCanaryHelper(containerId: string): void {
   execFileSync('/usr/bin/docker', command, options);
 }
 
+/** Check for leftover private data on one verified Server and Computer installation. */
 async function observedAttempt(signal?: AbortSignal): Promise<AttemptResult> {
   if (signal?.aborted) {
     return incomplete;
@@ -106,7 +108,7 @@ async function observedAttempt(signal?: AbortSignal): Promise<AttemptResult> {
       !/^[a-f0-9]{40}$/u.test(serverBefore.sourceSha ?? '')) {
     return incomplete;
   }
-  const streamCreated = await assertFresh(target.containerId, serverBefore.created);
+  const streamCreated = await assertFresh(target.containerId, serverBefore.created, runProbe);
   const serverInstallationId = hash(JSON.stringify([serverBefore.installationId, streamCreated]));
   const computerBefore = containerIdentity(target.computerContainerId);
   const computerInstallationId = computerInstallation(computerBefore);
@@ -126,7 +128,7 @@ async function observedAttempt(signal?: AbortSignal): Promise<AttemptResult> {
   };
   let helper: Promise<Awaited<ReturnType<typeof runCheck>> | undefined> | undefined;
   try {
-    await assertInstallation(target.containerId, serverBefore, streamCreated);
+    await assertInstallation(target.containerId, serverBefore, streamCreated, runProbe);
     if (JSON.stringify(target) !== JSON.stringify(deploymentTarget())) {
       return incomplete;
     }
@@ -134,8 +136,9 @@ async function observedAttempt(signal?: AbortSignal): Promise<AttemptResult> {
       .catch(function helperUnavailable(): undefined { return undefined; });
     const driver = {
       context, locations, canary, signal,
+      /** Stop the attempt if the event stream or either container was replaced. */
       async currentInstallations() {
-        await assertInstallation(target.containerId, serverBefore, streamCreated);
+        await assertInstallation(target.containerId, serverBefore, streamCreated, runProbe);
         if (JSON.stringify(target) !== JSON.stringify(deploymentTarget())) {
           throw new Error('target_changed');
         }
@@ -150,12 +153,13 @@ async function observedAttempt(signal?: AbortSignal): Promise<AttemptResult> {
           computerId: target.computerContainerId! };
         return readCurrentInventory(context, containers);
       },
+      /** Check the target again before showing any private test data to the native process. */
       async startNative() {
         const current = await checkLocalTarget(id, claimed);
         if (JSON.stringify(current.target) !== JSON.stringify(target)) {
           throw new Error('target_changed');
         }
-        await assertInstallation(target.containerId, serverBefore, streamCreated);
+        await assertInstallation(target.containerId, serverBefore, streamCreated, runProbe);
         const computer = containerIdentity(target.computerContainerId!);
         if (computerInstallation(computer) !== computerInstallationId ||
             computer.Image !== computerBefore.Image) {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { inspectFile } from '@opencrane/files';
+import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { refusalReasons, refusedFile } from './support/refused-files.ts';
 
 async function reportsFixedReason(reason: string) {

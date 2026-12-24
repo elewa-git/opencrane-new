@@ -1,5 +1,5 @@
-import type { AuditRecord, AuditRow } from '@opencrane/protocol';
-import { auditResponseSchema } from '@opencrane/protocol';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
+import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { Query } from './db.ts';
 
 export function maintenanceOutcome(record: AuditRecord): AuditRow['outcome'] {

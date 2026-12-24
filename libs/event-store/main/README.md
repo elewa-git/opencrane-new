@@ -10,25 +10,29 @@ for one customer’s private OpenCrane installation, called a
 
 ## Where it fits
 
-This is one of the packages that build everything from the
-[event log](../../../GLOSSARY.md#event-log-event-store).
-The [back end](../../../apps/server/README.md),
-[AI access library](../../models/README.md) and
-[background workers](../../../apps/ops/README.md) save changes through it.
-[infra/dev-stack](../../../infra/dev-stack/README.md) uses its certificate issuer
-for local NATS services.
-[libs/projections](../../projections/README.md) reads it to rebuild database tables.
-[libs/events](../../events/README.md) supplies the rules for checking every stored record.
+[Event Store](../README.md) belongs to the [Record domain](../../../docs/architecture/areas.md#record).
+This package connects callers to NATS JetStream.
+[Server](../../../apps/server/src/main.ts) opens a connection for requests.
+When someone accepts an invitation, [People](../../people/main/src/membership/invitations/join.ts)
+checks the invitation and asks Event Store to save `member.joined`.
+[Events](../../events/main/README.md) checks the record. The
+[JetStream adapter](src/jetstream.ts) saves it only if the history still
+matches the caller’s checks.
+
+[Ops](../../../apps/ops/src/worker.ts) opens its own connections for
+background work. [Projections](../../projections/main/src/runner.ts) can
+rebuild the database tables by reading the saved events in order.
+The [local development stack](../../../infra/dev-stack/README.md) also uses
+this library to issue certificates for NATS.
 
 ```mermaid
 flowchart LR
-  parent["libs/<br/>shared libraries"] --> store["libs/event-store<br/>builds and saves events"]
-  server["apps/server<br/>back end"] -->|checks positions and saves changes| store
-  models["libs/models<br/>AI access and spending"] <-->|reads saved ranges and complete summaries| store
-  ops["apps/ops<br/>background workers"] -->|saves events and cancels reads on shutdown| store
-  projections["libs/projections<br/>read tables"] -.->|reads the log| store
-  store -->|stores the log| nats["NATS JetStream<br/>saved copies and recovery"]
-  store -.->|checks event shapes| events["libs/events<br/>event definitions"]
+  server["apps/server<br/>member requests"] -.->|opens connection| store["libs/event-store/main<br/>ordered event history"]
+  people["libs/people<br/>invitations and membership"] -.->|records accepted invitations| store
+  ops["apps/ops<br/>background workers"] -.->|opens worker connections| store
+  projections["libs/projections<br/>read tables"] -.->|reads events in order| store
+  store -.-> events["libs/events/main<br/>record checks"]
+  store -->|reads and saves changes| nats["NATS JetStream<br/>authoritative event log"]
 ```
 
 ## What it is responsible for
@@ -77,6 +81,7 @@ flowchart LR
 
 ## How to run or test it
 
+The [write tests](test/append-outcomes.test.ts) cover retries and conflicts.
 Timing tests can supply a manual clock to advance deadlines without waiting.
 Tests can save an event with named fields through `appendEvent` from
 `@opencrane/event-store/testing`. The calling test applies any read tables afterwards.
@@ -114,7 +119,7 @@ never erased or retried automatically.
 
 These commands run from the repository root. The test command fetches the required
 tools before running the tests. The helper `wireSubject` turns an event stream
-name into its NATS name:
+name into its NATS name.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/event-store/main

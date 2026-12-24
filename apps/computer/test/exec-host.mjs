@@ -1,4 +1,4 @@
-// Exercise custom exec through the real Codex process and the PDF provider shape.
+/** @file Check the installed supervisor and native Codex host with a scripted PDF request. */
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -6,7 +6,8 @@ import { WebSocket } from 'ws';
 import { uploadComputer } from '../../server/test/support/upload-computer.ts';
 
 process.chdir(new URL('../../..', import.meta.url).pathname);
-const computer = await uploadComputer();
+const fixture = { installedSource: true };
+const computer = await uploadComputer(true, '', fixture);
 let socket;
 try {
   const probe = readFileSync('spikes/s0-1b-proxy-gvisor/probe.mjs', 'utf8')

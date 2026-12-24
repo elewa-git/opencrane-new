@@ -1,4 +1,4 @@
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { TimeoutError } from '@nats-io/transport-node';
 import { EventStore, type AppendCommand } from '../src/index.ts';
 import { afterEach, expect, it } from "vitest";

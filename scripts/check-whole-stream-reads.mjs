@@ -6,6 +6,7 @@ import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
   budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
+import { consumesCommittedMove } from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
 import { permissionReads } from './permission-moves.mjs';
 import { movedCommandSchema } from './whole-stream-contracts.mjs';
@@ -318,7 +319,12 @@ function migrationAfterExtraction(content, program) {
   const previous = ts.createSourceFile('migration.ts', content, ts.ScriptTarget.Latest, true);
   const builder = previous.statements.find(isEnvelope);
   const target = program.getSourceFile(eventStore + 'model-event.ts');
-  if (!builder || target?.text !== imports + builder.getFullText(previous) + '\n') return;
+  const movedImports = [
+    "import { randomUUID } from 'node:crypto';",
+    "import { parseEventByType } from '@opencrane/events/parse';",
+    "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  ].join('\n');
+  if (!builder || target?.text !== movedImports + builder.getFullText(previous) + '\n') return;
   const remainingImports = content.slice(imports.length, builder.getFullStart());
   return "import { envelope } from '@opencrane/event-store';" +
     remainingImports + content.slice(builder.end);
@@ -382,7 +388,8 @@ function consumesMove(file, count, removed, program) {
       return true;
     }
   }
-  return false;
+  const request = { file, count, removed, program, ledger: baselinePath, isRead: isWholeStreamCall };
+  return consumesCommittedMove(request);
 }
 
 /** Permit only a one-way move of the same rebuild to its own main package. */

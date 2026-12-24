@@ -8,7 +8,7 @@ import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { createLogger } from '@opencrane/observability';
 import { watchChildRequests } from '../src/chat/child-recovery.ts';
 import * as authz from '@opencrane/authz';
-import { eventEnvelopeSchema } from '@opencrane/events';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';

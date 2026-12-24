@@ -16,12 +16,14 @@ import type { Request as BrowserRequest } from 'playwright';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
-import { getEventDefinition, parseEventByType } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
 import { models } from '@opencrane/models';
 import { history as modelHistory } from '@opencrane/event-store';
-import { integrationsResponseSchema, realtimeMessageSchema, type IntegrationRow,
-  type RealtimeMessage } from '@opencrane/protocol';
+import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
+import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
+import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { journeyTool, reviewJourneyTools } from './journey-tool-policy.ts';
 import { journeyIntegrationRegistration } from './journey-integration-fixture.ts';
 import { browserChatJourney } from './browser-chat.ts';

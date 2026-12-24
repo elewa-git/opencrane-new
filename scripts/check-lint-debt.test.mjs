@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,6 +122,23 @@ function refusesUnlistedOverride() {
   expect(result.stderr).toContain('unlisted size exception');
 }
 test('finds new overrides in tracked scripts', refusesUnlistedOverride);
+
+function checksUnstagedMove()
+{
+  const oldFile = join(repository, 'scripts', 'old.mjs');
+  const newFile = join(repository, 'scripts', 'moved.mjs');
+  write('scripts/old.mjs', 'export const limit = 5;\n');
+  renameSync(oldFile, newFile);
+  const moved = runCheck();
+  expect(moved.status, moved.stderr).toBe(0);
+  writeFileSync(newFile, override);
+  const changed = runCheck();
+  expect(changed.status).toBe(1);
+  expect(changed.stderr).toContain('scripts/moved.mjs');
+  expect(changed.stderr).toContain('unlisted size exception');
+}
+
+test('checks a moved file before staging and skips its former path', checksUnstagedMove);
 
 function refusesUnlistedDisable() {
   write('libs/example/src/new.ts', '// eslint-disable-next-line max-params, complexity\n');

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { budgetReservedDataSchema, budgetSettledDataSchema, getEventDefinition }
-  from '../src/index.ts';
+import { budgetReservedDataSchema, budgetSettledDataSchema } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 
 /** Every reader must recognise the same hold and the same unresolved settlement as the writer. */
 function usesRecordedSchemas()

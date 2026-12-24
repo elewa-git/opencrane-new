@@ -8,13 +8,11 @@ expires, the other services can still be available for the turn.
 
 ## Where it fits
 
-This part of [Tools and accounts](../README.md) runs in the
-[Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts).
-Server and its [models process](../../../apps/server/src/models-main.ts) supply
-the database and account services for [renewal](src/oauth/oauth-refresh-runtime.ts).
-The account package checks each selected account and uses
-[Observability](../../observability/README.md) to report failures.
-The bridge still checks which tools the member is allowed to use.
+The [Server chat bridge](../../../apps/server/src/chat/bridge-conversation.ts)
+and Ops use this library through the [main Tools package](../main/README.md).
+Server and its [models process](../../../apps/server/src/models-main.ts)
+supply connections for [renewal](src/oauth/oauth-refresh-runtime.ts).
+The bridge checks permission separately for each tool.
 When a member signs in through the service, [Server](../../../apps/server/src/integrations/personal-oauth-routes.ts)
 checks the browser session. Tools defines the [saved consent fields](src/oauth/personal-oauth-handoff.validator.ts),
 [records the request](src/oauth/personal-oauth-actions.ts), checks the service’s
@@ -41,15 +39,13 @@ copies of credentials on startup and every 15 minutes. It also uses
 
 ```mermaid
 flowchart LR
-  bridge["Server · accounts, routines and chat"] -.->|supplies member and services| accounts["Tool accounts"]
-  accounts -.->|checks accounts, company choices and policy| models["Models"]
-  ops["Ops · worker"] -.->|checks for unused credentials| accounts
-  accounts -.->|contacts the approved sign-in service| isolation["Isolation"]
-  accounts -.->|stores and removes credentials| secrets["Secrets"]
-  accounts -->|looks up profile references| db["PostgreSQL"]
-  accounts -.->|records changes to accounts and sign-in settings| store["Event Store"]
-  accounts -.->|checks which tools would be offered| catalogue["Tool catalogue"]
-  accounts -.->|returns remaining services| bridge
+  tools["libs/tools/main<br/>Server and Ops imports"] -.-> accounts["libs/tools/accounts<br/>personal and company connections"]
+  accounts -.-> models["libs/models<br/>account and policy checks"]
+  accounts -.-> isolation["libs/isolation<br/>checked HTTPS requests"]
+  accounts -.-> secrets["libs/secrets<br/>credential storage"]
+  accounts -->|looks up profile references| db["PostgreSQL<br/>profile index"]
+  accounts -.-> store["libs/event-store<br/>saved account changes"]
+  accounts -.-> catalogue["libs/tools/catalogue<br/>available tools"]
 ```
 
 ## What it is responsible for
@@ -104,9 +100,9 @@ Removed members cannot read the results, even when the page is empty.
 If there is no matching event, the result is unknown. A later change cannot
 replace the original reply or give the caller permission to repeat the request.
 
-**A member sends a message.** Server prepares the candidate services before
-the time limit for reading tool permissions begins. A successful renewal
-leaves the service available for that check.
+**A member sends a message.** Server renews accounts before checking tool permissions.
+If one renewal fails, the bridge omits that service and keeps the others in order.
+It cannot use the old token from the failed connection.
 
 **An admin allows company accounts.** The [Server route](../../../apps/server/src/integrations/company-opt-in-write.ts)
 sends the choice for one installation. Tools checks that the member is still an
@@ -119,30 +115,32 @@ when it no longer matches the credential. It makes no request to the provider.
 checks the saved change. It locks the profile and reads it again. If the
 earlier key could still be in use, the job leaves it alone.
 
-**One connection fails.** The bridge gets the other services in their original
-order. It cannot use an old token from the failed connection for that turn.
-
 ## How to run or test it
 
-Run from the repository root. The bridge tests use local test services.
+Run from the repository root with the [Server test services](../../../apps/server/README.md#how-to-run-or-test-it).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-accounts
-nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts
-nice -n 10 npx vitest run apps/server/test/connection-profile-read.test.ts
+nice -n 10 npx vitest run apps/server/test/bridge-turn-tools.test.ts apps/server/test/connection-profile-read.test.ts
 nice -n 10 npx vitest run libs/models/main/test/connection-custody.test.ts
 ```
 
-The caller supplies a renewal function for services that need one.
+The bridge supplies a renewal function and checks which services remain available.
 
 ```ts
+import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 
-const candidates = await prepareOAuthToolServers(servers, memberId, renew);
+export function prepareForChat(memberId: string, renew: PreparePersonalOAuth)
+{
+  const servers = [{ serverId: 'calendar' }, { serverId: 'mail' }];
+  return prepareOAuthToolServers(servers, memberId, renew);
+}
 ```
 
 ## Where to read more
 
+- [Tools and accounts](../README.md) explains how the packages fit together.
 - [Key tests](../../../apps/server/test/personal-key-turn.test.ts) cover a revoked grant during a save.
 - [Personal profile tests](../../../apps/server/test/connection-profile-list.test.ts) cover paging and removal.
 - [Source guide](src/README.md) links the bridge and renewal operation.

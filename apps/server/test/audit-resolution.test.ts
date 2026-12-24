@@ -7,13 +7,15 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { budgets, initialiseBudgetProjection, rebuildBudgetProjection,
   BudgetActor, priceTableId, resolveEffect } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { auditDetailSchema, auditResponseSchema, type AuditRecord } from '@opencrane/protocol';
+import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

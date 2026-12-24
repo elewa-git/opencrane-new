@@ -234,15 +234,15 @@ test.each([
   "import { requestChat } from '../../state/conversations/chat-session-http'",
   "export * as api from '../../state/conversations/direct/chat-api'",
   "import { postChat as post } from '../../state/conversations/chat-session-http.ts'",
-  "import { postOnboardingCommand as send } from '../../state/onboarding/onboarding-command'",
-  "import { requestChange } from '../../state/memory/memory-change'",
+  "import { postOnboardingCommand as send } from '../../state/onboarding/requests/onboarding-command'",
+  "import { requestChange } from '../../state/memory/requests/memory-change'",
   "import * as api from '../../state/models/providers/provider-api'",
   "export { fetchConversationRead as read } from '../../state/conversations/direct/chat-api'",
-  "export * from '../../state/people/member-search-api'",
-  "import { sendMemberRole } from '../../state/people/members-api'",
-  "import { fetchGroups } from '../../state/people/groups-api'",
-  "import { fetchOwnership } from '../../state/people/ownership-api'",
-  "import { readScopes } from '../../state/memory/memory-panel-reads'",
+  "export * from '../../state/people/members/search/member-search-api'",
+  "import { sendMemberRole } from '../../state/people/members/members-api'",
+  "import { fetchGroups } from '../../state/people/groups/requests/groups-api'",
+  "import { fetchOwnership } from '../../state/people/ownership/ownership-api'",
+  "import { readScopes } from '../../state/memory/requests/memory-panel-reads'",
   "import { onboardingEntry } from '../../state/onboarding/entry'",
   "import { sendUpload } from '../../state/files/upload'",
   "import { readBudget } from '../../state/models/spending/spending-reads'",
@@ -263,7 +263,7 @@ test.each([
   "export function start() { return fetch('/members') }",
   "import { requestChat as send } from '../../../../state/conversations/chat-session-http';"
     + "export function load() { send(path) }",
-  "export { postOnboardingCommand } from '../../../../state/onboarding/onboarding-command'",
+  "export { postOnboardingCommand } from '../../../../state/onboarding/requests/onboarding-command'",
 ])('checks a helper in a feature even without a decorator via %s', checksFeatureHelper);
 
 function permitsPureImports()
@@ -271,7 +271,7 @@ function permitsPureImports()
   const source = `
 import { ReadFailure, type requestChat } from '../../state/conversations/chat-session-http';
 import type { ProviderRow } from '../../state/models/providers/provider-api';
-import { followsReview } from '../../state/memory/memory-change';
+import { followsReview } from '../../state/memory/requests/memory-change';
 import { sendUpload } from './local-action';
 import { label } from './local/members-api';
 ${component} {}`;

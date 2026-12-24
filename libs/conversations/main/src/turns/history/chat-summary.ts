@@ -2,9 +2,8 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/tu
 import { readStreamSummary, WrongSiloError, type EventStore,
   type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { z } from 'zod';
-import {
-  conversationCreatedDataSchema, memoryContextRecordedEventSchema, messagePostedDataSchema,
-} from '@opencrane/events';
+import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 
 import type { ChatFacts, ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
 

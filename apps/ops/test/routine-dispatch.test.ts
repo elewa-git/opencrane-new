@@ -4,7 +4,9 @@ import { once } from 'node:events';
 
 import { createEventStore } from '@opencrane/event-store';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { foldRoutine, handlerSubscriptions, routineMissedSchema, type EventEnvelope, type RoutineState } from '@opencrane/events';
+import { foldRoutine, routineMissedSchema, type RoutineState } from '@opencrane/events';
+import { handlerSubscriptions } from '@opencrane/events/handlers';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
@@ -14,7 +16,7 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { routine, joinedMember } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from '../../server/test/support/duplicate-window.ts';
-import * as models from '@opencrane/models';
+import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { withRoutineLeadership } from '../src/routine-leadership.ts';
@@ -55,7 +57,7 @@ async function setup() {
   const joined = joinedMember('alice');
   await save([joined]);
   forbidden.mockClear();
-  const startGatewaySpy = vi.spyOn(models, 'startGateway');
+  const startGatewaySpy = vi.spyOn(gateway, 'prepareGateway');
   startGatewaySpy.mockImplementation(forbidden);
   const mcpDispatchSpy = vi.spyOn(tools, 'mcpDispatch');
   mcpDispatchSpy.mockImplementation(forbidden);

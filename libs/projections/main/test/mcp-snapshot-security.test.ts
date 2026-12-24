@@ -2,7 +2,7 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { applyToolPolicy, emptyToolPolicy } from '../src/index.ts';
 

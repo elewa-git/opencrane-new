@@ -1,8 +1,9 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { parseEventByType, providerIdSchema, providerModelIdSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import { providerIdSchema, providerModelIdSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol';

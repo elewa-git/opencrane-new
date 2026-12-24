@@ -10,7 +10,8 @@ The saved event log remains the record of what happened.
 
 ## Where it fits
 
-This library belongs to the event core.
+This package builds the read tables in the [Projections domain](../README.md).
+It belongs to the event core.
 [apps/ops](../../../apps/ops/README.md) runs its workers;
 [apps/server](../../../apps/server/README.md) reads its tables.
 It reads saved events, checks their definitions and stores the results in PostgreSQL.
@@ -35,6 +36,7 @@ flowchart LR
 - Keep chat messages, activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
+  Rebuild [startup restrictions](../../events/tools/credentials/README.md) from the registration.
   Accept installation review only for the exact built-in Memory tool definitions.
 - Tell member and provider reviews whether a silo has any saved routines.
   Check that the table is up to date before reporting that there are none.

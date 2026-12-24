@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { inspectArchitecture } from './architecture.mjs';
+import { inspectArchitecture, sizeReview } from './architecture.mjs';
 import { regressions } from './quality-files.mjs';
 
 function files(root, count)
@@ -245,3 +245,105 @@ function acceptLibraryTooling()
 
 test('ignore tooling, test runners, metadata and arguments passed to a different executable',
   acceptLibraryTooling);
+
+function workerEntry()
+{
+  const source = [
+    "import { parentPort as channel, workerData } from 'node:worker_threads';",
+    'const parent = channel;',
+    'parent.postMessage(run(workerData));',
+  ].join('\n');
+  const helper = [
+    'export function inspect(parentPort, workerData) {',
+    '  parentPort.postMessage(run(workerData));',
+    '}',
+  ].join('\n');
+  const tree = new Map([
+    ['libs/files/submission/package.json', '{}'],
+    ['libs/files/submission/src/worker.ts', source],
+    ['libs/files/submission/src/helper.ts', helper],
+    ['libs/files/submission/test/worker.test.ts', source],
+    ['apps/server/src/inspection/worker.ts', source],
+  ]);
+  const findings = inspectArchitecture(tree);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].path, 'libs/files/submission/src/worker.ts');
+  assert.equal(findings[0].rule, 'service-entry');
+}
+
+test('keep the worker entry point in an app even when another file starts the thread', workerEntry);
+
+function processEntry()
+{
+  const findings = inspectLibrary([
+    "import runtime, { stdin as input } from 'node:process';",
+    "import { fork as run } from 'child_process';",
+    'const parent = process;',
+    "parent.on('SIGTERM', stop);",
+    "runtime.once('message', handle);",
+    "input.on('data', receive);",
+    "process.stdin.on('end', stop);",
+    "run('./worker.mjs');",
+    "process.on('warning', log);",
+    "function helper(process) { process.on('SIGINT', stop); }",
+    "function pump(input) { input.on('data', read); }",
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5, 6, 7, 8]);
+  assert.ok(findings.every(issue => issue.rule === 'service-entry'));
+}
+
+test('keep Node child entry points and process control in apps', processEntry);
+
+function childLaunch()
+{
+  const findings = inspectLibrary([
+    "import { spawn as start } from 'node:child_process';",
+    "import * as commands from 'child_process';",
+    'const launch = start;',
+    'launch(binary, args);',
+    "commands.spawn('kubectl', args);",
+    "commands.execFile('git', args, done);",
+    "function unrelated(start) { start('ignored'); }",
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5]);
+  assert.ok(findings.every(issue => issue.rule === 'child-process'));
+}
+
+test('require review of child processes without mistaking every command for a service', childLaunch);
+
+function showSizeReviews()
+{
+  const group = { path: 'libs/people/main', count: 8, rule: 'library-review' };
+  const app = { path: 'apps/server/src', count: 12, rule: 'app-folder' };
+  const other = { ...app, path: 'apps/ops/src' };
+  const differentRule = { path: 'libs/people/main/other.ts', rule: 'barrel', detail: 'private' };
+  const external = { ...group, path: '/srv/project' };
+  const outside = { ...app, path: 'apps/../private' };
+  const current = [group, app, differentRule, other, external, outside];
+  const result = sizeReview(current, [app, differentRule]);
+  const rows = result.split('\n');
+  const expected = [
+    '| `apps/ops/src` | 12 | Split folder | Existing |',
+    '| `apps/server/src` | 12 | Split folder | Blocking |',
+    '| `libs/people/main` | 8 | Review library | Existing |',
+  ];
+  const start = rows.indexOf(expected[0]);
+  assert.deepEqual(rows.slice(start, start + expected.length), expected);
+  assert.doesNotMatch(result, /other\.ts|private|srv/u);
+  assert.equal(current[0], group);
+}
+
+test('rank every oversized group by size and distinguish growth from earlier findings',
+  showSizeReviews);
+
+function keepReviewPathsInCells()
+{
+  const app = { path: 'apps/web/`|\n</details>', count: 7, rule: 'app-folder' };
+  const result = sizeReview([app], []);
+  assert.ok(result.includes(encodeURI(app.path)));
+  assert.equal(result.split('</details>').length, 2);
+  const clean = sizeReview([{ rule: 'barrel' }], []);
+  assert.doesNotMatch(clean, /<details>/u);
+}
+
+test('keep unusual paths inside table cells and omit empty review lists', keepReviewPathsInCells);

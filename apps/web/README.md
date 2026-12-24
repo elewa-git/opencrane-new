@@ -12,6 +12,8 @@ The website shows saved results; the server decides permissions and spending lim
 This package belongs to the browser app layer.
 [apps/server](../server/README.md) handles its requests, sign-in and live updates.
 [libs/protocol](../../libs/protocol/README.md) defines the messages they exchange.
+Its [identifier check](../../libs/protocol/record/ids/README.md) helps Web reject
+broken links and unusable references before sending a request.
 The browser uses the website's own address for server connections.
 
 ```mermaid

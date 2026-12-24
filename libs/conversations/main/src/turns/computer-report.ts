@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ComputerReportType } from '@opencrane/events';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import { reportSchema, type existingReportSchema } from './computer-report.schema.ts';
 import type { ComputerReport } from './computer-report.types.ts';

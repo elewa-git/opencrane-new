@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { processConversation, assistantSnapshot, type AgentSession,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';

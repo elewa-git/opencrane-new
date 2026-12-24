@@ -13,7 +13,9 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Selection](selection/README.md) covers the task default, saved model choices and prices.
 - [Admission](admission/README.md) checks the actual request and the current turn.
 - [The private listener](../../../../apps/approver/src/main.ts) passes each gateway request
-  to [decision.ts](decision.ts) for checks before a call.
+  to [decision.ts](decision.ts). It verifies the turn, prepares any private context
+  and checks access before allowing a call. The [audit](../../decision-audit/README.md)
+  keeps the saved outcome and request ID together, even if the reply fails.
 - [decision-context.ts](decision-context.ts) checks who pays for this turn using the
   [verified credentials](decision-context.types.ts).
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { egressDestinationSchema, parseEventByType } from '@opencrane/events';
+import { egressDestinationSchema } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { egressPolicy, readEgressRule, egressGrantStream, ProjectionRunner,

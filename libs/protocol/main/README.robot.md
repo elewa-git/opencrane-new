@@ -7,12 +7,8 @@ For people, read [README.md](README.md) first.
 The shared event schemas own domain validation. An empty list means unrestricted
 public domains; entries allow exact names, including separately listed subdomains.
 
-[Audit actors](src/audit.ts) identify people, agents, the system or an
-unverified source. A person needs an ID. Unverified actors cannot carry
-one. The [history tests](test/audit-actor.test.ts) cover all four kinds.
-
-`auditFilterSchema.family` accepts `members`, `tools`, `spending`, `memory` or
-`routines`. It is separate from the existing single-prefix `type` filter.
+[History](../record/history/README.robot.md) checks the public evidence for
+recorded changes and the filters a reader may apply.
 
 `agent.command_ran` display rows accept an optional masked `preview` of at most
 16,384 characters. The server sends it only after decrypting a saved view for a
@@ -32,6 +28,10 @@ boolean `permissions.invite`; it does not give a Member directory access.
 `memberRoleReceiptSchema` checks the saved event reply. `memberRoleStatusSchema`
 also checks the effect and separate content and IAM progress from the status GET.
 
+[Chat replies](src/chat.ts) use `ComputerReportType` from
+`@opencrane/events-conversations-reports` to check command, consent and tool rows.
+Use `@opencrane/events/chat-event-type` for conversation creation and
+`@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.
 `chatListWithWelcomeSchema` accepts a strict welcome row beside ordinary
 conversation rows. The browser's Recent and Archived screen uses that full reply.
@@ -69,26 +69,10 @@ source, action and status. Missing source dates fail the read. Dates supplied
 as strings still need a valid time before Web can show a check as current.
 A missing or invalid read flag grants no links. The menu uses `readOwn`
 for routines, `read` for other destinations and ignores management flags.
-[Navigation](../../../apps/web/state/navigation/organisation-pages.ts) decides
+[Navigation](../../../apps/web/state/navigation/organisation/organisation-pages.ts) decides
 which links to show from the viewer and capabilities. The server still
 checks each destination. [Reply tests](test/overview.test.ts) cover missing
 menu fields, invalid cursors and unsupported task values.
-
-## Identity
-
-[Session checks](src/identity.ts) read two parts of the same `GET /auth/me` reply.
-`sessionStatusSchema` needs only a boolean `authenticated`. It ignores
-`user`, even if the name is malformed. `sessionIdentitySchema` also requires
-`user`, either `null` or an object with an optional string `name`.
-Both drop unknown fields. A missing sign-in flag differs from a valid
-`false`. Each caller handles the HTTP result and decides how to display a name.
-
-`siloClaimReplySchema` takes its accepted results from `SiloClaimStatus`.
-`SiloClaimReason` lists the reasons the browser can explain. Other string
-reasons still parse so a newer server can refuse a claim safely. Omit the
-reason when none is available. Only HTTP 201 with `claimed` confirms first
-ownership. The [identity tests](test/identity.test.ts) cover missing fields,
-malformed sessions and unknown results.
 
 ## Welcome survey
 
@@ -100,8 +84,9 @@ The public entry point re-exports `savedName`, `savedWork`, `savedStyle` and
 [Onboarding](../agents/onboarding/README.robot.md). `progressSchema` checks
 the surrounding reply. `SurveyAction` and `SurveyCommand` describe the browser’s
 two operations. `surveyCommandSchema` checks those operations as well as
-restart, revision and approval. The store uses `sessionIdentitySchema`, `surveyReceiptSchema`
-and `unknownSurveyStatusSchema` for suggestions and save results.
+restart, revision and approval. The store checks [the signed-in name](../identity/sessions/README.robot.md)
+for suggestions. It uses `surveyReceiptSchema` and `unknownSurveyStatusSchema`
+for save results.
 The [survey tests](test/survey.test.ts)
 check these exports. [Personal onboarding](../../agents/personal/onboarding/README.robot.md)
 handles commands and saved results.
@@ -129,7 +114,9 @@ model ID and optional retirement flag. Both preserve extra row fields.
 The member picker uses `sessionAssistantListSchema` on the same assistant list.
 It checks the team, computer status, payer when present and permission to start.
 It discards grants and extra fields. [SessionAssistant](src/session-assistant.types.ts)
-and `SessionAssistantStatus` come from the checked fields.
+comes from the checked fields. The picker reads `ComputerStatus` from
+[Computer inventory](../computers/inventory/src/status.ts). Both lists share
+[the status check](../computers/inventory/src/status-schema.ts).
 
 `SharedAssistantCreateCommand` carries the name, owning and paying groups,
 grants and original assistant and command IDs. `sharedAssistantReceiptSchema`
@@ -215,9 +202,9 @@ is described in the [approval API](../../../docs/api/approvals.md).
 ## Public contract and usage
 
 Import `@opencrane/protocol` through [src/index.ts](src/index.ts).
-It re-exports `recordIdSchema` and `recordIdPattern` from `@opencrane/events`
-for browser callers. Record IDs contain 1–200 ASCII letters, digits, underscores
-or hyphens; other ID formats retain their own schemas.
+Browser callers import `isRecordId` from
+[the identifier package](../record/ids/README.robot.md). Backend validators import
+`recordIdSchema` from `@opencrane/events/ids`. Other ID formats keep their own schemas.
 From the repository root:
 
 ```sh
@@ -227,7 +214,7 @@ node --experimental-strip-types --input-type=module -e "import { clientMessageSc
 Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptions
 carry a projection generation, and every members reply carries that generation.
 Server messages include hello echoes, errors, validation results and versioned members updates. See
-[messages.ts](src/messages.ts), [realtime.ts](src/realtime.ts) and the
+[messages.ts](src/messages.ts), [member updates](../people/updates/README.robot.md) and the
 [subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
 The event-validation request carries `unknown` data: the server must validate it
 against the [event catalogue package](../../events/README.md) before accepting it.
@@ -281,7 +268,8 @@ npm run typecheck -w libs/protocol/main
 Tests cover valid and invalid messages. Server tests cover the runtime socket
 boundary; Angular tests cover client handling. The package defines message shapes for
 chat, settings and audit screens. It stores no recoverable state.
-The only runtime dependency is Zod; the package is usable by browser and Node code.
+Browser and Node callers use Zod with checks from [Events](../../events/README.md)
+and [Onboarding](../agents/onboarding/README.md).
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
 The [validateEvent message](src/messages.ts) checks that the payload is JSON.
@@ -298,26 +286,9 @@ The optional `dispatcherReady` boolean travels in chat history and WebSocket
 `ready` frames. Older servers omit it, which clients treat as ready. The field
 does not name an internal process or maintenance command.
 
-Audit history uses `auditFilterSchema`, `auditDetailFilterSchema`,
-`auditResponseSchema` and `auditDetailSchema`: request/permit/conversation/turn
-ids, event time, safe actor, command digest, separate decision and observed
-outcome, integer cents and fixed readable reasons. Strict metadata schemas
-reject private payload fields. Organisation filters include UTC bounds, event
-family, actor id, outcome and event/request/permit reference. The list defaults
-to 20 anchors and the detail defaults to 20 records; both stop at 50.
-The Angular history views use this same contract; no event payload is passed to
-browser rendering. See the [HTTP contract](../../../apps/server/README.robot.md#permission-scoped-audit-p3-19).
-Publication records may carry `parentConversationId`, `childConversationId`,
-`publicationKind`, `resultEventId` and `taskHref`. The server removes each chat id
-unless the current reader may read that chat. Only a parent reader gets `taskHref`.
-The event id is the saved parent entry. There is no asset count or file link because
-the publication event has no file receipt. A missing result reference remains absent.
+[Group contracts](../people/groups/README.robot.md) cover directory reads, group
+changes and confirmation that both the directory and permission updates have finished.
 
-The People & groups screen uses `groupRowSchema`, `groupsResponseSchema`,
-`groupReceiptSchema`, `groupChangeSchema` and `createGroupCommandSchema` for its
-flat group reads and create command. `removeMemberCommandSchema` checks the
-strict member-removal request. `addMemberCommandSchema` checks an addition with
-the same three fields.
 Spending reads use `effectListResponseSchema` and
 `effectDetailResponseSchema`. Price table names can include version punctuation.
 Detail accepts optional nullable `resolutionReceipt` with only `changeRef`, `eventId`,
@@ -339,12 +310,6 @@ turns that are Done; completed turns with lost output are excluded. It is not a
 separate server field. Suspended and resumed computers use the starting state.
 
 ## Tool fields in chat rows
-
-Organisation audit replies accept validated nightly memory action, personal scope kind,
-random reference and optional root allowance metadata. Only the personal owner receives the
-scope and member ids and a link to the existing maintenance status read. A prepared
-record does not mean a run completed. The 100-cent allowance has its own field; it
-does not use the charge field.
 
 `chatRowSchema.data` allows optional strings `callId`, `serverId`, `toolName`,
 `requestId` and `approvalId`. Tool rows check `status` as completed/failed;
@@ -386,16 +351,8 @@ also check for extra fields. `memberRemovalReceiptSchema` requires
 both `iam` and `content` must be `applying` or `current`. The
 [member reply tests](test/members.test.ts) cover these distinctions.
 
-[Ownership](src/ownership.ts) checks each receipt’s data against the matching
-[ownership event](../../events/main/src/ownership-events.ts). A transfer names the
-new owner and the person who appointed them. Older transfers omit
-`awaitingConfirmation`. A step-down names only the person who stepped down.
-The [command and receipt types](src/ownership.types.ts) preserve these distinctions.
-[Receipt tests](test/ownership.test.ts) reject a transfer paired with step-down
-data or a missing member.
-
 [Invitation acceptance](test/invitation-join.test.ts) checks two replies.
-`sessionStatusSchema` keeps only the boolean `authenticated` field from
+[The session check](../identity/sessions/README.robot.md) keeps only the boolean `authenticated` field from
 `GET /auth/me`. `invitationJoinReplySchema` checks the status and optional
 string reason from `POST /members/join`. Both a first join and an already
 accepted invitation can proceed to the entry check.
@@ -459,31 +416,13 @@ picker replies. `chatListSchema` accepts human group rows with their explicit
 participants and optional recorded group association. See the
 [group API](../../../docs/api/group-chats.md) for the server checks and limits.
 
-`memberAccessSchema` and `memberDepartureSchema` check recorded access and versioned
-departure reviews. They keep recorded grant sources separate from checked
-person/assistant permissions and unavailable use readiness. Departure revisions bind
-the actual checked inputs. Missing permission evidence makes the review incomplete.
-`permissions.remove` is a boolean. The server enables it only for a complete
-review of an active non-owner. The removal route still checks the review again.
+[Member access](../people/inventory/README.robot.md) checks the latest
+access and departure reviews before Web offers a removal command.
 
 ## Tool installation
 
-[Registration checks](src/tool-installation.ts) run in the browser. A
-`registrySearchReplySchema` result contains up to 20 entries. Each has
-a name and version of 1 to 200 characters, a description of up to 500
-characters and an HTTPS address of up to 2048 characters.
-
-`remoteRegistrationReplySchema` needs a string `changeRef`.
-`hostedRegistrationReplySchema` also needs a string `serverId`.
-`hostedChangeReplySchema` accepts `applied` or `unknown` with an optional
-server ID. The [package store](../../../apps/web/state/tools/hosted-install.store.ts)
-requires both `applied` and a server ID before checking admission.
-
-`mcpDiscoveryStatusSchema` recognises `checking`, `needs_input` and `failed`.
-An inventory needs a schema digest. It can omit the server version or tool
-list by leaving out the corresponding object or list. Missing definitions
-are labelled for rediscovery. The [contract tests](test/tool-installation.test.ts)
-cover these defaults and registration differences.
+[Tool installation](../tools/installation/README.robot.md) checks registry
+results, registration and discovery replies before Web displays them.
 
 ## Tool audience and first review
 
@@ -499,7 +438,7 @@ This check has no limit of 100 grants. The
 also requires a complete reply for this server before accepting confirmation.
 
 A tool name in an explanation link contains 1 to 100 ASCII letters, digits,
-underscores, full stops or hyphens. The [reply](src/member-inventory.ts)
+underscores, full stops or hyphens. The [reply](../people/inventory/src/member-inventory.ts)
 can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
 check these name limits and the different audience rules.
 
@@ -544,15 +483,6 @@ is unavailable. Existing per-call policies, including memory registrations witho
 a startup contract, keep their existing publication checks. The field grants no
 access by itself.
 
-## Control history
-
-`requester_only` and `control_conflict` have fixed human-readable refusal descriptions
-in auditReasons. Refusal records use the existing actor, time and event reference fields.
-
-Audit records may include computer id, generation, takeover/lease references,
-reviewed requester event and affected-turn count. These are references, never
-bearer credentials. Private affected-turn lists are not part of organisation history.
-
 ## Dated MCP catalogue evidence
 
 Tool lists carry check and expiry dates; undated lists cannot authorise calls.
@@ -574,11 +504,6 @@ has a tool server id, a name, the member’s status and a connection action flag
 and event positions. `personalToolChoiceSchema` accepts only a tool name, mode,
 expected position and command id. The caller cannot supply a member id.
 
-Departure routines and personal connections carry `absent_on_version` only after
-a complete check. Known unsupported records carry `unsupported_history`. Missing,
-changed or over-limit inventory inputs carry `unavailable`, with removal disabled.
-The member inventory integration tests check overflow and the shared reply schema.
-
 `chatListSchema` accepts optional nullable `nextCursor` alongside the existing rows.
 New list replies include it; older replies remain valid. A non-null value requests the
 next page of visible matches. Empty successful pages have a null cursor.
@@ -588,19 +513,8 @@ current participants, without the original creator or group snapshot. See the
 
 ## Tool access explanation messages
 
-`toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
-rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
-A null total means the full count could not be checked. Grant sources distinguish `direct`, `group`
-and `assistant`. Profile history absence and IAM failure remain separate fields.
-Publication and availability stay unavailable until the missing checks are built.
-See the [API contract](../../../docs/api/members.md#tool-access-explanations).
-
-The tool access route accepts either a full permitted explanation or a strict
-missing-grant reply. The latter contains request ids, check time, permission results,
-permission reasons, `complete: false` and `availability: unavailable`. It contains
-no policy, catalogue, account, source or review-revision fields. Refused and failed
-reads use the route's ordinary status replies. Member inventory rows retain their
-admin-only tool explanation shape.
+[Member access](../people/inventory/README.robot.md#tool-explanations)
+distinguishes a full explanation from a reply without private grant details.
 
 ## Publication preparation (P3-4 PR 2a; Part of #45)
 
@@ -639,11 +553,8 @@ with the original command before it clears the draft.
 
 ## Saved tool definitions
 
-[The review validator](src/tool-definition.ts) checks the name, the input
-schema, and the fields used in both saved versions. Named input fields may
-be JSON Schema objects or booleans. Missing properties give an empty field
-list. A malformed field prevents review. Keep additional JSON fields in the
-full definition so an administrator can inspect them before approval.
+[Tool definitions](../tools/definitions/README.robot.md) checks the saved
+input fields before Web compares two catalogues.
 
 ## Saved gateway receipt
 
@@ -738,17 +649,14 @@ and its delayed-callback tests remain with the screen work.
 
 ## Saved approval dates and cancellation reasons
 
-`originalCallStatusSchema` checks the participant status reply for one original Ask
-call. It requires the approval and logical request ids, turn and requester ids,
-saved request and expiry dates, dated permit attempts and a retry result of
-`eligible`, `unknown` or `ended`. Decision, end and dispatch observation dates
-appear only when saved. The strict shape has no tool arguments, results or credentials.
-The status read has its own route; the approval card shape is unchanged.
+[Call status](../tools/call-status/README.robot.md) describes attempts for a single
+original request. The approval card and the status reply have separate checks.
 
 The [approval API](../../../docs/api/approvals.md) defines the optional UTC fields,
 first-use retention and dated permit list. Dates come from approval event envelopes,
-not read tables or the read clock. `approval.cancelled` has its own strict schema
-with an optional `cancelReason`; old events still parse without one. Expiry uses
+not read tables or the read clock.
+[Tool approvals](../../events/tools/approvals/README.robot.md) checks `approval.cancelled`.
+Its optional `cancelReason` keeps older events readable without a reason. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
 `apps/server/test/approvals.test.ts` checks restart, audit rebuild, delayed reads,
@@ -830,19 +738,6 @@ requester and assistant, so this contract permits only unavailable. Account mode
 means no account required; other account verification remains unavailable.
 See the [server contract](../../../apps/server/README.robot.md#bounded-saved-integration-facts-part-of-623).
 
-## Role and ownership audit detail
-
-Audit operations also include `role_change`, `transfer_intent`, `appointment`,
-`ownership_confirmation` and `step_down`. Optional previousRole, newRole and appointmentId
-carry only event-proved facts. The detail-only `progress` object has `readModel` and `iam`
-(current/applying) plus a fresh UTC `checkedAt`. It reports receipt processing, not the
-person's current role, permission to act, or proof that a later change did not supersede it.
-
-Removal uses the existing optional `memberId`, fixed `reason` and `progress` fields with
-`operation: remove`. No new field name is introduced. Both current receipts prove only
-that this exact removal reached the members table and permission service. They do not
-prove departure cleanup finished; cleanup state is absent from this contract.
-
 ## Saved effect spending pages
 
 `spendingEffectsQuerySchema` and `spendingEffectsResponseSchema` define the strict
@@ -851,32 +746,11 @@ Queries accept only a limit, optional permit and continuation. Replies contain s
 saved event fields, integer euro cents, checkpoint, generation and next page.
 Records stay separate from current effect state. Private evidence and usage are excluded.
 
-## Saved resolution history
-
-Audit records accept optional `savedOutcome: settled | released`. The existing
-`amountCents` is the resolution's chosen integer euro-cent amount, including zero.
-The existing actor, event, time, position and command digest identify that saved
-choice. `status: recorded` does not imply an external result or a released hold.
-Budget settlement and gateway observations keep their own records and meanings.
-Older replies without `savedOutcome` remain valid. The strict schema accepts no
-evidence references, usage, private text or credentials.
-
 ## Approval reply evidence
 
 Approval cards accept optional boolean `toolReplied`. Missing values keep the older
 unconfirmed presentation. The server derives it from matching adapter dispatch evidence;
 it is separate from `state` and `canRetry`. See [approval replies](../../../docs/api/approvals.md).
-
-## Current accounting beside saved resolution history
-
-Audit detail records also accept optional strict `currentAccounting`. A `current`
-result includes UTC `checkedAt`, non-negative safe integer `sequence` and `generation`,
-`state: held | settled | unknown | not_dispatched`, integer euro `heldCents` and
-nullable `settledCents`. Null means no recorded settlement, never zero.
-An `applying` result includes the check time and optional position/generation, without
-money. An `unavailable` result includes only status and check time. No result claims
-that the saved resolution caused current accounting or that execution finished.
-The saved resolution fields remain separate. Older replies can omit this field.
 
 ## Current effect pages
 
@@ -919,15 +793,6 @@ output, including trimmed names, purposes and decline reasons.
 also requires a recognised reason. The [tests](test/addon-requests.test.ts)
 reject extra fields such as the internal failure cause.
 
-## Desktop viewing
-
-The [admission reply](src/live-view.ts) has a non-empty ticket and session id.
-The browser sends the ticket only when opening the viewing socket.
-A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'valid'`
-and two safe integer times, `at` and `until`. Both refer to Server's clock.
-The [lease checks](test/live-view.test.ts) require a non-negative start and
-one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
-
 ## Memory commands
 
 [Memory changes](../../memory/changes/README.robot.md) uses the
@@ -938,24 +803,16 @@ positive expected revision. The path must contain only a string `scopeId`
 and a `memoryId` that passes the Events record id check. Memory resolves
 the scope and checks access before reading the body.
 
+Web imports `commandInput` from `@opencrane/protocol/memory/save`.
+Its `shape.text` field checks the draft before the member has chosen
+all the other fields. [Web](../../../apps/web/state/memory/README.md)
+provides feedback. Server checks the full command again.
+
 Use `memoryAgentCorrectionCommandSchema` for assistant corrections. It
 requires `dependsOn`, even for an empty list. A human correction refuses
 this field. The [target tests](test/memory-target.test.ts) cover both forms.
 
-The [result checks](src/memory/changes.ts) keep only fields that Web uses.
-A save needs a scope, a fact, a positive revision and the time it was saved.
-A correction needs an acceptance time. Removing a fact requires `hidden: true`.
-Only completed removal requires a removal time. Only an explicit `memory_busy`
-503 lets a save use the same command again. The [receipt tests](test/memory-changes.test.ts)
-separate all three operations and cover missing evidence.
-
-## Memory reads
-
-[Read checks](src/memory/reads.ts) require a non-empty scope id and a count
-matching the returned rows. A row with reason `page_limit` retains only its
-id and revision. A detail with status `unavailable` must carry a reason and
-cannot return text. Keep a source reference only for `available`. Refused
-and unavailable sources retain their status alone. Only an HTTP 503 with
-`status: unavailable` and `reason: permissions_applying` tells Web to wait
-for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed
-scopes, pages, missing references, removal notices and the retry condition.
+Use [the receipt contracts](../memory/receipts/README.robot.md) to check
+which fact changed and whether cleanup is complete. Use
+[the read contracts](../memory/reads/README.robot.md) for scopes, fact
+lists, details and permission delays.

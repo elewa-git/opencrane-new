@@ -11,21 +11,29 @@ producers and readers.
 ## Main files
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
+- [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.
 
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
   Its `readEventFields` helper checks the fields a reader asks for.
+- [`ids.ts`](ids.ts) checks record identifiers for the Computer, Server and shared contracts.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.
 - [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
-- [Computer report names](computer-report-type.ts) are shared by the registry and the bridge.
+- [Computer report names](../../conversations/reports/README.md) are shared by the registry and the bridge.
 - [Chat event names](chat-event-type.ts) identify conversation creation, decisions
   and tool results in the registry and in the messages sent to a browser.
+- [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
+- [Memory context](memory-context.ts) records which revisions the server sent for a turn.
+- [Connections](connections.ts) checks personal and company profiles and their selection.
+- [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
+- [Command labels](command-activity-label.ts) list the activities a Computer can report.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
-- [`model-usage.ts`](model-usage.ts) checks the counts and price table shared by model receipts and settlements.
+- [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
 - [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.
 - [`digest.ts`](digest.ts) provides the shared digest calculation.
 

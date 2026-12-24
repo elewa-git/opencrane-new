@@ -1,17 +1,27 @@
+/** @file Map each background handler to the event names that can schedule its work. */
 import { ConversationEventType } from './chat-event-type.ts';
 
-// Named subscriptions from the event catalogue. An implementation is enabled
-// only when its host registers it; this does not enable the future reactions.
+/** List the triggers for each handler. A worker must register the handler before it can run. */
 export const handlerSubscriptions = {
+  /** Check a hosted tool image after registration or a request for another inspection. */
   "check-hosted-image": ["mcp.server_registered", "mcp.image_check_requested"],
+  /** Prepare the published tool settings for the agent gateway. */
   "prepare-gateway-configuration": ["mcp.server_published"],
+  /** Stop the tool instance named by a saved stop request. */
   "stop-mcp-instance": ["mcp.instance_stop_requested"],
+  /** Remove access and resources that belonged to a departed member. */
   "cleanup-departure": ["member.removed"],
+  /** Clean up credentials after a connection changes or is revoked. */
   "cleanup-connection": ["connection.revoked", "connection.refreshed"],
+  /** Clean up obsolete Memory data after a correction or removal. */
   "cleanup-memory": ["memory.forgotten", "memory.corrected"],
+  /** Process the work recorded for Memory maintenance. */
   "dream-memory": ["memory.maintenance_recorded"],
+  /** Check active turns when a spending limit changes or is reached. */
   "stop-budget-turns": ["budget.ceiling_set", "budget.exhausted"],
+  /** Settle a reservation after learning what happened to a call or its Computer. */
   "settle-budget": ["effect.observed", "effect.resolved", "computer.lost"],
+  /** Refresh membership and ownership information after a change. */
   "update-members": [
     "member.invited",
     "member.joined", "silo.owner_bootstrapped",
@@ -19,6 +29,7 @@ export const handlerSubscriptions = {
     "member.removed", "member.ownership_confirmed",
     "ownership.seeded", "ownership.transferred", "ownership.stepped_down",
   ],
+  /** Update access relationships in OpenFGA after a change to membership or grants. */
   "update-openfga": [
     "routine.created", "routine.reassigned", "routine.retired",
     "provider.created",
@@ -36,14 +47,23 @@ export const handlerSubscriptions = {
     "grant.given",
     "grant.revoked",
   ],
+  /** Confirm the new owner after a transfer. */
   "confirm-ownership": ["ownership.transferred"],
+  /** Record the initial owner when the silo is set up. */
   "seed-ownership": ["silo.owner_bootstrapped"],
+  /** Choose the first verified provider default without replacing a saved choice. */
   "seed-provider-default": ["provider.verification_recorded", "provider.models_selected"],
+  /** Set up initial access for a member or assistant without overriding later revocations. */
   "seed-model-grants": ["member.joined", "silo.owner_bootstrapped", "assistant.created",
     "onboarding.completed"],
+  /** Prepare the new member’s private key. */
   "prepare-personal-key": ["member.joined", "silo.owner_bootstrapped"],
+  /** Check the saved welcome answer before recording completion. */
   "complete-welcome": ["onboarding.welcome_answer_recorded"],
+  /** Set up a personal assistant when the member’s admission calls for one. */
   "create-assistant": ["member.joined", "silo.owner_bootstrapped"],
+  /** Claim a Computer for a new assistant or replace a lost Computer. */
   "claim-computer": ["assistant.created", "computer.lost"],
 } as const;
+/** Use these names when registering a worker or finding a saved job. */
 export type HandlerName = keyof typeof handlerSubscriptions;

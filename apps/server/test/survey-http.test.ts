@@ -1,3 +1,4 @@
+/** @file Check survey progress, persona revisions and welcome receipts through the server. */
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -20,6 +21,8 @@ import {
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
 import { DEFAULT_MOCK_USER, startMockOidcProvider } from './support/mock-oidc-provider.ts';
 import { loginWithReturnPath } from './support/onboarding-login.ts';
+import type { PositionReceipt, RevisionDetail, RevisionList, RevisionReceipt }
+  from './survey/receipts.types.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -40,10 +43,6 @@ const answers = [
   { step: 3, tone: 'warm', length: 'brief', citations: true },
   { step: 4, tasks: ['draft_documents'], ownTask: null },
 ];
-type RevisionReceipt = { position: number; revision: number; revisionId: string };
-type RevisionDetail = RevisionReceipt & { replacement: string; current: boolean };
-type RevisionList = { revisions: { revision: number }[]; nextBefore: number | null };
-type PositionReceipt = { position: number };
 let identityLookups = 0;
 function memberId(_silo: string, _issuer: string, sub: string) {
   identityLookups += 1;

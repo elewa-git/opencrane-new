@@ -76,8 +76,17 @@ then return only the same fields plus `observedAt` (epoch milliseconds),
 `result` and `complete`. PASS requires complete=true; PARTIAL and NOT RUN require
 complete=false. Extra, stale or mismatched results refuse. Partial and missing journeys
 are recorded but cannot qualify. Every process has a two-minute timeout and a combined stdout/stderr
-limit of 64 KiB. The collector uses `@opencrane/isolation/protection/container-process`
-to inject [supervisor.mjs](../../libs/isolation/main/src/protection/supervisor.mjs) into each Docker exec. This
+limit of 64 KiB.
+
+[The service check](bridge-proof.ts) selects a fixed inspector using
+[Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
+It reads the running container before and after each challenge. A proxy check
+also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
+before accepting a process ID and start time or a fixed refusal. The supervisor
+must report PID 1. Bridge and proxy PIDs must be safe integers above 1.
+Reject extra fields and keep the separate check for container replacement.
+The collector uses the [Server launcher](../../apps/server/src/qualification/container-process.ts)
+to inject [supervisor.mjs](../../apps/server/src/qualification/supervisor.mjs) into each Docker exec. This
 supervisor starts the fixed command in a new Linux process group and keeps stdin
 open as a connection to the collector. EOF, including collector SIGTERM or SIGKILL,
 cancels the group. The supervisor also enforces the timeout and output limit inside

@@ -4,7 +4,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { ChatRefused, writeChatAccess } from './access.ts';
 import type { ChatOptions } from './options.ts';
 import { ChatConflict, matchesHumanChatCommand } from '../turns/messages/commands.ts';

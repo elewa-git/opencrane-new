@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { parseEventByType, type EventEnvelope } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 
 /**
  * Validate the models service’s event before it reaches the log, using the event identifier to

@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
+import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import {
-  sessionIdentitySchema, surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema,
-  savedName, savedWork, savedStyle, savedTasks, progressSchema, type Progress,
-  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
+  surveyCommandSchema, surveyReceiptSchema, unknownSurveyStatusSchema, savedName, savedWork,
+  savedStyle, savedTasks, progressSchema, type Progress, type NameAnswers, type WorkAnswers,
+  type StyleAnswers, type TaskAnswers,
 } from '../src/index.ts';
 
 const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };

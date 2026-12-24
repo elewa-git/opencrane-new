@@ -1,4 +1,5 @@
-import { getEventDefinition, memoryContextRecordedDataSchema } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
+import { memoryContextRecordedDataSchema } from '../src/memory-context.ts';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { readRecordedContext } from '../src/recorded-context.ts';

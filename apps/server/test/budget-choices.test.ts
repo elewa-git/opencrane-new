@@ -5,7 +5,7 @@ import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { budgets, BudgetActor } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
 import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';

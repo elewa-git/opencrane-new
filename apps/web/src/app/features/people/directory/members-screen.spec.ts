@@ -1,5 +1,5 @@
 import { fixtureElement as root } from '../../../../../test/support/fixture-element';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { controlledTimeout } from '../../../../../test/support/controlled-timeout';

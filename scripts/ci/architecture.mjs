@@ -4,8 +4,13 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { declaration, importedBinding, original, propertyName, sourceProgram } from './bindings.mjs';
+import { processRule } from './process-ownership.mjs';
+import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
-import { priorTree, regressions, workingTree } from './quality-files.mjs';
+import {
+  priorTree, publishTable, regressions, reportFindings, workingTree,
+} from './quality-files.mjs';
 
 const fileLimit = 5;
 const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
@@ -42,89 +47,6 @@ function group(path, tree)
     parent = dirname(parent);
   }
   throw new Error('No library package owns ' + path);
-}
-
-/** Resolve local names only. Both the old and new revision must use their own declarations. */
-function sourceProgram(tree, paths)
-{
-  const options = {
-    target: ts.ScriptTarget.Latest, allowJs: true, types: [], noLib: true, noResolve: true,
-  };
-  const host = ts.createCompilerHost(options, true);
-  host.fileExists = tree.has.bind(tree);
-  host.readFile = tree.get.bind(tree);
-
-  /** Parse source supplied by Git or the worktree without fetching any imported module. */
-  function readSource(path)
-  {
-    if (tree.has(path))
-      return ts.createSourceFile(path, tree.get(path), options.target, true);
-  }
-
-  host.getSourceFile = readSource;
-  return ts.createProgram(paths, options, host);
-}
-
-/** Follow the local side of an export and respect shadowed names in nested functions. */
-function declaration(name, checker)
-{
-  if (!ts.isIdentifier(name))
-    return;
-  const symbol = ts.isExportSpecifier(name.parent)
-    ? checker.getExportSpecifierLocalTargetSymbol(name.parent)
-    : checker.getSymbolAtLocation(name);
-  return symbol?.declarations?.[0];
-}
-
-/** Resolve only direct constant aliases, never the result of a call or a mutable binding. */
-function original(expression, checker)
-{
-  const seen = new Set();
-  let value = ts.skipOuterExpressions(expression);
-  while (ts.isIdentifier(value))
-  {
-    const source = declaration(value, checker);
-    if (!source || seen.has(source) || !ts.isVariableDeclaration(source) ||
-      !(source.parent.flags & ts.NodeFlags.Const) || !source.initializer)
-      break;
-    seen.add(source);
-    value = ts.skipOuterExpressions(source.initializer);
-  }
-  return value;
-}
-
-/** Read a literal property name without confusing an unrelated variable called listen with a key. */
-function propertyName(value, checker)
-{
-  if (ts.isPropertyAccessExpression(value))
-    return value.name.text;
-  if (ts.isElementAccessExpression(value))
-  {
-    const key = original(value.argumentExpression, checker);
-    if (ts.isStringLiteralLike(key))
-      return key.text;
-  }
-}
-
-/** Retain the original package and symbol when a caller renames an import. */
-function importedBinding(expression, checker)
-{
-  const value = original(expression, checker);
-  const property = propertyName(value, checker);
-  const base = property ? value.expression : value;
-  const source = declaration(base, checker);
-  if (!source)
-    return;
-  const owner = ts.findAncestor(source, ts.isImportDeclaration);
-  if (!owner)
-    return;
-  const path = owner.moduleSpecifier.text;
-  if (ts.isNamespaceImport(source))
-    return { path, name: property ?? '*' };
-  if (ts.isImportClause(source))
-    return { path, name: property ?? 'default' };
-  if (!property && ts.isImportSpecifier(source))
-    return { path, name: (source.propertyName ?? source.name).text };
 }
 
 /** Recognise a type passed straight through, leaving derived and parameterised types alone. */
@@ -205,11 +127,22 @@ function startsListener(expression, checker)
   return method === 'bind' && datagramSocket(call.expression, checker);
 }
 
+/** Follow worker replies and subscriptions back to Node's parent port, including local aliases. */
+function usesParentPort(expression, checker)
+{
+  const target = original(expression, checker);
+  const method = propertyName(target, checker);
+  if (!['postMessage', 'on', 'once', 'addEventListener', 'start'].includes(method))
+    return false;
+  const port = importedBinding(target.expression, checker);
+  return port?.name === 'parentPort' && ['node:worker_threads', 'worker_threads'].includes(port.path);
+}
+
 /** Match actual service constructors and globals, leaving unrelated local classes alone. */
 function launchesService(node, checker)
 {
   if (ts.isCallExpression(node))
-    return startsListener(node.expression, checker);
+    return startsListener(node.expression, checker) || usesParentPort(node.expression, checker);
   if (!ts.isNewExpression(node))
     return false;
   const binding = importedBinding(node.expression, checker);
@@ -240,15 +173,22 @@ function inspectModule(file, checker, findings)
   /** A helper can start a service even if its module only exports a function. */
   function visit(node)
   {
-    if (launchesService(node, checker))
+    checkAccess(node);
+    if (library && launchesService(node, checker))
       add('service-entry', node, node.expression.getText());
+    else if (library && ts.isCallExpression(node))
+    {
+      const rule = processRule(node, checker);
+      if (rule)
+        add(rule, node, node.expression.getText());
+    }
     ts.forEachChild(node, visit);
   }
 
   for (const statement of file.statements)
     checkExports(statement, checker, add);
-  if (library)
-    visit(file);
+  const checkAccess = serviceAccess(file, checker, add);
+  visit(file);
 }
 
 /** Split common npm command chains without treating quoted paths or messages as commands. */
@@ -391,6 +331,57 @@ export function inspectArchitecture(tree)
   return findings;
 }
 
+const reviewPath = /^(?:apps|libs)\//u;
+const sizeActions = new Map([
+  ['app-folder', 'Split folder'],
+  ['library-review', 'Review library'],
+]);
+
+/** Put the largest groups first. Keep equal file counts in stable path order. */
+function bySize(left, right)
+{
+  if (left.count !== right.count)
+    return right.count - left.count;
+  return left.path.localeCompare(right.path, 'en');
+}
+
+/** Give reviewers a path for every size finding without copying source into the job summary. */
+export function sizeReview(current, blocked)
+{
+  const groups = [];
+  for (const issue of current)
+  {
+    if (sizeActions.has(issue.rule) && reviewPath.test(issue.path) &&
+        !issue.path.split('/').includes('..'))
+      groups.push(issue);
+  }
+  if (!groups.length)
+    return '';
+
+  const blockingPaths = new Set();
+  for (const issue of blocked)
+  {
+    if (sizeActions.has(issue.rule))
+      blockingPaths.add(issue.path);
+  }
+
+  groups.sort(bySize);
+  const rows = [
+    '', '<details>', '<summary>Oversized app folders and libraries</summary>', '',
+    '| Path | Files | Action | Finding |', '| --- | ---: | --- | --- |',
+  ];
+  for (const group of groups)
+  {
+    const action = sizeActions.get(group.rule);
+    const status = blockingPaths.has(group.path) ? 'Blocking' : 'Existing';
+    // A path can contain a backtick, a table separator or even a newline.
+    const path = encodeURI(group.path);
+    rows.push('| `' + path + '` | ' + group.count + ' | ' + action + ' | ' + status + ' |');
+  }
+  rows.push('', '</details>');
+  return rows.join('\n') + '\n\n';
+}
+
 /** Print actionable paths and fail on every outstanding finding in strict mode. */
 function main()
 {
@@ -398,10 +389,8 @@ function main()
   const current = inspectArchitecture(workingTree(selected, roots));
   const prior = strict ? [] : inspectArchitecture(priorTree(qualityBase(), selected, roots));
   const blocked = regressions(prior, current);
-  const totals = new Map();
-  for (const issue of current)
-    totals.set(issue.rule, (totals.get(issue.rule) ?? 0) + 1);
-  console.log('Outstanding architecture findings', Object.fromEntries(totals));
+  reportFindings('Architecture', current, blocked);
+  publishTable(sizeReview(current, blocked));
   for (const issue of blocked)
   {
     const location = issue.line ? issue.path + ':' + issue.line : issue.path;

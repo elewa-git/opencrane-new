@@ -1,4 +1,4 @@
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { z } from 'zod';
 
 import { legacyParticipation, participation, chatMembership, ParticipationRefused }

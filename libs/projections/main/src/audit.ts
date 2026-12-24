@@ -1,10 +1,12 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 /* Keep audit field selection beside its readers. */
 /* eslint max-lines: ["error", { max: 545, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
-import { effectResolvedDataSchema, getEventDefinition, type EventEnvelope } from '@opencrane/events';
-import { auditReasons, auditResponseSchema, auditDetailSchema, type AuditRow,
-  type AuditRecord, type AuditFilter, type AuditDetailFilter } from '@opencrane/protocol';
+import { effectResolvedDataSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
+import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 import { publicationAuditData, publicationMetadata } from './audit-publication.ts';

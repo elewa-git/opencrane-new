@@ -60,6 +60,12 @@ function rejectNewFindings()
     'const pending = readValue();',
     'const entry = JSON.parse("{}");',
     "function choose(mode = 'local') { return mode; }",
+    "type Reply = { status: 'open' } | { status: 'closed' };",
+    "const Status = { Open: 'open' } as const;",
+    "const active = (['open', 'closed'] as const).includes(Status.Open);",
+    "const saved = z['enum'](['open', 'closed'] as const);",
+    "type Accepted = Extract<Reply, { status: typeof Status.Open }>;",
+    "declare const z: { enum(values: readonly string[]): string };",
   ].join('\n'));
   const result = check(base);
   expect(result.status).toBe(1);
@@ -68,6 +74,11 @@ function rejectNewFindings()
   expect(result.stderr).toContain(fixture + ':4 inferred unknown');
   expect(result.stderr).toContain(fixture + ':5 inferred any');
   expect(result.stderr).toContain(fixture + ':6 literal default');
+  expect(result.stderr).toContain(fixture + ':7 literal discriminant');
+  expect(result.stderr).toContain(fixture + ':9 literal comparison');
+  expect(result.stderr).toContain(fixture + ':10 literal schema');
+  expect(result.stderr).not.toContain(fixture + ':11 literal');
+  expect(result.stderr).not.toMatch(/open|closed/u);
   expect(result.stderr).not.toContain(handler);
 }
 
@@ -304,3 +315,27 @@ function followExternalAdapter()
 }
 
 test('uses the infrastructure import from the corresponding source revision', followExternalAdapter);
+
+function reviewTooling()
+{
+  const base = commitBase(repository);
+  const files = [
+    'infra/package/bootstrap.ts',
+    'infra/dev-stack/private-services.ts',
+    'scripts/private-memory-qualification/check.ts',
+  ];
+  for (const file of files)
+    write(file, 'export const result = JSON.parse("1");');
+  write('spikes/example/test.ts', 'export type Receipt = Promise<unknown>;');
+  write('scripts/ci/order.mjs', 'export const entries = JSON.parse("[]");');
+  write('vitest.config.ts', "import { entries } from './scripts/ci/order.mjs'; const order = entries;");
+  const result = check(base);
+  expect(result.status).toBe(1);
+  for (const file of files)
+    expect(result.stderr).toContain(file + ':1 inferred any');
+  expect(result.stderr).toContain('spikes/example/test.ts:1 explicit unknown');
+  expect(result.stderr).toContain('vitest.config.ts:1 inferred any');
+}
+
+test('inspect package and stack code, qualification scripts and syntax in separate spikes',
+  reviewTooling);

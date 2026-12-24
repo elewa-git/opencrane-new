@@ -5,14 +5,15 @@ import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
 import { memoryScopeId, readEvents } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { assistantCreatedDataSchema, onboardingCompletedDataSchema, parseEventByType,
-  type EventEnvelope } from '@opencrane/events';
+import { assistantCreatedDataSchema, onboardingCompletedDataSchema } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { models } from './selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';

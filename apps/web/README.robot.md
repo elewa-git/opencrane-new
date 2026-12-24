@@ -148,6 +148,11 @@ under `docs/process/uploads-reasons/`. This does not qualify a fresh installatio
 
 ## Browser behaviour
 
+Use [the Protocol identifier check](../../libs/protocol/record/ids/README.robot.md)
+for record IDs read from invitation links, search parameters, form fields or the current
+tab. Validate a single ID after checking the expected path or number of parameters.
+An accepted ID says nothing about which records a member can read.
+
 The [organisation overview](src/app/features/organisation/overview/README.md)
 uses its [store](state/organisation/overview.store.ts) to read ordered tasks
 from `GET /api/org/overview`.
@@ -221,7 +226,7 @@ to ten seconds to apply the change.
 The [application root](src/app/app.component.ts) asks the
 [navigation store](state/navigation/navigation.store.ts) to change the page
 key on `popstate`. Angular replaces the [current page](src/app/app-page.component.ts),
-ending its private reads and sockets. The [page store](state/navigation/app-page.store.ts) checks
+ending its private reads and sockets. The [page store](state/navigation/workspace/app-page.store.ts) checks
 progress before drawing `/workspace` or any page under it, including
 on reload. A saved completion or skip keeps the address and its query as requested.
 When only `/welcome` remains, `/workspace/direct` also stays open so that someone waiting
@@ -481,10 +486,10 @@ save again. A saved tool policy stays visible until the server replies with new 
 Connected state and access grants remain unavailable until the server provides those details.
 People & groups reads flat group rows from `/api/groups`, validates them through
 the shared protocol package and creates groups through the same-origin API.
-[GroupDetailStore](state/people/group-detail.store.ts) holds one group's
+[GroupDetailStore](state/people/groups/group-detail.store.ts) holds one group's
 membership review, pending request and status. The screen keeps the opening
 button for keyboard focus. The separate
-[search store](state/people/group-search.store.ts) lives for as long as its
+[search store](state/people/groups/group-search.store.ts) lives for as long as its
 panel. It searches `/api/members` after a 250 ms pause with at most 100
 characters, an empty `after` cursor and a limit of 20. Show more follows `next` and
 removes repeated ids. The add command uses a new UUID once. A pending addition blocks
@@ -496,7 +501,7 @@ search clears the group and late results; a temporary
 search failure keeps the group on screen.
 [PeopleStore](state/people/people.store.ts) lives for the directory visit.
 It holds group creation and the selected tab. Each visit to Members creates
-a fresh [MembersStore](state/people/members.store.ts) for search and paging.
+a fresh [MembersStore](state/people/members/search/members.store.ts) for search and paging.
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
@@ -511,7 +516,7 @@ drops older successful and ordinary failed search replies. Any live 401 or 403
 clears member and group rows, closes the tabs and stops later replies from showing
 names. Member rows are read-only in this part.
 Each member name links to `/org/people/members/<id>`. The page creates one
-[MemberDetailStore](state/people/member-detail.store.ts) per visit. It holds
+[MemberDetailStore](state/people/members/member-detail.store.ts) per visit. It holds
 both command IDs privately so a role change and a departure cannot overlap.
 The screen passes in the member ID and a callback that focuses the access
 notice. Leaving the page cancels the requests and any pending focus timer.
@@ -526,13 +531,15 @@ see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
 Invite people. The drawer always requests `personalAssistant: provision`; it offers
 no assistant choice. Older saved invitations with `none` remain readable.
-[InviteStore](state/people/invite.store.ts) owns the draft, the two IDs and
-status checks. The drawer passes in permission to invite and handles focus
+[InviteStore](state/people/invitations/invite.store.ts) owns the draft, the two IDs
+and status checks. [DialogFocusStore](state/people/dialogs/dialog-focus.store.ts)
+keeps the opening button separate from the request for each review.
+The drawer passes in permission to invite and handles focus
 and copying. The store checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
-The operator sends the link. The [invitation store](state/people/invitation-join.store.ts)
+The operator sends the link. The [invitation store](state/people/invitations/accept/invitation-join.store.ts)
 for `/join/:memberId/:invitationId` checks the session
 via `GET /auth/me` and returns to the same path after single sign-on. It posts
 the two IDs, display name and a command ID to `POST /members/join` only when the
@@ -732,7 +739,7 @@ nice -n 10 npm test -- apps/web/test
 Root lint checks both explicit and inferred `any` and `unknown` in Web. It loads
 the Web compiler for the app, Angular tests, Node tests and live view fixtures.
 At a network boundary, pass the operation's validator to the reader and return
-its checked output. See the [onboarding reader](state/onboarding/onboarding-reply.ts).
+its checked output. See the [onboarding reader](state/onboarding/requests/onboarding-reply.ts).
 
 The Angular suite covers components, messages and reconnect timing; the root suite
 checks theme contracts and drives Chromium through the dev proxy into the real server,
@@ -773,7 +780,7 @@ computer provisioning. [P4-7 screen receipt](../../docs/process/p4-7-screens/rec
 
 ## Ownership
 
-The [ownership store](state/people/ownership.store.ts) for
+The [ownership store](state/people/ownership/ownership.store.ts) for
 `/org/people/owners` reads `/api/ownership`. The response lists current owner member
 ids and display names, the ownership sequence, the viewer id and role, and whether the
 screen is ready. Owners can enter a known member id as a proposed successor. The API
@@ -784,7 +791,7 @@ The review shows the names returned by the owners read and the entered id.
 Transfer sends one command with action `transfer`, a fresh command id, the sequence
 from the read, and the successor id. Step-down sends one command with action `step_down`
 and the same sequence check. Confirmed events are `ownership.transferred` and
-`ownership.stepped_down`. [Protocol](../../libs/protocol/main/src/ownership.ts)
+`ownership.stepped_down`. [Protocol](../../libs/protocol/people/ownership/src/ownership.ts)
 checks the event data for that action. A malformed receipt leaves the original
 request unconfirmed. Each pending change is one record kept separate from the review draft.
 While a command is applying or its reply is unknown, the screen disables another
@@ -828,7 +835,7 @@ after a lost reply, a malformed reply or a conflicting HTTP status.
 Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
 [SignInStore](state/identity/sign-in.store.ts). Both this store and
 [BrowserSession](state/identity/browser-session.ts) check only the
-`authenticated` flag through [Protocol](../../libs/protocol/main/README.robot.md#identity).
+`authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
 On a readable but invalid reply, the card focuses single sign-on. A tab
 returning to private content instead ends delivery. A closed card ignores
 late session results and cancels the welcome request and any pending timer.
@@ -1163,14 +1170,24 @@ turn and model requests and do not qualify a fresh installation. See the
 change of requester, group, assistant or access. A denied visit clears private
 state and sends no request, including on initial render. Changing scope cancels
 pending reads and discards the draft, its source, the search and review targets.
-The component owns the native controls, dialog focus and session inputs.
+The component connects native controls and session inputs.
+A separate [focus store](state/memory/focus/memory-focus.store.ts) per
+dialog remembers the button to refocus. A confirmed removal moves focus
+after the rows update. A new visit cancels any pending focus change.
 
-[The shared reader](state/memory/memory-panel-reads.ts) checks each successful
-response with the [Protocol validator](../../libs/protocol/main/src/memory/reads.ts)
+[The shared reader](state/memory/requests/memory-panel-reads.ts) checks each successful
+response with the [Protocol validator](../../libs/protocol/memory/reads/src/reads.ts)
 for scopes, pages or details. Verify the scope id before accepting a page or
 cursor. Require the requested scope and fact ids on readable details, including
 after a correction. Reject a conflicting id on a removal notice. Never keep
 a label or link from a refused or unavailable source.
+
+[Protocol values](../../libs/protocol/memory/reads/src/read-values.ts)
+identify fact and scope kinds and whether the source is still readable.
+[ReadOutcome](state/memory/requests/memory-panel-reads.types.ts) describes what
+happened to a local request. A checked removal notice means the fact is
+missing. A failed request leaves its existence unresolved. Only a checked
+reply can supply fact text or a link.
 
 Memory scopes, fact lists and detail reads retry only HTTP 503 with
 `{status: "unavailable", reason: "permissions_applying"}`. They show
@@ -1202,7 +1219,7 @@ kind, revision, saved date and pin state. A rejected search is reported beside t
 field. A stale page cursor is discarded and the first page is read again. A requester
 change clears all store form state as well as read state before new scopes load.
 
-[MemoryForgetStore](state/memory/memory-forget.store.ts) retains the reviewed
+[MemoryForgetStore](state/memory/forget/memory-forget.store.ts) retains the reviewed
 scope, fact, revision and original command id. Require a matching acceptance
 for the next revision with `hidden: true` before removing text. Keep the
 focus target in the dialog. Ignore a late response after the dialog leaves
@@ -1225,7 +1242,7 @@ only. Group and assistant-notes forget and edit, unpin and store Undo have no co
 `npm run visual:screen-p4-13-forget` captures both widths with intercepted replies;
 see [the receipt](../../docs/process/screen-p4-13-forget/receipt.md).
 
-Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/memory-edit.store.ts)
+Personal detail shows Edit only with `canCorrect: true`. [MemoryEditStore](state/memory/edit/memory-edit.store.ts)
 keeps one target per visit. Confirm only the next revision of the reviewed
 fact in the selected scope. The component observes the visible window height
 to keep the buttons above the phone keyboard. Only text changes; kind, pin and expiry come from the detail revision.
@@ -1265,7 +1282,8 @@ and a session id before loading noVNC. Discard late replies and late viewer
 loads if the conversation changes or the dialog closes. Use a new ticket
 on each manual retry. Keep the ticket out of error reports.
 The [lease channel](state/computers/live-view/README.md) checks each notice
-against Protocol and passes only binary frames to the current desktop.
+against [Protocol](../../libs/protocol/computers/viewing/README.robot.md)
+and passes only binary frames to the current desktop.
 Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 
@@ -1323,7 +1341,7 @@ The last confirmed time is calculated from loaded Done turns in the browser.
 ## Shared assistant administration
 
 An organisation admin opens a group's shared assistant page from People & groups.
-The [administration store](state/people/shared-assistant-admin.store.ts)
+The [administration store](state/people/shared-assistants/shared-assistant-admin.store.ts)
 reads the group, group list, assistant list and active model list before it
 offers a create. It offers the group's model and tool grants, and sends the selected
 paying group with the create command. A 401 or a refused read clears the protected
@@ -1424,12 +1442,19 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 
 ## Memory store and receipts
 
-[MemorySaveStore](state/memory/memory-save.store.ts) posts facts to
+[MemorySaveStore](state/memory/save/memory-save.store.ts) posts facts to
 `/api/memory/:scopeId/facts`. It checks both the write and the status reply with
-`memorySaveResultSchema`. A receipt for another scope leaves the command unconfirmed.
-The store counts UTF-8 bytes
-and applies the server's text rules before enabling Store. Preference is available
-only in person memory. Trusted source references come only from an authorised fact
+[the save validator](../../libs/protocol/memory/receipts/src/receipts.ts).
+A receipt for another scope leaves the command unconfirmed.
+Save, Edit and Forget use the [same outcomes](../../libs/protocol/memory/receipts/src/receipt-values.ts)
+as the validators. An accepted removal hides the fact before cleanup finishes.
+[Save and Edit](state/memory/memory-panel-store-input.ts) check drafts with
+the [save command's text validator](../../libs/protocol/main/src/memory/save.ts).
+The byte count drives the counter and distinguishes a length error from an
+unsupported character. The [draft tests](state/memory/save/memory-input.spec.ts)
+check that length takes priority over character errors and both precede
+audience checks. Only personal Memory accepts preferences.
+Trusted source references come only from an authorised fact
 detail read; the server checks them again. A saved receipt follows an accepted event.
 `memory_busy` waits for `Retry-After` before offering the same command again. If the
 reply may have been lost, Check status only reads

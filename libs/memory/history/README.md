@@ -19,12 +19,14 @@ both connections.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|checks the scope| access["Memory access"]
-  server -->|requests a page or fact| history["Memory history"]
-  history -->|checks saved positions and messages| events["Event Store"]
-  events --> nats["NATS JetStream"]
-  history -->|reads facts and message positions| pg["PostgreSQL"]
-  history -->|checks conversation membership| chat["Conversations"]
+  server["apps/server<br/>member requests"] -.-> access["libs/memory/main<br/>scope access"]
+  server -.-> history["libs/memory/history<br/>pages and sources"]
+  recall["libs/memory/recall<br/>assistant requests"] -.-> history
+  history -.-> access
+  history -.-> events["libs/event-store<br/>saved messages"]
+  history -.-> chat["libs/conversations<br/>conversation membership"]
+  history -.-> search["libs/projections<br/>search terms"]
+  history -->|reads facts and message positions| pg["PostgreSQL<br/>rebuilt read tables"]
 ```
 
 ## What it is responsible for
@@ -51,7 +53,29 @@ available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-history
+nice -n 10 npx vitest run libs/memory/history/test
 nice -n 10 npm test -- apps/server/test/memory.test.ts apps/server/test/memory-mcp.test.ts
+```
+
+Search the signed-in member’s own facts for an invoice. Server supplies the
+settings used to sign the next page reference. Check access again before
+following that reference.
+
+```ts
+import { scopeAccess, scopeFor, type MemoryOptions } from '@opencrane/memory';
+import { listFacts, readInput, type MemoryPageSettings } from '@opencrane/memory-history';
+
+export async function findInvoice(options: MemoryOptions, memberId: string,
+  settings: MemoryPageSettings)
+{
+  const scope = scopeFor(options.silo, 'person', memberId);
+  const access = await scopeAccess(options, memberId, scope);
+  if (!access.canRead)
+    return;
+  const query = readInput.parse({ q: 'INV-12' });
+  const result = await listFacts(options, memberId, scope, query, settings);
+  return result.page;
+}
 ```
 
 ## Where to read more

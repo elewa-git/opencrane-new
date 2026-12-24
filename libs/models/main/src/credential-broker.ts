@@ -1,7 +1,13 @@
+/** @file Send a personal credential once after verifying the decision and saving its audit. */
+
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import { decisionRecordedDataSchema, toolCredentialReleaseSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events';
+import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import { CredentialOwner, maximumReleaseLifetimeMs }
+  from '@opencrane/events-tools-credentials/values';
 import { history } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -16,12 +22,13 @@ const contextSchema = toolCredentialReleaseSchema.pick({ requestId: true, permit
   conversationId: true, turnId: true, threadId: true, serverId: true, toolName: true,
   argumentsDigest: true, purpose: true });
 const savedContextSchema = contextSchema.strip();
+/** Keep only the fields the broker will compare with the authorised request. */
 export function credentialBrokerContext(release: unknown) {
   return savedContextSchema.parse(release);
 }
 
 type PersonalPreparedRelease = PreparedCredentialRelease & {
-  release: ReturnType<typeof toolCredentialReleaseSchema.parse>;
+  release: PersonalCredentialRelease;
 };
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
@@ -36,6 +43,7 @@ function personalEvidence(evidence: Awaited<ReturnType<typeof credentialReleaseE
   return evidence;
 }
 
+/** Refuse a release unless the saved decision matches this member and request. */
 async function binding(store: EventStore, silo: string,
   context: ReturnType<typeof contextSchema.safeParse>) {
   if (!context.success) {
@@ -44,7 +52,7 @@ async function binding(store: EventStore, silo: string,
   const rows = await history(store, `decision-${context.data.requestId}`, silo,
     performance.now() + 10_000);
   const release = decisionRecordedDataSchema.parse(rows[0]?.event.data).release;
-  if (!release || release.ownerKind !== 'personal' ||
+  if (!release || release.ownerKind !== CredentialOwner.Personal ||
       release.ownerId !== context.data.userId) {
     refuse();
   }
@@ -143,13 +151,14 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
 export interface CredentialSendRequest {
   silo: string;
   decisionId: string;
-  release: ReturnType<typeof toolCredentialReleaseSchema.parse>;
+  release: PersonalCredentialRelease;
   loadConfiguration: OAuthConfigurationLoader;
   prepareAccess: () => Promise<Access>;
   sendAccess: (material: string) => Promise<void>;
   prepared?: PreparedCredentialRelease | undefined;
 }
 
+/** Save the release audit and recheck access before passing the secret to the caller. */
 async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
   request: CredentialSendRequest) {
   const { silo, release, prepareAccess, sendAccess } = request;
@@ -164,7 +173,8 @@ async function sendCurrent(store: EventStore, locked: Db, custody: Custody,
     expectedSequence: activation.expectedSequence, appendUntil: activation.appendUntil };
   const identity = { reference: saved.secretRef.slice('secret:'.length),
     uid: activation.uid, resourceVersion: activation.resourceVersion };
-  const until = performance.now() + Math.min(30_000, release.expiresAt - Date.now());
+  const until = performance.now() + Math.min(maximumReleaseLifetimeMs,
+    release.expiresAt - Date.now());
   let material: string | undefined;
   function discard() {
     material = undefined;

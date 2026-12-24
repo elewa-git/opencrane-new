@@ -1,11 +1,16 @@
+/** @file Check the viewer and return only the tool details their membership permits. */
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import type { GroupOptions as MembershipOptions } from '@opencrane/people';
-import type { MemberAccessRow } from '@opencrane/protocol';
+import { CheckedGrant, ReviewStatus } from '@opencrane/protocol-people-inventory/review';
+import type { MemberAccessRow, ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
 import { memberInventory } from '@opencrane/people/inventory';
 import { checkedToolGrants, explanationPolicy, explainTool, toolReviewRevision }
   from './access-explanation.ts';
 import type { ExplanationTarget } from './tool-explanation.types.ts';
+
+/** Share one deadline across the membership, grant and policy checks. */
+const explanationTimeoutMs = 10_000;
 
 /** Require an active admin to read another member’s permissions. */
 export async function explanationViewerIsAdmin(options: MembershipOptions, viewerId: string,
@@ -29,11 +34,11 @@ function requireServerViewer(admin: boolean,
   {
     return;
   }
-  if (person === 'unavailable')
+  if (person === CheckedGrant.Unavailable)
   {
     throw new Error('Server visibility could not be checked');
   }
-  if (person !== 'allowed')
+  if (person !== CheckedGrant.Allowed)
   {
     throw new MemberAccessRefused('Server is not visible');
   }
@@ -41,9 +46,9 @@ function requireServerViewer(admin: boolean,
 
 /** Check the requester and assistant before showing saved grants or tool rules. */
 export async function loadExplanation(options: MembershipOptions, serverId: string,
-  selection: ExplanationTarget, admin: boolean)
+  selection: ExplanationTarget, admin: boolean): Promise<ToolAccessExplanation>
 {
-  const deadline = performance.now() + 10_000;
+  const deadline = performance.now() + explanationTimeoutMs;
   const { requesterId, assistantId, toolName } = selection;
   const target = await currentMembership(options.store, options.silo,
     requesterId, undefined, deadline);
@@ -72,10 +77,10 @@ export async function loadExplanation(options: MembershipOptions, serverId: stri
   {
     throw new MemberAccessRefused('Server or tool is not visible');
   }
-  if (grants.person === 'denied' || grants.assistant === 'denied')
+  if (grants.person === CheckedGrant.Denied || grants.assistant === CheckedGrant.Denied)
   {
     return { requesterId, serverId, assistantId, toolName, checkedAt: new Date().toISOString(),
-      ...grants, complete: false, availability: 'unavailable' as const };
+      ...grants, complete: false, availability: ReviewStatus.Unavailable };
   }
   const explanation = explainTool(inventory, assistantId, toolName, policy, grants);
   const sources: MemberAccessRow['sources'] = [];

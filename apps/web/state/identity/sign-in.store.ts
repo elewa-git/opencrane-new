@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { SignInPath } from './sign-in.types';
-import { sessionStatusSchema } from '@opencrane/protocol';
+import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
 import { EntryKind, EntryPage } from '../onboarding/entry.types';

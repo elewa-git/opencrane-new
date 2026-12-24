@@ -6,7 +6,7 @@ import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
   ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 /** Keep appointments and changes of owner in one stream per silo. */
 export function ownershipSubject(silo: string) {

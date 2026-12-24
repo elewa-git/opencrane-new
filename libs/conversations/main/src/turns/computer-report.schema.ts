@@ -1,16 +1,13 @@
 import { z } from 'zod';
 
 import {
-  ComputerReportType,
-  agentNativeConsentRefusedDataSchema,
-  agentNativeRequestRefusedDataSchema,
-  agentToolCallFinishedDataSchema,
-  agentToolCallStartedDataSchema,
-  artifactListSchema,
+  agentNativeConsentRefusedDataSchema, agentNativeRequestRefusedDataSchema,
+  agentToolCallFinishedDataSchema, agentToolCallStartedDataSchema, artifactListSchema,
   commandActivityLabelSchema,
-  recordIdSchema,
-  storageSafeTextSchema,
 } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
 
 /** Apply the same limit to a single report and the combined text of adjacent reports. */

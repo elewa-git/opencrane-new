@@ -1,6 +1,10 @@
 import type { memberAuthorisation } from '@opencrane/authz';
-import { assistantSettingsChangedDataSchema, grantRevokedDataSchema,
-  departureCleanupCompletedSchema, type EventEnvelope } from '@opencrane/events';
+import {
+  assistantSettingsChangedDataSchema,
+  grantRevokedDataSchema,
+  departureCleanupCompletedSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';

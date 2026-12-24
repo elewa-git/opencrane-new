@@ -1,4 +1,6 @@
-import { conversationEventId, type EventEnvelope, type HandlerName } from '@opencrane/events';
+import { conversationEventId } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { HandlerName } from '@opencrane/events/handlers';
 
 /** Keep creation and participation changes in event order across their two streams. */
 export function handlerJobKey(handler: HandlerName, event: EventEnvelope): string {

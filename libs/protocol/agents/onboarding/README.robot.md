@@ -40,7 +40,7 @@ access to each group and which revision can be approved.
 
 ## Identity and save results
 
-The [Protocol session check](../../main/README.robot.md#identity)
+The [Protocol session check](../../identity/sessions/README.robot.md)
 `sessionIdentitySchema` reads `authenticated` and a nullable `user` from
 `GET /auth/me`. A user may have no name. The form treats that as an empty
 suggestion. A signed-out reply clears private drafts.
@@ -121,5 +121,5 @@ missing generation, approval and distinct archive confirmation.
 details and operation-specific receipts.
 
 [Contract tests](../../main/test/survey.test.ts) cover the four step numbers,
-unrecognised choices, missing fields and extra fields. [Screen tests](../../../../apps/web/src/app/features/agents/welcome/survey.component.spec.ts)
+unrecognised choices, missing fields and extra fields. [Screen tests](../../../../apps/web/src/app/features/agents/welcome/survey/test/survey.component.spec.ts)
 exercise restoring answers and recovering an uncertain save.

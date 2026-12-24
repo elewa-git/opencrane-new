@@ -24,21 +24,23 @@ as well as the earlier survey states. Reopening those saved answers reads progre
 without sending a command. A recovery installation still refuses writes at the server.
 
 The stores import the [welcome contracts](../../../../../../../libs/protocol/agents/onboarding/README.robot.md)
-through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/onboarding-progress.store.ts)
+through `@opencrane/protocol`. [OnboardingProgressStore](../../../../../state/onboarding/progress/onboarding-progress.store.ts)
 reads and checks progress. SurveyStore reads that signal and keeps the draft
 separate so a conflict can be reviewed without losing an edit.
 
-[SurveyStore](../../../../../state/onboarding/survey.store.ts) also checks `GET /auth/me` and reads the result of a pending
+[SurveyStore](../../../../../state/onboarding/survey/survey.store.ts) also checks `GET /auth/me` and reads the result of a pending
 command at `GET /api/personal/changes/:commandId`. The work step calls
-[`readCurrentGroups`](../../../../../state/onboarding/survey-work.ts)
+[`readCurrentGroups`](../../../../../state/onboarding/survey/survey-work.ts)
 for `GET /api/chat/groups?limit=16`.
 A delayed refusal clears protected answers even after the person leaves that step.
 
 Each screen instance creates one store with its own [drafts](../../../../../state/onboarding/README.md).
 `SurveyComponent` starts the load after rendering, reads the heading with
 `viewChild()` and moves focus after the next step is visible. It forwards
-form values and calls `close()` on destruction. The store owns cancellation, group reply ordering,
-the work draft and the pending command.
+form values and calls `close()` on destruction. The survey store owns cancellation and
+the pending command. [The work store](../../../../../state/onboarding/survey/drafts/survey-work.store.ts)
+owns the work draft. Each change of step invalidates older group results. A late access refusal
+still clears the survey even if the member has opened another step.
 The task and work inputs share `checkedWorkDescription`, which checks 1–4,096
 UTF-8 bytes after trimming and rejects text that changes on decoding.
 
@@ -48,7 +50,7 @@ of competing edits and browser checks. The tests in `survey.component.spec.ts`,
 
 ## Persona review
 
-[PersonaReviewStore](../../../../../state/onboarding/persona-review.store.ts)
+[PersonaReviewStore](../../../../../state/onboarding/persona/persona-review.store.ts)
 uses the same progress reader with the
 [review contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#persona-review).
 The component reads its signals, forwards text with `edit(text)` and handles
@@ -101,7 +103,7 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 
 ## Welcome chat
 
-[WelcomeChatStore](../../../../../state/onboarding/welcome-chat.store.ts)
+[WelcomeChatStore](../../../../../state/onboarding/chat/welcome-chat.store.ts)
 reads the saved question and uses the shared progress reader with the
 [welcome contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#welcome-chat).
 An active question that already includes its survey generation needs no

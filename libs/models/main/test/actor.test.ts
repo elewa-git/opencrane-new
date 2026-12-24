@@ -1,3 +1,4 @@
+import { testRelayHost } from './egress-fixture.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
 import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
 import { jetstreamManager } from '@nats-io/jetstream';
@@ -613,7 +614,7 @@ async function relayReadsDoNotBlockMoney() {
   function capture(record: EgressCloseRecord) {
     records.push(record);
   }
-  const registry = new EgressRelayRegistry(capture);
+  const registry = new EgressRelayRegistry(capture, testRelayHost);
   function recheck() {
     return actor.requireCurrent(performance.now() + 2000);
   }

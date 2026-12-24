@@ -1,7 +1,7 @@
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { IntegrationRow, SharedStateKind, ToolPolicy } from '@opencrane/protocol';
 import type { Projection } from './runner.ts';
 

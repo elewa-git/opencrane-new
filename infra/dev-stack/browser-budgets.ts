@@ -5,7 +5,7 @@ import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Response } from 'playwright';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { migrateBudgetDefault } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { budgetSummarySchema, type BudgetSummary } from '@opencrane/protocol';

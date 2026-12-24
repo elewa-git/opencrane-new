@@ -1,6 +1,8 @@
-import { recordIdPattern } from '@opencrane/protocol';
+/** @file Verify screenshot delivery for an authorised live view. */
+
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, expect, it, vi } from 'vitest';
 import { ScreenshotCapture, captureView } from './screenshot-capture';
 import type { CaptureState } from './screenshot-capture.types';
 import { savedFileReceipt } from '../../test/support/workspace-message';
@@ -116,7 +118,7 @@ async function sendsRequiredHeaders() {
   const idempotencyKey = requestHeaders.get('idempotency-key');
   expect(request?.options?.method).toBe('POST');
   expect(viewHeader).toBe('1');
-  expect(idempotencyKey).toMatch(recordIdPattern);
+  assert.isTrue(isRecordId(idempotencyKey));
   expect(request?.options?.body).toBeUndefined();
   expect(request?.url).toBe('/api/conversations/chat%20%2F%20one/screenshots');
 }

@@ -10,8 +10,8 @@ import {
   memoryMaintenanceRecordedDataSchema,
   memoryValueEventSchema,
   memoryForgottenDataSchema,
-} from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events/memory';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';

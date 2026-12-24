@@ -1,11 +1,11 @@
-import { liveViewAdmissionSchema } from '@opencrane/protocol';
+import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/rfb-viewer.ts';
 import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { encodeSession } from '@opencrane/auth';
 import { history } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { afterEach, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import * as access from '@opencrane/computers-viewing/access';

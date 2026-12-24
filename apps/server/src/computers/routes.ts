@@ -4,7 +4,7 @@ import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import type { connectComputers, connectMemberFeed } from '@opencrane/projections';
-import type { ComputersResponse } from '@opencrane/protocol';
+import type { ComputersResponse } from '@opencrane/protocol-computers-inventory/types';
 import { sessionFor } from '@opencrane/auth/request-session';
 
 export interface ComputerOptions {

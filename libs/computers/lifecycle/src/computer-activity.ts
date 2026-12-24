@@ -1,8 +1,13 @@
 import {
-  agentTurnCompletedDataSchema, agentTurnFailedDataSchema, conversationCreatedDataSchema,
-  memberJoinedDataSchema, memberRemovedDataSchema, messagePostedDataSchema,
-  siloOwnerBootstrappedDataSchema, type EventEnvelope,
+  agentTurnCompletedDataSchema,
+  agentTurnFailedDataSchema,
+  conversationCreatedDataSchema,
+  memberJoinedDataSchema,
+  memberRemovedDataSchema,
+  messagePostedDataSchema,
+  siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 type Activity = { time: number; openTurns: Set<string> };

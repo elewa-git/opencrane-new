@@ -1,7 +1,18 @@
 # Events
 
-Import common money, digest, reason and identifier checks from
+Import common money, digest, reason, text and identifier checks from
 [Fields](../fields/README.robot.md). They can run before the registry loads.
+
+## Choose the event reader
+
+- Import metadata types and payload field readers from
+  [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
+- Validate an entire record with [`@opencrane/events/parse`](src/parse.ts).
+- Look up one definition or list registered names with
+  [`@opencrane/events/event-lookup`](src/event-lookup.ts). Import
+  [`@opencrane/events/registry`](src/registry.ts) to iterate over every definition.
+- Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
+  Importing subscriptions does not start a worker.
 
 The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
@@ -15,17 +26,23 @@ record. On a valid record, check `result.success` before using `result.data`.
 Only the supplied schema decides the output fields and any conversions.
 See [the event data tests](test/event-data.test.ts).
 
+## Model usage
+
+Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`
+and `budget.settled`. Models checks the reported counts against the original price table.
+
 ## Computer reports
 
-Use [ComputerReportType](src/computer-report-type.ts) to select a saved conversation
+Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
 event from a Computer report. The [contract tests](../../../apps/server/test/report-events.test.ts)
 pin all thirteen names and compare the saved data with the event registry.
 Only Server can write `computer.turn_started`.
 
 ## Chat events
 
-Use [ConversationEventType and DecisionEventType](src/chat-event-type.ts) when
-matching the start of a conversation, a decision or the result of a tool call.
+Use [ConversationEventType](src/chat-event-type.ts) for a conversation start.
+Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`
+for permission decisions and tool dispatch results.
 The event registry owns the complete saved fields.
 [Conversations](../../conversations/main/src/turns/messages/display.ts) selects
 the fields a member may see. [Protocol](../../protocol/main/src/chat.ts)
@@ -61,11 +78,14 @@ constants, so their limits agree. No event type or field changes.
 and expected event position. The event actor and time identify who saved it and when.
 It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
 
-`@opencrane/events/memory-text` exports the existing `memoryTextSchema` without the
-event registry. The computer uses it to check an approved persona at its bridge
-boundary. Memory and onboarding keep the same schema through their existing
-exports: 1–4,096 UTF-8 bytes, exact UTF-8 round trip, and no control characters
-other than tab and newline. No event type or data shape changes.
+Import `memoryTextSchema` from `@opencrane/events/memory-text`. The Computer,
+onboarding, Memory, Protocol and projection readers all use this module directly.
+It accepts 1–4,096 UTF-8 bytes, requires an exact UTF-8 round trip and refuses
+control characters other than tab and newline.
+
+Import `CommandActivityLabel` from `@opencrane/events/command-activity-label`.
+This module gives the Computer and the command event schema the same list of
+permitted labels without loading the registry.
 
 `check-hosted-image` subscribes to `mcp.server_registered` and
 `mcp.image_check_requested`. The worker checks the saved event and current attempt
@@ -287,11 +307,12 @@ The computer schemas use `task: native_descendant` for the separate native forma
 Native computer envelopes also require the matching server principal/source and computer subject.
 These checks validate records, not ancestry or access. Native execution stays disabled.
 
-Import `@opencrane/events` through [src/index.ts](src/index.ts).
-`recordIdPattern` is `/^[\w-]{1,200}$/u`; `recordIdSchema` checks strings with it.
-`providerIdSchema` is the same schema. `@opencrane/events/ids` exposes only these
-ID checks for the computer image, which includes selected event modules. Model IDs and chat route IDs keep their
-separate patterns. `assistant-grant.ts` chooses the model or record ID rule by resource type.
+Use `@opencrane/events/ids` for [record identifiers](src/ids.ts). Both the
+Computer and backend callers can check IDs without loading the registry.
+`recordIdPattern` accepts 1–200 ASCII letters, digits, underscores or hyphens.
+`recordIdSchema` checks a string against that pattern. `providerIdSchema`
+is the same schema. Model IDs and chat route IDs keep their separate patterns.
+`assistant-grant.ts` chooses the model or record ID rule by resource type.
 The root export [legacyIdentifierTextSchema](src/legacy-identifier.ts) preserves
 JavaScript's original `String` conversion for older grant and team receipt lookups.
 It can produce text from a number or a missing value. It does not check record ids.
@@ -301,7 +322,7 @@ Keep it out of command parsing and event validation. The
 From the repository root, validate unknown input without trusting its declared type:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { parseEventByType } from '@opencrane/events'; console.log(parseEventByType({type: 'not.registered'}))"
+node --experimental-strip-types --input-type=module -e "import { parseEventByType } from '@opencrane/events/parse'; console.log(parseEventByType({type: 'not.registered'}))"
 ```
 
 The result has `success: false` and `reason: 'unknown_event_type'`.
@@ -332,8 +353,9 @@ qualification.
 It never reads a stream, checks access, writes an event or accepts a remote policy.
 Callers with partial saved facts use only fields independent of the missing facts;
 for example, sharing class depends only on conversation creation or the signed turn class.
-The computer imports the independent `@opencrane/events/session-configuration`
-entry point for settings derived from admitted turn mode and saved sharing facts.
+Use `@opencrane/events/session-configuration` for the function and both types.
+The Computer and turn admission code import that module directly so they can
+agree on settings without loading the event registry.
 The browser works out its default mode through the `sessionDefaults` helper in
 `libs/protocol`, so it does not import the event library or repeat the decision.
 The gateway first matches signed claims to the saved computer start. It derives its
@@ -431,6 +453,9 @@ feed keeps a checked id without storing arguments or results. The id is supplied
 by the caller; the turn token does not sign it.
 
 ## Memory revisions
+
+Read the revision identity and the write, correction and removal schemas from
+`@opencrane/events/memory`. The same module checks cleanup and maintenance records.
 
 `memory.written` now uses a strict version-1 registry schema. `parseEventByType`
 also reads the exact old unversioned shape. `memoryWrittenIdentity` returns null for
@@ -542,17 +567,11 @@ reviewed. It contains no private history or credentials.
 
 ## Hosted startup credential contracts
 
-Hosted registration data accepts an optional `credentialContract` declaration.
-`hostedCredentialContractSchema` keeps supported and unsupported requirements
-readable for refusal. `startupCredentialContractSchema` and its separate
-`StartupCredentialContract` type accept only short-lived startup material:
-renewable startup capabilities (at most 30 seconds, using a memory provider),
-or OAuth access material (at most 600 seconds, renewed in memory or replaced by
-restart). Both require memory IPC, enforced expiry and binding, five SHA-256 digests
-and an opaque `evidence:` reference. Per-call leases are excluded. No token value,
-refresh token or client secret fits either strict contract. These shapes permit
-review only; the server checks image binding and later work must qualify evidence.
-Legacy events still parse, but do not gain hosted execution.
+Use the [tool credential contracts](../tools/credentials/README.robot.md) for hosted
+registration data and for the evidence of a release. The registry still accepts
+earlier audit records during replay.
+
+## Managed calls
 
 `provider.managed_calls_enabled` records the silo's managed-call mode on `budget-<silo>`.
 Other subjects are rejected. Its data names the reviewed provider, its unchanged revision,
@@ -805,6 +824,9 @@ it supplies no usable generation. No new event type or release reaction is regis
 
 ## Private turn memory reference records
 
+Use `@opencrane/events/memory-context` to check what the server recorded about a turn.
+A context record identifies saved revisions without copying their contents.
+
 `agent.memory_context_recorded` is a server-only conversation event, capped at 16 KiB
 including the envelope. It refuses computer reports. `inputGeneration` identifies
 one prepared set of turn inputs; it is metadata, not another dispatch pass.
@@ -818,6 +840,9 @@ The server summary checks transitions and cumulative limits. No production write
 connected in this change. This contract does not qualify native memory or prove delivery.
 
 ## Personal connection invalidation records
+
+Import the connection and account selection schemas from `@opencrane/events/connections`.
+They also check company opt-in changes and OAuth exchange claims.
 
 `connection.revoked` adds optional expectedSequence and the fixed `owner_requested` reason
 to preserve legacy replay. New owner commands supply both. It does not confirm deletion.
@@ -1010,8 +1035,9 @@ checks version-1 encryption bounds and identity. No correction command is expose
 
 The [approval API](../../../docs/api/approvals.md) defines the optional UTC fields,
 first-use retention and dated permit list. Dates come from approval event envelopes,
-not read tables or the read clock. `approval.cancelled` has its own strict schema
-with an optional `cancelReason`; old events still parse without one. Expiry uses
+not read tables or the read clock.
+[Tool approvals](../tools/approvals/README.robot.md) checks `approval.cancelled`.
+Its optional `cancelReason` keeps older events readable without a reason. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
 `apps/server/test/approvals.test.ts` checks restart, audit rebuild, delayed reads,
@@ -1052,6 +1078,9 @@ grants no access and is excluded from chat display. The bridge reports it only f
 matching running memory-free turn while the takeover gate remains open.
 
 ## Remote tool outcomes
+
+Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.
+The validator in that module checks both values when reading a saved dispatch.
 
 `tool.dispatch_started.adapter` optionally identifies `remote_https`; older records still
 parse. `tool.dispatch_recorded.adapter` is a strict binding containing `decisionId`,

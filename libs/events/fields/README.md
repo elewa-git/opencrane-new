@@ -5,6 +5,8 @@
 Check common event fields before saving or replaying a change.
 A price of 150 means €1.50. The same check protects a provider receipt,
 a budget reservation and a tool catalogue from fractional cents.
+A separate text check rejects characters that PostgreSQL cannot store
+when a worker rebuilds the chat history.
 
 ## Where it fits
 
@@ -18,20 +20,28 @@ flowchart LR
   budget["Budget events<br/>spending limits"] -.-> fields["Fields<br/>shared value checks"]
   providers["Provider events<br/>price tables"] -.-> fields
   commands["Command activity<br/>saved digests"] -.-> fields
+  chat["Conversations<br/>messages and reports"] -.-> fields
   fields -.-> zod["Zod<br/>input validation"]
 ```
 
 ## What it is responsible for
 
 - Check whole euro cents and non-empty identifiers.
+- Reject NUL characters in team and assistant names.
 - Require a lower-case SHA-256 digest when the original value must stay private.
 - Keep free text out of a field intended for a short reason code.
+- Check that text can be stored in JSONB, the format PostgreSQL uses for JSON data.
 
 ## Processes it handles
 
 A writer checks a price in cents. A negative or fractional price fails before
 the writer can save it. A reader rebuilding the spending totals applies the
 same rule during replay. Validation alone cannot change a balance.
+
+Before saving a message or a Computer report, [Conversations](../../conversations/main/README.md)
+uses the [text check](src/storage-safe-text.ts) and applies its own length limit.
+This keeps a message with a NUL character out of the event log. Ordinary text,
+including emoji, passes through unchanged.
 
 ## How to run or test it
 
@@ -40,7 +50,8 @@ also check every amount field in the registry.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-fields
-nice -n 10 npx vitest run libs/events/main/test/money.test.ts
+nice -n 10 npx vitest run libs/events/fields/test libs/events/main/test/money.test.ts
+nice -n 10 npx vitest run libs/events/main/test/conversation-plaintext.test.ts
 ```
 
 ```ts

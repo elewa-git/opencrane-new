@@ -10,7 +10,8 @@ may use.
 
 ## Where it fits
 
-Models is shared code.
+This package supplies the [Models domain](../README.md) with the checks
+that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/main/src/turns/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
@@ -18,31 +19,38 @@ for the member's personal assistant.
 
 The [private launcher](../../../infra/dev-stack/private-services.ts) runs
 [Approver](../../../apps/approver/README.md) alongside the
-[budget writer](../../../apps/server/src/models-main.ts). The writer starts
+[budget writer](../../../apps/budget/README.md). The
+[models process](../../../apps/server/src/models-main.ts) starts
 [AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
 service for permission before forwarding an assistant's request.
+For a permitted connection to an outside site, the process supplies the
+[local listener](../../../apps/agent-gateway/src/README.md). Models stops
+forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
+[Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
+[Tool approval records](../../events/tools/approvals/README.md) tell the card reader
+what a member decided or why the approval was cancelled.
+[Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
 [Memory](../../memory/main/README.md) checks whether facts already supplied
 to the assistant can still be used for this call. It also checks the signed
 request when Server receives a Memory tool call. Models checks current access.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, personal plans and spending"]
-  assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
-  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| approver["apps/approver"]
-  approver -->|checks each request| models
-  models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
-  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
-  models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
-  models -.-> memory["libs/memory/main<br/>turn identity and saved revisions"]
+  gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
+  approver -.-> models["libs/models/main<br/>permissions and spending"]
+  owner["apps/server<br/>current budget writer"] -.-> models
+  conversations["libs/conversations<br/>turn preparation"] -.-> models
+  models -.-> access["libs/authz and libs/people<br/>access and membership"]
+  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
+  models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 
 ## What it is responsible for

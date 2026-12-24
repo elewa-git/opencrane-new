@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import type { EventStore } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import type { MemoryContextRecord } from '@opencrane/events';
+import type { MemoryContextRecord } from '@opencrane/events/memory-context';
 import { privateOutput, subscribePrivateOutput }
   from '../../apps/server/src/chat/private-output.ts';
 

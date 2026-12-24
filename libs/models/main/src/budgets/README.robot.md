@@ -171,7 +171,7 @@ the mode through worker reloads. Dev-stack custody wiring remains for PR 5d.
 No stack or paid provider call proves this route yet.
 
 - `BudgetActor` loads the NATS budget stream and serialises reserve/settle
-  commands. Each command does one conditional append. The process entrypoint
+  commands. Each command does one conditional append. [Budget](../../../../../apps/budget/src/main.ts)
   uses the existing PostgreSQL session lease adapter to elect one actor;
   an append on acquisition excludes the previous writer. Unknown append outcomes
   block money decisions until recovery resolves them. SQL holds no budget rules or authoritative state.
@@ -216,7 +216,8 @@ No stack or paid provider call proves this route yet.
   An invalid observation leaves the outcome under review without setting the
   charge or blocking a valid receipt or human resolution.
   For a positive model charge, `budget.settled`
-  carries the token counts and price table ID from the matching receipt. Replay
+  carries the [usage fields](../../../../events/models/usage/README.robot.md)
+  from the matching receipt. Replay
   checks the price table against the reservation and the rounded amount against
   `settledCents`. Earlier records and manual settlements without counts keep their
   whole-cent value. Compare exact totals with the limits and round once for display.

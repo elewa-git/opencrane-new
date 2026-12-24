@@ -14,11 +14,8 @@ reader may do now.
   signed review before someone asks an assistant to work on a group message.
 - [Message fields](message-json.ts) check JSON without removing event keys or
   changing the extra details sent by newer servers.
-- [Ownership](ownership.ts) checks the saved event on each appointment or
-  step-down and supplies the [types](ownership.types.ts) for both changes.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
-- [Memory](memory/README.md) checks scopes, fact lists, details and source references.
-- [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
+- [Memory changes](memory/README.md) check commands for saving and changing facts.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
 - [`append-receipt.ts`](append-receipt.ts) checks saved positions for chat and tool changes.
@@ -29,11 +26,7 @@ reader may do now.
 - [`overview.ts`](overview.ts) checks organisation tasks and the page cursor.
   [Values](overview-values.types.ts) name the allowed replies. [Types](overview.types.ts)
   describe each part of a checked page.
-- [`identity.ts`](identity.ts) checks session details and first-owner replies.
-- [`tool-installation.ts`](tool-installation.ts) checks registry, registration and discovery replies.
 - [`integrations.ts`](integrations.ts) checks the tool list, rules and saved policy.
-- [Tool definitions](tool-definition.ts) check saved input fields before a review.
-  [Review types](tool-definition.types.ts) come from that same check.
 - [`tool-publication.ts`](tool-publication.ts) checks gateway publication evidence.
 - [`personal-connections.ts`](personal-connections.ts) checks sign-ins, key changes and assistant choices.
 - [Profile types](personal-connections.types.ts) distinguish a list row from the details shown before revocation.
@@ -44,6 +37,7 @@ reader may do now.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes, the [reviewed removal command](member-removal.types.ts) and its receipt.
+  [People](../../people/inventory/README.md) checks the access reviewed before removal.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
 - [`spending.types.ts`](spending.types.ts) names the budgets an admin can edit, the
@@ -53,6 +47,9 @@ reader may do now.
 - [`approvals.ts`](approvals.ts) defines what the browser can see about an approval.
 
 ## How it connects
+
+Web takes the [group directory checks](../../people/groups/src/README.md)
+from the People package. A shared assistant can name a group as its payer.
 
 The [server](../../../../apps/server/README.md) checks access before sharing data. The
 [browser](../../../../apps/web/README.md) checks the response shape before displaying it.

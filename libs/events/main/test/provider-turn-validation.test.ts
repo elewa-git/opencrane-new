@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import {
-  computerTurnStartedDataSchema, computerTurnClosedDataSchema, getEventDefinition,
-} from '../src/index.ts';
+import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 
 const turn = {
   assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',

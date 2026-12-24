@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { oauthConfigurationSchema } from '@opencrane/models';

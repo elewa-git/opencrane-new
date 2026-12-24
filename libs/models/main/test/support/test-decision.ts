@@ -1,7 +1,7 @@
 /** @file Exercise the real decision handler on a disposable test port without starting an app. */
 
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 
 import type { Binding } from '@opencrane/authz';
 import { createLogger } from '@opencrane/observability';
@@ -11,19 +11,16 @@ import type {
 } from '../../src/admission/decision-listener.types.ts';
 import type { BudgetActor } from '../../src/budgets/actor.ts';
 import { decisionHandler } from '../../src/decision.ts';
+import { mcpDispatch } from '../../src/mcp-dispatch.ts';
 
 /** Allow restart tests to reuse a port and provide only the services needed by each scenario. */
 type TestOptions = Partial<DecisionHandlerOptions> & { port?: number };
 
-/** Let test clients reach the handler over HTTP while retaining control of the budget actor. */
-export async function startTestDecision(
-  actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding, options: TestOptions = {},
-)
+/** Open a disposable loopback socket for a single HTTP handler. */
+async function listen(handler: RequestListener, port = 0)
 {
-  const logger = options.logger ?? createLogger('gateway-decision');
-  const handler = decisionHandler(actor, identity, binding, { ...options, logger });
   const server = createServer(handler);
-  server.listen(options.port ?? 0, '127.0.0.1');
+  server.listen(port, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
   if (!address || typeof address === 'string')
@@ -41,4 +38,30 @@ export async function startTestDecision(
   }
 
   return { url: `http://127.0.0.1:${address.port}`, close };
+}
+
+/** Run the same permit exchange as the installed services, each on its own port. */
+export async function startTestDecision(
+  actor: BudgetActor, identity: DecisionServiceIdentity, binding: Binding, options: TestOptions = {},
+)
+{
+  const logger = options.logger ?? createLogger('gateway-decision');
+  const { permits, receive } = mcpDispatch(actor, options.dispatchOptions);
+  const settings = { ...options, permits, logger };
+  const handler = decisionHandler(actor, identity, binding, settings);
+  const decision = await listen(handler, options.port);
+  try
+  {
+    const tools = await listen(receive);
+    async function close(): Promise<void>
+    {
+      await Promise.all([tools.close(), decision.close()]);
+    }
+    return { url: decision.url, dispatchUrl: tools.url, close };
+  }
+  catch (error)
+  {
+    await decision.close();
+    throw error;
+  }
 }

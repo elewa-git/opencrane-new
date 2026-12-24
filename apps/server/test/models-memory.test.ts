@@ -11,11 +11,11 @@ function registersMemoryBeforeAndAfterPublication() {
   expect(memoryRoute).toMatchObject({ serverId: 'memory', connectionId: 'server',
     upstream: '127.0.0.1:8080', generation: 'server-instance',
     revisionHeader: 'x-opencrane-mcp-revision' });
-  const initial = gatewayConfig(3100, 3101, 'http://127.0.0.1:3102', '/absent/test-key',
-    'test', undefined, [memoryRoute]);
-  expect(initial.routes).toContainEqual(expect.objectContaining({ name: 'mcp-memory-server' }));
   const settings = { port: 3100, readinessPort: 3101, decisionUrl: 'http://127.0.0.1:3102',
-    issuer: 'test', keyFile: '/absent/test-key', memoryRoute };
+    dispatchUrl: 'http://127.0.0.1:3105', issuer: 'test', keyFile: '/absent/test-key', memoryRoute };
+  const startup = { ...settings, mcpRoutes: [memoryRoute] };
+  const initial = gatewayConfig(startup);
+  expect(initial.routes).toContainEqual(expect.objectContaining({ name: 'mcp-memory-server' }));
   const saved = { changeRef: 'publish-empty', generation: 1, rendererVersion: '1', members: [] };
   const record = { ...saved, recordDigest: publicationDigest(saved) };
   const updated = renderGatewayConfiguration(record, settings);

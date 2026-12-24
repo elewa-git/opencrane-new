@@ -60,11 +60,13 @@ If access ends, the screens clear protected names and ignore late replies.
 
 ## How to run or test it
 
+The [keyboard checks](test/README.md) verify how reviews return focus after Escape.
+
 From the repository root, run the screens, request helpers and page selection together.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/people/**/*.spec.ts' \
-  --include='../state/people/*.spec.ts' \
+  --include='../state/people/**/*.spec.ts' \
   --include='src/app/app.component.spec.ts'
 ```

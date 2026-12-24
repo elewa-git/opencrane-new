@@ -29,6 +29,10 @@ imports `@opencrane/tools-catalogue/hosted-registration-review`. It supplies
 one saved registration. The [review](src/hosted/hosted-registration-review.ts)
 leaves a new installation with no credential contract for the image check.
 Otherwise it uses the same [validator](src/startup-credentials.ts) as the status read.
+Import this check as `startupContractRejection` from `@opencrane/tools-catalogue/startup-credentials`.
+The worker and the status reader use `startupRegistrationSchema` to read the saved
+JSON. Keep absence distinct from malformed requirements. The latter still refuse
+startup. Both check the [declared requirements](../../events/tools/credentials/README.robot.md#hosted-installation).
 It leaves credentials supplied per call to their own checks. For startup it
 rejects a lasting secret, an unverified contract or a different image digest.
 
@@ -320,6 +324,8 @@ from the selected server within the supplied deadline.
 for the assistant. Incomplete information cannot prove a grant is absent.
 `extendToolAvailability` returns at most 50 explanations per server and leaves
 the total unknown when the catalogue is incomplete or the list overflows.
+It uses the [same limit and statuses](../../protocol/people/inventory/src/review-values.ts)
+as the validation checks in `@opencrane/protocol-people-inventory`.
 The [member inventory tests](../../../apps/server/test/member-inventory.test.ts)
 cover removals, missing grants and service failures.
 

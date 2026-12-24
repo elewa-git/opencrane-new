@@ -2,7 +2,7 @@ import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 import { SignOutComponent } from '../../../elements/sign-out.component';
-import { isOwnerOrAdmin } from '../../../../../state/navigation/organisation-pages';
+import { isOwnerOrAdmin } from '../../../core/organisation-menu';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
 import { PaperSurface, DogEar } from '../../../elements/paper';

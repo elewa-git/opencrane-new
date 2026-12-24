@@ -319,6 +319,9 @@ history. `chatCommand` checks saved command facts and attachments before invokin
 the server’s final access check. It checks the original sender and payload on
 a retry and verifies the saved event after an append. Only the requester may
 stop a turn. Messages allow up to 32,000 characters and 100 attachments.
+Messages and Computer reports import `storageSafeTextSchema` directly from
+[`@opencrane/events-fields/storage-safe-text`](../../events/fields/src/storage-safe-text.ts).
+It rejects NUL and unpaired UTF-16 surrogates before the caller applies its own length limit.
 
 `chatHistory` reads conversation records and separate close events in saved
 order. Load that history before the final write access check. The server still
@@ -495,7 +498,8 @@ Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
 Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
-Use `ComputerReportType` from Events for the names and `maxReportTextLength`
+Use `ComputerReportType` from `@opencrane/events-conversations-reports`
+for the names and `maxReportTextLength`
 for the limit of 128,000 UTF-16 code units across one report or a batch.
 Preserve the parsed field order because replay checks digests saved before an upgrade.
 Use the exported `ComputerReport` type for the result of `reportSchema.parse`.

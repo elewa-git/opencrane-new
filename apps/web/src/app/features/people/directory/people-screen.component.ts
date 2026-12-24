@@ -1,3 +1,5 @@
+/** @file Guide a directory visit from member search to groups and invitations. */
+
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
   viewChild,
@@ -5,27 +7,32 @@ import {
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
-import { PeopleStore, type Tab } from '../../../../../state/people/people.store';
+import { PeopleStore } from '../../../../../state/people/people.store';
+import { Tab } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
-import { GroupsListComponent } from '../elements/groups-list.component';
-import { MembersListComponent } from '../elements/members-list.component';
-import { InvitePanelComponent } from '../elements/invite-panel.component';
+import { GroupsListComponent } from '../elements/group-list/groups-list.component';
+import { MembersListComponent } from '../elements/member-list/members-list.component';
+import { InvitePanelComponent } from '../elements/invite/invite-panel.component';
 
+/** Connect the selected tab and open drawers to the directory store. */
 @Component({
   selector: 'oc-people-screen',
   imports: [SharedStateComponent, HingeDrawerComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
-  templateUrl: './people-screen.component.html', styleUrls: ['../elements/people.css'],
+  templateUrl: './people-screen.component.html', styleUrl: './people-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeopleScreenComponent implements OnInit, OnDestroy {
+  /** Show the organisation whose directory the visitor is browsing. */
   readonly organisationName = input.required<string>();
   protected readonly invitePanel = viewChild(InvitePanelComponent);
   protected readonly people = new PeopleStore(
     globalThis.location.search, this.clearInvitation.bind(this),
   );
+  protected readonly directoryTabs = Tab;
   protected readonly tabs: readonly { id: Tab; label: string }[] = [
-    { id: 'members', label: 'Members' }, { id: 'groups', label: 'Groups' },
-    { id: 'invitations', label: 'Invitations' },
+    { id: Tab.Members, label: 'Members' },
+    { id: Tab.Groups, label: 'Groups' },
+    { id: Tab.Invitations, label: 'Invitations' },
   ];
 
   /** Load the selected tab when the directory opens. */

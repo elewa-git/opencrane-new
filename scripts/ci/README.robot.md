@@ -243,9 +243,10 @@ unknown output, or a failed decision job, runs everything. The first rollout
 also runs everything when the base commit has no decision script. The gate allows
 skipped shards and fixtures only for `docs`, with successful documentation checks.
 
-The documentation step runs `lint:docs`, `lint:readmes`, `lint:links` and
-`lint:changelog`. Full lint also runs `lint:readmes`. The README checker needs only
-Node and Git, so the documentation path needs no additional installation.
+The documentation step runs `lint:docs`, `lint:readmes`, `lint:guides`,
+`lint:workspaces`, `lint:links`, `lint:changelog` and `check:events`. Changing
+only the catalogue still has to match the registry and its subscriptions.
+Both paths use the same locked dependencies installed at the start of the job.
 `select.test.mjs` runs the workflow's documentation commands in a temporary Git
 repository with a ticket reference in a folder guide. Only the README checker runs
 for real; the other npm commands are replaced. The test requires the README error
@@ -281,8 +282,10 @@ that commit's file, returning `undefined` for a missing file or unavailable base
 
 The Lint step sets `BASE_SHA` to the pull request base SHA. Main pushes use the
 merge-base fallback. `scripts/check-lint-debt.mjs` checks actual directive comments
-in tracked JavaScript and TypeScript files under apps, libs and scripts. The
-installed TypeScript parser keeps example strings out of the comment list.
+in JavaScript and TypeScript under apps, libs, scripts and `tests/fixtures`.
+It checks tracked files and new files that Git does not ignore. A move has
+the same result before and after staging. The installed TypeScript parser
+keeps example strings out of the comment list.
 The checker requires the documented numbered file-limit comment, rejects duplicate
 comments and other inline size-rule settings, and compares the exact exception list
 and per-rule suppression totals.
@@ -329,10 +332,11 @@ the cause in the log and exit zero. The report sets no size or ratio threshold.
 `qualityBase()` verifies the comparison commit. On the original migration branch,
 the initial inventory is the last commit before the new rules were recorded.
 A later pull request base takes precedence. A clone without that history uses
-its own merge base with main, or HEAD for local edits. Supply `QUALITY_BASE_SHA`
-for a push with a known previous revision. An invalid explicit revision fails.
-Existing read, writer, dependency and documentation checks still use their
-original base and limits.
+its own merge base with main, or HEAD for local edits. CI sets `BASE_SHA` to
+the pull request base or the commit before a main push. This keeps the
+existing read, writer, dependency and implementation checks on that same
+revision. Set `QUALITY_BASE_SHA` locally to test only the new rules against
+another commit. An invalid explicit revision fails the comparison.
 
 ## Architecture inventory
 
@@ -344,11 +348,41 @@ Each app folder has its own count. Guides, data, manifests and build settings
 do not contribute. A library over five goes to review. Split an app folder by
 responsibility. Removing files elsewhere gives neither group more room.
 
+The architecture check prints a separate table after the rule counts. The
+same table goes to `QUALITY_STEP_SUMMARY` when set. It lists each oversized
+group once, largest first, with ties ordered by path. It includes only
+repository-relative app and library paths. It encodes characters that could
+split a Markdown row. `Existing` means the group was at least as large at
+the comparison commit. `Blocking` means new or larger, or any finding in
+strict mode. An empty table is omitted.
+
 The TypeScript parser checks named, wildcard, type and imported re-exports
-in product modules. It also checks library calls to `.listen()` and creation
-of workers or WebSocket servers. A reviewer still needs to trace wrappers,
+in product modules. It also checks library calls to `.listen()`, creation
+of workers or WebSocket servers and replies or subscriptions on Node's
+`parentPort`. Keep both ends of a worker in its app.
+[Process ownership](process-ownership.mjs) checks Node forks, standard input
+listeners and process messages, termination signals and exit subscriptions.
+A call to `spawn` gets its own `child-process` finding. Check the command and
+its lifetime. The app owns starting and stopping a long-running service.
+The manifest check follows common static npm launch commands and executable
+paths into library source. It never runs
+the commands. A reviewer still needs to trace wrappers,
 dynamic service startup and the actual domain boundary. A test may open a
 socket. The dependency check blocks product imports of test fixtures.
+
+[Service access](service-access.mjs) checks known Models operations, including
+renamed imports. Budget owns the writer, Approver owns the permission handler
+and Agent Gateway owns gateway startup and tool dispatch. Calls to the parked
+Routine dispatcher still need review. Only the gateway should know the private
+permission address. The check flags uses of `MODEL_DECISION_URL` and fetches
+through known private URL names outside it. Outside the gateway and agent
+computer, it flags construction of `tools/call`, `tools/list` and
+`server/discover` messages. Receiving or validating a method is allowed.
+The separate `mcp-discovery-client` rule tracks calls to the
+[remote catalogue client](../../libs/tools/catalogue/src/remote.ts) outside
+Agent Gateway, even when a saved command supplies the method.
+These checks cannot prove a network destination, a caller's identity
+or independent deployment. Test the actual Pod routes and refusals separately.
 
 Run `nice -n 10 npm run audit:architecture` to print each outstanding location.
 It exits unsuccessfully while any remain. Use the applicable revision of the
@@ -357,12 +391,16 @@ deciding whether to extract another workspace.
 
 ## Guide evidence
 
-`npm run lint:guides` checks package READMEs under apps and libs in addition
-to the folder rules. Each needs a technical guide with topics, links to its
+`npm run lint:guides` checks every app, library and shared fixture package
+in addition to the folder rules. It permits no historical exceptions.
+Each needs a technical guide with topics, links to its
 neighbours and a command in the run section. Libraries need an example and
 links in both directions between the package and its domain. Include one
 flowchart with up to eight named boxes. Label solid runtime arrows.
-`npm run audit:guides` shows every missing item, including earlier omissions.
+The checker resolves example imports through workspace exports and checks
+that the guide uses a real public name. A type cannot act as a runtime value.
+It does not run the examples or check their arguments or external packages.
+`npm run audit:guides` runs the same complete check during the full inventory.
 Inspect the linked code, the retry and failure descriptions and the meaning of
 the arrows during review. A code block alone cannot prove the example works.
 
@@ -384,15 +422,39 @@ helpers. The ordinary `lint:jsdoc` step still checks every reviewed module in fu
 
 `lint:style-contracts` reads the proposed tree and the Git comparison tree.
 It uses each tree's source, package exports and compiler settings. The scan
-covers app, library and shared fixture TypeScript, including tests. Web has
-separate checks for inferred types in its application and test projects.
+covers TypeScript in apps, libraries, tests, infrastructure and scripts.
+The root Vitest configuration uses the JavaScript sequencer from the same
+revision. Web has separate checks for inferred types in its application and
+three test projects. The separate spike projects and upstream ClamAV sources
+only receive syntax checks here. They have their own dependency installations.
 Inspect a flagged promise, collection or callback at the point that accepted
 unvalidated data. Parse it there with the domain validator. A cast cannot
 replace that check.
 
+`lint:protocol-types` discovers packages under `libs/protocol` from their
+manifests. The closest package must have its own `tsconfig.json` with strict
+checking and `noImplicitAny` enabled, directly or by inheritance. Its inputs
+must include each TypeScript file in that package, including tests. An outer
+project cannot cover an omission. The check runs the explicit contract scan
+once for Protocol and the inferred type check once for each project. It
+includes new files before staging. Fixture manifests under source or test
+directories do not start a separate project.
+
 The literal checks include comparisons, cases, assignments, defaults, schemas
-and Angular bindings. Review the domain meaning of a value and independent
-wire examples in tests. The syntax check in `typescript.mjs` also checks
+and Angular bindings. They flag decision fields such as `status` in separate
+reply types and in `Extract` and `Exclude` filters. A shared value referenced
+through `typeof` keeps the type and the runtime check together.
+
+The checks recognise arrays wrapped in `as const` or `satisfies` at a schema
+or membership check. They follow named Zod imports and local constant aliases.
+They ignore a schema's optional error message.
+
+They follow Angular signal imports, aliases and typed
+store fields to check both initial values and writes. In templates they check
+direct values given to actions such as `chooseTone` and `start`. Inspect
+custom action names, computed values and wrapper functions during review.
+Keep visible labels separate from decisions and use independent wire examples
+in tests. The syntax check in `typescript.mjs` also checks
 named callbacks, control flow and exported types. For both checks a whole
 file can carry existing findings once across an import or JSDoc change.
 An extracted declaration must match verbatim and have a single destination

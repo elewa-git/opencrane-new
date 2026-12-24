@@ -1,5 +1,5 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { approvalDecisionSchema } from '@opencrane/protocol';
 import { readStoredApprovalReview, decisionConversationReader } from '@opencrane/models';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';

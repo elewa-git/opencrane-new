@@ -18,21 +18,28 @@ signals to tell the form when a reply or an edit changes what to show.
 
 ## Main files
 
+[Shared states](onboarding.types.ts) distinguish an uncertain save from
+a refusal that requires the page to clear private data.
+
+After entry, [Survey](survey/README.md), [Review](persona/README.md) and
+[Chat](chat/README.md) use the same [progress reader](progress/README.md)
+and [command helpers](requests/README.md).
+
 | File | What it does |
 | --- | --- |
 | [entry.ts](entry.ts) | Reads the next page and checks whether access has changed. |
-| [onboarding-command.ts](onboarding-command.ts) | Send each command once to the route that handles its operation. |
-| [onboarding-reply.ts](onboarding-reply.ts) | Check a command reply with the caller’s Protocol validator before the store uses any fields. |
-| [onboarding-progress.store.ts](onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
-| [survey.store.ts](survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
-| [survey-name.store.ts](survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
-| [survey-choices.store.ts](survey-choices.store.ts) | Keeps the writing style and selected tasks. |
-| [survey-work.ts](survey-work.ts) | Reads groups, checks work and custom task text, and compares group membership. |
-| [persona-review.store.ts](persona-review.store.ts) | Loads the reviewed text and tracks edits, approval and restart together. |
-| [persona-edit-text.ts](persona-edit-text.ts) | Explains invalid private text before saving an edit. |
-| [persona-review-state.ts](persona-review-state.ts) | Names the pending action to check after a lost reply. |
-| [welcome-chat.store.ts](welcome-chat.store.ts) | Checks chat access and holds the welcome question, draft and pending command. |
-| [welcome-archive.store.ts](welcome-archive.store.ts) | Tracks the welcome row while a person archives or restores it. |
+| [onboarding-command.ts](requests/onboarding-command.ts) | Send each command once to the route that handles its operation. |
+| [onboarding-reply.ts](requests/onboarding-reply.ts) | Check a command reply with the caller’s Protocol validator before the store uses any fields. |
+| [onboarding-progress.store.ts](progress/onboarding-progress.store.ts) | Reads and checks the latest saved progress. |
+| [survey.store.ts](survey/survey.store.ts) | Uses that progress to choose a step, manage drafts and check saves. |
+| [survey-name.store.ts](survey/drafts/survey-name.store.ts) | Holds the name and optional pronouns while a member edits them. |
+| [survey-choices.store.ts](survey/drafts/survey-choices.store.ts) | Keeps the writing style and selected tasks. |
+| [survey-work.ts](survey/survey-work.ts) | Reads groups, checks work and custom task text, and compares group membership. |
+| [persona-review.store.ts](persona/persona-review.store.ts) | Loads the reviewed text and tracks edits, approval and restart together. |
+| [persona-edit-text.ts](persona/persona-edit-text.ts) | Explains invalid private text before saving an edit. |
+| [persona-review.types.ts](persona/persona-review.types.ts) | Names the pending action to check after a lost reply. |
+| [welcome-chat.store.ts](chat/welcome-chat.store.ts) | Checks chat access and holds the welcome question, draft and pending command. |
+| [welcome-archive.store.ts](chat/welcome-archive.store.ts) | Tracks the welcome row while a person archives or restores it. |
 
 ## How it connects
 
@@ -49,7 +56,7 @@ screen sends a survey command. Each store checks its own receipts and
 decides when to clear private answers.
 The progress store holds the only writable copy of confirmed
 progress for this visit. It exposes a read-only signal so a local edit cannot
-replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey.component.ts)
+replace a confirmed answer. The [screen](../../src/app/features/agents/welcome/survey/survey.component.ts)
 tells the store when to start and when to cancel its requests. The
 [server](../../../server/src/onboarding/README.md) confirms what it saved.
 After a confirmed answer the store reads progress again. After a confirmed
@@ -82,18 +89,18 @@ for the responses that allow another read.
 ## How to run or test it
 
 The [entry tests](entry.spec.ts) cover access, retries and the ten-second deadline.
-The [progress tests](onboarding-progress.store.spec.ts) check cancellation
-and invalid replies. The [survey tests](survey.store.spec.ts) check that
+The [progress tests](progress/onboarding-progress.store.spec.ts) check cancellation
+and invalid replies. The [survey tests](survey/survey.store.spec.ts) check that
 signals are read-only and separate visits have independent drafts.
-The [review tests](persona-review.store.spec.ts) check that a private edit cannot
+The [review tests](persona/persona-review.store.spec.ts) check that a private edit cannot
 reach another visit and that closing the screen stops the next request.
-The [chat tests](welcome-chat.store.spec.ts) check that the store only reads
+The [chat tests](chat/welcome-chat.store.spec.ts) check that the store only reads
 missing progress when a saved question needs it and ignores late replies.
-The [archive tests](welcome-archive.store.spec.ts) cover saving an archive
+The [archive tests](chat/welcome-archive.store.spec.ts) cover saving an archive
 choice and checking the outcome of a lost reply.
-Run the [name](survey-name.store.spec.ts), [choices](survey-choices.store.spec.ts)
-and [work](survey-work.spec.ts) tests directly from the repository root.
-The [screen tests](../../src/app/features/agents/welcome/survey-work.spec.ts)
+Run the [name](survey/drafts/survey-name.store.spec.ts), [choices](survey/drafts/survey-choices.store.spec.ts)
+and [work](survey/survey-work.spec.ts) tests directly from the repository root.
+The [screen tests](../../src/app/features/agents/welcome/survey/test/survey-work.spec.ts)
 also cover delayed group replies and conflicts with another device.
 
 ```sh

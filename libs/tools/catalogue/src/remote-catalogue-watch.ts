@@ -1,6 +1,6 @@
 import { isMemoryPolicyInstallation, memoryPolicyLocator, personalMemoryCatalogue }
   from '@opencrane/events/memory-recall';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';

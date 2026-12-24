@@ -11,34 +11,34 @@ It also checks that an assistant asks for the same site that was approved.
 
 ## Where it fits
 
-The [computer](../../../apps/computer/README.md) and server use this library to disable
-process dumps, which can save private text to disk.
-This shared library serves [the server](../../../apps/server/README.md) and
-[Models](../../models/README.md), which decides whether a request may go ahead.
-[Ops](../../../apps/ops/README.md) uses the Kubernetes clients to manage computers and stop
-[personal tool servers](../../../GLOSSARY.md#mcp-server-tool-server).
-[Projections](../../projections/README.md) supplies the tool instance type and
-checks private key files for the service using personal Memory.
-[Tool accounts](../../tools/accounts/README.md), the [catalogue](../../tools/catalogue/README.md)
-and Models all use the same HTTPS client. Each caller chooses when a request is allowed.
-Network checks use the destination format from [Events](../../events/README.md).
-The [private memory collector](../../../scripts/private-memory-qualification/README.md)
-uses Isolation to run checks in a container and stop them safely.
+[Isolation](../README.md) checks the [destination of an approved action](../../../docs/architecture/areas.md#isolation).
+[Models](../../models/main/src/bearer-identity.ts), [Tool accounts](../../tools/accounts/README.md)
+and [Tool catalogue](../../tools/catalogue/README.md) decide when to contact a site.
+The [HTTPS client](src/network/remote-https.ts) checks the addresses returned
+by DNS, the service that looks up a site by name. It connects to a checked
+address and verifies the site name.
+
+[Ops](../../../apps/ops/src/worker.ts) uses the [Kubernetes clients](src/workloads/kubernetes/README.md)
+to manage assistant computers and stop personal tool servers.
+[Server](../../../apps/server/src/memory/mcp.ts) also checks the key directory
+before writing personal Memory. [Projections](../../projections/README.md)
+supplies the checks for the key files.
+
+The [assistant computer](../../../apps/computer/src/service-protection.ts)
+uses the process protections to keep private text out of crash dumps.
+The [private Memory checks](../../../scripts/private-memory-qualification/README.md)
+use the [Server launcher](../../../apps/server/src/qualification/README.md) to run
+a check in a container. Isolation compares the reply with the saved installation.
 
 ```mermaid
 flowchart LR
-  services["apps/server and apps/computer<br/>back end and computers"] -.->|protect processes and check deployment| isolation["libs/isolation<br/>network and computer checks"]
-  collector["private-memory-qualification<br/>memory checks"] -.->|runs supervised checks| isolation
-  models["libs/models<br/>request decisions"] -.->|checks outgoing connections| isolation
-  tools["libs/tools<br/>accounts and catalogue"] -.->|contacts approved sites| isolation
-  ops["apps/ops<br/>workers"] -.->|manages computers and stops tools| isolation
-  isolation -->|checks workloads| kube["Kubernetes<br/>computers and tool servers"]
-  isolation -.->|reads the current domain list| store["Event Store"]
-  isolation -.->|uses destination types| events["libs/events"]
-  isolation -.->|checks key files| projections["libs/projections"]
-  isolation -->|checks directory identity| files["Private key directory"]
-  isolation -->|starts a supervised check| docker["Docker<br/>local container service"]
-  isolation -->|looks up and checks addresses| site["DNS and remote sites<br/>network destinations"]
+  models["libs/models<br/>AI access rules"] -.-> isolation["libs/isolation/main<br/>network and computer checks"]
+  tools["libs/tools<br/>accounts and catalogue"] -.-> isolation
+  ops["apps/ops<br/>background workers"] -.->|manages computers and tools| isolation
+  server["apps/server<br/>personal Memory requests"] -.->|checks keys and installation| isolation
+  isolation -->|looks up addresses| dns["DNS<br/>site address lookup"]
+  isolation -->|connects to checked address| site["Remote site<br/>HTTPS service"]
+  isolation -->|checks and manages workloads| kube["Kubernetes<br/>computers and tool servers"]
 ```
 
 ## What it is responsible for
@@ -70,8 +70,8 @@ flowchart LR
 4. **A person stops a tool server.** Ops checks the saved request. The client
    stops only the matching run and waits until its Pod and controller are gone.
 5. **A developer checks a deployment.** The collector supplies a fixed command.
-   Isolation supervises the check in the container. It stops any children left
-   behind before returning the result.
+   Server supervises the check in the container and stops any children left behind.
+   Isolation checks the saved result against the current installation.
 
 ## How to run or test it
 

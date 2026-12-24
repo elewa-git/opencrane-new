@@ -6,7 +6,7 @@ import type { McpDispatchOptions } from '../src/mcp-dispatch.ts';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
-import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createServer, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -23,7 +23,8 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler, startGateway } from '../src/index.ts';
+import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler } from '../src/index.ts';
+import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -245,15 +246,13 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   let options = { binary: resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64'),
     configFile: `${directory}/gateway.json`, usageFile: `${directory}/usage.jsonl`, keyFile,
     port: await freePort(), readinessPort: await freePort(), decisionUrl: decision.url, issuer,
-    mcpRoutes,
+    mcpRoutes, dispatchUrl: decision.dispatchUrl,
     ...(real ? {} : { upstream: `127.0.0.1:${address.port}` }),
     onChildSpawn: rememberGatewayChild };
-  let gateway: Awaited<ReturnType<typeof startGateway>>;
-  let refusalListener: ReturnType<typeof createServer> | undefined;
-  let refusalClosed: Promise<unknown> = Promise.resolve();
+  let gateway: Awaited<ReturnType<typeof startTestGateway>>;
   for (let attempt = 0; ; attempt++) {
     try {
-      gateway = await startGateway(options);
+      gateway = await startTestGateway(options);
       break;
     } catch (error) {
       const isAddressConflict = error instanceof Error &&
@@ -271,52 +270,26 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   const abort = new AbortController(); const dispatching = dispatch(nats.connection, runtime, abort.signal);
   void dispatching.catch(() => undefined);
   if (grants === 'reactions') await waitForModelGrants(auth, 'alice', 'assistant');
-  async function refuseMcpConnection() {
-    function forwardAuthorisation(req: IncomingMessage, res: ServerResponse) {
-      function failed(error: Error) {
-        res.destroy(error);
-      }
-      function receiveAuthorisation(reply: IncomingMessage) {
-        const responseHeaders = { ...reply.headers };
-        if (req.url?.startsWith('/authorize/mcp/') && reply.statusCode === 200) {
-          // Stop accepting connections before returning Allow. The gateway must prove
-          // its own TCP refusal before the checked sender can receive any call bytes.
-          listener.close();
-          responseHeaders.connection = 'close';
-        }
-        res.writeHead(reply.statusCode ?? 502, responseHeaders);
-        reply.on('error', failed);
-        reply.pipe(res);
-      }
-      const destination = new URL(req.url ?? '/', decision.url);
-      const transport = { method: req.method, headers: req.headers };
-      const upstreamRequest = request(destination, transport, receiveAuthorisation);
-      upstreamRequest.on('error', failed);
-      req.pipe(upstreamRequest);
+  /** Leave Approver running and close only the receiver the gateway will try after Allow. */
+  async function refuseMcpConnection()
+  {
+    const receiver = createServer();
+    receiver.listen(0, '127.0.0.1');
+    await once(receiver, 'listening');
+    try
+    {
+      const address = receiver.address();
+      if (!address || typeof address === 'string')
+        throw new Error('No gateway refusal listener');
+      const dispatchUrl = `http://127.0.0.1:${address.port}`;
+      const refusalOptions = { ...options, dispatchUrl };
+      await gateway.stop();
+      gateway = await startTestGateway(refusalOptions);
     }
-    const listener = createServer(forwardAuthorisation);
-    refusalListener = listener;
-    refusalClosed = once(listener, 'close');
-    listener.listen(0, '127.0.0.1');
-    await once(listener, 'listening');
-    const refusalAddress = listener.address();
-    if (!refusalAddress || typeof refusalAddress === 'string') {
-      throw new Error('No gateway refusal listener');
+    finally
+    {
+      await receiver[Symbol.asyncDispose]();
     }
-    const refusalOptions = { ...options,
-      decisionUrl: `http://127.0.0.1:${refusalAddress.port}` };
-    await gateway.stop();
-    gateway = await startGateway(refusalOptions);
-  }
-  async function closeRefusalListener() {
-    if (!refusalListener) {
-      return;
-    }
-    refusalListener.closeAllConnections();
-    if (refusalListener.listening) {
-      refusalListener.close();
-    }
-    await refusalClosed;
   }
   const stopDispatch = async () => {
     abort.abort();
@@ -419,13 +392,12 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
         binding,
         { port: decisionPort, dispatchOptions });
-      options = { ...options, decisionUrl: decision.url };
-      gateway = await startGateway(options);
+      options = { ...options, decisionUrl: decision.url, dispatchUrl: decision.dispatchUrl };
+      gateway = await startTestGateway(options);
     },
-    async restart(signal: NodeJS.Signals = 'SIGTERM') { await gateway.stop(signal); gateway = await startGateway(options); },
+    async restart(signal: NodeJS.Signals = 'SIGTERM') { await gateway.stop(signal); gateway = await startTestGateway(options); },
     async close() {
       await gateway.stop();
-      await closeRefusalListener();
       await decision.close(); stub.closeAllConnections(); await new Promise<void>(resolve => stub.close(() => resolve()));
       await stopDispatch();
       await runtime.stop(); await Promise.all(observations); await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true });

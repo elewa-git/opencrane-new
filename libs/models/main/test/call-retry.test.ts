@@ -1,5 +1,7 @@
-import { parseEventByType } from '@opencrane/events';
-import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
+/** @file Keep a retried call on the original reservation and decision stream. */
+import { OutgoingMessage, ServerResponse } from 'node:http';
+import { parseEventByType } from '@opencrane/events/parse';
+import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest';
 import { readBudget } from '../src/index.ts';
 import { history } from '@opencrane/event-store';
 import { rootTotals } from '../src/budgets/root-budget.ts';
@@ -80,6 +82,52 @@ async function reusesDecision() {
   await context.settled();
 }
 it('reuses the original allow decision after a failure before dispatch admission', reusesDecision);
+
+/** A failed reply must not write a separate denial after recovering the original permit. */
+async function failsAfterRecovery()
+{
+  const context = await unsent();
+  const saved = requireSavedRetryHold(context.actor);
+  const requestId = saved.call.requestId;
+  const subject = `decision-${requestId}`;
+  const position = await context.nats.store.head(subject);
+  const writes = vi.spyOn(context.nats.store, 'append');
+  const requestHeader = 'x-request-id';
+  const decisionRecord = 'decision.recorded';
+  let failed = false;
+
+  /** Interrupt only the reply carrying the recovered ID, leaving error replies usable. */
+  function failReply(this: ServerResponse, ...args: Parameters<ServerResponse['setHeader']>)
+  {
+    const [name, value] = args;
+    if (!failed && name === requestHeader && value === requestId)
+    {
+      failed = true;
+      throw new Error('Could not write the recovered grant');
+    }
+    OutgoingMessage.prototype.setHeader.apply(this, args);
+    return this;
+  }
+
+  const header = vi.spyOn(ServerResponse.prototype, 'setHeader');
+  header.mockImplementation(failReply);
+  const reply = await context.call();
+  assert.isTrue(failed);
+  assert.equal(context.received(), 0);
+  for (const [command] of writes.mock.calls)
+  {
+    const parsed = parseEventByType(command.event);
+    if (!parsed.success)
+      throw new Error('Invalid event during model retry');
+    if (parsed.event.type === decisionRecord)
+      assert.equal(parsed.event.subject, subject);
+  }
+  assert.equal(reply.status, 503);
+  const current = await context.nats.store.head(subject);
+  assert.equal(current, position);
+}
+
+it('keeps one decision stream when replying after grant recovery fails', failsAfterRecovery);
 
 async function concurrentRetries(restart: boolean) {
   const context = restart ? await unsent() : await setup();

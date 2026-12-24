@@ -2,11 +2,13 @@
 
 ## Startup
 
-The [shared launcher](../../infra/dev-stack/private-services.ts) passes
-[startDecision](src/main.ts) to the [budget leader](../server/src/models-main.ts).
-Call it only after the silo lease has been acquired. The leader supplies the
+The [shared launcher](../../infra/dev-stack/private-services.ts) calls
+[startDecision](src/main.ts) after Agent Gateway opens its tool receiver.
+Pass one [settings object](src/main.types.ts) after acquiring the silo lease.
+The leader supplies the
 budget actor, service identity, authorisation binding, verification settings,
-tool dispatch operations and network relays. Keep the same actor during shutdown.
+tool settings and network relays. Agent Gateway supplies the permit issuer.
+Keep the same actor during shutdown.
 
 The supplied port is `MODEL_DECISION_PORT`. Tests may pass zero. Bind only
 to `127.0.0.1`. Wait for the listening event before returning the URL,
@@ -14,9 +16,15 @@ model list and close function. Binding errors reject startup.
 
 ## Request handling and shutdown
 
+Import the handler from `@opencrane/models/decision`. The listener reads prices
+from `@opencrane/models/pricing` and reports failures through
+`@opencrane/observability/logger`. The shared listener types are available from
+`@opencrane/models/decision-types`.
+
 [Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
-describes current internal routes. One handler owns the permission state for
-this listener. The current single-use dispatch checks require the same process
+describes current internal routes. `/dispatch/mcp/` returns `404` here.
+The gateway receiver checks the permit against the approved body and route.
+The current single-use dispatch checks require the same process
 for authorisation and dispatch. A separate deployment must preserve that check
 across replicas before receiving traffic.
 

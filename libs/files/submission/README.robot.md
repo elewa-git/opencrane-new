@@ -6,10 +6,11 @@ constructor from this package. Neither operation starts when the package loads.
 
 ## Inspection
 
-[inspectFile(name, bytes)](src/types.ts) returns a promise for the MIME type.
-Keep [types-worker.ts](src/types-worker.ts) next to the launcher. The launcher
-resolves the worker through `import.meta.url`. Only a worker thread supplies
-the required `parentPort` and `workerData`.
+Server passes [its inspection function](../../../apps/server/src/files/inspection/inspect-file.ts)
+to each submitted upload. It resolves to the recognised MIME type or rejects
+with a fixed refusal. Only the [worker entry point](../../../apps/server/src/files/inspection/types-worker.ts)
+reads the message and invokes the [parser](src/types-worker.ts). Running this
+parser inside the worker keeps the deadlines and memory limits effective.
 
 The worker has five seconds to start. Inspection has 1.5 seconds once the worker
 signals readiness. The worker limits old and young generations to 64 and 16 MiB
@@ -52,8 +53,11 @@ and access check for the command.
 
 ## Inputs from Server
 
-`SubmissionOptions` supplies the silo, event store, scan function and a
-client that can write a file. Server keeps the member feed and the full
+`FileOptions` from `@opencrane/files-submission/options` supplies the
+silo, event store, scan function and a
+client that can write a file. The acknowledgement contains an object tag
+and a nullable version identifier. `InspectedFileOptions` also requires the
+format check supplied by Server. Server keeps the member feed and the full
 storage client for authenticated routes and downloads.
 
 ## Upload workflow

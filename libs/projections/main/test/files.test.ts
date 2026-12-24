@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { createLogger } from '@opencrane/observability';
 import { files, listFiles, ProjectionRunner } from '../src/index.ts';
 import { database } from './database.ts';

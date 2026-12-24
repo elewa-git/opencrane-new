@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { artifactListSchema } from '@opencrane/events';
 import { FileRefusal } from './refusals.ts';
 import { uploadFile } from './upload.ts';
-import type { SubmissionOptions as FileOptions } from './index.ts';
+import type { FileOptions, InspectedFileOptions } from './options.types.ts';
 
 type Artifacts = ReturnType<typeof artifactListSchema.parse>;
 type Artifact = Extract<Artifacts[number], { name: string }>;
@@ -12,7 +12,7 @@ export type ArtifactPublication = {
 };
 
 /** Check the reported size and digest before submitting one file for this turn. */
-async function publishArtifact(files: FileOptions, readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
+async function publishArtifact(files: InspectedFileOptions, readArtifact: NonNullable<ArtifactPublication['readArtifact']>,
   memberId: string, conversationId: string, turnId: string, key: string,
   artifact: Artifacts[number], remaining: number) {
   const refused = { path: 'unavailable' };

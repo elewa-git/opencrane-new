@@ -1,6 +1,11 @@
+/** @file Exercise envelope metadata with a small payload owned by the test. */
 import { describe, expect, it } from 'vitest';
-import { eventEnvelopeSchema, unknownEventEnvelopeSchema } from '../src/envelope.ts';
 import { z } from 'zod';
+
+import { eventEnvelopeSchema } from '../src/envelope.ts';
+
+const greeting = z.strictObject({ hello: z.string() });
+const greetingEnvelope = eventEnvelopeSchema(greeting);
 
 describe('eventEnvelopeSchema', () => {
   const validEnvelope = {
@@ -16,35 +21,35 @@ describe('eventEnvelopeSchema', () => {
   };
 
   it('accepts a fully-formed envelope', () => {
-    const result = unknownEventEnvelopeSchema.safeParse(validEnvelope);
+    const result = greetingEnvelope.safeParse(validEnvelope);
     expect(result.success).toBe(true);
   });
 
   it('defaults correlation ids to an empty object when omitted', () => {
     const { correlation: _correlation, ...withoutCorrelation } = validEnvelope;
-    const result = unknownEventEnvelopeSchema.parse(withoutCorrelation);
+    const result = greetingEnvelope.parse(withoutCorrelation);
     expect(result.correlation).toEqual({});
   });
 
   it('allows an event with no principal (e.g. a timer firing)', () => {
     const { principal: _principal, ...withoutPrincipal } = validEnvelope;
-    const result = unknownEventEnvelopeSchema.safeParse(withoutPrincipal);
+    const result = greetingEnvelope.safeParse(withoutPrincipal);
     expect(result.success).toBe(true);
   });
 
   it('rejects a missing required field', () => {
     const { silo: _silo, ...withoutSilo } = validEnvelope;
-    const result = unknownEventEnvelopeSchema.safeParse(withoutSilo);
+    const result = greetingEnvelope.safeParse(withoutSilo);
     expect(result.success).toBe(false);
   });
 
   it('rejects an invalid timestamp', () => {
-    const result = unknownEventEnvelopeSchema.safeParse({ ...validEnvelope, time: 'not-a-date' });
+    const result = greetingEnvelope.safeParse({ ...validEnvelope, time: 'not-a-date' });
     expect(result.success).toBe(false);
   });
 
   it('rejects an unknown top-level field (the envelope is strict)', () => {
-    const result = unknownEventEnvelopeSchema.safeParse({ ...validEnvelope, extra: 'nope' });
+    const result = greetingEnvelope.safeParse({ ...validEnvelope, extra: 'nope' });
     expect(result.success).toBe(false);
   });
 

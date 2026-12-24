@@ -11,6 +11,10 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+- [File inspection](inspection/README.md) checks worker deadlines and safe refusals.
+- [Survey replies](survey/README.md) describe what the HTTP tests expect after saving or
+  revising answers.
+
 - [desktop-connection.test.ts](desktop-connection.test.ts) checks Pod identity
   and stream setup with a local stand-in for `kubectl`.
 - [`recall-references.test.ts`](recall-references.test.ts) compares Recall with saved history.

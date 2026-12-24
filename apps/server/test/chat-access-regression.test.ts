@@ -1,7 +1,8 @@
 /* eslint max-lines: ["error", { max: 2706, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
-import { getEventDefinition, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 // Regression probes for turn activity during reads and long agent sessions.
 import { setTimeout as delay } from 'node:timers/promises';
 import { once } from 'node:events';

@@ -1,4 +1,4 @@
-import type { HandlerName } from "@opencrane/events";
+import type { HandlerName } from "@opencrane/events/handlers";
 
 // Keep the operator command and dispatcher on the same enabled handler list.
 /** Select the configured reactions in order, using the worker's cleanup check when supplied. */

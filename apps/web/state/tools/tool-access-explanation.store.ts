@@ -1,8 +1,12 @@
+/** @file Load a tool permission explanation for one requester and assistant. */
+
 import { signal, type Signal } from '@angular/core';
+import { toolExplanationNamePattern } from '@opencrane/protocol';
 import {
-  recordIdPattern, toolAccessExplanationSchema, toolExplanationNamePattern,
-  type ToolAccessExplanation,
-} from '@opencrane/protocol';
+  toolAccessExplanationSchema,
+} from '@opencrane/protocol-people-inventory';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';
 
@@ -45,8 +49,8 @@ export class ToolAccessExplanationStore {
     const assistantId = query.get('assistant');
     const toolName = query.get('tool');
     if (!requesterId || !assistantId || !toolName ||
-        !recordIdPattern.test(this.serverId()) || !recordIdPattern.test(requesterId) ||
-        !recordIdPattern.test(assistantId) || !toolExplanationNamePattern.test(toolName) ||
+        !isRecordId(this.serverId()) || !isRecordId(requesterId) ||
+        !isRecordId(assistantId) || !toolExplanationNamePattern.test(toolName) ||
         query.getAll('requester').length !== 1 ||
         query.getAll('assistant').length !== 1 || query.getAll('tool').length !== 1) {
       this.stateValue.set('incomplete');

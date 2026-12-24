@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { foldRoutine, type EventEnvelope } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
 import { HandlerRuntime } from '@opencrane/handlers';
-import * as models from '@opencrane/models';
+import * as gateway from '@opencrane/models/gateway';
 import * as tools from '../../../libs/models/main/src/mcp-dispatch.ts';
 import * as broker from '../../../libs/models/main/src/credential-broker.ts';
 import { routine } from '../../../libs/authz/main/test/routine-fixture.ts';
@@ -391,7 +392,7 @@ async function noEffects() {
   const credentials = vi.spyOn(SandboxClient.prototype, 'credentials');
   const jobs = vi.spyOn(HandlerRuntime.prototype, 'start');
   const network = vi.spyOn(globalThis, 'fetch');
-  const model = vi.spyOn(models, 'startGateway');
+  const model = vi.spyOn(gateway, 'prepareGateway');
   const tool = vi.spyOn(tools, 'mcpDispatch');
   const credential = vi.spyOn(broker, 'credentialBroker');
   const effects = [append, wake, credentials, jobs, network, model, tool, credential];

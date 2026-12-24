@@ -36,12 +36,16 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema,
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';`;
 const handlerImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { assistantCreatedDataSchema, legacyMemberRole, providerModelIdSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  assistantCreatedDataSchema,
+  legacyMemberRole,
+  providerModelIdSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { models, providerAuthority, ProviderConflict, ProviderRefused }
   from '@opencrane/models';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
@@ -138,6 +142,7 @@ const modelChanges = [
   ['a changed deadline', admin, handler.replace('1, deadline', '1, later')],
   ['another history reader', admin, handler.replace("history } from '@opencrane/event-store'",
     "history } from '@opencrane/models'")],
+  ['a redirected envelope', admin, handler.replace('events/envelope', 'events/other')],
   ['a renamed type', admin, handler.replace('as ModelAccessOptions', 'as Other')],
   ['a second error definition', admin, handler + '\n' + definitions],
   ['an edited error', errors, definitions.replace('super(reason)', 'super()')],
@@ -243,6 +248,7 @@ function acceptToolMove(example)
 test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
 
 const toolEdits = [
+  [toolChanges, 'another event source', 'catalogue', 'events/envelope', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],
   [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue', 'other'],

@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { hostedImageCheckedSchema, mcpConfigurationObservationSchema,
   mcpPublicationIntentDataSchema } from '@opencrane/events';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';

@@ -6,6 +6,11 @@ import { pathToFileURL } from 'node:url';
 /** Include newly registered lint commands automatically. Contract scans need a specific project. */
 export function checks(mode)
 {
+  if (mode === 'docs')
+    return [
+      'lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog',
+      'check:events',
+    ];
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   const names = [];
   for (const name of Object.keys(scripts))
@@ -26,7 +31,7 @@ export function checks(mode)
   if (mode === 'source')
     return names;
   if (mode !== 'full')
-    throw new Error('Choose lint, source, strict or full.');
+    throw new Error('Choose docs, lint, source, strict or full.');
   names.push('quality:web-build', 'quality:web-test', 'test');
   return names;
 }
@@ -35,7 +40,11 @@ export function checks(mode)
 function executeCheck(name)
 {
   console.log('\nRunning ' + name);
-  return spawnSync('nice', ['-n', '10', 'npm', 'run', name], { stdio: 'inherit' });
+  const env = { ...process.env };
+  if (name.startsWith('lint:') && env.GITHUB_STEP_SUMMARY)
+    env.QUALITY_STEP_SUMMARY = env.GITHUB_STEP_SUMMARY;
+  const options = { stdio: 'inherit', env };
+  return spawnSync('nice', ['-n', '10', 'npm', 'run', name], options);
 }
 
 /** A failed process, signal or missing executable must fail the final command. */

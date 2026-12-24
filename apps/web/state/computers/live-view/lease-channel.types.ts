@@ -1,4 +1,4 @@
-import type { LeaseNotice } from '@opencrane/protocol';
+import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 
 /** A viewing socket sends text notices or image data. Reject unexpected blobs. */
 export type ViewerFrame = MessageEvent<string | ArrayBuffer | Blob>;

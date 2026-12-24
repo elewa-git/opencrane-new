@@ -15,7 +15,7 @@ const operationNames = new Set([
   'AccessCommand', 'checkOriginal', 'appendGrant', 'prepareTargets', 'activeTarget',
 ]);
 const routeImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -29,7 +29,8 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { TargetConflict } from '@opencrane/models';`;
 const operationImports = `import { z } from 'zod';
-import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';

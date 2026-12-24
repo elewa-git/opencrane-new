@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
-import { effectObservedDataSchema, effectResolvedDataSchema, getEventDefinition }
-  from '@opencrane/events';
+import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { settlementHandler } from '../src/budgets/settlement/settlement-handler.ts';
 
 const base = 'http://127.0.0.1:3001';

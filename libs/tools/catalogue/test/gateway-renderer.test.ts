@@ -1,13 +1,14 @@
+import { deepStrictEqual } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/gateway/gateway-renderer.ts';
-import { publicationDigest } from '@opencrane/models/gateway-publication';
-import { gatewayConfig } from '@opencrane/models/gateway-publication';
+import { publicationDigest } from '@opencrane/models/publication';
+import { gatewayConfig } from '@opencrane/models/gateway';
 import { gatewayUsage } from '@opencrane/models';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
@@ -18,6 +19,7 @@ const settings = {
   port: 3100, readinessPort: 3101, decisionUrl: 'http://127.0.0.1:3102',
   issuer: 'opencrane-test', keyFile: '/absent/provider-key', upstream: '127.0.0.1:3103',
   egressDecisionUrl: 'http://127.0.0.1:3104',
+  dispatchUrl: 'http://127.0.0.1:3105',
   memoryRoute: { serverId: 'memory', connectionId: 'internal', upstream: 'unused' },
 } satisfies GatewayRenderSettings;
 const routeSchema = z.looseObject({ name: z.string() });
@@ -94,7 +96,10 @@ function completeRoutes() {
     matches: [{ path: { exact: '/v1/responses' }, method: 'POST' }],
     backends: [{ policies: { backendAuth: { key: { file: settings.keyFile } } } }],
   });
-  expect(route(saved, 'mcp-memory-internal')).not.toHaveProperty('policies.authorization');
+  const memory = route(saved, 'mcp-memory-internal');
+  assert.notNestedProperty(memory, 'policies.authorization');
+  assert.nestedPropertyVal(memory, 'policies.extAuthz.host', '127.0.0.1:3102');
+  assert.nestedPropertyVal(memory, 'backends[0].host', '127.0.0.1:3105');
   for (const serverId of ['alpha', 'bravo']) {
     const path = `/mcp/${serverId}/installed`;
     expect(route(saved, `mcp-${serverId}-installed`)).toMatchObject({
@@ -120,18 +125,25 @@ function completeRoutes() {
           '"x-request-id":request.headers["x-request-id"], ' +
           '"x-opencrane-mcp-permit":request.headers["x-opencrane-mcp-permit"]}' } },
         urlRewrite: { path: { full: `/dispatch${path}` } },
-      }, backends: [{ host: '127.0.0.1:3102' }],
+      }, backends: [{ host: '127.0.0.1:3105' }],
     });
   }
 }
 it('renders fixed routes and each reviewed member with its own rule and constants', completeRoutes);
 
-it.each([false, true])('sends personal requests only to Models with managed calls %s', managed => {
-  const key = managed ? undefined : settings.keyFile;
-  const config = gatewayConfig(settings.port, settings.readinessPort, settings.decisionUrl,
-    key, settings.issuer, settings.upstream, [], undefined, managed);
-  const personal = config.routes.find(route => route.name === 'personal-model');
-  expect(personal).toEqual({
+function personalRequests(managed: boolean)
+{
+  const modelAccess = managed ? { managedCalls: true as const } : { keyFile: settings.keyFile };
+  const options = { port: settings.port, readinessPort: settings.readinessPort,
+    decisionUrl: settings.decisionUrl, issuer: settings.issuer, upstream: settings.upstream,
+    ...modelAccess };
+  const config = gatewayConfig(options);
+  function personalRoute(candidate: typeof config.routes[number])
+  {
+    return candidate.name === 'personal-model';
+  }
+  const personal = config.routes.find(personalRoute);
+  deepStrictEqual(personal, {
     name: 'personal-model', gateways: 'default',
     matches: [{ path: { exact: '/personal/v1/responses' }, method: 'POST' }],
     policies: {
@@ -149,15 +161,22 @@ it.each([false, true])('sends personal requests only to Models with managed call
     backends: [{ host: '127.0.0.1:3102' }],
   });
   const published = route(record(), 'personal-model');
-  expect(published).toEqual(personal);
-});
+  deepStrictEqual(published, personal);
+}
 
-it('refuses to forward computer and turn passes to a remote model decision listener', () => {
-  function configure() {
-    gatewayConfig(3100, 3101, 'http://example.test:3102', settings.keyFile, settings.issuer);
+it.each([false, true])('keeps personal requests with Models in managed mode %s', personalRequests);
+
+function remoteDecisionListener()
+{
+  function configure()
+  {
+    const invalid = { ...settings, decisionUrl: 'http://example.test:3102' };
+    gatewayConfig(invalid);
   }
-  expect(configure).toThrow('Gateway configuration refused');
-});
+  assert.throws(configure, 'Gateway configuration refused');
+}
+
+it('refuses to forward computer and turn passes to a remote listener', remoteDecisionListener);
 
 it('keeps personal replies out of paid usage and retains gateway authentication failures', () => {
   const prefix = 'route=default/personal-model http.status=';
@@ -280,6 +299,33 @@ async function keepsPrivateDataOut() {
 }
 it('never reads the key file or echoes private input into bytes, logs or errors', keepsPrivateDataOut);
 
+function refusesInvalidToolReceiver(dispatchUrl: string)
+{
+  const invalid = { ...settings, dispatchUrl };
+  refuses(record(), invalid);
+}
+
+const invalidToolReceivers = [
+  settings.decisionUrl,
+  'http://example.test:3105',
+  'http://user@127.0.0.1:3105',
+  'http://127.0.0.1:3105/path',
+  '',
+];
+it.each(invalidToolReceivers)('refuses an unsafe or shared tool port %s', refusesInvalidToolReceiver);
+
+function refusesMissingToolReceiver()
+{
+  const { dispatchUrl: _omitted, ...withoutTools } = settings;
+  function publish()
+  {
+    return renderGatewayConfiguration(record(), withoutTools);
+  }
+  assert.throws(publish, 'Gateway configuration refused');
+}
+
+it('requires a tool receiver when installing routes', refusesMissingToolReceiver);
+
 function rejectsRemoteDecision(decisionUrl: string) {
   refuses(record(), { ...settings, decisionUrl });
 }
@@ -316,7 +362,7 @@ it('refuses distinct paths that would share a gateway route name', refusesAmbigu
 function fixedRoutesStayUnchanged() {
   const fixed: GatewayRenderSettings = { port: settings.port, readinessPort: settings.readinessPort,
     decisionUrl: settings.decisionUrl, issuer: settings.issuer, keyFile: settings.keyFile,
-    memoryRoute: settings.memoryRoute };
+    dispatchUrl: settings.dispatchUrl, memoryRoute: settings.memoryRoute };
   const { memoryRoute: _memory, ...withoutMemory } = settings;
   const configurations: GatewayRenderSettings[] = [fixed, settings, withoutMemory];
   for (const options of configurations) {
@@ -324,8 +370,8 @@ function fixedRoutesStayUnchanged() {
     if (options.memoryRoute) {
       memoryRoutes.push(options.memoryRoute);
     }
-    const expected = gatewayConfig(options.port, options.readinessPort, options.decisionUrl,
-      options.keyFile, options.issuer, options.upstream, memoryRoutes, options.egressDecisionUrl);
+    const startup = { ...options, mcpRoutes: memoryRoutes };
+    const expected = gatewayConfig(startup);
     const rendered = renderGatewayConfiguration(record([]), options);
     expect(rendered.configBytes.toString('utf8')).toBe(JSON.stringify(expected));
   }

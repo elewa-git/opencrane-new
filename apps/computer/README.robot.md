@@ -700,14 +700,27 @@ NOT RUN or infrastructure error stops promotion. Only the owner-approved host
 swap and host crash-dump exceptions are accepted. TERM and INT stop the build and
 its loopback registry listener. Open connections are destroyed; shutdown is bounded.
 
+The host issues a Computer credential with `@opencrane/auth/tokens` for each
+private test connection. The test sends it and the public verifier over standard
+input to the disposable Pod. The installed credential reader checks the signed
+generation before the private caller can register. No test signing key enters the
+image or Pod. Reconnection issues a fresh credential.
+
 The separate [local qualification builder](../../scripts/private-memory-qualification/README.robot.md#local-qualification-image-build)
 uses this Dockerfile and labels the runtime with the committed revision. It writes
 only to the claimed spare slot, without this script's publication steps.
 
-The image probe sends a turn id with each proxy grant and removal, and checks
-their replies before continuing. Its expiry and cross-thread checks use separate
-turn ids. A previous removal therefore cannot make those refusal checks pass
-for the wrong reason.
+The [grant check](test/qualification/isolation.mjs) waits for a thread id from
+the installed bridge. It supplies a grant in the acknowledgement and checks
+that the proxy refuses the thread after completion. Two new turns check the
+refusals. An overlong grant must never reach Agent Gateway. A token for a
+different thread must reach it and receive a thread mismatch decision.
+
+The [compaction check](test/qualification/compaction.mjs) starts a separate
+native child and proxy in the test Pod. They use a fresh control key and a home
+in RAM. This tests native compaction against the scripted provider. The bridge
+handles the other private turns. Ten start samples measure the time from sending
+a turn to its start report, including private launch and thread creation.
 
 The image gate also requires `stop_interrupted` after a personal reply streams and
 receives Stop. It checks the image named in the tracked template without mounting
@@ -1116,7 +1129,10 @@ Full before/after guest and node file inventories are saved as compressed JSON.
 The readable JSON record links that archive and records its SHA-256 checksum.
 Any new or changed core or dump fails the check, even without a canary. This does
 not execute Codex’s own signal handler; that limit is recorded beside the results.
-The local `test/private-capabilities.mjs` reuses `uploadComputer` to run a private turn
+The [private turn](test/private-capabilities.mjs) and [native execution](test/exec-host.mjs)
+checks set `installedSource` in the Docker fixture. Both run the bridge from the
+image. A checkout mounted over `/app/src` could hide a missing or outdated file.
+The private turn check reuses `uploadComputer` to run a private turn
 through the authenticated bridge with the template's exact capabilities and a stub
 provider. The bridge performs the authenticated private launch. The check requires
 a completed reply, one model request and no tools. It uses Docker's runc runtime

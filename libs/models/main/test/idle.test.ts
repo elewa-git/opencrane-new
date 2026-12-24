@@ -1,7 +1,7 @@
 import { appendFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
 import { BudgetActor, ingestUsage, priceTableId } from '../src/index.ts';
 import { history } from '@opencrane/event-store';

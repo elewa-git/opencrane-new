@@ -90,6 +90,25 @@ function separateModelProcess() {
 }
 test('keeps indirect HTTP imports and route types out of the model process', separateModelProcess);
 
+function keepApproverIndependent()
+{
+  library('admin/requests', '@opencrane/admin-requests');
+  library('routines/main', '@opencrane/routines');
+  write('apps/server/src/policy.ts', 'export const policy = true;');
+  write('apps/approver/src/main.ts', "import './admission.ts';");
+  write('apps/approver/src/admission.ts', `
+    import type { Value } from '@opencrane/admin-requests';
+    export * from '../../server/src/policy.ts';
+    await import('@opencrane/routines');
+  `);
+  const rule = 'approver-does-not-load-admin-routines-or-server';
+  const problems = ruleNames(['apps']);
+  // Both the direct importer and the app that loads it reach all three dependencies.
+  const expected = [rule, rule, rule, rule, rule, rule, 'apps-do-not-import-other-apps'];
+  expect(problems.sort()).toEqual(expected);
+}
+test('keeps Admin, Routines and Server out of Approver and its helpers', keepApproverIndependent);
+
 function allowsSharedSubmission() {
   library('files/submission', '@opencrane/files-submission');
   write('apps/server/src/models-main.ts', "import './chat/turns.ts';");
@@ -453,6 +472,62 @@ function _refusesOtherGrantRoutes()
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
 test('refuses tool grant changes outside the checked access route', _refusesOtherGrantRoutes);
+
+function restrictPermissionRoutes()
+{
+  library('admin/requests', '@opencrane/admin-requests', {
+    '.': './src/permission-routes.ts',
+  });
+  library('admin/permissions', '@opencrane/admin-permissions', {
+    './settings': './src/models/access-routes.ts',
+  });
+  const settings = "import '@opencrane/admin-permissions/settings';";
+  const register = "import '@opencrane/admin-requests';";
+  write('libs/admin/requests/src/permission-routes.ts', 'export const routes = true;');
+  write('libs/admin/requests/test/permission-calls.test.ts', register);
+  write('libs/admin/permissions/src/models/access-routes.ts', register);
+  write('apps/server/src/server.ts', settings);
+  write('apps/server/test/permission-routes.test.ts', settings);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+
+  write('apps/server/src/other.ts', settings);
+  write('libs/admin/permissions/src/index.ts', "export * from './models/access-routes.ts';");
+  write('apps/server/src/routes.ts', "await import('@opencrane/admin-requests');");
+  write('libs/admin/requests/src/other.ts', "import './permission-routes.ts';");
+  const mount = 'admin-settings-only-in-server-and-route-test';
+  const routes = 'permission-routes-only-in-admin-settings-and-test';
+  const problems = ruleNames(['libs', 'apps']);
+  expect(problems.sort()).toEqual([mount, mount, routes, routes]);
+}
+test('restricts registration of Admin permission routes to their owners', restrictPermissionRoutes);
+
+function restrictPermissionHandlers()
+{
+  library('admin/permissions', '@opencrane/admin-permissions');
+  const source = 'libs/admin/permissions/src/';
+  write(source + 'models/access-changes.ts', 'export const writeAccess = true;');
+  write(source + 'integrations/access-reads.ts', 'export const readToolAccess = true;');
+  write(source + 'egress/domains.ts', 'export const saveDomains = true;');
+  write(source + 'models/access-routes.ts', `
+    import './access-changes.ts';
+    import '../integrations/access-reads.ts';
+    import '../egress/domains.ts';
+  `);
+  expect(ruleNames(['libs'])).toEqual([]);
+
+  write(source + 'index.ts', `
+    export * from './models/access-changes.ts';
+    export * from './integrations/access-reads.ts';
+    export * from './egress/domains.ts';
+  `);
+  const problems = ruleNames(['libs']);
+  expect(problems.sort()).toEqual([
+    'egress-domains-only-in-admin-settings',
+    'model-grants-only-in-admin-settings',
+    'tool-grant-reads-only-in-admin-settings',
+  ]);
+}
+test('keeps Admin permission handlers behind the settings routes', restrictPermissionHandlers);
 
 const grantHandler = "import '@opencrane/admin-permissions/tool-changes';";
 

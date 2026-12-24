@@ -1,7 +1,7 @@
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
-import { memoryRevisionIdentitySchema } from '@opencrane/events';
+import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
 
 /**
  * Keep the stored spellings when recovering a write after a restart.

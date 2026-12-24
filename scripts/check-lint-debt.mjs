@@ -1,8 +1,8 @@
 /** @file Prevent new size exceptions and extra suppressions in checked source. */
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import tseslint from 'typescript-eslint';
 import { baseCommit, formerLibraryPath, readAtBase, mustNotRise } from './ci/baseline.mjs';
+import { workingTree } from './ci/quality-files.mjs';
 
 const listPath = 'scripts/lint-size-exceptions.json';
 const suppressionsPath = 'eslint-suppressions.json';
@@ -18,17 +18,10 @@ function parse(text) {
   return parsed.ast;
 }
 
-/** Check rule overrides in each tracked source file, including shared test services. */
-function trackedSources()
+/** Select the JavaScript and TypeScript files that can carry lint directives. */
+function isSource(file)
 {
-  const options = { encoding: 'utf8' };
-  const roots = ['apps', 'libs', 'scripts', 'tests/fixtures'];
-  const output = execFileSync('git', ['ls-files', '-z', '--', ...roots], options);
-  const files = output.split('\0');
-  function isSource(file) {
-    return /\.[cm]?[jt]sx?$/.test(file);
-  }
-  return files.filter(isSource);
+  return /\.[cm]?[jt]sx?$/u.test(file);
 }
 
 function disabledRules(comment) {
@@ -88,10 +81,12 @@ function commentExceptions(file, comment) {
   return entries;
 }
 
-function findExceptions() {
+/** Check each current file once, including moves a developer has yet to stage. */
+function findExceptions()
+{
   const entries = [];
-  for (const file of trackedSources()) {
-    const source = readFileSync(file, 'utf8');
+  const roots = ['apps', 'libs', 'scripts', 'tests/fixtures'];
+  for (const [file, source] of workingTree(isSource, roots)) {
     if (!source.includes('eslint')) {
       continue;
     }

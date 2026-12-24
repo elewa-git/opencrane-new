@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ChatContext } from '@opencrane/protocol';
-import { isOwnerOrAdmin } from '../../../state/navigation/organisation-pages';
+import { isOwnerOrAdmin } from '../core/organisation-menu';
 
 type Issue = NonNullable<ChatContext['personalChatIssue']>;
 

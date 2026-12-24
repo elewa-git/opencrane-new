@@ -23,7 +23,7 @@ shares the [navigation menu](../../../elements/dialogs/navigation-menu.component
 The [menu store](../../../../../state/organisation/organisation-shell.store.ts)
 keeps the [phone menu](../../../../../state/navigation/phone-menu.store.ts)
 open only while the page offers destinations.
-[The page list](../../../../../state/navigation/organisation-pages.ts) names each
+[The page list](../../../../../state/navigation/organisation/organisation-pages.ts) names each
 route and which permission it needs. [Overview](../overview/README.md) reports
 the links to show after its first successful read. The server checks access
 again when the member opens a link.

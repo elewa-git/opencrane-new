@@ -23,7 +23,8 @@ without exposing private chat content.
 [Server](../../../../../../apps/server/src/members/inventory-routes.ts)
 checks the caller and supplies a PostgreSQL connection. [Projections](../../../../../projections/README.md)
 finds related changes. People checks them through Event Store and asks
-Authz about permissions. A missing permission receipt can keep the review
+Authz about permissions. [Protocol](../../../../../protocol/people/inventory/README.md)
+describes the checked reply. A missing permission receipt can keep the review
 incomplete even when the last group has disappeared from the list.
 
 ## How to run or test it

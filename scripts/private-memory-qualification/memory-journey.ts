@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema, memoryWrittenDataSchema, parseEventByType,
-  type MemoryContextRecord, type MemoryIdentity } from '@opencrane/events';
+import {
+  memoryContextRecordedEventSchema,
+  type MemoryContextRecord,
+} from '@opencrane/events/memory-context';
+import { memoryWrittenDataSchema, type MemoryIdentity } from '@opencrane/events/memory';
+import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

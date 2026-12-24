@@ -1,9 +1,9 @@
 import { sha256Hex as hash } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities }
   from '@opencrane/tools';
 import { readHostedImageScanAttempt } from '@opencrane/tools';

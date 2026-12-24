@@ -6,7 +6,7 @@ import { WebSocketServer, type RawData } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { databases, until } from '@opencrane/authz/testing';
 import { conversations, pgDb, ProjectionRunner, readConversation } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';

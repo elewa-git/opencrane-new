@@ -343,7 +343,7 @@ function nativeCommand(): string[] {
   return command;
 }
 function supervisedCommand(): string[] {
-  const source = readFileSync(new URL('../../libs/isolation/main/src/protection/supervisor.mjs', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../../apps/server/src/qualification/supervisor.mjs', import.meta.url), 'utf8');
   const failures = Object.keys(protectionMessages);
   const command = ['/usr/local/bin/node', '--input-type=module', '--eval', source,
     JSON.stringify(failures), JSON.stringify(nativeCommand())];
@@ -551,7 +551,7 @@ async function collectorLoss(caseName: string): Promise<void> {
   const containerName = startContainer(caseName, tag);
   const installationBefore = installation(containerName);
   try {
-    let source = readFileSync(new URL('../../libs/isolation/main/src/protection/supervisor.mjs', import.meta.url), 'utf8');
+    let source = readFileSync(new URL('../../apps/server/src/qualification/supervisor.mjs', import.meta.url), 'utf8');
     if (caseName === 'collector timeout') {
       source = source.replace('120_000', '60_000');
     }

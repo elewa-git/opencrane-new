@@ -1,20 +1,17 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdPattern } from '@opencrane/events';
+import { recordIdPattern } from '@opencrane/events/ids';
 import { gatewayConfigurationSchema } from '@opencrane/events';
-import { gatewayConfig, loopbackListener, mcpRoute, type GatewayModelRoute } from '@opencrane/models/gateway-publication';
-import { publicationDigest } from '@opencrane/models/gateway-publication';
+import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
+import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
+import { publicationDigest } from '@opencrane/models/publication';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
 
-export type GatewayRenderSettings = GatewayModelRoute & {
-  port: number;
-  readinessPort: number;
-  decisionUrl: string;
-  issuer: string;
-  upstream?: string;
-  egressDecisionUrl?: string;
-  memoryRoute?: Parameters<typeof mcpRoute>[0];
+/** Preserve access to built-in Memory when a tool catalogue replaces the active routes. */
+export type GatewayRenderSettings = GatewayEndpoints & {
+  /** Keep the installation's private Memory connection alongside the reviewed tools. */
+  memoryRoute?: McpRoute;
 };
 
 const DECISION_HEADERS = {
@@ -85,7 +82,7 @@ function toolRule(entry: Entry) {
 /** Bind the decision request to the saved generation and reviewed tool server. */
 function reviewedRoute(entry: Entry, record: Configuration, settings: GatewayRenderSettings) {
   const target = { serverId: entry.serverId, connectionId: entry.connectionId, upstream: '' };
-  const route = mcpRoute(target, settings.decisionUrl, settings.issuer);
+  const route = mcpRoute(target, settings);
   const http = route.policies.extAuthz.protocol.http;
   const constants = {
     [DECISION_HEADERS.generation]: JSON.stringify(String(record.generation)),
@@ -132,9 +129,8 @@ export function renderGatewayConfiguration(input: unknown, settings: GatewayRend
   if (settings.memoryRoute) {
     memoryRoutes.push(settings.memoryRoute);
   }
-  const config = gatewayConfig(settings.port, settings.readinessPort, settings.decisionUrl,
-    settings.keyFile, settings.issuer, settings.upstream, memoryRoutes, settings.egressDecisionUrl,
-    settings.managedCalls);
+  const startup = { ...settings, mcpRoutes: memoryRoutes };
+  const config = gatewayConfig(startup);
   config.routes.push(...routes);
   const configBytes = Buffer.from(JSON.stringify(config), 'utf8');
   const configDigest = sha256Hex(configBytes);

@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { currentEffectState, reportedCharge } from '../accounting/current-effects.ts';
 import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';

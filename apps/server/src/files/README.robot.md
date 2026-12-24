@@ -21,6 +21,8 @@ access check. The server checks again inside the conditional file append.
 The [shared upload operation](../../../../libs/files/submission/src/upload.ts)
 also handles screenshots and assistant publications. Server chooses the
 request identity and supplies the storage client and scan function.
+The [upload adapter](inspection/upload.ts) supplies the inspector for attachments,
+screenshots and assistant files.
 
 [Assistant publication](artifacts.ts) records the ordered list before reading bytes.
 Server reads from the WebSocket and enforces the 20 MiB limit across the list.

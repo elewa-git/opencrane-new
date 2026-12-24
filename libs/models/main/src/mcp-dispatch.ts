@@ -1,7 +1,10 @@
+/** @file Use one permitted tool call and record whether it reached its destination. */
+
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
 import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
+  toolDispatchPrefix, toolReceiver,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
@@ -16,7 +19,8 @@ import { requireGatewayAcknowledgement, requireGatewayPosition } from './admissi
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { z } from 'zod';
-import { toolCredentialReleaseSchema } from '@opencrane/events';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
+import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz';
 import { preparePersonalCredential, type PersonalCredentialDispatch }
   from './personal-mcp-dispatch.ts';
@@ -44,8 +48,9 @@ function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) 
     hasCredentialDispatch;
 }
 
+/** Reject a call if the release names a different account or selection revision. */
 function requirePersonalRelease(policy: Policy,
-  release: z.infer<typeof toolCredentialReleaseSchema> | undefined) {
+  release: PersonalCredentialRelease | undefined) {
   if (!policy.personal) return;
   if (!release || release.profileId !== policy.personal.profileId ||
       release.generation !== policy.personal.generation ||
@@ -98,17 +103,18 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
     revisionHeader: 'x-opencrane-mcp-revision' as const };
 }
 
+/** Limit each permit according to the tool and the credential it needs. */
 function dispatchLifetimeMs(policy: Policy) {
   if (isBuiltInMemory(policy)) {
     return memoryContextLifetimeMs(policy.name);
   }
   if (policy.personal) {
-    return 30_000;
+    return maximumReleaseLifetimeMs;
   }
   return 2_000;
 }
 
-/** Keep each single-use permit in the process that approved the tool call. */
+/** Keep each single-use permit with the gateway that will consume it. */
 export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   const { store, silo } = actor;
   const logger = createLogger('mcp-dispatch');
@@ -126,9 +132,10 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     return { ...policy, dispatchBinding };
   }
 
+  /** Sign one request for the approved route and retain its unused permit in memory. */
   function issue(policy: Policy, body: string, requestId: string,
     confirmAccess: McpAccessCheck, accessDeadline: number, budget: BudgetBinding,
-    memory?: MemorySend, release?: z.infer<typeof toolCredentialReleaseSchema>) {
+    memory?: MemorySend, release?: PersonalCredentialRelease) {
     const route = requireContract(policy, options);
     if (policy.gatewayBinding) {
       requireGatewayAcknowledgement(policy.gatewayBinding, acknowledged);
@@ -167,10 +174,11 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     return token;
   }
 
+  /** Attach a single-use permit only when the tool call was authorised. */
   function setPermit(res: ServerResponse, outcome: string, policy: Policy, body: string,
     requestId: string, confirmAccess: McpAccessCheck, accessDeadline: number,
     budget: BudgetBinding, memory?: MemorySend,
-    release?: z.infer<typeof toolCredentialReleaseSchema>) {
+    release?: PersonalCredentialRelease) {
     if (outcome !== 'allow') {
       return;
     }
@@ -183,7 +191,7 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
   async function handle(req: IncomingMessage, res: ServerResponse, body: string) {
     const startedAt = performance.now();
     const permit = consumePermit(req, body, consumer);
-    const expectedPath = `/dispatch/mcp/${permit.route.serverId}/${permit.route.connectionId}`;
+    const expectedPath = `${toolDispatchPrefix}${permit.route.serverId}/${permit.route.connectionId}`;
     if (req.url !== expectedPath) throw new Error('MCP dispatch route refused');
     const route = requireCurrentRoute(permit);
     const remaining = Math.max(0, permit.expiresAt - Date.now());
@@ -423,7 +431,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     throw new Error('MCP admission refused');
   }
 
-  return { handle, bindPolicy, setPermit, acknowledged };
+  const permits = { bindPolicy, setPermit, acknowledged };
+  return { permits, receive: toolReceiver(handle) };
 }
 
 function requireFreshDispatch(req: IncomingMessage, res: ServerResponse,

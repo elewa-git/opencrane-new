@@ -90,7 +90,8 @@ export async function managedFixture(problem = '') {
   const decision = await startTestDecision(setup.actor, setup.identity, setup.binding,
     { providers: options });
   onTestFinished(decision.close);
-  Object.assign(setup.options, { managedCalls: true, decisionUrl: decision.url });
+  Object.assign(setup.options, { managedCalls: true, decisionUrl: decision.url,
+    dispatchUrl: decision.dispatchUrl });
   await setup.restart();
   return { ...setup, secrets, reference };
 }

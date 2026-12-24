@@ -1,9 +1,14 @@
+/** @file Check that a saved privacy result still belongs to the current silo and installation. */
 import { execFileSync } from 'node:child_process';
 import { hash } from '@opencrane/events/digest';
 import { closeSync, constants, fstatSync, openSync, readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { checks, qualifications } from './qualification-checks.ts';
-import { runInContainer } from './container-process.ts';
+
+/** Require the caller to validate each probe reply with the supplied deployment schema. */
+type Probe = <Reply>(
+  containerId: string, args: string[], validator: z.ZodType<Reply>,
+) => Promise<Reply>;
 
 const digest = z.string().regex(/^sha256:[a-f0-9]{64}$/u);
 const containerSchema = z.object({
@@ -68,7 +73,8 @@ function savedResult(): string {
 
 // Read the collector's protected output and measure the deployment again on every use.
 /** Match all saved checks to this silo and the installation currently running. */
-export async function readDeploymentQualification(silo: string) {
+export async function readDeploymentQualification(silo: string, probe: Probe)
+{
   const target = deploymentTarget();
   if (target.siloId !== silo) throw new Error('wrong_silo');
   const saved = savedResult();
@@ -77,13 +83,13 @@ export async function readDeploymentQualification(silo: string) {
     throw new Error('incomplete_qualification');
   }
   const before = measure(target.containerId);
-  const state = await readEventState(target.containerId);
+  const state = await readEventState(target.containerId, probe);
   const installationId = hash(JSON.stringify([before.installationId, state.created]));
   const expected = { sourceSha: before.sourceSha, imageDigest: before.imageDigest,
     environmentId: before.environmentId, siloId: hash(silo), installationId };
   if (before.siloId !== expected.siloId) throw new Error('wrong_silo');
   assertSame(expected, result);
-  await assertInstallation(target.containerId, before, state.created);
+  await assertInstallation(target.containerId, before, state.created, probe);
   assertSame(target, deploymentTarget());
   /** Refuse a changed target or result before releasing private data. */
   function confirm() {
@@ -157,15 +163,19 @@ function assertSame(expected: object, actual: object): void {
 }
 
 /** Inspect the event stream in the container that owns the installation. */
-async function readEventState(containerId: string) {
+async function readEventState(containerId: string, probe: Probe)
+{
   const args = ['/usr/local/bin/node', '--experimental-strip-types',
     '--input-type=module', '--eval', freshProbe];
-  return freshSchema.parse(await runInContainer(containerId, args));
+  return probe(containerId, args, freshSchema);
 }
 
 /** Require an unused stream created during this installation. */
-export async function assertFresh(containerId: string, containerCreated: string): Promise<string> {
-  const observation = await readEventState(containerId);
+export async function assertFresh(
+  containerId: string, containerCreated: string, probe: Probe,
+): Promise<string>
+{
+  const observation = await readEventState(containerId, probe);
   if (observation.lastSequence !== 0 || observation.eventCount !== 0) {
     throw new Error('installation_used');
   }
@@ -182,9 +192,11 @@ export async function assertFresh(containerId: string, containerCreated: string)
 /** Recheck the container identity and creation time of the event stream. */
 export async function assertInstallation(
   containerId: string, before: ReturnType<typeof measure>, streamCreated: string,
-): Promise<void> {
+  probe: Probe,
+): Promise<void>
+{
   assertSame(before, measure(containerId));
-  if ((await readEventState(containerId)).created !== streamCreated) {
+  if ((await readEventState(containerId, probe)).created !== streamCreated) {
     throw new Error('event_store_replaced');
   }
 }

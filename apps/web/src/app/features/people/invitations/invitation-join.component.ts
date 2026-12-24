@@ -1,11 +1,13 @@
+/** @file Show the invitation identified by the current link and let the member respond. */
+
 import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit }
   from '@angular/core';
-import { recordIdPattern } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { SignOutComponent } from '../../../elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
-import { InvitationJoinStore } from '../../../../../state/people/invitation-join.store';
+import { InvitationJoinStore } from '../../../../../state/people/invitations/accept/invitation-join.store';
 import { invitationRoute, InvitationState, type InvitationLink }
-  from '../../../../../state/people/invitation-join.types';
+  from '../../../../../state/people/invitations/accept/invitation-join.types';
 
 /** Open only a complete invitation URL containing two valid record IDs. */
 export function invitationLink(pathname: string): InvitationLink | undefined
@@ -13,22 +15,24 @@ export function invitationLink(pathname: string): InvitationLink | undefined
   const [, route, memberId, invitationId, extra] = pathname.split('/');
   if (route !== invitationRoute || extra !== undefined || !memberId || !invitationId)
     return undefined;
-  if (!recordIdPattern.test(memberId) || !recordIdPattern.test(invitationId))
+  if (!isRecordId(memberId) || !isRecordId(invitationId))
     return undefined;
   return { memberId, invitationId };
 }
 
+/** Collect a display name and report the result of accepting an invitation. */
 @Component({
   selector: 'oc-invitation-join',
   imports: [SignOutComponent],
   templateUrl: './invitation-join.component.html',
-  styleUrl: '../../../elements/entry-form.css',
+  styleUrl: './invitation-join.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvitationJoinComponent implements OnInit, OnDestroy
 {
   /** Use the same choices in the form as in the store. */
   protected readonly viewState = InvitationState;
+  /** Identify the member and invitation selected by the checked link. */
   readonly invitation = input.required<InvitationLink>();
   protected readonly store = new InvitationJoinStore(this.invitation, inject(NAVIGATE));
 

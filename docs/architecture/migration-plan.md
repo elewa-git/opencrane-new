@@ -29,6 +29,9 @@ packages. Group further by responsibility, as in
 
 ## Repository quality checks
 
+Use the [quality checks and review guide](quality-checks.md) to find the
+commands for each rule and the evidence that still needs a reviewer.
+
 1. Inventory every workspace, application folder and export. Count implementation,
    declarations, templates, styles and tests. Count a library recursively across
    its package and an app one folder at a time. Keep required guides, package
@@ -96,7 +99,7 @@ Keep the [local build settings](../../tsconfig.base.json) and the agreed store b
    with the validator for that operation, including successful HTTP replies.
    When several operations share a reader, pass the validator and infer the
    result from it. A validator can change the input, so return the checked value.
-   See the [onboarding reader](../../apps/web/state/onboarding/onboarding-reply.ts).
+   See the [onboarding reader](../../apps/web/state/onboarding/requests/onboarding-reply.ts).
    Once the input is checked, keep its value type through collections as in
    [the tool comparison](../../apps/web/state/tools/tool-changes.ts).
    Inspect uninitialised variables at their use sites and fix missing imports
@@ -299,13 +302,19 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
-The [private launcher](../../infra/dev-stack/private-services.ts) wires the two application
-entry points together. The [Approver listener](../../apps/approver/src/main.ts)
+The [private launcher](../../infra/dev-stack/private-services.ts) connects
+[Budget](../../apps/budget/README.md), [Agent Gateway](../../apps/agent-gateway/README.md)
+and Approver. Budget holds the lease and starts the writer. The gateway
+app owns the local relay listener and [starts the binary](../../apps/agent-gateway/src/main.ts).
+The [models process](../../apps/server/src/models-main.ts) still controls
+when the gateway starts and stops.
+The [Approver listener](../../apps/approver/src/main.ts)
 opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The
 [handler](../../libs/models/main/src/decision.ts) still uses the in-process
-budget actor and the MCP dispatcher. Moving the entry point alone leaves that
-deployment unchanged.
+budget actor. Agent Gateway now owns the [MCP receiver](../../apps/agent-gateway/src/tool-listener.ts)
+and gives the handler only the operations to issue a permit. The two ports
+share a process until a permit can be checked safely across replicas.
 
 1. **Route admin traffic separately.** Authenticate admin commands at Admin API.
    Check the right to change policy through Agent Gateway. Record the accepted
@@ -320,8 +329,8 @@ deployment unchanged.
    Migrate each to its responsible service and keep those routes off Approver.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
-3. **Keep traffic with the gateway.** Remove MCP dispatch from the private
-   permission handler. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
+3. **Keep traffic with the gateway.** Preserve the separation between permission
+   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
    [catalogue discovery](../../apps/server/src/integrations/install-worker.ts)
    and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
    behind the agent-only MCP path. Preserve reviewed destinations, credential
@@ -587,7 +596,7 @@ approved spec first.
 
 The Angular build, both TypeScript projects and test discovery include
 `apps/web/state/`. Survey, persona review and welcome chat share the
-[progress request](../../apps/web/state/onboarding/onboarding-progress.store.ts).
+[progress request](../../apps/web/state/onboarding/progress/onboarding-progress.store.ts).
 Each store supplies its own [reply check](../../libs/protocol/agents/onboarding/README.md).
 Persona review keeps editing, approval, restart and status recovery together so
 that a missing reply cannot lose the pending command.

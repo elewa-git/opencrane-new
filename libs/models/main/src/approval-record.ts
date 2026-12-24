@@ -1,11 +1,14 @@
-import { approvalDecidedDataSchema, approvalCancelledDataSchema,
-  approvalUsedDataSchema } from '@opencrane/events';
+/** @file Rebuild what a person can see about a tool approval from its saved history. */
+import { ApprovalChoice, approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import { approvalUsedDataSchema } from '@opencrane/events';
+import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { ApprovalCard } from '@opencrane/protocol';
 
 type RecordFields = Pick<ApprovalCard,
   'state' | 'requestedAt' | 'decidedAt' | 'usedAt' | 'endedAt' | 'cancelReason'>;
 
+/** Show the time in UTC and keep the fractional seconds recorded in the original event. */
 export function utcInstant(savedTime: string) {
   if (savedTime.endsWith('Z')) return savedTime;
   const fractionMatch = savedTime.match(/\.(\d+)(?=[+-]\d{2}:\d{2}$)/u);
@@ -16,6 +19,7 @@ export function utcInstant(savedTime: string) {
   return `${utcDateAndTime}.${savedFraction}Z`;
 }
 
+/** Read the request first, then apply decisions, uses and cancellations in stream order. */
 export function approvalRecord(rows: StoredEvent[]) {
   const record: RecordFields = { state: 'requested',
     requestedAt: utcInstant(rows[0]!.event.time) };
@@ -27,7 +31,7 @@ export function approvalRecord(rows: StoredEvent[]) {
       const { decision } = approvalDecidedDataSchema.parse(event.data);
       record.decidedAt ??= time;
       record.state = 'approved';
-      if (decision === 'rejected') {
+      if (decision === ApprovalChoice.Rejected) {
         record.state = 'denied';
         record.endedAt = time;
       }

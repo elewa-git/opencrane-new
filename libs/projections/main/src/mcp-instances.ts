@@ -1,6 +1,10 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { mcpInstanceStartSchema, mcpInstanceStopSchema,
-  mcpInstanceObservedSchema, type EventEnvelope } from '@opencrane/events';
+import {
+  mcpInstanceStartSchema,
+  mcpInstanceStopSchema,
+  mcpInstanceObservedSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Projection } from './runner.ts';
 
 type Start = ReturnType<typeof mcpInstanceStartSchema.parse>;

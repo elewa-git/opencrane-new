@@ -1,7 +1,8 @@
 import { event } from '@opencrane/event-store/testing';
 import type { EventStore } from '@opencrane/event-store';
-import { getEventDefinition, routineDefinitionSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { routineDefinitionSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 
 export function routine(type: string, ownerId = 'alice', id = type): EventEnvelope {
   const saved = getEventDefinition('routine.created')?.example;

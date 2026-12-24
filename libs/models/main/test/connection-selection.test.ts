@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
-import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events';
+import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
@@ -23,7 +23,7 @@ import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { data as eventData } from '@opencrane/events';
+import { data as eventData } from '@opencrane/events/envelope';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

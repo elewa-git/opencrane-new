@@ -10,9 +10,9 @@ import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { appendCheckedState } from '@opencrane/event-store';
-import { publicationDigest } from '@opencrane/models/gateway-publication';
-import { toolPolicyFromRows } from '@opencrane/models/gateway-publication';
-import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-publication';
+import { publicationDigest } from '@opencrane/models/publication';
+import { toolPolicyFromRows } from '@opencrane/models/tool-policy';
+import { gatewayConfigurationCurrent, gatewayMemberCurrent } from '@opencrane/models/gateway-generation';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from './gateway-renderer.ts';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;

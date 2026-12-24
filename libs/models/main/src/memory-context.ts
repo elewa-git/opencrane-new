@@ -1,13 +1,14 @@
 import { measureMemoryStep } from '@opencrane/memory/timing';
 import { MemoryToolRefused, type MemoryContext, type MemoryDispatch,
   type ThreadIdentity } from '@opencrane/memory/tool-context';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { grantStream, type Binding } from '@opencrane/authz';
 import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
-import { assistantCreatedDataSchema, computerTurnStartedDataSchema, sessionConfiguration,
-  type MemoryIdentity } from '@opencrane/events';
+import { assistantCreatedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
+import type { MemoryIdentity } from '@opencrane/events/memory';
+import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
   type RememberWriteStart } from '@opencrane/authz';
@@ -16,7 +17,8 @@ import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp
 import { closesDecisionTurn } from './approvals.ts';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
-import { grantGivenDataSchema, grantRevokedDataSchema, readEventFields } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events/envelope';
 import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';
 

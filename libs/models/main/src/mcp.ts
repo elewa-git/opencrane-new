@@ -1,4 +1,5 @@
-import { effectiveToolMode, recordIdSchema } from '@opencrane/events';
+import { effectiveToolMode } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
 import type { GatewayAcknowledgement } from '@opencrane/events';
@@ -6,7 +7,8 @@ import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { memoryTextSchema, memoryWrittenDataSchema } from '@opencrane/events';
+import { memoryWrittenDataSchema } from '@opencrane/events/memory';
+import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';

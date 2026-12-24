@@ -33,9 +33,10 @@ const rewrite = z.object({ path: z.object({ full: z.string() }) });
 
 /** Follow the generated POST route in memory. Stop company requests at authorisation. */
 function decisionPath(path: string, issuer: string, managed: boolean) {
-  const key = managed ? undefined : '/unused';
-  const config = gatewayConfig(3100, 3101, 'http://127.0.0.1:3102', key, issuer,
-    undefined, [], undefined, managed);
+  const modelAccess = managed ? { managedCalls: true as const } : { keyFile: '/unused' };
+  const settings = { port: 3100, readinessPort: 3101,
+    decisionUrl: 'http://127.0.0.1:3102', issuer, ...modelAccess };
+  const config = gatewayConfig(settings);
   for (const route of config.routes) {
     const match = postRoute.safeParse(route.matches[0]);
     if (!match.success || match.data.path.exact !== path) continue;

@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { memoryTextSchema, parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { memoryKeys, memoryScopeId, memoryIdentity } from '../src/index.ts';
 
 const identity = {

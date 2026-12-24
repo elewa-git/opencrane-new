@@ -1,8 +1,9 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import type {
   ApprovalPage, chatAppendReceiptSchema, chatFeedSchema, chatGroupSnapshotSchema,
-  chatListSchema, ChatContext, ChatRow, sessionIdentitySchema,
+  chatListSchema, ChatContext, ChatRow,
 } from '@opencrane/protocol';
+import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
 import type { WorkspaceComponent } from '../../src/app/features/conversations/workspace/workspace.component';

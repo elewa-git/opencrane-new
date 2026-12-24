@@ -7,7 +7,7 @@ import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
 import { chatAppendReceiptSchema } from '@opencrane/protocol';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';

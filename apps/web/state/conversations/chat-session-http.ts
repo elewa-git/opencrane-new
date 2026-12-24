@@ -1,14 +1,10 @@
 import { z } from 'zod';
 
 import {
-  chatAppendReceiptSchema,
-  chatContextSchema,
-  chatFeedSchema,
-  chatMessageRefusalSchema,
-  savedChatMessageSchema,
-  sessionIdentitySchema,
-  type ChatContext,
+  chatAppendReceiptSchema, chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
+  savedChatMessageSchema, type ChatContext,
 } from '@opencrane/protocol';
+import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
 import { retryRead } from '../connection/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';

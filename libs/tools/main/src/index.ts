@@ -7,7 +7,6 @@ export { remoteRequest, version, type RemoteNetwork } from '@opencrane/tools-cat
 export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { stopMcpInstanceHandler } from '@opencrane/tools-catalogue';
 export { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools-catalogue';
-export { startupContractRejection } from '@opencrane/tools-catalogue';
 export { captureHostedStart, type HostedCaptureTransport } from '@opencrane/tools-catalogue';
 export { mcpInstanceCommand, mcpInstanceStatus, mcpInstanceChange, McpInstanceRefused }
   from '@opencrane/tools-catalogue';

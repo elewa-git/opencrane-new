@@ -1,13 +1,18 @@
 import { createLogger } from '@opencrane/observability';
-import { storageSafeTextSchema } from '@opencrane/events';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { chatIdSchema, groupConversationCommandSchema,
-  conversationCreatedDataSchema, messagePostedDataSchema, getEventDefinition } from '@opencrane/events';
+import {
+  chatIdSchema,
+  groupConversationCommandSchema,
+  conversationCreatedDataSchema,
+  messagePostedDataSchema,
+} from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { fileUploadedDataSchema } from '@opencrane/events';
 import { participationClosed } from '../../participation/participation.ts';
 import { chatWrite } from './write-priority.ts';

@@ -25,7 +25,7 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events';
+  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
@@ -65,7 +65,7 @@ import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSc
 import type { GroupOptions as ModelAccessOptions } from '../members/group-routes.ts';
 import { ChangeUnknown, TargetConflict } from '../models/access-changes.ts';`;
 const grantHandlerImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -81,7 +81,8 @@ import { TargetConflict } from '@opencrane/models';
 import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
 const grantOperationImports = `import { z } from 'zod';
-import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';

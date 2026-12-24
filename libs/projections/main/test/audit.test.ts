@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { eventRegistry, getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
-import type { AuditFilter, AuditRow } from '@opencrane/protocol';
+import { eventRegistry } from '@opencrane/events/registry';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history/types';
 import type { Query } from '../src/db.ts';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, readAudit, readAuditDetail, rebuildAuditProjection, ProjectionRunner } from '../src/index.ts';

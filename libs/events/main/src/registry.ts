@@ -1,10 +1,12 @@
-import { ComputerReportType } from './computer-report-type.ts';
-import { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
+/** @file Collect the event definitions used for validation, replay and catalogue checks. */
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
-import { approvalCancelledDataSchema } from './approval-cancellation.ts';
+import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import { childPublicationEvent } from './child-publication.ts';
 import { childRequestEvents } from './child-request.ts';
 import {
@@ -25,6 +27,9 @@ import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from './conversation.ts';
 import {
   memoryWrittenExample,
+  memoryWrittenDataSchema,
+  memoryCorrectedDataSchema,
+  memoryForgottenDataSchema,
   memoryMaintenanceBoundDataSchema,
   memoryCleanupRecordedDataSchema,
   memoryMaintenanceRecordedDataSchema,
@@ -52,13 +57,13 @@ import { budgetEvents } from './budget-events.ts';
 import { event, type EventDefinition } from './definition.ts';
 import { bridgeEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
-export type { EventDefinition } from './definition.ts';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
-  approvalDecidedDataSchema,
   effectObservedDataSchema,
   messagePostedDataSchema,
 } from './examples.ts';
 import * as data from './data.ts';
+import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
@@ -79,6 +84,7 @@ const maintenanceRecordedExample: MaintenanceRecord = {
   action: 'no_changes', reason: null,
 };
 
+/** Keep one definition and one valid example for each event in the published catalogue. */
 export const eventRegistry: readonly EventDefinition[] = [
   memoryContextEvent,
   ...childRequestEvents,
@@ -321,7 +327,7 @@ export const eventRegistry: readonly EventDefinition[] = [
   // Tools, approvals and effects
   event(DecisionEventType.ToolDispatchRecorded, 'decision',
     'The gateway or models process recorded a tool outcome, with permit-bound remote evidence.',
-    data.toolDispatchRecordedDataSchema, {
+    toolDispatchRecordedDataSchema, {
       conversationId: 'conv_1', turnId: 'turn_1', callId: 'call_1',
       serverId: 'mcp_1', toolName: 'write', requestId: '00000000-0000-4000-8000-000000000001',
       logicalRequestId: DIGEST_EXAMPLE, startedAt: '2026-10-09T00:00:00.000Z',
@@ -409,21 +415,21 @@ export const eventRegistry: readonly EventDefinition[] = [
     'memory.written',
     'scope',
     'The brain MCP wrote a memory into a permission scope.',
-    data.memoryWrittenDataSchema,
+    memoryWrittenDataSchema,
     memoryWrittenExample,
   ),
   event(
     'memory.corrected',
     'scope',
     'The brain MCP corrected an existing memory.',
-    data.memoryCorrectedDataSchema,
+    memoryCorrectedDataSchema,
     { scopeId: 'scope_1', memoryId: 'memory_1', ciphertext: 'ZmFrZS1jaXBoZXJ0ZXh0', keyId: 'key:2' },
   ),
   event(
     'memory.forgotten',
     'scope',
     "A memory was hidden by a tombstone before its revision keys are deleted.",
-    data.memoryForgottenDataSchema,
+    memoryForgottenDataSchema,
     { schemaVersion: 1, scopeId: memoryWrittenExample.scopeId, scopeKind: 'person',
       ownerId: 'alice', memoryId: 'memory_1', expectedRevision: 1, revision: 2 },
   ),

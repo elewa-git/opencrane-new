@@ -1,3 +1,4 @@
+/** @file Expose membership, admission and access checks shared by the services. */
 export {
   deriveAdmission,
   readActiveIdentity,
@@ -13,5 +14,5 @@ export { seedOwnership, seedDevelopmentOwnership, ownershipSeedHandler,
 export { payingGroupAuthority, groupMembership, PayingGroupRefused, AuthorityApplying } from './membership/paying-group.ts';
 export { MemberAccessRefused } from './effective-access/member-authority.ts';
 export { ownershipConfirmationHandler } from './membership/ownership/ownership-confirmation.ts';
-export { activeMember, readActiveMember, groupCommand, GroupConflict, GroupRefused } from './membership/groups/groups.ts';
+export { activeMember, readActiveMember, GroupConflict, GroupRefused } from './membership/groups/groups.ts';
 export type { GroupOptions, ParticipationOptions } from './membership/groups/options.ts';

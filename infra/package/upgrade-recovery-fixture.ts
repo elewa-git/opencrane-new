@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { jetstream } from '@nats-io/jetstream';
 import { createEventStore, wireSubject } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { provisionRecoveryEventTarget } from './recovery-event-target.ts';
 import { HandlerRuntime, upgradeHandlers } from '@opencrane/handlers';
 import type { fixture } from '@opencrane/handlers/testing';

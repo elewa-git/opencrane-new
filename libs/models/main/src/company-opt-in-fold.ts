@@ -1,8 +1,10 @@
+/** @file Decide whether the saved company account choice applies to this installation. */
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 
 const id = recordIdSchema;
 type Choice = z.infer<typeof companyOptInSetDataSchema>;
@@ -43,4 +45,4 @@ export function foldCompanyOptIn(rows: StoredEvent[], installation: Installation
   return { enabled, sequence };
 }
 
-export { id, type Choice, subjectFor, validIdentity };
+export { type Choice, subjectFor, validIdentity };

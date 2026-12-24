@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { OpenFgaClient } from '@openfga/sdk';
 import { Server } from 'node:net';
@@ -7,7 +8,8 @@ import { join } from 'node:path';
 import { requireEgressTurn } from '../src/admission/egress-admission.ts';
 import { EgressRecheckFailure } from '../src/admission/egress-relay.ts';
 import { recoverEgressReceipt } from '../src/admission/egress-receipt.ts';
-import { egressObservationId, parseEventByType } from '@opencrane/events';
+import { egressObservationId } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { startEgress } from '../src/admission/egress-startup.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -20,7 +22,7 @@ import { history } from '@opencrane/event-store';
 import { serverEvent } from '@opencrane/event-store';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { fixture } from './fixture.ts';
-import { egressFixture } from './egress-fixture.ts';
+import { egressFixture, testRelayHost } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
 const webPassFields = { value: z.string() };
@@ -616,8 +618,9 @@ async function privateDirectory() {
   expect((await stat(directory)).mode & 0o777).toBe(0o700);
   await test.gateway.runtime.close();
   await chmod(directory, 0o755);
-  await expect(startEgress(test.facts.nats.store, 'test', test.gateway.directory,
-    refusedDirectory)).rejects.toThrow('egress_directory_refused');
+  const startup = startEgress(test.facts.nats.store, 'test', test.gateway.directory,
+    refusedDirectory, testRelayHost);
+  await assert.rejects(startup, { message: 'egress_directory_refused' });
 }
 function refusedDirectory() {
   throw new Error('Unexpected log');
@@ -686,8 +689,9 @@ async function invalidDirectory(kind: string) {
   } else {
     await writeFile(directory, 'private-path-canary', { mode: 0o700 });
   }
-  await expect(startEgress(test.facts.nats.store, 'test', test.gateway.directory,
-    refusedDirectory)).rejects.toThrow(/^egress_directory_refused$/u);
+  const startup = startEgress(test.facts.nats.store, 'test', test.gateway.directory,
+    refusedDirectory, testRelayHost);
+  await assert.rejects(startup, { message: 'egress_directory_refused' });
 }
 it.each(['symlink', 'file'])('refuses an evidence directory that is a %s with fixed text',
   invalidDirectory);

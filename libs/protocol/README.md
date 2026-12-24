@@ -12,11 +12,33 @@ The same rules on both sides give each reply a clear meaning.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four
-answers people can reopen during setup. Both packages run in the caller’s
-memory. They need no separate service or database.
+answers people can reopen during setup. [Memory messages](memory/README.md)
+include [read checks](memory/reads/README.md) for facts and links Web may show
+and [receipt checks](memory/receipts/README.md) to confirm a change. These
+packages run in the caller’s memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
 before sending it. The [website](../../apps/web/state/account/account.store.ts)
 checks what arrived before it displays the result.
+
+[Identity sessions](identity/sessions/README.md) checks the sign-in flag,
+a suggested display name and the reply to a first-owner claim.
+[Ownership](people/ownership/README.md) checks later appointments and
+step-downs against the saved event fields. [Member updates](people/updates/README.md)
+checks the position and contents of live directory messages. [Desktop viewing](computers/viewing/README.md)
+checks a viewing ticket and how long Web may keep showing the picture.
+[Groups](people/groups/README.md) checks who belongs to a group and how to
+recognise a saved change before all permissions have updated.
+[Member access](people/inventory/README.md) checks tool explanations and
+the information an administrator sees before removing someone.
+[Computer inventory](computers/inventory/README.md) describes the list
+an owner or admin can request without opening a desktop.
+[Record identifiers](record/ids/README.md) checks references from links, forms and storage.
+[Change history](record/history/README.md) checks filters and the public
+details a member can see for a recorded action.
+[Tools](tools/README.md) covers [installation](tools/installation/README.md)
+and the [saved definitions](tools/definitions/README.md) an admin reviews
+before approving a tool. [Call status](tools/call-status/README.md)
+checks what a participant can see after a call was approved.
 
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the

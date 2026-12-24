@@ -19,7 +19,8 @@ so the display can restart after a pause without showing old images.
 [connection state](live-view.types.ts). The dialog reads its signals and
 passes along actions such as retrying and changing the scale.
 
-[The lease channel](lease-channel.ts) checks the permission messages and
+[The lease channel](lease-channel.ts) checks the
+[permission messages](../../../../../libs/protocol/computers/viewing/README.md) and
 translates each deadline to the browser's clock. [Its tests](lease-channel.spec.ts)
 cover expiry limits, invalid messages and detached displays.
 

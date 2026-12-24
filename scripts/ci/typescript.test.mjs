@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -120,14 +120,22 @@ function cli()
     writeFileSync(next, moved);
     const move = spawnSync(process.execPath, [checker], options);
     assert.equal(move.status, 0, move.stderr);
+    assert.match(move.stdout, /function-brace \| 1 \| 0/u);
     const strict = spawnSync(process.execPath, [checker, '--strict'], options);
     assert.equal(strict.status, 1);
     assert.match(strict.stderr, /function-brace/u);
-    writeFileSync(next, moved + '\nif (ready) go();');
+    const summary = join(cwd, 'result.md');
+    env.QUALITY_STEP_SUMMARY = summary;
+    writeFileSync(next, moved + "\nif (status === 'private-value') go();");
     const edited = spawnSync(process.execPath, [checker], options);
     assert.equal(edited.status, 1);
     assert.ok(edited.stderr.includes(fixture));
     assert.match(edited.stderr, /if-body/u);
+    assert.doesNotMatch(edited.stderr, /private-value/u);
+    const counts = readFileSync(summary, 'utf8');
+    assert.match(counts, /if-body \| 1 \| 1/u);
+    assert.match(counts, /function-brace \| 1 \| 1/u);
+    assert.doesNotMatch(counts, /private-value/u);
   }
   finally
   {

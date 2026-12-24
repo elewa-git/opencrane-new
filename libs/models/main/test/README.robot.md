@@ -339,7 +339,7 @@ Workers 0 to 24 are supported. The helper skips `EADDRINUSE` and stops after
 at 25100 and 25200 and the Linux outgoing range starting at 32768.
 Separate test runs can share worker ids, so listeners are checked before use.
 
-`startGateway` keeps the last ten stderr lines after removing private details.
+`observeGateway` keeps the last ten stderr lines after removing private details.
 Only recognised startup and bind failures reach errors; other lines are withheld.
 The port-conflict tests occupy a real readiness port and check the reported cause.
 The admission benchmarks pause the first grant read until the cold request is refused.

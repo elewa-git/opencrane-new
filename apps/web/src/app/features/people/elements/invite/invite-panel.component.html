@@ -1,0 +1,62 @@
+@if (selectedTab() === directoryTabs.Invitations && allowed()) {
+  @if (invitation.stage() === stages.Uncertain) {
+    <div class="paper-card invitation-unknown">
+      <oc-shared-state [kind]="notices.Unconfirmed" message="Invitation status unknown"
+        [detail]="invitation.statusMessage()" [changeReference]="invitation.commandReference()"
+        [hideReferenceFromAnnouncement]="true" [actionBusy]="invitation.checking()"
+        (action)="invitation.checkStatus()" [announce]="true" />
+    </div>
+  } @else {
+    <oc-shared-state [kind]="notices.NotConfigured" message="Not available yet"
+      detail="The invitation list and acceptance details are not available yet."
+      [showAction]="false" />
+    @if (!invitation.unavailable()) {
+      <button type="button" class="button primary invite-entry"
+        (click)="openFromTab($event)">Invite people</button>
+    }
+  }
+}
+<oc-hinge-drawer [open]="invitation.opened()" title="Invite people" backLabel="Cancel"
+  [returnFocusTo]="drawerFocus.opener()" (closed)="invitation.drawerClosed()">
+  @if (invitation.stage() === stages.Link) {
+    <div class="supplied"><div><strong>Link created. No email was sent.</strong>
+      <p>Send this link to {{ invitation.email() }} yourself.</p></div></div>
+    <label for="invitation-link">Invitation link</label>
+    <input id="invitation-link" type="text" readonly [value]="invitation.link()"
+      (focus)="selectLink()" />
+    <p>Expires {{ expiryLabel() }}. This link is for {{ invitation.email() }}.</p>
+    <p role="status" aria-live="polite">{{ invitation.copyMessage() }}</p>
+  } @else {
+    <form (submit)="$event.preventDefault(); invitation.create()" novalidate>
+      <label for="invite-email">Person email</label>
+      <input id="invite-email" type="email" autocomplete="email" maxlength="254"
+        [value]="invitation.email()" (input)="emailChanged($event)"
+        [attr.aria-invalid]="invitation.error() ? 'true' : null"
+        aria-describedby="invite-email-hint invite-email-error" />
+      <p id="invite-email-hint">The person is confirmed when they accept the invitation.</p>
+      <p id="invite-email-error" class="field-error" aria-live="polite">{{ invitation.error() }}</p>
+      <label for="invite-role">Role</label>
+      <select id="invite-role" [value]="invitation.role()" (change)="roleChanged($event)">
+        <option [value]="invitation.roles.member">Member</option>
+        <option [value]="invitation.roles.admin">Admin</option>
+      </select>
+      <p>Owners are appointed through the owner flow.</p>
+      <p>A personal assistant is created when this person joins.</p>
+      <p>Expires seven days after creation.</p>
+      @if (invitation.stage() === stages.Refused) {
+        <oc-shared-state [kind]="notices.Refused" [message]="invitation.refusal()"
+          [showAction]="false" [announce]="true" />
+      }
+    </form>
+  }
+  <div overlayFooter class="overlay-actions">
+    @if (invitation.stage() === stages.Link) {
+      <button type="button" class="button secondary" (click)="copy()">Copy link</button>
+      <button type="button" class="button primary" (click)="invitation.close()">Done</button>
+    } @else {
+      <button type="button" class="button secondary" (click)="invitation.close()">Cancel</button>
+      <button type="button" class="button primary" [disabled]="invitation.sending() || invitation.checking()"
+        (click)="invitation.create()">{{ invitation.sending() ? 'Creating…' : 'Create' }}</button>
+    }
+  </div>
+</oc-hinge-drawer>

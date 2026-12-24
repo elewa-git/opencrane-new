@@ -9,7 +9,8 @@ import { tokenIssuer } from '@opencrane/auth';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
-import { uploadFile } from '@opencrane/files-submission/upload';
+import { uploadFile } from '../apps/server/src/files/inspection/upload.ts';
+import { uploadFile as submitFile } from '@opencrane/files-submission/upload';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { fileCommand, ownConversation } from '@opencrane/files-submission/commands';
 
@@ -115,7 +116,10 @@ async function setup() {
   function scan(content, binding) {
     return scanFile(settings, content, binding);
   }
-  options = { silo: 'test', scan, objects: { putObject: vi.fn() } };
+  const receipt = { etag: 'fixture', versionId: null };
+  const putObject = vi.fn();
+  putObject.mockResolvedValue(receipt);
+  options = { silo: 'test', scan, objects: { putObject } };
   ownConversation.mockResolvedValue([]);
   chatHistory.mockResolvedValue([]);
   function saveReceipt(_store, command) {
@@ -137,6 +141,27 @@ async function cleanup() {
 }
 beforeEach(setup);
 afterEach(cleanup);
+
+async function respectInspectionFailure()
+{
+  const inspectFile = vi.fn();
+  inspectFile.mockRejectedValue(new Error('private document information'));
+  const scan = vi.fn();
+  const submission = { ...options, inspectFile, scan };
+  const input = { key: 'key', name: 'notes.txt', bytes };
+  const result = submitFile(submission, 'alice', 'conversation', input);
+  const refusal = { kind: 'unsupported_file', reason: 'invalid_file' };
+  await expect(result).rejects.toMatchObject(refusal);
+  expect(inspectFile).toHaveBeenCalledExactlyOnceWith(input.name, bytes);
+  expect(ownConversation).not.toHaveBeenCalled();
+  expect(scan).not.toHaveBeenCalled();
+  expect(options.objects.putObject).not.toHaveBeenCalled();
+  expect(fileCommand).not.toHaveBeenCalled();
+}
+
+test('stop before any read or write when the supplied inspector refuses a file',
+  respectInspectionFailure);
+
 function upload(content = bytes, fresh) {
   const input = { key: 'key', name: 'notes.txt', bytes: content, checkAccess: fresh };
   return uploadFile(options, 'alice', 'conversation', input);

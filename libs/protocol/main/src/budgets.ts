@@ -1,4 +1,5 @@
-import { recordIdSchema, teamCreatedDataSchema } from '@opencrane/events';
+import { teamCreatedDataSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {
   BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,

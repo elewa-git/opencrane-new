@@ -2,7 +2,8 @@ import type { z } from 'zod';
 import type { ComputerSummary, TurnSummary, ThreadSummary } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { MessagePostedData, SessionConfiguration } from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events';
+import type { SessionConfiguration } from '@opencrane/events/session-configuration';
 import type { providerTurnAdmission } from '@opencrane/models';
 
 import type { ParticipationOptions } from '../participation/options.ts';

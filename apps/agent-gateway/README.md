@@ -1,0 +1,69 @@
+# Agent Gateway
+
+## What this is
+
+Private connections for approved requests from assistant computers.
+For example, an assistant may have permission to visit one outside site.
+The gateway needs a port where it can hand that connection to the code that
+checks the permit and connects to the site.
+
+## Where it fits
+
+The [private launcher](../../infra/dev-stack/private-services.ts) supplies the
+gateway and relay listener to the [models process](../server/src/models-main.ts).
+After [Budget](../budget/README.md) starts the writer and the process starts
+Approver, [this app](src/main.ts) starts the reviewed gateway program as a child
+process. The process stops both before Budget releases its lease.
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+describes the remaining work to run the gateway in a separate Pod.
+
+```mermaid
+flowchart LR
+  agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
+  gateway -->|Check permission| approver["Approver"]
+  gateway -->|Present a tool permit| tools["Private tool listener"]
+  gateway -->|Connect to the permitted port| listener["Local listener"]
+  listener -->|Hand over the socket| relay["Models relay"]
+  relay -->|Check the destination| isolation["Isolation"]
+```
+
+## What it is responsible for
+
+Start the gateway only after [Models](../../libs/models/main/src/admission/gateway.ts)
+checks its executable and writes the approved routes. Send usage reports back to
+the budget writer. For an outside connection, open a temporary port and hand the socket to
+[Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
+that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
+to check the destination. Knowing a port number alone grants no access.
+
+The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
+request. It gives Approver the operations for issuing a permit. Only the
+gateway keeps the receiver that can consume it.
+
+## Processes it handles
+
+1. Start the gateway and check both the readiness port and the port that accepts requests.
+2. Give the relay a private address for a permitted connection. Reserve the port until expiry.
+3. Stop the process and finish saving usage reports before releasing the budget lease.
+
+## How to run or test it
+
+The socket test uses temporary local ports. The startup tests need the
+[reviewed gateway binary](../../spikes/s0-2-gateway/scripts/fetch-tools.sh).
+Run the commands from the root. No provider credentials are needed.
+
+```sh
+nice -n 10 npm run typecheck -w apps/agent-gateway
+nice -n 10 npx vitest run apps/agent-gateway/test
+```
+
+## Folders
+
+- [Gateway startup and local connections](src/README.md)
+- [Process and socket checks](test/README.md)
+
+## Where to read more
+
+The [listener contract](README.robot.md) describes failures and shutdown.
+The [gateway diagram](../../ARCHITECTURE.md#agent-gateway-and-approver)
+shows where permission checks belong across the five services.

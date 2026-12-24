@@ -36,7 +36,7 @@ flowchart LR
 - Tell Server when to wait for a recent upload before displaying the file list.
 - List files from the current join and show other participants only screenshots.
 - Check a requested file path against the saved upload.
-- Expose file inspection, scan verification and the errors a caller can recognise.
+- Expose file delivery, scan verification and the errors a caller can recognise.
 - Expose the client for reading and writing files.
 - Keep the implementation paths private to each package.
 
@@ -66,12 +66,17 @@ nice -n 10 npm run typecheck -w @opencrane/files
 nice -n 10 npx vitest run apps/server/test/file-reasons.test.ts scripts/storage-lease.test.mjs
 ```
 
-Identify a file before sending it to the scanner.
+Check whether the file list has caught up before showing it. Use the signed-in
+member's conversation and the projection settings supplied by Server.
 
 ```ts
-import { inspectFile } from '@opencrane/files';
+import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
 
-const mime = await inspectFile('notes.txt', Buffer.from('Meeting at ten.'));
+async function canShowFiles(options: FileListOptions, conversationId: string)
+{
+  const applying = await fileListApplying(options, conversationId);
+  return !applying;
+}
 ```
 
 ## Where to read more

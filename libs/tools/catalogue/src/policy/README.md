@@ -30,6 +30,8 @@ checks the session and query. Only that route can ask Catalogue to check the
 viewer and load an explanation. [People](../../../../people/README.md) supplies
 the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
 can include a limited list of explanations for each tool server.
+[Member review values](../../../../protocol/people/inventory/src/review-values.ts)
+give Catalogue and Web the same list limit and permission results.
 
 [Chat](../../../../../apps/server/src/chat/README.md) supplies the member’s access
 and account settings. A notice can recognise an account due for renewal without

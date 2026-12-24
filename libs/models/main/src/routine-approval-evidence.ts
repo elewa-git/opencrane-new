@@ -1,9 +1,16 @@
 import { isDeepStrictEqual } from 'node:util';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { approvalDecidedDataSchema, approvalUsedDataSchema, budgetRootAllowanceSetDataSchema,
-  conversationCreatedDataSchema, parseEventByType, toolApprovalRequestedDataSchema,
-  toolDispatchRecordedDataSchema, type RoutineState } from '@opencrane/events';
-import { data } from '@opencrane/events';
+import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import {
+  approvalUsedDataSchema,
+  budgetRootAllowanceSetDataSchema,
+  conversationCreatedDataSchema,
+  toolApprovalRequestedDataSchema,
+  type RoutineState,
+} from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import { parseEventByType } from '@opencrane/events/parse';
+import { data } from '@opencrane/events/envelope';
 import { history } from '@opencrane/event-store';
 
 type Cause = { eventId: string; position: number };

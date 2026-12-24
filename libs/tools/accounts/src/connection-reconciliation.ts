@@ -1,6 +1,6 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionCreatedDataSchema } from '@opencrane/events';
+import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

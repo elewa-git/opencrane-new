@@ -16,6 +16,7 @@
     "./hosted-registration-review": "./src/hosted/hosted-registration-review.ts",
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
     "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
+    "./startup-credentials": "./src/startup-credentials.ts",
     "./inventory": "./src/inventory.ts",
     "./remote": "./src/remote.ts",
     "./registry-search": "./src/registry-search.ts",
@@ -34,6 +35,7 @@
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-credentials": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
@@ -41,6 +43,7 @@
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-people-inventory": "0.1.0",
     "ajv": "8.20.0",
     "zod": "4.6.6"
   }

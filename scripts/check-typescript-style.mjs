@@ -5,6 +5,8 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
+import { importedBinding, original } from './ci/bindings.mjs';
+
 /** Include loose equality so switching operators cannot hide a decision from the audit. */
 const equality = new Set([
   ts.SyntaxKind.EqualsEqualsToken,
@@ -103,13 +105,18 @@ function _sourceFiles(paths)
   return [...pathsInGit].filter(_isSource);
 }
 
-/** Recognise runtime schema choices without reporting every string in an array or a call. */
-function _isSchemaLiteral(parent)
+/** Inspect the value argument of a schema, leaving its optional error message alone. */
+function _isSchemaLiteral(expression, checker)
 {
-  const call = ts.isArrayLiteralExpression(parent) ? parent.parent : parent;
-  if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression))
+  const parent = expression.parent;
+  const argument = ts.isArrayLiteralExpression(parent) ? _expression(parent) : expression;
+  const call = argument.parent;
+  if (!ts.isCallExpression(call) || call.arguments[0] !== argument)
     return false;
-  const method = call.expression.name.text;
+  const target = ts.skipOuterExpressions(call.expression);
+  let method = _method(target)?.text;
+  if (checker && ts.isIdentifier(target))
+    method = _zodExport(original(target, checker), checker);
   return method === 'literal' || method === 'enum';
 }
 
@@ -139,8 +146,8 @@ export function decisionField(name)
 function _expression(node)
 {
   let current = node;
-  while (ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent) ||
-         ts.isSatisfiesExpression(current.parent))
+  while (ts.isParenthesizedExpression(current.parent) || ts.isAssertionExpression(current.parent) ||
+         ts.isSatisfiesExpression(current.parent) || ts.isNonNullExpression(current.parent))
     current = current.parent;
   return current;
 }
@@ -192,13 +199,69 @@ function _binaryLiteral(value, expression)
   return 'comparison';
 }
 
-/** Find repeated choices in lists and schema defaults as well as individual comparisons. */
-function _callLiteral(parent)
+/** Find the original signal behind a direct write, including a local alias of a store field. */
+function _signalSource(call, checker)
 {
+  const target = ts.skipOuterExpressions(call.expression);
+  if (_method(target)?.text !== 'set')
+    return call;
+  if (call.arguments.length !== 1)
+    return;
+  const receiver = original(target.expression, checker);
+  if (ts.isCallExpression(receiver))
+    return receiver;
+  const field = checker.getSymbolAtLocation(receiver)?.valueDeclaration;
+  if (field?.initializer)
+    return original(field.initializer, checker);
+  return field?.type;
+}
+
+/** Check domain choices supplied to Angular, leaving ordinary text and unrelated setters alone. */
+function _signalChoice(call, checker)
+{
+  const source = _signalSource(call, checker);
+  if (!source)
+    return false;
+  if (ts.isCallExpression(source))
+  {
+    const factory = importedBinding(source.expression, checker);
+    if (factory?.path !== '@angular/core' || factory.name !== 'signal')
+      return false;
+  }
+  else if (ts.isTypeReferenceNode(source))
+  {
+    const type = importedBinding(source.typeName, checker);
+    if (type?.path !== '@angular/core' || type.name !== 'WritableSignal')
+      return false;
+  }
+  else
+    return false;
+
+  const type = source.typeArguments?.[0];
+  if (type && type.kind !== ts.SyntaxKind.StringKeyword)
+    return true;
+  const owner = _expression(source).parent;
+  const name = ts.isBinaryExpression(owner) ? _targetName(owner.left) : owner.name?.text;
+  return decisionField(name?.replace(/Value$/u, ''));
+}
+
+/** Find repeated choices in signals, lists and schema defaults as well as comparisons. */
+function _callLiteral(expression, checker)
+{
+  const parent = expression.parent;
   if (ts.isCallExpression(parent) && _method(parent.expression)?.text === 'default')
     return 'default';
-  if (ts.isArrayLiteralExpression(parent) && _method(parent.parent)?.text === 'includes' &&
-      ts.isCallExpression(parent.parent.parent))
+  if (checker && ts.isCallExpression(parent) && parent.arguments[0] === expression &&
+      _signalChoice(parent, checker))
+    return 'signal';
+  if (!ts.isArrayLiteralExpression(parent))
+    return;
+  const array = _expression(parent);
+  const access = array.parent;
+  if (_method(access)?.text !== 'includes' || access.expression !== array)
+    return;
+  const target = _expression(access);
+  if (ts.isCallExpression(target.parent) && target.parent.expression === target)
     return 'comparison';
 }
 
@@ -218,23 +281,45 @@ function _assignedLiteral(expression)
   }
 }
 
+/** Find values used to distinguish replies, including branches selected by Extract or Exclude. */
+function _literalType(literal)
+{
+  let type = literal;
+  while (ts.isParenthesizedTypeNode(type.parent))
+    type = type.parent;
+  const parent = type.parent;
+  if (ts.isUnionTypeNode(parent))
+    return 'union';
+  if (!ts.isPropertySignature(parent) || parent.type !== type)
+    return;
+  let name = parent.name;
+  if (ts.isComputedPropertyName(name))
+  {
+    name = _withoutParentheses(name.expression);
+    if (!ts.isStringLiteralLike(name))
+      return;
+  }
+  if (decisionField(name.text))
+    return 'discriminant';
+}
+
 /** Classify the use of a string, including choices inside template substitutions. */
-export function decisionLiteral(node)
+export function decisionLiteral(node, checker)
 {
   const expression = _expression(node);
   const parent = expression.parent;
   if (ts.isCaseClause(parent) && parent.expression === expression)
     return 'case';
-  if (ts.isLiteralTypeNode(parent) && ts.isUnionTypeNode(parent.parent))
-    return 'union';
-  if (_isSchemaLiteral(parent))
+  if (ts.isLiteralTypeNode(parent))
+    return _literalType(parent);
+  if (_isSchemaLiteral(expression, checker))
     return 'schema';
   if (ts.isBinaryExpression(parent))
     return _binaryLiteral(node.text, expression);
   if (ts.isConditionalExpression(parent) && parent.condition !== expression &&
       !_visibleChoice(parent))
     return 'choice';
-  return _assignedLiteral(expression) ?? _callLiteral(parent);
+  return _assignedLiteral(expression) ?? _callLiteral(expression, checker);
 }
 
 /** Point to the exact line even in a multiline declaration. */
@@ -247,6 +332,9 @@ function _location(source, node)
 /** Share the same checks between the full inventory and the comparison with Git. */
 export function inspectStyle(source, checker, audit, report)
 {
+  const usesFactories = source.text.includes('@angular/core') || source.text.includes('zod');
+  const literalChecker = audit && usesFactories ? checker : undefined;
+
   /** Visit nested type arguments, casts and defaults as well as direct annotations. */
   function _visit(node)
   {
@@ -264,7 +352,7 @@ export function inspectStyle(source, checker, audit, report)
     {
       if (ts.isPropertyAssignment(node.parent) && node.parent.name.text === 'template')
         report(node, 'template', 'inline');
-      const use = decisionLiteral(node);
+      const use = decisionLiteral(node, literalChecker);
       if (use)
         report(node, 'literal', use);
     }
@@ -285,7 +373,7 @@ function _inspect(path, audit, totals, program)
   /** Show values only in the requested local audit. */
   function _report(node, kind, detail)
   {
-    if (kind === 'template')
+    if (kind === 'template' || (audit && kind === 'schema'))
       return;
     const where = _location(source, node);
     if (kind === 'literal')
@@ -302,7 +390,7 @@ function _inspect(path, audit, totals, program)
     }
     if (detail === 'any')
       console.error(`${where} explicit any. Validate the value at entry.`);
-    else if (checker)
+    else if (checker && !audit)
       console.error(`${where} explicit unknown. Supply a checked domain type.`);
     totals[detail] += 1;
   }
@@ -318,9 +406,9 @@ function _main(args)
   const files = _sourceFiles(paths);
   if (!files.length)
     throw new Error('No TypeScript files matched the selected paths.');
-  // Bind imports only for contract checks. Other modes need only the syntax of one file at a time.
+  // Contract checks and decision audits need local import bindings, without loading dependencies.
   const options = { noLib: true, noResolve: true, types: [] };
-  const program = contracts ? ts.createProgram(files, options) : undefined;
+  const program = contracts || audit ? ts.createProgram(files, options) : undefined;
   const totals = { any: 0, unknown: 0, schemas: 0 };
   for (const file of files)
     _inspect(file, audit, totals, program);

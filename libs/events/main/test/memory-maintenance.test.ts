@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { memoryMaintenanceBoundDataSchema } from '@opencrane/events';
+import { memoryMaintenanceBoundDataSchema } from '@opencrane/events/memory';
 
 const binding = {
   scopeId: 'a'.repeat(64),

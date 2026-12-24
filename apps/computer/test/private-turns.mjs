@@ -1,11 +1,14 @@
-import { newDumpFiles } from './private-fault-evidence.mjs';
-import { finishQualification } from './private-result.mjs';
+/** @file Verify that private conversations leave no messages on the Computer after use. */
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
+
+import { newDumpFiles } from './private-fault-evidence.mjs';
+import { probeCredential } from './qualification/credential.ts';
+import { finishQualification } from './private-result.mjs';
 import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
 
 process.chdir(new URL('../../..', import.meta.url).pathname);
@@ -182,6 +185,8 @@ async function startDriver() {
     const timer = setTimeout(function expired() { reject(new Error('Probe driver unavailable')); }, 15000);
     timer.unref();
   })]);
+  const credential = await probeCredential();
+  await drive('open', { credential });
 }
 function drive(operation, value = {}) {
   const id = ++nextCommand;
@@ -222,15 +227,25 @@ async function turn(marker = 'plain', member = 'alice', memoryFree = false, hold
   const frame = { type: 'turn', id, conversationId: id, assistantId: 'probe', requesterId: member,
     executionMode: memoryFree ? 'memory_free' : 'restricted', text, attachments: [],
     omittedAttachments: 0, token: 'preparing', expiresAt: Date.now() + 120000 };
+  const sentAt = performance.now();
   await drive('turn', { frame, context, hold });
-  await until(function started() { return reports.some(function matches(report) {
+  function admitted(report)
+  {
     return report.turnId === id && report.type === 'agent.turn_started';
-  }); }, 'turn admission', 20000);
+  }
+  function started()
+  {
+    if (reports.some(admitted)) return true;
+    if (terminal(id)) throw new Error('Bridge finished the turn before admission');
+    return false;
+  }
+  await until(started, 'turn admission', 20000);
+  const admissionMs = performance.now() - sentAt;
   const currentPids = await privatePids();
   const currentHomes = await privateHomes();
   function newPid(pid) { return !previousPids.includes(pid); }
   function newHome(home) { return !previousHomes.includes(home); }
-  return { id, frame, privatePid: currentPids.find(newPid),
+  return { id, frame, admissionMs, privatePid: currentPids.find(newPid),
     privateHome: currentHomes.find(newHome) };
 }
 async function ended(turn) {
@@ -492,6 +507,7 @@ try {
   created = true;
   await apply({ apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'provider' }, data: {
     'private-provider.mjs': readFileSync('apps/computer/test/private-provider.mjs', 'utf8'),
+    'compaction.mjs': readFileSync('apps/computer/test/qualification/compaction.mjs', 'utf8'),
     'private-driver.mjs': readFileSync('apps/computer/test/private-driver.mjs', 'utf8'),
     'private-scanner.mjs': readFileSync('apps/computer/test/private-scanner.mjs', 'utf8'),
     'private-fault.mjs': readFileSync('apps/computer/test/private-fault.mjs', 'utf8'),
@@ -592,7 +608,8 @@ try {
   });
   await journey('J5', async function reconnects() {
     const active = await turn('heldReconnect'); await scan('J5 held', true);
-    await drive('reconnect', { since: savedPosition });
+    const credential = await probeCredential();
+    await drive('reconnect', { since: savedPosition, credential });
     await provider('release', {}); await ended(active); await scan('J5');
   });
   await journey('J6', async function restarts() {
@@ -651,10 +668,18 @@ try {
     check('tools created no file', file.trim() === 'false');
   });
   const latencies = [];
-  for (let index = 0; index < 10; index++) latencies.push((await drive('direct')).elapsed);
+  for (let index = 0; index < 10; index++)
+  {
+    const sample = await turn();
+    await ended(sample);
+    if (terminal(sample.id)?.type !== 'agent.turn_completed')
+      throw new Error('Private start sample did not complete');
+    latencies.push(sample.admissionMs);
+  }
+  await scan('Private start samples');
   latencies.sort(function ascending(first, second) { return first - second; });
   measurement('initialiseLatency', true, { samples: latencies, p50: latencies[4], p95: latencies[9],
-    method: 'Private socket connection request to initialise result, including process spawn' });
+    method: 'Authenticated bridge send to turn start report, including private launch and thread creation' });
   measurement('privateHomePeakBytes', true, { bytes: homePeak,
     method: 'Largest single home sampled during held replies and after journeys' });
   await released();

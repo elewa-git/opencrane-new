@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import Fastify from 'fastify';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';

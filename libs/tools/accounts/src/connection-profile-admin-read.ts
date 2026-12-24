@@ -1,10 +1,10 @@
-import { recordIdSchema } from '@opencrane/events';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { connectionAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionRevokedDataSchema,
-  personalConnectionCreation } from '@opencrane/events';
+  personalConnectionCreation } from '@opencrane/events/connections';
 import { foldConnection } from '@opencrane/models';
 import { metadataSchema } from './connection-profile-read.ts';
 import { connectionServer } from '@opencrane/models';

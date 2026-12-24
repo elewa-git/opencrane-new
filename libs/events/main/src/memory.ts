@@ -1,4 +1,4 @@
-export { memoryTextSchema } from './memory-text.ts';
+/** @file Validate memory revisions, removal requests and nightly maintenance records. */
 import { recordIdSchema } from './ids.ts';
 /// <reference lib="dom" />
 import { z } from 'zod';
@@ -13,7 +13,9 @@ const identityFields = {
   scopeId: digest, scopeKind, ownerId: identifier, memoryId: identifier, revision,
 };
 const revisionIdentity = z.strictObject({ silo: identifier, ...identityFields });
+/** Identify one revision by its silo, owner, scope and memory ID. */
 export type MemoryIdentity = z.infer<typeof revisionIdentity>;
+/** Check the complete identity before looking up a stored revision. */
 export const memoryRevisionIdentitySchema = revisionIdentity;
 
 const source = z.union([
@@ -36,9 +38,11 @@ const legacyWritten = z.strictObject({
   ciphertext: z.string().min(16).regex(base64Pattern),
   keyId: z.string().regex(/^key:[A-Za-z0-9_-]+$/u),
 });
+/** Check the current payload for a new memory before it is saved. */
 export const memoryWrittenDataSchema = memoryWrittenV1Schema;
 const replayWritten = z.union([memoryWrittenV1Schema, legacyWritten]);
 type WrittenEvent = z.infer<typeof writtenEnvelope> | z.infer<typeof correctedEnvelope>;
+/** Check the scope, dependencies, dates and encoded size of a versioned memory. */
 function validWritten(event: WrittenEvent): boolean {
   const data = event.data;
   if (!('schemaVersion' in data)) {
@@ -72,6 +76,7 @@ function validWritten(event: WrittenEvent): boolean {
   const encoded = encoder.encode(JSON.stringify(event));
   return encoded.byteLength <= 16384;
 }
+/** Take revision fields from the payload so the envelope can supply the silo. */
 function dataIdentity(data: Omit<MemoryIdentity, 'silo'>) {
   return {
     scopeId: data.scopeId, scopeKind: data.scopeKind, ownerId: data.ownerId,
@@ -80,6 +85,7 @@ function dataIdentity(data: Omit<MemoryIdentity, 'silo'>) {
 }
 const writtenEnvelope = eventEnvelopeSchema(replayWritten);
 const writtenType = writtenEnvelope.extend({ type: z.literal('memory.written') });
+/** Read a saved memory while preserving support for records from before versioning. */
 export const memoryWrittenEventSchema = writtenType
   .refine(validWritten, 'Invalid memory scope, metadata or event size');
 const memoryCorrectedV1Schema = memoryWrittenV1Schema.extend({
@@ -87,8 +93,10 @@ const memoryCorrectedV1Schema = memoryWrittenV1Schema.extend({
   supersedes: z.strictObject({ memoryId: identifier, revision }),
   reason: z.enum(['human', 'merge', 'contradiction', 'expiry']),
 });
+/** Accept a current correction or the earlier payload used during replay. */
 export const memoryCorrectedDataSchema = z.union([legacyWritten, memoryCorrectedV1Schema]);
 const correctedEnvelope = eventEnvelopeSchema(memoryCorrectedDataSchema);
+/** Require a correction to replace the prior revision without depending on itself. */
 function validCorrection(event: z.infer<typeof correctedEnvelope>): boolean {
   const data = event.data;
   if (!('schemaVersion' in data)) {
@@ -103,9 +111,12 @@ function validCorrection(event: z.infer<typeof correctedEnvelope>): boolean {
     data.supersedes.memoryId === data.memoryId &&
     data.supersedes.revision === data.expectedRevision && validWritten(event);
 }
+/** Check that the corrected memory and the revision it replaces agree. */
 export const memoryCorrectedEventSchema = correctedEnvelope
   .extend({ type: z.literal('memory.corrected') }).refine(validCorrection);
+/** Read either a new memory or a correction when retrieving its saved value. */
 export const memoryValueEventSchema = z.union([memoryWrittenEventSchema, memoryCorrectedEventSchema]);
+/** Parse a value event and return null for older entries without a revision identity. */
 export function memoryWrittenIdentity(event: unknown): MemoryIdentity | null {
   const parsed = memoryValueEventSchema.parse(event);
   if (!('schemaVersion' in parsed.data)) {
@@ -113,6 +124,7 @@ export function memoryWrittenIdentity(event: unknown): MemoryIdentity | null {
   }
   return { silo: parsed.silo, ...dataIdentity(parsed.data) };
 }
+/** Show the registry a valid payload for the first revision of a memory. */
 export const memoryWrittenExample = {
   schemaVersion: 1 as const, scopeId: 'ca3b6d1eb866aa1997171bb3b7b62773416f9a1e48cb93c21001df93d26e85b0',
   scopeKind: 'person' as const, ownerId: 'alice', memoryId: 'memory_1', revision: 1 as const,
@@ -120,24 +132,28 @@ export const memoryWrittenExample = {
   ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=', keyId: `key:${'a'.repeat(64)}`,
 };
 
+/** Accept only the agreed one euro limit for nightly maintenance. */
 function acceptsNightlyCap(acceptedCapCents: number): boolean {
   return acceptedCapCents === 100;
 }
 const integerCents = z.int().nonnegative();
 const acceptedNightlyCap = integerCents.refine(acceptsNightlyCap, 'Accept exactly 100 cents');
 
+/** Check who pays for maintenance and which assistant may work on this scope. */
 export const memoryMaintenanceBoundDataSchema = z.strictObject({
   scopeId: digest, scopeKind, ownerId: identifier, memberId: identifier,
   assistantId: identifier, payingGroupId: identifier, enabled: z.boolean(),
   acceptedCapCents: acceptedNightlyCap, revision,
 });
 
+/** Identify the revision a member asked to forget and the revision that replaces it. */
 export const memoryForgottenDataSchema = z.strictObject({
   schemaVersion: z.literal(1), ...identityFields, expectedRevision: revision,
 });
 const legacyForgotten = z.strictObject({ scopeId: z.string().min(1), memoryId: z.string().min(1) });
 const replayForgotten = z.union([memoryForgottenDataSchema, legacyForgotten]);
 const forgottenEnvelope = eventEnvelopeSchema(replayForgotten);
+/** Check the scope and next revision before replaying a request to forget a memory. */
 function validForgotten(event: z.infer<typeof forgottenEnvelope>): boolean {
   const data = event.data;
   if (!('schemaVersion' in data)) {
@@ -153,6 +169,7 @@ function validForgotten(event: z.infer<typeof forgottenEnvelope>): boolean {
   return event.subject === `scope-${data.scopeId}` &&
     data.revision === data.expectedRevision + 1 && size <= 16384;
 }
+/** Read the removal record even if the earlier memory value has already been deleted. */
 export const memoryForgottenEventSchema = forgottenEnvelope
   .extend({ type: z.literal('memory.forgotten') }).refine(validForgotten, 'Invalid memory tombstone');
 
@@ -161,18 +178,22 @@ const cleanupData = z.strictObject({
   changeId: identifier, outcome: z.enum(['completed', 'unavailable']),
   failureCode: z.enum(['retry_exhausted']).optional(),
 });
+/** Require a failure code only when cleanup could not finish. */
 function validCleanupData(data: z.infer<typeof cleanupData>): boolean {
   if (data.outcome === 'unavailable') return data.failureCode === 'retry_exhausted';
   return data.failureCode === undefined;
 }
+/** Validate the recorded result of cleaning up a memory change. */
 export const memoryCleanupRecordedDataSchema = cleanupData.refine(validCleanupData);
 const cleanupEnvelope = eventEnvelopeSchema(memoryCleanupRecordedDataSchema);
+/** Accept cleanup only from the system worker on the matching scope stream. */
 function validCleanup(event: z.infer<typeof cleanupEnvelope>): boolean {
   return event.subject === `scope-${event.data.scopeId}` &&
     event.source === 'opencrane-worker' && event.principal?.kind === 'system' &&
     event.principal.id === 'opencrane-worker' && identifier.safeParse(event.id).success &&
     event.commandId === event.id;
 }
+/** Check the worker’s cleanup record before using it to complete a change. */
 export const memoryCleanupRecordedEventSchema = cleanupEnvelope
   .extend({ type: z.literal('memory.cleanup_recorded') }).refine(validCleanup);
 
@@ -198,16 +219,19 @@ const maintenanceRecord = z.strictObject({
 });
 type MaintenanceRecord = z.infer<typeof maintenanceRecord>;
 
+/** Confirm a prepared run has its budget root, provider and model. */
 function hasPreparedFields(data: MaintenanceRecord) {
   return data.rootId !== undefined && data.model !== undefined &&
     data.providerId !== undefined;
 }
 
+/** Detect preparation details on runs that did not reach preparation. */
 function hasAnyPreparedField(data: MaintenanceRecord) {
   return data.rootId !== undefined || data.model !== undefined ||
     data.providerId !== undefined;
 }
 
+/** Check that the review reached every input before recording that nothing changed. */
 function validNoChanges(data: MaintenanceRecord) {
   if (data.reason !== null || data.reviewedPosition === undefined) {
     return false;
@@ -220,6 +244,7 @@ function validNoChanges(data: MaintenanceRecord) {
   return true;
 }
 
+/** Check the scheduled time and require just the details for this stage of a run. */
 function validRun(data: MaintenanceRecord) {
   if (data.intendedAt !== `${data.date}T02:00:00.000Z`) {
     return false;
@@ -245,4 +270,5 @@ function validRun(data: MaintenanceRecord) {
   }
   return data.reason === 'window_missed' || data.reason === 'overlap';
 }
+/** Validate a nightly maintenance record before updating the history of a scope. */
 export const memoryMaintenanceRecordedDataSchema = maintenanceRecord.refine(validRun);

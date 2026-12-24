@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { connect, createServer, Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -5,6 +6,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { egressCloseSchema } from '@opencrane/events';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
 import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
+import { testRelayHost } from './egress-fixture.ts';
 import { clientHello } from './egress-hello-fixture.ts';
 
 const destination = { host: 'registry.npmjs.org', port: 443 };
@@ -51,7 +53,8 @@ async function fixture(stage = 'open', throwing = false, prepare?: () => Promise
     if (throwing) throw new Error('Callback failed');
   }
   const transport = { resolve, connect: connector };
-  const registry = new EgressRelayRegistry(closed, transport, prepare);
+  const host = { ...testRelayHost, transport };
+  const registry = new EgressRelayRegistry(closed, host, prepare);
   async function register(permitId = 'permit', expiresAt = Date.now() + 400) {
     return registry.register({ ...destination, permitId, expiresAt });
   }
@@ -449,3 +452,48 @@ async function connectedTimeAfterClockRollback() {
 }
 it('keeps connection receipt times valid when the clock goes backwards before connect',
   connectedTimeAfterClockRollback);
+
+async function failedListener()
+{
+  const records: EgressCloseRecord[] = [];
+  let releases = 0;
+  const cause = new Error('private network error');
+
+  function capture(record: EgressCloseRecord)
+  {
+    records.push(record);
+  }
+
+  function createListener()
+  {
+    function open(): Promise<string>
+    {
+      return Promise.reject(cause);
+    }
+
+    function close()
+    {
+      releases++;
+    }
+    return { open, close };
+  }
+
+  const host = { createListener };
+  const registry = new EgressRelayRegistry(capture, host);
+  function shutdown()
+  {
+    registry.closeAll();
+  }
+  onTestFinished(shutdown);
+  const request = { ...destination, permitId: 'cannot-bind', expiresAt: Date.now() + 60000 };
+  const message = 'egress_registration_refused';
+  const failed = registry.register(request);
+  await assert.rejects(failed, { message, cause });
+  const reused = registry.register(request);
+  await assert.rejects(reused, { message });
+  assert.equal(releases, 1);
+  assert.equal(records.length, 1);
+  assert.equal(records[0]?.reason, 'failed');
+}
+
+it('closes a failed listener once and refuses to reuse its permit', failedListener);

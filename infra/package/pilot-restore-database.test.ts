@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { serverEvent } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { database } from '@opencrane/projections/testing';
 import { readConversation, readPersonalToolPermissions } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';

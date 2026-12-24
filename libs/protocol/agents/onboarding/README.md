@@ -48,7 +48,7 @@ flowchart LR
 - Distinguish a deliberately omitted answer from a missing field.
 - Describe the command fields for saving a step or skipping the survey.
 - Recognise an uncertain save reply. The website checks name suggestions with
-  [Protocol’s session checks](../../main/README.robot.md#identity).
+  [Protocol’s session checks](../../identity/sessions/README.robot.md).
 - Check that a persona belongs to the current revision and survey.
 - Distinguish confirmation of an edit, an approval or a request to restart.
 - Recognise a saved question or a completed welcome and check an archive choice.
@@ -86,12 +86,13 @@ nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
 nice -n 10 npx vitest run libs/protocol/main/test/{onboarding-entry,survey,persona,welcome}.test.ts
 ```
 
-This example gives a successful result with the original name and no pronouns.
+Use the [survey check](src/survey.ts) to read the first saved answer.
+This example keeps the name and accepts a blank pronoun choice.
 
 ```ts
-import { savedName } from '@opencrane/protocol';
+import { savedName } from '@opencrane/protocol-agents-onboarding';
 
-const answer = savedName.safeParse({ step: 1, preferredName: 'Jo', pronouns: null });
+const answer = savedName.parse({ step: 1, preferredName: 'Jo', pronouns: null });
 ```
 
 ## Where to read more

@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { assistantCreatedDataSchema, type connectionSelectedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events';
+import type { connectionSelectedDataSchema } from '@opencrane/events/connections';
 
 export interface PersonalKeyConsent {
   userId: string;

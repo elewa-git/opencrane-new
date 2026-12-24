@@ -14,8 +14,6 @@ under supervision until they stop.
 
 - [deployment.ts](deployment.ts) checks the saved result against the running installation.
 - [qualification-checks.ts](qualification-checks.ts) lists all required checks.
-- [container-process.ts](container-process.ts) starts a supervised check through local Docker.
-- [supervisor.mjs](supervisor.mjs) stops the check and its children inside the container.
 - [service-protection.ts](service-protection.ts) checks native protection before giving
   the app a local address and a function to answer valid challenges.
 - [runner-protection.ts](runner-protection.ts) loads the [native helper](runner-protection.c).
@@ -25,7 +23,9 @@ under supervision until they stop.
 
 [Server](../../../../../apps/server/src/service-protection.ts) and
 [Computer](../../../../../apps/computer/src/service-protection.ts) own their listeners.
-Both ask Isolation to check each challenge. The
+Both ask Isolation to check each challenge. Server also supplies the
+[supervised container check](../../../../../apps/server/src/qualification/README.md).
+Isolation selects the event stream fields that the reply must contain. The
 [collector](../../../../../scripts/private-memory-qualification/README.md)
 checks the identity of the process that answers.
 

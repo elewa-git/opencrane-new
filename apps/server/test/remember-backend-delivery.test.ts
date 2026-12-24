@@ -3,7 +3,7 @@ import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { rememberTool } from '../src/memory/mcp.ts';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
-import { memoryWrittenEventSchema } from '@opencrane/events';
+import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { history } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';

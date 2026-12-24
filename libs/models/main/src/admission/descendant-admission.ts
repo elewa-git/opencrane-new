@@ -4,9 +4,12 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { computerSummary, type ComputerSummary, type tokenVerifier } from '@opencrane/auth';
 import { type Binding, decisionAuthorityFence, currentAuthority } from '@opencrane/authz';
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema, conversationCreatedDataSchema,
-  parseEventByType }
-  from '@opencrane/events';
+import {
+  computerTurnStartedDataSchema,
+  computerTurnClosedDataSchema,
+  conversationCreatedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { closesDecisionTurn } from '../approvals.ts';
@@ -15,7 +18,7 @@ import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;

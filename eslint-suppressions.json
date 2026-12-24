@@ -560,16 +560,6 @@
       "count": 1
     }
   },
-  "apps/approver/src/main.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
-  "libs/models/main/src/decision.ts": {
-    "max-lines-per-function": {
-      "count": 2
-    }
-  },
   "libs/models/main/src/admission/descendant-admission.ts": {
     "max-params": {
       "count": 1
@@ -595,11 +585,6 @@
   },
   "libs/tools/catalogue/src/gateway/gateway-delivery.ts": {
     "max-lines-per-function": {
-      "count": 1
-    }
-  },
-  "libs/models/main/src/admission/gateway.ts": {
-    "max-params": {
       "count": 1
     }
   },

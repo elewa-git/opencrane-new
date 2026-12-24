@@ -11,7 +11,7 @@ import { computerSummary, encodeSession } from '@opencrane/auth';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';
 import { auditTrail, readAudit } from '@opencrane/projections';
 import { viewAccess } from '@opencrane/computers-viewing/access';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { grantStream } from '@opencrane/authz';
 import { buildServer, buildProductionServer } from '../src/server.ts';
 import { viewFixture } from './support/view-fixture.ts';

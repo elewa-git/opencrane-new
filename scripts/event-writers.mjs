@@ -1,4 +1,10 @@
+/** @file Identify the operation choosing each saved event name for the ownership check. */
 import ts from 'typescript';
+
+import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
+import { declaration, sourceProgram } from './ci/bindings.mjs';
+
+const decisionsPackage = '@opencrane/events-decisions';
 
 // Identify the operation choosing the event. A shared append helper can serve several owners.
 const eventArguments = new Map([
@@ -175,11 +181,39 @@ function tableEntries(node) {
   return entries;
 }
 
+/** Only bind files that could import a decision name. Other writers need syntax alone. */
+function writerSource(file, code)
+{
+  if (!code.includes(decisionsPackage))
+    return { source: ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true) };
+
+  const files = new Map([[file, code]]);
+  const program = sourceProgram(files, [file]);
+  return { source: program.getSourceFile(file), checker: program.getTypeChecker() };
+}
+
+/** Read a field only from a direct runtime import of the Decisions event names. */
+function decisionName(node, checker)
+{
+  const binding = declaration(node.expression, checker);
+  if (!binding || !ts.isImportSpecifier(binding) || binding.isTypeOnly)
+    return;
+  const clause = binding.parent.parent;
+  const symbol = binding.propertyName ?? binding.name;
+  if (clause.isTypeOnly || symbol.text !== 'DecisionEventType')
+    return;
+  if (clause.parent.moduleSpecifier.text !== decisionsPackage)
+    return;
+  const field = node.name.text;
+  if (Object.hasOwn(DecisionEventType, field))
+    return DecisionEventType[field];
+}
+
 /** Handle takeover and approval names built from a finite set of phases. */
-function templateTypes(node, seen) {
+function templateTypes(node, seen, checker) {
   const span = node.templateSpans[0];
   const result = [];
-  for (const value of eventTypes(span.expression, seen)) {
+  for (const value of eventTypes(span.expression, checker, seen)) {
     if (value === 'unresolved undefined') continue;
     if (value.startsWith('unresolved ')) return ['unresolved ' + node.getText()];
     result.push(node.head.text + value + span.literal.text);
@@ -188,13 +222,19 @@ function templateTypes(node, seen) {
 }
 
 /** Follow literal alternatives. Leave opaque expressions visible as individual exceptions. */
-function eventTypes(node, seen = new Set()) {
+function eventTypes(node, checker, seen = new Set()) {
   if (ts.isStringLiteralLike(node)) return [node.text];
+  if (checker && ts.isPropertyAccessExpression(node))
+  {
+    const name = decisionName(node, checker);
+    if (typeof name === 'string')
+      return [name];
+  }
   if (seen.has(node)) return ['unresolved ' + node.getText()];
   const next = new Set(seen);
   next.add(node);
   if (ts.isTemplateExpression(node) && node.templateSpans.length === 1) {
-    return templateTypes(node, next);
+    return templateTypes(node, next, checker);
   }
   let values = [];
   if (ts.isElementAccessExpression(node)) values = tableEntries(node);
@@ -205,7 +245,7 @@ function eventTypes(node, seen = new Set()) {
       ts.isSatisfiesExpression(node)) values = [node.expression];
   if (!values.length) return ['unresolved ' + node.getText()];
   const result = [];
-  for (const value of values) result.push(...eventTypes(value, next));
+  for (const value of values) result.push(...eventTypes(value, checker, next));
   return result;
 }
 
@@ -271,7 +311,7 @@ function eventArgument(node, names) {
 
 /** Report locations separately so moving a comment cannot create a new exception. */
 export function eventWriters(file, code) {
-  const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+  const { source, checker } = writerSource(file, code);
   const names = importedNames(source);
   const writers = [];
   /** Look for an event decision, including one sent through a callback. */
@@ -281,7 +321,7 @@ export function eventWriters(file, code) {
     if (ts.isObjectLiteralExpression(node)) choice = eventField(node, names);
     if (choice) {
       const position = source.getLineAndCharacterOfPosition(node.getStart(source));
-      for (const type of new Set(eventTypes(choice))) {
+      for (const type of new Set(eventTypes(choice, checker))) {
         const site = { file, operation: operation(node), type, line: position.line + 1 };
         writers.push(site);
       }

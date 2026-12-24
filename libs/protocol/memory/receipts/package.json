@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-memory-receipts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the results of saving, correcting or forgetting a Memory fact.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/receipts.ts",
+    "./types": "./src/receipts.types.ts",
+    "./values": "./src/receipt-values.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

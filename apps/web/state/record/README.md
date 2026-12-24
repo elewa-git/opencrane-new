@@ -16,6 +16,8 @@ a conversation only shows what that member may see.
 
 - [History store](audit.store.ts) reads lists and evidence, removes repeated
   entries and checks older results against the current selection.
+- [Display choices](audit-display.ts) give the screen the same filter groups,
+  decisions and outcomes that Protocol checks in each history reply.
 - [States and controls](audit.types.ts) describe the available date ranges,
   the result of a read and the controls for the current conversation,
   the organisation menu and the dialog.
@@ -26,7 +28,7 @@ a conversation only shows what that member may see.
 
 The [history screen](../../src/app/features/record/history/README.md) opens one
 store per visit. The [server](../../../server/README.md) checks access on each
-read. [Protocol](../../../../libs/protocol/main/src/audit.ts) checks the data
+read. [Protocol](../../../../libs/protocol/record/history/src/audit.ts) checks the data
 returned by the server. The screen controls focus and only offers a link
 supplied in an authorised reply.
 

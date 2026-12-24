@@ -17,8 +17,8 @@ Check permission again before making the connection and while it stays open.
 
 - [The private listener](../../../../../apps/approver/src/main.ts) accepts requests on this machine
   and closes open connections on shutdown.
-- [Private routes](decision-internal.ts) send saved events to the budget actor
-  and pass tool calls to the dispatcher.
+- [Private routes](decision-internal.ts) send saved events to the budget actor.
+- [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
 - [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
 - [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
   [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
@@ -40,15 +40,19 @@ Check permission again before making the connection and while it stays open.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
 - [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
 - [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
-- [gateway-publication.ts](gateway-publication.ts) gives Tools the model routes and
-  checks needed to load a reviewed list without importing private files.
-- [gateway.ts](gateway.ts) starts the gateway and records usage from its reports.
+- [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
+  tells Tools which actions the administrator allowed.
+- [Gateway settings](gateway.types.ts) describe which routes the process loads and
+  where it records usage. [gateway.ts](gateway.ts) verifies the binary before
+  [Agent Gateway](../../../../../apps/agent-gateway/src/main.ts) starts it and reads its reports.
 - [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
 - [egress-gateway.ts](egress-gateway.ts) routes requests for passes and connections.
 - [egress-admission.ts](egress-admission.ts) checks permission before opening a connection.
 - [egress-history.ts](egress-history.ts) reads changes since the previous access check.
 - [egress-relay.ts](egress-relay.ts) closes the connection when permission ends.
+  The [app listener](../../../../../apps/agent-gateway/src/README.md) reserves
+  the local port until the permit expires.
 - [egress-receipt.ts](egress-receipt.ts) records the outcome for one connection.
 - [egress-startup.ts](egress-startup.ts) recovers unfinished receipts after a restart.
 

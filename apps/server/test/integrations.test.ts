@@ -26,15 +26,20 @@ import { encodeSession, tokenIssuer } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, parseEventByType, mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import { mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
 import {
-  auditResponseSchema, computersResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  integrationsResponseSchema, toolPolicySchema,
+  effectDetailResponseSchema, effectListResponseSchema, integrationsResponseSchema,
+  toolPolicySchema,
 } from '@opencrane/protocol';
+import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
+import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

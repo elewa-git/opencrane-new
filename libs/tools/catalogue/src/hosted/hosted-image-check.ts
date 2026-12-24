@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
-import { getEventDefinition, hostedImageCheckRequestedSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { hostedImageCheckRequestedSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore } from '@opencrane/event-store';
 import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';
 import { readHostedImageScanAttempt } from '../index.ts';

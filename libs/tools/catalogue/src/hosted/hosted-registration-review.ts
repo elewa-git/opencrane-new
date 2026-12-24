@@ -1,19 +1,20 @@
-import { startupContractRejection } from '../startup-credentials.ts';
-import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
+/** @file Save a refusal for the same hosted tool registration the worker reviewed. */
+import { envelope, type EventStore, type StoredEvent } from '@opencrane/event-store';
+
+import { startupContractRejection, startupRegistrationSchema } from '../startup-credentials.ts';
 
 /** Record a startup refusal only if this registration is still current. */
 async function reviewHostedRegistration(store: EventStore, silo: string, serverId: string,
-  row: StoredEvent) {
-  const registration = z.object({ locator: z.string(),
-    credentialContract: z.unknown().optional(), installation: z.unknown().optional() })
-    .parse(row.event.data);
+  row: StoredEvent)
+{
+  const registration = startupRegistrationSchema.parse(row.event.data);
   // Leave new credential-free requests checking until image admission is available.
-  if (registration.installation !== undefined && registration.credentialContract === undefined) return;
+  if (registration.installation !== undefined && registration.credentialContract === undefined)
+    return;
   const reason = startupContractRejection(registration.locator, registration.credentialContract);
   // Leave compatible contracts for review without scheduling or releasing material.
-  if (!reason) return;
+  if (!reason)
+    return;
   const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected',
     { serverId, reason }, `${row.event.id}-discovery`);
   const result = await store.append({ event, expectedSequence: row.sequence });

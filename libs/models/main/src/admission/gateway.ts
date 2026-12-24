@@ -1,12 +1,12 @@
+/** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { recordIdSchema } from '@opencrane/events/ids';
 import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
-import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, type FileHandle, open, readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { connect } from 'node:net';
@@ -15,6 +15,10 @@ import { z } from 'zod';
 import { type BudgetActor } from '../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
+import type {
+  GatewayChild, GatewayCommand, GatewayEndpoints, GatewayRoutes, GatewaySettings, McpRoute,
+  RunningGateway, UsageCursor,
+} from './gateway.types.ts';
 
 // These responses can arrive after an upstream request has already run.
 const MAYBE_DISPATCHED = new Set([408, 504]);
@@ -39,10 +43,13 @@ const MODEL_UPSTREAM_HEADERS = [
 ];
 // agentgateway v1.5.0. Checksum source and update steps:
 // spikes/s0-2-gateway/scripts/fetch-tools.sh.
-const AGENTGATEWAY_SHA256_BY_BUILD = {
-  'linux-amd64': 'daca5cda76e8c5ab0c1a75912fecf2d6365095403f810db72029c49d14a37e7b',
-  'darwin-arm64': 'da432d35bd696da0564f7b2b6bbc783542b6b9c616d6c0c4d4c3daef9dfa11a1',
+const linuxPlatform = 'linux';
+const gatewayDigest = {
+  linuxAmd64: 'daca5cda76e8c5ab0c1a75912fecf2d6365095403f810db72029c49d14a37e7b',
+  darwinArm64: 'da432d35bd696da0564f7b2b6bbc783542b6b9c616d6c0c4d4c3daef9dfa11a1',
 };
+const fallbackSearchPath = '/usr/bin:/bin';
+const stopSignal = 'SIGTERM';
 
 /** Read a numeric log field only when its value is a safe integer. */
 function logNumber(line: string, field: string): number | undefined {
@@ -90,9 +97,16 @@ function personalModelRoute(decision: URL, issuer: string) {
   };
 }
 
-interface McpRoute { serverId: string; connectionId: string; upstream: string }
-/** Check the computer and tool call before forwarding the single-use permit to Models. */
-export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
+/** Keep the approved body on a dedicated local receiver, away from the permission routes. */
+export function mcpRoute(route: McpRoute, settings: GatewayEndpoints)
+{
+  const { decisionUrl, dispatchUrl, issuer } = settings;
+  const approver = loopbackListener(decisionUrl);
+  if (!dispatchUrl)
+    throw new Error('Gateway configuration refused');
+  const receiver = loopbackListener(dispatchUrl);
+  if (receiver.port === approver.port)
+    throw new Error('Gateway configuration refused');
   const segment = recordIdSchema;
   segment.parse(route.serverId); segment.parse(route.connectionId);
   const path = `/mcp/${route.serverId}/${route.connectionId}`;
@@ -108,7 +122,7 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
   return { name: `mcp-${route.serverId}-${route.connectionId}`, gateways: 'default', matches: [{ path: { exact: path }, method: 'POST' }],
     policies: {
       jwtAuth: computerAuth(decisionUrl, issuer),
-      extAuthz: { host: new URL(decisionUrl).host, policies: preparationWait,
+      extAuthz: { host: approver.host, policies: preparationWait,
         includeRequestHeaders: ['authorization', 'x-turn-token', 'session-id',
           'mcp-protocol-version', 'mcp-method', 'mcp-name', 'x-opencrane-tool-mode',
           'x-opencrane-approval-id'],
@@ -124,15 +138,14 @@ export function mcpRoute(route: McpRoute, decisionUrl: string, issuer: string) {
         failureMode: { denyWithStatus: 503 } },
       transformations: { request: { replace: `{${upstreamHeaders.join(', ')}}` } },
       urlRewrite: { path: { full: `/dispatch${path}` } },
-    }, backends: [{ host: new URL(decisionUrl).host }] };
+    }, backends: [{ host: receiver.host }] };
 }
 
 /** Build one set of authenticated routes for startup and later catalogue changes. */
-export function gatewayConfig(
-  port: number, readinessPort: number, decisionUrl: string, keyFile: string | undefined,
-  issuer: string, upstream?: string, mcpRoutes: McpRoute[] = [],
-  egressDecisionUrl?: string, managedCalls = false,
-) {
+export function gatewayConfig(settings: GatewayRoutes)
+{
+  const { port, readinessPort, decisionUrl, keyFile, issuer, upstream, mcpRoutes = [],
+    egressDecisionUrl, managedCalls = false } = settings;
   if (!managedCalls && keyFile === undefined) {
     throw new Error('A legacy gateway requires a provider key file');
   }
@@ -152,7 +165,7 @@ export function gatewayConfig(
   const modelPreparation = managedCalls ? { policies: historyPreparationWait } : {};
   /** Bind each reviewed tool route to this installation's decision service. */
   function configuredMcpRoute(route: McpRoute) {
-    return mcpRoute(route, decisionUrl, issuer);
+    return mcpRoute(route, settings);
   }
   const providerRoutes = providerGatewayRoutes(decisionUrl, issuer, upstream);
   const configuredMcpRoutes = mcpRoutes.map(configuredMcpRoute);
@@ -194,14 +207,10 @@ const observation = z.union([
     cachedInputTokens: z.int().nonnegative().optional(), cacheWriteTokens: z.int().nonnegative().optional() }).strict(),
   z.object({ id: z.uuid(), outcome: z.literal('error') }).strict(),
 ]);
-export interface UsageCursor {
-  offset: number;
-}
 
 /** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: BudgetActor, line: string) {
-  const parsed: unknown = JSON.parse(line);
-  const value = observation.parse(parsed);
+  const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
     // Keep remote adapter evidence private to the consumed permit's callback.
     await recordToolObservation(actor, value);
@@ -232,7 +241,7 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
 /** Advance through complete lines only after recording the corresponding events. */
 export async function ingestUsage(actor: BudgetActor, file: string,
   cursor: UsageCursor = { offset: 0 }) {
-  let handle;
+  let handle: FileHandle;
   try {
     handle = await open(file, 'r');
   } catch (error) {
@@ -330,10 +339,6 @@ function nativeUsage(line: string, id: string) {
   return parsed.data;
 }
 
-export type GatewayModelRoute =
-  | { managedCalls: true; keyFile?: string }
-  | { managedCalls?: false; keyFile: string };
-
 /** Keep private request data out of gateway startup errors. */
 function safeGatewayStderr(line: string) {
   const trimmed = line.trim();
@@ -353,77 +358,172 @@ function safeGatewayStderr(line: string) {
   return '[gateway detail withheld]';
 }
 
-/** Verify the configured binary and wait for both gateway listeners to be ready. */
-export async function startGateway(options: GatewayModelRoute & {
-  binary: string; configFile: string; usageFile: string;
-  port: number; readinessPort: number; decisionUrl: string; issuer: string; upstream?: string;
-  mcpRoutes?: McpRoute[];
-  egressDecisionUrl?: string;
-  onChildSpawn?: (child: ChildProcess, stop: (signal?: NodeJS.Signals) => Promise<void>) => void;
-}) {
-  const build = process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64';
-  const expected = AGENTGATEWAY_SHA256_BY_BUILD[build];
-  if (sha256Hex(await readFile(options.binary)) !== expected) throw new Error('Gateway digest mismatch');
-  const config = gatewayConfig(options.port, options.readinessPort, options.decisionUrl,
-    options.keyFile, options.issuer, options.upstream, options.mcpRoutes,
-    options.egressDecisionUrl, options.managedCalls);
+/** Refuse unreviewed executables before writing private routes or handing a command to the app. */
+export async function prepareGateway(options: GatewaySettings): Promise<GatewayCommand>
+{
+  const expected = process.platform === linuxPlatform
+    ? gatewayDigest.linuxAmd64
+    : gatewayDigest.darwinArm64;
+  const binary = await readFile(options.binary);
+  if (sha256Hex(binary) !== expected)
+    throw new Error('Gateway digest mismatch');
+  const config = gatewayConfig(options);
   await writeFile(options.configFile, JSON.stringify(config), { mode: 0o600 });
-  const child = spawn(options.binary, ['-f', options.configFile], {
-    env: { PATH: process.env['PATH'] ?? '/usr/bin:/bin', RUST_LOG: 'info', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let writes = Promise.resolve(), failed = false;
+  const env = { PATH: process.env['PATH'] ?? fallbackSearchPath, RUST_LOG: 'info', NO_COLOR: '1' };
+  return {
+    binary: options.binary,
+    arguments: ['-f', options.configFile],
+    options: { env, stdio: ['ignore', 'pipe', 'pipe'] },
+  };
+}
+
+const diagnosticLineLimit = 10;
+const listenerTimeoutMs = 1000;
+const readinessAttempts = 100;
+const readinessIntervalMs = 50;
+const localHost = '127.0.0.1';
+
+/** Readiness can precede the request listener. A TCP probe creates no request audit. */
+async function checkGatewayPorts(options: GatewaySettings): Promise<boolean>
+{
+  const status = await fetch(`http://${localHost}:${options.readinessPort}/healthz/ready`);
+  if (!status.ok)
+    return false;
+  const probe = connect(options.port, localHost);
+  /** Release a connection that has not reached the listener within its deadline. */
+  function timedOut()
+  {
+    probe.destroy(new Error('Gateway listener timed out'));
+  }
+  probe.setTimeout(listenerTimeoutMs, timedOut);
+  try
+  {
+    await once(probe, 'connect');
+    return true;
+  }
+  finally
+  {
+    probe.destroy();
+  }
+}
+
+/** Keep only safe diagnostics and usage records from the process output. */
+function observeOutput(child: GatewayChild, usageFile: string)
+{
+  let writes = Promise.resolve();
+  let failed = false;
   const stderrTail: string[] = [];
   const stderr = createInterface({ input: child.stderr });
+  const lines = createInterface({ input: child.stdout });
+
   /** Retain a short list of safe diagnostics for a startup failure. */
-  function recordStderr(line: string) {
+  function recordStderr(line: string)
+  {
     stderrTail.push(safeGatewayStderr(line));
-    if (stderrTail.length > 10) {
+    if (stderrTail.length > diagnosticLineLimit)
       stderrTail.shift();
+  }
+
+  /** Stop accepting traffic when the budget writer can no longer recover usage. */
+  function writeFailed()
+  {
+    failed = true;
+    child.kill(stopSignal);
+  }
+
+  /** Serialise validated usage in arrival order. Never persist raw lines or credentials. */
+  function recordUsage(line: string)
+  {
+    const value = gatewayUsage(line);
+    if (!value)
+      return;
+    const parsed = observation.safeParse(value);
+    if (!parsed.success)
+    {
+      failed = true;
+      return;
     }
+    const record = `${JSON.stringify(parsed.data)}\n`;
+    /** Append only when the previous record has finished writing. */
+    function appendRecord()
+    {
+      return appendFile(usageFile, record, { mode: 0o600 });
+    }
+    const pending = writes.then(appendRecord);
+    writes = pending.catch(writeFailed);
   }
   stderr.on('line', recordStderr);
-  const lines = createInterface({ input: child.stdout });
-  // Adapted from S0.1c: never persist raw gateway diagnostics, credentials or request bodies.
-  lines.on('line', line => {
-    const value = gatewayUsage(line);
-    if (!value) return;
-    const parsed = observation.safeParse(value);
-    if (!parsed.success) { failed = true; return; }
-    writes = writes.then(() => appendFile(options.usageFile, `${JSON.stringify(parsed.data)}\n`, { mode: 0o600 }))
-      .catch(() => { failed = true; child.kill('SIGTERM'); });
-  });
-  // Exit can precede the final stdout records; close waits for the pipes to drain.
-  const closed = once(child, 'close');
-  /** Wait for the final gateway output and pending writes before finishing shutdown. */
-  const stop = async (signal: NodeJS.Signals = 'SIGTERM') => {
-    if (child.exitCode === null && child.signalCode === null) child.kill(signal);
+  lines.on('line', recordUsage);
+
+  /** Wait for both pipes to drain. The exit event can precede the final output. */
+  async function waitForClose(): Promise<void>
+  {
+    await once(child, 'close');
+  }
+  const closed = waitForClose();
+  /** Stop the child before releasing its usage log and diagnostic streams. */
+  async function stop(signal: NodeJS.Signals = stopSignal)
+  {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill(signal);
     await closed;
     await writes;
     lines.close();
     stderr.close();
-  };
+  }
+
+  /** Require a running gateway and valid usage reports. */
+  function healthy()
+  {
+    return child.exitCode === null && child.signalCode === null && !failed;
+  }
+
+  /** Pass the listener error to the caller without disclosing private configuration. */
+  function startupFailure()
+  {
+    const status = child.signalCode ? `signal ${child.signalCode}` : `exit code ${child.exitCode}`;
+    const tail = stderrTail.join('\n');
+    const detail = tail.trim();
+    const message = `Gateway stopped (${status})`;
+    if (detail)
+      return new Error(`${message}: ${detail}`);
+    return new Error(message);
+  }
+  return { stop, healthy, startupFailure };
+}
+
+/** Wait for both listeners and keep the usage log open until the last report is saved. */
+export async function observeGateway(
+  child: GatewayChild, options: GatewaySettings,
+): Promise<RunningGateway>
+{
+  const { stop, healthy, startupFailure } = observeOutput(child, options.usageFile);
   options.onChildSpawn?.(child, stop);
-  try {
-    for (let i = 0; i < 100; i++) {
-      if (child.exitCode !== null || child.signalCode !== null || failed) {
+  try
+  {
+    for (let i = 0; i < readinessAttempts; i++)
+    {
+      if (!healthy())
+      {
         await stop();
-        const status = child.signalCode ? `signal ${child.signalCode}` : `exit code ${child.exitCode}`;
-        const detail = stderrTail.join('\n').trim();
-        const diagnostic = detail ? `: ${detail}` : '';
-        throw new Error(`Gateway stopped (${status})${diagnostic}`);
+        throw startupFailure();
       }
-      try {
-        if ((await fetch(`http://127.0.0.1:${options.readinessPort}/healthz/ready`)).ok) {
-          // Readiness can precede the request listener. A TCP probe creates no request audit.
-          const probe = connect(options.port, '127.0.0.1');
-          probe.setTimeout(1000, () => probe.destroy(new Error('Gateway listener timed out')));
-          await once(probe, 'connect').finally(() => probe.destroy());
-          return { stop, healthy: /** Require a running gateway and valid usage reports. */
-            () => child.exitCode === null && child.signalCode === null && !failed };
-        }
-      } catch { /* Listener is still starting. */ }
-      await delay(50);
+      try
+      {
+        if (await checkGatewayPorts(options))
+          return { stop, healthy };
+      }
+      catch
+      {
+        // The listeners may still be starting. Check the child before probing again.
+      }
+      await delay(readinessIntervalMs);
     }
     throw new Error('Gateway readiness timed out');
-  } catch (error) { await stop(); throw error; }
+  }
+  catch (error)
+  {
+    await stop();
+    throw error;
+  }
 }

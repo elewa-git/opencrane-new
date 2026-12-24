@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { childActivatedEventSchema, parseEventByType } from '../src/index.ts';
+import { childActivatedEventSchema } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 const activation = { id: 'activation', commandId: 'activation',
   type: 'conversation.child_activated', source: 'opencrane-server', silo: 'test',

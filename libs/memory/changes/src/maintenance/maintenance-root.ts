@@ -5,7 +5,7 @@ import { memberAuthorisation, grantStream, authorityFence } from '@opencrane/aut
 import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
-  from '@opencrane/events';
+  from '@opencrane/events/memory';
 import { isActiveModel, modelForTask,
   priceTableId, providerTurnAdmission, readToolPolicy, decisionProvider, RootBudgetRefused,
   type BudgetActor } from '@opencrane/models';

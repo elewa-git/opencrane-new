@@ -1,5 +1,5 @@
 import { recordIdSchema } from './ids.ts';
-import { DecisionEventType } from './chat-event-type.ts';
+import { DecisionEventType } from '@opencrane/events-decisions';
 import { event } from './definition.ts';
 import { digestSchema } from '@opencrane/events-fields';
 import { decisionRecordedDataSchema } from './data.ts';

@@ -8,6 +8,7 @@ a membership that has ended.
 
 ## Where it fits
 
+This package owns the membership and access checks in the [People domain](../README.md).
 The [server](../../../apps/server/README.md) checks the browser session and asks
 People which membership belongs to the account. People checks saved events
 because changes can take time to appear in the member table.
@@ -32,17 +33,18 @@ member counts and access reviews. [Projections](../../projections/README.md)
 supplies the index of changes for each review.
 [Protocol](../../protocol/main/README.md) checks the removal request before
 People verifies the administrator’s permission and the reviewed revision.
+[Group contracts](../../protocol/people/groups/README.md) check the complete
+command before People checks the actor and the saved group history.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>member and audit requests"] -.-> people["libs/people<br/>membership checks"]
-  workers["apps/ops, libs/agents and libs/computers<br/>ownership, personal assistants and departures"] -.-> people
-  models["libs/models and libs/conversations<br/>spending and chat access"] -.-> people
-  people -.-> store["libs/event-store<br/>membership and chat events"]
+  server["apps/server<br/>membership requests"] -.-> people["libs/people/main<br/>membership rules"]
+  workers["apps/ops<br/>departure jobs"] -.-> people
+  models["libs/models and libs/conversations<br/>spending and chat"] -.-> people
+  people -.-> store["libs/event-store<br/>saved membership changes"]
   people -.-> tables["libs/projections<br/>member and audit tables"]
-  people -.-> protocol["libs/protocol<br/>member requests"]
+  people -.-> protocol["libs/protocol<br/>membership requests"]
   people -.-> authz["libs/authz<br/>permission checks"]
-  people -->|checks reviewed records| db["PostgreSQL<br/>member and group tables"]
 ```
 
 ## What it is responsible for

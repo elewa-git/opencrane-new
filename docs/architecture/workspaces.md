@@ -9,11 +9,13 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
 ```mermaid
 flowchart LR
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["models"]
   approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
+  budget["apps/budget"] -.-> budgetLibs["models, projections"]
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   ops["apps/ops"] -.-> opsLibs["agents-personal-onboarding, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
-  server["apps/server"] -.-> serverLibs["admin-permissions, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-lifecycle, computers-viewing, conversations<br/>event-store, events, events-tools-catalogue<br/>files, files-submission, isolation<br/>memory, memory-changes, memory-history<br/>memory-recall, models, observability<br/>people, projections, protocol<br/>secrets, tools, tools-approvals<br/>tools-catalogue"]
-  web["apps/web"] -.-> webLibs["protocol"]
+  server["apps/server"] -.-> serverLibs["admin-permissions, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-lifecycle, computers-viewing, conversations<br/>event-store, events, events-conversations-reports<br/>events-tools-catalogue, events-tools-credentials, files<br/>files-submission, isolation, memory<br/>memory-changes, memory-history, memory-recall<br/>models, observability, people<br/>projections, protocol, protocol-computers-inventory<br/>protocol-computers-viewing, protocol-people-groups, protocol-people-inventory<br/>protocol-people-updates, protocol-record-history, protocol-tools-installation<br/>secrets, tools, tools-approvals<br/>tools-catalogue"]
+  web["apps/web"] -.-> webLibs["protocol, protocol-computers-inventory, protocol-computers-viewing<br/>protocol-identity-sessions, protocol-memory-reads, protocol-memory-receipts<br/>protocol-people-groups, protocol-people-inventory, protocol-people-ownership<br/>protocol-record-history, protocol-record-ids, protocol-tools-definitions<br/>protocol-tools-installation"]
 ```
 
 ## Packages
@@ -23,11 +25,13 @@ for the rules that apply when adding a dependency.
 
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `models` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
+| [`apps/budget`](../../apps/budget/README.md) | `budget` | `models`, `projections` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents-personal-onboarding`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |
-| [`apps/server`](../../apps/server/README.md) | `server` | `admin-permissions`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
-| [`apps/web`](../../apps/web/README.md) | `web` | `protocol` |
+| [`apps/server`](../../apps/server/README.md) | `server` | `admin-permissions`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `events-conversations-reports`, `events-tools-catalogue`, `events-tools-credentials`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-people-updates`, `protocol-record-history`, `protocol-tools-installation`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
+| [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-people-ownership`, `protocol-record-history`, `protocol-record-ids`, `protocol-tools-definitions`, `protocol-tools-installation` |
 | [`libs/admin/permissions`](../../libs/admin/permissions/README.md) | `admin-permissions` | `admin-requests`, `auth`, `authz`, `computers-destinations`, `event-store`, `events`, `models`, `people`, `projections`, `protocol`, `tools-catalogue` |
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
@@ -37,12 +41,17 @@ for the rules that apply when adding a dependency.
 | [`libs/computers/destinations`](../../libs/computers/destinations/README.md) | `computers-destinations` | `authz`, `event-store`, `events`, `isolation`, `models`, `people` |
 | [`libs/computers/lifecycle`](../../libs/computers/lifecycle/README.md) | `computers-lifecycle` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections` |
 | [`libs/computers/main`](../../libs/computers/main/README.md) | `computers` | `computers-lifecycle`, `computers-viewing` |
-| [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `people`, `projections`, `protocol` |
-| [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
+| [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `people`, `projections`, `protocol-computers-viewing` |
+| [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-conversations-reports`, `events-fields`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-tools-catalogue` |
+| [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | None |
+| [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-fields`, `events-tools-catalogue` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-conversations-reports`, `events-decisions`, `events-fields`, `events-models-usage`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials` |
+| [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
+| [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
+| [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
@@ -52,15 +61,30 @@ for the rules that apply when adding a dependency.
 | [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `event-store`, `events`, `observability`, `people`, `projections` |
 | [`libs/memory/recall`](../../libs/memory/recall/README.md) | `memory-recall` | `auth`, `authz`, `conversations`, `event-store`, `events`, `isolation`, `memory`, `memory-history`, `models`, `people`, `projections` |
-| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-tools-catalogue`, `handlers`, `isolation`, `memory`, `observability`, `people`, `projections`, `protocol`, `secrets` |
+| [`libs/models/decision-audit`](../../libs/models/decision-audit/README.md) | `models-decision-audit` | `event-store`, `events`, `events-decisions`, `events-tools-credentials` |
+| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-decisions`, `events-models-usage`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `memory`, `models-decision-audit`, `observability`, `people`, `projections`, `protocol`, `protocol-record-history`, `secrets` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
-| [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
-| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-tools-catalogue`, `observability`, `protocol` |
+| [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-record-history` |
+| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `observability`, `protocol`, `protocol-computers-inventory`, `protocol-people-updates`, `protocol-record-history` |
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events` |
-| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-tools-catalogue`, `protocol-agents-onboarding` |
+| [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
+| [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
+| [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
+| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations-reports`, `events-decisions`, `events-tools-approvals`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-people-updates` |
+| [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
+| [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
+| [`libs/protocol/people/groups`](../../libs/protocol/people/groups/README.md) | `protocol-people-groups` | `events` |
+| [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | None |
+| [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events` |
+| [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | None |
+| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |
+| [`libs/protocol/record/ids`](../../libs/protocol/record/ids/README.md) | `protocol-record-ids` | `events` |
+| [`libs/protocol/tools/call-status`](../../libs/protocol/tools/call-status/README.md) | `protocol-tools-call-status` | `events` |
+| [`libs/protocol/tools/definitions`](../../libs/protocol/tools/definitions/README.md) | `protocol-tools-definitions` | None |
+| [`libs/protocol/tools/installation`](../../libs/protocol/tools/installation/README.md) | `protocol-tools-installation` | None |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
-| [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol` |
-| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol` |
+| [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol-tools-call-status` |
+| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-people-inventory` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-approvals`, `tools-catalogue` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |
