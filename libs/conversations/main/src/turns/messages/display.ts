@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema, childResultPublishedDataSchema } from '@opencrane/events';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { chatRowSchema } from '@opencrane/protocol';
+import { chatRowSchema } from '@opencrane/protocol/chat';
 import { ChatRefused } from '../../participation/access.ts';
 import { isPublicChatId } from '../../sessions/public-id.ts';
 

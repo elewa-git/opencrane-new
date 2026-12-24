@@ -10,7 +10,7 @@ import type {
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/models';
-import type { childReviewInputSchema } from '@opencrane/protocol';
+import type { childReviewInputSchema } from '@opencrane/protocol/child-requests';
 
 import type { ChatOptions } from '../../participation/options.ts';
 

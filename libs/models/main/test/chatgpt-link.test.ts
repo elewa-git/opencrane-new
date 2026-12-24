@@ -3,7 +3,7 @@ import { mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { ChatGptCommand } from '@opencrane/protocol';
+import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import type { UsageAccount } from '../src/admission/chatgpt/usage.ts';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptLink } from '../src/index.ts';

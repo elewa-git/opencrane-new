@@ -5,7 +5,7 @@ import { envelope } from '@opencrane/event-store';
 import { verifyBearerIdentity } from '../src/bearer-identity.ts';
 import * as policyReader from '../src/tool-policy.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 function restore() { vi.restoreAllMocks(); }

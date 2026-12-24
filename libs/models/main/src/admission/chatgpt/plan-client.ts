@@ -5,7 +5,7 @@ import type { ChatGptPlanCommand } from './plan.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
   currentChatGptUsage,
-  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+  type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol/chatgpt';
 import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

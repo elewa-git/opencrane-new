@@ -4,7 +4,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { createHash } from 'node:crypto';
 import { digest, equalDigest } from './connection-custody-digest.ts';
-import { personalKeyCommandSchema } from '@opencrane/protocol';
+import { personalKeyCommandSchema } from '@opencrane/protocol/personal-connections';
 import { z } from 'zod';
 import { readResponse, decodeToken, matchesMetadata } from './connection-custody-response.ts';
 import { connectionStageJournal } from './connection-stage-journal.ts';

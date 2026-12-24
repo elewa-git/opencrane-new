@@ -19,7 +19,7 @@ import {
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,
 } from '@opencrane/events-tools-catalogue';
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import { z } from 'zod';
 
 const sequenceOnlyEvents = new Set([

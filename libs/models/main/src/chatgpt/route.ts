@@ -1,4 +1,4 @@
-import { chatGptCommandSchema } from '@opencrane/protocol';
+import { chatGptCommandSchema } from '@opencrane/protocol/chatgpt';
 import type { Binding } from '@opencrane/authz';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { EventStore } from '@opencrane/event-store';

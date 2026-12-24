@@ -4,7 +4,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol';
+import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol/child-requests';
 import { groupMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';

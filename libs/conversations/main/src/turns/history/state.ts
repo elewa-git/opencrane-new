@@ -11,7 +11,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { conversationAccessFence } from '@opencrane/authz';
-import { chatStateCommandSchema } from '@opencrane/protocol';
+import { chatStateCommandSchema } from '@opencrane/protocol/chat';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
 import type { ChatOptions } from '../../participation/options.ts';

@@ -10,7 +10,7 @@ import { inheritedChildSubjects } from '../turns/child-access.ts';
 import { conversationClosed } from './participation.ts';
 import { ChatConflict } from '../turns/messages/commands.ts';
 import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
-import { chatParticipantCommandSchema } from '@opencrane/protocol';
+import { chatParticipantCommandSchema } from '@opencrane/protocol/chat';
 
 type Input = z.infer<typeof chatParticipantCommandSchema>;
 type Access = Awaited<ReturnType<typeof conversationParticipation>>;

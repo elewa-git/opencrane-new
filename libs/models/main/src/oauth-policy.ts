@@ -1,4 +1,4 @@
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import { isToolReviewCurrent } from '@opencrane/projections';
 
 export function oauthPolicyCurrent(policy: ToolPolicy, revision: number,

@@ -6,7 +6,9 @@ import { GrantEventType } from '@opencrane/events-grants/changes';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
-import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/protocol';
+import {
+  connectionSelectionCommandSchema as inputSchema,
+} from '@opencrane/protocol/personal-connections';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';

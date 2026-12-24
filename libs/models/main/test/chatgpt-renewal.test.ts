@@ -4,7 +4,7 @@ import { registration, rotatedReply, scope, session, testIssuer } from './suppor
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FirstEventRefused } from '@opencrane/event-store';
 import { manualClock } from '@opencrane/event-store/testing';
-import type { ChatGptCommand } from '@opencrane/protocol';
+import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import {
   BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, type ChatGptGrants,

@@ -1,6 +1,6 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
-import { sessionSlug } from '@opencrane/protocol';
+import { sessionSlug } from '@opencrane/protocol/chat';
 import type { ChatOptions } from '../../participation/options.ts';
 import { requirePublicHistory } from './public-history.ts';
 

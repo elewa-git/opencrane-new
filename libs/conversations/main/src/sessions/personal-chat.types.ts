@@ -1,6 +1,6 @@
 import type { memberAuthorisation } from '@opencrane/authz';
 import type { PersonalPlanVerificationOptions as ProviderVerificationOptions } from '@opencrane/models';
-import type { ChatContext } from '@opencrane/protocol';
+import type { ChatContext } from '@opencrane/protocol/chat';
 import type { ParticipationOptions } from '../participation/options.ts';
 
 /** Server supplies the model policy and the service that checks an offered plan. */

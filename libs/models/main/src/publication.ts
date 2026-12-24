@@ -2,7 +2,7 @@ import { gatewayEntrySchema } from '@opencrane/events-tools-gateway';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 export function publicationEntry(state: ToolPolicy) {
   const reviewed = isToolReviewCurrent(state);
