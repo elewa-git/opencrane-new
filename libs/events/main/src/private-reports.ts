@@ -1,6 +1,6 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { agentOutputLostDataSchema, agentPrivateExitedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 export const privateReportEvents = [
   event(

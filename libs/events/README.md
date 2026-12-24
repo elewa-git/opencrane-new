@@ -25,6 +25,7 @@ Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation r
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
+Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
 Its [main package](main/README.md) defines the fields and checks a record in
 memory. Each business domain decides when a change is allowed.

@@ -1,6 +1,6 @@
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import type { EventEnvelope } from './envelope.ts';
 
 const id = recordIdSchema;

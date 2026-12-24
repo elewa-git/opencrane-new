@@ -13,7 +13,7 @@ import {
   teamMemberRemovedDataSchema,
 } from '@opencrane/events-people-membership';
 
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import type { EventEnvelope } from './envelope.ts';
 import { recordIdSchema } from './ids.ts';
 

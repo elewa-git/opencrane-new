@@ -1,6 +1,6 @@
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 const id = recordIdSchema;
 const screenshot = z.object({ computerId: id, generation: z.int().positive(), capturedAt: z.iso.datetime(),
   width: z.int().positive().max(4096), height: z.int().positive().max(4096) }).strict();

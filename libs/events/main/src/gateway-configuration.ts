@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const reviewFields = mcpServerReviewedDataSchema.omit({ policyRevision: true, reviewedBy: true });

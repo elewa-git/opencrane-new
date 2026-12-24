@@ -1,6 +1,6 @@
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 const id = z.string().min(1).max(200);
 const refusalId = recordIdSchema;

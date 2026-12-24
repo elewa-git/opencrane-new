@@ -16,6 +16,8 @@ Import common money, digest, reason, text and identifier checks from
 
 - Import metadata types and payload field readers from
   [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
+- Build each catalogue entry with [`@opencrane/events-definitions`](../definitions/README.robot.md).
+  The registry combines those entries and keeps their examples in catalogue order.
 - Validate an entire record with [`@opencrane/events/parse`](src/parse.ts).
 - Look up one definition or list registered names with
   [`@opencrane/events/event-lookup`](src/event-lookup.ts). Import

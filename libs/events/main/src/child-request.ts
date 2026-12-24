@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { chatIdSchema, sharedChildConversationSchema } from './conversation.ts';
 import { eventEnvelopeSchema } from './envelope.ts';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 const fields = sharedChildConversationSchema.shape;
 const request = z.strictObject({

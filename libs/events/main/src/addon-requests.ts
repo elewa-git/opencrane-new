@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import type { EventEnvelope } from './envelope.ts';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import { recordIdSchema } from './ids.ts';
 
 const trimmedText = storageSafeTextSchema.trim();

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { recordIdSchema } from './ids.ts';
 import { egressDestinationSchema } from './egress.ts';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 export const egressDomainsSchema = z.array(egressDestinationSchema.shape.host).max(100);
 export const egressDomainsDataSchema = z.strictObject({

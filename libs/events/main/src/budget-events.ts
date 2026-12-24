@@ -1,5 +1,5 @@
 /** @file Register the silo's budget events and provide the examples checked during replay. */
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import {
   budgetCallDispatchAdmittedDataSchema,
   budgetReservedDataSchema,

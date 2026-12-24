@@ -20,7 +20,7 @@ import { z } from 'zod';
 import * as connections from './connections.ts';
 import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema } from './hosted-image.ts';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { mcpDispatchAdmittedDataSchema, mcpServerRegisteredDataSchema } from './data.ts';

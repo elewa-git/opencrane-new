@@ -10,6 +10,7 @@ producers and readers.
 
 ## Main files
 
+- [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).
 - [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
   for models, integrations and other resources.
 - [Computer events](bridge-events.ts) register the Computer lifecycle, desktop

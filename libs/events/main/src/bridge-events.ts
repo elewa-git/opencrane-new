@@ -1,6 +1,6 @@
 /** @file Register Computer lifecycle, desktop access and reports from running turns. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import {
   computerClaimedDataSchema,
   computerLostDataSchema,

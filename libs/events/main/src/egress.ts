@@ -2,7 +2,7 @@ import { recordIdSchema } from './ids.ts';
 /// <reference lib="dom" />
 import { z } from 'zod';
 import type { EventEnvelope } from './envelope.ts';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 
 const id = recordIdSchema;
 const internalSuffixes = ['localhost', 'local', 'internal', 'lan', 'home', 'svc',

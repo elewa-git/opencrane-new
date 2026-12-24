@@ -2,7 +2,7 @@
 import { recordIdSchema } from './ids.ts';
 /// <reference lib="dom" />
 import { z } from 'zod';
-import { event } from './definition.ts';
+import { event } from '@opencrane/events-definitions';
 import { eventEnvelopeSchema } from './envelope.ts';
 
 const identifier = recordIdSchema;
