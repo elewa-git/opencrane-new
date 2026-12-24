@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
 import { checkGrants } from './qualification/isolation.mjs';
 import { resume } from './pvc.mjs';
+import { qualificationNode } from './qualification/cluster/target.ts';
 import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
 
 process.chdir(new URL('../../..', import.meta.url).pathname);
@@ -11,7 +12,8 @@ const ns = 'p21-computer', state = 'apps/computer/.state';
 mkdirSync(state, { recursive: true });
 const image = readFileSync(`${state}/image.txt`, 'utf8').trim();
 assert.match(image, /^k3d-ocn-registry:5000\/opencrane\/computer(?:-candidate)?@sha256:[a-f0-9]{64}$/);
-assert.equal(await command('kubectl', ['config', 'current-context']), 'k3d-ocn');
+const activeContext = await command('kubectl', ['config', 'current-context']);
+const testNode = qualificationNode(activeContext, process.env.COMPUTER_TEST_CONTEXT);
 assert.equal(await command('kubectl', ['get', 'ns', ns, '--ignore-not-found']), '');
 const k = (...args) => command('kubectl', ['-n', ns, ...args]);
 const apply = obj => input('kubectl', ['-n', ns, 'apply', '-f', '-'], JSON.stringify(obj));
@@ -81,8 +83,8 @@ console.log('HOST_ISOLATION_PASS');
 `;
   await exec(podName, `import {writeFileSync} from 'node:fs';writeFileSync('/workspace/probe.mjs',${JSON.stringify(probeSource)},{mode:0o644});`);
   const pod = JSON.parse(await k('get', 'pod', podName, '-o', 'json'));
-  const pods = JSON.parse(await command('docker', ['exec', 'k3d-ocn-server-0', 'crictl', 'pods', '-o', 'json']));
-  const runtime = await command('docker', ['exec', 'k3d-ocn-server-0', 'crictl', 'inspectp', pods.items.find(p => p.metadata.uid === pod.metadata.uid).id]);
+  const pods = JSON.parse(await command('docker', ['exec', testNode, 'crictl', 'pods', '-o', 'json']));
+  const runtime = await command('docker', ['exec', testNode, 'crictl', 'inspectp', pods.items.find(p => p.metadata.uid === pod.metadata.uid).id]);
   assert.match(runtime, /io.containerd.runsc.v1/);
   assert.equal(pod.spec.containers[0].resources.limits.memory, '512Mi');
   pass('runtime', 'CRI confirms gVisor, 512 MiB limit');

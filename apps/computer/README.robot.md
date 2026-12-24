@@ -672,6 +672,12 @@ uses the reviewed MIT `ws` package.
 
 ## Build and check
 
+Both Kubernetes probes default to the local `k3d-ocn` context. For a disposable
+[Computer test cluster](test/qualification/cluster/README.md), set `KUBECONFIG` to its
+private configuration and set `COMPUTER_TEST_CONTEXT` to the matching context.
+Use the same pinned node image, gVisor runtime, Agent Sandbox controller and test
+fixtures. Both probes inspect the selected server container through Docker.
+
 The final image sets read permission on all shipped application and shared source,
 including package settings and the native process helpers. It sets search permission
 on their directories. Extracting Git with umask 077 therefore cannot leave source

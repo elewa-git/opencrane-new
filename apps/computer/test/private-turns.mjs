@@ -9,6 +9,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { newDumpFiles } from './private-fault-evidence.mjs';
 import { probeCredential } from './qualification/credential.ts';
 import { finishQualification } from './private-result.mjs';
+import { qualificationNode } from './qualification/cluster/target.ts';
 import { command, input, until } from '../../../spikes/s0-3-warm-pool/lab.mjs';
 
 process.chdir(new URL('../../..', import.meta.url).pathname);
@@ -111,7 +112,7 @@ function patterns() {
   return encoded;
 }
 async function archive(paths, excluded = []) {
-  const args = ['exec', 'k3d-ocn-server-0', 'tar', '-cf', '-'];
+  const args = ['exec', testNode, 'tar', '-cf', '-'];
   for (const path of excluded) args.push(`--exclude=${path}`);
   args.push(...paths);
   const child = spawn('docker', args, { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -328,7 +329,7 @@ async function scan(name, active = false) {
     nodePaths.push(`/var/lib/kubelet/pods/${observedId}`);
     nodePaths.push(`/var/log/pods/${namespace}_private_${observedId}`);
   }
-  const existingPaths = await command('docker', ['exec', 'k3d-ocn-server-0', 'sh', '-c',
+  const existingPaths = await command('docker', ['exec', testNode, 'sh', '-c',
     'for path do if [ -e "$path" ]; then printf "%s\\n" "$path"; fi; done',
     'scan-paths', ...nodePaths]);
   const pathsToRead = existingPaths.split('\n').filter(function present(path) { return path.length > 0; });
@@ -383,7 +384,7 @@ async function guestInventory(value) {
 }
 
 async function nodeInventory() {
-  const nodePid = await command('docker', ['inspect', 'k3d-ocn-server-0', '--format', '{{.State.Pid}}']);
+  const nodePid = await command('docker', ['inspect', testNode, '--format', '{{.State.Pid}}']);
   const pod = JSON.parse(await k('get', 'pod/private', '-o', 'json'));
   const containerId = pod.status.containerStatuses[0].containerID.split('://')[1];
   const root = `/proc/${nodePid}/root`;
@@ -394,7 +395,7 @@ async function nodeInventory() {
     `/run/k3s/containerd/io.containerd.runtime.v2.task/k8s.io/${containerId}`,
     `/var/lib/rancher/k3s/agent/containerd/io.containerd.runtime.v2.task/k8s.io/${containerId}`];
   for (const path of nodePaths) paths.push(root + path);
-  const nodeLog = await command('docker', ['inspect', 'k3d-ocn-server-0', '--format', '{{.LogPath}}']);
+  const nodeLog = await command('docker', ['inspect', testNode, '--format', '{{.LogPath}}']);
   if (nodeLog) paths.push(nodeLog);
   const args = ['-n', 'python3', 'apps/computer/test/private-inventory.py'];
   return JSON.parse(await input('sudo', args, JSON.stringify({ paths })));
@@ -460,31 +461,33 @@ async function measureRunning() {
     return path.startsWith('/home/private/turn-');
   });
   measurement('writableCensus', expected && hasPrivateHome && writable.every(allowedPath), census);
-  const nodeMounts = await command('docker', ['exec', 'k3d-ocn-server-0', 'cat', '/proc/mounts']);
+  const nodeMounts = await command('docker', ['exec', testNode, 'cat', '/proc/mounts']);
   const ownMount = nodeMounts.split('\n').filter(function own(line) {
     return line.includes(metadata.uid) && line.includes('/private');
   });
   measurement('privateNodeMount', ownMount.some(function ram(line) { return line.includes(' tmpfs '); }), ownMount);
-  const runtimeOptions = await command('docker', ['exec', 'k3d-ocn-server-0', 'sh', '-c',
+  const runtimeOptions = await command('docker', ['exec', testNode, 'sh', '-c',
     "awk '/runsc/ {inside=1} inside && /^\\[/ && !/runsc/ {exit} inside {print}' "
       + '/var/lib/rancher/k3s/agent/etc/containerd/config.toml; '
       + "find /var/lib/rancher/k3s -type f -name runsc.toml -print -exec cat {} \\;"]);
   measurement('runscOptions', !/debug-log|strace|debug\s*=\s*(true|"?1)/iu.test(runtimeOptions),
     runtimeOptions);
-  const cgroups = await command('docker', ['exec', 'k3d-ocn-server-0', 'sh', '-c',
+  const cgroups = await command('docker', ['exec', testNode, 'sh', '-c',
     `find /sys/fs/cgroup -type d -name '*${metadata.uid.replaceAll('-', '_')}*' -o -name '*${metadata.uid}*'`]);
   const group = cgroups.split('\n').find(function path(path) { return path.includes('pod'); });
   if (group) {
-    const swap = await command('docker', ['exec', 'k3d-ocn-server-0', 'sh', '-c',
+    const swap = await command('docker', ['exec', testNode, 'sh', '-c',
       `find '${group}' -name memory.swap.max -exec sh -c 'printf "%s " "$1"; cat "$1"' sh {} \\;`]);
     acceptedMeasurement('swapCgroups', swap,
       'Host swap is accepted on this dev box for the MVP; see #366.');
-    const peak = await command('docker', ['exec', 'k3d-ocn-server-0', 'sh', '-c',
+    const peak = await command('docker', ['exec', testNode, 'sh', '-c',
       `find '${group}' -name memory.peak -exec sh -c 'printf "%s " "$1"; cat "$1"' sh {} \\;`]);
     measurement('twoTurnPeakMemory', true, peak);
   }
 }
 
+const activeContext = await command('kubectl', ['config', 'current-context']);
+const testNode = qualificationNode(activeContext, process.env.COMPUTER_TEST_CONTEXT);
 await waitForLoad();
 const hostSwaps = readFileSync('/proc/swaps', 'utf8');
 const hostCorePattern = readFileSync('/proc/sys/kernel/core_pattern', 'utf8').trim();
@@ -496,7 +499,6 @@ acceptedMeasurement('hostCorePattern', hostCorePattern,
   'Host apport crash dumps are accepted on this dev box for the MVP; see #366.');
 try {
   evidence.sourceCommit = await command('git', ['rev-parse', 'HEAD']);
-  if (await command('kubectl', ['config', 'current-context']) !== 'k3d-ocn') throw new Error('k3d-ocn unavailable');
   if (await k('get', 'ns', namespace, '--ignore-not-found')) throw new Error('Probe namespace already exists');
   mkdirSync('apps/computer/.state', { recursive: true });
   await command('gcc', ['-static', '-s', '-O2', '-Wall', '-Wextra', '-Werror',
@@ -541,7 +543,7 @@ try {
     mkdirSync('/workspace/.agents/skills/probe',{recursive:true});
     writeFileSync('/workspace/AGENTS.md',data.prompt);
     writeFileSync('/workspace/.agents/skills/probe/SKILL.md',data.prompt);`, { prompt: canaries.prompt });
-  const nodeSwaps = await command('docker', ['exec', 'k3d-ocn-server-0', 'cat', '/proc/swaps']);
+  const nodeSwaps = await command('docker', ['exec', testNode, 'cat', '/proc/swaps']);
   acceptedMeasurement('nodeSwaps', nodeSwaps,
     'Host swap is accepted on this dev box for the MVP; see #366.');
   await startDriver();

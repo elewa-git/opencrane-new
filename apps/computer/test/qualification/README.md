@@ -11,6 +11,7 @@ in a separate child with its own short-lived permission.
 
 ## Main files
 
+- [Cluster selection](cluster/README.md) keeps both checks on the requested local node.
 - [credential.ts](credential.ts) uses the same issuer as the workers.
 - [credential.test.ts](credential.test.ts) checks the signed generation against the Pod identity.
 - [isolation.mjs](isolation.mjs) sends grants through the running bridge.
