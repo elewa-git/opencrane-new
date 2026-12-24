@@ -29,6 +29,7 @@ import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversation
 import { ConversationEventType } from './chat-event-type.ts';
 import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './data.ts';
 import {
+  TakeoverEvent,
   takeoverStartedLeaseDataSchema,
   takeoverEndedWithProofDataSchema,
 } from '@opencrane/events-computers-viewing/control';
@@ -78,14 +79,14 @@ export const computerEvents = [
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'takeover.started',
+    TakeoverEvent.Started,
     'computer',
     'A person started a live-view takeover of a computer.',
     takeoverStartedDataSchema.or(takeoverStartedLeaseDataSchema),
     { assistantId: 'asst_1', computerId: 'computer_1', requestedBy: 'mem_1' },
   ),
   event(
-    'takeover.ended',
+    TakeoverEvent.Ended,
     'computer',
     'A live-view takeover ended and control returned to the agent.',
     takeoverEndedDataSchema.or(takeoverEndedWithProofDataSchema),

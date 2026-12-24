@@ -18,7 +18,12 @@ It cannot include session details.
 
 Import the lease checks and `takeoverEvents` from
 `@opencrane/events-computers-viewing/control`. A refusal records a digest on
-the view stream. A request on the Computer stream identifies the requester,
+the view stream. `TakeoverEvent` names the records. `TakeoverRefusal` and
+`TakeoverEndReason` distinguish a refused request from an ended lease.
+`TakeoverPreparation` identifies the request or a timeout while pausing.
+`QuietProof` records whether the supervisor confirmed that work stopped.
+
+A request on the Computer stream identifies the requester,
 the Computer generation and the turns to pause. A start requires the receipt
 that confirms the pause, the writer session and the two expiry times.
 A renewal keeps the original expiry. A confirmed end needs the closure
