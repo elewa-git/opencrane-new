@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import { toolPolicyReplySchema, type toolPolicySchema, type ToolModeCommand }
   from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { ToolPolicyComponent } from './tool-policy.component';
 
 const readItem = {

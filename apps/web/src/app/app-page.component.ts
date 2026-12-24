@@ -10,7 +10,7 @@ import { SpendingComponent } from './features/models/spending/spending.component
 import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
 import { IntegrationDetailComponent } from './features/tools/integrations/integration-detail.component';
 import { ToolAccessExplanationComponent } from './features/tools/integrations/tool-access-explanation.component';
-import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
+import { ToolPolicyComponent } from './features/tools/policy/rules/tool-policy.component';
 import { WorkspaceComponent } from './features/conversations/workspace/workspace.component';
 import { DirectChatComponent } from './features/conversations/direct/direct-chat.component';
 import { ConversationsComponent } from './features/conversations/conversations.component';

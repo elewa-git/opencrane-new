@@ -20,7 +20,7 @@ waits for both its saved result and permission updates before it is shown as com
 
 | File | What it does |
 | --- | --- |
-| `tool-policy.component.*` | Show tool rules and forward changes to the [policy store](../../../../../state/tools/policy/tool-policy.store.ts). |
+| [Tool rules](rules/README.md) | Show tool rules and forward changes to the [policy store](../../../../../state/tools/policy/tool-policy.store.ts). |
 | [Policy choices](../../../../../state/tools/policy/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
 | `tool-audience.component.*` | Choose people and assistants, save access and link to explanations. |
 
@@ -44,5 +44,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/policy/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/policy/**/*.spec.ts'
 ```
