@@ -10,7 +10,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 ## Main files
 
-- [Listener shutdown](decision-listener.test.ts) checks that an unfinished request
+- [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
 - [Spending positions](spending-position.test.ts) reject saved pages from a different report and invalid positions.
 - [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.

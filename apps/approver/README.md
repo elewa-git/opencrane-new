@@ -1,0 +1,59 @@
+# Approver
+
+## What this is
+
+Private permission checks for Agent Gateway. A request
+identifies the computer, the member and the work the agent wants to do.
+The response tells the gateway whether it may proceed.
+
+## Where it fits
+
+The [current launcher](../../infra/dev-stack/private-services.ts) runs Approver
+in the same process as the budget writer. [Models](../../libs/models/main/README.md)
+checks permissions and spending. The [budget leader](../server/src/models-main.ts)
+supplies the writer and starts the gateway after the listener is ready.
+
+```mermaid
+flowchart LR
+  gateway["Agent Gateway"] -->|Check a request| listener["Approver"]
+  callers["Server and Ops"] -->|Existing private routes| listener
+  listener -->|Check the turn and policy| handler["Models"]
+  handler -->|Check available funds| writer["Budget writer"]
+```
+
+The [deployment plan](../../ARCHITECTURE.md#application-responsibilities)
+separates the current private routes. Only Agent Gateway will call Approver.
+Admin API will record policy changes separately. The gateway and Approver
+still need to handle single-use permissions across replicas before that split.
+
+## What it is responsible for
+
+Open the loopback port, install the [request handler](../../libs/models/main/src/decision.ts)
+and close connections during shutdown. The caller supplies the existing
+writer. Starting another writer could allow two charges for the same request.
+
+## Processes it handles
+
+1. Wait for the operating system to bind the requested port.
+2. Give the private address to the gateway. Check each request against the current policy.
+3. Disconnect outstanding requests when the owner closes the listener.
+
+## How to run or test it
+
+Start the [development stack](../../infra/dev-stack/README.md) for the whole
+service. The socket test uses a temporary local port and an in-memory event store.
+
+```sh
+nice -n 10 npm run typecheck -w apps/approver
+nice -n 10 npx vitest run apps/approver/test/decision-listener.test.ts
+```
+
+## Folders
+
+- [Private listener](src/README.md)
+- [Socket tests](test/README.md)
+
+## Where to read more
+
+See the [listener contract](README.robot.md) and the
+[permission checks](../../libs/models/main/src/admission/README.md).

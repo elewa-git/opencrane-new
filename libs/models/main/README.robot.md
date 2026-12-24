@@ -88,14 +88,14 @@ With `PG_TEST_URL` set to a disposable test database, run the focused accounting
 nice -n 10 npx vitest run libs/models/main/test/accounting.test.ts --maxWorkers=1
 ```
 
-`apps/server/src/models-main.ts` is the supervised process entrypoint; the dev
-stack supplies its NATS command credentials, projection database, silo/OpenFGA
+The [private launcher](../../../infra/dev-stack/private-services.ts) supplies Approver
+to the [budget leader](../../../apps/server/src/models-main.ts). The development stack supplies its NATS command credentials, projection database, silo/OpenFGA
 binding, lifecycle public JWKS file, `TOKEN_ISSUER`, state directory and three ports. On a fresh stream, the model process explicitly
 records `installation-default` as the personal paying group; installation may
 override it with `DEFAULT_PAYING_GROUP_ID`. Replay never replaces a stored default.
 `MODEL_DECISION_URL` and the existing `TOKEN_SIGNING_KEY_FILE`/`TOKEN_ISSUER`
 enable the server configuration route. In development this route calls the
-[private listener](src/admission/decision-listener.ts) at `http://127.0.0.1:43001`
+[private listener](../../../apps/approver/src/main.ts) at `http://127.0.0.1:43001`
 by default. The [handler](src/decision.ts) uses the public keys to check the signature.
 `MODEL_UPSTREAM` and `MODEL_KEY_FILE` select the dev-stack stub; the default
 production upstream remains OpenAI. Dev-stack startup always selects the stub. Only the public JWKS

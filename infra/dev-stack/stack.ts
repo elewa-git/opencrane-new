@@ -1,3 +1,5 @@
+/** @file Start and stop the local silo and keep each service on the ports assigned to its stack. */
+
 import { prepareConnectionCustody, prepareConnectionCustodyFile } from './connection-custody-setup.ts';
 import './stack-entry.ts';
 import { fleetProviderRefusal, requireAutomatedJourney, requireFleetStandInProvider,
@@ -590,6 +592,7 @@ async function prepareModelsSettings(options: ModelsStartupOptions) {
   return { memoryGateway, modelSettings };
 }
 
+/** Prepare the installation and start its services in the order their dependencies become ready. */
 async function up(fresh: boolean) {
   const settingsPresent = await exists(`${directory}/settings.env`);
   const firstStart = fresh || !settingsPresent;
@@ -769,6 +772,7 @@ async function up(fresh: boolean) {
   const modelsStartup = { settings, custody, binding, approvalRoute,
     approvalRevision, gatewayBinary };
   const { memoryGateway, modelSettings } = await prepareModelsSettings(modelsStartup);
+  /** Wait for gateway readiness before allowing the rest of the stack to use the private services. */
   async function startModels() {
     const models = modelsEnvironment(modelSettings, directory, managed, real);
     if (secondary) {
@@ -781,7 +785,7 @@ async function up(fresh: boolean) {
         MODEL_STUB_PAUSE_ON_STOP: '1', NODE_OPTIONS: '--max-old-space-size=256' });
       await compose('up', '-d', 'models');
     } else {
-      await start('models', ['--experimental-strip-types', 'apps/server/src/models-main.ts'], models);
+      await start('models', ['--experimental-strip-types', 'infra/dev-stack/private-services.ts'], models);
     }
     function ready() {
       return healthy(`http://127.0.0.1:${settings['MODEL_READINESS_PORT']}/healthz/ready`);

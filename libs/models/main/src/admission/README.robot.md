@@ -32,7 +32,7 @@ command reference to check the result.
 
 The [listener settings](decision-listener.types.ts) pair the installation's credentials
 and history reader with the available services.
-The [listener](decision-listener.ts) binds to `127.0.0.1`. Pass a port to
+The [listener](../../../../../apps/approver/src/main.ts) binds to `127.0.0.1`. Pass a port to
 `startDecision` or let the operating system choose one. Wait for the returned
 URL before sending requests. Call `close` on shutdown to disconnect active
 requests and wait for the server to stop.

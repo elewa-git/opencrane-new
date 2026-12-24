@@ -10,7 +10,8 @@ const execute = promisify(execFile);
 
 async function includesPrivateProviderStartup() {
   const directory = await mkdtemp(join(tmpdir(), 'provider-build-context-'));
-  const files = ['infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
+  const files = ['apps/approver/src/main.ts', 'infra/dev-stack/private-services.ts',
+    'infra/package/model-settings.ts', 'infra/package/provider-secrets.mjs',
     'infra/dev-stack/journey-guard.ts', 'infra/dev-stack/model-stub.ts',
     'infra/dev-stack/chat-links-model.ts', 'infra/dev-stack/file-sharing-model.ts',
     'infra/dev-stack/memory-tool-model.ts',
@@ -25,7 +26,7 @@ async function includesPrivateProviderStartup() {
       lines.push(`COPY ${file} /${file}`);
     }
     // Use the real root build context and its allow-list, without building the application.
-    for (const folder of ['libs', 'apps/server/src', 'infra/dev-stack', 'infra/package',
+    for (const folder of ['libs', 'apps/approver/src', 'apps/server/src', 'infra/dev-stack', 'infra/package',
       'scripts/private-memory-qualification']) {
       lines.push(`COPY ${folder} /${folder}`);
     }
@@ -64,7 +65,8 @@ async function checksRecursiveRuntimeImports(output) {
   }
   const result = await runChecker();
   assert.match(result.stdout, /PASS .* packaged runtime modules/u);
-  const required = ['infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
+  const required = ['apps/approver/src/main.ts', 'infra/dev-stack/private-services.ts',
+    'infra/dev-stack/file-sharing-model.ts', 'infra/dev-stack/exec-tool-call.ts',
     'infra/dev-stack/memory-tool-model.ts',
     'infra/dev-stack/terminal-masking-example.ts',
     'infra/package/pilot-memory-history.ts', 'infra/package/pilot-memory-evidence.ts',

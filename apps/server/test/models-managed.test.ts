@@ -31,7 +31,7 @@ async function startModels(setup: Setup, patch: NodeJS.ProcessEnv = {}) {
     OPENFGA_API_URL: setup.binding.apiUrl, OPENFGA_STORE_ID: setup.binding.storeId,
     OPENFGA_MODEL_ID: setup.binding.authorizationModelId, ...patch };
   const child = spawn(process.execPath,
-    ['--experimental-strip-types', resolve('apps/server/src/models-main.ts')],
+    ['--experimental-strip-types', resolve('infra/dev-stack/private-services.ts')],
     { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let diagnostics = '';
   function capture(chunk: Buffer) {

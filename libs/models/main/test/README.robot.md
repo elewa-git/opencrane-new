@@ -40,7 +40,7 @@ This is test-only support and is not imported by either production entry point.
 
 ## Private listener requests
 
-[Listener shutdown](decision-listener.test.ts) starts the service on an available
+[Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) starts the service on an available
 loopback port with a local event store in memory. It leaves a budget request
 unfinished after the server accepts the headers. Closing the service must
 disconnect that request and allow the caller to close the service again.

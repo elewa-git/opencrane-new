@@ -560,7 +560,7 @@
       "count": 1
     }
   },
-  "libs/models/main/src/admission/decision-listener.ts": {
+  "apps/approver/src/main.ts": {
     "max-params": {
       "count": 1
     }

@@ -16,8 +16,9 @@ to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
 for the member's personal assistant.
 
-A separate [models process](../../../apps/server/src/models-main.ts) in `apps/server`
-runs the private decision service and the budget writer. It starts
+The [private launcher](../../../infra/dev-stack/private-services.ts) runs
+[Approver](../../../apps/approver/README.md) alongside the
+[budget writer](../../../apps/server/src/models-main.ts). The writer starts
 [AgentGateway](../../../GLOSSARY.md#agentgateway-ai-gateway), which asks that
 service for permission before forwarding an assistant's request.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
@@ -35,7 +36,8 @@ request when Server receives a Memory tool call. Models checks current access.
 flowchart LR
   callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, personal plans and spending"]
   assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
-  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| models
+  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| approver["apps/approver"]
+  approver -->|checks each request| models
   models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
   models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
   models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]

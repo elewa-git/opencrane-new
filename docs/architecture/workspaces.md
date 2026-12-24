@@ -9,6 +9,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 
 ```mermaid
 flowchart LR
+  approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   demo-mcp["apps/demo-mcp"] -.-> demo-mcpLibs["events"]
   ops["apps/ops"] -.-> opsLibs["agents, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
@@ -23,6 +24,7 @@ for the rules that apply when adding a dependency.
 
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
+| [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/demo-mcp`](../../apps/demo-mcp/README.md) | `demo-mcp` | `events` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |

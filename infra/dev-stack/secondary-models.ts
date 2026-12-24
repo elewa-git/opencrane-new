@@ -52,4 +52,4 @@ if (localStandIn) {
   const { startModelStub } = await import('./model-stub.ts');
   startModelStub();
 }
-await import('../../apps/server/src/models-main.ts');
+await import('./private-services.ts');

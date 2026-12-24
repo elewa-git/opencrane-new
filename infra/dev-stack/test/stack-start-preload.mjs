@@ -115,7 +115,7 @@ childProcess.execFile = execFixture;
 let modelMemoryGeneration;
 function spawnFixture(_command, args, options) {
   record(`spawn ${args.join(' ')}`);
-  if (args.includes('apps/server/src/models-main.ts')) {
+  if (args.includes('infra/dev-stack/private-services.ts')) {
     assert.equal(options.env.MEMORY_MCP_UPSTREAM, '127.0.0.1:48000');
     assert(options.env.TOKEN_SIGNING_KEY_FILE.endsWith('/token-signing-key.pem'));
     modelMemoryGeneration = options.env.MEMORY_MCP_GENERATION;
@@ -251,7 +251,10 @@ const packages = new Map([
   ['pg', 'export class Pool {}'],
   ['@opencrane/auth', 'export async function tokenIssuer() { return { jwks: {} }; }'],
   ['@opencrane/authz', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
-  ['@opencrane/event-store', `export async function connectEventStore() {
+  ['@opencrane/event-store', `export function envelope(silo, subject, type, data) {
+      return { silo, subject, type, data };
+    }
+    export async function connectEventStore() {
     return { store: {
       async head(subject) { return subject?.startsWith('budget-') ? 0 : 1; },
       async append({ event }) {
@@ -260,14 +263,11 @@ const packages = new Map([
       },
     }, async close() {} };
   }`],
-  ['@opencrane/models', `export function readToolPolicy() {}
-    export async function installMemoryPolicy(_store, silo) {
+  ['@opencrane/tools', `export async function installMemoryPolicy(_store, silo) {
       globalThis.startFixture.failureAt('memory-policy-installation');
       globalThis.startFixture.record('memory-policy-installed ' + silo);
-    }
-    export function envelope(silo, subject, type, data) {
-      return { silo, subject, type, data };
-    }
+    }`],
+  ['@opencrane/models', `export function readToolPolicy() {}
     export async function managedProviderCallsEnabled() {
       globalThis.startFixture.record('provider-verification');
       return globalThis.startFixture.isSwitchedOn();

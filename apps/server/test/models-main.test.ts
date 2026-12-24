@@ -21,7 +21,7 @@ import { chatCommand } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { tokenIssuer } from '@opencrane/auth';
 
-const modelsMain = resolve('apps/server/src/models-main.ts');
+const modelsMain = resolve('infra/dev-stack/private-services.ts');
 const agentgateway = resolve('spikes/s0-1c-real-model-smoke/.tools/agentgateway-linux-amd64');
 
 it('keeps running through a slow NATS reply and ingests later usage', async () => {
@@ -177,7 +177,7 @@ it.each([undefined, { d: 'not-a-private-key' }, { alg: 'ES384' }, { crv: 'P-384'
     await writeFile(`${directory}/jwks.json`, JSON.stringify({ keys: jwks.keys.map(key => ({ ...key, ...patch })) }));
     // Stop at binary verification, before the gateway can load any provider credential.
     await writeFile(`${directory}/gateway`, 'deliberately untrusted test binary');
-    const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('apps/server/src/models-main.ts')], {
+    const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('infra/dev-stack/private-services.ts')], {
       timeout: 20_000,
       env: { ...process.env, ...nats.env(), DATABASE_URL: await dbs.postgres(), SILO_ID: 'test',
         TOKEN_ISSUER: 'https://lifecycle.test/', MODEL_STATE_DIR: directory, MODEL_JWKS_FILE: `${directory}/jwks.json`, MODEL_DECISION_PORT: '0',
@@ -211,7 +211,7 @@ it.each(['startup', 'migration'] as const)('upgrades an existing budget through 
       OPENFGA_API_URL: 'http://127.0.0.1:1', OPENFGA_STORE_ID: 'test', OPENFGA_MODEL_ID: 'test' };
     for (let restart = 0; restart < 2; restart++) {
       if (mode === 'startup') {
-        const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('apps/server/src/models-main.ts')], { timeout: 20_000, env })
+        const result = await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('infra/dev-stack/private-services.ts')], { timeout: 20_000, env })
           .then(() => '', (error: unknown) => z.object({ stderr: z.string() }).parse(error).stderr);
         expect(result).toContain('Gateway digest mismatch');
       } else await promisify(execFile)(process.execPath, ['--experimental-strip-types', resolve('apps/ops/src/migrate-budget-default.ts')], { timeout: 20_000, env });

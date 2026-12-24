@@ -78,6 +78,8 @@ Not built yet:
 
 ## Processes it handles
 
+The [private launcher](private-services.ts) starts Approver with the budget leader.
+
 1. **A developer claims a stack.** A claim reserves one of two spare copies.
    Each copy has its own ports, data and private keys. Cleanup removes only that copy.
 
@@ -86,8 +88,7 @@ Not built yet:
    [Provider setup](provider-setup.ts) checks each saved change through
    [Protocol](../../libs/protocol/main/src/providers/setup.ts). A missing reply
    triggers a lookup of the original command so setup cannot repeat a paid test.
-   It waits for competing writes while it sets
-   up ownership, then checks owner permissions and website readiness before
+   It waits for ownership changes to finish, then checks owner permissions and website readiness before
    running the core browser journey by default. The chat check gives the assistant
    time to start its reply. A focused approval run can start
    the services first and run its browser checks after the demo is ready. The status

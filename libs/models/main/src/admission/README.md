@@ -15,7 +15,7 @@ Check permission again before making the connection and while it stays open.
 
 ## Main files
 
-- [The private listener](decision-listener.ts) accepts requests on this machine
+- [The private listener](../../../../../apps/approver/src/main.ts) accepts requests on this machine
   and closes open connections on shutdown.
 - [Private routes](decision-internal.ts) send saved events to the budget actor
   and pass tool calls to the dispatcher.
@@ -54,8 +54,9 @@ Check permission again before making the connection and while it stays open.
 
 ## How it connects
 
-The [models process](../../../../../apps/server/src/models-main.ts) starts the gateway
-and [private listener](decision-listener.ts). The [request handler](../decision.ts)
+The [private launcher](../../../../../infra/dev-stack/private-services.ts) connects the
+[budget leader](../../../../../apps/server/src/models-main.ts) to the gateway
+and [private listener](../../../../../apps/approver/src/main.ts). The [request handler](../decision.ts)
 checks the caller and the turn. PostgreSQL [read tables](../../../../projections/README.md)
 point to events. The [event store](../../../../event-store/README.md) supplies
 the records to check. If permission ends, an open web connection closes too.

@@ -1,0 +1,22 @@
+# Approver socket tests
+
+Exercise the real listener without a running gateway or a paid provider.
+
+## What it is responsible for
+
+Check that the private service listens on loopback and releases unfinished requests.
+
+## Main files
+
+[decision-listener.test.ts](decision-listener.test.ts) leaves a budget request
+unfinished, closes the listener and checks that closing it again succeeds.
+
+## How it connects
+
+The test runs the [application entry point](../src/main.ts) with an in-memory
+[model history](../../../libs/models/main/test/support/model-admission.ts).
+It needs no provider or separate database.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run apps/approver/test` from the repository root.

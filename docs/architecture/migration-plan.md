@@ -274,8 +274,9 @@ active budget writer per silo, including during upgrades and recovery.
 
 ### Separate the current paths
 
-The [private listener](../../libs/models/main/src/admission/decision-listener.ts)
-opens a loopback socket. Its [test](../../libs/models/main/test/decision-listener.test.ts)
+The [private launcher](../../infra/dev-stack/private-services.ts) wires the two application
+entry points together. The [Approver listener](../../apps/approver/src/main.ts)
+opens a loopback socket. Its [test](../../apps/approver/test/decision-listener.test.ts)
 checks that shutdown closes unfinished requests. The
 [handler](../../libs/models/main/src/decision.ts) still uses the in-process
 budget actor and the MCP dispatcher. Moving the entry point alone leaves that

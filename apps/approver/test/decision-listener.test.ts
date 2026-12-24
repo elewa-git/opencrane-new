@@ -1,9 +1,10 @@
 import { once } from 'node:events';
 import { request, Server } from 'node:http';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { BudgetActor, startDecision } from '../src/index.ts';
-import type { DecisionConversationReader } from '../src/admission/decision-conversation.ts';
-import { privateChatHistory } from './support/model-admission.ts';
+import { BudgetActor } from '@opencrane/models';
+import { startDecision } from '../src/main.ts';
+import type { DecisionConversationReader } from '@opencrane/models';
+import { privateChatHistory } from '@opencrane/models/testing/admission';
 
 /** Check the real socket without starting the gateway or using a provider. */
 async function closePrivateListener()

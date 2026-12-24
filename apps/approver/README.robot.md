@@ -1,0 +1,26 @@
+# Approver listener contract
+
+## Startup
+
+The [shared launcher](../../infra/dev-stack/private-services.ts) passes
+[startDecision](src/main.ts) to the [budget leader](../server/src/models-main.ts).
+Call it only after the silo lease has been acquired. The leader supplies the
+budget actor, service identity, authorisation binding, verification settings,
+tool dispatch operations and network relays. Keep the same actor during shutdown.
+
+The supplied port is `MODEL_DECISION_PORT`. Tests may pass zero. Bind only
+to `127.0.0.1`. Wait for the listening event before returning the URL,
+model list and close function. Binding errors reject startup.
+
+## Request handling and shutdown
+
+[Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
+describes current internal routes. One handler owns the permission state for
+this listener. The current single-use dispatch checks require the same process
+for authorisation and dispatch. A separate deployment must preserve that check
+across replicas before receiving traffic.
+
+Call `close()` to close active requests and wait for the server to stop.
+Closing a stopped listener succeeds. Run the [socket test](test/decision-listener.test.ts)
+for the pending request and repeated close cases. Use the
+[launcher tests](../server/test/models-main.test.ts) to check writer recovery.

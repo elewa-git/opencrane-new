@@ -247,7 +247,7 @@ async function selectsCorrect() {
   const facts = vi.spyOn(reads, 'listFacts');
   const context = vi.spyOn(delivery, 'readRecallContext');
   const append = vi.spyOn(EventStore.prototype, 'append');
-  const dispatch = vi.spyOn(models, 'startDecision');
+  const dispatch = vi.spyOn(models, 'decisionHandler');
   function restoreSpies() { vi.restoreAllMocks(); }
   onTestFinished(restoreSpies);
   const tools = await buildPrivateTurnCorrectTools(input);

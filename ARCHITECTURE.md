@@ -49,8 +49,9 @@ Follow the [survey store](apps/web/state/onboarding/survey.store.ts),
 [desktop route](apps/server/src/computers/view.ts) or
 [worker](apps/ops/src/worker.ts) to see how each request starts.
 
-The [model process](apps/server/src/models-main.ts) starts the gateway as a
-child process. The [Decisions listener](libs/models/main/src/admission/decision-listener.ts)
+The [private launcher](infra/dev-stack/private-services.ts) supplies Approver to the
+[budget leader](apps/server/src/models-main.ts). The leader starts the gateway as a
+child process. The [Approver listener](apps/approver/src/main.ts)
 opens a loopback port and uses the budget actor in the same Node process. The [packaged installation](infra/package/chart/templates/apps.yaml)
 runs the models container beside Server in one Pod. The
 [five independent deployments](#application-responsibilities) are the target.

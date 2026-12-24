@@ -13,7 +13,9 @@ and reported usage. The request handlers stay grouped by the work people do.
 
 - [main.ts](main.ts) starts the service and [server.ts](server.ts) registers HTTP routes.
 - [websocket.ts](websocket.ts) and [realtime.ts](realtime.ts) handle live connections.
-- [models-main.ts](models-main.ts) starts the model and spending process.
+- [models-main.ts](models-main.ts) holds the budget lease. The
+  [private launcher](../../../infra/dev-stack/private-services.ts) supplies
+  [Approver](../../approver/src/main.ts), which owns the private socket.
 - [models-route.ts](models-route.ts) keeps personal account setup separate from organisation payment.
 - [routine-routes.ts](routine-routes.ts) registers routine reads.
 

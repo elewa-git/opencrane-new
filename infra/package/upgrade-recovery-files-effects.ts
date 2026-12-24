@@ -1,6 +1,6 @@
 import { expect, vi } from 'vitest';
 import * as auth from '@opencrane/auth';
-import * as models from '@opencrane/models';
+import * as approver from '../../apps/approver/src/main.ts';
 import * as routes from '@opencrane/files-submission/upload';
 import * as scanner from '@opencrane/files';
 import * as delivery from '../../apps/server/src/files/delivery.ts';
@@ -15,7 +15,7 @@ export function recoveryEffectProbes() {
     ['delivery', vi.spyOn(delivery, 'sendFile')],
     ['scheduler', vi.spyOn(scheduler, 'claimRoutineDue')],
     ['credential', vi.spyOn(auth, 'computerCredentials')],
-    ['model', vi.spyOn(models, 'startDecision')],
+    ['model', vi.spyOn(approver, 'startDecision')],
     ['tool', vi.spyOn(tools, 'mcpDispatch')],
   ] as const;
   function refuseEffect(): never {
