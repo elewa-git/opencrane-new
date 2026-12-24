@@ -8,7 +8,7 @@ import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
   from '@opencrane/conversations/tool-delivery';
 import { turnMessage, type AgentSession } from '@opencrane/conversations/bridge-input';
 import { agentSessionData } from '@opencrane/conversations';
-import { parseComputerTurn } from '../../computer/test/support/turn-parser.ts';
+import { parseComputerTurn } from '../../../../../computer/test/support/turn-parser.ts';
 
 const toolDefinition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });
 

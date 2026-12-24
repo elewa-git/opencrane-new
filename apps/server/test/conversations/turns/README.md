@@ -12,6 +12,9 @@ Check that a failed turn saves a reason the reader can use.
 
 - [Admission](admission/README.md) checks access, credentials and safe failure reports.
 
+- [Turn input and tools](tools/README.md) check attachments, consent and
+  which tools the assistant can use.
+
 ## How it connects
 
 [Server chat handlers](../../../src/chat/README.md) use the

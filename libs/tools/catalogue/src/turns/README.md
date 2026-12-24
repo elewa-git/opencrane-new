@@ -25,5 +25,5 @@ The agent sends calls through the gateway, which checks access again.
 Run from the repository root with the [test services](../../README.robot.md#turn-access).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts apps/server/test/private-tools-approval.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tools.test.ts apps/server/test/private-tools-approval.test.ts
 ```

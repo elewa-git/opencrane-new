@@ -1,6 +1,6 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { seedMemoryHistory } from './support/memory-history-seed.ts';
+import { seedMemoryHistory } from '../../../support/memory-history-seed.ts';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { readToolPolicy } from '@opencrane/models';

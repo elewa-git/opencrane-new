@@ -246,7 +246,7 @@ const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
     'apps/server/src/chat/bridge-conversation.ts',
     'apps/server/test/saved-upload-guards.test.ts',
     'apps/server/test/shared-assistant.test.ts',
-    'apps/server/test/turn-tools.test.ts',
+    'apps/server/test/conversations/turns/tools/turn-tools.test.ts',
   ]);
 
 // Only the authenticated route and two direct tests submit a personal tool choice.

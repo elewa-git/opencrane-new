@@ -497,7 +497,7 @@ A different turn replaces that entry only after preparation succeeds.
 The list alone grants no permission to call a tool. The session must allow
 reviewed tools and have an access binding for `mayOfferTurnTools` to return true.
 
-Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
+Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
 Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
