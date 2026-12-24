@@ -1,24 +1,25 @@
 /** @file Check replay permissions and the projections rebuilt from saved history. */
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { promisify } from "node:util";
-import { expect, it, vi } from "vitest";
+import { promisify } from 'node:util';
+import { expect, it, vi } from 'vitest';
 import {
   deleteStoreById,
   listRebuildStores,
   rebuildMembers,
-} from "@opencrane/authz";
-import { databases, openfga } from "@opencrane/authz/testing";
-import { event, natsFixture } from "@opencrane/event-store/testing";
-import { createLogger } from "@opencrane/observability";
-import { mcpCatalogue, pgDb, ProjectionRunner } from "@opencrane/projections";
-import { replay } from "../../src/replay.ts";
+} from '@opencrane/authz';
+import { databases, openfga } from '@opencrane/authz/testing';
+import { event, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor, budgets } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { envelope, history, type EventStore } from '@opencrane/event-store';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
+import { createLogger } from '@opencrane/observability';
+import { mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
+
+import { replay } from '../../src/replay.ts';
 
 const exec = promisify(execFile);
 
@@ -154,175 +155,244 @@ async function upgradeLegacyBudget()
 it('upgrades pending and settled legacy budget projections to actor totals and keeps them identical after replay',
   upgradeLegacyBudget, 60_000);
 
-it("replays with projection credentials and cannot publish events", async () => {
+/** Keep the command output in the test without writing it to the terminal. */
+function collectOutput()
+{
+  const lines: string[] = [];
+  function record(line: string)
+  {
+    lines.push(line);
+  }
+
+  const output = vi.spyOn(console, 'log');
+  output.mockImplementation(record);
+  return { lines, output };
+}
+
+/** Check both the command summary and the broker's refusal to accept writes. */
+async function checkProjectionPermissions()
+{
   const nats = await natsFixture();
-  const output = vi.spyOn(console, "log").mockImplementation(() => undefined);
+  const { output } = collectOutput();
   try {
-    const appended = await nats.store.append({
-      event: event("dry-run"),
-      expectedSequence: 0,
-    });
-    expect(appended.status).toBe("appended");
-    await replay(["members", "--dry-run"], nats.env("projection"));
-    expect(output).toHaveBeenCalledWith(
-      "DRY RUN: members can replay 1 events; nothing changed.",
-    );
-    const connection = await nats.client("projection");
+    const change = { event: event('dry-run'), expectedSequence: 0 };
+    const appended = await nats.store.append(change);
+    const status = expect(appended.status);
+    status.toBe('appended');
+    await replay(['members', '--dry-run'], nats.env('projection'));
+    const summary = expect(output);
+    summary.toHaveBeenCalledWith('DRY RUN: members can replay 1 events; nothing changed.');
+
+    const connection = await nats.client('projection');
     const statuses = connection.status();
-    const refusal = (async () => {
+    async function waitForRefusal()
+    {
       for await (const status of statuses) {
-        if (status.type === "error") return status.error;
+        if (status.type === 'error')
+          return status.error;
       }
-      throw new Error("Connection ended without a permission refusal");
-    })();
-    connection.publish("ev.member.attack", "{}");
-    await expect(refusal).resolves.toMatchObject({
-      operation: "publish",
-      subject: "ev.member.attack",
-    });
+      throw new Error('Connection ended without a permission refusal');
+    }
+
+    const refusal = waitForRefusal();
+    connection.publish('ev.member.attack', '{}');
+    const failure = expect(await refusal);
+    failure.toMatchObject({ operation: 'publish', subject: 'ev.member.attack' });
   } finally {
     output.mockRestore();
     await nats.close();
   }
-});
+}
 
-it("refuses an online OpenFGA rebuild without the stop confirmation", async () => {
+/** Refuse a rebuild while another process could still be using the active store. */
+async function requireStopConfirmation()
+{
   const nats = await natsFixture();
   try {
-    await expect(
-      replay(["openfga"], nats.env("projection")),
-    ).rejects.toThrow("stop decisions");
+    const attempt = replay(['openfga'], nats.env('projection'));
+    const failure = expect(attempt);
+    await failure.rejects.toThrow('stop decisions');
   } finally {
     await nats.close();
   }
-});
+}
 
-it.skipIf(!process.env["PG_TEST_URL"])(
-  "runs the MCP catalogue replay command with projection credentials and PostgreSQL",
-  async () => {
-    const dbs = await databases();
-    const nats = await natsFixture();
-    const db = pgDb(dbs.queue);
-    try {
-      const registered = event("registered", "mcp-odoo", "mcp.server_registered");
-      const registeredData = { ...registered.data };
-      Reflect.deleteProperty(registeredData, "memberId");
-      expect((await nats.store.append({
-        event: { ...registered, data: { ...registeredData, serverId: "odoo" } },
-        expectedSequence: 0,
-      })).status).toBe("appended");
-      const mode = event("mode", "mcp-odoo", "mcp.tool_mode_set");
-      const modeData = { ...mode.data };
-      Reflect.deleteProperty(modeData, "memberId");
-      expect((await nats.store.append({
-        event: { ...mode, data: { ...modeData, serverId: "odoo", toolName: "read", mode: "allow" } },
-        expectedSequence: 1,
-      })).status).toBe("appended");
-      const runner = new ProjectionRunner(
-        db,
-        nats.reader,
-        createLogger("mcp-replay-test", { level: "silent" }),
-      );
-      await runner.initialise(mcpCatalogue);
-      await runner.run(mcpCatalogue);
+/** Seed both a server and a tool policy before testing the catalogue rebuild. */
+async function registerTool(store: EventStore)
+{
+  const registered = event('registered', 'mcp-odoo', 'mcp.server_registered');
+  const serverData = { ...registered.data, serverId: 'odoo' };
+  Reflect.deleteProperty(serverData, 'memberId');
+  const serverEvent = { ...registered, data: serverData };
+  const server = await store.append({ event: serverEvent, expectedSequence: 0 });
+  const serverStatus = expect(server.status);
+  serverStatus.toBe('appended');
 
-      const { stdout } = await exec(
-        "npm",
-        ["run", "replay", "--", "mcp-catalogue", "--verify"],
-        {
-          env: {
-            ...process.env,
-            ...nats.env("projection"),
-            DATABASE_URL: String(dbs.queue.options.connectionString),
-            LOG_LEVEL: "silent",
-          },
-        },
-      );
+  const mode = event('mode', 'mcp-odoo', 'mcp.tool_mode_set');
+  const modeData = { ...mode.data, serverId: 'odoo', toolName: 'read', mode: 'allow' };
+  Reflect.deleteProperty(modeData, 'memberId');
+  const modeEvent = { ...mode, data: modeData };
+  const policy = await store.append({ event: modeEvent, expectedSequence: 1 });
+  const toolStatus = expect(policy.status);
+  toolStatus.toBe('appended');
+}
 
-      expect(stdout).toContain(
-        "PASS: mcp-catalogue switched atomically at event 2; rebuilt state matched the live projection.",
-      );
-      expect((await db.query("SELECT server_id FROM mcp_catalogue")).rows)
-        .toEqual([{ server_id: "odoo" }]);
-      expect((await db.query("SELECT tool_name, mode FROM mcp_tool_modes")).rows)
-        .toEqual([{ tool_name: "read", mode: "allow" }]);
-      expect(await runner.checkpoint(mcpCatalogue)).toBe(2);
-      const generation = async () => (await db.query(
-        "SELECT generation FROM projection_generations WHERE name = $1", [mcpCatalogue.name],
-      )).rows[0]?.["generation"];
-      // An equal rebuild keeps the generation; a repair bumps it so readers reload.
-      expect(Number(await generation())).toBe(0);
-      await db.query("UPDATE mcp_tool_modes SET mode = 'block'");
-      await exec("npm", ["run", "replay", "--", "mcp-catalogue"], {
-        env: {
-          ...process.env,
-          ...nats.env("projection"),
-          DATABASE_URL: String(dbs.queue.options.connectionString),
-          LOG_LEVEL: "silent",
-        },
-      });
-      expect((await db.query("SELECT mode FROM mcp_tool_modes")).rows).toEqual([{ mode: "allow" }]);
-      expect(Number(await generation())).toBe(1);
-    } finally {
-      await nats.close();
-      await dbs.close();
-    }
-  },
-  30_000,
-);
+/** Check that only a repair makes readers reload the projected catalogue. */
+async function rebuildCatalogue()
+{
+  const dbs = await databases();
+  const nats = await natsFixture();
+  const db = pgDb(dbs.queue);
+  const silent = 'silent';
+  const logger = createLogger('mcp-replay-test', { level: silent });
+  const runner = new ProjectionRunner(db, nats.reader, logger);
+  const env = {
+    ...process.env, ...nats.env('projection'),
+    DATABASE_URL: String(dbs.queue.options.connectionString), LOG_LEVEL: silent,
+  };
 
-it("retains completed OpenFGA rebuilds and lets the operator remove only a stale store", async () => {
+  async function checkGeneration(expected: number)
+  {
+    const sql = 'SELECT generation FROM projection_generations WHERE name = $1';
+    const result = await db.query<{ generation: string | number }>(sql, [mcpCatalogue.name]);
+    const generation = expect(Number(result.rows[0]?.generation));
+    generation.toBe(expected);
+  }
+
+  try {
+    await registerTool(nats.store);
+    await runner.initialise(mcpCatalogue);
+    await runner.run(mcpCatalogue);
+
+    const args = ['run', 'replay', '--', 'mcp-catalogue'];
+    const verify = [...args, '--verify'];
+    const { stdout } = await exec('npm', verify, { env });
+    const summary = expect(stdout);
+    summary.toContain(
+      'PASS: mcp-catalogue switched atomically at event 2; rebuilt state matched the live projection.',
+    );
+    const servers = await db.query<{ server_id: string }>('SELECT server_id FROM mcp_catalogue');
+    const entries = expect(servers.rows);
+    entries.toEqual([{ server_id: 'odoo' }]);
+    const selectTools = 'SELECT tool_name, mode FROM mcp_tool_modes';
+    const tools = await db.query<{ tool_name: string; mode: string }>(selectTools);
+    const policy = expect(tools.rows);
+    policy.toEqual([{ tool_name: 'read', mode: 'allow' }]);
+    const checkpoint = expect(await runner.checkpoint(mcpCatalogue));
+    checkpoint.toBe(2);
+    await checkGeneration(0);
+
+    await db.query("UPDATE mcp_tool_modes SET mode = 'block'");
+    await exec('npm', args, { env });
+    const modes = await db.query<{ mode: string }>('SELECT mode FROM mcp_tool_modes');
+    const repaired = expect(modes.rows);
+    repaired.toEqual([{ mode: 'allow' }]);
+    await checkGeneration(1);
+  } finally {
+    await nats.close();
+    await dbs.close();
+  }
+}
+
+/** Verify that the operator can remove a stale store while the active one stays protected. */
+async function checkStoreCommands(apiUrl: string, staleId: string, activeId: string)
+{
+  const env = { OPENFGA_API_URL: apiUrl, OPENFGA_STORE_ID: activeId, SILO_ID: 'test' };
+  function listsStaleStore(line: string)
+  {
+    return line.startsWith(`${staleId}\t`) && line.endsWith('\tno');
+  }
+
+  function listsActiveStore(line: string)
+  {
+    return line.startsWith(`${activeId}\t`) && line.endsWith('\tyes');
+  }
+
+  const { lines, output } = collectOutput();
+  try {
+    await replay(['openfga', '--list-stores'], env);
+    const listing = expect(lines);
+    listing.toContain('ID\tNAME\tCREATED\tACTIVE');
+    const stale = expect(lines.some(listsStaleStore));
+    stale.toBe(true);
+    const active = expect(lines.some(listsActiveStore));
+    active.toBe(true);
+    const deletion = expect(replay(['openfga', '--delete-store', activeId], env));
+    await deletion.rejects.toThrow('active OpenFGA store');
+    await replay(['openfga', '--delete-store', staleId], env);
+  } finally {
+    output.mockRestore();
+  }
+}
+
+/** Interrupt a third rebuild and verify the first two stores survive it. */
+async function retainCompletedStores()
+{
   const dbs = await databases();
   const fga = await openfga(await dbs.postgres());
   const nats = await natsFixture();
-  const prefix = "members-test-rebuild-";
-  try {
-    expect((await nats.store.append({ event: event("joined"), expectedSequence: 0 })).status)
-      .toBe("appended");
-    const first = await rebuildMembers(fga.apiUrl, "test", nats.reader);
-    const second = await rebuildMembers(fga.apiUrl, "test", nats.reader);
-    const failingSource = {
-      head: () => Promise.resolve(2),
-      async *subscribe(fromSequence: number, signal?: AbortSignal) {
-        for await (const stored of nats.reader.subscribe(fromSequence, signal)) {
-          yield stored;
-          throw new Error("injected rebuild failure");
-        }
-      },
-    };
-    await expect(rebuildMembers(fga.apiUrl, "test", failingSource))
-      .rejects.toThrow("injected rebuild failure");
-    expect((await listRebuildStores(fga.apiUrl, prefix)).map(({ id }) => id).sort())
-      .toEqual([first.binding.storeId, second.binding.storeId].sort());
+  const prefix = 'members-test-rebuild-';
 
-    const output = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const env = {
-      OPENFGA_API_URL: fga.apiUrl,
-      OPENFGA_STORE_ID: second.binding.storeId,
-      SILO_ID: "test",
-    };
-    try {
-      await replay(["openfga", "--list-stores"], env);
-      const lines = output.mock.calls.map(([line]) => String(line));
-      expect(lines).toContain("ID\tNAME\tCREATED\tACTIVE");
-      expect(lines.some((line) => line.startsWith(`${first.binding.storeId}\t`) && line.endsWith("\tno")))
-        .toBe(true);
-      expect(lines.some((line) => line.startsWith(`${second.binding.storeId}\t`) && line.endsWith("\tyes")))
-        .toBe(true);
-      await expect(replay(["openfga", "--delete-store", second.binding.storeId], env))
-        .rejects.toThrow("active OpenFGA store");
-      await replay(["openfga", "--delete-store", first.binding.storeId], env);
-      expect((await listRebuildStores(fga.apiUrl, prefix)).map(({ id }) => id))
-        .toEqual([second.binding.storeId]);
-    } finally {
-      output.mockRestore();
+  async function storeIds()
+  {
+    const stores = await listRebuildStores(fga.apiUrl, prefix);
+    function storeId(store: typeof stores[number])
+    {
+      return store.id;
     }
+    const ids = stores.map(storeId);
+    return ids.sort();
+  }
+
+  function head()
+  {
+    return Promise.resolve(2);
+  }
+
+  async function* subscribe(fromSequence: number, signal?: AbortSignal)
+  {
+    for await (const stored of nats.reader.subscribe(fromSequence, signal)) {
+      yield stored;
+      throw new Error('injected rebuild failure');
+    }
+  }
+
+  try {
+    const joined = { event: event('joined'), expectedSequence: 0 };
+    const saved = await nats.store.append(joined);
+    const status = expect(saved.status);
+    status.toBe('appended');
+    const first = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
+    const second = await rebuildMembers(fga.apiUrl, 'test', nats.reader);
+    const failingSource = { head, subscribe };
+    const attempt = expect(rebuildMembers(fga.apiUrl, 'test', failingSource));
+    await attempt.rejects.toThrow('injected rebuild failure');
+    const retained = expect(await storeIds());
+    const completed = [first.binding.storeId, second.binding.storeId];
+    retained.toEqual(completed.sort());
+
+    await checkStoreCommands(fga.apiUrl, first.binding.storeId, second.binding.storeId);
+    const remaining = expect(await storeIds());
+    remaining.toEqual([second.binding.storeId]);
   } finally {
-    for (const store of await listRebuildStores(fga.apiUrl, prefix)) {
+    for (const store of await listRebuildStores(fga.apiUrl, prefix))
       await deleteStoreById(fga.apiUrl, store.id);
-    }
     await nats.close();
     await fga.close();
     await dbs.close();
   }
-}, 45_000);
+}
+
+const withPostgres = it.skipIf(!process.env['PG_TEST_URL']);
+it('replays with projection credentials and cannot publish events', checkProjectionPermissions);
+it('refuses an online OpenFGA rebuild without the stop confirmation', requireStopConfirmation);
+withPostgres(
+  'runs the MCP catalogue replay command with projection credentials and PostgreSQL',
+  rebuildCatalogue,
+  30_000,
+);
+it(
+  'retains completed OpenFGA rebuilds and lets the operator remove only a stale store',
+  retainCompletedStores,
+  45_000,
+);
