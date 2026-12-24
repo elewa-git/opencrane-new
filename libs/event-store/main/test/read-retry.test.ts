@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { TimeoutError, type NatsConnection } from "@nats-io/transport-node";
-import type { StoredEvent } from "../src/index.ts";
+import type { StoredEvent } from "../src/contract.ts";
 import { event, natsFixture } from "./testing.ts";
 
 // Node's promise timers bypass Vitest's clock; route this external clock through fakeable timers.

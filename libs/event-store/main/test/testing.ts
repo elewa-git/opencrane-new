@@ -13,7 +13,9 @@ import { jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { wireSubject } from "../src/contract.ts";
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
-import { createEventStore, connectNats, EventStore, systemClock, type Clock } from "../src/index.ts";
+import { createEventStore, EventStore } from "../src/jetstream.ts";
+import { connectNats } from "../src/nats-connection.ts";
+import { systemClock, type Clock } from "../src/clock.ts";
 import { afterAll, expect, onTestFinished } from "vitest";
 
 function registerChildCleanup(child: ChildProcess) {

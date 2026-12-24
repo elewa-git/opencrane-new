@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { afterEach, expect, it, vi } from 'vitest';
-import { serverEvent } from '../src/index.ts';
+import { serverEvent } from '../src/server-event.ts';
 
 const fields = { silo: 'test-silo', subject: 'member-alice', type: 'member.joined',
   data: { memberId: 'alice' } };

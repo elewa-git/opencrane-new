@@ -10,7 +10,7 @@ import { createLogger } from '@opencrane/observability';
 import { members, ProjectionRunner } from '@opencrane/projections';
 import { database } from '../../../projections/main/test/database.ts';
 import { afterAll, beforeAll, expect, it, onTestFinished, vi } from 'vitest';
-import { createEventStore } from '../src/index.ts';
+import { createEventStore } from '../src/jetstream.ts';
 import { certificates, issueCertificate } from './certificates.ts';
 import { clusterFixture, waitForClusterStream } from './cluster-fixture.ts';
 import { event } from './testing.ts';

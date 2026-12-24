@@ -1,6 +1,7 @@
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { TimeoutError } from '@nats-io/transport-node';
-import { EventStore, type AppendCommand } from '../src/index.ts';
+import { EventStore } from '../src/jetstream.ts';
+import type { AppendCommand } from '../src/contract.ts';
 import { afterEach, expect, it } from "vitest";
 import { setTimeout as delay } from "node:timers/promises";
 import { JetStreamApiError, jetstream, jetstreamManager } from "@nats-io/jetstream";

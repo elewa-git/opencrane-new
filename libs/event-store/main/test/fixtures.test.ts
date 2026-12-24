@@ -2,7 +2,7 @@ import { dirname } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import { TimeoutError } from '@nats-io/transport-node';
 import { afterEach, expect, it, vi } from 'vitest';
-import { EventStore } from '../src/index.ts';
+import { EventStore } from '../src/jetstream.ts';
 import { event, natsFixture } from './testing.ts';
 
 type Fixture = Awaited<ReturnType<typeof natsFixture>>;

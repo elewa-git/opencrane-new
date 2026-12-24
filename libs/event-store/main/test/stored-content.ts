@@ -1,5 +1,5 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { EventStore } from '../src/index.ts';
+import type { EventStore } from '../src/jetstream.ts';
 import { vi } from 'vitest';
 
 export function substituteStoredContent(store: EventStore, type: string,

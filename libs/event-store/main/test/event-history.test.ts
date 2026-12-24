@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { history, serverEvent, type StoredEvent } from '../src/index.ts';
+import { history } from '../src/event-history.ts';
+import { serverEvent } from '../src/server-event.ts';
+import type { StoredEvent } from '../src/contract.ts';
 
 function stored(sequence: number, subject: string, type: string, silo = 'north'): StoredEvent {
   const event = serverEvent({ silo, subject, type, data: {} });

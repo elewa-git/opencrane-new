@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { readFirstEvent, type FirstEventRead, type StoredEvent } from '../src/index.ts';
+import { readFirstEvent, type FirstEventRead } from '../src/read-first-event.ts';
+import type { StoredEvent } from '../src/contract.ts';
 import { event } from './testing.ts';
 
 const request: FirstEventRead = { silo: 'test', subject: 'member-alice', type: 'member.joined',
