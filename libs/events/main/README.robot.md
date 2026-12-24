@@ -96,6 +96,10 @@ checks the row when the browser reads it.
 
 ## File uploads
 
+Import `FileEventType` and the upload, rejection and delivery checks from
+[`@opencrane/events/file-events`](src/file-events.ts). A stored upload can be
+read before a Computer has acknowledged delivery.
+
 A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means
 the scan found no malware using a list last updated at least 24 hours earlier.
 Omit the warning on other uploads. A later refresh cannot change a saved scan.

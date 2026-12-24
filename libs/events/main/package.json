@@ -11,6 +11,7 @@
     "./budget-reservations": "./src/budget-reservations.ts",
     "./chat-event-type": "./src/chat-event-type.ts",
     "./conversation": "./src/conversation.ts",
+    "./file-events": "./src/file-events.ts",
     "./envelope": "./src/envelope.ts",
     "./event-lookup": "./src/event-lookup.ts",
     "./parse": "./src/parse.ts",
