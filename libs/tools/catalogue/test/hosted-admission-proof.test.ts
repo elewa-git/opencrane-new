@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, assert, beforeEach, it } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
@@ -8,18 +8,21 @@ import { hasAuthenticatedImageEvidence } from '@opencrane/tools-images-malware/w
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 
-async function setup() {
+async function setup()
+{
   nats = await natsFixture();
 }
 
-async function cleanup() {
+async function cleanup()
+{
   await nats.close();
 }
 
 beforeEach(setup);
 afterEach(cleanup);
 
-async function refusesInventedEvidenceWithWriterStore() {
+async function refusesInventedEvidenceWithWriterStore()
+{
   const silo = 'test';
   const serverId = 'proof-test';
   const digest = 'a'.repeat(64);
@@ -41,20 +44,22 @@ async function refusesInventedEvidenceWithWriterStore() {
       upstream: { host: 'api.github.com', port: 443 } } };
   const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_registered', registration);
   event.principal = { kind: member, id: 'alice' };
-  expect((await nats.store.append({ event, expectedSequence: 0 })).status).toBe('appended');
+  assert.strictEqual((await nats.store.append({ event, expectedSequence: 0 })).status, 'appended');
 
   const inventedProof = { silo, serverId, attemptId: 1, imageDigest: digest,
     platform: 'linux/amd64', malware: result.checks.malware };
-  function matchingEvidence() {
+  function matchingEvidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: result.checks.malware });
   }
-  expect(hasAuthenticatedImageEvidence(inventedProof)).toBe(false);
+  assert.strictEqual(hasAuthenticatedImageEvidence(inventedProof), false);
   const proof = { scanEvidence: inventedProof, validateEvidence: matchingEvidence };
   const outcome = await writeHostedAdmission(nats.store, silo, result, now, proof);
-  expect(outcome.status).toBe('conflict');
+  assert.strictEqual(outcome.status, 'conflict');
   const rows: StoredEvent[] = [];
-  for await (const row of nats.store.readStream(`mcp-${serverId}`)) rows.push(row);
-  expect(rows).toHaveLength(1);
+  for await (const row of nats.store.readStream(`mcp-${serverId}`))
+    rows.push(row);
+  assert.lengthOf(rows, 1);
 }
 
 it('refuses invented proof even when its caller has the writer store',

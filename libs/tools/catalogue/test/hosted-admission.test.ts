@@ -1,6 +1,7 @@
-import type { EventStore } from '@opencrane/event-store/jetstream';
 import { setTimeout as delay } from 'node:timers/promises';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
+
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { natsFixture } from '@opencrane/event-store/testing';
 import {
   hostedImageCheckedSchema,
@@ -9,14 +10,14 @@ import {
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
+import { writeHostedAdmission as exportedWriter } from
+  '@opencrane/tools-catalogue/image-admission-writer';
+
 import type { SubmittedResult } from '../src/hosted/hosted-admission.types.ts';
 import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
   from '../src/hosted/hosted-image-reader.ts';
 import { writeHostedAdmission as rawWriter, claimHostedImageScan }
   from '../src/hosted/image-admission-writer.ts';
-import { writeHostedAdmission as exportedWriter } from
-  '@opencrane/tools-catalogue/image-admission-writer';
-
 // Pin the independent examples supplied to the writer and read back from the stream.
 const RegistrationKind = { Hosted: 'hosted', Remote: 'remote' } as const;
 const PrincipalKind = { Human: 'human', System: 'system' } as const;
@@ -33,8 +34,10 @@ type FailedCheck = (typeof FailedCheck)[keyof typeof FailedCheck];
 const imageChecked = 'mcp.image_checked';
 const missingReceipt = 'missing';
 
-function mockScannerProof() {
-  function hasTestProof(value: AuthenticatedImageEvidence | undefined) {
+function mockScannerProof()
+{
+  function hasTestProof(value: AuthenticatedImageEvidence | undefined)
+  {
     return typeof value === 'object' && value !== null;
   }
   return { hasAuthenticatedImageEvidence: hasTestProof };
@@ -42,10 +45,12 @@ function mockScannerProof() {
 vi.mock('@opencrane/tools-images-malware/walk', mockScannerProof);
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
-async function setup() {
+async function setup()
+{
   nats = await natsFixture();
 }
-async function cleanup() {
+async function cleanup()
+{
   vi.restoreAllMocks();
   await nats.close();
 }
@@ -58,12 +63,14 @@ const dated = { verdict: 'pass', checkedAt: now.toISOString(),
   expiresAt: new Date(now.getTime() + 3_600_000).toISOString(), engineVersion: '1',
   reportDigest: digest };
 const scanned = { ...dated, databaseDigest: digest, databaseUpdatedAt: now.toISOString() };
-function result(serverId: string) {
+function result(serverId: string)
+{
   return { serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
     checks: { signature: dated, licence: dated, vulnerability: scanned, malware: scanned } };
 }
 async function writeTestAdmission(store: typeof nats.store, silo: string, raw: SubmittedResult,
-  at?: Date) {
+  at?: Date)
+{
   const parsed = hostedImageCheckedSchema.safeParse(raw);
   const fallback = hostedImageCheckedSchema.parse(result('fallback'));
   const checked = parsed.success ? parsed.data : fallback;
@@ -71,88 +78,99 @@ async function writeTestAdmission(store: typeof nats.store, silo: string, raw: S
   const scanEvidence: AuthenticatedImageEvidence = { silo,
     serverId: checked.serverId, attemptId: checked.attemptId,
     imageDigest: checked.imageDigest, platform: checked.platform, malware };
-  function evidence() {
+  function evidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware });
   }
   const proof = { scanEvidence, validateEvidence: evidence };
   return rawWriter(store, silo, raw, at, proof);
 }
 
-async function refusesUnvalidatedExport() {
+async function refusesUnvalidatedExport()
+{
   const serverId = await installed();
   const invented = result(serverId);
   // @ts-expect-error Check callers that omit the required private validator.
   const unchecked = await exportedWriter(nats.store, 'test', invented, now);
-  expect(unchecked.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
-  function invalidEvidence() {
+  assert.strictEqual(unchecked.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
+  function invalidEvidence()
+  {
     return Promise.resolve(false);
   }
   const incomplete = { scanEvidence: undefined, validateEvidence: invalidEvidence };
   // @ts-expect-error Check runtime rejection of an incomplete validator result.
   const refused = await exportedWriter(nats.store, 'test', invented, now, incomplete);
-  expect(refused.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(refused.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it('refuses caller-authored malware facts without checked evidence at the package export',
   refusesUnvalidatedExport);
 
-async function refusesIncompleteEvidence() {
+async function refusesIncompleteEvidence()
+{
   const serverId = await installed();
   const invented = hostedImageCheckedSchema.parse(result(serverId));
   const wrongMalware = { ...invented.checks.malware, reportDigest: 'b'.repeat(64) };
   const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
     malware: invented.checks.malware };
-  function mismatchedEvidence() {
+  function mismatchedEvidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: wrongMalware });
   }
   const proof = { scanEvidence, validateEvidence: mismatchedEvidence };
   const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
-  expect(outcome.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(outcome.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it('refuses validation of a different malware result', refusesIncompleteEvidence);
 
-async function acceptsMatchingEvidence() {
+async function acceptsMatchingEvidence()
+{
   const serverId = await installed();
   const checked = hostedImageCheckedSchema.parse(result(serverId));
   const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
     malware: checked.checks.malware };
-  function matchingEvidence() {
+  function matchingEvidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   const proof = { scanEvidence, validateEvidence: matchingEvidence };
   const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
-  expect(outcome.status).toBe('appended');
-  expect(await registrations()).toHaveLength(2);
+  assert.strictEqual(outcome.status, SavedStatus.Appended);
+  assert.lengthOf(await registrations(), 2);
 }
 it('requires the validated malware result to match the event', acceptsMatchingEvidence);
 
-async function refusesFabricatedMatchingEvidence() {
+async function refusesFabricatedMatchingEvidence()
+{
   const serverId = await installed();
   const invented = hostedImageCheckedSchema.parse(result(serverId));
-  function inventedEvidence() {
+  function inventedEvidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: invented.checks.malware });
   }
   const proof = { scanEvidence: undefined, validateEvidence: inventedEvidence };
   const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
-  expect(outcome.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(outcome.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it('refuses a caller-invented matching validator at the package export',
   refusesFabricatedMatchingEvidence);
 
 
-async function refusesProofFromAnotherAttempt() {
+async function refusesProofFromAnotherAttempt()
+{
   const serverId = await installed();
   const checked = hostedImageCheckedSchema.parse(result(serverId));
   const binding = { silo: 'test', serverId, attemptId: 1,
     imageDigest: digest, platform: 'linux/amd64' };
   const changes = [{ silo: 'other' }, { serverId: 'other' }, { attemptId: 2 },
     { imageDigest: 'b'.repeat(64) }, { platform: 'linux/arm64' }];
-  function matchingEvidence() {
+  function matchingEvidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   for (const change of changes) {
@@ -160,8 +178,8 @@ async function refusesProofFromAnotherAttempt() {
       malware: checked.checks.malware };
     const proof = { scanEvidence, validateEvidence: matchingEvidence };
     const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
-    expect(outcome.status).toBe('conflict');
-    expect(await registrations()).toHaveLength(1);
+    assert.strictEqual(outcome.status, SavedStatus.Conflict);
+    assert.lengthOf(await registrations(), 1);
   }
 }
 it('refuses scanner proof from another silo, server, attempt, image or platform',
@@ -186,7 +204,8 @@ function invalidReceipt(kind: MalwareBoundary, original: AuthenticatedImageEvide
   return { ...original, databaseUpdatedAt };
 }
 
-async function refusesMalwareBoundary(kind: MalwareBoundary) {
+async function refusesMalwareBoundary(kind: MalwareBoundary)
+{
   const serverId = await installed();
   const eventTime = new Date(Date.now() - 5_000);
   const payload = hostedImageCheckedSchema.parse(result(serverId));
@@ -196,19 +215,21 @@ async function refusesMalwareBoundary(kind: MalwareBoundary) {
   const scanEvidence: AuthenticatedImageEvidence = { silo: 'test',
     serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
     malware: checked.checks.malware };
-  function evidence() {
+  function evidence()
+  {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
   const proof = { scanEvidence, validateEvidence: evidence };
   const written = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
-  expect(written.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(written.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it.each(Object.values(MalwareBoundary))(
   'refuses the %s malware boundary even with a matching validator',
   refusesMalwareBoundary);
 
-async function rechecksOtherDatabaseAgeAfterValidation() {
+async function rechecksOtherDatabaseAgeAfterValidation()
+{
   const serverId = await installed();
   const eventTime = new Date();
   const base = result(serverId);
@@ -219,19 +240,21 @@ async function rechecksOtherDatabaseAgeAfterValidation() {
   const malware = checked.checks.malware;
   const scanEvidence: AuthenticatedImageEvidence = { silo: 'test', serverId,
     attemptId: 1, imageDigest: digest, platform: 'linux/amd64', malware };
-  async function evidence() {
+  async function evidence()
+  {
     await delay(500);
     return { verdict: 'clean' as const, malware };
   }
   const proof = { scanEvidence, validateEvidence: evidence };
   const outcome = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
-  expect(outcome.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(outcome.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it('rechecks the separate scan database age after malware validation',
   rechecksOtherDatabaseAgeAfterValidation);
 
-async function installed() {
+async function installed()
+{
   const serverId = 'hosted-test';
   const data = { serverId, registeredBy: 'alice', kind: RegistrationKind.Hosted,
     locator: `ghcr.io/elewa/test@sha256:${digest}`,
@@ -240,22 +263,26 @@ async function installed() {
   const event = envelope('test', `mcp-${serverId}`, 'mcp.server_registered', data);
   event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const outcome = await nats.store.append({ event, expectedSequence: 0 });
-  expect(outcome.status).toBe('appended');
+  assert.strictEqual(outcome.status, SavedStatus.Appended);
   return serverId;
 }
-async function registrations() {
+async function registrations()
+{
   return history(nats.store, 'mcp-hosted-test', 'test');
 }
 
-async function onlyOneSimultaneousCallerClaimsScan() {
+async function onlyOneSimultaneousCallerClaimsScan()
+{
   const serverId = await installed();
   const claim = { serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64' };
   let releaseReads!: () => void;
   let releaseAppends!: () => void;
-  function captureReadRelease(resolve: () => void) {
+  function captureReadRelease(resolve: () => void)
+  {
     releaseReads = resolve;
   }
-  function captureAppendRelease(resolve: () => void) {
+  function captureAppendRelease(resolve: () => void)
+  {
     releaseAppends = resolve;
   }
   const bothRead = new Promise<void>(captureReadRelease);
@@ -264,19 +291,24 @@ async function onlyOneSimultaneousCallerClaimsScan() {
   let appendCount = 0;
   const appendKinds: string[] = [];
 
-  function separateStore(): EventStore {
-    async function* readStream(...args: Parameters<EventStore['readStream']>) {
+  function separateStore(): EventStore
+  {
+    async function* readStream(...args: Parameters<EventStore['readStream']>)
+    {
       for await (const row of nats.store.readStream(...args)) {
         yield row;
       }
       readCount += 1;
-      if (readCount === 2) releaseReads();
+      if (readCount === 2)
+        releaseReads();
       await bothRead;
     }
 
-    async function append(...args: Parameters<EventStore['append']>) {
+    async function append(...args: Parameters<EventStore['append']>)
+    {
       appendCount += 1;
-      if (appendCount === 2) releaseAppends();
+      if (appendCount === 2)
+        releaseAppends();
       await bothAppending;
       const outcome = await nats.store.append(...args);
       appendKinds.push(outcome.outcome?.kind ?? missingReceipt);
@@ -300,58 +332,68 @@ async function onlyOneSimultaneousCallerClaimsScan() {
   const second = claimHostedImageScan(secondStore, 'test', claim);
   const outcomes = await Promise.all([first, second]);
 
-  expect(readCount).toBe(2);
-  expect(appendCount).toBe(2);
-  expect(appendKinds).toContain('duplicate_saved');
+  assert.strictEqual(readCount, 2);
+  assert.strictEqual(appendCount, 2);
+  assert.include(appendKinds, 'duplicate_saved');
   type ClaimOutcome = Awaited<ReturnType<typeof claimHostedImageScan>>;
-  function outcomeStatus(outcome: ClaimOutcome) {
+  function outcomeStatus(outcome: ClaimOutcome)
+  {
     return outcome.status;
   }
   const statuses = outcomes.map(outcomeStatus);
   statuses.sort();
-  expect(statuses).toEqual(['claimed', 'unavailable']);
+  assert.deepEqual(statuses, ['claimed', 'unavailable']);
   const rows = await registrations();
-  expect(rows).toHaveLength(2);
-  expect(rows[1]!.event.type).toBe('mcp.image_scan_claimed');
+  assert.lengthOf(rows, 2);
+  assert.strictEqual(rows[1]!.event.type, 'mcp.image_scan_claimed');
   const savedClaim = hostedImageScanClaimedSchema.parse(rows[1]!.event.data);
-  expect(savedClaim.claimantId).toHaveLength(36);
+  assert.lengthOf(savedClaim.claimantId, 36);
 }
 
 it('lets only the worker that saved a simultaneous claim scan',
   onlyOneSimultaneousCallerClaimsScan);
 
-async function readsOnlyTheCurrentCheckingAttempt() {
+async function readsOnlyTheCurrentCheckingAttempt()
+{
   const serverId = await installed();
   const attempt = await readHostedImageScanAttempt(nats.store, 'test', serverId);
-  expect(attempt).toEqual({ silo: 'test', serverId, attemptId: 1,
+  assert.deepEqual(attempt, { silo: 'test', serverId, attemptId: 1,
     imageDigest: digest, platform: 'linux/amd64', status: ImageStatus.Checking });
-  expect(await readHostedImageScanAttempt(nats.store, 'other', serverId)).toBeUndefined();
+  assert.isUndefined(await readHostedImageScanAttempt(nats.store, 'other', serverId));
   const saved = await writeTestAdmission(nats.store, 'test', result(serverId), now);
-  expect(saved.status).toBe('appended');
-  expect(await readHostedImageScanAttempt(nats.store, 'test', serverId)).toBeUndefined();
+  assert.strictEqual(saved.status, SavedStatus.Appended);
+  assert.isUndefined(await readHostedImageScanAttempt(nats.store, 'test', serverId));
 }
 it('reads only the saved checking attempt without calling a scanner',
   readsOnlyTheCurrentCheckingAttempt);
-async function recoversResult() {
+async function recoversResult()
+{
   const serverId = await installed();
   const payload = result(serverId);
   const append = nats.store.append.bind(nats.store);
-  async function lostReply(input: Parameters<typeof append>[0]): ReturnType<typeof append> {
+  async function lostReply(input: Parameters<typeof append>[0]): ReturnType<typeof append>
+  {
     await append(input);
     throw new Error('Lost reply');
   }
-  vi.spyOn(nats.store, 'append').mockImplementationOnce(lostReply);
-  await expect(writeTestAdmission(nats.store, 'test', payload, now)).rejects.toThrow();
-  expect((await writeTestAdmission(nats.store, 'test', payload, now)).status).toBe('appended');
+  const appendOperation = vi.spyOn(nats.store, 'append');
+  appendOperation.mockImplementationOnce(lostReply);
+  const lostResponse = expect(writeTestAdmission(nats.store, 'test', payload, now));
+  await lostResponse.rejects.toThrow();
+  const recovered = await writeTestAdmission(nats.store, 'test', payload, now);
+  assert.strictEqual(recovered.status, SavedStatus.Appended);
   const changed = { ...payload, checks: { ...payload.checks,
     signature: { ...dated, engineVersion: '2' } } };
-  expect((await writeTestAdmission(nats.store, 'test', changed, now)).status).toBe('conflict');
+  const changedRetry = await writeTestAdmission(nats.store, 'test', changed, now);
+  assert.strictEqual(changedRetry.status, SavedStatus.Conflict);
   const saved = await registrations();
-  expect(saved).toHaveLength(2);
-  expect(saved[1]?.event).toMatchObject({ type: imageChecked, source: 'models',
+  assert.lengthOf(saved, 2);
+  const savedImage = expect(saved[1]?.event);
+  savedImage.toMatchObject({ type: imageChecked, source: 'models',
     principal: { kind: PrincipalKind.System, id: 'models' }, data: payload });
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
-  expect(admission).toMatchObject({ status: ImageStatus.Admitted });
+  const currentAdmission = expect(admission);
+  currentAdmission.toMatchObject({ status: ImageStatus.Admitted });
 }
 it('recovers one saved models result after a lost reply and refuses changed retries', recoversResult);
 
@@ -371,43 +413,52 @@ const invalid = [
   { checks: { malware: { ...scanned, databaseDigest: undefined } } },
   { checks: { vulnerability: { ...scanned, databaseUpdatedAt: undefined } } },
 ];
-async function refusesResult(patch: (typeof invalid)[number]) {
+async function refusesResult(patch: (typeof invalid)[number])
+{
   const serverId = await installed();
   const valid = result(serverId);
   const checks = { ...valid.checks, ...patch.checks };
   const payload = { ...valid, ...patch, checks };
-  expect((await writeTestAdmission(nats.store, 'test', payload, now)).status).toBe('conflict');
+  const refused = await writeTestAdmission(nats.store, 'test', payload, now);
+  assert.strictEqual(refused.status, SavedStatus.Conflict);
   const rows = await history(nats.store, `mcp-${serverId}`, 'test');
-  expect(rows).toHaveLength(1);
+  assert.lengthOf(rows, 1);
   const event = { ...rows[0]!.event, type: imageChecked, data: payload,
     source: 'models', principal: { kind: PrincipalKind.System, id: 'models' },
     time: now.toISOString() };
-  expect(foldHostedAdmission([...rows, { event, sequence: 99 }], 'test', serverId, now))
-    .toMatchObject({ status: ImageStatus.Checking });
+  const withInvalidReceipt = [...rows, { event, sequence: 99 }];
+  const replayed = expect(foldHostedAdmission(withInvalidReceipt, 'test', serverId, now));
+  replayed.toMatchObject({ status: ImageStatus.Checking });
 }
 it.each(invalid)('refuses invalid writer and stored results %j', refusesResult);
 
-async function expiresOldestDatabaseAndIgnoresSecondResult() {
+async function expiresOldestDatabaseAndIgnoresSecondResult()
+{
   const serverId = await installed();
   const valid = result(serverId);
   const current = new Date();
   const malware = { ...scanned,
     databaseUpdatedAt: new Date(current.getTime() - 86_399_000).toISOString() };
   const payload = { ...valid, checks: { ...valid.checks, malware } };
-  expect((await writeTestAdmission(nats.store, 'test', payload, current)).status).toBe('appended');
+  const saved = await writeTestAdmission(nats.store, 'test', payload, current);
+  assert.strictEqual(saved.status, SavedStatus.Appended);
   const rows = await registrations();
   const boundary = new Date(current.getTime() + 1_000);
-  expect(foldHostedAdmission(rows, 'test', serverId, new Date(boundary.getTime() - 1)))
-    .toMatchObject({ status: ImageStatus.Admitted });
-  expect(foldHostedAdmission(rows, 'test', serverId, boundary)).toMatchObject({ status: ImageStatus.Expired });
+  const lastValidTime = new Date(boundary.getTime() - 1);
+  const beforeExpiry = expect(foldHostedAdmission(rows, 'test', serverId, lastValidTime));
+  beforeExpiry.toMatchObject({ status: ImageStatus.Admitted });
+  const expired = expect(foldHostedAdmission(rows, 'test', serverId, boundary));
+  expired.toMatchObject({ status: ImageStatus.Expired });
   const second = envelope('test', `mcp-${serverId}`, imageChecked, valid, 'second', now);
-  expect(foldHostedAdmission([...rows, { event: second, sequence: 99 }], 'test', serverId, boundary))
-    .toMatchObject({ status: ImageStatus.Expired });
+  const repeated = [...rows, { event: second, sequence: 99 }];
+  const afterReplay = expect(foldHostedAdmission(repeated, 'test', serverId, boundary));
+  afterReplay.toMatchObject({ status: ImageStatus.Expired });
 }
 it('expires at the oldest database boundary and ignores a second saved result',
   expiresOldestDatabaseAndIgnoresSecondResult);
 
-async function serialisesDifferentResults() {
+async function serialisesDifferentResults()
+{
   const serverId = await installed();
   const first = result(serverId);
   const second = { ...first, checks: { ...first.checks,
@@ -415,55 +466,64 @@ async function serialisesDifferentResults() {
   const firstSave = writeTestAdmission(nats.store, 'test', first, now);
   const secondSave = writeTestAdmission(nats.store, 'test', second, now);
   const outcomes = await Promise.all([firstSave, secondSave]);
-  expect(outcomes).toEqual(expect.arrayContaining([
+  const savedPair = expect(outcomes);
+  savedPair.toEqual(expect.arrayContaining([
     { status: SavedStatus.Appended }, { status: SavedStatus.Conflict },
   ]));
-  expect(await registrations()).toHaveLength(2);
+  assert.lengthOf(await registrations(), 2);
 }
 it('records only one result when different writers race', serialisesDifferentResults);
 
-async function refusesForeignSilo() {
+async function refusesForeignSilo()
+{
   const serverId = await installed();
   const outcome = await writeTestAdmission(nats.store, 'other', result(serverId), now);
-  expect(outcome.status).toBe('conflict');
-  expect(await registrations()).toHaveLength(1);
+  assert.strictEqual(outcome.status, SavedStatus.Conflict);
+  assert.lengthOf(await registrations(), 1);
 }
 it('refuses to write a result for another silo', refusesForeignSilo);
 
-async function refusesRemoteServer() {
+async function refusesRemoteServer()
+{
   const serverId = 'remote';
-  const data = { serverId, registeredBy: 'alice', kind: RegistrationKind.Remote, locator: 'https://example.com' };
+  const data = { serverId, registeredBy: 'alice', kind: RegistrationKind.Remote,
+    locator: 'https://example.com' };
   const event = envelope('test', `mcp-${serverId}`, 'mcp.server_registered', data);
   event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const saved = await nats.store.append({ event, expectedSequence: 0 });
-  expect(saved.status).toBe('appended');
+  assert.strictEqual(saved.status, SavedStatus.Appended);
   const outcome = await writeTestAdmission(nats.store, 'test', result(serverId), now);
-  expect(outcome.status).toBe('conflict');
-  expect(await history(nats.store, 'mcp-remote', 'test')).toHaveLength(1);
+  assert.strictEqual(outcome.status, SavedStatus.Conflict);
+  assert.lengthOf(await history(nats.store, 'mcp-remote', 'test'), 1);
 }
 it('refuses to write a result for a remote server', refusesRemoteServer);
 
-async function recordsNonPassingResult(verdict: FailedCheck) {
+async function recordsNonPassingResult(verdict: FailedCheck)
+{
   const serverId = await installed();
   const valid = result(serverId);
   const failed = { ...dated, verdict: FailedCheck.Fail, reasonCodes: ['unsigned'] };
-  const receipt = verdict === FailedCheck.Fail ? failed : { ...dated, verdict: FailedCheck.Unavailable };
+  const unavailable = { ...dated, verdict: FailedCheck.Unavailable };
+  const receipt = verdict === FailedCheck.Fail ? failed : unavailable;
   const payload = { ...valid, checks: { ...valid.checks, signature: receipt } };
   const outcome = await writeTestAdmission(nats.store, 'test', payload, now);
-  expect(outcome.status).toBe('appended');
+  assert.strictEqual(outcome.status, SavedStatus.Appended);
   const expected = verdict === FailedCheck.Fail ? ImageStatus.Rejected : ImageStatus.Unavailable;
   const admission = await readHostedAdmission(nats.store, 'test', serverId, now);
-  expect(admission).toMatchObject({ status: expected, checks: { signature: receipt } });
+  const expectedAdmission = expect(admission);
+  expectedAdmission.toMatchObject({ status: expected, checks: { signature: receipt } });
 }
 it.each(Object.values(FailedCheck))(
   'records a models result with a %s check', recordsNonPassingResult);
 
-async function writesOnlyCurrentAttempt() {
+async function writesOnlyCurrentAttempt()
+{
   const serverId = await installed();
   const valid = result(serverId);
   const failed = { ...valid, checks: { ...valid.checks,
     signature: { ...dated, verdict: FailedCheck.Fail, reasonCodes: ['unsigned'] } } };
-  expect((await writeTestAdmission(nats.store, 'test', failed, now)).status).toBe('appended');
+  const refused = await writeTestAdmission(nats.store, 'test', failed, now);
+  assert.strictEqual(refused.status, SavedStatus.Appended);
   const rows = await registrations();
   const data = { serverId, attemptId: 2, imageDigest: digest, platform: 'linux/amd64',
     registrationRevision: rows[0]!.sequence, expectedSequence: rows[1]!.sequence };
@@ -471,18 +531,20 @@ async function writesOnlyCurrentAttempt() {
     'recheck', now);
   event.principal = { kind: PrincipalKind.Human, id: 'alice' };
   const entry = { event, expectedSequence: rows[1]!.sequence };
-  expect((await nats.store.append(entry)).status).toBe('appended');
-  expect((await writeTestAdmission(nats.store, 'test', valid, now)).status).toBe('conflict');
+  assert.strictEqual((await nats.store.append(entry)).status, SavedStatus.Appended);
+  const stale = await writeTestAdmission(nats.store, 'test', valid, now);
+  assert.strictEqual(stale.status, SavedStatus.Conflict);
   const next = { ...valid, attemptId: 2 };
-  expect((await writeTestAdmission(nats.store, 'test', next, now)).status).toBe('appended');
-  expect((await writeTestAdmission(nats.store, 'test', next, now)).status).toBe('appended');
-  expect(await readHostedAdmission(nats.store, 'test', serverId, now))
-    .toMatchObject({ status: ImageStatus.Admitted, attemptId: 2 });
-  expect(await registrations()).toHaveLength(4);
+  assert.strictEqual((await writeTestAdmission(nats.store, 'test', next, now)).status, SavedStatus.Appended);
+  assert.strictEqual((await writeTestAdmission(nats.store, 'test', next, now)).status, SavedStatus.Appended);
+  const requested = expect(await readHostedAdmission(nats.store, 'test', serverId, now));
+  requested.toMatchObject({ status: ImageStatus.Admitted, attemptId: 2 });
+  assert.lengthOf(await registrations(), 4);
 }
 it('keeps private result writes bound to the current requested attempt', writesOnlyCurrentAttempt);
 
-async function refusesAlteredRequestHistory() {
+async function refusesAlteredRequestHistory()
+{
   const serverId = await installed();
   const valid = result(serverId);
   const failed = { ...valid, checks: { ...valid.checks,
@@ -498,14 +560,14 @@ async function refusesAlteredRequestHistory() {
     { platform: 'linux/arm64' }, { registrationRevision: 999 }, { expectedSequence: 999 },
     { attemptId: 3 }, { attemptId: 1 }]) {
     const altered = { event: { ...event, data: { ...data, ...patch } }, sequence: 99 };
-    expect(foldHostedAdmission([...rows, altered], 'test', serverId, now))
-      .toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
+    const alteredResult = expect(foldHostedAdmission([...rows, altered], 'test', serverId, now));
+    alteredResult.toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
   }
   const system = { event: { ...event, principal: { kind: PrincipalKind.System, id: 'models' } },
     sequence: 99 };
-  expect(foldHostedAdmission([...rows, system], 'test', serverId, now))
-    .toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
-  expect(foldHostedAdmission([...rows, rows[0]!], 'test', serverId, now)).toBeUndefined();
+  const systemResult = expect(foldHostedAdmission([...rows, system], 'test', serverId, now));
+  systemResult.toMatchObject({ status: ImageStatus.Rejected, attemptId: 1 });
+  assert.isUndefined(foldHostedAdmission([...rows, rows[0]!], 'test', serverId, now));
 }
 it('ignores altered request identities and refuses replaced registrations during replay',
   refusesAlteredRequestHistory);

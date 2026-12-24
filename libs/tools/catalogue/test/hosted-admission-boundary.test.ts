@@ -1,9 +1,10 @@
 import { createRequire } from 'node:module';
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import * as models from '@opencrane/tools';
 
-function keepsWriterPrivate() {
-  expect(models).not.toHaveProperty('writeHostedAdmission');
+function keepsWriterPrivate()
+{
+  assert.notProperty(models, 'writeHostedAdmission');
 }
 it('does not export the hosted admission writer to server callers', keepsWriterPrivate);
 
@@ -14,11 +15,13 @@ const privateImports = [
   '@opencrane/tools-catalogue/image-scan-evidence',
   '@opencrane/tools-catalogue/src/hosted/image-scan-evidence.ts',
 ];
-function refusesPrivateImport(specifier: string) {
-  function resolveFromServer() {
+function refusesPrivateImport(specifier: string)
+{
+  function resolveFromServer()
+  {
     return serverRequire.resolve(specifier);
   }
-  expect(resolveFromServer).toThrow('Package subpath');
+  assert.throws(resolveFromServer, 'Package subpath');
 }
 it.each(privateImports)('refuses the server package import %s', refusesPrivateImport);
 
