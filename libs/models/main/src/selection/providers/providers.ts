@@ -4,6 +4,7 @@ import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
@@ -156,7 +157,7 @@ function checkConfiguration(input: z.infer<typeof providerCommandSchema>,
 }
 /** Save a provider change and verify the result before returning its receipt. */
 export async function appendProvider(store: EventStore, silo: string, providerId: string,
-  memberId: string, commandId: string, type: string, payload: unknown,
+  memberId: string, commandId: string, type: string, payload: EventPayload,
   expectedSequence: number, fresh: () => Promise<void>) {
   const subject = `provider-${providerId}`;
   const event: EventEnvelope = serverEvent({ commandId, subject, silo, type, data: payload,

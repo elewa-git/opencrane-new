@@ -5,6 +5,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { verifyCommand } from '@opencrane/auth';
 import type { JSONWebKeySet } from 'jose';
 import { BudgetActor, BudgetRefused } from '../../budgets/actor.ts';
@@ -99,7 +100,7 @@ export async function requestProviderVerification(store: EventStore, binding: Bi
   const current = await checkRevision(store, binding, memberId, input);
   const data = requestedData(input, memberId);
   let type = 'provider.verification_requested';
-  let payload: unknown = data;
+  let payload: EventPayload = data;
   if (input.action === 'skip') {
     type = 'provider.verification_recorded';
     payload = { ...data, outcome: 'skipped' };
