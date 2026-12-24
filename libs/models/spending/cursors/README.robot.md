@@ -12,6 +12,12 @@ The page reader and Server must recognise the same class.
 | `/effects` | `spending-effects:` | Silo and permit |
 | `/current` | `spending-current-effects:` | Silo and page size |
 
+Each report passes its prefix, ordered fields and restart error to
+[the same reader](src/spending-position.validator.ts). It checks the supplied
+signature against the exact encoded position before decoding the fields.
+Only `/current` requires the signature text to match the unpadded base64url
+encoding exactly. Calls and recorded changes compare the decoded bytes.
+
 Use `null` for absent optional filters. A page size change invalidates only
 the current charges report. Queries follow the [Protocol contracts](../../../protocol/main/README.robot.md#account-links-and-spending).
 
@@ -22,7 +28,7 @@ The caller supplies the secret, silo and checked query. Without a continuation,
 tuple of the report digest, non-negative projection generation and positive
 last position. The value uses base64url text and a separate signature.
 
-Check the signature before parsing the saved position. The [page reader](../../main/src/budgets/accounting/README.md)
+The [page reader](../../main/src/budgets/accounting/README.md)
 compares the saved generation with the database. Server checks permission
 again before returning a result or a restart. The cursor grants no access.
 This package opens no connections and records no events.

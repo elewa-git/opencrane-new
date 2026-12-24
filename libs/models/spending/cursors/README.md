@@ -23,7 +23,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Sign the last position shown, the table version and the report filters.
+- Sign the last position shown, table version and filters in a [shared reader](src/README.md).
 - Check that the saved position belongs to this report before returning it.
 - Ask the caller to restart a report when a saved position is invalid.
 

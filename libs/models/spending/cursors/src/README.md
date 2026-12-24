@@ -11,7 +11,8 @@ Sign a position for the next report page and check it before the reader uses it.
 - [Calls](spending-calls-cursor.ts) keep the same paying group, assistant and month.
 - [Recorded changes](spending-effects-cursor.ts) keep the same permit filter.
 - [Current charges](current-effects-cursor.ts) keep the same page size.
-- [Saved positions](spending-position.validator.ts) check the report, table version and row.
+- [The shared reader](spending-position.validator.ts) signs each page and checks its report,
+  table version and row. Call this reader after choosing the filters for the report.
 
 ## How it connects
 
