@@ -8,7 +8,7 @@ import { IntegrationDetailStore } from '../../../../../state/tools/integration-d
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
+import { AddFlowStepsComponent } from '../elements/steps/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AccountReviewComponent } from './account-review.component';
 import { InitialReviewConfirmationComponent } from './initial-review-confirmation.component';

@@ -4,8 +4,8 @@ import type { z } from 'zod';
 import {
   addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema, type AddonRequestRow,
 } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AddonRequestsComponent } from './addon-requests.component';
 
 const requestId = '00000000-0000-4000-8000-000000000001';

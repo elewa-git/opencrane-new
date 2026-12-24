@@ -6,7 +6,7 @@ import type { PolicyTool } from '../../../../../state/tools/tool-policy.types';
 import { ToolPolicyStore } from '../../../../../state/tools/tool-policy.store';
 import { TOOL_MODE_OPTIONS } from '../../../../../state/tools/tool-policy-choices';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
+import { AddFlowStepsComponent } from '../elements/steps/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { IntegrationDetailComponent } from '../integrations/integration-detail.component';
 import { ToolAudienceComponent } from './tool-audience.component';

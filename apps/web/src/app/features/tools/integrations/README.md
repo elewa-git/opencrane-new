@@ -35,7 +35,7 @@ when the result is uncertain.
 | [Access notice](../elements/integrations-access-lost.component.ts) | Show a refusal when permission ends. |
 | `account-review.component.*`, `initial-review-confirmation.component.*` | Confirm the current settings and audience. |
 | [Review and publication](../../../../../state/tools/README.md) | Compare tools, keep command references and check saved results. |
-| `tool-access-explanation.component.*`, [setup steps](../elements/add-flow-steps.component.ts) | Explain access and show progress through setup. |
+| `tool-access-explanation.component.*`, [setup steps](../elements/steps/add-flow-steps.component.ts) | Explain access and show progress through setup. |
 
 ## How it connects
 

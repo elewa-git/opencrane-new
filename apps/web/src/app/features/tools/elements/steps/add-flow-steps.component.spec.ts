@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { AddFlowStepsComponent } from './add-flow-steps.component';
 
 it('marks the current step without showing an unavailable connection step', () => {

@@ -110,7 +110,7 @@ show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permiss
 saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
-reply asks the person to reload before another change. The shared [request form](../tools/elements/addon-requests.component.ts) sends a generated request id,
+reply asks the person to reload before another change. The shared [request form](../tools/elements/requests/addon-requests.component.ts) sends a generated request id,
 name, purpose and optional HTTP(S) link to `/api/my/addon-requests`. The list
 shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.

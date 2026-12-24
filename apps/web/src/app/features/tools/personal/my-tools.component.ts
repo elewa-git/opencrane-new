@@ -2,7 +2,7 @@ import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject
 import type { MyTool } from '@opencrane/protocol';
 import { MyToolsStore } from '../../../../../state/tools/my-tools.store';
 import { ToolListState } from '../../../../../state/tools/my-tools.types';
-import { AddonRequestsComponent } from '../elements/addon-requests.component';
+import { AddonRequestsComponent } from '../elements/requests/addon-requests.component';
 import { AppLogoComponent } from '../elements/app-logo.component';
 import { ToolPermissionsComponent } from './tool-permissions.component';
 import { ToolConnectionsComponent } from './tool-connections.component';
