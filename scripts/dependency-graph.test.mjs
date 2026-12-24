@@ -93,6 +93,37 @@ function refusesLaterImports() {
 }
 test('rejects a later type import even without a package cycle', refusesLaterImports);
 
+/** Models and Conversations read saved evidence before Recall can check a particular turn. */
+function memoryPackages() {
+  library('memory/main', '@opencrane/memory');
+  library('memory/recall', '@opencrane/memory-recall');
+  library('models/main', '@opencrane/models');
+  library('conversations/main', '@opencrane/conversations');
+}
+
+function allowsSharedMemory() {
+  memoryPackages();
+  write('libs/models/main/src/use.ts', "import '@opencrane/memory';");
+  write('libs/conversations/main/src/use.ts', "import '@opencrane/memory';");
+  write('libs/memory/recall/src/use.ts', "import '@opencrane/conversations';");
+  expect(ruleNames(['libs'])).toEqual([]);
+}
+test('allows turn admission to use the shared Memory package', allowsSharedMemory);
+
+function refusesUpwardMemoryImport(caller, dependency, rule) {
+  memoryPackages();
+  write('libs/' + caller + '/src/use.ts', "import type {Value} from '@opencrane/" + dependency + "';");
+  expect(ruleNames(['libs'])).toEqual([rule]);
+}
+test.each([
+  ['memory/main', 'models', 'library-order-memory-main'],
+  ['memory/main', 'conversations', 'library-order-memory-main'],
+  ['memory/main', 'memory-recall', 'library-order-memory-main'],
+  ['models/main', 'memory-recall', 'library-order-models'],
+  ['conversations/main', 'memory-recall', 'library-order-conversations'],
+  ['people', 'memory', 'library-order-people'],
+])('rejects a type import from %s into %s before Memory delivery', refusesUpwardMemoryImport);
+
 function refusesPackageCycle() {
   write('libs/people/src/use.ts', "import type {Value} from '../../agents/src/index.ts';");
   write('libs/agents/src/nested/use.ts', "import type {Value} from '../../../people/src/index.ts';");

@@ -4,7 +4,7 @@ const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node
 const libraries = [
   'events', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
-  'isolation', 'people', 'secrets', 'models',
+  'isolation', 'people', 'secrets', 'memory/main', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools',
   'memory', 'routines',
 ];
@@ -58,7 +58,7 @@ function libraryOrderRule(name, index) {
     }
   }
   return {
-    name: `library-order-${name}`,
+    name: `library-order-${name.replaceAll('/', '-')}`,
     severity: 'error',
     from: { path: `^(${roots.join('|')})/src/` },
     to: { path: '^libs/', pathNot: `^libs/(${allowed.join('|')})/` },

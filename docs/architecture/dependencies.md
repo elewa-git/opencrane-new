@@ -147,13 +147,19 @@ The app then supplies an answer or operation.
 
 1. Events, Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
-3. Isolation, People, Secrets, Models
+3. Isolation, People, Secrets, shared Memory (`libs/memory/main`), Models
 4. Conversations, Agents, Computers, Files, Tools
-5. Memory and, when reopened, Routines
+5. Memory History, Recall and Changes, then Routines when reopened
 
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
 needs Projections. These edges explain the extra positions in the order.
 Keep every library in dependency-cruiser's public entry point rules.
+
+Models and Conversations can use the shared Memory package to check stored
+facts before a call. It cannot import either caller or any other Memory
+package. History and Recall need Conversations to check whether a member
+can read a source message. A dependency from Models to either of those
+packages would bring turn admission back into its own checks.
 
 ## Infrastructure
 

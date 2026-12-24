@@ -659,10 +659,13 @@ flowchart TB
   checks["1 · Automatic checks"] --> record["2 · Record and Permission"]
   record --> isolation["3 · Isolation and Server imports from Ops"]
   isolation --> people["4 · People and access"]
-  people --> chat["5 · Conversations and Files"]
+  people --> shared["Shared Memory readers"]
+  shared --> models["Model admission"]
+  models --> chat["5 · Conversations and Files"]
   chat --> pods["6 · Four independent Pods"]
   pods --> tools["7 · Agents, Computers, Tools and Secrets"]
-  tools --> memory["8 · Memory"]
+  tools --> memory["8 · Memory History, Recall and Changes"]
+  shared --> memory
   memory -.->|when reopened| routines["Routines"]
 ```
 
