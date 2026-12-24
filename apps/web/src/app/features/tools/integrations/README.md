@@ -31,7 +31,7 @@ when the result is uncertain.
 
 | File | What it does |
 | --- | --- |
-| `integration-register.component.*`, `integration-detail.component.*` | Draw the list, details, tool comparison and publication status. |
+| [Register](integration-register.component.ts) and [details](details/README.md) | Draw the list, details, tool comparison and publication status. |
 | [Access notice](../elements/integrations-access-lost.component.ts) | Show a refusal when permission ends. |
 | `account-review.component.*`, `initial-review-confirmation.component.*` | Confirm the current settings and audience. |
 | [Review and publication](../../../../../state/tools/README.md) | Compare tools, keep command references and check saved results. |
@@ -66,5 +66,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/integrations/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/tools/integrations/**/*.spec.ts'
 ```

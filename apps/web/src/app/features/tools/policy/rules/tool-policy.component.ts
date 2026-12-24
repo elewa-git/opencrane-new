@@ -8,7 +8,7 @@ import { TOOL_MODE_OPTIONS } from '../../../../../../state/tools/policy/tool-pol
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { AddFlowStepsComponent } from '../../elements/steps/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../../elements/integrations-access-lost.component';
-import { IntegrationDetailComponent } from '../../integrations/integration-detail.component';
+import { IntegrationDetailComponent } from '../../integrations/details/integration-detail.component';
 import { ToolAudienceComponent } from '../tool-audience.component';
 
 @Component({

@@ -23,7 +23,7 @@ prepares the rows.
 
 ## How to run or test it
 
-Run the [connection checks](../../features/tools/integrations/integration-detail.component.spec.ts)
+Run the [connection checks](../../features/tools/integrations/details/integration-detail.component.spec.ts)
 from the repository root. Include an installed tool whose connection is unavailable.
 
 ```sh

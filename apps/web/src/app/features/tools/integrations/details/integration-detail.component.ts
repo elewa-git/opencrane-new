@@ -4,14 +4,14 @@ import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
-import { IntegrationDetailStore } from '../../../../../state/tools/details/integration-detail.store';
-import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { AddFlowStepsComponent } from '../elements/steps/add-flow-steps.component';
-import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
-import { AccountReviewComponent } from './account-review.component';
-import { InitialReviewConfirmationComponent } from './initial-review-confirmation.component';
+import { IntegrationDetailStore } from '../../../../../../state/tools/details/integration-detail.store';
+import { IntegrationFactsComponent } from '../../../../elements/integrations/integration-facts.component';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
+import { AddFlowStepsComponent } from '../../elements/steps/add-flow-steps.component';
+import { IntegrationsAccessLostComponent } from '../../elements/integrations-access-lost.component';
+import { AccountReviewComponent } from '../account-review.component';
+import { InitialReviewConfirmationComponent } from '../initial-review-confirmation.component';
 import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-view';
 
 /** Keep the selected tool server in view while a saved publication is checked. */

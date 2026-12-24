@@ -7,7 +7,7 @@ import {
 import { reviewCommand } from '../../../../../state/tools/publication/review-command';
 import { fixtureElement as content } from '../../../../../test/support/fixture-element';
 import type { ReviewReply } from '../../../../../test/support/tool-publication.types';
-import { IntegrationDetailComponent } from './integration-detail.component';
+import { IntegrationDetailComponent } from './details/integration-detail.component';
 
 const policyFields = toolPolicySchema.shape;
 const reviewBody = toolPublicationCommandSchema.omit({ reviewRevision: true }).extend({

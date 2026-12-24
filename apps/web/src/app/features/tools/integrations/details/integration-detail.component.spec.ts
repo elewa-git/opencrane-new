@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { IntegrationRow, IntegrationsResponse, ToolPolicy } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
-import { fixtureElement as root } from '../../../../../test/support/fixture-element';
+import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
 import { IntegrationDetailComponent } from './integration-detail.component';
 
 const loadedAt = '2026-10-05T09:14:00.000Z';

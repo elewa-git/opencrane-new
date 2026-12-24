@@ -6,7 +6,7 @@ import { bindInitialToolModes } from '../../../../../state/tools/publication/rev
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import type { PublicationRead } from '../../../../../test/support/tool-publication.types';
-import { IntegrationDetailComponent } from './integration-detail.component';
+import { IntegrationDetailComponent } from './details/integration-detail.component';
 
 function readyStatus() {
   return {

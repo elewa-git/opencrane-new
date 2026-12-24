@@ -17,7 +17,7 @@ status](integration-status.ts) supplies the message and the next available actio
 ## How it connects
 
 The [detail
-page](../../../src/app/features/tools/integrations/integration-detail.component.ts) displays
+page](../../../src/app/features/tools/integrations/details/integration-detail.component.ts) displays
 these facts. It uses the [comparison](../comparison/README.md) and [publication
 checks](../publication/README.md) before confirming tool changes.
 
