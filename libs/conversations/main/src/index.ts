@@ -12,11 +12,5 @@ export {
 export { participantList, participantCommand } from './participation/participants.ts';
 export { closeCommand, savedCloseMatches } from './participation/close.ts';
 export { canAdminCloseGroup } from './turns/group-close-access.ts';
-export type { AdmittedTurnInput } from './turns/history/initial-reply.types.ts';
-export type { HistoryOptions } from './turns/history/rows.types.ts';
-export type {
-  PersonalModelSettings,
-  Setup as PersonalChatSetup, ModelUse as PersonalModelUse,
-} from './sessions/personal-chat.types.ts';
 export { childOrigin } from './turns/children/origin.ts';
 export { requireThreadOwner, requireFreshPrivateThread } from './turns/turn-threads.ts';

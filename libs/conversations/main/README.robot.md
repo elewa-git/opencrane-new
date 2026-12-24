@@ -4,6 +4,10 @@ For people, read [README.md](README.md) first.
 
 ## Private replies
 
+For types only, use `@opencrane/conversations/initial-reply/types` for an admitted
+turn, `@opencrane/conversations/history-rows/types` for history options and
+`@opencrane/conversations/personal-chat/types` for setup and model settings.
+
 Import `computerFrameSchema` from `@opencrane/conversations/computer-frame`
 and `ComputerFrame` from `@opencrane/conversations/computer-frame/types`.
 Use [`computerFrameSchema`](src/turns/computer-frame.ts) on a decoded Computer

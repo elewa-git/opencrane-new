@@ -1,4 +1,4 @@
-import type { AdmittedTurnInput } from '@opencrane/conversations';
+import type { AdmittedTurnInput } from '@opencrane/conversations/initial-reply/types';
 
 /** Build the reply in steps as the turn passes admission and signing. */
 export type TurnCredentials = {
