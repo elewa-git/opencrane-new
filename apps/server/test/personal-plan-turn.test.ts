@@ -6,7 +6,7 @@ import {
 import { totals } from '@opencrane/budgets-replay/totals';
 import { readModelEvents } from '@opencrane/models/testing/private-chat';
 import { ChatConflict } from '@opencrane/conversations/commands';
-import { BudgetAdmissionRejected } from '@opencrane/computers-lifecycle/turns';
+import { BudgetAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { privatePlanChats, privatePlanMessages } from './support/private-plan-chats.ts';
 
 const usePlan = { useChatGptPlan: true };

@@ -1,6 +1,6 @@
 import type { OnboardingOptions, ReadApprovedPersona } from '../options.ts';
 import { creationEvent } from '@opencrane/conversations/private-session';
-import { requireTurnMember } from '@opencrane/conversations';
+import { requireTurnMember } from '@opencrane/conversations/turn-authority';
 import { decryptPersona, personaEvent, surveyHistory } from '../survey/history.ts';
 import { checkedPersona } from './persona.ts';
 import { sessionAssistantSchema } from '@opencrane/events-agents';

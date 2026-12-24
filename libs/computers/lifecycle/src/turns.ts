@@ -8,11 +8,9 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { readStreamSummary, readEventAt, WrongSiloError, type AppendCommand, type EventStore,
   type StoredEvent, type AppendResult } from '@opencrane/event-store';
-import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations';
-export { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
-  from '@opencrane/conversations';
+import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { requireThreadOwner } from '@opencrane/conversations';
+import { requireThreadOwner } from '@opencrane/conversations/turn-threads';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import {
   binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority,

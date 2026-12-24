@@ -462,7 +462,7 @@ the computer completed before receiving cancellation. The first closure remains 
 
 ## Saved first child turn
 
-`childRequestHeld` in `@opencrane/conversations` waits for the matching activation and checks that
+`childRequestHeld` in `@opencrane/conversations/children/hold` waits for the matching activation and checks that
 the internal models decision URL is configured. The bridge saves the computer's restricted
 start report before asking the models process for admission. The request carries only the
 child, input and prepared thread ids. The computer pass supplies its assistant, computer

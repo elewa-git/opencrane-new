@@ -1,11 +1,12 @@
 import type { tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { routineStartRefusal } from '../routine-bridge.ts';
-import { recordBudgetRefusal } from '@opencrane/conversations';
-import { childRequestStage } from '@opencrane/conversations';
+import { recordBudgetRefusal } from '@opencrane/conversations/budget-refusal';
+import { childRequestStage } from '@opencrane/conversations/children/hold';
 import { requestChildStart } from './child-start-client.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { BudgetAdmissionRejected, TurnAdmissionRejected, turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;

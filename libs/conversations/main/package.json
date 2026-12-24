@@ -56,7 +56,12 @@
     "./groups": "./src/participation/groups.ts",
     "./participants": "./src/participation/participants.ts",
     "./close": "./src/participation/close.ts",
-    "./group-close-access": "./src/turns/group-close-access.ts"
+    "./group-close-access": "./src/turns/group-close-access.ts",
+    "./budget-refusal": "./src/turns/budget-refusal.ts",
+    "./children/hold": "./src/turns/children/child-hold.ts",
+    "./children/origin": "./src/turns/children/origin.ts",
+    "./turn-authority": "./src/turns/turn-authority.ts",
+    "./turn-threads": "./src/turns/turn-threads.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -9,7 +9,7 @@ import { computerSummary, readComputerControl, type ComputerControl, type tokenI
   from '@opencrane/auth';
 import { readBeforeDeadline, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { requireTurnMember } from '@opencrane/computers-lifecycle/turns';
+import { requireTurnMember } from '@opencrane/conversations/turn-authority';
 
 const identifier = recordIdSchema;
 const bindingData = z.object({ takeoverId: identifier, generation: z.int().positive(),

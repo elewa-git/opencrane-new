@@ -30,6 +30,11 @@ with the [Server test services](../../../apps/server/README.md#how-to-run-or-tes
 
 ## Turn admission
 
+Use `@opencrane/conversations/turn-authority` for the member check and
+turn refusal types. `@opencrane/conversations/children/hold` keeps a
+child waiting until its request is active. `@opencrane/conversations/budget-refusal`
+checks a saved budget refusal before trying to record it again.
+
 `@opencrane/conversations/admission` supplies the turn binding schema,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
 The caller supplies the chat and computer summaries. It owns the command and
@@ -427,7 +432,7 @@ Use `summary` from `@opencrane/conversations/list-summary` to read a title
 and status from the member's visible history. The first visible message
 supplies the title. A saved close takes precedence over later activity.
 
-[`childOrigin`](src/turns/children/origin.ts) from `@opencrane/conversations`
+[`childOrigin`](src/turns/children/origin.ts) from `@opencrane/conversations/children/origin`
 loads the creation record and source message before checking participation.
 Both reads share a ten-second deadline. A reader who may see the child but
 not the source gets a restricted reply without the parent's title or ID.
@@ -455,7 +460,7 @@ and waits for it to stop before closing connections.
 
 [Turn admission](src/turns/children/child-turn.ts) checks the saved start
 before assigning the payer. Import `requireThreadOwner` and
-`requireFreshPrivateThread` from `@opencrane/conversations`. These checks
+`requireFreshPrivateThread` from `@opencrane/conversations/turn-threads`. These checks
 reject a thread from a different requester or chat and prevent reuse when
 the session requires a fresh process.
 
