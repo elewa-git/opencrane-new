@@ -5,7 +5,8 @@ import type { approvalHolds } from '../turns/approval-holds.ts';
 import type { Server } from 'node:http';
 import { bridgeSocket, type BridgeSocketState } from './bridge-socket.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
-import { turnRunner, type TurnDriver } from '../turns/turn-runner.ts';
+import { turnRunner } from '../turns/turn-runner.ts';
+import type { TurnDriver } from '../turns/turn-driver.ts';
 
 export type { BridgeReport } from '../reports/report-journal.ts';
 

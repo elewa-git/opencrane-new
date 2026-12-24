@@ -4,7 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import type { ToolServer } from '../src/turns/input/turn-frame.ts';
-import { turnRunner, type TurnDriver } from '../src/turns/turn-runner.ts';
+import { turnRunner } from '../src/turns/turn-runner.ts';
+import type { TurnDriver } from '../src/turns/turn-driver.ts';
 import { reportJournal } from '../src/reports/report-journal.ts';
 import { proxy } from '../src/gateway/proxy.ts';
 

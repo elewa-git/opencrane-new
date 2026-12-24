@@ -10,5 +10,8 @@ export { proxyControl } from '../src/gateway/proxy-control.ts';
 export { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
 export { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput, turnInput, initialMemoryInput }
   from '../src/turns/input/turn-input.ts';
-export { parseTurn, turnRunner, type PrivateSession, type TurnDriver, type Turn }
-  from '../src/turns/turn-runner.ts';
+export { parseTurn } from '../src/turns/input/turn-frame.ts';
+export { turnRunner } from '../src/turns/turn-runner.ts';
+export type { PrivateSession } from '../src/turns/threads/routine-threads.ts';
+export type { TurnDriver } from '../src/turns/turn-driver.ts';
+export type { Turn } from '../src/turns/input/turn-frame.ts';

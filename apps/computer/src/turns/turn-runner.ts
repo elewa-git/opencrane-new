@@ -11,18 +11,14 @@ import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { requiredString, type Turn } from './input/turn-frame.ts';
-export { parseTurn } from './input/turn-frame.ts';
-export type { Turn } from './input/turn-frame.ts';
 import { itemReport } from '../reports/item-reports.ts';
 import { redactCommand } from '../reports/command-redaction.ts';
 import { grantedTurnInput } from './input/turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './threads/thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';
 import { routineThreads, startPrivateThread, type PrivateSession } from './threads/routine-threads.ts';
-export type { PrivateSession } from './threads/routine-threads.ts';
 
 import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
-export type { TurnDriver } from './turn-driver.ts';
 
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);

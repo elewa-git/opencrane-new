@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { reportJournal, wireReport, type BridgeReport } from '../src/reports/report-journal.ts';
-import { turnRunner, type TurnDriver } from '../src/turns/turn-runner.ts';
+import { turnRunner } from '../src/turns/turn-runner.ts';
+import type { TurnDriver } from '../src/turns/turn-driver.ts';
 
 function modelFixture(initialModel: unknown, executionMode: 'restricted' | 'memory_free'
   = 'memory_free') {

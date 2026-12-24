@@ -8,7 +8,8 @@ import { WebSocket } from 'ws';
 import { tokenIssuer } from '@opencrane/auth';
 import { bridgeChannel } from '../src/bridge/channel.ts';
 import { record } from '../src/codex/http.ts';
-import type { PrivateSession, TurnDriver } from '../src/turns/turn-runner.ts';
+import type { PrivateSession } from '../src/turns/threads/routine-threads.ts';
+import type { TurnDriver } from '../src/turns/turn-driver.ts';
 
 export async function fixture(savedKey = true, privateLifetime?: Promise<void>,
   openPrivateSession?: () => Promise<PrivateSession>) {

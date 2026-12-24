@@ -4,7 +4,9 @@ import { expect, it, vi } from 'vitest';
 import { reportJournal, wireReport, type BridgeReport } from '../src/reports/report-journal.ts';
 import { itemReport } from '../src/reports/item-reports.ts';
 import { nativeRequests } from '../src/turns/threads/native-requests.ts';
-import { parseTurn, turnRunner, type TurnDriver } from '../src/turns/turn-runner.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
+import { turnRunner } from '../src/turns/turn-runner.ts';
+import type { TurnDriver } from '../src/turns/turn-driver.ts';
 import type { Turn } from '../src/turns/input/turn-frame.ts';
 import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
 
