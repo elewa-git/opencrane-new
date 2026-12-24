@@ -1,6 +1,5 @@
 /** @file Share browser sign-in, session checks and short-lived service credentials. */
 
-export { sessionFor } from './request-session.ts';
 export { isIdentityAllowed, isOrganisationSession, loadAuthConfig, type AuthConfig } from './config.ts';
 
 export {

@@ -13,7 +13,7 @@ This folder lets owners and admins choose who may use each AI model. It serves t
 - Gives or revokes one [grant](../../../../GLOSSARY.md#grant), a saved permission for a person, group or assistant.
 - Checks the original request when a save reply is lost.
 - Reports read-table progress separately from permission progress.
-- Registers neighbouring requests for remote tool access and outside destination rules.
+- Supplies handlers for model grants, tool access and web settings to [Admin](../../../../libs/admin/permissions/README.md).
 
 Admins can revoke a departed person's grant. Revoking access that is already absent saves no change. A repeated request cannot report a different or unsaved change as saved. Provider choices and configured uses remain unavailable where the necessary records do not exist. These lists describe saved access; they do not approve an individual AI call.
 
@@ -21,7 +21,7 @@ Admins can revoke a departed person's grant. Revoking access that is already abs
 
 | File | What it does |
 | --- | --- |
-| [access-routes.ts](access-routes.ts) | Registers model, tool-access and destination requests and checks organisation access. |
+| [access-routes.ts](access-routes.ts) | Connects the permission routes to Server and reads model grants and candidates. |
 | [budget-choices.ts](budget-choices.ts) | Ask [Models](../../../../libs/models/main/src/budgets/budget-choices.ts) which groups and assistants an administrator can give a spending limit. Check access before returning a page. |
 | [current-effects.ts](current-effects.ts) | Reads current effect pages and checks finance access. |
 | [spending-effects.ts](spending-effects.ts) | Reads saved effect records and checks current finance access. |

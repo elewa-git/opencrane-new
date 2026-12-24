@@ -13,6 +13,7 @@ response changes, then follow the caller to the library that decides which value
 
 ## Main files
 
+- [admin](admin/README.md) checks browser requests to manage grants and web destinations.
 - [agents](agents/README.md) defines who an assistant belongs to and how it is set up.
 - [auth](auth/README.md) checks identities and issues short-lived credentials.
 - [authz](authz/README.md) checks relationships and permissions through OpenFGA.

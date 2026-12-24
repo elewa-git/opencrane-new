@@ -16,7 +16,8 @@ through the organisation’s gateway. A blank list allows every domain.
 
 ## How it connects
 
-[Server](../models/access-routes.ts) registers the requests and checks the session.
+[Server](../models/access-routes.ts) supplies these operations to
+[Admin](../../../../libs/admin/permissions/README.md), which checks the browser session.
 Destinations checks current admin rights and saves the change only if the list
 is still at the position supplied by the caller.
 [Isolation](../../../../libs/isolation/main/src/network/egress-domains.ts)

@@ -6,6 +6,7 @@ import ts from 'typescript';
 import { expect, it } from 'vitest';
 
 const source = join(import.meta.dirname, '..', 'src');
+const permissionFile = fileURLToPath(import.meta.resolve('@opencrane/admin-permissions'));
 const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/member-session'));
 // Claiming the first owner and creating or accepting invitations stay in the installation's own
 // organisation, even in development. A person allowed in by name from elsewhere cannot join
@@ -70,7 +71,7 @@ async function comparesThroughSharedCheck(): Promise<void> {
   const strict = /orgId\s*[!=]==\s*\w*\.?expectedOrgId|expectedOrgId\s*[!=]==\s*\w*\.?orgId/u;
   const offenders: string[] = [];
   const files = await sourceFiles(source);
-  files.push(memberFile);
+  files.push(memberFile, permissionFile);
   for (const file of files) {
     const name = relative(source, file);
     if (strictOnPurpose.includes(name)) continue;
@@ -83,7 +84,7 @@ async function comparesThroughSharedCheck(): Promise<void> {
 async function limitsSignInCheckToAuthRoutes(): Promise<void> {
   const offenders: string[] = [];
   const files = await sourceFiles(source);
-  files.push(memberFile);
+  files.push(memberFile, permissionFile);
   for (const file of files) {
     const name = relative(source, file);
     if (name === 'auth/routes.ts') continue;
@@ -130,8 +131,9 @@ async function checksApiRouteFiles(): Promise<void> {
   const guardChecks = await guardChecksOrganisation();
   const offenders: string[] = [];
   const files = await sourceFiles(source);
+  files.push(permissionFile);
   for (const file of files) {
-    const name = file.slice(source.length + 1);
+    const name = relative(source, file);
     if (apiRouteExceptions.includes(name)) continue;
     const text = await readFile(file, 'utf8');
     const checks = inspectSource(file, text);

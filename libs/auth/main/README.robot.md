@@ -14,6 +14,7 @@ current library keeps the sign-in and pass functions used by the server and work
 
 Import `@opencrane/auth`; [src/index.ts](src/index.ts) is the public entrypoint.
 
+Import `sessionFor` from `@opencrane/auth/request-session`.
 [`sessionFor(request, config, now)`](src/request-session.ts) returns the session
 selected by `readSessionCookie`, or `undefined` if no valid session remains.
 It uses the request's cookie header and the supplied time. A later expired

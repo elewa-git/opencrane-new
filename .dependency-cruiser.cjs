@@ -5,7 +5,7 @@ const libraries = [
   'events', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets', 'memory/main', 'models',
-  'conversations', 'agents', 'computers', 'files', 'tools',
+  'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];
 

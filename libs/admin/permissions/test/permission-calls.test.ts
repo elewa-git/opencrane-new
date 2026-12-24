@@ -6,8 +6,8 @@ import { z } from 'zod';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { ChangeUnknown, ProviderConflict, ProviderRefused, TargetConflict } from '@opencrane/models';
 import { MemberAccessRefused, type GroupOptions } from '@opencrane/people';
-import { BadReadInput, registerPermissionRoutes } from '../src/models/access-routes.ts';
-import type { PermissionOperation, PermissionOperations } from '../src/models/access-routes.types.ts';
+import { BadReadInput, registerPermissionRoutes } from '../src/permission-routes.ts';
+import type { PermissionOperation, PermissionOperations } from '../src/permission-routes.types.ts';
 
 const organisation = { expectedOrgId: 'org-acme' };
 const config = testAuthConfig(organisation);

@@ -148,7 +148,7 @@ The app then supplies an answer or operation.
 1. Events, Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, Secrets, shared Memory (`libs/memory/main`), Models
-4. Conversations, Agents, Computers, Files, Tools
+4. Conversations, Agents, Computers, Files, Tools, Admin
 5. Memory History, Recall and Changes, then Routines when reopened
 
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
