@@ -45,11 +45,6 @@
       "count": 1
     }
   },
-  "apps/computer/src/turns/turn-runner.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/memory/changes/src/cleanup/memory-cleanup.ts": {
     "max-params": {
       "count": 1

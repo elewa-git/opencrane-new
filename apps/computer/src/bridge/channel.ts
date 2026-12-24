@@ -37,7 +37,8 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
       socket?.send(JSON.stringify(value));
     }
   }
-  const runner = turnRunner(driver, journal, sendReport, closeCurrentSocket, signal, approvals);
+  const controls = { signal, approvals };
+  const runner = turnRunner(driver, journal, sendReport, closeCurrentSocket, controls);
 
   /** Read the number of reports available for replay. */
   function reportCount() {

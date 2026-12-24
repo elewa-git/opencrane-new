@@ -1,5 +1,6 @@
 /** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
 
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
@@ -14,7 +15,7 @@ import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
-import type { Grant, TurnControls, TurnRunnerState } from './active/runner.types.ts';
+import type { Grant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
 import { itemReport } from '../reports/item-reports.ts';
@@ -55,7 +56,7 @@ class TurnRunner {
   private readonly journal: ReturnType<typeof reportJournal>;
   private readonly grantRequests: GrantRequests;
   private readonly closeCurrentSocket: (code: number, reason: string) => void;
-  private readonly signal: (value: Record<string, unknown>) => void;
+  private readonly signal: (value: TurnSignal) => void;
   private readonly state: TurnRunnerState = {
     preparing: new Map(),
     running: new Map(),
@@ -72,12 +73,12 @@ class TurnRunner {
     journal: ReturnType<typeof reportJournal>,
     send: (report: BridgeReport) => void,
     closeCurrentSocket: (code: number, reason: string) => void,
-    signal: (value: Record<string, unknown>) => void,
-    approvals: TurnControls['approvals'],
-  ) {
+    controls: TurnControls,
+  )
+  {
     this.driver = driver;
-    this.approvals = approvals;
-    this.signal = signal;
+    this.approvals = controls.approvals;
+    this.signal = controls.signal ?? ignoreSignal;
     this.loads = threadLoads(driver, this.state.cancelled);
     this.routines = routineThreads(driver.privateSession?.bind(driver), this.gate.track.bind(this.gate));
     this.journal = journal;
@@ -92,8 +93,12 @@ class TurnRunner {
   approvalWaiting(thread: string, approvalId: string) {
     const turn = this.state.running.get(thread);
     if (!turn || this.state.cancelled.has(turn.id)) return false;
-    const value = { type: 'approval_waiting', approvalId,
-      conversationId: turn.conversationId, turnId: turn.id };
+    const value: TurnSignal = {
+      type: ApprovalFrame.Waiting,
+      approvalId,
+      conversationId: turn.conversationId,
+      turnId: turn.id,
+    };
     this.signal(value);
     return true;
   }
@@ -1012,10 +1017,10 @@ export function turnRunner(
   journal: ReturnType<typeof reportJournal>,
   send: (report: BridgeReport) => void,
   closeCurrentSocket: (code: number, reason: string) => void,
-  signal: (value: Record<string, unknown>) => void = ignoreSignal,
-  approvals?: TurnControls['approvals'],
-) {
-  return new TurnRunner(driver, journal, send, closeCurrentSocket, signal, approvals);
+  controls: TurnControls = {},
+)
+{
+  return new TurnRunner(driver, journal, send, closeCurrentSocket, controls);
 }
 
 /** Allow a caller without a signalling channel to ignore temporary updates. */

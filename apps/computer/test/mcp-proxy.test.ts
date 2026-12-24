@@ -722,7 +722,8 @@ async function stopsBeforeRefusal() {
       queueMicrotask(acknowledge);
     }
     function close() {}
-    const runner = turnRunner(driver, journal, send, close, undefined, test.approvals);
+    const controls = { approvals: test.approvals };
+    const runner = turnRunner(driver, journal, send, close, controls);
     try {
       await runner.start({ id: 'turn', conversationId: 'chat-A', assistantId: 'assistant',
         executionMode: 'memory_free', text: 'Use tool', token: 'initial',

@@ -966,8 +966,9 @@ async function checkHeldCalls(threadA, threadB, config) {
   }
   function close() {}
   const driver = { rpc, credential, grant, journal: join(probeHome, 'stop-reports') };
-  stopRunner = turnRunner(driver, reportJournal(driver), send, close, undefined,
-    runtimeProxy.approvals);
+  const controls = { approvals: runtimeProxy.approvals };
+  const journal = reportJournal(driver);
+  stopRunner = turnRunner(driver, journal, send, close, controls);
   const turn = { id: 'stop-turn', conversationId: 'stop-chat', assistantId: 'assistant',
     executionMode: 'memory_free', text: 'STOP_A', token: 'local-turn',
     expiresAt: Date.now() + 60_000, taskKind: 'chat_turn', omittedAttachments: 0 };

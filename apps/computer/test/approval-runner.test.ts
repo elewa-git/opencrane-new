@@ -28,7 +28,8 @@ async function renewsAndStops() {
   }
   function close() {}
   const signal = vi.fn();
-  const runner = turnRunner(driver, journal, send, close, signal, { endThread: endHolds });
+  const controls = { signal, approvals: { endThread: endHolds } };
+  const runner = turnRunner(driver, journal, send, close, controls);
   try {
     const turn = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
       executionMode: 'memory_free' as const, text: 'Use tool', token: 'initial',

@@ -64,5 +64,6 @@ export interface TurnControls
   /** Forward a temporary request through the current connection without journalling it. */
   signal?: (value: TurnSignal) => void;
   /** Release a held request when the thread ends or the caller stops the turn. */
-  approvals?: Pick<ApprovalHolds, 'endThread'> & Partial<Pick<ApprovalHolds, 'stop' | 'size'>>;
+  approvals?: Pick<ApprovalHolds, 'endThread'>
+    & Partial<Pick<ApprovalHolds, 'stop' | 'size'>> | undefined;
 }
