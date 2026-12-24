@@ -13,7 +13,7 @@ import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,
   isScreenshotAttachment, screenshotFacts, screenshotIdFromFile,
 } from '../file-presentation';
-import { captureView, type ScreenshotCapture } from '../screenshots/screenshot-capture.store';
+import { captureView, type ScreenshotCaptureStore } from '../screenshots/screenshot-capture.store';
 import {
   CapturePhase, FileCreator, type ScreenshotCreator,
 } from '../screenshots/screenshot-capture.types';
@@ -35,7 +35,7 @@ function replyFiles(turn: Turn): string[]
 export class WorkspaceFilesStore
 {
   private readonly chat: WorkspaceFileSession;
-  private readonly capture: ScreenshotCapture;
+  private readonly capture: ScreenshotCaptureStore;
   private readonly isClosedConversation: () => boolean;
   private readonly showFiles: () => void;
   private readonly checking = signal(false);
@@ -58,7 +58,7 @@ export class WorkspaceFilesStore
   /** Use the workspace's own capture request, closed state and Files tab. */
   constructor(
     chat: WorkspaceFileSession,
-    capture: ScreenshotCapture,
+    capture: ScreenshotCaptureStore,
     isClosedConversation: () => boolean,
     showFiles: () => void,
   )

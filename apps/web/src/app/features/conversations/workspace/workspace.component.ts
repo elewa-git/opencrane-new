@@ -39,7 +39,7 @@ import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
-import { ScreenshotCapture } from '../../../../../state/files/screenshots/screenshot-capture.store';
+import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
@@ -86,7 +86,7 @@ const sessionStatusLabels = {
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
     NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggleComponent, UsageRecoveryComponent,
   ],
-  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
+  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
     './workspace.component.css', '../markdown/transcript.css', './panel.css', './tool-details.css',
@@ -110,7 +110,7 @@ export class WorkspaceComponent implements OnInit
     Boolean(this.chat.memberId()) && this.chat.sessionListLoaded() && !this.chat.railLoading();
   protected readonly closeReview = new CloseReview(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
-  protected readonly capture = inject(ScreenshotCapture);
+  protected readonly capture = inject(ScreenshotCaptureStore);
   protected readonly draft = this.chat.drafts.text.asReadonly();
   protected readonly view = new WorkspacePanelStore(this.chat, globalThis.innerWidth);
   protected readonly tabs = WorkspaceTab;

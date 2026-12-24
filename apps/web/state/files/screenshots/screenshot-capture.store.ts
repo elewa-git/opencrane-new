@@ -7,6 +7,7 @@ import { utcDateTime, type PresentationState } from '../../presentation';
 import { CapturePhase, type CaptureState, type CaptureViewModel } from './screenshot-capture.types';
 
 const createdStatus = 201;
+const captureDeadlineMs = 90_000;
 // A rejected screenshot may still have an id for its refusal in the timeline.
 const rejectedFileSchema = fileUploadReceiptSchema.pick({ fileId: true });
 
@@ -17,61 +18,74 @@ const UNKNOWN_SCREENSHOT_DETAIL = "We couldn't tell whether it was recorded. "
 
 /** Keep the request key for a safe repeat when the screenshot reply goes missing. */
 @Injectable()
-export class ScreenshotCapture implements OnDestroy {
+export class ScreenshotCaptureStore implements OnDestroy
+{
+  private readonly current = signal<CaptureState>({ phase: CapturePhase.Idle });
+
   /** Report the current capture while ignoring late replies from a previous conversation. */
-  readonly state = signal<CaptureState>({ phase: CapturePhase.Idle });
+  readonly state = this.current.asReadonly();
   private abort = new AbortController();
   private requestNumber = 0;
 
   /** Begin a new capture unless a previous request is still waiting for a check. */
-  async start(conversationId: string, knownScreenshotIds: string[]): Promise<void> {
+  async start(conversationId: string, knownScreenshotIds: string[]): Promise<void>
+  {
     const state = this.state();
-    if (state.phase === CapturePhase.Saving) return;
-    if (state.phase === CapturePhase.Unknown && !state.checkedAt) return;
+    if (state.phase === CapturePhase.Saving)
+      return;
+    if (state.phase === CapturePhase.Unknown && !state.checkedAt)
+      return;
     const commandId = crypto.randomUUID();
     await this.send(commandId, conversationId, knownScreenshotIds);
   }
 
   /** Reuse the command id only after a recoverable failure or a status check. */
-  async repeat(conversationId: string, knownScreenshotIds: string[]): Promise<void> {
+  async repeat(conversationId: string, knownScreenshotIds: string[]): Promise<void>
+  {
     const state = this.state();
-    if (state.phase === CapturePhase.Saving) return;
-    if (state.phase === CapturePhase.Unknown && !state.checkedAt) return;
+    if (state.phase === CapturePhase.Saving)
+      return;
+    if (state.phase === CapturePhase.Unknown && !state.checkedAt)
+      return;
     if (state.phase === CapturePhase.Unknown || (state.phase === CapturePhase.Failed && state.sameKeyRetry)) {
       await this.send(state.commandId, conversationId, knownScreenshotIds);
     }
   }
 
   /** Offer a repeat only for the request whose file list was checked. */
-  markChecked(startedAt: string): void {
+  markChecked(startedAt: string): void
+  {
     const state = this.state();
     if (state.phase === CapturePhase.Unknown && state.startedAt === startedAt) {
       const checkedState = { ...state, checkedAt: new Date().toISOString() };
       delete checkedState.checkFailedAt;
-      this.state.set(checkedState);
+      this.current.set(checkedState);
     }
   }
 
   /** Keep repeat unavailable when the file list could not be read. */
-  markCheckFailed(startedAt: string): void {
+  markCheckFailed(startedAt: string): void
+  {
     const state = this.state();
     if (state.phase === CapturePhase.Unknown && state.startedAt === startedAt) {
       const failedState = { ...state, checkFailedAt: new Date().toISOString() };
       delete failedState.checkedAt;
-      this.state.set(failedState);
+      this.current.set(failedState);
     }
   }
 
   /** Cancel the active capture and ignore any late reply. */
-  reset(): void {
+  reset(): void
+  {
     this.requestNumber++;
     this.abort.abort();
     this.abort = new AbortController();
-    this.state.set({ phase: CapturePhase.Idle });
+    this.current.set({ phase: CapturePhase.Idle });
   }
 
   /** Cancel outstanding work when its owner leaves the page. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.reset();
   }
 
@@ -80,10 +94,11 @@ export class ScreenshotCapture implements OnDestroy {
     commandId: string,
     conversationId: string,
     knownScreenshotIds: string[],
-  ): Promise<void> {
+  ): Promise<void>
+  {
     const requestNumber = ++this.requestNumber;
     const knownIds = [...knownScreenshotIds];
-    this.state.set({ phase: CapturePhase.Saving, commandId });
+    this.current.set({ phase: CapturePhase.Saving, commandId });
     try {
       const response = await fetch(
         `/api/conversations/${encodeURIComponent(conversationId)}/screenshots`,
@@ -92,7 +107,7 @@ export class ScreenshotCapture implements OnDestroy {
           headers: { 'x-opencrane-view': '1', 'idempotency-key': commandId },
           signal: AbortSignal.any([
             this.abort.signal,
-            AbortSignal.timeout(90_000),
+            AbortSignal.timeout(captureDeadlineMs),
           ]),
         },
       );
@@ -102,8 +117,9 @@ export class ScreenshotCapture implements OnDestroy {
         return;
       this.applyReply(commandId, response.status, fileId, answeredAt, knownIds);
     } catch {
-      if (requestNumber !== this.requestNumber) return;
-      this.state.set({ phase: CapturePhase.Unknown, commandId, startedAt: new Date().toISOString() });
+      if (requestNumber !== this.requestNumber)
+        return;
+      this.current.set({ phase: CapturePhase.Unknown, commandId, startedAt: new Date().toISOString() });
     }
   }
 
@@ -120,30 +136,30 @@ export class ScreenshotCapture implements OnDestroy {
     {
       if (fileId !== undefined)
       {
-        this.state.set({
+        this.current.set({
           phase: CapturePhase.Saved,
           fileId,
           repeated: knownIds.includes(fileId),
         });
         return;
       }
-      this.state.set({ phase: CapturePhase.Unknown, commandId, startedAt: answeredAt });
+      this.current.set({ phase: CapturePhase.Unknown, commandId, startedAt: answeredAt });
       return;
     }
     if (status === 422)
     {
-      this.state.set({ phase: CapturePhase.Rejected, fileId: fileId ?? '', answeredAt });
+      this.current.set({ phase: CapturePhase.Rejected, fileId: fileId ?? '', answeredAt });
       return;
     }
     if (status === 401 || status === 403) {
-      this.state.set({ phase: CapturePhase.AccessChanged, answeredAt, signIn: status === 401 });
+      this.current.set({ phase: CapturePhase.AccessChanged, answeredAt, signIn: status === 401 });
       return;
     }
     if (status === 503) {
-      this.state.set({ phase: CapturePhase.Failed, commandId, answeredAt, sameKeyRetry: true });
+      this.current.set({ phase: CapturePhase.Failed, commandId, answeredAt, sameKeyRetry: true });
       return;
     }
-    this.state.set({ phase: CapturePhase.Failed, commandId, answeredAt, sameKeyRetry: false });
+    this.current.set({ phase: CapturePhase.Failed, commandId, answeredAt, sameKeyRetry: false });
   }
 }
 
@@ -168,8 +184,10 @@ async function readCaptureFileId(response: Response): Promise<string | undefined
 export function captureView(
   state: CaptureState,
   attachments: ChatAttachment[],
-): CaptureViewModel | undefined {
-  if (state.phase === CapturePhase.Idle) return undefined;
+): CaptureViewModel | undefined
+{
+  if (state.phase === CapturePhase.Idle)
+    return undefined;
   if (state.phase === CapturePhase.Saving) {
     return view('applying', 'Capturing and saving screenshot…', '', false, false);
   }
@@ -181,7 +199,8 @@ export function captureView(
       : 'It is in this conversation and in Files.';
     const result = view('confirmed', message, detail, false, false);
     const evidenceAt = attachment?.screenshot?.capturedAt;
-    if (evidenceAt) result.evidenceAt = evidenceAt;
+    if (evidenceAt)
+      result.evidenceAt = evidenceAt;
     return result;
   }
   if (state.phase === CapturePhase.Rejected) {
@@ -209,10 +228,10 @@ export function captureView(
 /** Distinguish a lost reply from a failed or completed file list check. */
 function unknownCaptureView(
   state: Extract<CaptureState, { phase: typeof CapturePhase.Unknown }>,
-): CaptureViewModel {
+): CaptureViewModel
+{
   if (state.checkedAt) {
     return view(CapturePhase.Unknown, 'Screenshot outcome unknown',
-      /** Show when the files were checked and how to repeat without making a copy. */
       checkedUnknownDetail(state.checkedAt, state.commandId), false, true);
   }
   if (state.checkFailedAt) {
@@ -226,14 +245,16 @@ function unknownCaptureView(
 }
 
 /** Show when the files were checked and how to repeat without making a copy. */
-function checkedUnknownDetail(checkedAt: string, commandId: string): string {
+function checkedUnknownDetail(checkedAt: string, commandId: string): string
+{
   const readTime = utcDateTime(checkedAt);
   return `Files read again at ${readTime}. If your screenshot is not there, send the same `
     + `request again. It cannot make a second copy. Reference: ${commandId}.`;
 }
 
 /** Find the matching saved screenshot to show when it was captured. */
-function findAttachmentById(fileId: string, attachment: ChatAttachment): boolean {
+function findAttachmentById(fileId: string, attachment: ChatAttachment): boolean
+{
   return attachment.fileId === fileId;
 }
 
@@ -244,6 +265,7 @@ function view(
   detail: string,
   safeToRetry: boolean,
   repeatAvailable: boolean,
-): CaptureViewModel {
+): CaptureViewModel
+{
   return { kind, message, detail, safeToRetry, repeatAvailable };
 }

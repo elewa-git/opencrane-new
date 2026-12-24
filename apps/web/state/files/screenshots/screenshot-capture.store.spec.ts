@@ -1,9 +1,12 @@
 /** @file Verify screenshot delivery for an authorised live view. */
 
-import { isRecordId } from '@opencrane/protocol-record-ids';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, assert, expect, it, vi } from 'vitest';
-import { ScreenshotCapture, captureView } from './screenshot-capture.store';
+import { afterEach, assert, it, vi } from 'vitest';
+
+import { isRecordId } from '@opencrane/protocol-record-ids';
+
+import { deferredReply } from '../../../test/support/deferred-reply';
+import { ScreenshotCaptureStore, captureView } from './screenshot-capture.store';
 import type { CaptureState } from './screenshot-capture.types';
 import { savedFileReceipt } from '../../../test/support/workspace-message';
 import type { ChatAttachment } from '../../conversations/chat-state';
@@ -13,49 +16,65 @@ interface RecordedFetch {
   options: RequestInit | undefined;
 }
 
-function requestUrl(input: RequestInfo | URL): string {
-  if (input instanceof Request) return input.url;
-  if (input instanceof URL) return input.href;
+function requestUrl(input: RequestInfo | URL): string
+{
+  if (input instanceof Request)
+    return input.url;
+  if (input instanceof URL)
+    return input.href;
   return input;
 }
 
-afterEach(function resetCaptureTests() {
+function resetCaptureTests()
+{
   vi.useRealTimers();
   vi.restoreAllMocks();
   TestBed.resetTestingModule();
-});
-
-function createCapture(): ScreenshotCapture {
-  TestBed.configureTestingModule({ providers: [ScreenshotCapture] });
-  return TestBed.inject(ScreenshotCapture);
 }
 
-function reply(status: number, body = '{}'): Response {
+afterEach(resetCaptureTests);
+
+function createCapture(): ScreenshotCaptureStore
+{
+  TestBed.configureTestingModule({ providers: [ScreenshotCaptureStore] });
+  return TestBed.inject(ScreenshotCaptureStore);
+}
+
+function reply(status: number, body = '{}'): Response
+{
   return new Response(body, { status, headers: { 'content-type': 'application/json' } });
 }
 
-function stubFetch(responses: Array<Response | Error>): RecordedFetch[] {
+function stubFetch(responses: Array<Response | Error>): RecordedFetch[]
+{
   const requests: RecordedFetch[] = [];
   const remainingResponses = [...responses];
-  vi.spyOn(globalThis, 'fetch').mockImplementation(function recordRequest(input, options) {
+  function recordRequest(input: RequestInfo | URL, options?: RequestInit)
+  {
     requests.push({ url: requestUrl(input), options });
     const response = remainingResponses.shift() ?? reply(500);
-    if (response instanceof Error) return Promise.reject(response);
+    if (response instanceof Error)
+      return Promise.reject(response);
     return Promise.resolve(response);
-  });
+  }
+  const fetcher = vi.spyOn(globalThis, 'fetch');
+  fetcher.mockImplementation(recordRequest);
   return requests;
 }
 
-function fetchKey(requests: RecordedFetch[], index = 0): string | undefined {
+function fetchKey(requests: RecordedFetch[], index = 0): string | undefined
+{
   const request = requests[index];
-  if (!request) return undefined;
-  return new Headers(request.options?.headers).get('idempotency-key') ?? undefined;
+  if (!request)
+    return undefined;
+  const headers = new Headers(request.options?.headers);
+  return headers.get('idempotency-key') ?? undefined;
 }
 
 const savedCapture = JSON.stringify(savedFileReceipt('file', 1));
 const newCapture = JSON.stringify(savedFileReceipt('new', 1));
 
-it.each([
+const captureReplies = [
   { status: 201, body: savedCapture, phase: 'saved', kept: false },
   { status: 201, body: 'bad json', phase: 'unknown', kept: false },
   { status: 422, body: '{"fileId":"rejected"}', phase: 'rejected', kept: false },
@@ -67,16 +86,22 @@ it.each([
   { status: 503, body: '{}', phase: 'failed', kept: true },
   { status: 202, body: '{}', phase: 'failed', kept: false },
   { status: 500, body: '{}', phase: 'failed', kept: false },
-])('maps HTTP $status to $phase and keeps key=$kept', async ({ status, body, phase, kept }) => {
+];
+async function checksCaptureResponse({ status, body, phase, kept }: typeof captureReplies[number])
+{
   const requests = stubFetch([reply(status, body)]);
   const capture = createCapture();
   await capture.start('chat', []);
-  expect(capture.state().phase).toBe(phase);
+  assert.strictEqual(capture.state().phase, phase);
   await capture.repeat('chat', []);
-  expect(requests).toHaveLength(kept ? 2 : 1);
-});
+  const count = kept ? 2 : 1;
+  assert.lengthOf(requests, count);
+}
 
-it('sends the same key after 503 and replaces it for a new capture', async () => {
+it.each(captureReplies)('maps HTTP $status to $phase and keeps key=$kept', checksCaptureResponse);
+
+async function repeatsAfterFailure()
+{
   const requests = stubFetch([
     reply(503), reply(201, newCapture), reply(503),
   ]);
@@ -84,12 +109,16 @@ it('sends the same key after 503 and replaces it for a new capture', async () =>
   await capture.start('chat', []);
   const firstKey = fetchKey(requests);
   await capture.repeat('chat', []);
-  expect(fetchKey(requests, 1)).toBe(firstKey);
+  assert.strictEqual(fetchKey(requests, 1), firstKey);
   await capture.start('chat', []);
-  expect(fetchKey(requests, 2)).not.toBe(firstKey);
-});
+  assert.notStrictEqual(fetchKey(requests, 2), firstKey);
+}
 
-it('sends the same key after an unknown outcome and replaces it for Screenshot', async () => {
+it('sends the same key after 503 and replaces it for a new capture',
+  repeatsAfterFailure);
+
+async function repeatsAfterCheck()
+{
   const requests = stubFetch([
     new TypeError('Network lost'), reply(503),
     reply(201, newCapture),
@@ -97,18 +126,23 @@ it('sends the same key after an unknown outcome and replaces it for Screenshot',
   const capture = createCapture();
   await capture.start('chat', []);
   const firstKey = fetchKey(requests);
-  const unknown = capture.state();
-  if (unknown.phase !== 'unknown') throw new Error('Expected an unknown capture');
+  const uncertain = capture.state();
+  if (uncertain.phase !== 'unknown')
+    throw new Error('Expected an unknown capture');
   await capture.start('chat', []);
-  expect(requests).toHaveLength(1);
-  capture.markChecked(unknown.startedAt);
+  assert.lengthOf(requests, 1);
+  capture.markChecked(uncertain.startedAt);
   await capture.repeat('chat', []);
-  expect(fetchKey(requests, 1)).toBe(firstKey);
+  assert.strictEqual(fetchKey(requests, 1), firstKey);
   await capture.start('chat', []);
-  expect(fetchKey(requests, 2)).not.toBe(firstKey);
-});
+  assert.notStrictEqual(fetchKey(requests, 2), firstKey);
+}
 
-async function sendsRequiredHeaders() {
+it('sends the same key after an unknown outcome and replaces it for Screenshot',
+  repeatsAfterCheck);
+
+async function sendsRequiredHeaders()
+{
   const responses = [reply(201, savedCapture)];
   const requests = stubFetch(responses);
   const capture = createCapture();
@@ -117,44 +151,61 @@ async function sendsRequiredHeaders() {
   const requestHeaders = new Headers(request?.options?.headers);
   const viewHeader = requestHeaders.get('x-opencrane-view');
   const idempotencyKey = requestHeaders.get('idempotency-key');
-  expect(request?.options?.method).toBe('POST');
-  expect(viewHeader).toBe('1');
+  assert.strictEqual(request?.options?.method, 'POST');
+  assert.strictEqual(viewHeader, '1');
   assert.isTrue(isRecordId(idempotencyKey));
-  expect(request?.options?.body).toBeUndefined();
-  expect(request?.url).toBe('/api/conversations/chat%20%2F%20one/screenshots');
+  assert.isUndefined(request?.options?.body);
+  assert.strictEqual(request?.url, '/api/conversations/chat%20%2F%20one/screenshots');
 }
 it('sends the required headers without a request body', sendsRequiredHeaders);
 
-it('does not send another request while the capture is saving', async () => {
-  let finish!: (response: Response) => void;
+function holdRequest()
+{
   const requests: RecordedFetch[] = [];
-  vi.spyOn(globalThis, 'fetch').mockImplementation(function holdRequest(input, options) {
+  const held = deferredReply();
+  function hold(input: RequestInfo | URL, options?: RequestInit)
+  {
     requests.push({ url: requestUrl(input), options });
-    return new Promise(resolve => { finish = resolve; });
-  });
+    return held.promise;
+  }
+  const fetcher = vi.spyOn(globalThis, 'fetch');
+  fetcher.mockImplementation(hold);
+  return { requests, finish: held.release };
+}
+
+async function waitsForReply()
+{
+  const { requests, finish } = holdRequest();
   const capture = createCapture();
   const pending = capture.start('chat', []);
   await capture.start('chat', []);
   await capture.repeat('chat', []);
-  expect(requests).toHaveLength(1);
+  assert.lengthOf(requests, 1);
   finish(reply(503));
   await pending;
-});
+}
+
+it('does not send another request while the capture is saving', waitsForReply);
+
+async function waitsForFileList()
+{
+  const requests = stubFetch([new TypeError('Network lost')]);
+  const capture = createCapture();
+  await capture.start('chat', []);
+  const pending = capture.state();
+  if (pending.phase !== 'unknown')
+    throw new Error('Expected an uncertain capture');
+
+  await capture.start('chat', []);
+  assert.lengthOf(requests, 1);
+  const view = captureView(pending, []);
+  const detail = view?.detail;
+  assert.include(detail, pending.commandId);
+  assert.include(detail, 'Check its status before sending again');
+}
 
 it('keeps the command reference on a lost reply and blocks a new capture until checked',
-  async () => {
-    const requests = stubFetch([new TypeError('Network lost')]);
-    const capture = createCapture();
-    await capture.start('chat', []);
-    const unknown = capture.state();
-    if (unknown.phase !== 'unknown') throw new Error('Expected an unknown capture');
-
-    await capture.start('chat', []);
-    expect(requests).toHaveLength(1);
-    const view = captureView(unknown, []);
-    expect(view?.detail).toContain(unknown.commandId);
-    expect(view?.detail).toContain('Check its status before sending again');
-  });
+  waitsForFileList);
 
 async function ignoresPreviousStatusCheck()
 {
@@ -186,48 +237,54 @@ async function ignoresPreviousStatusCheck()
 
 it('checks only the capture that the status read began for', ignoresPreviousStatusCheck);
 
-it('aborts on reset and ignores the late reply', async () => {
-  let finish!: (response: Response) => void;
-  const requests: RecordedFetch[] = [];
-  let requestSignal: AbortSignal | null | undefined;
-  vi.spyOn(globalThis, 'fetch').mockImplementation(function holdRequest(input, options) {
-    requests.push({ url: requestUrl(input), options });
-    requestSignal = options?.signal;
-    return new Promise(resolve => { finish = resolve; });
-  });
+async function discardsLateCapture()
+{
+  const { requests, finish } = holdRequest();
   const capture = createCapture();
   const pending = capture.start('chat', []);
+  const requestSignal = requests[0]?.options?.signal;
   capture.reset();
   finish(reply(201, savedCapture));
   await pending;
-  expect(requestSignal?.aborted).toBe(true);
-  expect(capture.state()).toEqual({ phase: 'idle' });
-});
+  assert.isTrue(requestSignal?.aborted);
+  assert.deepEqual(capture.state(), { phase: 'idle' });
+}
 
-it('marks a file as repeated when it was already known when the request began', async () => {
+it('aborts on reset and ignores the late reply', discardsLateCapture);
+
+async function recognisesPreviousSave()
+{
   stubFetch([reply(201, savedCapture)]);
   const capture = createCapture();
   await capture.start('chat', ['file']);
-  expect(capture.state()).toEqual({ phase: 'saved', fileId: 'file', repeated: true });
-});
+  assert.deepEqual(capture.state(), { phase: 'saved', fileId: 'file', repeated: true });
+}
 
-it('marks the unknown outcome checked only after a status read', async () => {
+it('marks a file as repeated when it was already known when the request began',
+  recognisesPreviousSave);
+
+async function checksCaptureBeforeRepeat()
+{
   stubFetch([new TypeError('Network lost')]);
   const capture = createCapture();
   await capture.start('chat', []);
   const before = capture.state();
-  if (before.phase !== 'unknown') throw new Error('Expected an unknown capture');
+  if (before.phase !== 'unknown')
+    throw new Error('Expected an unknown capture');
   capture.markChecked(before.startedAt);
   const checked = capture.state();
-  expect(checked.phase).toBe('unknown');
+  assert.strictEqual(checked.phase, 'unknown');
   if (before.phase !== 'unknown' || checked.phase !== 'unknown') {
     throw new Error('Expected an unknown capture state');
   }
-  expect(checked.checkedAt).toBeDefined();
+  assert.isDefined(checked.checkedAt);
   capture.reset();
   capture.markChecked(before.startedAt);
-  expect(capture.state()).toEqual({ phase: 'idle' });
-});
+  assert.deepEqual(capture.state(), { phase: 'idle' });
+}
+
+it('marks the unknown outcome checked only after a status read',
+  checksCaptureBeforeRepeat);
 
 const captureViews: {
   state: CaptureState;
@@ -245,14 +302,18 @@ const captureViews: {
     kind: 'unknown', retry: false, repeat: false },
 ];
 
-it.each(captureViews)('builds a capture view for $state.phase', ({ state, kind, retry, repeat }) => {
+function checksCaptureView({ state, kind, retry, repeat }: typeof captureViews[number])
+{
   const model = captureView(state, []);
-  expect(model?.kind).toBe(kind);
-  expect(model?.safeToRetry).toBe(retry);
-  expect(model?.repeatAvailable).toBe(repeat);
-});
+  assert.strictEqual(model?.kind, kind);
+  assert.strictEqual(model?.safeToRetry, retry);
+  assert.strictEqual(model?.repeatAvailable, repeat);
+}
 
-it('uses the screenshot event time as saved evidence', () => {
+it.each(captureViews)('builds a capture view for $state.phase', checksCaptureView);
+
+function usesSavedTime()
+{
   const attachment: ChatAttachment = {
     conversationId: 'chat', fileId: 'file', name: 'screen.png', size: 421888,
     mime: 'image/png', uploadedBy: 'me', path: 'uploads/chat/file/screen.png',
@@ -262,9 +323,12 @@ it('uses the screenshot event time as saved evidence', () => {
     },
   };
   const model = captureView({ phase: 'saved', fileId: 'file', repeated: false }, [attachment]);
-  expect(model?.evidenceAt).toBe('2026-10-02T10:42:00Z');
-  expect(model?.message).toBe('Screenshot saved');
-});
+  assert.strictEqual(model?.evidenceAt, '2026-10-02T10:42:00Z');
+  assert.strictEqual(model?.message, 'Screenshot saved');
+}
+
+it('uses the screenshot event time as saved evidence',
+  usesSavedTime);
 
 const incompleteScreenshots = [
   '{"status":"appended","fileId":"file"}',
@@ -280,12 +344,12 @@ async function waitsForStatusCheck(body: string)
   const capture = createCapture();
   await capture.start('chat', []);
   const pending = capture.state();
-  expect(pending.phase).toBe('unknown');
+  assert.strictEqual(pending.phase, 'unknown');
   if (pending.phase !== 'unknown')
     throw new Error('Missing pending capture');
-  expect(pending.commandId).toBe(fetchKey(requests));
+  assert.strictEqual(pending.commandId, fetchKey(requests));
   await capture.repeat('chat', []);
-  expect(requests).toHaveLength(1);
+  assert.lengthOf(requests, 1);
 }
 
 it.each(incompleteScreenshots)('waits for a file check after a damaged save %s', waitsForStatusCheck);
@@ -295,7 +359,7 @@ async function keepsRejectedIdentity()
   stubFetch([reply(422, '{"status":false,"fileId":"rejected-file"}')]);
   const capture = createCapture();
   await capture.start('chat', []);
-  expect(capture.state()).toMatchObject({ phase: 'rejected', fileId: 'rejected-file' });
+  assert.deepInclude(capture.state(), { phase: 'rejected', fileId: 'rejected-file' });
 }
 
 it('keeps a valid rejection id even when the rejection status is damaged', keepsRejectedIdentity);
