@@ -40,6 +40,7 @@
     "./personal-chat": "./src/sessions/personal-chat.ts",
     "./plan-access": "./src/sessions/plan-access.ts",
     "./private-session": "./src/sessions/private-session.ts",
+    "./public-id": "./src/sessions/public-id.ts",
     "./session-creation": "./src/sessions/session-creation.ts",
     "./tool-delivery": "./src/turns/tool-delivery.ts",
     "./turn-context": "./src/turns/history/turn-context.ts"

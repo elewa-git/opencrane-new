@@ -6,7 +6,6 @@ export type { ParticipationOptions, ChatOptions } from './participation/options.
 export {
   type PrivateContext, PRIVATE_CONTEXT_LIMIT_BYTES, privateContext,
 } from './sessions/private-context.ts';
-export { isPublicChatId } from './sessions/public-id.ts';
 export { sharedContext } from './sessions/shared-context.ts';
 export { recoverBudgetRefusals, recordBudgetRefusal } from './turns/budget-refusal.ts';
 export { inheritedChildSubjects, requireInheritedChildAccess } from './turns/child-access.ts';

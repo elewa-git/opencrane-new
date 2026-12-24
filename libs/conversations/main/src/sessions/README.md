@@ -26,7 +26,9 @@ was lost appears as incomplete.
 - [private-context.ts](private-context.ts) excludes other people's questions and
   assistant replies from turns that used Memory.
 - [shared-context.ts](shared-context.ts) stops at the first start of the current turn.
-- [public-id.ts](public-id.ts) keeps internal routine IDs out of public chat requests.
+- [Public ids](public-id.ts) keeps internal routine ids out of public chat requests.
+  Routes, live updates and Computer viewing import this check from
+  `@opencrane/conversations/public-id`.
 
 ## How it connects
 

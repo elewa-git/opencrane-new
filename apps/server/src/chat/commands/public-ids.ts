@@ -2,7 +2,7 @@
 import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { isPublicChatId } from '@opencrane/conversations';
+import { isPublicChatId } from '@opencrane/conversations/public-id';
 import { chatIdSchema as id } from '@opencrane/events-conversations/ids';
 
 const publicChatId = id.refine(isPublicChatId, 'Reserved routine session prefix');
