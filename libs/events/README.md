@@ -23,6 +23,7 @@ The [report package](conversations/reports/README.md) names the updates from a C
 and defines the reports about lost replies and private processes exiting.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
+Use [Egress](egress/README.md) to check an outbound connection and its saved destination.
 Use [Grants](grants/README.md) for records that give or withdraw access to a resource.
 Use [Model providers](models/providers/README.md) to check saved connections and verification results.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.

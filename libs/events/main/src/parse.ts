@@ -1,14 +1,14 @@
 /** @file Validate saved event metadata and payloads against the registered event type. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from './addon-requests.ts';
-import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
+import { egressDomainsDataSchema, egressPolicySubject } from '@opencrane/events-egress/domains';
 import { childActivatedEventSchema } from './child-activation.ts';
-import { validEgressObservation } from './egress-observation.ts';
+import { validEgressObservation } from '@opencrane/events-egress/observations';
 import { childRequestedEventSchema, childStartFailedEventSchema,
   childRetryRequestedEventSchema } from './child-request.ts';
 import { memoryContextRecordedEventSchema } from './memory-context.ts';
 import { validSurveyEvent } from './survey.ts';
-import { validEgressRuleEvent } from './egress.ts';
+import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { validPreferenceIdentity } from './conversation.ts';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';

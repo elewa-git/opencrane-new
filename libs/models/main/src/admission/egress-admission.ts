@@ -8,7 +8,9 @@ import {
   assistantSettingsChangedDataSchema, sessionAssistantSchema,
 } from '@opencrane/events-agents';
 import type { SessionAssistant } from '@opencrane/events-agents/types';
-import { egressPolicySubject, egressObservationId, legacyMemberRole } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import { egressPolicySubject } from '@opencrane/events-egress/domains';
+import { egressObservationId } from '@opencrane/events-egress/observations';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

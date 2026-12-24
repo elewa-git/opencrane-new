@@ -9,7 +9,7 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import { egressDomainsStateSchema } from '@opencrane/events';
+import { egressDomainsStateSchema } from '@opencrane/events-egress/domains';
 import type { GroupOptions } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability/logger';
 import { members, pgDb, ProjectionRunner } from '@opencrane/projections';

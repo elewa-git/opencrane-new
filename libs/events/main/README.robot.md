@@ -659,6 +659,7 @@ or model choice and reserves no money. A drain command cannot reverse switch-on.
 latest event, so no projection lag can decide policy. Names use the shared public
 hostname check; the event records the saving admin and expected prior position.
 
+[Egress](../egress/README.robot.md) owns destination and connection records.
 `egress.destination_allowed` and `egress.destination_revoked` save one subject's exact
 HTTPS hostname and integer port. Commands convert IDNA names to lower-case ASCII;
 records require that saved form. Port defaults to 443 in commands. Wildcards, URLs,

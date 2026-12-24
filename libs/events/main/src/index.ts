@@ -27,8 +27,6 @@ export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './d
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
 export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
 
-export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,
-  egressDestinationDataSchema, type EgressRule } from './egress.ts';
 
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
@@ -61,8 +59,6 @@ export { childStartFailedDataSchema, childStartFailedEventSchema } from './child
 
 export { childResultPublishedDataSchema } from './child-publication.ts';
 
-export { egressCloseSchema, egressObservationSchema, egressObservationId }
-  from './egress-observation.ts';
 
 
 export { agentNativeRequestRefusedDataSchema } from './native-request.ts';
@@ -79,7 +75,5 @@ export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
   addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';
-export { egressDomainsSchema, egressDomainsDataSchema, egressDomainsCommandSchema,
-  egressDomainsStateSchema, egressPolicySubject } from './egress-domains.ts';
 
 export { mcpServerRegisteredDataSchema } from './data.ts';

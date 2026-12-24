@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { egressDomainsCommandSchema, egressDomainsDataSchema, egressDomainsStateSchema, egressPolicySubject }
-  from '@opencrane/events';
+  from '@opencrane/events-egress/domains';
 import { readEgressDomains } from '@opencrane/isolation';
 import { ProviderConflict } from '@opencrane/models';
 import { activeMember, readActiveMember } from '@opencrane/people';

@@ -3,7 +3,7 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
-import { egressDomainsEvent } from './egress-domains.ts';
+import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
@@ -19,7 +19,7 @@ import { privateReportEvents } from '@opencrane/events-conversations-reports/pri
 import { surveyEvents } from './survey.ts';
 import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';
-import { egressEvents } from './egress.ts';
+import { egressEvents } from '@opencrane/events-egress';
 
 import { takeoverEvents } from './takeover.ts';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }

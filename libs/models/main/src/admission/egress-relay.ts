@@ -1,7 +1,7 @@
 /** @file Reserve each permit once and stop forwarding when access expires or is revoked. */
 import type { Socket } from 'node:net';
 
-import { egressDestinationSchema } from '@opencrane/events';
+import { egressDestinationSchema } from '@opencrane/events-egress';
 import { connectEgressDestination, systemTransport, type EgressTransport } from '@opencrane/isolation';
 import type {
   CloseReason, CloseRecord, Destination, EgressCloseRecord, Prepare, RecheckReason, Registration,

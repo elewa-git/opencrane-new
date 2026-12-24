@@ -7,10 +7,10 @@ import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import {
   egressCloseSchema,
-  egressDestinationSchema,
   egressObservationId,
   egressObservationSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-egress/observations';
+import { egressDestinationSchema } from '@opencrane/events-egress';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store';

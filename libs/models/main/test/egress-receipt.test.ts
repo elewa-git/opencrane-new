@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
-import { egressObservationSchema } from '@opencrane/events';
+import { egressObservationSchema } from '@opencrane/events-egress/observations';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { expect, it, onTestFinished } from 'vitest';
 import { databases } from '@opencrane/authz/testing';

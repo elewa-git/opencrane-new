@@ -1152,7 +1152,7 @@ Closing captures the record through that receipt. Shutdown closes all relays as 
 for receipt saves. Restart scans evidence only; it never registers a relay.
 
 The [relay types](egress-relay.types.ts) take the close record and its six possible
-reasons from the [event contract](../../../../events/main/src/egress-observation.ts).
+reasons from the [event contract](../../../../events/egress/src/egress-observation.ts).
 The receipt writer still checks the address, byte counts and times before saving.
 
 Each relay checks every 500 ms, with no overlapping check. It retains its admitted

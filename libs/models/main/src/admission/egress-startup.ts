@@ -2,7 +2,7 @@
 import { lstat, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
-import { egressObservationId } from '@opencrane/events';
+import { egressObservationId } from '@opencrane/events-egress/observations';
 import { createEgressReceipt, recoverEgressReceipt } from './egress-receipt.ts';
 import { EgressRelayRegistry } from './egress-relay.ts';
 import type { EgressCloseRecord, RelayHost } from './egress-relay.types.ts';

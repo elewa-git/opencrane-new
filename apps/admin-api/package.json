@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@opencrane/authz": "0.1.0",
-    "@opencrane/events": "0.1.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@opencrane/events-egress": "0.1.0"
   }
 }

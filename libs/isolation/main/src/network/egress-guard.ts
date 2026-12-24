@@ -2,7 +2,7 @@ import { lookup } from 'node:dns/promises';
 import type { LookupAddress } from 'node:dns';
 import { once } from 'node:events';
 import { connect, type Socket } from 'node:net';
-import { egressDestinationSchema } from '@opencrane/events';
+import { egressDestinationSchema } from '@opencrane/events-egress';
 import { isPublicAddress } from './address-policy.ts';
 import { readEgressHello } from './egress-client-hello.ts';
 

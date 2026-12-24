@@ -103,7 +103,7 @@ export type {
 } from './addon-requests.types.ts';
 
 export { egressDomainsCommandSchema, egressDomainsStateSchema }
-  from '@opencrane/events';
+  from '@opencrane/events-egress/domains';
 
 export { personalOAuthConsentCommandSchema, personalOAuthConsentSchema,
   personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema, type PersonalOAuthChat,

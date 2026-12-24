@@ -54,6 +54,7 @@ flowchart LR
 
 - Pair each event's own fields with the [shared record checks](../envelope/README.md).
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
+- Register [outbound connection records](../egress/README.md) checked by Egress.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Register [membership checks](../people/membership/README.md) for organisation and team changes.
 - Define which tool list a running gateway has confirmed it loaded.

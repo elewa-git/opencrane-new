@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { egressDestinationDataSchema } from './egress.ts';
+import { egressDestinationDataSchema } from '@opencrane/events-egress';
 
 // Keep the whole request together so older registrations cannot look newly queued.
 export const hostedImageInstallationSchema = z.strictObject({

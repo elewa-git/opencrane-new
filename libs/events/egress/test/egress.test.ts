@@ -1,5 +1,6 @@
+/** @file Exercise public destinations and the names that must stay local. */
 import { expect, it } from 'vitest';
-import { egressDestinationSchema, egressDestinationDataSchema } from '../src/index.ts';
+import { egressDestinationSchema, egressDestinationDataSchema } from '../src/egress.ts';
 
 const internalSuffixes = [
   'localhost', 'local', 'internal', 'lan', 'home', 'svc',
