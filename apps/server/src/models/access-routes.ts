@@ -52,19 +52,6 @@ export function registerPermissionRoutes(
   options?: ModelAccessOptions,
 ): void
 {
-  const {
-    readAccess,
-    readCandidates,
-    writeAccess,
-    readChange,
-    readToolAccess,
-    readToolCandidates,
-    writeToolAccess,
-    readToolAccessChange,
-    getDomains,
-    saveDomains,
-  } = operations;
-
   app.get('/api/org/models/:modelId/access', handleAccess);
   app.get('/api/org/models/:modelId/access/candidates', handleCandidates);
   app.post('/api/org/models/:modelId/access', { bodyLimit: 2048 }, handleWrite);
@@ -78,49 +65,49 @@ export function registerPermissionRoutes(
 
   /** Show the tool grants after identifying the caller. */
   async function handleToolAccess(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readToolAccess);
+    return handleRead(request, reply, operations.readToolAccess);
   }
   /** List possible tool grant recipients for this organisation. */
   async function handleToolCandidates(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readToolCandidates);
+    return handleRead(request, reply, operations.readToolCandidates);
   }
 
   /** Check the browser origin before passing on a tool grant change. */
   async function handleToolWrite(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, writeToolAccess);
+    return handleRead(request, reply, operations.writeToolAccess);
   }
   /** Look up a previous change without submitting the grant again. */
   async function handleToolChange(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readToolAccessChange);
+    return handleRead(request, reply, operations.readToolAccessChange);
   }
 
   /** Read the web destinations configured for this organisation. */
   async function handleDomainsRead(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, getDomains);
+    return handleRead(request, reply, operations.getDomains);
   }
   /** Check the browser origin before accepting changes to web access. */
   async function handleDomainsWrite(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, saveDomains);
+    return handleRead(request, reply, operations.saveDomains);
   }
 
   /** Check the browser origin before passing on a model grant change. */
   async function handleWrite(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, writeAccess);
+    return handleRead(request, reply, operations.writeAccess);
   }
 
   /** Look up a previous model grant change by its command id. */
   async function handleChange(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readChange);
+    return handleRead(request, reply, operations.readChange);
   }
 
   /** Show the model grants after identifying the caller. */
   async function handleAccess(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readAccess);
+    return handleRead(request, reply, operations.readAccess);
   }
 
   /** List possible model grant recipients for this organisation. */
   async function handleCandidates(request: FastifyRequest, reply: FastifyReply) {
-    return handleRead(request, reply, readCandidates);
+    return handleRead(request, reply, operations.readCandidates);
   }
 
   /** Identify the member before using the requested settings and keep failures private. */
