@@ -12,6 +12,13 @@ request another thread to check which turn may still use the original one.
 [Sender identity](sender-identity.ts) supplies the run, chat, message and turn
 identifiers. Each test updates the selected thread after preparation.
 
+- [Sender fixture](sender-fixture.ts) starts the test services and a Computer bridge.
+  It records starts and interrupts so each scenario can check what actually ran.
+- [Admission](sender-admission.ts) prepares the worker and can revoke access before a send.
+- [Company result](sender-company-result.ts) saves the decision, result and settlement.
+- [Stop and recovery](sender-prohibition.ts) checks the interrupted run while a second
+  thread stays active.
+
 ## How it connects
 
 The [sender tests](../../routine-sender.test.ts) pass these values to the

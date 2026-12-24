@@ -50,11 +50,6 @@
     "max": 4126
   },
   {
-    "file": "apps/server/test/routine-sender.test.ts",
-    "rule": "max-lines",
-    "max": 1980
-  },
-  {
     "file": "apps/server/test/routine-session.test.ts",
     "rule": "max-lines",
     "max": 2512
