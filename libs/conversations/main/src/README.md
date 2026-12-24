@@ -29,9 +29,9 @@ list their names.
 
 ## How to run or test it
 
-Run [the chat summary test](../../../../apps/server/test/chat-summary.test.ts)
+Run [the chat summary test](../../../../apps/server/test/conversations/summary/chat-summary.test.ts)
 from the repository root with the local NATS test server installed.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```

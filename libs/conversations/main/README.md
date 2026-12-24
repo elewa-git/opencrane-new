@@ -113,14 +113,14 @@ flowchart LR
 ## How to run or test it
 
 Run from the repository root. The first two commands need only the installed
-workspace. The [chat summary test](../../../apps/server/test/chat-summary.test.ts)
+workspace. The [chat summary test](../../../apps/server/test/conversations/summary/chat-summary.test.ts)
 starts a local NATS server. Install its binary with
 [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh) first.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/conversations/main
 nice -n 10 npx vitest run apps/server/test/private-context.test.ts apps/server/test/write-priority.test.ts
-nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```
 
 The [publication tests](../../../apps/server/test/conversations/children/delivery/child-publication.test.ts)

@@ -171,7 +171,7 @@ chat commands available and refuse further Memory reads from that summary.
 Keep the original creation event's session default. Read the author,
 execution mode and personal plan reference with the message schema from Events.
 Track the most recent human message separately. Omit text and files from the
-turn summary. [The message tests](../../../apps/server/test/chat-message-facts.test.ts)
+turn summary. [The message tests](../../../apps/server/test/conversations/summary/chat-message-facts.test.ts)
 also cover malformed events that Event Store refuses before replay.
 
 The list query accepts 1 to 50 items and defaults to 20. A signed
@@ -545,7 +545,7 @@ saved conversations. The group assistant, child conversation and budget recovery
 fixtures also use Docker for OpenFGA. Set `PG_TEST_URL` to a test PostgreSQL
 server where the fixtures can create and remove disposable databases.
 
-- [Saved command test](../../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
+- [Saved command test](../../../apps/server/test/conversations/summary/chat-summary.test.ts) checks repeated requests and reports.
 - [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
 - [Group assistant test](../../../apps/server/test/shared-assistant.test.ts) checks private access and payer removal.
 - [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.

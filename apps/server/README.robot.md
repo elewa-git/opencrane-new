@@ -2629,7 +2629,7 @@ PR #238 shipped the start-repeat skip and `turnCommand`'s `historyChecked` opt-i
 PR #246 moved that check onto `startCommandKeys` in the shared computer summary.
 Model decisions now use that summary and their own chat summary too.
 
-`test/chat-summary.test.ts` uses real NATS to check warmed 500-event chats,
+`test/conversations/summary/chat-summary.test.ts` uses real NATS to check warmed 500-event chats,
 report and turn repeats, old journals, changed payloads, user posts between reports,
 closed turns and missing or different events at an append's returned position.
 
@@ -2707,12 +2707,12 @@ than the whole budget is dropped on its own, leaving other chats warm. Closed
 turns, report repeats and thread ownership checks still use complete facts.
 Reads in progress and caller copies are outside the retained-cache estimate.
 
-`test/chat-summary-memory.test.ts` checks that 600 replies of 300 chunks each
+`test/conversations/summary/chat-summary-memory.test.ts` checks that 600 replies of 300 chunks each
 stay warm. Recording and repeating the next report use only tail reads. It also
 checks that an oversized map is dropped and still finds its first saved report
 after rebuilding.
 
-`test/chat-summary-memory.ts` measures the real summary with rows created on
+`test/conversations/summary/chat-summary-memory.ts` measures the real summary with rows created on
 demand. Ids are UUIDs and correlation fields contain request, conversation and
 turn ids. Messages carry 32,000-character placeholders; reply chunks carry 128.
 Node 22.23.3 runs with forced collection and a 256 MiB heap cap. Retained bytes

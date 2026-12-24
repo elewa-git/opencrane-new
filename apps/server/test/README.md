@@ -37,7 +37,7 @@ requests, dispatch attempts and how uncertain costs were settled.
   limits for model access, tool access and network destinations in a separate Fastify instance.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](conversations/messages/chat-http.test.ts) checks conversation requests.
-- [Saved messages](chat-message-facts.test.ts) check the session default and malformed fields.
+- [Saved messages](conversations/summary/chat-message-facts.test.ts) check the session default and malformed fields.
 - [Computer messages](computer-frame.test.ts) keep unexpected fields visible to strict checks.
 - [Socket messages](socket-inbox.test.ts) check that the test listener keeps the
   validator's output and rejects invalid messages before adding them to the list.

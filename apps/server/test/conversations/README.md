@@ -19,6 +19,9 @@ message in a separate chat, from choosing participants to sharing an answer.
 
 [Display](display/README.md) checks which chat details and Computer state a caller sees.
 
+[Saved history](summary/README.md) covers the facts needed for another turn and the
+memory used to keep those facts available.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the
