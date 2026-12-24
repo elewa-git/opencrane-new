@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit }
   from '@angular/core';
 import { isRecordId } from '@opencrane/protocol-record-ids';
-import { SignOutComponent } from '../../../elements/sign-out.component';
+import { SignOutComponent } from '../../identity/elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
 import { InvitationJoinStore } from '../../../../../state/people/invitations/accept/invitation-join.store';
 import { invitationRoute, InvitationState, type InvitationLink }

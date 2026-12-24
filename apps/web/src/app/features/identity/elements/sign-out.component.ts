@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { BrowserSession } from '../../../state/identity/browser-session';
+/** @file End a member’s session with the same browser form on every page. */
 
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { BrowserSession } from '../../../../../state/identity/browser-session';
+
+/** Stop private updates in all tabs before the browser submits sign-out. */
 @Component({
   selector: 'oc-sign-out',
   template: `

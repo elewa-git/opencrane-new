@@ -1,7 +1,7 @@
 /** @file Offer a preview and a checked download on a conversation attachment. */
 
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DogEar } from '../../../elements/paper';
+import { DogEar } from '../../../elements/appearance/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
 } from '../../../../../state/files/file-presentation';

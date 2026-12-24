@@ -15,6 +15,9 @@ signed-in member needs to finish setting up their assistant.
 [First-owner setup](claim/README.md) checks sign-in before accepting the installer's
 one-time code. A successful claim offers model setup and the workspace.
 
+[Sign-out](elements/README.md) stops private updates in each tab before
+ending the browser session.
+
 ## How it connects
 
 [Page selection](../../README.md) opens a screen for the requested address.

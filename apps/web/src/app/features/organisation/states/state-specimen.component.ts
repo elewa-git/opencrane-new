@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PresentationState } from '../../../core/presentation.types';
-import { Crease, DogEar } from '../../../elements/paper';
+import { Crease, DogEar } from '../../../elements/appearance/paper';
 import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';

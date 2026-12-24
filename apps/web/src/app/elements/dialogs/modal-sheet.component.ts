@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Overlay } from './overlay';
-import { DogEar, PaperSurface } from '../paper';
+import { DogEar, PaperSurface } from '../appearance/paper';
 
 @Component({
   selector: 'oc-modal-sheet',

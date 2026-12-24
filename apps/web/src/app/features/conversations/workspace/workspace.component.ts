@@ -1,11 +1,11 @@
 import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
-import { SignOutComponent } from '../../../elements/sign-out.component';
+import { SignOutComponent } from '../../identity/elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../core/organisation-menu';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { PaperSurface, DogEar } from '../../../elements/paper';
+import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
@@ -29,7 +29,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
-import { BrandMarkComponent } from '../../../elements/brand-mark.component';
+import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
 import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';

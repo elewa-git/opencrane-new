@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { SharedStateComponent } from '../status/shared-state.component';
-import { DogEar } from '../paper';
+import { DogEar } from '../appearance/paper';
 import type { IntegrationFact } from '../../../../state/tools/integration-facts-map';
 
 /** Present each connection fact with its own status and explanation. */

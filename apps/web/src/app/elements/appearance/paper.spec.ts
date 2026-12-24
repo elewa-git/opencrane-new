@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { renderedFixture } from '../../../test/support/fixture-element';
+import { renderedFixture } from '../../../../test/support/fixture-element';
 import { Crease } from './paper';
 
 @Component({ imports: [Crease], template: '<hr [ocCrease]="complete()" />' })

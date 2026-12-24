@@ -1,5 +1,8 @@
+/** @file Place the OpenCrane mark in forms, page headings and navigation. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
+/** Size the decorative mark independently of the nearby heading. */
 @Component({
   selector: 'oc-brand-mark',
   host: {
@@ -18,6 +21,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BrandMarkComponent {
+  /** Set the width in CSS pixels. */
   readonly width = input(23);
+  /** Set the height in CSS pixels. */
   readonly height = input(17);
 }

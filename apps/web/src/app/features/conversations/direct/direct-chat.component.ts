@@ -4,7 +4,7 @@ import {
 } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { PaperSurface } from '../../../elements/paper';
+import { PaperSurface } from '../../../elements/appearance/paper';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
