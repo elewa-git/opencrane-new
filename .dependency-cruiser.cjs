@@ -1,3 +1,5 @@
+/** @file Enforce which apps and libraries can import each service, package and protected operation. */
+
 const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node:fs');
 
 // Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
@@ -167,9 +169,10 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
   ]);
 
 // Keep the destination list behind the original settings route and its direct test.
+const domainHandler = 'libs/admin/permissions/src/egress/domains.ts';
 const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
   'libs/computers/destinations/src/index.ts', [
-    'libs/admin/permissions/src/egress/domains.ts',
+    domainHandler,
     'apps/server/test/egress-domains.test.ts',
   ]);
 
@@ -258,22 +261,41 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
     'apps/server/src/integrations/explanation-routes.ts',
   ]);
 
+// Server mounts the Admin settings once. Only Admin supplies the checked operations.
+const settingsRoute = 'libs/admin/permissions/src/models/access-routes.ts';
+const adminSettings = _restrictedEntry('admin-settings-only-in-server-and-route-test',
+  settingsRoute, [
+    'apps/server/src/server.ts',
+    'apps/server/test/permission-routes.test.ts',
+  ]);
+
+const permissionRoutes = _restrictedEntry('permission-routes-only-in-admin-settings-and-test',
+  'libs/admin/requests/src/permission-routes.ts', [
+    settingsRoute,
+    'libs/admin/requests/test/permission-calls.test.ts',
+  ]);
+
+// Keep the session and browser origin checks in front of every permission handler.
+const toolReads = 'libs/admin/permissions/src/integrations/access-reads.ts';
+const toolChanges = 'libs/admin/permissions/src/integrations/access-changes.ts';
+const domainSettings = _restrictedEntry('egress-domains-only-in-admin-settings',
+  domainHandler, [settingsRoute]);
+const modelGrants = _restrictedEntry('model-grants-only-in-admin-settings',
+  'libs/admin/permissions/src/models/access-changes.ts', [settingsRoute]);
+const toolGrantReads = _restrictedEntry('tool-grant-reads-only-in-admin-settings',
+  toolReads, [settingsRoute]);
+
 // Only the browser route and the personal credential fixture supply an authenticated caller.
 const toolGrantHandler = _restrictedEntry('tool-grant-handler-only-in-settings-and-fixture',
-  'libs/admin/permissions/src/integrations/access-changes.ts', [
-    'libs/admin/permissions/src/models/access-routes.ts',
-    'apps/server/test/support/personal-key.ts',
-  ]);
+  toolChanges, [settingsRoute, 'apps/server/test/support/personal-key.ts']);
 
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
-  'libs/tools/catalogue/src/policy/access-changes.ts', [
-    'libs/admin/permissions/src/integrations/access-changes.ts',
-  ]);
+  'libs/tools/catalogue/src/policy/access-changes.ts', [toolChanges]);
 
 const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
   'libs/tools/catalogue/src/policy/access-reads.ts', [
-    'libs/admin/permissions/src/integrations/access-reads.ts',
+    toolReads,
     'libs/tools/catalogue/src/facts.ts',
   ]);
 
@@ -302,6 +324,11 @@ module.exports = {
     planAccess,
     personalToolChoice,
     toolExplanation,
+    adminSettings,
+    permissionRoutes,
+    domainSettings,
+    modelGrants,
+    toolGrantReads,
     toolGrantHandler,
     catalogueChanges,
     catalogueAccess,
@@ -310,6 +337,9 @@ module.exports = {
     { name: 'model-process-does-not-load-public-routes', severity: 'error',
       from: { path: '^apps/server/src/models-main\\.ts$' },
       to: { path: '^apps/server/src/.*routes\\.ts$', reachable: true } },
+    { name: 'approver-does-not-load-admin-routines-or-server', severity: 'error',
+      from: { path: '^apps/approver/src/' },
+      to: { path: '^(libs/(admin|routines)|apps/server/src)/', reachable: true } },
     { name: 'no-library-cycles', severity: 'error', scope: 'folder',
       from: { path: librarySource },
       to: { path: librarySource, circular: true } },
