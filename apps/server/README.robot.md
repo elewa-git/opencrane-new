@@ -5320,7 +5320,7 @@ Full root suite and fresh-install qualification: NOT RUN. The PR remains a draft
 
 ## Checked child activation, first part
 
-`@opencrane/conversations/children` exports `activateRequestedChild(options, memberId, input, attempt)`.
+`@opencrane/conversations/children/activation` exports `activateRequestedChild(options, memberId, input, attempt)`.
 The input uses the existing child-request shape and must match the original request id.
 It reuses `checkedChildInput` for history, saved creation/input and current access checks.
 Both histories load before the two-second write check. A final incremental parent read
@@ -5347,7 +5347,7 @@ Conflicts and uncertain writes remain queued for another recovery pass.
 
 ### Checked child root allocation
 
-[`@opencrane/conversations/children`](../../libs/conversations/main/src/turns/children/child-root.ts)
+[`@opencrane/conversations/children/root`](../../libs/conversations/main/src/turns/children/child-root.ts)
 provides `allocateChildRoot(options, actor, memberId, input, attempt, selected)`.
 It shares `checkedChildActivation` with activation and requires an existing exact saved record.
 The request, creation, first input and current attempt supply the requester, child,

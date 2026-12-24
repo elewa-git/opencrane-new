@@ -9,10 +9,10 @@ import { envelope } from '@opencrane/event-store';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { history } from '@opencrane/event-store';
-import { activateRequestedChild } from '@opencrane/conversations/children';
-import { allocateChildRoot } from '@opencrane/conversations/children';
+import { activateRequestedChild } from '@opencrane/conversations/children/activation';
+import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { startActivatedChild, startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { summonFixture } from '../../../support/child-summon.ts';
 

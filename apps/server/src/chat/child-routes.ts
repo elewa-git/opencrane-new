@@ -22,10 +22,19 @@ import { requireMember } from '../members/guard.ts';
 import { chatAccess, ChatAccessApplying, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { reviewChildRequest, requestChild, createRequestedChild, addChildFirstInput,
-  ChildRequestRefused, ChildRequestClosed, ChildRequestChanged, ChildRequestFailed,
-  childStartFailure, retryChildRequest, type ChildRequestInput }
-  from '@opencrane/conversations/children';
+import {
+  reviewChildRequest,
+  requestChild,
+  createRequestedChild,
+  addChildFirstInput,
+  ChildRequestRefused,
+  ChildRequestClosed,
+  ChildRequestChanged,
+  ChildRequestFailed,
+  retryChildRequest,
+} from '@opencrane/conversations/children/requests';
+import { childStartFailure } from '@opencrane/conversations/children/failure';
+import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';
 
 const bindingSchema = z.strictObject({ silo: chatIdSchema, data: childRequestedDataSchema,
   expiresAt: z.int().positive() });

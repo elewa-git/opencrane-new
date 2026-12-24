@@ -14,11 +14,12 @@ import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';
 import { currentAuthority } from '@opencrane/authz';
 import type { TurnInput } from '@opencrane/conversations/admission';
-import { checkedChildActivation, type ChildRequestInput } from '@opencrane/conversations/children';
-import { childStartState } from '@opencrane/conversations/children';
-import { ChildRequestChanged } from '@opencrane/conversations/children';
+import { checkedChildActivation } from '@opencrane/conversations/children/activation';
+import type { ChildRequestInput } from '@opencrane/conversations/children/requests/types';
+import { childStartState } from '@opencrane/conversations/children/failure';
+import { ChildRequestChanged } from '@opencrane/conversations/children/requests';
 import { allocateChildRoot, loadRootPreparation, rootPreparationModel }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/root';
 import { turnCommand } from './turns.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { creationEvent } from '@opencrane/conversations/private-session';

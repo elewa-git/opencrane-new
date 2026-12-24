@@ -9,7 +9,7 @@ import {
 import { providerTurnAdmission, type BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/root';
 import { loadRoutineInput } from './routine-input.ts';
 
 type Arguments = Parameters<typeof loadRoutineInput>;

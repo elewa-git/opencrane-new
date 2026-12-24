@@ -30,5 +30,3 @@ export async function admitChildTurn(context: ChildTurnContext, data: ChildTurnD
   return { payer: child.payingGroupId, fresh: child.fresh,
     confirmBudget: child.fresh, deadline: child.deadline };
 }
-
-export type { ChildStartAdmission } from './child-turn.types.ts';

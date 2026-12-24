@@ -2,10 +2,11 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { readBudget } from '@opencrane/budgets-pages';
-import { allocateChildRoot, type ChildBudget } from '@opencrane/conversations/children';
-import { activateRequestedChild } from '@opencrane/conversations/children';
+import { allocateChildRoot } from '@opencrane/conversations/children/root';
+import type { ChildBudget } from '@opencrane/conversations/children/requests/types';
+import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { history } from '@opencrane/event-store';
 import {
   childRequestedDataSchema,

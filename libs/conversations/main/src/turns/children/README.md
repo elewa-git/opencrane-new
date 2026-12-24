@@ -30,8 +30,8 @@ does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
 accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
-for rechecking access. [The request entry point](index.ts) lists the operations
-for starting a chat.
+for rechecking access. [Server](../../../../../../apps/server/src/chat/child-routes.ts)
+uses the [request checks](child-requests.ts) when someone starts or retries a chat.
 
 [Publication](publications.ts) checks who can see a reviewed answer and
 whether the original chat is still open. Only the

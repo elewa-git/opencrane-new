@@ -16,7 +16,6 @@
     "./child-recovery": "./src/turns/children/recover-child-requests.ts",
     "./closure-history": "./src/turns/history/closure-history.ts",
     "./closure-history/types": "./src/turns/history/closure-history.types.ts",
-    "./children": "./src/turns/children/index.ts",
     "./computer-frame": "./src/turns/computer-frame.ts",
     "./computer-frame/types": "./src/turns/computer-frame.types.ts",
     "./computer-report": "./src/turns/computer-report.ts",
@@ -58,7 +57,14 @@
     "./children/hold": "./src/turns/children/child-hold.ts",
     "./children/origin": "./src/turns/children/origin.ts",
     "./turn-authority": "./src/turns/turn-authority.ts",
-    "./turn-threads": "./src/turns/turn-threads.ts"
+    "./turn-threads": "./src/turns/turn-threads.ts",
+    "./children/activation": "./src/turns/children/child-activation.ts",
+    "./children/failure": "./src/turns/children/child-failure.ts",
+    "./children/requests": "./src/turns/children/child-requests.ts",
+    "./children/root": "./src/turns/children/child-root.ts",
+    "./children/turn": "./src/turns/children/child-turn.ts",
+    "./children/requests/types": "./src/turns/children/child-requests.types.ts",
+    "./children/turn/types": "./src/turns/children/child-turn.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

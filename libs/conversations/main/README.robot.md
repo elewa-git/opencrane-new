@@ -441,14 +441,22 @@ See [source visibility tests](../../../apps/server/test/conversations/children/r
 
 ## Starting a side conversation
 
-Use [`@opencrane/conversations/children`](src/turns/children/index.ts) from
-[Server](../../../apps/server/src/chat/child-routes.ts). Review checks the
+[Server](../../../apps/server/src/chat/child-routes.ts) takes requests from
+[`@opencrane/conversations/children/requests`](src/turns/children/child-requests.ts).
+Review checks the
 requester's own human message, the paying group and each participant's join
 before that message. Commands that start or retry the side chat load the
 required history before the two-second check on the member, participation,
 assistant and relevant groups.
 The saved request fixes the original joins, source position and allowance in
 euro cents. A later join cannot replace one of the original joins.
+
+Use [`children/activation`](src/turns/children/child-activation.ts) after saving
+the first input. [`children/failure`](src/turns/children/child-failure.ts) tracks
+each attempt separately. [`children/turn`](src/turns/children/child-turn.ts)
+checks the saved request against the Computer before a turn starts.
+Use `children/requests/types` for the input and budget, and `children/turn/types`
+for the admitted start and its deadline.
 
 Each stage checks a saved result before returning it on retry. Creation and
 the first input precede activation. Activation checks for later closures and
@@ -527,7 +535,7 @@ for changed references, lost replies and competing workers.
 ### Spending limit for a side conversation
 
 Use [`allocateChildRoot`](src/turns/children/child-root.ts) from
-`@opencrane/conversations/children` with the current actor for this silo
+`@opencrane/conversations/children/root` with the current actor for this silo
 and event store. Server supplies the computer, generation and thread.
 Load the provider choice and computer history within ten seconds, before
 checking the saved activation. Check access even if preparation failed.

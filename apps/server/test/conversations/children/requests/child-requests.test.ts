@@ -8,7 +8,7 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { reviewChildRequest, requestChild, createRequestedChild }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { natsFixture, event } from '@opencrane/event-store/testing';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';

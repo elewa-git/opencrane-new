@@ -5,7 +5,7 @@ import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { ParticipationApplying } from '@opencrane/conversations/participation';
 import type { StoredEvent } from '@opencrane/event-store';

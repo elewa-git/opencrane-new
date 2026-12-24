@@ -4,10 +4,10 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import * as authz from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
-import { activateRequestedChild } from '@opencrane/conversations/children';
+import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations/children';
-import { recordChildStartFailure } from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
+import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore, type StoredEvent } from '@opencrane/event-store';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';

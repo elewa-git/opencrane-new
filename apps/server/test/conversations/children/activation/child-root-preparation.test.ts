@@ -8,11 +8,14 @@ import {
 } from '@opencrane/events/child-request';
 import { BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { allocateChildRoot, type ChildBudget, type ChildRequestInput }
-  from '@opencrane/conversations/children';
-import { activateRequestedChild } from '@opencrane/conversations/children';
+import { allocateChildRoot } from '@opencrane/conversations/children/root';
+import type {
+  ChildBudget,
+  ChildRequestInput,
+} from '@opencrane/conversations/children/requests/types';
+import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { summonFixture } from '../../../support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;

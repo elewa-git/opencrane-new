@@ -12,10 +12,10 @@ import { history } from '@opencrane/event-store';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { bridgeChannel, type PrivateSession } from '../../../../../computer/test/server.ts';
-import { activateRequestedChild } from '@opencrane/conversations/children';
-import { allocateChildRoot } from '@opencrane/conversations/children';
+import { activateRequestedChild } from '@opencrane/conversations/children/activation';
+import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import { addChildFirstInput, createRequestedChild, requestChild }
-  from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../../../../src/chat/bridge.ts';
 import { type ChildStartRequest } from '@opencrane/models';

@@ -9,8 +9,8 @@ import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
 import { childRequestHeld } from '@opencrane/conversations/children/hold';
 import { childRequests, conversations } from '@opencrane/projections';
 import { requestChild, createRequestedChild, retryChildRequest, ChildRequestChanged }
-  from '@opencrane/conversations/children';
-import { recordChildStartFailure } from '@opencrane/conversations/children';
+  from '@opencrane/conversations/children/requests';
+import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from '../../../support/child-summon.ts';
 
