@@ -74,17 +74,6 @@ export {
 } from './tool-publication.ts';
 
 export {
-  OwnershipAction,
-  ownershipCommandSchema,
-  ownershipChangeSchema,
-  ownershipOwnerSchema,
-  ownershipResponseSchema,
-} from './ownership.ts';
-export type {
-  OwnershipChange, OwnershipCommand, OwnershipOwner, OwnershipResponse,
-} from './ownership.types.ts';
-
-export {
   BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
   BudgetScope, EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
 } from './spending.types.ts';

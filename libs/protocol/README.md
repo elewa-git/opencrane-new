@@ -21,6 +21,8 @@ checks what arrived before it displays the result.
 
 [Identity sessions](identity/sessions/README.md) checks the sign-in flag,
 a suggested display name and the reply to a first-owner claim.
+[Ownership](people/ownership/README.md) checks later appointments and
+step-downs against the saved event fields.
 
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the

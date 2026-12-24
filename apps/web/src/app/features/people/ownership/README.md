@@ -21,7 +21,7 @@ a separate decision and the organisation must keep at least one owner.
 
 The [directory](../directory/README.md) links to this page. The
 [ownership requests](../../../../../state/people/ownership-api.ts) check
-replies using [Protocol](../../../../../../../libs/protocol/main/README.md).
+replies using [Protocol](../../../../../../../libs/protocol/people/ownership/README.md).
 [Server](../../../../../../server/src/members/README.md) checks that the person
 being appointed is active and that an owner will remain after a step-down.
 

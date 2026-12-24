@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ownershipChangeSchema } from '../src/index.ts';
+import { ownershipChangeSchema } from '../src/ownership.ts';
 
 const receipt = {
   status: 'appended', changeId: 'event-one', commandId: 'owner-request', sequence: 8,

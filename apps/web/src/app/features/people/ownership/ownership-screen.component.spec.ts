@@ -1,7 +1,8 @@
 import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
-import {
-  ownershipCommandSchema, type OwnershipChange, type OwnershipResponse,
-} from '@opencrane/protocol';
+import { ownershipCommandSchema } from '@opencrane/protocol-people-ownership';
+import type {
+  OwnershipChange, OwnershipResponse,
+} from '@opencrane/protocol-people-ownership/types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OwnershipScreenComponent } from './ownership-screen.component';

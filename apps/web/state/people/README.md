@@ -51,7 +51,8 @@ Closing search cancels delayed queries without losing the group command.
 | [groups-api.ts](groups-api.ts) | Read groups, submit local changes and wait for membership and permissions to catch up. |
 
 [Ownership requests](ownership-api.ts) read the current owner list and check
-the result of an appointment or step-down using the original command ID.
+the [saved reply](../../../../libs/protocol/people/ownership/README.md)
+to an appointment or step-down using the original command ID.
 The [outcomes](ownership.types.ts) distinguish loss of read access from a
 refused appointment. A receipt with the wrong event data remains unconfirmed.
 

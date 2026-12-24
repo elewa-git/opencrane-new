@@ -1,9 +1,10 @@
 import { bothProjectionsCurrent } from '../projections';
 import { signal } from '@angular/core';
-import {
-  OwnershipAction, type OwnershipCommand,
-  recordIdPattern, type OwnershipChange, type OwnershipOwner, type OwnershipResponse,
-} from '@opencrane/protocol';
+import { recordIdPattern } from '@opencrane/protocol';
+import { OwnershipAction } from '@opencrane/protocol-people-ownership';
+import type {
+  OwnershipCommand, OwnershipChange, OwnershipOwner, OwnershipResponse,
+} from '@opencrane/protocol-people-ownership/types';
 import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
 import { OwnershipResult } from './ownership.types';
 

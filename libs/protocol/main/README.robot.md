@@ -373,14 +373,6 @@ also check for extra fields. `memberRemovalReceiptSchema` requires
 both `iam` and `content` must be `applying` or `current`. The
 [member reply tests](test/members.test.ts) cover these distinctions.
 
-[Ownership](src/ownership.ts) checks each receipt’s data against the matching
-[ownership event](../../events/main/src/ownership-events.ts). A transfer names the
-new owner and the person who appointed them. Older transfers omit
-`awaitingConfirmation`. A step-down names only the person who stepped down.
-The [command and receipt types](src/ownership.types.ts) preserve these distinctions.
-[Receipt tests](test/ownership.test.ts) reject a transfer paired with step-down
-data or a missing member.
-
 [Invitation acceptance](test/invitation-join.test.ts) checks two replies.
 [The session check](../identity/sessions/README.robot.md) keeps only the boolean `authenticated` field from
 `GET /auth/me`. `invitationJoinReplySchema` checks the status and optional

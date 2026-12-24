@@ -1,4 +1,4 @@
-import type { OwnershipChange } from '@opencrane/protocol';
+import type { OwnershipChange } from '@opencrane/protocol-people-ownership/types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
 

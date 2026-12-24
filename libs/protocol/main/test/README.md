@@ -19,8 +19,6 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Member removal](member-removal.test.ts) checks the reviewed fields and the
   public command type.
-- [Ownership](ownership.test.ts) checks both forms of appointment and the
-  separate receipt for an owner who stepped down.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
 - [Live view](live-view.test.ts) checks the viewing ticket and the time limit

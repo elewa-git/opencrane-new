@@ -113,6 +113,7 @@
                 "@opencrane/protocol-agents-onboarding",
                 "@opencrane/protocol-identity-sessions",
                 "@opencrane/protocol-memory-reads",
+                "@opencrane/protocol-people-ownership",
                 "@opencrane/secrets",
                 "@opencrane/server",
                 "@opencrane/tools",

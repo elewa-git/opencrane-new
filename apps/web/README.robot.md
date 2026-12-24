@@ -784,7 +784,7 @@ The review shows the names returned by the owners read and the entered id.
 Transfer sends one command with action `transfer`, a fresh command id, the sequence
 from the read, and the successor id. Step-down sends one command with action `step_down`
 and the same sequence check. Confirmed events are `ownership.transferred` and
-`ownership.stepped_down`. [Protocol](../../libs/protocol/main/src/ownership.ts)
+`ownership.stepped_down`. [Protocol](../../libs/protocol/people/ownership/src/ownership.ts)
 checks the event data for that action. A malformed receipt leaves the original
 request unconfirmed. Each pending change is one record kept separate from the review draft.
 While a command is applying or its reply is unknown, the screen disables another

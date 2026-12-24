@@ -40,7 +40,6 @@ flowchart LR
   confirms the format of the sign-in reply.
 - Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
 - Check the [saved file receipt](src/append-receipt.ts) for an upload or a screenshot.
-- Check each [owner change](src/ownership.ts) against the event it records.
 - Check the [provider command](src/providers/README.md) for the reviewed revision
   and both saved positions before an administrator starts managed calls.
 - Name why a chat default choice was refused so the browser can show what to do.
@@ -83,6 +82,7 @@ The directory can wait for a new member's access to take effect. The
 checks whether a role change or a removal conflicts with a newer decision.
 A recorded removal confirms when access ended. The browser can show that
 result while it waits to learn whether the other records are up to date.
+[Ownership](../people/ownership/README.md) checks changes to the list of owners.
 
 ### Chat and tools
 

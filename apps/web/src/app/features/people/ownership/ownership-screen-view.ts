@@ -1,5 +1,5 @@
 import { ownerMatchesMemberId } from '../../../../../state/people/ownership.store';
-import type { OwnershipChange, OwnershipOwner } from '@opencrane/protocol';
+import type { OwnershipChange, OwnershipOwner } from '@opencrane/protocol-people-ownership/types';
 
 /** Show the saved time in UTC and omit a missing or invalid date. */
 export function ownershipRecordedAt(change: OwnershipChange | undefined): string

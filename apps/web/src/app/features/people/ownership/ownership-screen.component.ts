@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit }
   from '@angular/core';
-import type { OwnershipChange } from '@opencrane/protocol';
+import type { OwnershipChange } from '@opencrane/protocol-people-ownership/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { OwnershipStore, type OwnershipView } from '../../../../../state/people/ownership.store';

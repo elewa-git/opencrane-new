@@ -1,0 +1,25 @@
+# Messages about people
+
+The directory can display roles and appointments while the service that
+checks permissions catches up. The browser needs to distinguish those steps.
+
+## What it is responsible for
+
+Describe the fields Web can use to review an appointment and recognise
+the saved change.
+
+## Main files
+
+[Ownership](ownership/README.md) checks owner lists, requests and receipts.
+[Member details](../main/src/members.ts) covers the wider directory, invitations
+and changes to a member's role.
+
+## How it connects
+
+[People](../../people/README.md) checks the proposed change. The
+[website](../../../apps/web/state/people/README.md) uses these contracts
+before presenting a result.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run libs/protocol/people/ownership/test` at the root.

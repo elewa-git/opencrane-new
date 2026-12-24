@@ -1,3 +1,4 @@
+/** @file Share the checked owner list and change details between Web and its fixtures. */
 import type { z } from 'zod';
 import type {
   ownershipCommandSchema, ownershipChangeSchema, ownershipOwnerSchema, ownershipResponseSchema,

@@ -1,3 +1,4 @@
+/** @file Validate the owner list, proposed changes and saved receipts for People. */
 import {
   ownershipSteppedDownSchema, ownershipTransferredSchema, recordIdSchema,
 } from '@opencrane/events';
@@ -13,12 +14,14 @@ export const OwnershipAction = {
   StepDown: 'step_down',
 } as const;
 
+/** Identify one owner as shown to an authorised reader. */
 export const ownershipOwnerSchema = z.object({
   memberId,
   displayName: z.string(),
   role: z.literal('owner'),
 });
 
+/** Keep the list position and readiness flag Web needs before offering a change. */
 export const ownershipResponseSchema = z.object({
   status: z.literal('current'),
   owners: z.array(ownershipOwnerSchema),
@@ -27,6 +30,7 @@ export const ownershipResponseSchema = z.object({
   ready: z.boolean(),
 });
 
+/** Reject extra fields and require a successor only when appointing a new owner. */
 export const ownershipCommandSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal(OwnershipAction.Transfer),

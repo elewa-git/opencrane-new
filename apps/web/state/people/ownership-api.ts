@@ -1,10 +1,10 @@
+import { memberChangeConflictSchema } from '@opencrane/protocol';
 import {
-  ownershipChangeSchema, memberChangeConflictSchema, type OwnershipCommand,
-  ownershipCommandSchema,
-  ownershipResponseSchema,
-  type OwnershipChange,
-  type OwnershipResponse,
-} from '@opencrane/protocol';
+  ownershipChangeSchema, ownershipCommandSchema, ownershipResponseSchema,
+} from '@opencrane/protocol-people-ownership';
+import type {
+  OwnershipCommand, OwnershipChange, OwnershipResponse,
+} from '@opencrane/protocol-people-ownership/types';
 
 import { OwnershipResult, type OwnershipOutcome, type OwnershipFailure } from './ownership.types';
 
