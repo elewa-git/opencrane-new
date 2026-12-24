@@ -1,10 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { createPendingMessage } from '../conversations-data';
-
-type PaymentChoice =
-  | { payment: 'organisation' | 'test_sent' | 'refused' }
-  | { payment: 'test' | 'plan'; offerId: string };
-type PlanTurn = { id: string; trial: boolean; state: 'waiting' | 'failed' | 'checked' };
+import type { PaymentChoice, PlanTurn } from './session-drafts.types';
 
 export class SessionDrafts {
   readonly text = signal('');

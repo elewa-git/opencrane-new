@@ -11,7 +11,8 @@ cannot erase a newer edit.
 ## Main files
 
 The [draft store](session-drafts.store.ts) remembers the message, pending trial
-and the offer chosen before sending.
+and the offer chosen before sending. The [draft types](session-drafts.types.ts)
+keep the offer id with the choices that require one.
 
 ## How it connects
 
