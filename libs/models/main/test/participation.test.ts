@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
@@ -9,7 +10,7 @@ async function replaysParticipation() {
   const nats = await natsFixture();
   const storage = await database('pg');
   try {
-    async function append(type: string, subject: string, data: unknown, legacy = false) {
+    async function append(type: string, subject: string, data: EventPayload, legacy = false) {
       const event = envelope('test', subject, type, data);
       if (legacy) {
         const saved = await nats.connection.request('ev.conversation.chat', JSON.stringify(event));

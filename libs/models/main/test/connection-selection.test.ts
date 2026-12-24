@@ -5,6 +5,7 @@ import { seedKeyAssistant, releaseDigest } from './support/connection-release.ts
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
@@ -754,7 +755,7 @@ async function applyAccessEvent(event: StoredEvent['event']) {
 function revokeDirect(userId: string, typed = true) {
   const fields = { resourceType: 'mcp_server', resourceId: 'server',
     granteeId: userId, revokedBy: userId };
-  let data: unknown = fields;
+  let data: EventPayload = fields;
   if (typed) {
     data = { ...fields, granteeKind: 'member' };
   }
@@ -793,7 +794,7 @@ async function delayedRevocation(kind: string) {
     } else {
       const fields = { resourceType: 'mcp_server', resourceId: 'server',
         granteeId: team.teamId, revokedBy: test.userId };
-      let data: unknown = fields;
+      let data: EventPayload = fields;
       if (kind === 'team grant') {
         data = { ...fields, granteeKind: 'team' };
       }

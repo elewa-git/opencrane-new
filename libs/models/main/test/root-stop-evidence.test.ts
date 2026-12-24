@@ -3,6 +3,7 @@ import { replayBudgets } from '../src/budgets/accounting/accounting.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { foldRoutine, routineDefinitionSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -21,7 +22,7 @@ import { history } from '@opencrane/event-store';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';
-type Evidence = { reason: Reason; type: string; subject: string; data: Record<string, unknown> };
+type Evidence = { reason: Reason; type: string; subject: string; data: EventPayload };
 const binding = { requesterId: 'alice', conversationId: 'conversation', turnId: 'turn',
   threadId: 'thread', assistantId: 'assistant', computerId: 'computer', generation: 1,
   payingGroupId: 'group', allowanceCents: 1000 };
@@ -360,22 +361,22 @@ it.each([evidence[0]!, evidence[1]!, evidence[4]!])(
   'keeps $reason and late cost through raised caps, rollover, restart and PostgreSQL replay',
   replaysStop);
 
-function routineExample(type: string): Record<string, unknown> {
-  const example: unknown = getEventDefinition(type)?.example;
+function routineExample(type: string): Record<string, EventPayload[string]> {
+  const example = getEventDefinition(type)?.example;
   if (typeof example !== 'object' || example === null) {
     throw new Error('Missing routine example');
   }
   return { ...example };
 }
-function routineEvidence(type: string, data: Record<string, unknown>): Evidence {
+function routineEvidence(type: string, data: EventPayload): Evidence {
   return { reason: 'routine_stop', subject: 'routine-orders', type, data };
 }
-async function saveRoutine(type: string, data: Record<string, unknown>) {
+async function saveRoutine(type: string, data: EventPayload) {
   const source = routineEvidence(type, data);
   return save(source);
 }
 async function prepareRoutine(source = 'owner',
-  changedDefinition: Record<string, unknown> = {}, legacy = false) {
+  changedDefinition: EventPayload = {}, legacy = false) {
   const due = routineExample('routine.due');
   const definition = routineDefinitionSchema.parse(due['definition']);
   const frozen = { ...definition, assistantId: binding.assistantId,
@@ -616,15 +617,16 @@ async function acceptsLifecycle(type: string) {
 it.each(['routine.paused', 'routine.retired'])(
   'accepts saved %s as evidence for only its frozen allocation', acceptsLifecycle);
 
-async function refusesLifecycle(type: string, field: string, value: unknown) {
+type ControlValue = number | string | null;
+async function refusesLifecycle(type: string, field: string, value: ControlValue) {
   const source = await lifecycleEvidence(type);
   const changed = { ...source, data: { ...source.data, [field]: value } };
   const saved = await save(changed);
   await refuses(changed, saved.position);
   await startCall();
 }
-const invalidControls: [string, string, unknown][] = [];
-const controlChanges: [string, unknown][] = [['affectedRun', 'another'], ['affectedRun', null],
+const invalidControls: [string, string, ControlValue][] = [];
+const controlChanges: [string, ControlValue][] = [['affectedRun', 'another'], ['affectedRun', null],
   ['source', 'admin'], ['actorId', 'bob'], ['definitionRevision', 2],
   ['scheduleRevision', 2], ['controlRevision', 1]];
 for (const type of ['routine.paused', 'routine.retired']) {
