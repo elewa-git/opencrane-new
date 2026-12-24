@@ -1,4 +1,5 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
@@ -606,7 +607,8 @@ export const decisionRecordedDataSchema = z.object({
   logicalRequestId: digestSchema.optional(), serverId: id.optional(), toolName: id.optional(),
   requestId: id, requesterId: id.optional(), assistantId: id.optional(),
   conversationId: id.optional(), turnId: id.optional(), permitId: id.optional(),
-  route: z.enum(['model', 'mcp', 'egress']), outcome: z.enum(['allow', 'ask', 'deny']),
+  route: z.enum(DecisionRoute),
+  outcome: z.enum(DecisionOutcome),
   reason: reasonCodeSchema, contextDigest: digestSchema,
   release: credentialReleaseSchema.optional(),
 }).strict();

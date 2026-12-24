@@ -8,7 +8,7 @@ Identify each kind of record. The registry checks the fields.
 
 ## Main files
 
-[decision-event.ts](decision-event.ts) owns the names used in saved records.
+[decision-event.ts](decision-event.ts) owns the names, routes and outcomes used in saved records.
 
 ## How it connects
 

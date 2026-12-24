@@ -11,6 +11,12 @@ The module has no runtime dependencies, settings or network access.
 - `ToolDispatchRecorded` identifies `tool.dispatch_recorded`. It is separate
   from the earlier `tool.dispatch_started` event.
 
+## Decision fields
+
+Use `DecisionRoute` for `model`, `mcp` or `egress` and `DecisionOutcome` for
+`allow`, `ask` or `deny`. The [event schema](../main/src/data.ts) checks
+both fields on replay. A pending approval cannot authorise a send.
+
 ## Compatibility
 
 [Saved examples](test/decision-event.test.ts) compare the two exported names

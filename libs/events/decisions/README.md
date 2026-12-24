@@ -23,7 +23,8 @@ flowchart LR
 
 ## What it is responsible for
 
-Keep the names used by existing silos stable. The [gateway](../../../apps/agent-gateway/README.md)
+Keep the event names, routes and outcomes used by existing silos stable.
+A pending decision must stay distinct from an approval. The [gateway](../../../apps/agent-gateway/README.md)
 carries requests. A saved record describes a past action and grants no new permission.
 
 ## Processes it handles
