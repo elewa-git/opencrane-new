@@ -44,6 +44,9 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  For the installation worker, check both calls against the exact registration
+  stream expression in every revision. Accept the earlier handler changes only
+  when a separate commit transfers the worker from Server to Agent Gateway.
   A later edit to the Models event builder needs proof of its earlier extraction.
   Check the budget reader on both sides of the split and require the original
   builder at both Event Store destinations on the commits that created them.

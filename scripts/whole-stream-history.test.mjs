@@ -412,3 +412,66 @@ test('accepts budget edits only after both actor moves', permitsLaterActorChange
 test('refuses a budget edit in the actor move', refusesCombinedActorChanges);
 test('accepts hosted image edits after moving the scan type and reader', permitsLaterImageChanges);
 test('refuses a hosted image edit during the reader move', refusesCombinedImageChanges);
+
+const publicInstaller = 'apps/server/src/integrations/install-worker.ts';
+const gatewayInstaller = 'apps/agent-gateway/src/discovery/install-worker.ts';
+const installationRead = 'history(store, `mcp-${serverId}`, silo)';
+
+/** Exercise both checks of the same registration before discovery and before sending. */
+function installationSource(caller, secondRead = installationRead)
+{
+  return [
+    "import { history } from '@opencrane/event-store';",
+    'async function ' + caller + '(store, silo, serverId) {',
+    '  await ' + installationRead + ';',
+    '  await ' + secondRead + ';',
+    '}',
+  ].join('\n');
+}
+
+/** Prepare a named handler before the move, keeping both reads on the same stream. */
+function transferInstallation(prepared, destination)
+{
+  rmSync(join(repository, original));
+  write(publicInstaller, installationSource('installWorker'));
+  record(publicInstaller, 2);
+  base = commitBase(repository);
+  write(publicInstaller, prepared);
+  commitBase(repository);
+  rmSync(join(repository, publicInstaller));
+  write(gatewayInstaller, destination);
+  record(gatewayInstaller, 2);
+  commitBase(repository);
+}
+
+const namedInstaller = installationSource('requestTools');
+
+function permitsInstallationMove()
+{
+  transferInstallation(namedInstaller, namedInstaller);
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refusesRedirectedRegistration()
+{
+  const foreignRead = installationRead.replace('serverId', 'otherId');
+  const changed = installationSource('requestTools', foreignRead);
+  transferInstallation(changed, changed);
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(gatewayInstaller + ': new baseline entry');
+}
+
+function refusesInstallationEdit()
+{
+  const altered = installationSource('changedDuringMove');
+  transferInstallation(namedInstaller, altered);
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(gatewayInstaller + ': new baseline entry');
+}
+
+test('accepts the separate transfer of both registration reads to Agent Gateway', permitsInstallationMove);
+test('rejects a different registration stream before the move', refusesRedirectedRegistration);
+test('rejects changes to installation logic during the move', refusesInstallationEdit);

@@ -393,6 +393,11 @@ function sameAfterModelsMove(previous, old, program, file) {
 function matchesPreparedReader(request, first, old)
 {
   const { previous, file, content } = first;
+  // The installation handlers were named in earlier commits. The move itself must
+  // preserve their implementation. Check both registration calls in every revision.
+  if (previous === 'apps/server/src/integrations/install-worker.ts' &&
+      file === 'apps/agent-gateway/src/discovery/install-worker.ts')
+    return old.count === 2;
   if (previous === 'libs/models/src/actor.ts' && old.count === 9 &&
       file === 'libs/models/main/src/actor.ts') {
     const prepared = actorAfterExports(old.content, true);

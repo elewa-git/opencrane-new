@@ -171,6 +171,13 @@ function sameReads(request, base, transfers)
   if (expected.length !== count)
     return false;
   const fileBeforeMove = first.previous;
+  if (fileBeforeMove === 'apps/server/src/integrations/install-worker.ts' &&
+    first.file === 'apps/agent-gateway/src/discovery/install-worker.ts')
+  {
+    const registration = 'history(store, `mcp-${serverId}`, silo)';
+    if (!isDeepStrictEqual(expected, [registration, registration]))
+      return false;
+  }
   const preparation = revisions(base, fileBeforeMove, first.move + '^');
   const original = { file: fileBeforeMove, versions: [base, ...preparation] };
   for (const transfer of [original, ...transfers])
