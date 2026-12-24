@@ -15,6 +15,8 @@ Individual Angular components keep their specs alongside the component.
   Server recovery tests use the same [transcript](chat-state.ts).
 - [Workspace command checks](workspace-command.test.ts) reject malformed sends,
   stops, session creation and read receipts in browser fixtures.
+- [Diagram frame checks](mermaid-renderer.test.ts) run the public script with a test
+  parent window. They check who can request a drawing and what it sends back on refusal.
 - [chat-browser.test.ts](chat-browser.test.ts) follows a chat in a browser.
 - [private-reply-browser.test.ts](private-reply-browser.test.ts) exercises a private reply.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.

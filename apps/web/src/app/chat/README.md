@@ -78,7 +78,9 @@ and the session can accept a request. The normal file checks still apply.
 Unsafe schemes stay text.
 Code spans and blocks keep addresses as code. Long links wrap on phones.
 HTML stays text. Mermaid diagrams appear as images once their code block closes.
-Drawing happens in a separate browser document with network access blocked.
+[Drawing](mermaid-renderer.ts) happens in a separate browser document with network access
+blocked. The workspace accepts a result only from that document for the requested diagram.
+Removing a private reply cancels its drawing and discards the document.
 An unfinished, oversized or unsupported diagram keeps its source and copy button. Citations still open the existing preview.
 
 After Stop, the workspace says “Stopping…” while it waits for an ending report.
