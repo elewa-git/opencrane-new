@@ -4,11 +4,13 @@ Browser settings and event readers check the same discovered tools.
 
 ## What it is responsible for
 
-Validate the reported tools, hosted run and dates without doing network or database work.
+Check the tool list, dates, review and publication without connecting to a server.
 
 ## Main files
 
-[discovery.ts](discovery.ts) defines the four schemas and the time window.
+[Discovery](discovery.ts) checks the reported tools and the inspection window.
+[Review](review.ts) checks the account and access mode recorded for a tool.
+[Publication](publication.ts) checks the command to publish or withdraw a tool server.
 
 ## How it connects
 

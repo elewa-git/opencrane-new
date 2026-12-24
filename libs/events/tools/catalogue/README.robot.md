@@ -10,6 +10,18 @@ A saved definition has at most 32,768 characters. Raw discovery data has at
 most 65,536. A reviewed tool can describe one to twenty named arguments.
 When a price is present, only zero cents is accepted.
 
+## Review and publication
+
+Use `@opencrane/events-tools-catalogue/review` for the accepted review, rejection
+and mode change schemas. A review lists at most 1,000 tools. The mode is
+`allow`, `ask` or `block`. A mode change can omit the connection and tool revision
+when replaying older records.
+
+Use `@opencrane/events-tools-catalogue/publication` for the publication intent,
+the published server and withdrawal. Requests include the expected sequence,
+review revision and fragment digest. Older publications can identify only the
+server and the person who published it.
+
 ## Time and identity
 
 Discovery accepts two dates or neither. The interval from inspection to

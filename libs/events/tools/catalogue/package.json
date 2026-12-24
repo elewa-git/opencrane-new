@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check the catalogue a tool server reports and the dates of its last inspection.",
+  "description": "Check the tools a server reports, the review and the publication of the catalogue.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/discovery.ts"
+    ".": "./src/discovery.ts",
+    "./review": "./src/review.ts",
+    "./publication": "./src/publication.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

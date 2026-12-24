@@ -11,8 +11,7 @@ export { grantRevokedDataSchema } from './data.ts';
 
 export { budgetCeilingSetDataSchema } from './data.ts';
 
-export { toolApprovalRequestedDataSchema, mcpServerReviewedDataSchema,
-  mcpToolModeSetDataSchema } from './data.ts';
+export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
 export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema } from './file-events.ts';
 
@@ -75,7 +74,6 @@ export { foldRoutine, type RoutineState } from './routine-fold.ts';
 
 export { readRecordedContext } from './recorded-context.ts';
 
-export { mcpPublicationIntentDataSchema } from './data.ts';
 export type { GatewayAcknowledgement } from './gateway-configuration.ts';
 export { gatewayEntrySchema, gatewayConfigurationSchema, gatewayObservationSchema,
   mcpConfigurationObservationSchema } from './gateway-configuration.ts';

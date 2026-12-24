@@ -59,3 +59,11 @@ export const mcpServerDiscoveredDataSchema = z
       readOnly: z.boolean().optional(), destructive: z.boolean().optional(), costCents: centsSchema.max(0).optional(), review: toolReviewSchema.optional(), definition: z.string().max(32768).optional() }).strict()).max(1000).optional(),
   })
   .strict().refine(validCatalogueDates);
+
+// A registered MCP server's tool list or schemas changed (found by a drift
+// check). The computer's own tools are a different event: toolset.changed.
+/** Compare the previous and new catalogue digests without requiring a copy of the tools. */
+export const mcpToolsChangedDataSchema = z
+  .object({ serverId: id, previousSchemaDigest: digestSchema, newSchemaDigest: digestSchema,
+    catalogue: mcpServerDiscoveredDataSchema.optional() })
+  .strict();

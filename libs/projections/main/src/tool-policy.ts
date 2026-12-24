@@ -6,11 +6,9 @@ import {
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode } from '@opencrane/events-tools-credentials/values';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import {
-  mcpServerReviewedDataSchema,
-  mcpPublicationIntentDataSchema,
-  mcpConfigurationObservationSchema,
-} from '@opencrane/events';
+import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
+import { mcpConfigurationObservationSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   mcpServerDiscoveredDataSchema,

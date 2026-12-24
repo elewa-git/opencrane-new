@@ -1,4 +1,3 @@
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
@@ -348,44 +347,6 @@ export const mcpDispatchAdmittedDataSchema = z.strictObject({
   toolName: z.string().min(1).max(200), toolRevision: digestSchema,
   schemaDigest: digestSchema, generation: recordIdSchema,
 });
-
-export const mcpServerReviewedDataSchema = z.object({
-  serverId: id, catalogueDigest: digestSchema, connectionId: id,
-  accountMode: z.enum(['none', 'personal', 'company']),
-  identityTool: z.string().min(1).max(128).optional(),
-  policyRevision: z.int().nonnegative(), reviewedBy: id,
-  tools: z.array(z.object({ name: id, revision: digestSchema, reviewDigest: digestSchema,
-    mode: z.enum(['allow', 'ask', 'block']) }).strict()).max(1000),
-}).strict();
-
-export const mcpServerRejectedDataSchema = z
-  .object({ serverId: id, reason: reasonCodeSchema })
-  .strict();
-
-export const mcpToolModeSetDataSchema = z
-  .object({ serverId: id, toolName: id, connectionId: id.optional(), toolRevision: digestSchema.optional(), mode: z.enum(['allow', 'ask', 'block']), setBy: id })
-  .strict();
-
-export const mcpPublicationIntentDataSchema = z.strictObject({
-  serverId: id, publishedBy: id, commandId: id,
-  expectedSequence: z.int().nonnegative(), reviewRevision: z.int().positive(),
-  fragmentDigest: digestSchema,
-});
-export const mcpServerPublishedDataSchema = z.union([
-  mcpPublicationIntentDataSchema,
-  z.strictObject({ serverId: id, publishedBy: id }),
-]);
-
-export const mcpServerUnpublishedDataSchema = z
-  .object({ serverId: id, unpublishedBy: id })
-  .strict();
-
-// A registered MCP server's tool list or schemas changed (found by a drift
-// check). The computer's own tools are a different event: toolset.changed.
-export const mcpToolsChangedDataSchema = z
-  .object({ serverId: id, previousSchemaDigest: digestSchema, newSchemaDigest: digestSchema,
-    catalogue: mcpServerDiscoveredDataSchema.optional() })
-  .strict();
 
 export const grantGivenDataSchema = z
   .object({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { mcpServerReviewedDataSchema } from './data.ts';
+import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { event } from './definition.ts';
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);
