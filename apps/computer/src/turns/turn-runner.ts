@@ -6,6 +6,7 @@ import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { logTurnFailure } from './turn-outcome.ts';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
+import type { CodexThreadStart, CodexTurnStart } from '../codex/notifications/requests.types.ts';
 import { privateRecall } from '../private/private-recall.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
@@ -16,7 +17,7 @@ import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
-import type { TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
+import type { SettleGrant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
 import { TurnNotifications } from './completion/turn-notifications.ts';
 import { privateRecallUnavailable, turnEnded } from './access/messages.ts';
 import { TurnAccess } from './access/turn-access.ts';
@@ -48,13 +49,13 @@ class TurnRunner {
   private readonly closeCurrentSocket: (code: number, reason: string) => void;
   private readonly signal: (value: TurnSignal) => void;
   private readonly state: TurnRunnerState = {
-    preparing: new Map(),
-    running: new Map(),
-    cancelled: new Set(),
-    codexTurns: new Map(),
-    waiting: new Map(),
-    sessions: new Map(),
-    refusedTools: new Set(),
+    preparing: new Map<string, Turn>(),
+    running: new Map<string, Turn>(),
+    cancelled: new Set<string>(),
+    codexTurns: new Map<string, string>(),
+    waiting: new Map<number, SettleGrant>(),
+    sessions: new Map<string, PrivateSession>(),
+    refusedTools: new Set<string>(),
   };
 
   /** Connect the runner to its driver, report journal and signalling channel. */
@@ -363,7 +364,7 @@ class TurnRunner {
   }
 
   /** Apply a Recall request to its prepared private session. */
-  async loadRecall(value: Record<string, unknown>) {
+  async loadRecall(value: JsonObject) {
     const turnId = requiredString(value, 'turnId');
     const recall = this.recalls.get(turnId);
     if (!recall || this.gate.closed || this.state.cancelled.has(turnId)) {
@@ -396,7 +397,7 @@ class TurnRunner {
   }
 
   /** Prepare a one-use private session for an unattended turn. */
-  async prepareRoutine(value: Record<string, unknown>) {
+  async prepareRoutine(value: JsonObject) {
     if (this.gate.closed) throw new Error('Bridge stopped');
     this.preparingCount++;
     try {
@@ -409,7 +410,7 @@ class TurnRunner {
   /** Select a thread and start work after checking the available session. */
   private async prepareAndRun(input: Turn) {
     const configuration = computerSessionConfiguration(input);
-    let response: Record<string, unknown>;
+    let response: JsonObject;
     if (configuration.process === SessionProcess.Isolated) {
       response = await this.preparePrivateThread(input);
     } else {
@@ -440,7 +441,7 @@ class TurnRunner {
   private async prepareMemoryFreeThread(input: Turn) {
     const previousReport = this.reports.lastThreadReport(input);
     const previousThread = previousReport?.threadId;
-    const params = { cwd: '/workspace', model: modelForTask(input.taskKind),
+    const params: CodexThreadStart = { cwd: '/workspace', model: modelForTask(input.taskKind),
       approvalPolicy: 'never', sandbox: 'danger-full-access' };
     return this.loads.load(input, previousThread, params);
   }
@@ -471,7 +472,7 @@ class TurnRunner {
     // Mark execution after validating the input. Memory-free prepared turns can still retry.
     this.journal.recordExecution(input.id);
     this.gate.awaitingTerminal.add(input.id);
-    const turnParams: Record<string, unknown> = {
+    const turnParams: CodexTurnStart = {
       threadId,
       model,
       input: [{ type: 'text', text: inputText, text_elements: [] }],
@@ -547,7 +548,7 @@ class TurnRunner {
   }
 
   /** Read an authorised artifact chunk for a bridge request. */
-  async readArtifact(value: Record<string, unknown>) {
+  async readArtifact(value: JsonObject) {
     const id = requiredString(value, 'id');
     const offset = value['offset'];
     if (typeof offset !== 'number' || !this.driver.readArtifact) {

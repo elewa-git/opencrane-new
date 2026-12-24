@@ -1,5 +1,7 @@
 /** @file Describe the operations the Computer bridge supplies to the active turn. */
 
+import type { BridgeFailure } from '@opencrane/events/bridge-failure-reason';
+import type { JsonObject } from '../../json/message.types.ts';
 import type { RetainedCallSignal } from '../../gateway/mcp-proxy.ts';
 import type { ThreadLoadDriver } from '../threads/thread-loads.types.ts';
 import type { WorkspaceFile } from '../../files/metadata/files.types.ts';
@@ -11,9 +13,9 @@ import type { Turn } from '../input/turn-frame.types.ts';
 /** Operations available to the turn runner through its bridge. */
 export interface TurnDriver extends ThreadLoadDriver {
   /** Read any model access refusal already recorded for this turn. */
-  modelRefusal?(turnId: string): 'model_access_refused' | undefined;
+  modelRefusal?(turnId: string): typeof BridgeFailure.Access | undefined;
   /** Send command activity to the desktop. */
-  terminalNotification?(input: Turn, event: Record<string, unknown>): void;
+  terminalNotification?(input: Turn, event: JsonObject): void;
   /** Finish the terminal display for a turn. */
   terminalEnd?(turnId: string): void;
   /** Read the status of an approval whose request is still held. */
