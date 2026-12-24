@@ -13,6 +13,8 @@ Stop. Never start a computer or reuse an old connection to interrupt a newer tur
 
 - [The bridge](bridge.ts) tracks starts, checks for changes and accepts receipts
   for the original turn and thread.
+- [Bridge types](bridge.types.ts) keep the start report, tracked reply and computer
+  connection together while access is checked.
 - [Stop delivery](stop.ts) checks the recorded withdrawal against the live
   computer generation before using the socket.
 - [Turn and socket types](stop.types.ts) describe the history and connection

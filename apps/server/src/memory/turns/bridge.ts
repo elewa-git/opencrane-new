@@ -1,26 +1,19 @@
 /** @file Keep private replies tied to the exact turn and computer that received the memory. */
-import type { Binding } from '@opencrane/authz';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { privateOutputClearedSchema } from '@opencrane/protocol/chat';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
-import { readStreamSummary, type EventStore } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
 import { readRecordedContext, type MemoryContextRecord } from '@opencrane/events/memory-context';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts, readChatStopRows, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
 import { stopInvalidatedMemory } from './stop.ts';
 
-type Admitted = NonNullable<Awaited<ReturnType<typeof turnCommand>>>;
-type Report = { type: string; conversationId: string; turnId: string; sequence: number;
-  threadId?: string | undefined };
-type Options = { silo: string; store: EventStore; binding?: Binding };
-type Computer = { assistantId: string; computerId: string };
-type TrackedTurn = { turn: Admitted; generation: number; cleared: boolean;
-  detect: ReturnType<typeof memoryChanges> };
+import type { Admitted, Computer, Options, Report, TrackedTurn } from './bridge.types.ts';
+
 const clearedData = z.strictObject({ type: privateOutputClearedSchema.shape.type,
   conversationId: z.string(), turnId: z.string(), threadId: z.string() });
 const generationData = z.object({ computerId: z.string(), generation: z.int().positive() });
