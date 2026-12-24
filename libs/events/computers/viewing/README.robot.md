@@ -22,6 +22,8 @@ the view stream. `TakeoverEvent` names the records. `TakeoverRefusal` and
 `TakeoverEndReason` distinguish a refused request from an ended lease.
 `TakeoverPreparation` identifies the request or a timeout while pausing.
 
+`BridgeStopFrame` names the signed request, acceptance, quiet reply and refusal on the
+Computer socket. Only a validated reply for the same transfer can advance a pause.
 Import `QuietProof`, `executorExited`, `executorStop` and `maxBridgeTurns` from
 `@opencrane/events-computers-viewing/stop-proof`. The supervisor checks at most 64 turns
 in one stop request. Confirmation that the executor exited still requires a separate
