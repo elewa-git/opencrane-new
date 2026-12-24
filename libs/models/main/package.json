@@ -38,6 +38,7 @@
   "dependencies": {
     "@opencrane/people": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-models-usage": "0.1.0",
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
@@ -48,6 +49,7 @@
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/authz": "0.1.0",
+    "@opencrane/models-decision-audit": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "jose": "6.2.12",
     "zod": "4.6.6",

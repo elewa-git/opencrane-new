@@ -1,5 +1,9 @@
 # Event store
 
+Import `envelope` from `@opencrane/event-store/model-event`, the store type
+from `@opencrane/event-store/jetstream` and `readFirstEvent` from
+`@opencrane/event-store/first-event` when checking a stream's first record.
+
 `envelope` checks the payload through `parseEventByType`. Keep `models` as both source
 and system principal. The event and command share an ID, supplied or newly generated.
 Use the supplied clock value when replaying a request with a known timestamp.

@@ -3,6 +3,13 @@
 For people, read [README.md](README.md) first.
 Use `@opencrane/people` for saved membership and ownership checks.
 
+## Permission records
+
+The [request handler](src/decision.ts) keeps a separate
+[DecisionAudit](../decision-audit/README.robot.md) for each call. Record
+the verified identity only after the turn and access checks. A failed
+append cannot produce a permit or a second denial record.
+
 ## Checking grant results
 
 For lists, use `modelAccessCheckpoint`, `modelAccessProjectionStatus` and `modelGrantRow`

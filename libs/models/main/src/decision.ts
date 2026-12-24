@@ -4,7 +4,7 @@ import { personalPlanRoute } from './chatgpt/route.ts';
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests } from './admission/egress-capability.ts';
-import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
+import { sha256HexOfJson } from '@opencrane/events/digest';
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
@@ -42,7 +42,9 @@ import type {
 import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
-import { envelope, type StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store';
+import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
+import { DecisionAudit } from '@opencrane/models-decision-audit';
 import { priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields } from '@opencrane/events';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
@@ -97,38 +99,12 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
     }
     const started = actor.store.clock.now();
     let stage = 'credentials';
-    let auditedContext: { requesterId: string; assistantId: string } | undefined;
-    // This records that a write was started; it does not mean the audit succeeded.
-    let auditAttempted = false;
-    let requestId: string = randomUUID();
-    const route = req.url?.startsWith('/authorize/mcp/') ? 'mcp' : 'model';
-    let contextDigest = sha256Hex('unverified');
-    let callId: string | undefined;
-    let toolFacts: { logicalRequestId: string; serverId: string; toolName: string } | undefined;
-    let correlation: { conversationId: string; turnId: string } | undefined;
-    /** Save the decision before releasing a permit. Refuse the call if the write fails. */
-    const audit = async (outcome: 'allow' | 'ask' | 'deny', reason: string,
-      permitId?: string, approvalId?: string,
-      release?: PersonalCredentialRelease) => {
-      auditAttempted = true;
-      const event = envelope(actor.silo, `decision-${requestId}`, 'decision.recorded', {
-        requestId, route, outcome, reason, contextDigest, ...correlation, ...toolFacts,
-        ...(callId ? { callId } : {}),
-        ...(auditedContext ? { requesterId: auditedContext.requesterId, assistantId: auditedContext.assistantId } : {}),
-        ...(permitId ? { permitId } : {}), ...(release ? { release } : {}),
-      });
-      if (approvalId) event.correlation.approval = approvalId;
-      const command = { event, expectedSequence: 0, historyChecked: true as const };
-      const result = await actor.store.append(command);
-      if (result.status !== 'appended') {
-        throw new Error('Decision audit unavailable');
-      }
-      return event.id;
-    };
+    const route = req.url?.startsWith('/authorize/mcp/') ? DecisionRoute.Mcp : DecisionRoute.Model;
+    const audit = new DecisionAudit(actor.store, actor.silo, route);
     /** Tie the organisation's decision to the request that obtained the reservation. */
     async function allowModel(reservation: string, originalRequestId: string) {
-      requestId = originalRequestId;
-      return audit('allow', 'model_allowed', reservation);
+      audit.requestId = originalRequestId;
+      return audit.record(DecisionOutcome.Allow, 'model_allowed', reservation);
     }
     // Keep every decision outcome on the same audit and refusal path.
     // eslint-disable-next-line complexity
@@ -163,7 +139,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       stage = 'turn_history';
       const history = { deadline: historyDeadline, conversationHistory: identity.conversationHistory,
         personalReply: destination.kind === 'personal' ||
-          (route === 'mcp' && turnToken.useChatGptPlan === true) };
+          (route === DecisionRoute.Mcp && turnToken.useChatGptPlan === true) };
       let activity = await decisionActivity(actor.store, actor.silo, computer.assistant,
         turnToken.conversation, turnToken.turn, history, managedTurn);
       stage = 'active_turn';
@@ -172,7 +148,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       requireActiveConversationTurn(conversation, turnToken.turn);
       const turn = activeTurn(turnToken, activity.computer, checked.sequence);
       // Refuse shared tools before preparing any private Memory history or credentials.
-      if (route === 'mcp') {
+      if (route === DecisionRoute.Mcp) {
         requireSharedTurnTools(turnToken.sharingClass);
         activity = await personalToolActivity(callIdentity, activity, turn,
           identity.chatGptGrants, historyDeadline);
@@ -190,13 +166,13 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         conversation, performance.now() + 10_000);
       const raw = await readBody(req);
       let preparedPersonal: PersonalToolContext | undefined;
-      if (route === 'mcp' && !memoryRoute) {
+      if (route === DecisionRoute.Mcp && !memoryRoute) {
         const personalRequest = { assistantId: computer.assistant, url: req.url, body: raw,
           credentials: dispatchOptions?.credentialDispatch };
         preparedPersonal = await preparePersonalCall(actor.store, binding, turnToken, personalRequest);
       }
       const preparedMemory = await prepareMemoryDecision(memoryRoute, actor.store, binding,
-        memoryClaims, raw, req.headers, requestId, dispatchOptions, identity);
+        memoryClaims, raw, req.headers, audit.requestId, dispatchOptions, identity);
       const { preparation, reads: memoryReads } = preparedMemory;
       const subjects = [`member-${turnToken.requester}`, `assistant-${computer.assistant}`];
       const historyPrepared = managedRoute || memory.loaded || routine !== undefined;
@@ -220,30 +196,31 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       const access = Object.assign(confirmAccess, snapshot);
       const confirmLoadedMemory = memory.confirm.bind(undefined, access);
       const fresh = Object.assign(confirmLoadedMemory, snapshot);
-      auditedContext = { requesterId: turnToken.requester, assistantId: computer.assistant };
-      correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
-      contextDigest = sha256HexOfJson([computer, turnToken]);
+      audit.context = { requesterId: turnToken.requester, assistantId: computer.assistant };
+      audit.correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
+      audit.contextDigest = sha256HexOfJson([computer, turnToken]);
       stage = 'request';
       /** Check spending stops and sign the loaded memory before releasing the read permit. */
       async function memoryDecision() {
+        const { requestId } = audit;
         if (!identity.memory) throw new Error('Memory signing unavailable');
         const memory = await prepareMemoryContext(actor.store, binding, memoryClaims, raw,
           req.headers, fresh.deadline, requestId, fresh.include, memoryReads);
         const policy = mcpSender.bindPolicy(memory.policy);
-        contextDigest = memory.contextDigest;
-        callId = memory.callId;
+        audit.contextDigest = memory.contextDigest;
+        audit.callId = memory.callId;
         const modelCall = { model: 'mcp-zero-cost', priceTableId, requestId,
           computerId: computer.computer, generation: computer.generation,
           assistantId: computer.assistant, requesterId: turnToken.requester,
           conversationId: turnToken.conversation, turnId: turnToken.turn, threadId: turnToken.thread,
-          payingGroupId: memoryPayingGroup(turn), contextDigest };
+          payingGroupId: memoryPayingGroup(turn), contextDigest: audit.contextDigest };
         await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
-        const decisionId = await audit('allow', 'memory_read_allowed');
+        const decisionId = await audit.record(DecisionOutcome.Allow, 'memory_read_allowed');
         const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
         await fresh();
         const preparedPayload = { ...memory.payload, ...preparation };
         const memorySend = prepareMemorySend(preparedPayload, identity.memory.memoryContext);
-        mcpSender.setPermit(res, 'allow', policy, raw, requestId, fresh,
+        mcpSender.setPermit(res, DecisionOutcome.Allow, policy, raw, requestId, fresh,
           fresh.deadline, budget, memorySend);
         res.setHeader('x-request-id', requestId);
         res.end('{}');
@@ -253,9 +230,11 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         await memoryDecision();
         return;
       }
-      if (route === 'mcp') {
+      if (route === DecisionRoute.Mcp) {
+        const { requestId } = audit;
         const parsed = parseMcpCall(raw);
-        callId = parsed.call.params._meta.callId;
+        const callId = parsed.call.params._meta.callId;
+        audit.callId = callId;
         requireMcpThread(parsed.call, turnToken.thread);
         const match = /^\/authorize\/mcp\/([\w-]+)\/([\w-]+)$/u.exec(req.url ?? '');
         if (!match) throw new Error('Unknown MCP route');
@@ -268,12 +247,12 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         const logicalRequestId = sha256HexOfJson([actor.silo, turnToken.conversation,
           turnToken.turn, turnToken.thread, callId, match[1], match[2],
           policy.name, policy.args.canonical, policy.revision]);
-        toolFacts = { logicalRequestId, serverId: match[1]!, toolName: policy.name };
-        needsApproval = policy.outcome === 'ask';
+        audit.toolFacts = { logicalRequestId, serverId: match[1]!, toolName: policy.name };
+        needsApproval = policy.outcome === DecisionOutcome.Ask;
         const contextAccess = { resourceType: 'mcp_server', resourceId: match[1]!,
           fresh, conversation, turn };
         const call = await decisionContext(actor, binding, callIdentity, contextAccess);
-        contextDigest = sha256HexOfJson([call.contextDigest, policy]);
+        audit.contextDigest = sha256HexOfJson([call.contextDigest, policy]);
         // Check stops before opening or consuming an approval. Zero-cost calls hold no money.
         const modelCall = { ...call, requestId, model: 'mcp-zero-cost' };
         await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
@@ -285,9 +264,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         };
         const { outcome, reason, approvalId } = await approvalDecision(actor.store, actor.silo,
           approvalBinding, policy, actor.now, fresh, requestId, conversation);
-        linkApprovalAttempt(toolFacts, approvalId);
+        linkApprovalAttempt(audit.toolFacts, approvalId);
         let release: PersonalCredentialRelease | undefined;
-        if (outcome === 'allow' && policy.personal) {
+        if (outcome === DecisionOutcome.Allow && policy.personal) {
           const selected = policy.personal;
           const issuedAt = Date.now();
           release = {
@@ -305,9 +284,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
             expiresAt: Math.min(issuedAt + maximumReleaseLifetimeMs, selected.expiresAt),
           };
         }
-        const permitId = outcome === 'allow' && (approvalId || release)
+        const permitId = outcome === DecisionOutcome.Allow && (approvalId || release)
           ? requestId : undefined;
-        const decisionId = await audit(outcome, reason, permitId, approvalId, release);
+        const decisionId = await audit.record(outcome, reason, permitId, approvalId, release);
         const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
         const serverId = match[1]!;
         const toolRequest = { requesterId: turnToken.requester, assistantId: computer.assistant,
@@ -322,8 +301,8 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
           access, policy.personal ? Infinity : fresh.deadline,
           budget, undefined, release);
         res.setHeader('x-request-id', requestId);
-        markRefusedDecision(res, outcome === 'allow');
-        res.writeHead(outcome === 'allow' ? 200 : 403); res.end(JSON.stringify({ reason, requestId, approvalId })); return;
+        markRefusedDecision(res, outcome === DecisionOutcome.Allow);
+        res.writeHead(outcome === DecisionOutcome.Allow ? 200 : 403); res.end(JSON.stringify({ reason, requestId, approvalId })); return;
       }
       const request = { raw, managedRoute, managedCallsEnabled: activity.managedCallsEnabled,
         fresh, conversation, turn, grants };
@@ -334,16 +313,16 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       }
       if (admission.payer !== 'organisation') throw new AuthorityRefused('Personal dispatch unavailable');
       const { call } = admission;
-      contextDigest = call.contextDigest;
+      audit.contextDigest = call.contextDigest;
       const { credential, modelCall } = await modelPermission(
-        call, requestId, turnToken, activity, fresh.deadline, providers);
+        call, audit.requestId, turnToken, activity, fresh.deadline, providers);
       requireConnectedClient(req, res);
       const granted = await grantModelCall(actor, modelCall, raw,
         fresh, admittedAt, allowModel);
       await confirmRoutine();
       const reservation = granted.reservationId;
-      requestId = granted.requestId;
-      res.setHeader('x-request-id', requestId);
+      audit.requestId = granted.requestId;
+      res.setHeader('x-request-id', audit.requestId);
       if (credential !== undefined) res.setHeader('x-provider-key', credential);
       res.setHeader('x-reservation-id', reservation); res.end('{}');
     })();
@@ -357,8 +336,9 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       }
       catch (failure)
       {
-        if (refuseCallRetry(failure, res, auditAttempted))
+        if (refuseCallRetry(failure, res, audit.attempted))
           return;
+        const { requestId } = audit;
         const error = decisionFailureSchema.safeParse(failure).data;
         const capped = error instanceof BudgetRefused;
         const routineRefused = error instanceof RoutineDispatchRefused;
@@ -368,7 +348,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         const diagnostic = { requestId, route, stage, reason, elapsedMs };
         logger.warn(diagnostic, 'Gateway request refused');
         try {
-          if (!auditAttempted) await audit('deny', capped ? 'budget_exhausted' : 'request_refused');
+          if (!audit.attempted) await audit.record(DecisionOutcome.Deny, capped ? 'budget_exhausted' : 'request_refused');
           else if (!capped && !(error instanceof LoadedMemoryRefused) && !routineRefused && !accessRefused) {
             res.writeHead(503);
             res.end('{"error":"Decision audit unavailable"}');
@@ -397,7 +377,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
 
 async function modelGrantHistory(actor: BudgetActor, model: string, route: string,
   deadline: number) {
-  if (route !== 'model') return undefined;
+  if (route !== DecisionRoute.Model) return undefined;
   return readDecisionGrants(actor.store, actor.silo, model, deadline);
 }
 

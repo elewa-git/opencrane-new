@@ -8,6 +8,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./first-event": "./src/read-first-event.ts",
+    "./jetstream": "./src/jetstream.ts",
+    "./model-event": "./src/model-event.ts",
     "./testing": "./test/testing.ts"
   },
   "scripts": {

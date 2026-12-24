@@ -28,6 +28,7 @@ For a permitted connection to an outside site, the process supplies the
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
+[Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
