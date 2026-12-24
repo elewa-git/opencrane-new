@@ -9,12 +9,14 @@ import {
   InspectionRefusal, inspectionReason,
 } from '@opencrane/files-submission/inspection-refusal';
 
+import { inspectionReady } from './inspection-messages.ts';
+
 const inputSchema = z.object({ name: z.string(), bytes: z.instanceof(Uint8Array) });
 const parent = parentPort;
 if (!parent)
   throw new Error('Document inspection requires a worker thread');
 
-parent.postMessage('ready');
+parent.postMessage(inspectionReady);
 const input = inputSchema.parse(workerData);
 const budget = { bytes: 0, parts: 0 };
 try {

@@ -1,39 +1,104 @@
-/** @file Start one bounded worker per uploaded document and wait for it to close. */
+/** @file Isolate each uploaded document and wait for the parser to stop before returning. */
 
-import { InspectionRefusal, inspectionReason } from '@opencrane/files-submission/inspection-refusal';
 import { Worker } from 'node:worker_threads';
 
-/** Keep untrusted parsers off the server event loop and bound their CPU time and heap. */
-export function inspectFile(name: string, bytes: Buffer): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./types-worker.ts', import.meta.url), {
-      workerData: { name, bytes }, execArgv: ['--experimental-strip-types'],
-      resourceLimits: { maxOldGenerationSizeMb: 64, maxYoungGenerationSizeMb: 16, stackSizeMb: 4 },
-    });
-    let finished = false;
-    // Loading parser modules is separate from the deadline for inspecting untrusted bytes.
-    let timer = setTimeout(() => finish(new Error('File inspection timed out or exceeded limits')), 5000);
-    /** Settle the inspection once and prevent unexpected worker errors reaching the caller. */
-    function finish(result: string | Error) {
-      if (finished) return;
-      finished = true; clearTimeout(timer);
-      if (result instanceof Error && !['Unsupported file type', 'Unsafe Office document', 'Invalid Office document',
-        'File inspection timed out or exceeded limits', 'File inspection failed or exceeded limits', 'File inspection failed'].includes(result.message)) {
-        result = new Error('File inspection failed', { cause: result });
-      }
-      if (result instanceof Error) {
-        result = new InspectionRefusal(inspectionReason(result), result.message);
-      }
-      void worker.terminate().then(() => {
-        if (result instanceof Error) reject(result); else resolve(result);
-      }).catch((error: unknown) => reject(new Error('File inspection failed', { cause: error })));
+import {
+  InspectionRefusal, inspectionReason,
+} from '@opencrane/files-submission/inspection-refusal';
+
+import { inspectionReady } from './inspection-messages.ts';
+
+const startupDeadlineMs = 5000;
+const inspectionDeadlineMs = 1500;
+const resourceLimits = {
+  maxOldGenerationSizeMb: 64,
+  maxYoungGenerationSizeMb: 16,
+  stackSizeMb: 4,
+};
+const timeoutMessage = 'File inspection timed out or exceeded limits';
+const limitMessage = 'File inspection failed or exceeded limits';
+const failureMessage = 'File inspection failed';
+const publicMessages = new Set([
+  'Unsupported file type', 'Unsafe Office document', 'Invalid Office document',
+  timeoutMessage, limitMessage, failureMessage,
+]);
+
+/** Keep the public reason while preventing a parser error from revealing document contents. */
+function safeFailure(error: Error): InspectionRefusal
+{
+  if (publicMessages.has(error.message))
+    return new InspectionRefusal(inspectionReason(error), error.message);
+  const failure = new Error(failureMessage, { cause: error });
+  return new InspectionRefusal(inspectionReason(failure), failureMessage);
+}
+
+/** Give startup and inspection separate deadlines, even if the worker never replies. */
+export async function inspectFile(name: string, bytes: Buffer): Promise<string>
+{
+  const file = new URL('./types-worker.ts', import.meta.url);
+  const workerData = { name, bytes };
+  const options = { workerData, execArgv: ['--experimental-strip-types'], resourceLimits };
+  const worker = new Worker(file, options);
+  const inspection = Promise.withResolvers<string>();
+  let finished = false;
+  let timer = setTimeout(timedOut, startupDeadlineMs);
+
+  /** Ignore late messages after a timeout or an error has already started shutdown. */
+  async function finish(result: string | Error): Promise<void>
+  {
+    if (finished)
+      return;
+    finished = true;
+    clearTimeout(timer);
+    try {
+      await worker.terminate();
+    } catch (cause) {
+      inspection.reject(new Error(failureMessage, { cause }));
+      return;
     }
-    worker.on('message', (result: unknown) => {
-      if (result === 'ready') {
-        clearTimeout(timer); timer = setTimeout(() => finish(new Error('File inspection timed out or exceeded limits')), 1500);
-      } else finish(typeof result === 'string' || result instanceof Error ? result : new Error('File inspection failed'));
-    });
-    worker.once('error', error => finish(new Error('File inspection failed or exceeded limits', { cause: error })));
-    worker.once('exit', () => finish(new Error('File inspection failed')));
-  });
+    if (result instanceof Error)
+      inspection.reject(safeFailure(result));
+    else
+      inspection.resolve(result);
+  }
+
+  /** Stop work even if the parser cannot process another message. */
+  function timedOut(): void
+  {
+    void finish(new Error(timeoutMessage));
+  }
+
+  /** Start the shorter deadline only when the parser has loaded. */
+  function receive(result: string | Error): void
+  {
+    if (finished)
+      return;
+    if (result === inspectionReady)
+    {
+      clearTimeout(timer);
+      timer = setTimeout(timedOut, inspectionDeadlineMs);
+      return;
+    }
+    if (typeof result === 'string' || result instanceof Error)
+      void finish(result);
+    else
+      failed();
+  }
+
+  /** Keep runtime details out of the refusal returned to the member. */
+  function exhausted(cause: Error): void
+  {
+    void finish(new Error(limitMessage, { cause }));
+  }
+
+  /** Refuse an unexpected exit or an invalid message without exposing the input. */
+  function failed(): void
+  {
+    void finish(new Error(failureMessage));
+  }
+
+  worker.on('message', receive);
+  worker.once('error', exhausted);
+  worker.once('exit', failed);
+  return inspection.promise;
 }

@@ -16,7 +16,9 @@ operation and to [assistant publications](../artifacts.ts).
 [The launcher](inspect-file.ts) caps the worker heap and waits for shutdown.
 [The worker](types-worker.ts) validates the input and runs the
 [format checks](../../../../../libs/files/submission/src/types-worker.ts).
-Only the recognised media type or a safe failure crosses back to Server.
+[The startup message](inspection-messages.ts) begins the inspection deadline.
+After that, only the recognised media type or a safe failure crosses back to
+Server. Once shutdown starts, a late message cannot start another timer.
 
 ## How it connects
 

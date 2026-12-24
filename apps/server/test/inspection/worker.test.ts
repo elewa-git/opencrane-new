@@ -123,3 +123,30 @@ async function hidesPrivateErrors()
 }
 
 it('keeps parser details out of the refusal', hidesPrivateErrors);
+
+async function lateReadiness()
+{
+  const inspection = inspectFile('notes.txt', Buffer.from('hello'));
+  const current = TestWorker.current;
+  vi.advanceTimersByTime(5000);
+  current.emit('message', 'ready');
+  current.stopped.resolve(0);
+  await assert.rejects(inspection, { message: 'File inspection timed out or exceeded limits' });
+  assert.equal(vi.getTimerCount(), 0);
+  assert.equal(current.terminations, 1);
+}
+
+it('a late ready message cannot leave a second deadline after shutdown', lateReadiness);
+
+async function failedTermination()
+{
+  const inspection = inspectFile('notes.txt', Buffer.from('hello'));
+  const current = TestWorker.current;
+  current.emit('message', 'text/plain');
+  const cause = new Error('shutdown interrupted');
+  current.stopped.reject(cause);
+  await assert.rejects(inspection, { message: 'File inspection failed', cause });
+  assert.equal(vi.getTimerCount(), 0);
+}
+
+it('keeps the cause of a failed shutdown without accepting the file', failedTermination);
