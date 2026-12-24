@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { WebSocket } from 'ws';
-import { chatMessageSchema } from '@opencrane/protocol';
+import { chatMessageSchema } from '@opencrane/protocol/chat';
 
 /** Uses the joined member's real session, HTTP commands and the browser's existing realtime socket. */
 export async function chatJourney(server: string, headers: { origin: string; cookie: string }, assistantId: string) {

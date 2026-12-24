@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, type Page, type Route } from 'playwright';
 import { z } from 'zod';
-import { myToolsSchema } from '@opencrane/protocol';
+import { myToolsSchema } from '@opencrane/protocol/personal-connections';
 import { grantStream } from '@opencrane/authz';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';

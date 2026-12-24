@@ -5,7 +5,7 @@ import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Request, Response, ViewportSize } from 'playwright';
-import { chatFeedSchema } from '@opencrane/protocol';
+import { chatFeedSchema } from '@opencrane/protocol/chat';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow } from '@opencrane/protocol-record-history/types';
 import { readJourneyApi } from './browser-api.ts';

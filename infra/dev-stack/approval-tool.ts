@@ -9,7 +9,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { integrationFactsSchema } from '@opencrane/protocol';
+import { integrationFactsSchema } from '@opencrane/protocol/integrations';
 import { demoLocator } from './test/demo-remote.ts';
 import { reviewSavedJourneyTools, type JourneyToolReview } from './journey-tool-policy.ts';
 
