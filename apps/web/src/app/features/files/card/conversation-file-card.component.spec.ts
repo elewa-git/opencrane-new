@@ -1,4 +1,4 @@
-import { fixtureElement, renderedFixture } from '../../../../test/support/fixture-element';
+import { fixtureElement, renderedFixture } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { ConversationFileCardComponent } from './conversation-file-card.component';
 

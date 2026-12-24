@@ -1,13 +1,16 @@
+/** @file Offer a preview and a checked download on a conversation attachment. */
+
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DogEar } from '../../elements/paper';
+import { DogEar } from '../../../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
-} from '../../../../state/files/file-presentation';
-import type { FileCreator, ScreenshotFacts } from '../../../../state/files/screenshot-capture.types';
-import { ThumbnailStore } from '../../../../state/files/thumbnail.store';
-import { shortTime } from '../../../../state/presentation';
-import { fileUrl } from '../../../../state/files/file-url';
+} from '../../../../../state/files/file-presentation';
+import type { FileCreator, ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
+import { ThumbnailStore } from '../../../../../state/files/thumbnail.store';
+import { shortTime } from '../../../../../state/presentation';
+import { fileUrl } from '../../../../../state/files/file-url';
 
+/** Display one attachment and let the workspace decide which file to open. */
 @Component({
   selector: 'oc-conversation-file-card',
   imports: [DogEar],
@@ -17,15 +20,25 @@ import { fileUrl } from '../../../../state/files/file-url';
 })
 export class ConversationFileCardComponent
 {
+  /** Use the conversation that owns the file when building a download link. */
   readonly conversationId = input.required<string>();
+  /** Identify the file by its full saved path, even when two files have the same name. */
   readonly path = input.required<string>();
+  /** Show when the attachment was added to the conversation. */
   readonly createdAt = input.required<string>();
+  /** Name the person or assistant who supplied the file. */
   readonly createdBy = input.required<FileCreator>();
+  /** Show the download link only when the workspace offers this action. */
   readonly downloadAllowed = input(false);
+  /** Show the warning saved for this particular upload. */
   readonly scanWarning = input('');
+  /** Supply the protected preview address when the file has a thumbnail. */
   readonly thumbnailUrl = input('');
+  /** Supply capture details only for a screenshot from a computer. */
   readonly screenshot = input<ScreenshotFacts | undefined>();
+  /** Request a preview of this file after a successful thumbnail or a retry. */
   readonly opened = output<string>();
+  /** Ask the workspace to show the Files panel. */
   readonly filesOpened = output<void>();
 
   protected readonly name = computed(this.displayName.bind(this));

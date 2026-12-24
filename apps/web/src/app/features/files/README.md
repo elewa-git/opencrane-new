@@ -9,7 +9,7 @@ preview needs a fresh access check or the file cannot be displayed.
 
 ## Main files
 
-The [file card](conversation-file-card.component.ts) shows a thumbnail and
+The [file card](card/conversation-file-card.component.ts) shows a thumbnail and
 offers a [retry](../../../../state/files/thumbnail.store.ts) when a preview fails. [File drops](file-drop.directive.ts)
 send selected files to the composer when uploads are available.
 
