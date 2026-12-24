@@ -42,7 +42,7 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events';
-import { providerModelIdSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
@@ -135,8 +135,11 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
-  ['the old model ID barrel', admin, handler.replace('events-models-providers', 'events')],
-  ['a different model ID check', admin, handler.replace('events-models-providers', 'events-fields')],
+  ['the old model ID barrel', admin, handler.replace('events-models-providers/ids', 'events')],
+  ['the former model module', admin,
+    handler.replace('events-models-providers/ids', 'events-models-providers')],
+  ['a different model ID check', admin,
+    handler.replace('events-models-providers/ids', 'events-fields/ids')],
   ['the retired pricing import', admin, handler.replace('@opencrane/models-pricing', '@opencrane/models')],
   ['a different pricing source', admin, handler.replace('models-pricing', 'other-pricing')],
   ['a retained Server file', server, 'export {};'],

@@ -6,7 +6,7 @@ import { BadReadInput, registerPermissionRoutes } from '@opencrane/admin-request
 import type { PermissionOperations } from '@opencrane/admin-requests/operations';
 import type { AuthConfig } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import { providerModelIdSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import {
   modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
   modelAccessProjectionStatus as projectionStatus,

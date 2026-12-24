@@ -2,11 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { registerHandler } from '@opencrane/handlers';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import {
-  providerBindingSchema,
-  providerRetiredSchema,
-  providerModelIdSchema,
-} from '@opencrane/events-models-providers';
+import { providerBindingSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Binding } from '@opencrane/authz';

@@ -1,6 +1,6 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { providerModelIdSchema,
-  providerDispatchedSchema } from '@opencrane/events-models-providers';
+import { providerDispatchedSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';

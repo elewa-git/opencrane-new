@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
-import { providerModelIdSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';

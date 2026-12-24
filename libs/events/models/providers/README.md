@@ -28,7 +28,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check the names, key references and models saved for a provider connection.
+- Check the names, key references and [model IDs](src/ids.ts) saved for a provider connection.
 - Check a model choice or pause for an assistant or the whole silo.
 - Keep a verification result tied to the requested check and connection revision.
 - Reject conflicting choices for the same assistant when retiring a connection.

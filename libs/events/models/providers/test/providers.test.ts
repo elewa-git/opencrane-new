@@ -1,11 +1,12 @@
 /** @file Pin provider choices, verification outcomes and retirement rules for saved records. */
 import { assert, it } from 'vitest';
 
+import { providerModelIdSchema } from '../src/ids.ts';
+
 import {
   providerBindingSchema,
   providerEvents,
   providerKeySchema,
-  providerModelIdSchema,
   providerModelsSchema,
   providerRequestedSchema,
   providerResultSchema,

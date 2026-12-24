@@ -6,7 +6,8 @@
   "description": "Check the records that connect a silo to a model provider.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/providers.ts"
+    ".": "./src/providers.ts",
+    "./ids": "./src/ids.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -8,6 +8,7 @@ Check provider records before use. The caller checks current permissions and ava
 
 ## Main files
 
+[Model IDs](ids.ts) accepts the dots in model names that ordinary record IDs exclude.
 [Providers](providers.ts) defines the settings, verification, retirement and managed call records.
 
 ## How it connects

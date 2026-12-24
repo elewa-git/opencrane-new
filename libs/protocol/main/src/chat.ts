@@ -8,7 +8,7 @@ import {
   commandActivityLabelSchema,
   conversationCreatedDataSchema,
 } from '@opencrane/events';
-import { providerModelIdSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
