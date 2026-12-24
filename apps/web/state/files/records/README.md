@@ -10,6 +10,7 @@ conversation and file id. Keep a rejected screenshot out of the attachment list.
 ## Main files
 
 The [saved upload reader](saved-upload.ts) recognises a file, its scan warning and rejected captures.
+The [media types](preview-media.types.ts) distinguish a PDF from formats that can run scripts.
 The [attachment types](attachment.types.ts) describe the receipt, capture details and preview paths.
 
 ## How it connects

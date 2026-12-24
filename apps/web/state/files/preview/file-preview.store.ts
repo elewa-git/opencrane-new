@@ -7,16 +7,10 @@ import {
   type FilePreview, type PreviewFailure,
 } from './file-preview.types';
 import { fileUrl } from '../file-url';
+import { previewMedia } from '../records/preview-media.types';
 
 const previewLimitBytes = 20 * 1024 * 1024;
 const rasterTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-/** Keep active content off the local blob URL used for PDFs and raster images. */
-const previewMedia = {
-  Svg: 'image/svg+xml',
-  Pdf: 'application/pdf',
-  Html: 'text/html',
-} as const;
-
 /** Distinguish the size limit from an interrupted read without logging a file name. */
 const previewErrors = {
   TooLarge: 'too_large',
