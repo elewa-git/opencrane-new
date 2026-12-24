@@ -15,8 +15,8 @@ const printer = ts.createPrinter({ removeComments: true });
 const reviewedModules = [
   'apps/web/state/tools/tool-changes.ts',
   'apps/web/state/tools/tool-changes.types.ts',
-  'apps/web/state/tools/tool-policy-choices.ts',
-  'apps/web/state/tools/tool-policy.types.ts',
+  'apps/web/state/tools/policy/tool-policy-choices.ts',
+  'apps/web/state/tools/policy/tool-policy.types.ts',
   'apps/web/state/tools/tool-review-value.ts',
   'libs/protocol/tools/definitions/src/tool-definition.ts',
   'libs/protocol/tools/definitions/src/tool-definition.types.ts',

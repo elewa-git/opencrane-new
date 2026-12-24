@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
-import type { AccountReviewChoice } from '../../../../../state/tools/tool-policy.types';
+import type { AccountReviewChoice } from '../../../../../state/tools/policy/tool-policy.types';
 
 @Component({
   selector: 'oc-account-review',

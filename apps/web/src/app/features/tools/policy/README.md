@@ -20,8 +20,8 @@ waits for both its saved result and permission updates before it is shown as com
 
 | File | What it does |
 | --- | --- |
-| `tool-policy.component.*` | Show tool rules and forward changes to the [policy store](../../../../../state/tools/tool-policy.store.ts). |
-| [Policy choices](../../../../../state/tools/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
+| `tool-policy.component.*` | Show tool rules and forward changes to the [policy store](../../../../../state/tools/policy/tool-policy.store.ts). |
+| [Policy choices](../../../../../state/tools/policy/tool-policy-choices.ts) | Keep choices tied to the current tool list. |
 | `tool-audience.component.*` | Choose people and assistants, save access and link to explanations. |
 
 ## How it connects
@@ -29,8 +29,8 @@ waits for both its saved result and permission updates before it is shown as com
 [Add an integration](../installation/README.md) leads here after remote discovery.
 [Integrations](../integrations/README.md) supplies comparison, final review and publication.
 [The server](../../../../../../server/README.md) saves settings and applies permission checks.
-The screen and [policy store](../../../../../state/tools/tool-policy.store.ts)
-share the [tool and mode types](../../../../../state/tools/tool-policy.types.ts)
+The screen and [policy store](../../../../../state/tools/policy/tool-policy.store.ts)
+share the [tool and mode types](../../../../../state/tools/policy/tool-policy.types.ts)
 from the checked policy reply. The store keeps a draft with its current tool version.
 A saved mode needs a reply that includes the updated policy. The
 [audience store](../../../../../state/tools/access/tool-audience.store.ts) keeps

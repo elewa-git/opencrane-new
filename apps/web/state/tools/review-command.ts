@@ -1,6 +1,6 @@
 import type { ToolPolicy } from '@opencrane/protocol';
 import type { SavedTool } from './tool-changes.types';
-import type { PolicyTool, ToolPolicyMode, ToolReviewChoice } from './tool-policy.types';
+import type { PolicyTool, ToolPolicyMode, ToolReviewChoice } from './policy/tool-policy.types';
 import { compareToolCatalogues } from './tool-changes';
 
 /** Keep the reviewed fields in a stable order when identifying a choice. */

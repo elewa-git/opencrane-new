@@ -26,7 +26,7 @@ looks for tools and checks who can use them.
 | [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
-| [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
+| [Tool rules](policy/tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
 | [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
 | [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
 | [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
@@ -40,8 +40,8 @@ The [comparison](tool-changes.ts) checks what changed between tool lists.
 saved definition before comparison. Web then compares [saved values](tool-review-value.ts)
 by field name and keeps the
 order of items in arrays. Reordering fields alone does not change a schema.
-[Policy choices](tool-policy-choices.ts) keep each mode with its tool revision.
-The [policy types](tool-policy.types.ts) take the available modes from the checked
+[Policy choices](policy/tool-policy-choices.ts) keep each mode with its tool revision.
+The [policy types](policy/tool-policy.types.ts) take the available modes from the checked
 reply. A review also includes the name and digest of the exact tool definition.
 The [review command](review-command.ts) records the exact definitions reviewed.
 A saved review does not by itself publish the tools. The page checks the
@@ -86,7 +86,7 @@ Run the [installation](installation/installation.store.spec.ts),
 [register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
-and [policy tests](tool-policy.store.spec.ts)
+and [policy tests](policy/tool-policy.store.spec.ts)
 from the repository root.
 
 ```sh

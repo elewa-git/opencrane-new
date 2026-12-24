@@ -8,7 +8,7 @@ import {
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
-import { canReviewUnpublished } from './tool-policy-choices';
+import { canReviewUnpublished } from './policy/tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from './publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
   from './publication-reference';
@@ -18,7 +18,7 @@ import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage, type PublicationChangeState } from './integration-status';
 import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from './tool-changes';
-import type { AccountReviewChoice } from './tool-policy.types';
+import type { AccountReviewChoice } from './policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from './review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
