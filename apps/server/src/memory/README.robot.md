@@ -113,6 +113,8 @@ The bridge starts one [revision check](../../../../libs/memory/changes/README.ro
 per turn. It supplies the latest saved facts and controls the polling interval.
 The bridge asks [Recall](../../../../libs/memory/recall/README.robot.md#withdrawing-loaded-facts)
 to check the cause and record withdrawal for the original turn.
+Before sending Stop, ask Recall to confirm the saved event. Refresh the
+live connection and match every identity field before sending the frame.
 The bridge passes checked saved withdrawal to the
 [private reply clearance path](../chat/README.robot.md#live-private-reply-clearance)
 before accepting a computer clearance receipt. Saved preparation supplies the requester,

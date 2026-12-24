@@ -11,8 +11,10 @@ the short access check. Treat permission lag as unavailable.
 
 Recover an existing receipt before checking for another cause. Append
 `agent.memory_context_recorded` once at the checked conversation position.
-A conflict or concurrent closure requires a fresh read. Server owns the
-computer connection and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory-invalidation.test.ts)
+A conflict or concurrent closure requires a fresh read. Import `confirmedBinding` and `identityFields` from
+`@opencrane/memory-recall/stop`. Require the saved event on the original
+private conversation and check its requester and assistant. Server matches
+the live connection to the saved turn and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory-invalidation.test.ts)
 and the [access checks](../../../apps/server/test/memory-delivery.test.ts).
 
 ## Initial access and preview

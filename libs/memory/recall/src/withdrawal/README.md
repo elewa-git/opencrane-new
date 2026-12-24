@@ -11,6 +11,7 @@ not by itself prove that someone lost access.
 ## Main files
 
 - [access-loss.ts](access-loss.ts) checks saved membership and permissions.
+- [stop.ts](stop.ts) matches the saved event to the original private turn.
 - [invalidation.ts](invalidation.ts) checks corrections, deletions and expiry.
   It records withdrawal and recovers a receipt after a lost reply.
 

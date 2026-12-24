@@ -68,6 +68,7 @@ then checks the fact and the member's rights before saving a correction.
 **A member loses access.** Recall checks the saved membership and permissions.
 A delayed permission update alone cannot prove that access ended. If the
 person did lose access, Recall records which turn must stop using the facts.
+Recall checks the saved withdrawal against the original private turn.
 Server sends Stop to the matching computer.
 
 ## How to run or test it

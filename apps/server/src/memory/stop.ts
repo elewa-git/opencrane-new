@@ -1,11 +1,9 @@
 import type { EventStore } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-recall/stop';
 import { WebSocket } from 'ws';
-import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
-const identityFields = ['conversationId', 'turnId', 'requesterId', 'assistantId',
-  'computerId', 'generation', 'threadId', 'inputGeneration'] as const;
-type Binding = Pick<MemoryContextRecord, typeof identityFields[number]>;
 type ActiveTurn = {
   silo: string;
   pendingClearance?: boolean;
@@ -20,6 +18,7 @@ type Options = {
   refresh?(): Promise<void>;
 };
 
+/** Send Stop only over the live connection for this computer generation and turn. */
 function matches(active: ActiveTurn, silo: string, saved: Binding) {
   if (active.silo !== silo || active.socket.readyState !== WebSocket.OPEN) return false;
   for (const field of identityFields) {
@@ -28,25 +27,8 @@ function matches(active: ActiveTurn, silo: string, saved: Binding) {
   return true;
 }
 
-function confirmedBinding(chat: ChatFacts,
-  candidate: ReturnType<typeof memoryContextRecordedEventSchema.parse>) {
-  const context = chat.memoryContext;
-  const encoded = context?.events.get(candidate.id);
-  if (encoded !== JSON.stringify(candidate)) {
-    return undefined;
-  }
-  const decoded: unknown = JSON.parse(encoded);
-  const saved = memoryContextRecordedEventSchema.parse(decoded).data;
-  if (chat.created?.['mode'] !== 'agent_session' ||
-      chat.created['contextKind'] === 'shared_child' ||
-      chat.created['createdBy'] !== saved.requesterId ||
-      chat.created['assistantId'] !== saved.assistantId) {
-    return undefined;
-  }
-  return saved;
-}
-
 // Consume saved withdrawal only. Detection and subscriptions belong to the caller.
+/** Clear the affected reply after Recall confirms the saved withdrawal. */
 export async function stopInvalidatedMemory(options: Options, input: unknown)
   : Promise<'sent' | 'ignored' | 'unavailable'> {
   const parsed = memoryContextRecordedEventSchema.safeParse(input);
