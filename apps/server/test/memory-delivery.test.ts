@@ -2,7 +2,7 @@
 import { preflightFixture } from '../../computer/test/private-recall-preflight-fixture.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { privateToolOffer } from './support/private-catalogue.ts';
-import { recallTool } from '../src/memory/mcp.ts';
+import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { createHash, randomUUID } from 'node:crypto';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';

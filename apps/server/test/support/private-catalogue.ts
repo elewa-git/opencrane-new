@@ -5,7 +5,9 @@ import { envelope } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import * as assembly from '@opencrane/tools-catalogue/turn-tools';
-import { recallTool, rememberTool, correctTool, forgetTool } from '../../src/memory/mcp.ts';
+import {
+  memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
+} from '@opencrane/events/memory-recall';
 
 // Supply synthetic evidence only to exercise the disabled preparation contract.
 export async function privateCatalogue(callers: ReturnType<typeof privateCallers>,

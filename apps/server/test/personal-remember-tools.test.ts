@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { rememberTool, recallTool } from '../src/memory/mcp.ts';
+import { rememberTool, memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
 import * as models from '@opencrane/models';
 import * as decisions from '@opencrane/models/decision';
 import * as commands from '@opencrane/memory-changes/commands';

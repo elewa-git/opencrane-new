@@ -15,7 +15,10 @@ import { fixture as bridgeFixture } from '../../../computer/test/bridge-gate-fix
 import { preflightFixture } from '../../../computer/test/private-recall-preflight-fixture.ts';
 import { connectBridge } from '../../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation } from '../../src/chat/bridge-conversation.ts';
-import { recallTool, rememberTool, correctTool, forgetTool, registerMemoryMcp } from '../../src/memory/mcp.ts';
+import {
+  memoryRecallTool as recallTool, rememberTool, correctTool, forgetTool,
+} from '@opencrane/events/memory-recall';
+import { registerMemoryMcp } from '../../src/memory/mcp.ts';
 import Fastify from 'fastify';
 import { initialQualificationFixture } from './initial-qualification.ts';
 import { testAuthConfig } from './test-auth-config.ts';

@@ -22,7 +22,9 @@ import { initialQualificationFixture } from './support/initial-qualification.ts'
 import { preparePersonalMemoryTools, preparePersonalRecallLoad }
   from '../src/chat/personal-memory-tools.ts';
 import { checkPrivateTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
-import { correctTool, forgetTool, recallTool, rememberTool } from '../src/memory/mcp.ts';
+import {
+  correctTool, forgetTool, memoryRecallTool as recallTool, rememberTool,
+} from '@opencrane/events/memory-recall';
 
 async function cryptoModule() {
   const actual = await vi.importActual<typeof import('node:crypto')>('node:crypto');

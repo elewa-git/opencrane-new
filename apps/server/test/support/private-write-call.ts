@@ -5,7 +5,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnRememberTools, buildPrivateTurnCorrectTools,
   buildPrivateTurnForgetTools } from '@opencrane/tools-catalogue/turn-tools';
-import { rememberTool, correctTool, forgetTool } from '../../src/memory/mcp.ts';
+import { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
 
 /** @public Called by the native Docker fixture. */
 export { checkPrivateTurnTools } from '@opencrane/tools-catalogue/turn-tools';
