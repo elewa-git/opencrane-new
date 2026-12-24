@@ -380,6 +380,25 @@ form or selection state when moving it to a store.
 `npm run audit:implementations` checks all named implementations, including older
 helpers. The ordinary `lint:jsdoc` step still checks every reviewed module in full.
 
+## Types and decisions
+
+`lint:style-contracts` reads the proposed tree and the Git comparison tree.
+It uses each tree's source, package exports and compiler settings. The scan
+covers app, library and shared fixture TypeScript, including tests. Web has
+separate checks for inferred types in its application and test projects.
+Inspect a flagged promise, collection or callback at the point that accepted
+unvalidated data. Parse it there with the domain validator. A cast cannot
+replace that check.
+
+The literal checks include comparisons, cases, assignments, defaults, schemas
+and Angular bindings. Review the domain meaning of a value and independent
+wire examples in tests. The syntax check in `typescript.mjs` also checks
+named callbacks, control flow and exported types. For both checks a whole
+file can carry existing findings once across an import or JSDoc change.
+An extracted declaration must match verbatim and have a single destination
+within its domain. New and duplicated findings fail. Strict mode lists all
+remaining locations. Logs omit the literal values.
+
 ## Package tests and independent jobs
 
 `quality:tools` runs the Node test files in this directory. An explicit shell

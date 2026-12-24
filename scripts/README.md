@@ -97,8 +97,14 @@ casts and nested type arguments. It also reports calls to Zod’s `any`,
 It recognises imports under other names and an object assigned directly to a
 local `const`. It does not follow re-exports or wrapper functions.
 
-A string such as `'unknown'` can still name an unconfirmed outcome.
-`lint:style` counts only explicit TypeScript types across the repository.
+`lint:style` checks explicit types across the repository. `lint:style-contracts`
+also checks inferred types in backend code and fixtures. It looks for unchecked
+data, loose schemas and hard-coded decisions in TypeScript and Angular templates.
+The string `'unknown'` may be a wire value. Import it from the domain that
+defines the outcome. The TypeScript type with that spelling is forbidden.
+`lint:typescript` checks function names, braces, decisions, parameters, chained
+calls and the location of exported types. Run `audit:style-contracts` or
+`audit:typescript` to see inherited findings for each check.
 
 Root lint runs `lint:web-types` for the Web app, state and tests. It also runs
 `lint:protocol-types` for the shared messages and onboarding contracts under

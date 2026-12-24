@@ -28,7 +28,9 @@ flowchart LR
 - Count files in each library and app folder. Find re-exports and service
   listeners in libraries. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
-
+- Check package guides, examples, JSDoc and Angular state ownership.
+- Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).
+  Compare new code with Git and keep the full list available for review.
 - Run image and browser tests in parallel jobs.
 - Balance four test jobs, called shards, using saved test durations and two workers each.
 - Download pinned test images before tests, retrying temporary registry failures.

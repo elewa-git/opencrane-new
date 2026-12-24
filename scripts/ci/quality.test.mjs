@@ -22,6 +22,8 @@ function includesRootChecks()
   assert.ok(names.has('lint:event-writers'));
   assert.ok(names.has('lint:deps'));
   assert.ok(names.has('lint:style'));
+  assert.ok(names.has('lint:style-contracts'));
+  assert.ok(names.has('lint:typescript'));
   assert.ok(names.has('lint:jsdoc'));
   assert.ok(names.has('lint:readmes'));
   assert.equal(names.size, checks('lint').length);
@@ -45,7 +47,10 @@ function includesTestJobs()
   const strict = checks('strict');
   for (const name of strict)
     assert.ok(Object.hasOwn(JSON.parse(readFileSync('package.json', 'utf8')).scripts, name), name);
-  for (const name of ['audit:jsdoc', 'audit:angular', 'lint:web-types', 'lint:protocol-types'])
+  for (const name of [
+    'audit:jsdoc', 'audit:angular', 'audit:style-contracts', 'audit:typescript',
+    'lint:web-types', 'lint:protocol-types',
+  ])
     assert.ok(strict.includes(name), name);
   assert.throws(() => checks('typo'));
 }
