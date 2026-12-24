@@ -9,7 +9,8 @@ cursor are checked outside this package.
 
 ## Variants
 
-All rows require `conversationId`, `createdBy` and `createdAt` strings.
+All rows require `conversationId` and `createdAt` strings. Direct chats and assistant
+sessions also require `createdBy`. Earlier group rows may omit it.
 The optional `kind` is `conversation`. Reject fields outside the selected variant.
 
 - `agent_session` requires `assistantId` and can supply the assistant kind and payer.

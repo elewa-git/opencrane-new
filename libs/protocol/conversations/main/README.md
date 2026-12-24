@@ -40,7 +40,7 @@ Run at the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-conversations
-nice -n 10 npx vitest run libs/protocol/main/test/chat-mode.test.ts
+nice -n 10 npx vitest run libs/protocol/conversations/main/test
 ```
 
 This example checks one direct conversation.
@@ -62,4 +62,5 @@ const saved = chatConversationSchema.parse(row);
 
 - [Checked fields](README.robot.md) describes the accepted inputs and defaults.
 - [Source guide](src/README.md) links each check with its callers.
+- [Examples](test/README.md) shows how to test earlier and current conversation rows.
 - [Conversation records](../../../events/conversations/main/README.md) describes the shared checks.
