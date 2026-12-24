@@ -21,7 +21,7 @@ check isolation and scanning requirements without enabling workers in production
 ## How it connects
 
 The [entrypoint](../entrypoint.ts) installs the input filter. The [dispatch
-tests](../../test/worker-dispatch.test.ts) supply a controlled launcher and check what happens
+tests](../../test/workers/worker-dispatch.test.ts) supply a controlled launcher and check what happens
 if the worker exits early.
 
 ## How to run or test it
@@ -29,5 +29,5 @@ if the worker exits early.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/worker-dispatch.test.ts
+nice -n 10 npx vitest run apps/computer/test/workers/worker-dispatch.test.ts
 ```

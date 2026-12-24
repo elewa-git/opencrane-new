@@ -16,7 +16,7 @@ import { databases, until } from '@opencrane/authz/testing';
 import { envelope } from '@opencrane/event-store/model-event';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { fixture as computerFixture } from '../../computer/test/bridge-gate-fixture.ts';
+import { fixture as computerFixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { requireBridgeGateAuthority } from '../../computer/test/server.ts';
 import type { StopExecution, StopInput } from '@opencrane/computers';
 import { SandboxClient } from '@opencrane/isolation';

@@ -23,5 +23,5 @@ the [turn journal](../../reports/report-journal.ts).
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/turn-runner-artifacts.test.ts
+nice -n 10 npm test -- apps/computer/test/turns/turn-runner-artifacts.test.ts
 ```

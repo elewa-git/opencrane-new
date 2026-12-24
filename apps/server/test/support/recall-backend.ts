@@ -11,8 +11,8 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
-import { fixture as bridgeFixture } from '../../../computer/test/bridge-gate-fixture.ts';
-import { preflightFixture } from '../../../computer/test/private-recall-preflight-fixture.ts';
+import { fixture as bridgeFixture } from '../../../computer/test/bridge/bridge-gate-fixture.ts';
+import { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
 import { connectBridge } from '../../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation } from '../../src/chat/bridge-conversation.ts';
 import {
@@ -22,7 +22,7 @@ import { registerMemoryMcp } from '../../src/memory/mcp.ts';
 import Fastify from 'fastify';
 import { initialQualificationFixture } from './initial-qualification.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
-import { recallProxy } from '../../../computer/test/recall-proxy-fixture.ts';
+import { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
 
 export const scopeId = memoryScopeId('test', 'person', 'alice');
 export const factText = 'My favourite walking destination is the winter garden.';

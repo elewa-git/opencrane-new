@@ -28,5 +28,5 @@ The [report journal](../../reports/report-journal.ts) keeps reports across resta
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/turn-model.test.ts
+nice -n 10 npx vitest run apps/computer/test/turns/turn-model.test.ts
 ```

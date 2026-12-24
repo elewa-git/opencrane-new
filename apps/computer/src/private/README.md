@@ -25,5 +25,5 @@ starts the supervised child. A disconnected caller cannot keep a private session
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/private-session.test.ts
+nice -n 10 npx vitest run apps/computer/test/private/private-session.test.ts
 ```

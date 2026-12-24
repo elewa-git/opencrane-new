@@ -16,13 +16,13 @@ The computer owns the rules for redirects, failures and storage limits.
 
 ## How it connects
 
-[Fetch tests](../../web-fetch.test.ts) follow redirects and refusals.
-[Storage tests](../../web-storage.test.ts) run the helper inside a temporary Docker container.
+[Fetch tests](../../web/web-fetch.test.ts) follow redirects and refusals.
+[Storage tests](../../web/web-storage.test.ts) run the helper inside a temporary Docker container.
 
 ## How to run or test it
 
 From the repository root with Docker running, use
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/web-storage.test.ts
+nice -n 10 npx vitest run apps/computer/test/web/web-storage.test.ts
 ```

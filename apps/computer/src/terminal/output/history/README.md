@@ -24,5 +24,5 @@ apply the same limits before showing a command on screen.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/executor-output.test.ts
+nice -n 10 npm test -- apps/computer/test/output/executor-output.test.ts
 ```

@@ -27,5 +27,5 @@ installer](../install-credential.ts) uses the verified identity.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/execution-inventory.test.ts
+nice -n 10 npx vitest run apps/computer/test/installation/execution-inventory.test.ts
 ```

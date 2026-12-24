@@ -27,5 +27,5 @@ five helpers.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/assistant-session.test.ts
+nice -n 10 npx vitest run apps/computer/test/sessions/assistant-session.test.ts
 ```

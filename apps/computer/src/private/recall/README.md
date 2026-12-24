@@ -19,8 +19,8 @@ Only the local owner can check the grant. An incoming receipt alone cannot grant
 
 ## How to run or test it
 
-From the repository root, run the [preflight tests](../../../test/private-recall-preflight.test.ts).
+From the repository root, run the [preflight tests](../../../test/recall/private-recall-preflight.test.ts).
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/private-recall-preflight.test.ts
+nice -n 10 npx vitest run apps/computer/test/recall/private-recall-preflight.test.ts
 ```

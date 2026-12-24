@@ -24,5 +24,5 @@ responsible for receiving the files first.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/turn-tools.test.ts
+nice -n 10 npx vitest run apps/computer/test/turns/turn-tools.test.ts
 ```

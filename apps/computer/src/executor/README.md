@@ -22,5 +22,5 @@ recognise process starts, but keep the worker launcher disabled.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/workspace-output.test.ts
+nice -n 10 npm test -- apps/computer/test/output/workspace-output.test.ts
 ```

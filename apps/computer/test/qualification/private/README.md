@@ -26,4 +26,4 @@ The runner sends files to the Pod under `/fixture` and invokes the [fault checks
 ## How to run or test it
 
 Check the final result without a cluster by running
-`nice -n 10 npx vitest run apps/computer/test/private-result.test.ts`.
+`nice -n 10 npx vitest run apps/computer/test/isolation/private-result.test.ts`.

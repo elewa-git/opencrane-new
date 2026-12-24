@@ -26,5 +26,5 @@ volume.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/web-fetch.test.ts
+nice -n 10 npx vitest run apps/computer/test/web/web-fetch.test.ts
 ```

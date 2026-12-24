@@ -67,7 +67,7 @@ the proxy reads the `useChatGptPlan` hint from the installed turn pass. Only lit
 `/v1/responses`. Both requests carry the same 2,000-token bound and only the proxy's
 JSON content type, computer pass, turn pass and thread id. Models verifies the passes
 and saved choice. Client headers and message fields cannot choose the route.
-[The offline proxy test](test/personal-model.test.ts) replaces the sockets and checks
+[The offline proxy test](./test/gateway/personal-model.test.ts) replaces the sockets and checks
 that a lost connection sends no second request.
 
 Codex 0.159.2 reports an incomplete response caused by `max_output_tokens`
@@ -428,7 +428,7 @@ The parent is reaped before the scan continues. Each barrier asserts that the fo
 happened, the child is live and the root socket refuses a receipt. These checks and
 the endless-worker check use a no-op helper to simulate failed termination; a real
 task stuck in kernel I/O is NOT RUN.
-Run with `nice -n 10 npm test -- apps/computer/test/supervisor-stop.test.ts
+Run with `nice -n 10 npm test -- apps/computer/test/supervision/supervisor-stop.test.ts
 --maxWorkers=1`. Docker/runc source checks do not qualify gVisor or a fresh silo.
 Pinned gVisor/Kasm full quietness and live takeover: **NOT RUN**.
 

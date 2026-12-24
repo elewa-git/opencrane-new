@@ -27,5 +27,5 @@ probes](../../test/support/probes/README.md) use the same executor as file opera
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/artifacts.test.ts
+nice -n 10 npx vitest run apps/computer/test/turns/artifacts.test.ts
 ```

@@ -24,7 +24,7 @@ for the settings and cleanup responsibilities.
 ## How it connects
 
 [Server upload tests](../../../apps/server/test/upload.test.ts) deliver a file.
-[Computer restart tests](../../../apps/computer/test/supervisor-restart.test.ts)
+[Computer restart tests](../../../apps/computer/test/supervision/supervisor-restart.test.ts)
 check what survives. The [private Memory checks](../../../scripts/private-memory-qualification/bridge-container.test.ts)
 use the same container and the local model stub.
 

@@ -6,7 +6,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections';
-import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';

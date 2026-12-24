@@ -11,12 +11,27 @@ and file permissions inside a running container.
 
 ## Main files
 
-- [web-fetch.test.ts](web-fetch.test.ts) checks redirects, refusals and cancellation.
-- [json.test.ts](json.test.ts) checks missing fields, nested messages and malformed JSON.
-- [command-redaction.test.ts](command-redaction.test.ts) checks command labels for sensitive values.
-- [approval-holds.test.ts](approval-holds.test.ts) checks how Codex pauses a request for approval.
-- [personal-model.test.ts](personal-model.test.ts) checks the proxy's two model routes and a lost connection.
-- [assistant-session.test.ts](assistant-session.test.ts) checks what the instructions retain.
+- [Approval holds](approvals/README.md)
+- [Bridge connections](bridge/README.md)
+- [Computer installation](installation/README.md)
+- [Assistant sessions](sessions/README.md)
+- [Command privacy](commands/README.md)
+- [Desktop isolation](desktop/README.md)
+- [Gateway access](gateway/README.md)
+- [Process isolation](isolation/README.md)
+- [Personal Memory](memory/README.md)
+- [Recall preparation](recall/README.md)
+- [Private session lifecycle](private/README.md)
+- [Process supervision](supervision/README.md)
+- [Terminal output](terminal/README.md)
+- [Conversation threads](threads/README.md)
+- [Assistant turns](turns/README.md)
+- [Web access](web/README.md)
+- [Worker execution](workers/README.md)
+- [Workspace output](output/README.md)
+- [The Server test entry](server.ts) lets Server exercise the Computer in integration tests.
+- [Licence checks](licences.sh) verify installed dependencies against the reviewed licences.
+- [The image check](contents.py) compares installed files with the reviewed source.
 - [codex-mcp-resume.mjs](qualification/codex/codex-mcp-resume.mjs) checks chat history and tool changes with Codex.
 - [Image checks](qualification/README.md) exercise signed grants and private compaction.
 - [run.mjs](run.mjs) runs the image checks.
@@ -33,7 +48,7 @@ Docker image prerequisites.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/command-redaction.test.ts
+nice -n 10 npx vitest run apps/computer/test/commands/command-redaction.test.ts
 ```
 
 Once the image is available, run `nice -n 10 npm run test:image -w apps/computer`

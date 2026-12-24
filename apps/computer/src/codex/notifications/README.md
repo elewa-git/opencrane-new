@@ -23,5 +23,5 @@ its display in step with the work.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/terminal-mirror.test.ts
+nice -n 10 npm test -- apps/computer/test/terminal/terminal-mirror.test.ts
 ```

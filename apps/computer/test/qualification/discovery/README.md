@@ -16,11 +16,11 @@ the tools offered for that turn.
 
 ## How it connects
 
-The [configuration tests](../../codex-config.test.ts) mount the configuration probe as
+The [configuration tests](../../sessions/codex-config.test.ts) mount the configuration probe as
 `/app/test/private-config-native.mjs`. Its imports refer to the neighbouring `/app/src`
 directory inside the container. The thread probe uses the repository mounted at `/repo`.
 
 ## How to run or test it
 
 With the Computer test image available, run
-`nice -n 10 npx vitest run apps/computer/test/codex-config.test.ts`.
+`nice -n 10 npx vitest run apps/computer/test/sessions/codex-config.test.ts`.

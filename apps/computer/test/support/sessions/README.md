@@ -15,13 +15,13 @@ delivers output over several reads. The real runner decides when the turn ends.
 
 ## How it connects
 
-[Session outcomes](../../session-runner-outcomes.test.ts) exercise the runner.
-[Workspace output](../../workspace-output.test.ts) checks which bytes reach the caller.
+[Session outcomes](../../threads/session-runner-outcomes.test.ts) exercise the runner.
+[Workspace output](../../output/workspace-output.test.ts) checks which bytes reach the caller.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/session-runner-outcomes.test.ts
+nice -n 10 npx vitest run apps/computer/test/threads/session-runner-outcomes.test.ts
 ```

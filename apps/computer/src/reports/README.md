@@ -17,12 +17,12 @@ conversation.
 ## How it connects
 
 The [server connection](../bridge/README.md) sends the reports. The [pressure
-tests](../../test/report-pressure.test.ts) exercise delivery when a reader falls behind.
+tests](../../test/bridge/report-pressure.test.ts) exercise delivery when a reader falls behind.
 
 ## How to run or test it
 
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/tool-reports.test.ts
+nice -n 10 npx vitest run apps/computer/test/approvals/tool-reports.test.ts
 ```

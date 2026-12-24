@@ -26,4 +26,4 @@ The display and terminal tests use the local Computer image.
 ## How to run or test it
 
 With the Computer test image available, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/display-attacks.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/desktop/display-attacks.test.ts`.

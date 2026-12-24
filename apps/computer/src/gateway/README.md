@@ -25,5 +25,5 @@ uses the same permission checks when a session requests a page.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/mcp-proxy.test.ts
+nice -n 10 npx vitest run apps/computer/test/gateway/mcp-proxy.test.ts
 ```

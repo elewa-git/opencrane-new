@@ -27,4 +27,4 @@ checks the persistent volume in its temporary namespace.
 ## How to run or test it
 
 Check the local registry connection without starting a cluster. Run
-`nice -n 10 npx vitest run apps/computer/test/registry-forwarder.test.ts`.
+`nice -n 10 npx vitest run apps/computer/test/gateway/registry-forwarder.test.ts`.

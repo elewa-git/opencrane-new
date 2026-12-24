@@ -29,5 +29,5 @@ admitted work and [threads](threads/README.md) connect it to a Codex session.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/turn-stop.test.ts
+nice -n 10 npx vitest run apps/computer/test/turns/turn-stop.test.ts
 ```

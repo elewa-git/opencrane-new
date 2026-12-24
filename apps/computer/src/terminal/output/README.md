@@ -19,7 +19,7 @@ sequences before showing text to the viewer.
 ## How it connects
 
 The [terminal](../README.md) displays the latest snapshot. The [output
-tests](../../../test/terminal-output-filter.test.ts) check control characters and partial
+tests](../../../test/terminal/terminal-output-filter.test.ts) check control characters and partial
 sequences.
 
 ## How to run or test it
@@ -27,5 +27,5 @@ sequences.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/terminal-output-filter.test.ts
+nice -n 10 npx vitest run apps/computer/test/terminal/terminal-output-filter.test.ts
 ```

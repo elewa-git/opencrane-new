@@ -24,5 +24,5 @@ limit before decoding a request.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/json.test.ts
+nice -n 10 npm test -- apps/computer/test/output/json.test.ts
 ```

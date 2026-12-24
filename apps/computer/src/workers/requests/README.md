@@ -27,5 +27,5 @@ test can exercise the plan.
 From the repository root, run
 
 ```sh
-nice -n 10 npm test -- apps/computer/test/worker-request.test.ts
+nice -n 10 npm test -- apps/computer/test/workers/worker-request.test.ts
 ```

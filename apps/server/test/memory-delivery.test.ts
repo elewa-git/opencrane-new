@@ -1,5 +1,5 @@
 /* eslint max-lines: ["error", { max: 1558, skipBlankLines: true, skipComments: true }] */
-import { preflightFixture } from '../../computer/test/private-recall-preflight-fixture.ts';
+import { preflightFixture } from '../../computer/test/recall/private-recall-preflight-fixture.ts';
 import { holdFixtureClock } from '../../ops/test/support/routine-clock.ts';
 import { privateToolOffer } from './support/private-catalogue.ts';
 import { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall';
@@ -22,7 +22,7 @@ import { database } from '@opencrane/projections/testing';
 import { catalogueEvidence, toolEvidence } from '@opencrane/models/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { initialQualificationFixture } from './support/initial-qualification.ts';
-import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
+import { fixture } from '../../computer/test/bridge/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';

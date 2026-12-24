@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';
-import type { recallProxy } from '../../../computer/test/recall-proxy-fixture.ts';
-import type { preflightFixture } from '../../../computer/test/private-recall-preflight-fixture.ts';
+import type { recallProxy } from '../../../computer/test/memory/recall-proxy-fixture.ts';
+import type { preflightFixture } from '../../../computer/test/recall/private-recall-preflight-fixture.ts';
 
 const record = z.record(z.string(), z.unknown());
 type Runtime = Awaited<ReturnType<typeof recallProxy>>;

@@ -14,8 +14,8 @@ tools and the real executor without including these programs in the image.
 
 ## How it connects
 
-[Document tests](../../document-tools-native.test.ts) choose the shell and interpreter.
-[Output tests](../../workspace-native-output.test.ts) choose when to read from the executor.
+[Document tests](../../installation/document-tools-native.test.ts) choose the shell and interpreter.
+[Output tests](../../output/workspace-native-output.test.ts) choose when to read from the executor.
 
 ## How to run or test it
 
@@ -23,5 +23,5 @@ Set `COMPUTER_TEST_IMAGE` to a locally built [Computer image](../../../README.ro
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/document-tools-native.test.ts
+nice -n 10 npx vitest run apps/computer/test/installation/document-tools-native.test.ts
 ```

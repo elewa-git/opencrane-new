@@ -21,9 +21,9 @@ a failed check so it cannot conceal a file left by a private session.
 
 ## How it connects
 
-The [fault tests](../../private-fault.test.ts) compile the fixture in a temporary folder.
+The [fault tests](../../isolation/private-fault.test.ts) compile the fixture in a temporary folder.
 The full image check also runs the fixture inside the temporary Computer.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/computer/test/private-fault.test.ts` on Linux with GCC.
+Run `nice -n 10 npx vitest run apps/computer/test/isolation/private-fault.test.ts` on Linux with GCC.

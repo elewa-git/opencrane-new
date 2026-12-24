@@ -20,7 +20,7 @@ right caller, thread and turn, and that a cancelled turn cannot continue.
 
 ## How it connects
 
-The [read test](../../private-recall-call.test.ts) and [write test](../../private-write-call.test.ts)
+The [read test](../../memory/private-recall-call.test.ts) and [write test](../../memory/private-write-call.test.ts)
 mount the repository in the Computer image. Each probe uses the production proxy.
 
 ## How to run or test it

@@ -25,5 +25,5 @@ keeps reports until Server acknowledges them.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/bridge-socket.test.ts
+nice -n 10 npx vitest run apps/computer/test/bridge/bridge-socket.test.ts
 ```

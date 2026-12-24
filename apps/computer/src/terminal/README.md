@@ -26,5 +26,5 @@ updates to the [output handlers](output/README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/terminal-desktop.test.ts
+nice -n 10 npx vitest run apps/computer/test/desktop/terminal-desktop.test.ts
 ```

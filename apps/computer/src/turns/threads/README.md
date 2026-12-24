@@ -25,5 +25,5 @@ supplies the separate connection for restricted work.
 From the repository root, run
 
 ```sh
-nice -n 10 npx vitest run apps/computer/test/thread-loads.test.ts
+nice -n 10 npx vitest run apps/computer/test/threads/thread-loads.test.ts
 ```
