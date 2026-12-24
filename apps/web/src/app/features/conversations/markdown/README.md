@@ -17,18 +17,18 @@ and the session can accept a request. The normal file checks still apply.
 Unsafe schemes stay text.
 Code spans and blocks keep addresses as code. Long links wrap on phones.
 HTML stays text. Mermaid diagrams appear as images once their code block closes.
-[Drawing](mermaid-renderer.ts) happens in a separate browser document with network access
+[Drawing](diagrams/README.md) happens in a separate browser document with network access
 blocked. The workspace accepts a result only from that document for the requested diagram.
 Removing a private reply cancels its drawing and discards the document.
 An unfinished, oversized or unsupported diagram keeps its source and copy button. Citations still open the existing preview.
 
 ## Main files
 
-The [parser](markdown-parser.ts) describes formatting for the
+The [parser](parsing/README.md) describes formatting for the
 [message template](assistant-markdown.component.html). The
 [message component](assistant-markdown.component.ts) checks file names
 against the files available to this conversation. The
-[diagram component](mermaid-diagram.component.ts) keeps the source available
+[diagram component](diagrams/mermaid-diagram.component.ts) keeps the source available
 if the drawing fails. The [clipboard helper](../../../core/clipboard.ts) asks
 the browser to copy code. [Feedback](../../../../../state/conversations/reply-clipboard.store.ts)
 stays beside the matching code. Closing a private reply clears its feedback.
@@ -47,5 +47,5 @@ if a private reply disappears.
 Run the formatting, link, frame and cancellation checks from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/markdown/*.spec.ts' --include='../state/conversations/until-aborted.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/markdown/**/*.spec.ts' --include='../state/conversations/until-aborted.spec.ts'
 ```

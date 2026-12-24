@@ -1,3 +1,5 @@
+/** @file Request a drawing in an isolated browser frame and stop on cancellation. */
+
 const readyMessage = 'mermaid-ready';
 
 let renderer: Promise<HTMLIFrameElement> | undefined;

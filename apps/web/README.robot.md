@@ -882,7 +882,7 @@ their pending-message navigation check also applies to internal message links.
 HTTP, JavaScript, data and unknown schemes stay text. Code spans and code blocks
 never produce links. HTML stays text. Links have visible keyboard focus and wrap.
 Closed Mermaid code blocks load the MIT-licensed Mermaid package only when needed.
-[The diagram renderer](src/app/features/conversations/markdown/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
+[The diagram renderer](src/app/features/conversations/markdown/diagrams/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
 iframe sits off-screen so SVG labels still have measurable sizes. It loads the bundled library and its fixed local script, then applies a second
 Content-Security-Policy that blocks all network loads before accepting source. The
 first policy already blocks images, connections, fonts and external stylesheets.

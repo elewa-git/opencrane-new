@@ -1,12 +1,14 @@
+/** @file Offer the source of a diagram until the browser finishes drawing it. */
+
 import {
   ChangeDetectionStrategy, Component, inject, InjectionToken, input,
   type OnDestroy,
 } from '@angular/core';
-import { writeClipboardText } from '../../../core/clipboard';
-import { ReplyClipboard } from '../../../../../state/conversations/reply-clipboard.store';
-import { DiagramStore } from '../../../../../state/conversations/diagram.store';
-import type { RenderMermaid } from '../../../../../state/conversations/reply-display.types';
-import { untilAborted } from '../../../../../state/conversations/until-aborted';
+import { writeClipboardText } from '../../../../core/clipboard';
+import { ReplyClipboard } from '../../../../../../state/conversations/reply-clipboard.store';
+import { DiagramStore } from '../../../../../../state/conversations/diagram.store';
+import type { RenderMermaid } from '../../../../../../state/conversations/reply-display.types';
+import { untilAborted } from '../../../../../../state/conversations/until-aborted';
 
 /** Load the renderer on demand and stop waiting when the reply disappears. */
 async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg: string }> {
@@ -22,8 +24,10 @@ function rendererFactory(): RenderMermaid {
 }
 
 const rendererOptions = { providedIn: 'root' as const, factory: rendererFactory };
+/** Load the browser renderer only after a complete diagram has arrived. */
 export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid renderer', rendererOptions);
 
+/** Display a rendered diagram or keep the original text available to copy. */
 @Component({
   selector: 'oc-mermaid-diagram',
   template: `
@@ -60,8 +64,11 @@ export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid rende
 export class MermaidDiagramComponent implements OnDestroy
 {
   protected readonly clipboard = new ReplyClipboard(writeClipboardText);
+  /** Supply the original drawing instructions from the reply. */
   readonly code = input.required<string>();
+  /** Wait for the closing code fence before asking for a drawing. */
   readonly closed = input.required<boolean>();
+  /** Stop work if a private reply disappears during a render. */
   readonly volatile = input(false);
   protected readonly diagram = new DiagramStore(
     this.code, this.closed, this.volatile, inject(MERMAID_RENDERER), this.clipboard,

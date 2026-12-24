@@ -1,7 +1,7 @@
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { AssistantMarkdownComponent } from './assistant-markdown.component';
-import { MERMAID_RENDERER } from './mermaid-diagram.component';
+import { MERMAID_RENDERER } from './diagrams/mermaid-diagram.component';
 
 function render(code: string) {
   if (code === 'this is not a diagram') {
