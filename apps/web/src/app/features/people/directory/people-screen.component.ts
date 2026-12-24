@@ -7,7 +7,8 @@ import {
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
-import { PeopleStore, type Tab } from '../../../../../state/people/people.store';
+import { PeopleStore } from '../../../../../state/people/people.store';
+import type { Tab } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { GroupsListComponent } from '../elements/group-list/groups-list.component';
 import { MembersListComponent } from '../elements/member-list/members-list.component';

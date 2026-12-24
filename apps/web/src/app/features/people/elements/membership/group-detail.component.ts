@@ -7,13 +7,8 @@ import { DogEar } from '../../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
   sharedAssistantIds, sourceLabel, useGrants } from '../../../../../../state/people/group-wording';
 
-/** Ask the parent to review a removal and remember where to return focus. */
-export type RemoveRequested = {
-  /** Identify the membership the administrator selected. */
-  member: GroupRow['members'][number];
-  /** Return focus to this button after closing the review. */
-  opener: HTMLButtonElement;
-};
+import type { MembershipChange } from '../../../../../../state/people/groups/requests/groups.types';
+import type { RemoveRequested } from './group-detail.types';
 
 /** Display the checked group and request changes through the parent screen. */
 @Component({ selector: 'oc-group-detail', imports: [SharedStateComponent, DogEar],
@@ -28,7 +23,7 @@ export class GroupDetailComponent {
   /** Mark the person whose change has yet to be confirmed. */
   readonly pendingMemberId = input<string | undefined>(undefined);
   /** Explain whether this person is joining or leaving the group. */
-  readonly pendingAction = input<'add' | 'remove' | undefined>(undefined);
+  readonly pendingAction = input<MembershipChange['action'] | undefined>(undefined);
   /** Disable other changes until the current request is resolved. */
   readonly changesBlocked = input(false);
   /** Withhold the list while membership needs a fresh check. */

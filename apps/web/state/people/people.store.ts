@@ -4,10 +4,9 @@ import { computed, signal } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
+import type { Tab } from './people.types';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
-/** Choose the directory view for members, groups or invitations. */
-export type Tab = 'members' | 'groups' | 'invitations';
 type PendingCreate = { commandId: string; groupId: string; name: string; receiptSeen: boolean };
 
 /** Filter groups and follow one creation request for the directory visit. */
