@@ -40,7 +40,8 @@ async function fixture(retainedCall?: TurnDriver['retainedCall'],
       if (saved.sequence > since) send(saved);
     }
   }
-  const bridge = bridgeSocket(server, driver, state, runner, reportCount, replayReports, approvals);
+  const options = { driver, state, runner, reportCount, replayReports, approvals };
+  const bridge = bridgeSocket(server, options);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();

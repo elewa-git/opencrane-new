@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "apps/computer/src/bridge/bridge-socket.ts": {
-    "max-params": {
-      "count": 5
-    }
-  },
   "apps/computer/src/bridge.ts": {
     "max-params": {
       "count": 1

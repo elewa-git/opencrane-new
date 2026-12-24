@@ -1,4 +1,4 @@
-/** @file Name the private preparation messages exchanged with Server on the Computer socket. */
+/** @file Name the requests and replies exchanged with Server on the Computer socket. */
 
 /** Keep routine preparation separate from permission to start a turn. */
 export const RoutineFrame = {
@@ -9,3 +9,22 @@ export const RoutineFrame = {
   /** Leave unrelated conversations running when a reservation fails. */
   Refused: 'routine_prepare_refused',
 } as const;
+
+/** Route Server requests and private turn replies on the Computer socket. */
+export const BridgeFrame = {
+  /** Restart delivery of reports from the last confirmed position. */
+  Resume: 'resume',
+  /** Confirm one report so another may be delivered. */
+  Acknowledge: 'ack',
+  /** Start the admitted turn after resuming report delivery. */
+  Turn: 'turn',
+  /** Interrupt the matching turn. */
+  Stop: 'stop',
+  /** Request part of a file produced by a turn. */
+  ReadArtifact: 'artifact_read',
+  /** Confirm removal of private output for the interrupted thread. */
+  OutputCleared: 'private_output_cleared',
+} as const;
+
+/** Withhold all file packet types when the Computer stops accepting new work. */
+export const fileFramePrefix = 'file_';

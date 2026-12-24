@@ -1,8 +1,6 @@
 /** @file Connect turn execution, the durable report journal and the current Server socket. */
 
 import type { Server } from 'node:http';
-import { jsonObject } from '../json/message.ts';
-import type { JsonObject } from '../json/message.types.ts';
 import type { TurnSignal } from '../turns/active/runner.types.ts';
 import { launchBoundRunner } from '../private/private-launch-context.ts';
 import type { approvalHolds } from '../turns/approval-holds.ts';
@@ -62,15 +60,15 @@ export function bridgeChannel(server: Server, driver: TurnDriver,
   }
 
   const boundRunner = launchBoundRunner(runner);
-  const bridge = bridgeSocket(server, driver, socketState, boundRunner, reportCount,
-    replayReports, approvals);
+  const options = { driver, state: socketState, runner: boundRunner, reportCount, replayReports,
+    approvals };
+  const bridge = bridgeSocket(server, options);
   socketMethods.send = bridge.send;
 
   /** Route a native notification to the running turn. */
-  function notification<Message>(value: Message): void
+  function notification<Message extends object>(value: Message): void
   {
-    const message: JsonObject = jsonObject(value);
-    runner.complete(message);
+    runner.complete(value);
   }
 
   return { notification, approvalWaiting: runner.approvalWaiting.bind(runner),

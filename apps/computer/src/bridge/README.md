@@ -13,7 +13,7 @@ transfers of control without starting duplicate work.
   this computer.
 - [bridge-gate.ts](bridge-gate.ts) stops admission during a transfer of control.
 - [bridge-socket.ts](bridge-socket.ts) handles the WebSocket connection and messages.
-- [frames.ts](frames.ts) names the messages for preparing a private thread.
+- [frames.ts](frames.ts) names the turn, report and private preparation messages.
 - [Socket operations](socket/README.md) describe the commands available on this connection.
 - [channel.ts](channel.ts) connects turn execution to replayable reports.
 
