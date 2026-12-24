@@ -17,6 +17,7 @@ import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
 import type { Grant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
+import type { GrantInstallation } from './completion/completion.types.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
 import { itemReport } from '../reports/item-reports.ts';
@@ -48,7 +49,7 @@ class TurnRunner {
   private readonly stopRemovals = new WeakMap<Turn, Promise<void>>();
   private readonly stoppedAccessRemoved = new WeakSet<Turn>();
   private readonly interrupts = new WeakMap<Turn, Promise<void>>();
-  private readonly grantInstalls = new Map<string, { pending: number; terminal: boolean }>();
+  private readonly grantInstalls = new Map<string, GrantInstallation>();
   private readonly driver: TurnDriver;
   private readonly approvals: TurnControls['approvals'];
   private readonly loads: ReturnType<typeof threadLoads>;
