@@ -4900,6 +4900,9 @@ same [launcher](src/qualification/container-process.ts). Keep
 [supervisor.mjs](src/qualification/supervisor.mjs) beside it in the image.
 The launcher reads that file as source for Docker exec. The administrator chooses
 the container and command. Never pass either from an assistant request.
+Pass the container ID, command arguments, input text and a response schema to
+`runInContainer`. A successful exit still requires valid JSON and a matching
+reply. The function returns the schema's output or rejects the request.
 See [the process limits](../../libs/isolation/main/README.robot.md#container-checks)
 and [the collector](../../scripts/private-memory-qualification/README.robot.md).
 

@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
-import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
+import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
+import { processReply, servicePid } from './process-reply.ts';
 
 type ContainerIdentity = {
   Id: string;
@@ -70,32 +71,7 @@ function computerInstallation(identity: ContainerIdentity): string {
   return `sha256:${hash.digest('hex')}`;
 }
 
-function validResponse(value: unknown, request: Record<string, string>):
-  true | ProtectionFailure {
-  if (!isRecord(value)) {
-    return 'private_process_unreadable';
-  }
-  for (const [name, expected] of Object.entries(request)) {
-    if (value[name] !== expected) {
-      return 'private_process_identity_changed';
-    }
-  }
-  const result = value['result'];
-  if (result === true) {
-    if (Object.keys(value).length !== 7 || !Number.isSafeInteger(value['pid']) ||
-        Number(value['pid']) <= 1 || typeof value['startTime'] !== 'string' ||
-        !/^[1-9][0-9]*$/u.test(value['startTime'])) {
-      return 'private_process_unreadable';
-    }
-    return true;
-  }
-  if (Object.keys(value).length === 5 && isProtectionFailure(result)) {
-    return result;
-  }
-  return 'private_process_unreadable';
-}
-
-// Use only the collector's measured container, never a caller's process observation.
+/** Require the same installed container before and after checking the service process. */
 export async function proveComputerService(containerId: string,
   installationId: string, role: 'bridge' | 'proxy', expectedImage?: string):
   Promise<true | ProtectionFailure> {
@@ -113,12 +89,14 @@ export async function proveComputerService(containerId: string,
     const inspector = `/scripts/private-memory-qualification/${role}-check.ts`;
     const args = ['/usr/bin/prlimit', '--core=0:0', '--', '/usr/local/bin/node',
       '--experimental-strip-types', inspector];
-    const response = await runInContainer(containerId, args, JSON.stringify(request));
+    const reply = processReply(request, servicePid);
+    const input = JSON.stringify(request);
+    const response = await runInContainer(containerId, args, input, reply);
     const after = containerIdentity(containerId);
     if (!sameContainer(before, after)) {
       return 'private_process_identity_changed';
     }
-    return validResponse(response, request);
+    return response;
   } catch (error) {
     if (error instanceof Error && error.message === 'private_process_identity_changed') {
       return 'private_process_identity_changed';

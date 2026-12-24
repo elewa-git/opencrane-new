@@ -22,17 +22,20 @@ as Server so a cancelled check cannot leave private processes running.
 ```mermaid
 flowchart LR
   scripts["scripts<br/>developer tools"] -.-> collector["private-memory-qualification<br/>builds checked images and checks results"]
-  collector -.-> isolation["libs/isolation<br/>supervised process checks"]
-  server["apps/server<br/>memory preparation"] -->|reads and rechecks results| collector
-  collector -.->|checks memory, Stop and reply loss| server
+  collector -.-> isolation["libs/isolation<br/>installation checks"]
+  server["apps/server<br/>Memory and supervised checks"] -.-> isolation
+  collector -.->|uses the container launcher| server
   config["/etc/opencrane<br/>permitted deployment"] -->|sets target| collector
-  collector -->|measures launches, joins process records and starts checks| docker["Docker<br/>running image and host"]
+  collector -->|reads process records| docker
+  server -->|starts and stops checks| docker["Docker<br/>running image and host"]
   docker -->|checks services, Codex and canary helper| deployment["deployment<br/>services and journey runner"]
   collector -->|checks held native calls and storage outside the container| computer["computer container<br/>root and native launch records"]
 ```
 
 ## What it is responsible for
 
+- [Check process replies](process-reply.ts) against the installation and the challenge.
+  The supervisor must be the first process. The bridge and proxy must be other processes.
 - Build images from one clean commit and save their checked identities in a spare slot.
   Pilot updates can build just the computer, with the same licence checks
   and checks that the computer user can read the source.

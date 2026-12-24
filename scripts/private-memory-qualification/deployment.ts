@@ -39,6 +39,7 @@ const incompleteHostRefusalSchema = z.strictObject({
   complete: z.literal(false),
 });
 const hostRefusalSchema = z.union([legacyHostRefusalSchema, incompleteHostRefusalSchema]);
+const checkReply = z.union([hostRefusalSchema, receiptSchema]);
 type Binding = z.infer<typeof bindingSchema>;
 type Status = 'PASS' | 'PARTIAL' | 'NOT RUN';
 type Result = { result: 'FAIL'; reason: 'collection_failed' } |
@@ -53,6 +54,7 @@ function saveResult(result: Result): void {
   renameSync(temporary, resultPath);
 }
 
+/** Accept only a recognised refusal or a complete reply to this exact challenge. */
 export async function runCheck(containerId: string, binding: Binding, name: string,
   challengeId: string) {
   const request = { ...binding, name, challengeId };
@@ -60,12 +62,9 @@ export async function runCheck(containerId: string, binding: Binding, name: stri
   const startedAt = Date.now();
   const args = ['/usr/local/bin/node', '--experimental-strip-types',
     '/app/scripts/private-memory-qualification/journey.mjs'];
-  const response = await runInContainer(containerId, args, input);
-  const refusal = hostRefusalSchema.safeParse(response);
-  if (refusal.success) {
-    return refusal.data;
-  }
-  const receipt = receiptSchema.parse(response);
+  const receipt = await runInContainer(containerId, args, input, checkReply);
+  if ('reason' in receipt)
+    return receipt;
   assertSame(request, receipt);
   if (receipt.complete !== (receipt.result === 'PASS')) {
     throw new Error('inconsistent_receipt');

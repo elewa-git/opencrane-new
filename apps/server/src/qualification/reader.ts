@@ -8,13 +8,13 @@ import { readDeploymentQualification as verifyDeployment }
 import { runInContainer } from './container-process.ts';
 
 /** Return only the fields that pass the schema chosen by Isolation. */
-export async function runProbe<Reply>(
+export function runProbe<Reply>(
   containerId: string,
   args: string[],
   validator: z.ZodType<Reply>,
 ): Promise<Reply>
 {
-  return validator.parse(await runInContainer(containerId, args));
+  return runInContainer(containerId, args, '', validator);
 }
 
 /** Recheck the installed result for this silo before admitting a private request. */
