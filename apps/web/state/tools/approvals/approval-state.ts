@@ -112,7 +112,8 @@ export function hasApprovalWaitingOnViewer(
       continue;
     const state = states[card.approvalId];
     if (state?.kind === ApprovalStatus.Submitting || state?.kind === ApprovalStatus.Recorded
-      || state?.kind === ApprovalStatus.Unconfirmed || state?.kind === ApprovalStatus.Conflict) continue;
+      || state?.kind === ApprovalStatus.Unconfirmed || state?.kind === ApprovalStatus.Conflict)
+      continue;
     return true;
   }
   return false;

@@ -35,7 +35,8 @@ export class CaptureStatusComponent
   /** Keep focus in the status region when its action button is replaced. */
   protected keepRegionFocus(): void
   {
-    this.region().nativeElement.focus();
+    const region = this.region().nativeElement;
+    region.focus();
   }
 
   /** Ask the host to handle the current action and keep focus on a safe retry. */

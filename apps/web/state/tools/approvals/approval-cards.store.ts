@@ -166,6 +166,7 @@ export class ApprovalCardsStore
     return !this.canDeny(card) || this.isBlocked(card);
   }
 
+  /** Explain which details still prevent the reviewer from approving this tool use. */
   readonly missingFieldReason = missingFieldReason;
 
   /** Recheck the latest card before sending the choice once. */
@@ -180,8 +181,7 @@ export class ApprovalCardsStore
     const conversationId = this.conversation.conversationId();
     const submitting: LocalState = { kind: ApprovalStatus.Submitting, decision };
     this.setState(card.approvalId, submitting);
-    const sending = decision === Decision.approved ? 'Sending your approval…' : 'Sending your denial…';
-    this.announcedValue.set(sending);
+    this.announcedValue.set(this.presentation.statusMessage(card));
     const version = this.conversationVersion;
     try {
       if (mode) {
@@ -343,7 +343,8 @@ export class ApprovalCardsStore
   ): void
   {
     if (!isCurrentConversation(conversationId, this.conversation.conversationId(), version,
-      this.conversationVersion)) return;
+      this.conversationVersion))
+      return;
     this.applyUnknownDecision(card, decision);
   }
 
@@ -358,16 +359,14 @@ export class ApprovalCardsStore
     try {
       await this.read(conversationId, undefined, ReadPurpose.Check, card.approvalId);
       if (!isCurrentConversation(conversationId, this.conversation.conversationId(), conversationVersion,
-        this.conversationVersion)) return;
+        this.conversationVersion))
+        return;
       const updatedCard = this.findCard(card.approvalId);
       const updatedState = this.localStateById(card.approvalId);
       if (updatedCard?.state === CardState.outcome_unknown) {
         this.announcedValue.set(this.presentation.resultMessage(updatedCard));
       }
-      if (updatedCard?.state === CardState.approved)
-        this.announcedValue.set('Approved');
-      if (updatedCard?.state === CardState.denied)
-        this.announcedValue.set('Denied');
+      this.announceDecision(updatedCard);
       if (updatedState?.kind === ApprovalStatus.StillOpen) {
         this.announcedValue.set(this.presentation.statusMessage(updatedCard ?? card));
       }
@@ -549,7 +548,10 @@ export class ApprovalCardsStore
   /** Disable decisions for an approval whose turn has stopped. */
   isStopped(card: ApprovalCard): boolean
   {
-    return Boolean(card.turnId && this.conversation.stoppedTurnIds().includes(card.turnId));
+    if (!card.turnId)
+      return false;
+    const stopped = this.conversation.stoppedTurnIds();
+    return stopped.includes(card.turnId);
   }
 
   /** Clear the workspace indicator when the current conversation is no longer active. */
