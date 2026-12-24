@@ -172,7 +172,9 @@ async function prepareSenderFixture() {
   advanceFixtureClock = advanceClock;
   const prepareSession = routineSession.prepareRoutineSession;
   let stage = 'preparation';
-  async function projectSession(...args: Parameters<typeof prepareSession>) {
+  type SessionArguments = Parameters<typeof prepareSession>;
+  type SenderSession = [store: SessionArguments[0], worker: SessionArguments[1], run: typeof input];
+  async function projectSession(...args: SenderSession) {
     stage = 'session';
     const result = await prepareSession(...args);
     stage = 'projection';
@@ -181,7 +183,10 @@ async function prepareSenderFixture() {
     stage = 'preparation';
     return result;
   }
-  const projection = vi.spyOn(routineSession, 'prepareRoutineSession');
+  type SessionService = { prepareRoutineSession: typeof projectSession };
+  const projection = vi.spyOn<SessionService, 'prepareRoutineSession'>(
+    routineSession, 'prepareRoutineSession',
+  );
   projection.mockImplementation(projectSession);
   try {
     const link = await preparedComputer.wake();
@@ -245,7 +250,7 @@ async function startComputer(computerId = 'computer') {
       closed = true;
       lifetime.resolve();
     }
-    async function rpc(method: string, params: Record<string, unknown>) {
+    async function rpc(method: string, params: { threadId?: string }) {
       if (method === 'thread/start') {
         expect(params).not.toHaveProperty('threadId');
         expect(JSON.stringify(params)).not.toContain('Private routine instructions');
@@ -293,14 +298,15 @@ async function startComputer(computerId = 'computer') {
   let link = await connectBridge(options, connection, tokens);
   function trackFrames() {
     const send = link.socket.send.bind(link.socket);
-    function tracked(bytes: Parameters<typeof send>[0]) {
+    function tracked(bytes: string | Buffer | Uint8Array) {
       if (typeof bytes === 'string') {
         const frame = frameSchema.parse(JSON.parse(bytes));
         if (frame['type'] === 'turn') sends++;
       }
       send(bytes);
     }
-    vi.spyOn(link.socket, 'send').mockImplementation(tracked);
+    type FrameWriter = { send: typeof tracked };
+    vi.spyOn<FrameWriter, 'send'>(link.socket, 'send').mockImplementation(tracked);
   }
   trackFrames();
   function wake() {

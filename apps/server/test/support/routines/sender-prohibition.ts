@@ -14,7 +14,7 @@ import { retireRoutine } from '../../../src/routine-retire.ts';
 import { requestRoutineStop } from '../../../src/routine-stop.ts';
 import { memberAuthorisation } from '@opencrane/authz';
 import { event } from '@opencrane/event-store/testing';
-import { foldRoutine } from '@opencrane/events/routine-fold';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { history } from '@opencrane/event-store/event-history';
 import { joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { nats, binding, preparedComputer, forbidden, apply } from './sender-fixture.ts';
@@ -102,7 +102,7 @@ export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedC
 
 export async function expectInterruptedRoutine() {
   const rows = await history(nats.store, 'routine-orders', 'test');
-  let state;
+  let state: RoutineState | undefined;
   let finishes = 0;
   for (const row of rows) {
     state = foldRoutine(state, row.event);
