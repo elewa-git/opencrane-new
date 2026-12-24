@@ -13,6 +13,7 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.
+- [Page checks](spending-position.validator.ts) verify the report, generation and last position.
 - [Call pages](spending-calls-cursor.ts) keep the same paying group, assistant and month.
 - [Recorded changes](spending-effects-cursor.ts) keep the same permit filter.
 - [Current charges](current-effects-cursor.ts) keep the same page size.

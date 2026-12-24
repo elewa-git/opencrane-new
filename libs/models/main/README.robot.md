@@ -47,7 +47,10 @@ following readers uses its own signing prefix and restart error.
 | [Current charges](src/budgets/accounting/current-effects-cursor.ts) | `spending-current-effects:` | Page size |
 
 All three sign the projection generation and last position. Verify the
-signature before using the saved fields. Server checks current access after
+signature before using the saved fields. The [shared reader](src/budgets/accounting/spending-position.validator.ts)
+accepts exactly the expected report, a non-negative generation and a positive
+position. The [tests](test/spending-position.test.ts) cover malformed JSON
+and invalid positions. Server checks current access after
 the read settles, including on a failed continuation. An authorised reader
 receives 409 to restart on an invalid continuation. A missing projection
 can instead mean 503.

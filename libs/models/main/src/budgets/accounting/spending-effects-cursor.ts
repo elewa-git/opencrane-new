@@ -1,6 +1,7 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
+import { parseSpendingPosition, spendingPositionSchema }
+  from './spending-position.validator.ts';
 import type { SpendingEffectsQuery } from '@opencrane/protocol';
 
 /** Tell Server to ask for the first page again if this continuation is no longer valid. */
@@ -16,8 +17,8 @@ function signature(secret: string, encoded: string) {
 function continuation(secret: string, silo: string, query: SpendingEffectsQuery) {
   const identity = [silo, query.permitId ?? null];
   const binding = sha256HexOfJson(identity);
-  const schema = z.tuple([z.literal(binding), z.int().nonnegative(), z.int().positive()]);
-  let saved: z.infer<typeof schema> | undefined;
+  const schema = spendingPositionSchema(binding);
+  let saved: ReturnType<typeof parseSpendingPosition> | undefined;
   if (query.continuation !== undefined) {
     try {
       const [encoded, supplied, extra] = query.continuation.split('.');
@@ -28,8 +29,7 @@ function continuation(secret: string, silo: string, query: SpendingEffectsQuery)
         throw new SpendingRestart();
       }
       const bytes = Buffer.from(encoded, 'base64url');
-      const decoded: unknown = JSON.parse(bytes.toString());
-      saved = schema.parse(decoded);
+      saved = parseSpendingPosition(schema, bytes);
     } catch {
       throw new SpendingRestart();
     }
