@@ -10,13 +10,10 @@ import {
 } from '@opencrane/protocol';
 
 import {
-  ProviderResult, type ApiResult, type ProviderFailure, type ProviderReceipt, type Registry,
+  ProviderResult, type ApiResult, type ProviderFailure, type ProviderReceipt, type Registry, type RegistryModel,
 } from './provider-api.types';
 import type { ProviderCommand } from './provider-command.types';
 import type { ProviderRow } from './provider.types';
-
-export type { ApiResult, ProviderReceipt } from './provider-api.types';
-export type { ProviderRow, TaskRouting } from './provider.types';
 
 /** Send the reviewed fields only for a change, never when looking up its outcome. */
 function requestOptions(signal: AbortSignal, body?: ProviderCommand): RequestInit
@@ -111,12 +108,12 @@ function activeModelIds(result: ApiResult<z.infer<typeof registrySchema>>): ApiR
 }
 
 /** Exclude retired models from new provider choices. */
-function isActiveModel(model: { retired?: boolean | undefined }): boolean
+function isActiveModel(model: RegistryModel): boolean
 {
   return !model.retired;
 }
 /** Keep only the stable model identifier needed by the setup form. */
-function modelId(model: { id: string }): string
+function modelId(model: RegistryModel): string
 {
   return model.id;
 }

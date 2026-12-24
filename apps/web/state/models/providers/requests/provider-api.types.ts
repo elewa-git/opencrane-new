@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { ProviderChoiceRefusal, providerChangeReceiptSchema } from '@opencrane/protocol';
+import type { ProviderChoiceRefusal, providerChangeReceiptSchema, providerRegistrySchema } from '@opencrane/protocol';
 import type { TaskRouting } from './provider.types';
 
 /** Distinguish permission loss, a refused operation and an unconfirmed result. */
@@ -37,6 +37,9 @@ export type ApiResult<T> = { kind: typeof ProviderResult.Ok; value: T } | Provid
 
 /** Keep the revision and operation available for a status check. */
 export type ProviderReceipt = z.infer<typeof providerChangeReceiptSchema>;
+
+/** Read the model identifier and retirement flag from a checked registry entry. */
+export type RegistryModel = z.infer<typeof providerRegistrySchema>['models'][number];
 
 /** Include only active models while retaining the current prices and task routing. */
 export interface Registry
