@@ -19,6 +19,13 @@ import { hasName, modeWords, ToolMode } from '../policy/tool-policy-choices';
 
 /** Limit each summary to ten changed inputs. The full definitions remain available below it. */
 const visibleFieldLimit = 10;
+const descriptionLength = 300;
+const titleLength = 120;
+const savedValueLength = 200;
+const inputNameLength = 100;
+const fieldSummaryLength = 180;
+const missingValue = 'Not saved';
+const fieldTypeKey = 'type';
 
 /** Summarise the comparison or explain why review has to wait. */
 export function toolChangeSummary(comparison: ToolComparison | null): string
@@ -273,7 +280,7 @@ function descriptionText(definition: Definition): string
 {
   if (typeof definition.description !== 'string')
     return 'No description saved';
-  return definition.description.slice(0, 300);
+  return definition.description.slice(0, descriptionLength);
 }
 
 /** Include a title when either version supplied one. */
@@ -281,7 +288,7 @@ function appendTitle(lines: string[], definition: Definition, other: Definition 
 {
   if (typeof definition.title !== 'string' && typeof other?.title !== 'string')
     return;
-  lines.push(`Title: ${definition.title?.slice(0, 120) ?? 'Not saved'}`);
+  lines.push(`Title: ${definition.title?.slice(0, titleLength) ?? missingValue}`);
 }
 
 /** Include the output definition only when the versions differ. */
@@ -302,12 +309,12 @@ function appendSavedValue(
   if (value === undefined && otherValue === undefined)
     return;
   if (value === undefined) {
-    lines.push(`${label}: Not saved`);
+    lines.push(`${label}: ${missingValue}`);
     return;
   }
   const text = JSON.stringify(value);
   if (text)
-    lines.push(`${label}: ${text.slice(0, 200)}`);
+    lines.push(`${label}: ${text.slice(0, savedValueLength)}`);
 }
 
 /** Keep both summaries focused on the same input fields. */
@@ -327,7 +334,7 @@ function appendInputFields(
       break;
     }
     const detail = fieldText(value);
-    lines.push(`Input ${name.slice(0, 100)}: ${detail}`);
+    lines.push(`Input ${name.slice(0, inputNameLength)}: ${detail}`);
     shown += 1;
   }
   if (shown === 0 && !sameToolValue(schema, otherSchema)) {
@@ -342,18 +349,19 @@ function fieldText(value: ToolReviewField): string
     return String(value);
 
   const parts: string[] = [];
-  const fieldType = value['type'];
+  const fieldType = value[fieldTypeKey];
   if (typeof fieldType === 'string')
     parts.push(fieldType);
 
   const entries = Object.entries(value);
   for (const [key, entry] of entries)
   {
-    if (key === 'type')
+    if (key === fieldTypeKey)
       continue;
     parts.push(`${key}: ${JSON.stringify(entry)}`);
   }
-  return parts.join('; ').slice(0, 180);
+  const summary = parts.join('; ');
+  return summary.slice(0, fieldSummaryLength);
 }
 
 /** Explain the effect on access for a removed, saved or unreviewed tool. */
