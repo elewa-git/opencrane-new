@@ -10,6 +10,8 @@ and the reply that another participant receives.
 
 ## Main files
 
+[Wire examples](examples.ts) keep saved values and assertions independent of the service code.
+
 [Side conversations](children/README.md) exercise a request to continue a
 message in a separate chat, from choosing participants to sharing an answer.
 

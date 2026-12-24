@@ -26,7 +26,7 @@ import {
 import {
   AccessCase, ActorId, AssistantKind, BridgeCommand, Execution, HttpMethod, MessageField,
   SessionContext, SessionFrame, SharedEvent, SigningFormat, WorkStatus,
-} from './examples.ts';
+} from '../../examples.ts';
 
 async function refusesOnlyOneTurn(refusal: string, sharedChild = false)
 {

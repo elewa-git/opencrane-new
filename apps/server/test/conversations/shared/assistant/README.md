@@ -10,7 +10,7 @@ saved history throughout the suite so a retry can see what an earlier call saved
 
 ## Main files
 
-- [Saved examples](examples.ts) pin the expected wire values separately from the Server code.
+- [Saved examples](../../examples.ts) pin the expected wire values separately from the Server code.
 - [Setup](setup.ts) starts and stops the services and builds authenticated requests.
 - [Bridge](bridge.ts) checks that refusing one turn leaves the Computer connected
   for another member.

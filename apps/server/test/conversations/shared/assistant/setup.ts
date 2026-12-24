@@ -22,7 +22,7 @@ import { buildServer } from '../../../../src/server.ts';
 import { testAuthConfig } from '../../../support/test-auth-config.ts';
 import {
   AccessCase, AccessRole, ActorId, GrantResource, HttpMethod, MessageField, SharedEvent,
-} from './examples.ts';
+} from '../../examples.ts';
 
 /** Use one test identity issuer for every HTTP and WebSocket request. */
 export const config = testAuthConfig({ expectedOrgId: 'org-test' });

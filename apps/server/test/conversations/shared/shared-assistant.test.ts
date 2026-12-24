@@ -52,7 +52,7 @@ import {
 import {
   AccessCase, AccessRole, ActorId, AssistantKind, ContextStream, Execution, GrantResource,
   HttpMethod, MessageField, SessionContext, SessionFrame, SharedEvent, SigningFormat, WorkStatus,
-} from './assistant/examples.ts';
+} from '../examples.ts';
 
 beforeAll(initialise, 120_000);
 afterAll(close);
