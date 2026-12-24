@@ -35,7 +35,7 @@ flowchart LR
 
 ## Processes it handles
 
-The agent reports that it started work. [Conversations](../../../conversations/main/src/turns/computer-report.schema.ts)
+The agent reports that it started work. [Conversations](../../../conversations/reports/src/computer-report.schema.ts)
 checks the report. [Server](../../../../apps/server/src/chat/reports.ts)
 checks the turn before it writes to the conversation in NATS JetStream.
 The Computer cannot report a turn admission on Server's behalf.
@@ -46,12 +46,12 @@ the loss against the original conversation and turn. The
 
 ## How to run or test it
 
-Run from the repository root. The [examples](../../../../apps/server/test/report-events.test.ts)
+Run from the repository root. The [examples](../../../conversations/reports/test/report-events.test.ts)
 check all thirteen report names against the registry and try a refused name.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-conversations-reports
-nice -n 10 npx vitest run apps/server/test/report-events.test.ts
+nice -n 10 npx vitest run libs/conversations/reports/test/report-events.test.ts
 ```
 
 To recognise a complete reply, compare the checked report's type with

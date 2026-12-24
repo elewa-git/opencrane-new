@@ -55,7 +55,7 @@ requests, dispatch attempts and how uncertain costs were settled.
   saved fact. The test checks refusal after revocation and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Report batches](report-batch.test.ts) check which pieces of an assistant reply can be saved together.
-- [Computer reports](report-events.test.ts) check each message against its saved event definition.
+- [Computer reports](../../../libs/conversations/reports/test/report-events.test.ts) check each message against its saved event definition.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
 ## How it connects

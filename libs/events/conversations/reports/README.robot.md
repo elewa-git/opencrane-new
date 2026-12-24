@@ -8,7 +8,7 @@ Changing a value would affect historical replay.
 
 `agent.turn_started` means the agent reported that work began.
 `computer.turn_started` belongs to the computer stream. Only Server can
-admit a turn. The [report tests](../../../../apps/server/test/report-events.test.ts)
+admit a turn. The [report tests](../../../conversations/reports/test/report-events.test.ts)
 reject a Computer trying to send that event.
 
 ## Private replies
@@ -21,7 +21,7 @@ separately when a caller needs only those values.
 
 ## Field checks
 
-The [incoming report schema](../../../conversations/main/src/turns/computer-report.schema.ts)
+The [incoming report schema](../../../conversations/reports/src/computer-report.schema.ts)
 checks the sequence and turn identity. The [registry](../../main/src/registry.ts)
 selects the data schema saved for each name. A tool completion records
 success or failure and may include a duration. It carries no tool output.

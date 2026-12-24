@@ -7,8 +7,8 @@ import { expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { until } from '@opencrane/authz/testing';
-import { reportSchema } from '@opencrane/conversations/computer-report/schema';
-import type { ComputerReport } from '@opencrane/conversations/computer-report/types';
+import { reportSchema } from '@opencrane/conversations-reports/schema';
+import type { ComputerReport } from '@opencrane/conversations-reports/types';
 import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 

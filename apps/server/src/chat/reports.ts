@@ -9,9 +9,9 @@ import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-p
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
-import { reportData } from '@opencrane/conversations/computer-report';
-import { maxReportTextLength, reportSchema } from '@opencrane/conversations/computer-report/schema';
-import type { ComputerReport as Report } from '@opencrane/conversations/computer-report/types';
+import { reportData } from '@opencrane/conversations-reports';
+import { maxReportTextLength, reportSchema } from '@opencrane/conversations-reports/schema';
+import type { ComputerReport as Report } from '@opencrane/conversations-reports/types';
 import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import { reportData } from '@opencrane/conversations/computer-report';
-import { reportSchema } from '@opencrane/conversations/computer-report/schema';
+import { reportData } from '@opencrane/conversations-reports';
+import { reportSchema } from '@opencrane/conversations-reports/schema';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 
 const identity = {

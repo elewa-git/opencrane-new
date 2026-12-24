@@ -21,4 +21,4 @@ writers, readers and validators use it.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/server/test/report-events.test.ts` from the root.
+Run `nice -n 10 npx vitest run libs/conversations/reports/test/report-events.test.ts` from the root.

@@ -16,6 +16,7 @@ checks participation, saves messages and selects the exchanges an assistant
 may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
 and receives its replies. [Frames](frames/README.md) identifies the type
 of each incoming message without discarding any fields.
+[Reports](reports/README.md) checks the message and selects the fields to save.
 [Turns](turns/README.md) orders Stop requests
 and reports. It also checks whether a saved event ended a particular turn.
 

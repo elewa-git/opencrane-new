@@ -92,7 +92,7 @@ checks who may change the owner list.
 ## Computer reports
 
 Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
-event from a Computer report. The [contract tests](../../../apps/server/test/report-events.test.ts)
+event from a Computer report. The [contract tests](../../conversations/reports/test/report-events.test.ts)
 pin all thirteen names and compare the saved data with the event registry.
 Only Server can write `computer.turn_started`. Import the [private report definitions](../conversations/reports/src/private-reports.ts)
 for lost output and private process exits.

@@ -30,6 +30,7 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/conversations-commands": "0.1.0",
     "@opencrane/conversations-frames": "0.1.0",
+    "@opencrane/conversations-reports": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
