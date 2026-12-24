@@ -97,17 +97,15 @@ export type RejectedTool = {
 };
 
 /** A declaration describes the tool. It does not mean that an admin approved it. */
-export interface ToolDeclarations
-{
+export type ToolDeclarations = {
   /** Omission differs from an explicit promise to charge zero cents. */
   costCents?: number;
   /** Keep the required approval details exactly as the service supplied them. */
   review?: z.infer<typeof reviewDeclaration>;
-}
+};
 
 /** Include every field the administrator needs to review a newly discovered tool. */
-export interface AcceptedTool extends ToolDeclarations
-{
+export type AcceptedTool = ToolDeclarations & {
   /** Identify the tool in this server's list. */
   name: string;
   /** Bind the review to the exact submitted definition. */
@@ -120,4 +118,4 @@ export interface AcceptedTool extends ToolDeclarations
   destructive: boolean;
   /** Retain number tokens and the original fields in sorted order. */
   definition: string;
-}
+};
