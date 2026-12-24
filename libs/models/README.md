@@ -13,6 +13,7 @@ enough money left in the budget.
 [Models and spending](../../docs/architecture/areas.md#models-and-spending)
 connects a chat to a provider. [Pricing](pricing/README.md) supplies the model
 list and the tariff used for an earlier reservation or a new call.
+[Shutdown](lifecycle/README.md) lets the gateway finish saving work before the silo releases storage.
 [Private requests](decision-request/README.md) check the incoming bytes before a route uses them.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
 [Spending reports](spending/README.md) use [signed cursors](spending/cursors/README.md)

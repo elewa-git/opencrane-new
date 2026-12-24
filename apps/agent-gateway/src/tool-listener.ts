@@ -2,6 +2,7 @@
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 
+import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
@@ -56,7 +57,8 @@ export async function startToolListener(
   /** Finish both tasks before the leader releases the silo event store. */
   async function stopTools(): Promise<void>
   {
-    await Promise.all([stopReceiver(), installer.close()]);
+    const shutdown = [stopReceiver, installer.close];
+    await closeServices(shutdown);
   }
 
   /** Let concurrent shutdown requests wait for the same cleanup. */

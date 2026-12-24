@@ -27,7 +27,10 @@ event store and remote transport. The Fastify instance accepts requests only
 through injection. It never listens on a port. The installation agent can read
 tool descriptions. The result requires review before publication. It grants
 no permission to run a tool. Closing the listener stops polling and waits for
-the active check before the leader releases its connection.
+the active check before the leader releases its connection. A failed socket
+close still runs the installer shutdown. Concurrent callers wait on the same
+promise. The [shutdown rules](../../libs/models/lifecycle/README.robot.md)
+preserve both failures if neither resource closes cleanly.
 
 Failed reconciliation records an ordered list of fixed cause labels.
 It distinguishes event-store outages, invalid registrations and unconfirmed discovery

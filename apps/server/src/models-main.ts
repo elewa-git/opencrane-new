@@ -3,13 +3,14 @@
  * Budget, Agent Gateway and Approver so Server need not import another application.
  */
 
-import type { ApproverServices, BudgetLease, RunBudget, StartListeners } from './models-main.types.ts';
+import type { ApproverServices, BudgetLease, PrivateListeners, RunBudget, StartListeners } from './models-main.types.ts';
 import type { Binding } from '@opencrane/authz';
 import { modelGatewayRoute, personalPlanOptions } from './models-route.ts';
 import { memoryModelRoute } from './models-memory.ts';
 import { routineLifecycle } from './routine-lifecycle.ts';
 import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
+import { closeServices } from '@opencrane/models-lifecycle/shutdown';
 import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
@@ -214,38 +215,72 @@ async function runAsLeader(
     egress.registry.closeAll('unavailable');
   }
   stop.signal.addEventListener('abort', closeRelays, { once: true });
-  const decisionPort = Number(required('MODEL_DECISION_PORT'));
-  const services = {
-    actor, identity, binding, port: decisionPort, providers: verification,
-    dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
-  };
-  const decision = await startListeners(services);
+  let decision: PrivateListeners | undefined;
   let gateway: RunningGateway | undefined;
-  /** Identify a failed gateway update without logging credentials. */
-  function configurationFailed(error: unknown) {
-    const errorName = error instanceof Error ? error.name : typeof error;
-    logger.error({ operation: 'models.gateway_configuration', errorName });
+
+  /** Stop the catalogue check before closing the sockets it uses. */
+  function stopWatch()
+  {
+    watch.close();
+    stop.signal.removeEventListener('abort', closeRelays);
   }
-  /** Track configuration changes for this gateway process only. */
-  function spawned(child: ChildProcess) {
-    const options = { db: db.db, store: events.store, silo, child, settings: gatewayOptions,
-      configFile: gatewayOptions.configFile,
-      controlPort, mode: 'live' as const,
-      requireLeader: requireDispatchLeader };
-    configurationWorker = gatewayConfigurationWorker(options);
+
+  /** Release the relay even if another part of startup failed. */
+  function stopRelay()
+  {
+    return egress.close();
   }
-  const gatewayOptions = {
-    binary: gatewayBinary, configFile: `${directory}/gateway.json`,
-    usageFile: `${directory}/usage.jsonl`,
-    ...modelRoute,
-    port: Number(required('MODEL_GATEWAY_PORT')),
-    readinessPort: Number(required('MODEL_READINESS_PORT')),
-    dispatchUrl: decision.dispatchUrl,
-    decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
-    ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
-    mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
-  };
-  try {
+
+  /** Finish publishing routes before stopping the gateway process. */
+  function stopConfiguration()
+  {
+    return configurationWorker?.close();
+  }
+
+  /** Stop the external process if startup reached that point. */
+  function stopGateway()
+  {
+    return gateway?.stop();
+  }
+
+  /** Close Approver and drain the installer while its event store is still available. */
+  function stopListeners()
+  {
+    return decision?.close();
+  }
+
+  try
+  {
+    const decisionPort = Number(required('MODEL_DECISION_PORT'));
+    const services = {
+      actor, identity, binding, port: decisionPort, providers: verification,
+      dispatchOptions: maintenanceDispatchOptions, egress: egress.registry,
+    };
+    decision = await startListeners(services);
+    /** Identify a failed gateway update without logging credentials. */
+    function configurationFailed(error: unknown) {
+      const errorName = error instanceof Error ? error.name : typeof error;
+      logger.error({ operation: 'models.gateway_configuration', errorName });
+    }
+    /** Track configuration changes for this gateway process only. */
+    function spawned(child: ChildProcess) {
+      const options = { db: db.db, store: events.store, silo, child, settings: gatewayOptions,
+        configFile: gatewayOptions.configFile,
+        controlPort, mode: 'live' as const,
+        requireLeader: requireDispatchLeader };
+      configurationWorker = gatewayConfigurationWorker(options);
+    }
+    const gatewayOptions = {
+      binary: gatewayBinary, configFile: `${directory}/gateway.json`,
+      usageFile: `${directory}/usage.jsonl`,
+      ...modelRoute,
+      port: Number(required('MODEL_GATEWAY_PORT')),
+      readinessPort: Number(required('MODEL_READINESS_PORT')),
+      dispatchUrl: decision.dispatchUrl,
+      decisionUrl: decision.url, egressDecisionUrl: decision.url, issuer: required('TOKEN_ISSUER'),
+      ...(process.env['MODEL_UPSTREAM'] ? { upstream: process.env['MODEL_UPSTREAM'] } : {}),
+      mcpRoutes, ...(memoryRoute ? { memoryRoute } : {}), onChildSpawn: spawned,
+    };
     gateway = await startGateway(gatewayOptions);
     const usageCursor = { offset: 0 };
     let eventStoreUnavailableSince: number | undefined;
@@ -280,12 +315,8 @@ async function runAsLeader(
       await delay(100, undefined, { signal: stop.signal });
     }
   } finally {
-    watch.close();
-    stop.signal.removeEventListener('abort', closeRelays);
-    await egress.close();
-    await configurationWorker?.close();
-    await gateway?.stop();
-    await decision.close();
+    const shutdown = [stopWatch, stopRelay, stopConfiguration, stopGateway, stopListeners];
+    await closeServices(shutdown);
   }
 }
 

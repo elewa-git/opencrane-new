@@ -7706,7 +7706,10 @@ reconnects cannot skip unfinished publication. The binding event has no reaction
 [gateway launcher](../agent-gateway/src/main.ts) to [runPrivateServices](src/models-main.ts).
 Start the launcher once with `npm run models -w apps/server`. Budget holds
 the existing silo lease and supplies the locked connection and started writer.
-The services close the gateway and listener before returning control to Budget.
+The [shutdown sequence](../../libs/models/lifecycle/README.md) stops the catalogue watch,
+relay, configuration writer, gateway and private listeners in order. Each step runs
+even when an earlier close fails. The installation agent finishes its current write
+before returning control to Budget.
 Only then does the process close the event store and both database pools.
 
 ## Saved routine Stop recovery

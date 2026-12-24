@@ -15,6 +15,7 @@
     "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
+    "@opencrane/models-lifecycle": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",

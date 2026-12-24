@@ -54,7 +54,9 @@ async function installsOnGateway()
     }
     finally
     {
-      await listener.close();
+      const closing = listener.close();
+      assert.strictEqual(listener.close(), closing);
+      await closing;
     }
     assert.equal(vi.getTimerCount(), prior);
     const status = await discoveryStatus(nats.store, silo, saved.serverId);
