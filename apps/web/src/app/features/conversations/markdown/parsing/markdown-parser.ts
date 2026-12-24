@@ -2,6 +2,16 @@
 
 import { BlockKind, InlineKind, type InlinePart, type MarkdownBlock } from './markdown.types';
 
+/** Use the same two schemes for explicit links and bare addresses. */
+const webScheme = 'https:';
+const mailScheme = 'mailto:';
+
+/** Treat an omitted group in a Markdown match as empty text. */
+const missingCapture = '';
+
+/** Skip heading, list and quote markers when a message allows only inline formatting. */
+const noBlockMarkup = '';
+
 /** Resolve links within this origin against the current page. */
 function appLink(value: string): string | undefined
 {
@@ -29,7 +39,7 @@ function safeLink(value: string): boolean
 {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'mailto:';
+    return url.protocol === webScheme || url.protocol === mailScheme;
   } catch {
     return false;
   }
@@ -105,10 +115,10 @@ function describeInlineMatch(match: RegExpMatchArray): InlinePart
     return { kind, text: formatted, children: parseInline(formatted) };
   }
   if (groups['imageLabel'] !== undefined) {
-    return describeImageMatch(groups['imageLabel'], groups['imageHref'] ?? '', whole);
+    return describeImageMatch(groups['imageLabel'], groups['imageHref'] ?? missingCapture, whole);
   }
   if (groups['label'] !== undefined) {
-    return describeLinkMatch(groups['label'], groups['href'] ?? '', whole);
+    return describeLinkMatch(groups['label'], groups['href'] ?? missingCapture, whole);
   }
   if (groups['citation'] !== undefined) {
     return { kind: InlineKind.Citation, text: groups['citation'] };
@@ -121,9 +131,9 @@ function describeBareAddress(address: string): InlinePart
 {
   let href = address;
   if (/^www\./iu.test(address)) {
-    href = 'https://' + address;
+    href = webScheme + '//' + address;
   } else if (!address.includes(':') && address.includes('@')) {
-    href = 'mailto:' + address;
+    href = mailScheme + address;
   }
   return describeLinkMatch(address, href, address);
 }
@@ -173,7 +183,7 @@ function parseInline(text: string): InlinePart[]
 /** Distinguish headings, lists and quotations when block formatting is enabled. */
 function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock
 {
-  const formattedLine = inlineOnly ? '' : line;
+  const formattedLine = inlineOnly ? noBlockMarkup : line;
   const heading = /^(#{1,6})\s+(.+)$/.exec(formattedLine);
   const ordered = /^\s{0,3}(\d{1,9})[.)]\s+(.+)$/.exec(formattedLine);
   const unordered = /^\s{0,3}[-+*]\s+(.+)$/.exec(formattedLine);
@@ -182,16 +192,16 @@ function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock
   let text = line;
   if (heading) {
     kind = BlockKind.Heading;
-    text = heading[2] ?? '';
+    text = heading[2] ?? missingCapture;
   } else if (ordered) {
     kind = BlockKind.NumberedList;
-    text = ordered[2] ?? '';
+    text = ordered[2] ?? missingCapture;
   } else if (unordered) {
     kind = BlockKind.Bullets;
-    text = unordered[1] ?? '';
+    text = unordered[1] ?? missingCapture;
   } else if (quote) {
     kind = BlockKind.Quote;
-    text = quote[1] ?? '';
+    text = quote[1] ?? missingCapture;
   }
   return {
     kind, text, lines: [parseInline(text)], level: heading?.[1]?.length ?? 0,
@@ -249,8 +259,8 @@ export function parseMarkdown(text: string, inlineOnly?: boolean): MarkdownBlock
     }
     const opening = /^\s{0,3}(`{3,}|~{3,})([^`~]*)$/.exec(line);
     if (opening) {
-      fence = opening[1] ?? '';
-      const language = (opening[2] ?? '').trim();
+      fence = opening[1] ?? missingCapture;
+      const language = (opening[2] ?? missingCapture).trim();
       const interactive = language === BlockKind.Interactive && !inlineOnly;
       const kind = interactive ? BlockKind.Interactive : BlockKind.Code;
       fenced = { kind, text: '', language, lines: [], level: 0, start: 1, closed: false };
