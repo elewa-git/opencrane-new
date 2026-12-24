@@ -1,19 +1,37 @@
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+/** @file Check access, message replay and admission across Server, OpenFGA and the event log. */
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
+
 import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { natsFixture } from '@opencrane/event-store/testing';
+
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
+import { natsFixture } from '@opencrane/event-store/testing';
+import type { conversationCreatedDataSchema } from '@opencrane/events';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { principalSchema } from '@opencrane/events/envelope';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnExecutionMode, TurnStatus } from '@opencrane/events-conversations-turns/fields';
+import { BudgetScope } from '@opencrane/events-fields/budget';
+import { MemberRole, type memberRemovedDataSchema } from '@opencrane/events-people-membership';
+import type { MemberJoinedData } from '@opencrane/events-people-membership/types';
+
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
 
+const memberJoined = 'member.joined';
+const memberRemoved = 'member.removed';
+const computerReady = 'computer.ready';
+const computerTurnStarted = 'computer.turn_started';
+const assistantSessionOnWire = 'agent_session';
 
 async function reservesProviderConversationPrefix() {
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/chat-provider-prefix-`);
   try {
-
     const context = { silo: 'test', memberId: 'alice' };
     const input = { id: 'create-reserved', conversationId: 'provider-primary',
       assistantId: 'assistant' };
@@ -44,7 +62,7 @@ async function rejectConflictingPostRetries()
     const savedData = z.object({ data: z.object({ mode: z.string() }) });
     const decoded = savedData.parse(JSON.parse(encoded.toString()));
     const savedEnvelopeCheck = expect(decoded);
-    savedEnvelopeCheck.toMatchObject({ data: { mode: 'agent_session' } });
+    savedEnvelopeCheck.toMatchObject({ data: { mode: assistantSessionOnWire } });
     const posted = { id: randomUUID(), conversationId, text: 'Hello computer' };
     assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
     assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
@@ -82,18 +100,18 @@ async function rebuildChatFromEvents()
     await runner.initialise(conversations); await runner.run(conversations);
     const posted = (await chatHistory(nats.store, 'test', conversationId))[1]!.event;
     const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
-    const report = { sequence: 1, conversationId, turnId: posted.id, assistantId: 'assistant', type: 'agent.turn_started' };
+    const report = { sequence: 1, conversationId, turnId: posted.id, assistantId: 'assistant', type: ComputerReportType.TurnStarted };
     const conflictingReportCheck = expect(recordReport(nats.store, context, { ...report, sequence: 2 }));
     await conflictingReportCheck.rejects.toThrow('sequence gap');
     await recordReport(nats.store, context, report);
     await recordReport(nats.store, context, report); // Lost acknowledgement, repeated on a new server connection.
-    await recordReport(nats.store, context, { ...report, sequence: 2, type: 'agent.message_delta', messageId: 'reply', text: 'Hello back' });
-    await recordReport(nats.store, context, { ...report, sequence: 3, type: 'agent.message_completed', messageId: 'reply', text: 'Hello back' });
-    await recordReport(nats.store, context, { ...report, sequence: 4, type: 'agent.turn_completed' });
+    await recordReport(nats.store, context, { ...report, sequence: 2, type: ComputerReportType.MessageDelta, messageId: 'reply', text: 'Hello back' });
+    await recordReport(nats.store, context, { ...report, sequence: 3, type: ComputerReportType.MessageCompleted, messageId: 'reply', text: 'Hello back' });
+    await recordReport(nats.store, context, { ...report, sequence: 4, type: ComputerReportType.TurnCompleted });
     await runner.run(conversations);
     const before = await readConversation(db, 'test', conversationId);
     const createdSessionCheck = expect(before.rows[0]?.data);
-    createdSessionCheck.toMatchObject({ mode: 'agent_session' });
+    createdSessionCheck.toMatchObject({ mode: assistantSessionOnWire });
     function replayedType(row: (typeof before.rows)[number])
     {
       return row.type;
@@ -110,35 +128,73 @@ async function rebuildChatFromEvents()
 it('rebuilds conversation messages and report positions from NATS in real PostgreSQL',
   rebuildChatFromEvents, 30_000);
 
-it('projects conversation access for participants only, including owners/admins, and revokes removed members', async () => {
+type AccessChange =
+  | [typeof memberJoined, MemberJoinedData]
+  | [typeof memberRemoved, z.infer<typeof memberRemovedDataSchema>]
+  | [typeof ConversationEventType.Created, z.infer<typeof conversationCreatedDataSchema>];
+
+/** Give every role a membership, then grant conversation access only to its creator. */
+async function checkParticipantAccess()
+{
   const { openfga } = await import('@opencrane/authz/testing');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const fga = await openfga();
   try {
-    const binding = await createStore(fga.apiUrl, 'test'), auth = memberAuthorisation(binding);
-    const apply = async (type: string, subject: string, data: unknown) => auth.handler.handle({ id: randomUUID(), type, subject,
-      silo: 'test', time: new Date().toISOString(), source: 'test', correlation: {}, data }, { query: () => Promise.resolve({ rows: [] }) });
-    for (const role of ['member', 'owner', 'admin']) await apply('member.joined', `member-${role}`,
-      { memberId: role, email: `${role}@example.test`, displayName: role, role });
-    await apply('conversation.created', 'conversation-chat', { conversationId: 'chat', assistantId: 'assistant', createdBy: 'member', mode: 'agent_session' });
-    expect((await auth.conversation('member', 'chat', 'read')).allowed).toBe(true);
-    expect((await auth.conversation('member', 'chat', 'post')).allowed).toBe(true);
-    expect((await auth.conversation('admin', 'chat', 'read')).allowed).toBe(false);
-    expect((await auth.conversation('owner', 'chat', 'post')).allowed).toBe(false);
-    await apply('member.removed', 'member-member', { memberId: 'member', removedBy: 'owner' });
-    expect((await auth.conversation('member', 'chat', 'read')).allowed).toBe(false);
-  } finally { await fga.close(); }
-}, 120_000);
+    const binding = await createStore(fga.apiUrl, 'test');
+    const auth = memberAuthorisation(binding);
+
+    function query()
+    {
+      return Promise.resolve({ rows: [] });
+    }
+
+    async function apply(subject: string, ...[type, data]: AccessChange)
+    {
+      const event = {
+        id: randomUUID(), type, subject, silo: 'test', time: new Date().toISOString(),
+        source: 'test', correlation: {}, data,
+      };
+      await auth.handler.handle(event, { query });
+    }
+
+    const { Member, Owner, Admin } = MemberRole;
+    for (const role of [Member, Owner, Admin]) {
+      const member = { memberId: role, email: `${role}@example.test`, displayName: role, role };
+      await apply(`member-${role}`, memberJoined, member);
+    }
+
+    const conversation = {
+      conversationId: 'chat', assistantId: 'assistant',
+      createdBy: Member, mode: ConversationMode.Assistant,
+    };
+    await apply('conversation-chat', ConversationEventType.Created, conversation);
+    const participantRead = await auth.conversation(Member, 'chat', 'read');
+    const participantPost = await auth.conversation(Member, 'chat', 'post');
+    const adminRead = await auth.conversation(Admin, 'chat', 'read');
+    const ownerPost = await auth.conversation(Owner, 'chat', 'post');
+    assert.isTrue(participantRead.allowed);
+    assert.isTrue(participantPost.allowed);
+    assert.isFalse(adminRead.allowed);
+    assert.isFalse(ownerPost.allowed);
+    await apply(`member-${Member}`, memberRemoved, { memberId: Member, removedBy: Owner });
+    const revokedRead = await auth.conversation(Member, 'chat', 'read');
+    assert.isFalse(revokedRead.allowed);
+  } finally {
+    await fga.close();
+  }
+}
+
+it('projects conversation access for participants only, including owners/admins, and revokes removed members',
+  checkParticipantAccess, 120_000);
 
 async function acknowledgeCommittedReport()
 {
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/report-race-`);
   try {
-
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create', conversationId: 'race', assistantId: 'assistant' });
     await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'message', conversationId: 'race', text: 'Hello' });
     const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
-    const report = { sequence: 1, conversationId: 'race', turnId: 'message', assistantId: 'assistant', type: 'agent.message_completed', messageId: 'reply' };
+    const report = { sequence: 1, conversationId: 'race', turnId: 'message', assistantId: 'assistant', type: ComputerReportType.MessageCompleted, messageId: 'reply' };
     // Hold both writers at the append boundary, after both have read the same history.
     let arrived = 0;
     const gate = Promise.withResolvers<void>();
@@ -162,7 +218,8 @@ async function acknowledgeCommittedReport()
     const results = await Promise.allSettled(replies);
     function succeeded(result: (typeof results)[number])
     {
-      return result.status === 'fulfilled';
+      const fulfilled = 'fulfilled';
+      return result.status === fulfilled;
     }
     assert.lengthOf(results.filter(succeeded), 1);
     const winner = results.findIndex(succeeded);
@@ -176,40 +233,61 @@ async function acknowledgeCommittedReport()
 it('rejects a concurrent conflicting report and only acknowledges the committed payload in real NATS',
   acknowledgeCommittedReport);
 
-it('records immutable agent_session mode and refuses binding an assistant to a human mode', async () => {
+async function checkImmutableSession()
+{
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/chat-mode-`);
   try {
-
     const context = { silo: 'test', memberId: 'alice' };
     const input = { id: 'create-mode', conversationId: 'mode', assistantId: 'assistant' };
     await chatCommand(nats.store, context, input);
-    expect((await chatHistory(nats.store, 'test', 'mode'))[0]?.event.data).toMatchObject({ mode: 'agent_session' });
-    for (const mode of ['direct', 'group'] as const) {
-      await expect(chatCommand(nats.store, context, { ...input, mode })).rejects.toThrow();
+    const events = await chatHistory(nats.store, 'test', 'mode');
+    const saved = expect(events[0]?.event.data);
+    saved.toMatchObject({ mode: assistantSessionOnWire });
+    for (const mode of [ConversationMode.Colleague, ConversationMode.Group]) {
+      const humanChat = expect(chatCommand(nats.store, context, { ...input, mode }));
+      await humanChat.rejects.toThrow();
     }
-    expect(await nats.store.head()).toBe(1);
+    assert.strictEqual(await nats.store.head(), 1);
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
-});
+}
 
-it('closes a turn permanently even if its terminal report arrives before server admission', async () => {
+it('records immutable agent_session mode and refuses binding an assistant to a human mode',
+  checkImmutableSession);
+
+async function closeBeforeAdmission()
+{
   const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/turn-close-`);
   try {
-
-    await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'created', conversationId: 'early', assistantId: 'assistant' });
-    await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'message', conversationId: 'early', text: 'Hello' });
+    const person = { silo: 'test', memberId: 'alice' };
+    const create = { id: 'created', conversationId: 'early', assistantId: 'assistant' };
+    await chatCommand(nats.store, person, create);
+    const message = { id: 'message', conversationId: 'early', text: 'Hello' };
+    await chatCommand(nats.store, person, message);
     const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
-    await nats.store.append({ expectedSequence: 0, event: { id: 'ready', commandId: 'ready', type: 'computer.ready', subject: 'computer-assistant', silo: 'test', source: 'test', principal: { kind: 'system', id: 'test' }, time: new Date().toISOString(), data: { assistantId: 'assistant', computerId: 'computer', generation: 1 } } });
-    await turnCommand(nats.store, context, { conversationId: 'early', turnId: 'message', status: 'completed' });
-    await expect(turnCommand(nats.store, context, { conversationId: 'early', turnId: 'message', threadId: 'forged', status: 'started' })).rejects.toThrow('Turn is closed');
+    const ready = {
+      id: 'ready', commandId: 'ready', type: computerReady, subject: 'computer-assistant',
+      silo: 'test', source: 'test', principal: { kind: principalSchema.shape.kind.enum.system, id: 'test' },
+      time: new Date().toISOString(),
+      data: { assistantId: 'assistant', computerId: 'computer', generation: 1 },
+    };
+    await nats.store.append({ expectedSequence: 0, event: ready });
+    const turn = { conversationId: 'early', turnId: 'message' };
+    await turnCommand(nats.store, context, { ...turn, status: TurnStatus.Completed });
+    const lateStart = { ...turn, threadId: 'forged', status: TurnStatus.Started };
+    const admission = expect(turnCommand(nats.store, context, lateStart));
+    await admission.rejects.toThrow('Turn is closed');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
-});
+}
 
-it('binds personal paying group at admission, keeps it on retries and refuses shared work without a group', async () => {
+it('closes a turn permanently even if its terminal report arrives before server admission',
+  closeBeforeAdmission);
+
+async function bindPayingGroup()
+{
   const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
   const { BudgetActor } = await import('@opencrane/models');
-  const { envelope } = await import('@opencrane/event-store');
-  const { history } = await import('@opencrane/event-store');
+  const { envelope, history } = await import('@opencrane/event-store');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { openfga, databases } = await import('@opencrane/authz/testing');
   const { pgDb, readEvents } = await import('@opencrane/projections');
@@ -218,59 +296,109 @@ it('binds personal paying group at admission, keeps it on retries and refuses sh
   const dbs = await databases();
   const iam = await createStore(fga.apiUrl, 'test');
   const auth = memberAuthorisation(iam);
-  try {
-    const actor = new BudgetActor(nats.store, 'test'); await actor.start(2000, 20000, 'personal-default');
-    const joinedMember = envelope('test', 'member-alice', 'member.joined', {
-      memberId: 'alice', email: 'alice@example.test', displayName: 'Alice', role: 'member',
-    });
-    await nats.store.append({ expectedSequence: 0, event: joinedMember });
-    await nats.store.append({ expectedSequence: 0, event: envelope('test', 'team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' }) });
-    const teamHead = (await history(nats.store, 'team-sales', 'test')).at(-1)!.sequence;
-    await nats.store.append({ expectedSequence: teamHead, event: envelope('test', 'team-sales', 'team.member_added', { teamId: 'sales', memberId: 'alice', addedBy: 'alice' }) });
+  const person = { silo: 'test', memberId: 'alice' };
 
-    for (const kind of ['personal', 'team'] as const) {
+  async function setUpAssistants()
+  {
+    const joined = {
+      memberId: 'alice', email: 'alice@example.test', displayName: 'Alice', role: MemberRole.Member,
+    };
+    const joinedMember = envelope('test', 'member-alice', memberJoined, joined);
+    await nats.store.append({ expectedSequence: 0, event: joinedMember });
+    const sales = { teamId: 'sales', name: 'Sales', createdBy: 'alice' };
+    const createdTeam = envelope('test', 'team-sales', 'team.created', sales);
+    await nats.store.append({ expectedSequence: 0, event: createdTeam });
+    const teamHistory = await history(nats.store, 'team-sales', 'test');
+    const teamHead = teamHistory.at(-1)!.sequence;
+    const membership = { teamId: 'sales', memberId: 'alice', addedBy: 'alice' };
+    const added = envelope('test', 'team-sales', 'team.member_added', membership);
+    await nats.store.append({ expectedSequence: teamHead, event: added });
+
+    for (const kind of [AssistantKind.Personal, AssistantKind.Team]) {
       const subject = `assistant-${kind}`;
-      const assistant: { assistantId: string; ownerId: string; kind: string;
-        payingGroupId?: string } = { assistantId: kind, ownerId: 'alice', kind };
-      if (kind === 'team') {
-        assistant.ownerId = 'sales';
-        assistant.payingGroupId = 'sales';
-      }
+      const owner = kind === AssistantKind.Team
+        ? { ownerId: 'sales', payingGroupId: 'sales' }
+        : { ownerId: 'alice' };
+      const assistant = { assistantId: kind, ...owner, kind };
       const created = envelope('test', subject, 'assistant.created', assistant);
       await nats.store.append({ expectedSequence: 0, event: created });
-      await nats.store.append({ expectedSequence: 0, event: envelope('test', `computer-${kind}`, 'computer.ready', { assistantId: kind, computerId: kind, generation: 1 }) });
+      const machine = { assistantId: kind, computerId: kind, generation: 1 };
+      const ready = envelope('test', `computer-${kind}`, computerReady, machine);
+      await nats.store.append({ expectedSequence: 0, event: ready });
 
-      await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: `create-${kind}`, conversationId: kind, assistantId: kind });
-      await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: `message-${kind}`, conversationId: kind, text: 'Hello' });
+      const create = { id: `create-${kind}`, conversationId: kind, assistantId: kind };
+      await chatCommand(nats.store, person, create);
+      const message = { id: `message-${kind}`, conversationId: kind, text: 'Hello' };
+      await chatCommand(nats.store, person, message);
     }
-    for await (const row of readEvents(nats.store, 1, await nats.store.head())) {
+    const position = await nats.store.head();
+    for await (const row of readEvents(nats.store, 1, position)) {
       if (auth.handler.eventTypes.includes(row.event.type)) {
         await auth.handler.handle(row.event, pgDb(dbs.queue));
       }
     }
+  }
+
+  try {
+    const actor = new BudgetActor(nats.store, 'test');
+    await actor.start(2000, 20000, 'personal-default');
+    await setUpAssistants();
     const teamContext = { silo: 'test', assistantId: 'team', computerId: 'team', binding: iam };
     const context = { silo: 'test', assistantId: 'personal', computerId: 'personal' };
-    const input = { conversationId: 'personal', turnId: 'message-personal', threadId: 'thread', status: 'started' as const };
-    expect(await turnCommand(nats.store, context, input)).toMatchObject({ payingGroupId: 'personal-default' });
-    await actor.configure({ scope: 'global', ceilingCents: 20000, defaultPayingGroupId: 'new-default', setBy: 'alice' });
-    expect(await turnCommand(nats.store, context, input)).toMatchObject({ payingGroupId: 'personal-default' });
-    expect((await history(nats.store, 'computer-personal', 'test')).filter(r => r.event.type === 'computer.turn_started')).toHaveLength(1);
-    await expect(turnCommand(nats.store, teamContext, { conversationId: 'team', turnId: 'message-team', threadId: 'team-thread', status: 'started', executionMode: 'restricted' })).rejects.toThrow('Paying group unavailable');
+    const input = {
+      conversationId: 'personal', turnId: 'message-personal', threadId: 'thread',
+      status: TurnStatus.Started,
+    };
+    const first = expect(await turnCommand(nats.store, context, input));
+    first.toMatchObject({ payingGroupId: 'personal-default' });
+    await actor.configure({
+      scope: BudgetScope.Organisation, ceilingCents: 20000,
+      defaultPayingGroupId: 'new-default', setBy: 'alice',
+    });
+    const retried = expect(await turnCommand(nats.store, context, input));
+    retried.toMatchObject({ payingGroupId: 'personal-default' });
+    const saved = await history(nats.store, 'computer-personal', 'test');
+    function isTurnStart(row: (typeof saved)[number])
+    {
+      return row.event.type === computerTurnStarted;
+    }
+    const starts = saved.filter(isTurnStart);
+    assert.lengthOf(starts, 1);
+    const teamTurn = {
+      conversationId: 'team', turnId: 'message-team', threadId: 'team-thread',
+      status: TurnStatus.Started, executionMode: TurnExecutionMode.Restricted,
+    };
+    const refused = expect(turnCommand(nats.store, teamContext, teamTurn));
+    await refused.rejects.toThrow('Paying group unavailable');
 
-    await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create-selected', conversationId: 'team-selected', assistantId: 'team', payingGroupId: 'sales' });
-    await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'message-selected', conversationId: 'team-selected', text: 'Hello' });
+    const create = {
+      id: 'create-selected', conversationId: 'team-selected', assistantId: 'team',
+      payingGroupId: 'sales',
+    };
+    await chatCommand(nats.store, person, create);
+    const message = { id: 'message-selected', conversationId: 'team-selected', text: 'Hello' };
+    await chatCommand(nats.store, person, message);
     const selected = await history(nats.store, 'conversation-team-selected', 'test');
     await auth.handler.handle(selected[0]!.event, pgDb(dbs.queue));
-    expect(await turnCommand(nats.store, teamContext, { conversationId: 'team-selected', turnId: 'message-selected', threadId: 'selected-thread', status: 'started', executionMode: 'restricted' })).toMatchObject({ payingGroupId: 'sales' });
-    await expect(chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create-selected', conversationId: 'team-selected', assistantId: 'team', payingGroupId: 'different' })).rejects.toThrow('Id reused');
-
+    const teamRequest = {
+      ...teamTurn, conversationId: 'team-selected', turnId: 'message-selected',
+      threadId: 'selected-thread',
+    };
+    const admitted = expect(await turnCommand(nats.store, teamContext, teamRequest));
+    admitted.toMatchObject({ payingGroupId: 'sales' });
+    const changedGroup = { ...create, payingGroupId: 'different' };
+    const reuse = expect(chatCommand(nats.store, person, changedGroup));
+    await reuse.rejects.toThrow('Id reused');
   } finally {
     await fga.close();
     await dbs.close();
     await nats.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
+
+it('binds personal paying group at admission, keeps it on retries and refuses shared work without a group',
+  bindPayingGroup);
 
 const batchRaces = [
   { split: false, changed: true },
@@ -321,7 +449,7 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
     const rows = await chatHistory(nats.store, 'test', 'race');
     let text = '';
     for (const row of rows) {
-      if (row.event.type === 'agent.message_delta') {
+      if (row.event.type === ComputerReportType.MessageDelta) {
         text += conversationUtteranceSchema.parse(row.event.data);
       }
     }
@@ -336,7 +464,7 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
 }
 function batchReport(sequence: number, text: string) {
   return { sequence, previousSequence: sequence - 1, conversationId: 'race',
-    turnId: 'message', assistantId: 'assistant', type: 'agent.message_delta',
+    turnId: 'message', assistantId: 'assistant', type: ComputerReportType.MessageDelta,
     messageId: 'reply', text };
 }
 it.each(batchRaces)(
