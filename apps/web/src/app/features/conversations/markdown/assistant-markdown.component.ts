@@ -10,7 +10,7 @@ import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
 import { writeClipboardText } from '../../../core/clipboard';
-import { ReplyClipboard } from '../../../../../state/conversations/reply-clipboard.store';
+import { ReplyClipboard } from '../../../../../state/conversations/markdown/reply-clipboard.store';
 
 @Component({
   selector: 'oc-assistant-markdown',

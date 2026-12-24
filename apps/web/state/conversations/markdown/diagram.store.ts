@@ -1,7 +1,9 @@
+/** @file Track the latest drawing and let Angular cancel it when the reply closes. */
+
 import { effect, signal, type Signal } from '@angular/core';
 import type { ReplyClipboard } from './reply-clipboard.store';
 import type { RenderMermaid } from './reply-display.types';
-import { untilAborted } from './until-aborted';
+import { untilAborted } from './cancellation/until-aborted';
 
 /** Convert one encoded byte for the browser's base64 encoder. */
 function byteToCharacter(byte: number): string {
@@ -45,6 +47,7 @@ export class DiagramStore
   private readonly image = signal<string | null>(null);
   private renderVersion = 0;
 
+  /** Expose the checked image for the current block while it remains visible. */
   readonly imageUrl = this.image.asReadonly();
 
   /** Redraw on input changes and let Angular cancel the last drawing when the view closes. */

@@ -1,3 +1,5 @@
+/** @file Release a reply that no longer needs a browser operation to finish. */
+
 /** Release the caller even when a browser operation such as copying text must continue. */
 export function untilAborted<Result>(
   pending: Promise<Result>, signal: AbortSignal | undefined,

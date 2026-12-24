@@ -17,9 +17,9 @@ The [diagram](mermaid-diagram.component.ts) loads the
 ## How it connects
 
 The [reply](../assistant-markdown.component.ts) supplies source text.
-The [diagram store](../../../../../../state/conversations/diagram.store.ts)
+The [diagram store](../../../../../../state/conversations/markdown/diagram.store.ts)
 prepares the result from an [isolated frame](../../../../../../public/mermaid-renderer.html).
-[Copy feedback](../../../../../../state/conversations/reply-clipboard.store.ts)
+[Copy feedback](../../../../../../state/conversations/markdown/reply-clipboard.store.ts)
 belongs to this reply.
 
 ## How to run or test it

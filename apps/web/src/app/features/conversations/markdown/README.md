@@ -30,16 +30,16 @@ The [parser](parsing/README.md) describes formatting for the
 against the files available to this conversation. The
 [diagram component](diagrams/mermaid-diagram.component.ts) keeps the source available
 if the drawing fails. The [clipboard helper](../../../core/clipboard.ts) asks
-the browser to copy code. [Feedback](../../../../../state/conversations/reply-clipboard.store.ts)
+the browser to copy code. [Feedback](../../../../../state/conversations/markdown/reply-clipboard.store.ts)
 stays beside the matching code. Closing a private reply clears its feedback.
-The [image conversion](../../../../../state/conversations/diagram.store.ts)
+The [image conversion](../../../../../state/conversations/markdown/diagram.store.ts)
 rejects text limit warnings before encoding the image.
 
 ## How it connects
 
 [Assistant sessions](../workspace/README.md) and [direct chat](../direct/README.md)
 use the same formatting. The [diagram frame](../../../../../public/mermaid-renderer.html)
-runs the drawing code. [Cancellation](../../../../../state/conversations/until-aborted.ts) lets the page stop waiting
+runs the drawing code. [Cancellation](../../../../../state/conversations/markdown/cancellation/until-aborted.ts) lets the page stop waiting
 if a private reply disappears.
 
 ## How to run or test it
@@ -47,5 +47,5 @@ if a private reply disappears.
 Run the formatting, link, frame and cancellation checks from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/markdown/**/*.spec.ts' --include='../state/conversations/until-aborted.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/markdown/**/*.spec.ts' --include='../state/conversations/markdown/cancellation/until-aborted.spec.ts'
 ```

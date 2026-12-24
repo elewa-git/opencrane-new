@@ -5,10 +5,10 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { writeClipboardText } from '../../../../core/clipboard';
-import { ReplyClipboard } from '../../../../../../state/conversations/reply-clipboard.store';
-import { DiagramStore } from '../../../../../../state/conversations/diagram.store';
-import type { RenderMermaid } from '../../../../../../state/conversations/reply-display.types';
-import { untilAborted } from '../../../../../../state/conversations/until-aborted';
+import { ReplyClipboard } from '../../../../../../state/conversations/markdown/reply-clipboard.store';
+import { DiagramStore } from '../../../../../../state/conversations/markdown/diagram.store';
+import type { RenderMermaid } from '../../../../../../state/conversations/markdown/reply-display.types';
+import { untilAborted } from '../../../../../../state/conversations/markdown/cancellation/until-aborted';
 
 /** Load the renderer on demand and stop waiting when the reply disappears. */
 async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg: string }> {

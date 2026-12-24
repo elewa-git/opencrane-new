@@ -1,6 +1,8 @@
+/** @file Track a copy action only while the original message remains on screen. */
+
 import { signal } from '@angular/core';
 import { CopyOutcome, type CopyFeedback, type WriteText } from './reply-display.types';
-import { untilAborted } from './until-aborted';
+import { untilAborted } from './cancellation/until-aborted';
 
 /** Report a copy result only while the reply that requested it is visible. */
 export class ReplyClipboard
@@ -9,6 +11,7 @@ export class ReplyClipboard
   private readonly lifetime = new AbortController();
   private readonly resultValue = signal<CopyFeedback | null>(null);
 
+  /** Show the result beside the same code block that requested the copy. */
   readonly result = this.resultValue.asReadonly();
 
   /** Accept the browser operation without requesting clipboard permission yet. */

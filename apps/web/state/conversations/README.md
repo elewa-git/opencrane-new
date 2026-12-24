@@ -57,13 +57,13 @@ When a send might have succeeded, the workspace looks up the original message
 before offering to retry it. The [command types](chat-session-http.types.ts)
 keep the conversation and the saved request together.
 
-The [reply display types](reply-display.types.ts) describe the diagram
+The [reply display types](markdown/README.md) describe the diagram
 renderer and keep copy feedback with the original code block.
-[Clipboard feedback](reply-clipboard.store.ts) applies only to the same block
-and source text. Each [diagram](diagram.store.ts) starts drawing once its
+[Clipboard feedback](markdown/reply-clipboard.store.ts) applies only to the same block
+and source text. Each [diagram](markdown/diagram.store.ts) starts drawing once its
 closing marker arrives. A warning about the text limit leaves the source
 visible. An old drawing cannot replace a newer one.
-[Cancellation](until-aborted.ts) releases the page when a reply disappears while
+[Cancellation](markdown/cancellation/until-aborted.ts) releases the page when a reply disappears while
 the browser is copying its text or drawing a diagram.
 
 A [private reply](private-reply.ts) belongs to one live turn in the member's
