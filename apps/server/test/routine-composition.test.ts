@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createHash, generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
@@ -64,7 +65,7 @@ function checkCurrent() {
 function worker() {
   return { silo: 'test', binding, workerId: 'routine-worker', checkCurrent, now: clock };
 }
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 function forbidden(): never {
@@ -491,7 +492,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
   }
   let subject: string;
   let type: string;
-  let data: unknown;
+  let data: EventPayload;
   let commandId = `late-${kind}`;
   let eventId = commandId;
   if (kind === 'choice') {
@@ -531,7 +532,7 @@ async function recordLateCompanyChange(kind: LateCompanyChange) {
     const saved = foldCompanyConnection(rows).data!;
     commandId = 'rotate';
     eventId = connectionOperationId('test', subject, commandId);
-    const activation: Record<string, unknown> = { ...saved.activation,
+    const activation = { ...saved.activation,
       reason: 'bearer_rotation', generation: 2, uid: 'rotated-uid', resourceVersion: '2',
       operationId: eventId, expectedSequence: rows.at(-1)!.sequence };
     Reflect.deleteProperty(activation, 'account');
