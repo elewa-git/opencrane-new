@@ -5,8 +5,14 @@ import { record as asRecord } from './record.ts';
 // are mcp.tools_changed. Every negative test starts from the registry's valid
 // example and changes one field, so it passes only if the schema refuses that field.
 import { describe, expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
+
+type InvalidTools = { shell: boolean } | Array<string | {
+  tool?: string;
+  enabled?: boolean | string;
+}>;
 
 const found = getEventDefinition('toolset.changed');
 if (!found) {
@@ -18,7 +24,7 @@ const hex = '0123456789abcdef'.repeat(4);
 const settings = (...tools: Array<[tool: string, enabled: boolean]>) => tools.map(([tool, enabled]) => ({ tool, enabled }));
 
 /** The names of the fields the schema rejected when `patch` is applied to the valid example, or [] if it accepted it. */
-function rejectedFields(patch: Record<string, unknown>): string[] {
+function rejectedFields(patch: EventPayload): string[] {
   expect(dataSchema.safeParse(example).success).toBe(true); // so any failure below is the patch's
   const result = dataSchema.safeParse({ ...example, ...patch });
   if (result.success) {
@@ -124,7 +130,7 @@ describe('toolset.changed', () => {
       expect(rejectedFields({ builtInTools: settings(['shell', false]) })).toEqual([]);
     });
 
-    it.each<[why: string, builtInTools: unknown]>([
+    it.each<[why: string, builtInTools: InvalidTools]>([
       ['an empty list', []],
       ['not a list', { shell: true }],
       ['a tool Codex does not have in this list', settings(['curl', true])],
