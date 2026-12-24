@@ -1,8 +1,8 @@
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { registerHandler } from '@opencrane/handlers';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   providerBindingSchema,
   providerRetiredSchema,
   providerIdSchema,

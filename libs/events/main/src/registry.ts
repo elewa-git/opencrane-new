@@ -73,8 +73,6 @@ import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
-  assistantCreatedDataSchema,
-  assistantSettingsChangedDataSchema,
   conversationClosedDataSchema,
   conversationCreatedDataSchema,
   delegationCompletedDataSchema,
@@ -95,6 +93,10 @@ import {
   agentTurnFailedDataSchema,
   agentTurnStartedDataSchema,
 } from '@opencrane/events-conversations-turns/lifecycle';
+import {
+  assistantCreatedDataSchema,
+  assistantSettingsChangedDataSchema,
+} from '@opencrane/events-agents';
 import { toolDispatchRecordedDataSchema } from './tool-dispatch.ts';
 
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);

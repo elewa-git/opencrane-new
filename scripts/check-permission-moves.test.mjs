@@ -40,8 +40,8 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   legacyMemberRole,
   providerModelIdSchema,
 } from '@opencrane/events';
@@ -144,6 +144,7 @@ const modelChanges = [
   ['a changed deadline', admin, handler.replace('1, deadline', '1, later')],
   ['another history reader', admin, handler.replace("history } from '@opencrane/event-store'",
     "history } from '@opencrane/models'")],
+  ['a redirected assistant check', admin, handler.replace('events-agents', 'events-other')],
   ['a redirected envelope', admin, handler.replace('events/envelope', 'events/other')],
   ['a renamed type', admin, handler.replace('as ModelAccessOptions', 'as Other')],
   ['a second error definition', admin, handler + '\n' + definitions],

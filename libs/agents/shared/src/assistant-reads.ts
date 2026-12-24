@@ -2,7 +2,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import type { ChatOptions } from '@opencrane/conversations';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
 import { history } from '@opencrane/event-store';
-import { assistantCreatedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { GroupRefused, PayingGroupRefused, groupMembership } from '@opencrane/people';
 import { mapComputerRows } from '@opencrane/projections';
 import { z } from 'zod';

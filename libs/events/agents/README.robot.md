@@ -1,0 +1,26 @@
+# Assistant event contracts
+
+## Creation
+
+Use `assistantCreatedDataSchema` from `@opencrane/events-agents` for
+`assistant.created`. Require `assistantId`, `ownerId` and `kind`. Preserve
+both lower-case enum keys `personal` and `team` for existing session readers.
+A creation record can omit `payingGroupId`, `name` and `grants`. Trim a
+supplied name before checking its length of 1 to 200 and reject a NUL.
+Reject extra fields.
+
+## Initial grants
+
+A supplied list contains 1 to 32 entries. Import `assistantGrantSchema`
+from `@opencrane/events-agents/grants` to check one grant. A `model`
+identifier accepts 1 to 200 word characters, dots or hyphens. An
+`mcp_server` identifier must satisfy the [record ID check](../fields/src/ids.ts).
+Each grant has only `resourceType` and `resourceId`.
+
+## Settings
+
+Use `assistantSettingsChangedDataSchema` from `@opencrane/events-agents` for
+`assistant.settings_changed`. Require `assistantId`, `changedBy` and one or
+more `changedFields` entries from `model`, `persona`, `tools` and `active`.
+The optional `active` field is a boolean. Reject extra fields. Read the
+recorded settings independently of the current permission to change them.

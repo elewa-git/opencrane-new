@@ -5,7 +5,8 @@ import { readFirstEvent, readStreamSummary, type EventStore, type StoredEvent,
 import { memoryScopeId, readEvents } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { assistantCreatedDataSchema, onboardingCompletedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { onboardingCompletedDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { grantStream } from '@opencrane/authz';

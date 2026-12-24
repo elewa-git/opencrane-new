@@ -16,6 +16,7 @@ package checks data in memory. [Event Store](../../event-store/main/src/contract
 uses those checks when it saves and reads changes.
 
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
+Use [Assistant records](../agents/README.md) to check creation, grants and settings.
 Use [Conversation checks](../conversations/main/README.md) for participants and preferences.
 Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
@@ -42,9 +43,9 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
+  events -.-> agents["libs/events/agents<br/>assistant records"]
   events -.-> budgets["libs/events/budgets<br/>spending records"]
-  events -.-> computers["libs/events/computers<br/>lifecycle and desktop checks"]
-  events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
+  events -.-> computers["Computer records<br/>lifecycle, views and reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
 ```

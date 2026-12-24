@@ -1,8 +1,8 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   onboardingCompletedDataSchema,
   welcomeAnswerRecordedDataSchema,
   welcomeStartedDataSchema,

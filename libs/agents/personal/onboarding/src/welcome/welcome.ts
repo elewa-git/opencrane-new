@@ -3,8 +3,8 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events';

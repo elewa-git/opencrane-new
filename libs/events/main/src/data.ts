@@ -1,9 +1,8 @@
 import { hostedLocatorSchema, remoteLocatorSchema } from '@opencrane/events-tools-registration/locators';
-import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
+import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { AssistantKind, ConversationMode } from '@opencrane/events-conversations/modes';
-import { assistantGrantSchema } from './assistant-grant.ts';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
@@ -20,7 +19,6 @@ import {
 } from '@opencrane/events-conversations/children';
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
-export { assistantGrantSchema } from './assistant-grant.ts';
 import { nativeDelegationBindingSchema, hasDistinctDelegationChild } from './delegation.ts';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Data schemas for every event type in the registry except the four
@@ -47,42 +45,6 @@ export const ciphertextSchema = z
   .string()
   .min(16, 'ciphertext must be real encrypted output (base64), not a placeholder or plaintext value')
   .regex(BASE64_PATTERN, 'ciphertext must be standard base64 with correct padding and no whitespace');
-
-// --- Assistants and computers -----------------------------------------
-// The "computer" stream is keyed by the assistant it belongs to (the
-// Streams table: `computer-<assistant>`), because a computer's identity
-// persists across Pod replacements; `computerId` below names the current
-// Pod/claim, but the stream subject is always the assistant's id.
-
-const maximumAssistantNameLength = 200;
-const maximumAssistantGrants = 32;
-const assistantText = z.string();
-const trimmedName = assistantText.trim();
-const nonEmptyName = trimmedName.min(1);
-const boundedName = nonEmptyName.max(maximumAssistantNameLength);
-const assistantName = boundedName.refine(hasNoNul);
-const assistantGrants = z.array(assistantGrantSchema);
-const nonEmptyGrants = assistantGrants.min(1);
-const boundedGrants = nonEmptyGrants.max(maximumAssistantGrants);
-
-/** Check the assistant owner, optional payer and initial grants before saving creation. */
-export const assistantCreatedDataSchema = z.strictObject({
-  assistantId: id,
-  ownerId: id,
-  kind: z.enum(Object.values(AssistantKind)),
-  payingGroupId: id.optional(),
-  name: assistantName.optional(),
-  grants: boundedGrants.optional(),
-});
-
-export const assistantSettingsChangedDataSchema = z
-  .object({
-    assistantId: id,
-    changedBy: id,
-    active: z.boolean().optional(),
-    changedFields: z.array(z.enum(['model', 'persona', 'tools', 'active'])).min(1),
-  })
-  .strict();
 
 // --- Conversations and agent activity ----------------------------------
 

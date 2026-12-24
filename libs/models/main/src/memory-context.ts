@@ -6,7 +6,8 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { grantStream, type Binding } from '@opencrane/authz';
 import { isToolPolicyAvailable, memoryScopeId } from '@opencrane/projections';
-import { assistantCreatedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { type AuthorityPermissions, type authorityFence, authorityHistoryReader, decisionAuthorityFence,

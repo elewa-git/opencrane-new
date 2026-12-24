@@ -5,8 +5,8 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantCreatedDataSchema,
   legacyMemberRole,
   providerModelIdSchema,
 } from '@opencrane/events';

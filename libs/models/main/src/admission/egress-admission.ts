@@ -4,8 +4,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
+import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
-  assistantSettingsChangedDataSchema,
   egressPolicySubject,
   egressObservationId,
   legacyMemberRole,

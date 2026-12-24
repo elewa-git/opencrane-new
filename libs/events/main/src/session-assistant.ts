@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assistantCreatedDataSchema } from './data.ts';
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 
 const selectedFields = assistantCreatedDataSchema.pick({
   kind: true, ownerId: true, payingGroupId: true,

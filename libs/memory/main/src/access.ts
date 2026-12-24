@@ -5,7 +5,10 @@ import { z } from 'zod';
 import { memberAuthorisation, grantStream, type authorityFence } from '@opencrane/authz';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
-import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
+import {
+  assistantCreatedDataSchema,
+  assistantSettingsChangedDataSchema,
+} from '@opencrane/events-agents';
 import { memoryScopeId } from '@opencrane/projections';
 import type { MemoryOptions, Scope } from './access.types.ts';
 
