@@ -1,3 +1,4 @@
+/** @file Check the common fields around each saved event before a reader uses its data. */
 // The event envelope every OpenCrane event uses.
 //
 // This mirrors the CloudEvents fields plan.md asks for (id, type, source,
@@ -80,11 +81,6 @@ export function eventEnvelopeSchema<DataSchema extends z.ZodType>(dataSchema: Da
     })
     .strict();
 }
-
-// An envelope with an untyped `data` field, only so envelope.test.ts can test
-// the envelope's own shape. Every real event type has its own strict data
-// schema, so this is not exported from index.ts.
-export const unknownEventEnvelopeSchema = eventEnvelopeSchema(z.unknown());
 
 export type EventEnvelope<DataSchema extends z.ZodType = z.ZodUnknown> = z.infer<
   ReturnType<typeof eventEnvelopeSchema<DataSchema>>
