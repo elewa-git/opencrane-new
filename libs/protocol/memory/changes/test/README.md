@@ -10,6 +10,7 @@ Check valid and malformed paths and inputs for correction and removal.
 
 [memory-target.test.ts](memory-target.test.ts) includes ambiguous paths,
 missing or unexpected dependencies and attempts to send text during removal.
+It also checks that revisions are positive safe integers.
 
 ## How it connects
 
