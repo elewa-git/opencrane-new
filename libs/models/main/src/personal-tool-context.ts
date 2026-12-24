@@ -2,7 +2,7 @@ import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import type { z } from 'zod';
 import type { legacyTurnSchema } from './admission/decision-turn-token.ts';
-import { parseMcpCall } from './mcp.ts';
+import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

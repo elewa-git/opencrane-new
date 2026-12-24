@@ -4,8 +4,7 @@ import { z } from 'zod';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
-
-import { jsonRpcVersion, requestIdSchema } from './request.ts';
+import { jsonRpcVersion, requestIdSchema } from '@opencrane/protocol-tools-requests/request';
 
 const errorData = z.json();
 const remoteErrorSchema = z.strictObject({

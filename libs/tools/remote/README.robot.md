@@ -17,7 +17,7 @@ A declaration alone cannot authorise a call.
 
 ## Response
 
-Import `requestIdSchema` and `jsonRpcVersion` from `@opencrane/tools-remote/request`.
+Import `requestIdSchema` and `jsonRpcVersion` from `@opencrane/protocol-tools-requests/request`.
 Accept an integer or a string up to 200 characters. A numeric string and a number
 are different identifiers.
 

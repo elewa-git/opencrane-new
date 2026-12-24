@@ -1,0 +1,27 @@
+# Agent tool request contracts
+
+## Request and reply identifiers
+
+Use `jsonRpcVersion` and `requestIdSchema` from
+`@opencrane/protocol-tools-requests/request` for the request and its response.
+The version is `2.0`. An identifier is an integer or text of at most 200
+characters. A matching response must preserve the type of the identifier.
+
+## Calls and turn binding
+
+Import `parseMcpCall` and `requireMcpThread` from
+`@opencrane/protocol-tools-requests/call`. Parse the original body once.
+The [JSON reader](../../../events/main/src/lossless-json.ts) rejects duplicate
+fields and keeps number text in `args.canonical`. Use the decoded `call` for
+validation. Do not reconstruct the bytes for an approval from that decoded copy.
+
+Require `tools/call`, a non-empty name, object arguments and client metadata.
+The client protocol version is `2026-07-28`. Allow at most 32 capability entries
+and 16,384 characters when encoded as JSON. Compare `threadId` and, when present,
+`x-codex-turn-metadata.thread_id` against the verified turn before reading policy.
+
+## Verification
+
+The [examples](test/call.test.ts) check nested client data, number precision,
+unsafe keys and two independent thread mismatches. The [gateway tests](../../../models/main/test/codex-mcp.test.ts)
+cover a captured request and the subsequent decision.

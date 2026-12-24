@@ -66,7 +66,7 @@ for the rules that apply when adding a dependency.
 | [`libs/memory/recall`](../../libs/memory/recall/README.md) | `memory-recall` | `auth`, `authz`, `conversations`, `event-store`, `events`, `isolation`, `memory`, `memory-history`, `models`, `people`, `projections` |
 | [`libs/models/decision-audit`](../../libs/models/decision-audit/README.md) | `models-decision-audit` | `event-store`, `events`, `events-decisions`, `events-tools-credentials` |
 | [`libs/models/decision-request`](../../libs/models/decision-request/README.md) | `models-decision-request` | `events` |
-| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-budgets`, `events-decisions`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `memory`, `models-decision-audit`, `models-decision-request`, `models-spending-cursors`, `observability`, `people`, `projections`, `protocol`, `protocol-models-spending`, `protocol-record-history`, `secrets`, `tools-dispatch`, `tools-remote` |
+| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-budgets`, `events-decisions`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `memory`, `models-decision-audit`, `models-decision-request`, `models-spending-cursors`, `observability`, `people`, `projections`, `protocol`, `protocol-models-spending`, `protocol-record-history`, `protocol-tools-requests`, `secrets`, `tools-dispatch`, `tools-remote` |
 | [`libs/models/spending/cursors`](../../libs/models/spending/cursors/README.md) | `models-spending-cursors` | `events`, `protocol-models-spending` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `events-people-membership`, `handlers`, `projections`, `protocol`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-record-history` |
@@ -88,11 +88,12 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/tools/call-status`](../../libs/protocol/tools/call-status/README.md) | `protocol-tools-call-status` | `events` |
 | [`libs/protocol/tools/definitions`](../../libs/protocol/tools/definitions/README.md) | `protocol-tools-definitions` | None |
 | [`libs/protocol/tools/installation`](../../libs/protocol/tools/installation/README.md) | `protocol-tools-installation` | None |
+| [`libs/protocol/tools/requests`](../../libs/protocol/tools/requests/README.md) | `protocol-tools-requests` | `events` |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `events-decisions`, `models`, `projections`, `protocol`, `protocol-tools-call-status` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-people-inventory` |
 | [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events` |
 | [`libs/tools/main`](../../libs/tools/main/README.md) | `tools` | `tools-accounts`, `tools-catalogue` |
-| [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `secrets` |
+| [`libs/tools/remote`](../../libs/tools/remote/README.md) | `tools-remote` | `events`, `protocol-tools-requests`, `secrets` |
 | [`tests/fixtures/demo-mcp`](../../tests/fixtures/demo-mcp/README.md) | `demo-mcp` | `events` |

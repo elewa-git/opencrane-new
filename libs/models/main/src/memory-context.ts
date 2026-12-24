@@ -13,7 +13,8 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
   currentAuthority, AuthorityRefused, type InitialMemoryReadStart,
   type RememberWriteStart } from '@opencrane/authz';
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
-import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
+import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
+import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';

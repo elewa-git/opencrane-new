@@ -321,6 +321,9 @@ both `x-opencrane-mcp-revision` (catalogue digest) and `x-opencrane-mcp-generati
 (exact running instance identity) atomically before tool execution. HTTP 409 never retries.
 A declaration in an untrusted tool description is not a qualification.
 
+[Protocol](../../protocol/tools/requests/README.robot.md) checks the call and signed
+thread before Models reads the policy or decides who may approve it.
+
 [Dispatch observations](../../tools/dispatch/README.robot.md#observations) distinguish
 a gateway response from the remote adapter’s own evidence.
 

@@ -5,7 +5,8 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { installMemoryPolicy, mcpCatalogueWatch } from '@opencrane/tools';
 import { preparePersonalCall } from '../src/personal-tool-context.ts';
-import { mcpPolicy, parseMcpCall } from '../src/mcp.ts';
+import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
+import { mcpPolicy } from '../src/mcp.ts';
 import { readToolPolicy, toolPolicyFromRows } from '../src/tool-policy.ts';
 
 async function renewsLargeExpiredHistory() {

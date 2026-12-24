@@ -37,6 +37,7 @@ an owner or admin can request without opening a desktop.
 [Record identifiers](record/ids/README.md) checks references from links, forms and storage.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
+[Tool requests](tools/requests/README.md) tie a tool call to the signed turn.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)
 and the [saved definitions](tools/definitions/README.md) an admin reviews
 before approving a tool. [Call status](tools/call-status/README.md)

@@ -9,7 +9,7 @@ belongs to the request and can be shown without exposing a private credential.
 
 ## Main files
 
-- [Request](request.ts) defines the JSON-RPC version and supported request identifiers.
+- [Request](../../../protocol/tools/requests/src/request.ts) defines the JSON-RPC version and supported request identifiers.
 - [Revision](revision.ts) checks the server's declared capability.
 - [Reply](reply.ts) compares the identifiers and checks the response.
 
