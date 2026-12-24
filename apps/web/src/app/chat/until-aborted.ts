@@ -1,37 +1,54 @@
-// Release the caller even when the browser operation cannot be cancelled, such as copying text.
+/** Release the caller even when a browser operation such as copying text must continue. */
 export function untilAborted<Result>(
   pending: Promise<Result>, signal: AbortSignal | undefined,
-): Promise<Result> {
+): Promise<Result>
+{
+  /** Listen until the caller cancels or the browser operation settles. */
   function wait(
     resolve: ((value: Result) => void) | undefined,
-    reject: ((reason: unknown) => void) | undefined,
-  ): void {
-    function stopWaiting(): void {
+    reject: (<Reason>(reason: Reason) => void) | undefined,
+  ): void
+  {
+    /** Detach the caller and its abort reason from the operation still held by the browser. */
+    function stopWaiting(): void
+    {
       signal?.removeEventListener('abort', cancelled);
-      // Detach the settled promise and abort reason from the operation still held by the browser.
       signal = undefined;
       resolve = undefined;
       reject = undefined;
     }
-    function cancelled(): void {
+
+    /** Release the caller immediately and ignore any later result. */
+    function cancelled(): void
+    {
       const rejectWait = reject;
       stopWaiting();
       rejectWait?.(new Error('Operation cancelled'));
     }
-    function completed(value: Result): void {
+
+    /** Return a result only while this caller is still waiting. */
+    function completed(value: Result): void
+    {
       const resolveWait = resolve;
       stopWaiting();
       resolveWait?.(value);
     }
-    function failed(reason: unknown): void {
+
+    /** Forward the original rejection unchanged, including values other than errors. */
+    function failed<Reason>(reason: Reason): void
+    {
       const rejectWait = reject;
       stopWaiting();
-      rejectWait?.(reason);
+      rejectWait?.<Reason>(reason);
     }
+
     void pending.then(completed, failed);
-    if (signal?.aborted) {
+    if (signal?.aborted)
+    {
       cancelled();
-    } else {
+    }
+    else
+    {
       signal?.addEventListener('abort', cancelled);
     }
   }
