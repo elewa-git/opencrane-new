@@ -21,6 +21,8 @@ Legacy events still parse, but do not gain hosted execution.
 ## Release for one request
 
 Import `@opencrane/events-tools-credentials/release` to check a call.
+The [request reference](../../fields/README.robot.md#request-references) has the same
+format in earlier and current records.
 `toolCredentialReleaseSchema` binds a personal release to the request, permit,
 connection, selected account, tool, computer, turn, policy and lease.
 `companyCredentialReleaseSchema` requires a company owner and adds the routine,

@@ -13,7 +13,8 @@ reads an installation request and [Projections](../../../projections/main/src/to
 rebuilds the saved policy. [Models](../../../models/main/src/credential-release.ts)
 checks the account, permission and lease before a call. A lease limits how
 long the caller may use a credential. The [event registry](../../main/src/audit-events.ts)
-keeps older audit records readable. Reading a record grants no access.
+keeps older audit records readable. The [shared request check](../../fields/README.md)
+links each release to one call. Reading a record grants no access.
 
 ```mermaid
 flowchart LR
@@ -23,6 +24,7 @@ flowchart LR
   server["Server<br/>company call result"] -.-> release
   events["Events<br/>registry and decisions"] -.-> release
   events -.-> startup
+  release -.-> fields["Events<br/>request references"]
 ```
 
 ## What it is responsible for

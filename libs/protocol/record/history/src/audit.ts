@@ -1,6 +1,8 @@
 /** @file Check history filters and the public evidence Web may display for each recorded change. */
 import { z } from 'zod';
 
+import { requestReferenceSchema } from '@opencrane/events-fields';
+
 /** Limit reasons in public history to these labels and the fixed fallback for withheld details. */
 export const auditReasons = {
   /** Show who initiated a request to take control of the desktop. */
@@ -282,7 +284,7 @@ const outcome = z.enum(outcomes);
 /** Keep a decision and its reported outcome together with the evidence the viewer can read. */
 export const auditRowSchema = z.strictObject({
   id,
-  requestId: id.optional(),
+  requestId: requestReferenceSchema.optional(),
   permitId: id.optional(),
   conversationId: id.optional(),
   turnId: id.optional(),
@@ -328,7 +330,7 @@ export const auditFilterSchema = z.strictObject({
   actorId: id.optional(),
   outcome: outcome.optional(),
   reference: id.optional(),
-  requestId: id.optional(),
+  requestId: requestReferenceSchema.optional(),
   turnId: id.optional(),
   decision: z.optional(z.enum(decisions)),
 });

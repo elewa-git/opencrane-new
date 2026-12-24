@@ -1,6 +1,8 @@
 /** @file Check the evidence a tool call records when a credential was released. */
 import { z } from 'zod';
 
+import { requestReferenceSchema } from '@opencrane/events-fields';
+
 import { CredentialOwner, credentialDigestSchema as digest, toolCallPurpose }
   from './credential-values.ts';
 
@@ -12,7 +14,7 @@ const nonnegative = integer.nonnegative();
 
 /** Read earlier audit records during replay. They cannot authorise a new call. */
 export const legacyCredentialReleaseSchema = z.strictObject({
-  requestId: id,
+  requestId: requestReferenceSchema,
   permitId: id,
   connectionId: id,
   profileId: id,

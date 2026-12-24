@@ -1063,6 +1063,8 @@ start, so a retry can record the same decision after the ceiling rises.
 
 ## Relay closure observation
 
+The [request reference](../fields/README.robot.md#request-references) links
+a tunnel close to its original request.
 `egress.observed` accepts the existing strict shape or a modern strict shape with
 `observationId` and `relay`. The modern record carries the close callback's safe
 host, port, address, permit, byte counts, integer times and fixed reason. It permits

@@ -17,6 +17,9 @@ one. The [history tests](test/audit-actor.test.ts) cover all four kinds.
 `auditFilterSchema.family` accepts `members`, `tools`, `spending`, `memory` or
 `routines`. It is separate from the existing single-prefix `type` filter.
 
+When present, `requestId` in a filter or a result row uses the same
+[request check](../../../events/fields/README.robot.md#request-references) as saved records.
+
 History uses `auditFilterSchema`, `auditDetailFilterSchema`,
 `auditResponseSchema` and `auditDetailSchema` to check request, permit, conversation and turn
 IDs, event time, safe actor, command digest, separate decision and observed

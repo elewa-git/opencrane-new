@@ -17,7 +17,8 @@ the checked fields for TypeScript callers.
 
 [Server](../../../../../apps/server/src/audit/routes.ts) checks the query.
 [Web](../../../../../apps/web/state/record/audit.store.ts) checks the reply.
-Both use Zod in memory.
+Both use Zod in memory. [Events](../../../../events/fields/src/fields.ts) supplies
+the request reference check for both the filter and the returned row.
 
 ## How to run or test it
 

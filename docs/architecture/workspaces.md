@@ -74,7 +74,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/people/ownership`](../../libs/events/people/ownership/README.md) | `events-people-ownership` | `events-definitions`, `events-fields` |
 | [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
-| [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
+| [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | `events-fields` |
 | [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/permissions`](../../libs/events/tools/permissions/README.md) | `events-tools-permissions` | `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | None |
@@ -121,7 +121,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events-fields`, `events-people-membership`, `events-people-ownership`, `protocol-record-receipts` |
 | [`libs/protocol/people/removal`](../../libs/protocol/people/removal/README.md) | `protocol-people-removal` | `events-fields` |
 | [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | `events-people-membership` |
-| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |
+| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | `events-fields` |
 | [`libs/protocol/record/ids`](../../libs/protocol/record/ids/README.md) | `protocol-record-ids` | `events-fields` |
 | [`libs/protocol/record/receipts`](../../libs/protocol/record/receipts/README.md) | `protocol-record-receipts` | `events` |
 | [`libs/protocol/tools/approvals`](../../libs/protocol/tools/approvals/README.md) | `protocol-tools-approvals` | `events`, `events-tools-approvals`, `protocol-record-receipts` |
