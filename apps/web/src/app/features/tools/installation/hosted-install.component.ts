@@ -2,7 +2,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, output,
   viewChild, type OnDestroy,
 } from '@angular/core';
-import { HostedInstallStore } from '../../../../../state/tools/hosted-install.store';
+import { HostedInstallStore } from '../../../../../state/tools/installation/hosted-install.store';
 
 @Component({
   selector: 'oc-hosted-install',

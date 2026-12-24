@@ -15,7 +15,7 @@ derives the fields Web displays from the same checks.
 
 ## How it connects
 
-[Web](../../../../../apps/web/state/tools/README.md) uses the Zod checks
+[Web](../../../../../apps/web/state/tools/installation/README.md) uses the Zod checks
 after reading the HTTP reply. The stores choose when to ask again.
 
 ## How to run or test it

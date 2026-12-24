@@ -1,9 +1,10 @@
+/** @file Keep an installation draft and check the original request before offering a retry. */
 import { computed, signal } from '@angular/core';
 import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
-import type { PresentationState } from '../presentation';
+import type { PresentationState } from '../../presentation';
 
 type InstallSource = 'remote' | 'hosted' | 'catalogue';
 
@@ -22,8 +23,10 @@ type InstallationFocus = {
   access: () => void;
 };
 
+/** Control remote registration and discovery while the admin stays on this page. */
 export class McpInstallStore {
   private readonly focus: InstallationFocus;
+  /** Resume discovery for a specific server when the page opened from its details. */
   readonly serverId = new URLSearchParams(globalThis.location.search).get('server');
   private readonly locatorValue = signal('');
   private readonly sourceValue = signal<InstallSource>(initialSource());
@@ -36,14 +39,23 @@ export class McpInstallStore {
   private readonly inventoryValue = signal<DiscoveryStatus['inventory']>(undefined);
   private readonly messageValue = signal('Enter the server address to discover its tools.');
 
+  /** Keep the entered or selected HTTPS address ready for review. */
   readonly locator = this.locatorValue.asReadonly();
+  /** Choose between a remote address, a catalogue search and a hosted package. */
   readonly source = this.sourceValue.asReadonly();
+  /** Tell the form when the admin can edit, check progress or review a result. */
   readonly phase = this.phaseValue.asReadonly();
+  /** Prevent a second submission while the current request is in flight. */
   readonly busy = this.busyValue.asReadonly();
+  /** Use the original request reference when checking an uncertain outcome. */
   readonly changeRef = this.changeRefValue.asReadonly();
+  /** Link to the server whose tools the admin can now review. */
   readonly discoveredServerId = this.discoveredServerIdValue.asReadonly();
+  /** Expose the checked tools and server information returned by discovery. */
   readonly inventory = this.inventoryValue.asReadonly();
+  /** Explain the latest result or the next action the admin can take. */
   readonly message = this.messageValue.asReadonly();
+  /** Keep the title in step with the selected source and registration progress. */
   readonly heading = computed(() => {
     if (this.serverId) return 'Review MCP server';
     if (this.source() === 'hosted' && this.phase() !== 'draft') return 'Package admission';

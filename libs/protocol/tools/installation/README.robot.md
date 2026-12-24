@@ -15,7 +15,7 @@ characters and an HTTPS address of up to 2048 characters.
 `remoteRegistrationReplySchema` needs a string `changeRef`.
 `hostedRegistrationReplySchema` also needs a string `serverId`.
 `hostedChangeReplySchema` accepts `applied` or `unknown` with an optional
-server ID. The [package store](../../../../apps/web/state/tools/hosted-install.store.ts)
+server ID. The [package store](../../../../apps/web/state/tools/installation/hosted-install.store.ts)
 requires both `applied` and a server ID before checking admission.
 
 ## Discovery

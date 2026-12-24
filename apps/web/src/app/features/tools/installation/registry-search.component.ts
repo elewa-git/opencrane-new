@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, output, type OnDestroy } from '@angular/core';
-import { RegistrySearchStore } from '../../../../../state/tools/registry-search.store';
+import { RegistrySearchStore } from '../../../../../state/tools/installation/registry-search.store';
 
 @Component({
   selector: 'oc-registry-search',

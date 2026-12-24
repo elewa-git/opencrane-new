@@ -5,7 +5,7 @@ import { RegistrySearchComponent } from './registry-search.component';
 import { HostedInstallComponent } from './hosted-install.component';
 import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, type OnInit } from '@angular/core';
-import { McpInstallStore } from '../../../../../state/tools/mcp-install.store';
+import { McpInstallStore } from '../../../../../state/tools/installation/mcp-install.store';
 
 @Component({
   selector: 'oc-mcp-install',

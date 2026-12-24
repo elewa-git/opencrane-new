@@ -1,8 +1,10 @@
+/** @file Search for public tool addresses and cancel a lookup when its query changes. */
 import { signal } from '@angular/core';
 import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
 import type { RegistryEntry } from '@opencrane/protocol-tools-installation/types';
 import { z } from 'zod';
 
+/** Keep registry results with the search that produced them. */
 export class RegistrySearchStore {
   private readonly accessLost: () => void;
   private pending?: AbortController;
@@ -11,9 +13,13 @@ export class RegistrySearchStore {
   private readonly messageValue = signal('');
   private readonly rowsValue = signal<RegistryEntry[]>([]);
 
+  /** Show the search text that the admin can still edit. */
   readonly term = this.termValue.asReadonly();
+  /** Prevent a second lookup while the registry is answering. */
   readonly busy = this.busyValue.asReadonly();
+  /** Explain how many results are available or why the search failed. */
   readonly message = this.messageValue.asReadonly();
+  /** Offer checked addresses with exact name matches first. */
   readonly rows = this.rowsValue.asReadonly();
 
   /** Report a refusal to the installation form that owns this search. */

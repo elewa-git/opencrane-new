@@ -9,7 +9,7 @@ reply. The admin needs the correct reference to check the original request.
 ## Where it fits
 
 This [Tools](../README.md) package runs in the browser. The
-[Web stores](../../../../apps/web/state/tools/README.md) send HTTP requests
+[Web stores](../../../../apps/web/state/tools/installation/README.md) send HTTP requests
 to [Server](../../../../apps/server/README.md) and check each reply before
 the [installation page](../../../../apps/web/src/app/features/tools/installation/README.md)
 displays it. The checks run in memory without contacting a registry or starting a tool.

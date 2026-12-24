@@ -1,3 +1,4 @@
+/** @file Follow a hosted package submission through registration and dated safety checks. */
 import { signal } from '@angular/core';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import {
@@ -57,6 +58,7 @@ function publicHost(value: string): boolean {
   return true;
 }
 
+/** Keep the package draft and ignore results that belong to an older submission. */
 export class HostedInstallStore {
   private readonly started: () => void;
   private readonly editing: () => void;
@@ -70,14 +72,23 @@ export class HostedInstallStore {
   private readonly admissionValue = signal<Admission | undefined>(undefined);
   private readonly changeRefValue = signal('');
 
+  /** Show the image reference including the exact digest entered for review. */
   readonly locator = this.locatorValue.asReadonly();
+  /** Identify the platform on which the selected image will run. */
   readonly platform = this.platformValue.asReadonly();
+  /** Show the host the admin proposes to allow for this package. */
   readonly upstreamHost = this.upstreamHostValue.asReadonly();
+  /** Keep the port as entered until the draft is checked. */
   readonly upstreamPort = this.upstreamPortValue.asReadonly();
+  /** Decide when to offer editing, a status check or a return to the list. */
   readonly phase = this.phaseValue.asReadonly();
+  /** Disable duplicate requests while the original action is pending. */
   readonly busy = this.busyValue.asReadonly();
+  /** Explain the latest registration result or the action needed next. */
   readonly message = this.messageValue.asReadonly();
+  /** Show the dated checks returned for this submission when available. */
   readonly admission = this.admissionValue.asReadonly();
+  /** Retain the saved reference so a later check reads the original change. */
   readonly changeRef = this.changeRefValue.asReadonly();
 
   private commandId = '';

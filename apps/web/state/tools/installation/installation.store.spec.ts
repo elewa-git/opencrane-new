@@ -1,7 +1,7 @@
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { HostedInstallStore } from './hosted-install.store';
 import { McpInstallStore } from './mcp-install.store';
 import { RegistrySearchStore } from './registry-search.store';

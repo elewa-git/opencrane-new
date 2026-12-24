@@ -16,9 +16,9 @@ looks for tools and checks who can use them.
 | Store | What it does |
 | --- | --- |
 | [Approval cards](approvals/README.md) | Keeps the decision for a single tool call with the conversation that requested it. |
-| [Registry search](registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
-| [Remote installation](mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
-| [Package installation](hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
+| [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
+| [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
+| [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
 | [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
 | [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
@@ -67,6 +67,8 @@ access before a member decides whether to continue.
 
 ## How it connects
 
+The [installation stores](installation/README.md) keep the registry search
+and both kinds of registration with their drafts.
 The [installation screens](../../src/app/features/tools/installation/README.md),
 [register](../../src/app/features/tools/integrations/README.md),
 [tool rules](../../src/app/features/tools/policy/README.md),
@@ -80,7 +82,7 @@ a person or assistant permission to use the tools.
 
 ## How to run or test it
 
-Run the [installation](installation.store.spec.ts),
+Run the [installation](installation/installation.store.spec.ts),
 [register](register.store.spec.ts), [access](access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
@@ -88,5 +90,5 @@ and [policy tests](tool-policy.store.spec.ts)
 from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/tools/**/*.spec.ts'
 ```
