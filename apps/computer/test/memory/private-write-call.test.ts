@@ -1,12 +1,13 @@
 import { execFile } from 'node:child_process';
 import { basename, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 
 import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
-import { record } from '../../src/codex/http.ts';
+import { parseJson } from '../../src/json/message.ts';
 
-async function provesNativeWriteCalls() {
+async function provesNativeWriteCalls()
+{
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('.');
@@ -24,8 +25,8 @@ async function provesNativeWriteCalls() {
     // Keep child output out of test errors even when a protocol assertion fails.
     throw new Error('Native write fixture failed');
   }
-  const observed = record(JSON.parse(stdout));
-  expect(observed).toEqual({
+  const observed = parseJson(stdout);
+  assert.deepEqual(observed, {
     version: 'codex-cli 0.159.2',
     preparation: 'test-only',
     protocol: 'PASS',
