@@ -455,9 +455,10 @@ function _acceptsHostedWriters()
   write('libs/tools/catalogue/test/hosted-admission.test.ts', imageWriteImport);
   write('libs/tools/catalogue/test/hosted-admission-proof.test.ts', imageWriteImport);
   write(hostedFolder + 'hosted-registration.ts', hostedCommandImport);
-  write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
-  write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
-  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'hosted-admission.ts', 'export const rowsFor = 1;');
+  write(hostedFolder + 'hosted-request.ts',
+    [hostedCommandImport, "import './hosted-admission.ts';"].join('\n'));
+  write(hostedFolder + 'hosted-image-reader.ts', "import './hosted-admission.ts';");
   write(hostedFolder + 'image-admission-writer.ts', "import './hosted-admission.ts';");
   expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
 }
@@ -475,10 +476,15 @@ function _rejectsOtherHostedWriters()
   write(hostedFolder + 'internal.ts', "import './image-admission-writer.ts';");
   write(hostedFolder + 'hosted-admission.ts', hostedCommandImport);
   write(hostedFolder + 'other.ts', "import './hosted-admission.ts';");
+  write('libs/tools/catalogue/src/index.ts', "import './hosted/hosted-admission.ts';");
+  write(hostedFolder + 'hosted-capture.ts', "import './hosted-admission.ts';");
   const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
   problems.sort();
   expect(problems).toEqual([
     'hosted-admission-only-in-catalogue-callers',
+    'hosted-admission-only-in-catalogue-callers',
+    'hosted-admission-only-in-catalogue-callers',
+    'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-command-only-in-registration-and-admission',
     'hosted-image-writer-only-in-scanner',
