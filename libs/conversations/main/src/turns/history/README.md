@@ -18,6 +18,8 @@ uses the same list and search.
   It checks that both the reply and the turn fit before a pass can leave Server.
 - [Initial reply types](initial-reply.types.ts) describe the selected history,
   thread and model for a turn.
+- [Closure history](closure-history.ts) checks which requests started and
+  whether a private process on the original computer has exited.
 - [Closure types](closure-history.types.ts) identify the computer that started
   each turn and the endings already recorded.
 - [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
@@ -68,6 +70,13 @@ check that a reply too large to send releases no pass.
 ```sh
 nice -n 10 npx vitest run apps/server/test/chat-access-regression.test.ts
 nice -n 10 npx vitest run apps/server/test/memory-initial-delivery.test.ts
+```
+
+[Bridge control](../../../../../../apps/server/test/bridge-control.test.ts) checks
+that closing a chat stops active work and leaves finished turns alone.
+
+```sh
+nice -n 10 npx vitest run apps/server/test/bridge-control.test.ts
 ```
 
 Check lost replies, rejoining and changes to the

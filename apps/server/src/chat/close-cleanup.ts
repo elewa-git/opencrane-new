@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import type { EventStore } from '@opencrane/event-store';
 import type { Assistant, ChatRows, SavedTurns } from '@opencrane/conversations/closure-history';
+import { turnData, privateExits, postedInputs, savedTurns, conversationSequence, recoverableTerminal }
+  from '@opencrane/conversations/closure-history';
 import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -16,77 +18,10 @@ type CleanupWriter = { rows: ChatRows; saved: SavedTurns; sequence: number;
 export type CloseCleanupCursor = { index: number; pending: boolean };
 const recoveryItemLimit = 32;
 const recoveryTimeLimitMs = 1000;
-const turnData = z.object({ turnId: z.string() });
 const computerData = z.object({ computerId: z.string() });
-const postedAuthor = z.object({ authorKind: z.enum(['human', 'agent', 'system']) });
-
-function terminalTurns(rows: ChatRows) {
-  const ended = new Set<string>();
-  for (const row of rows) {
-    if (row.event.type === 'agent.turn_completed' || row.event.type === 'agent.turn_failed') {
-      ended.add(turnData.parse(row.event.data).turnId);
-    }
-  }
-  return ended;
-}
-
-function cleanupFailures(rows: ChatRows) {
-  const cancelled = new Set<string>();
-  for (const row of rows) {
-    if (row.event.type !== 'agent.turn_failed' ||
-        row.event.principal?.id !== 'close-cleanup') continue;
-    cancelled.add(turnData.parse(row.event.data).turnId);
-  }
-  return cancelled;
-}
-
-function reportedStarts(rows: ChatRows) {
-  const started = new Set<string>();
-  for (const row of rows) {
-    if (row.event.type === 'agent.turn_started') {
-      started.add(turnData.parse(row.event.data).turnId);
-    }
-  }
-  return started;
-}
-
-function privateExits(rows: ChatRows, turnComputers?: Map<string, string>) {
-  const exited = new Set<string>();
-  for (const row of rows) {
-    if (row.event.type !== 'agent.private_exited' || row.event.source !== 'computer-bridge') {
-      continue;
-    }
-    const turnId = turnData.parse(row.event.data).turnId;
-    const originalComputer = turnComputers?.get(turnId);
-    if (originalComputer && row.event.report?.computerId === originalComputer) exited.add(turnId);
-  }
-  return exited;
-}
-
-function postedInputs(rows: ChatRows) {
-  function isPosted(row: ChatRows[number]) {
-    return row.event.type === 'message.posted' &&
-      postedAuthor.parse(row.event.data).authorKind === 'human';
-  }
-  return rows.filter(isPosted);
-}
 
 function failureId(conversationId: string, turnId: string) {
   return sha256Hex(`conversation-closed:${conversationId}:${turnId}`);
-}
-
-function savedTurns(rows: ChatRows, assistant: Assistant): SavedTurns {
-  return { ended: terminalTurns(rows), cancelled: cleanupFailures(rows),
-    starts: reportedStarts(rows), exited: privateExits(rows, assistant.turnComputers) };
-}
-
-function conversationSequence(rows: ChatRows, conversationId: string) {
-  const subject = `conversation-${conversationId}`;
-  let sequence = 0;
-  for (const row of rows) {
-    if (row.event.subject === subject) sequence = Math.max(sequence, row.sequence);
-  }
-  return sequence;
 }
 
 async function computerStarts(options: Options, assistantId: string) {
@@ -144,22 +79,6 @@ async function appendTerminal(options: Options, conversationId: string, turnId: 
     delete writer.computerStarts;
   }
   throw new Error('Close cleanup changed; retrying');
-}
-
-function recoverableTerminal(row: ChatRows[number], started: Set<string> | undefined,
-  lostTurns: Set<string> | undefined, privateStarted: Set<string> | undefined,
-  exited: Set<string>) {
-  if (row.event.type !== 'agent.turn_completed' && row.event.type !== 'agent.turn_failed') {
-    return false;
-  }
-  const turnId = turnData.parse(row.event.data).turnId;
-  if (started && !started.has(turnId)) return false;
-  if (privateStarted?.has(turnId) && !exited.has(turnId) && !lostTurns?.has(turnId)) {
-    return false;
-  }
-  if (row.event.principal?.id === 'close-cleanup'
-    && !lostTurns?.has(turnId) && !exited.has(turnId)) return false;
-  return true;
 }
 
 async function refreshClosedTurns(options: Options, assistantId: string, closed: Set<string>) {

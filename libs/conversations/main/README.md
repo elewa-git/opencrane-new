@@ -27,9 +27,9 @@ fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
 
 [Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
-[Ops](../../../apps/ops/src/worker.ts) rebuilds the PostgreSQL tables from those events.
-Conversations finds earlier joins, removals and closures in PostgreSQL,
-then checks the original events before using the results.
+[Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL tables from them.
+Conversations uses the database connection supplied by Server to find older joins,
+removals and closures. It checks the original events before using those results.
 People identifies the participants listed when the chat began.
 [Memory](../../memory/main/README.md) rebuilds the list of facts an assistant
 received during a turn. The chat summary keeps their revisions without the text.
@@ -49,7 +49,7 @@ chat with that group assistant, Conversations checks who started it.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests, turn delivery and passes"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
-  chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
+  chat -.-> store["libs/event-store<br/>turns, closures and reviewed answers"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
   chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
@@ -77,7 +77,8 @@ flowchart LR
 - Check the model and computer before asking Models to record a side chat's spending limit.
 - Check the signed-in member and their permission to read or post in the requested chat.
 - Check that a conversation includes an assistant before accepting a turn or report.
-- Match each turn to its saved request, payer and computer before allowing a start.
+- Check the saved request, payer and computer before allowing a start.
+- Identify [unfinished work after closure](src/turns/history/closure-history.ts).
 - Reuse the tools offered for a message when the computer needs the same message again.
 - Keep each assistant thread with its original requester and conversation.
 - List chats using visible messages and show a side chat's source only to people who may read it.

@@ -296,6 +296,19 @@ group after its creator leaves the installation. Read the creator's position
 before checking membership and verify it again within the two-second write
 check. This exception grants no permission to read the conversation.
 
+After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
+passes its saved rows to
+[`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
+Count human requests in order. Separate reports of a start, saved endings
+and cancellations by cleanup. A private exit counts only when the computer
+bridge reports it for the original computer. Wait for that exit or loss of
+the computer before recovering the ending of a private turn.
+
+Server retains the 32 actions and one second per pass. It checks the computer
+history and position before failing a request that appears never to have
+started. The conditional append still uses the latest conversation position,
+excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
+
 See [changes to a side chat](../../../apps/server/test/child-participants.test.ts)
 and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
 

@@ -164,8 +164,10 @@ An Admin participant sees the existing close review through `canClose`. Other
 Admins can submit a known group id without learning its content; no administrative
 conversation catalogue is added.
 
-Closing keeps history and authorised saved files readable. Existing bridge
-cleanup stops unfinished work. Desktop view checks end access for the closed
+Closing keeps history and authorised saved files readable. The
+[bridge](close-cleanup.ts) asks [Conversations](../../../../libs/conversations/main/src/turns/history/closure-history.ts)
+which turns ended and which private processes exited. Server reads the computer
+history, records missing endings and sends Stop to the original ready computer. Desktop view checks end access for the closed
 conversation while other conversations keep their own leases.
 Closing a group refuses new participants. Its creator may still remove someone,
 and another participant may leave. The saved removal revokes history access before

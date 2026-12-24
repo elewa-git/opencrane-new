@@ -185,7 +185,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [tool offers](../../../../libs/tools/catalogue/src/turns/README.md), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](../../../../libs/conversations/main/src/sessions/private-context.ts), [shared-context.ts](../../../../libs/conversations/main/src/sessions/shared-context.ts), [memory-admission.ts](../../../../libs/conversations/main/src/sessions/memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
 | [approvals.ts](approvals.ts), [bridge-approvals.ts](bridge-approvals.ts), [budget-stops.ts](budget-stops.ts), [budget-refusal.ts](../../../../libs/conversations/main/src/turns/budget-refusal.ts), [bridge-budget-stops.ts](bridge-budget-stops.ts) | List [requests](../../../../libs/tools/approvals/src/requests.ts) and check [waiting calls](../../../../libs/tools/approvals/src/waiting.ts) with Tools. Deliver spending notices and stops. |
 | [child-routes.ts](child-routes.ts), [child-requests.ts](../../../../libs/conversations/main/src/turns/children/child-requests.ts), [child-root.ts](../../../../libs/conversations/main/src/turns/children/child-root.ts), [child-recovery.ts](child-recovery.ts), [recover-child-requests.ts](../../../../libs/conversations/main/src/turns/children/recover-child-requests.ts), [child-failure.ts](../../../../libs/conversations/main/src/turns/children/child-failure.ts), [child-hold.ts](../../../../libs/conversations/main/src/turns/children/child-hold.ts), [child-access.ts](../../../../libs/conversations/main/src/turns/child-access.ts), [origin.ts](../../../../libs/conversations/main/src/turns/children/origin.ts), [Publication routes](publications.ts) and [reviewed answers](../../../../libs/conversations/main/src/turns/children/publications.ts) | Prepare side conversations, recover their requests and share reviewed text. |
-| [close.ts](../../../../libs/conversations/main/src/participation/close.ts), [group-close-access.ts](../../../../libs/conversations/main/src/turns/group-close-access.ts), [close-cleanup.ts](close-cleanup.ts), [bridge-control.ts](bridge-control.ts), [Pause records](../../../../libs/computers/viewing/src/control/bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
+| [close.ts](../../../../libs/conversations/main/src/participation/close.ts), [group-close-access.ts](../../../../libs/conversations/main/src/turns/group-close-access.ts), [close-cleanup.ts](close-cleanup.ts), [closure history](../../../../libs/conversations/main/src/turns/history/closure-history.ts), [bridge-control.ts](bridge-control.ts), [Pause records](../../../../libs/computers/viewing/src/control/bridge-pausing.ts), [bridge-resume.ts](bridge-resume.ts) | Save closure, end work in closed chats and coordinate computer pausing and report recovery. |
 
 ## How it connects
 
@@ -195,7 +195,7 @@ The [server](../../README.md) registers chat requests and live connections for t
 ```mermaid
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
-  chat -.->|participants, messages and turn input| conversations[libs/conversations]
+  chat -.->|members, turn input and closure checks| conversations[libs/conversations]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]
