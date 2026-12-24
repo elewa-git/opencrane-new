@@ -52,22 +52,6 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
 
   const readRows = readCatalogueRows.bind(undefined, db, silo, requireLeader, lifecycle.signal);
 
-  /** Hold all calls when the list of current servers cannot be trusted. */
-  async function reconcile()
-  {
-    let serverIds: string[];
-    try {
-      const result = await readRows();
-      serverIds = serverIdsFromRows(result.rows, silo, lifecycle.signal);
-    } catch (cause) {
-      await watch.reconcile([]);
-      const errorOptions = { cause };
-      throw new Error(rowsUnavailable, errorOptions);
-    }
-    await watch.reconcile(serverIds);
-    return serverIds;
-  }
-
   /** Reschedule healthy servers even when another server fails. */
   function checkServer(serverId: string)
   {
@@ -98,27 +82,11 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
       return Promise.reject(new Error('Catalogue watch stopped'));
     }
     if (!active) {
-      const reading = reconcile();
+      const reading = refreshMembership(readRows, watch, silo, lifecycle.signal);
       active = reading.finally(finished);
     }
     const checking = active.then(checkServers);
     return checking.finally(schedule);
-  }
-
-  /** Keep the cause when a client rejects a check without an Error object. */
-  async function checkAndReport(onError: (error: Error) => void)
-  {
-    try
-    {
-      await check();
-    }
-    catch (cause)
-    {
-      if (cause instanceof Error)
-        onError(cause);
-      else
-        onError(new Error('Catalogue check unavailable', { cause }));
-    }
   }
 
   /** Check due entries without blocking the rest of the models process. */
@@ -127,7 +95,7 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     reportError = onError;
     const next = Math.min(nextRead, watch.nextCheckAt());
     if (!lifecycle.signal.aborted && !active && Date.now() >= next) {
-      void checkAndReport(onError);
+      void checkAndReport(check, onError);
     }
     schedule();
   }
@@ -161,6 +129,46 @@ export function remoteCatalogueWatch(db: Query, store: EventStore, silo: string,
     watch.close();
   }
   return { check, tick, requireCurrent: watch.requireCurrent, close };
+}
+
+/** Hold all calls when the list of current servers cannot be trusted. */
+async function refreshMembership(
+  readRows: () => Promise<{ rows: CatalogueRow[] }>,
+  watch: Pick<ReturnType<typeof mcpCatalogueWatch>, 'reconcile'>,
+  silo: string,
+  signal: AbortSignal,
+)
+{
+  let serverIds: string[];
+  try {
+    const result = await readRows();
+    serverIds = serverIdsFromRows(result.rows, silo, signal);
+  } catch (cause) {
+    await watch.reconcile([]);
+    const errorOptions = { cause };
+    throw new Error(rowsUnavailable, errorOptions);
+  }
+  await watch.reconcile(serverIds);
+  return serverIds;
+}
+
+/** Keep the cause when a client rejects a check without an Error object. */
+async function checkAndReport(
+  check: () => Promise<void[]>,
+  onError: (error: Error) => void,
+)
+{
+  try
+  {
+    await check();
+  }
+  catch (cause)
+  {
+    if (cause instanceof Error)
+      onError(cause);
+    else
+      onError(new Error('Catalogue check unavailable', { cause }));
+  }
 }
 
 /** Use the saved installation to choose local Memory definitions or remote discovery. */
