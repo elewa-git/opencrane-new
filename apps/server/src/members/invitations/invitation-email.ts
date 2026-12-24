@@ -1,3 +1,4 @@
+/** @file Check whether the inviter may use an address before the recipient signs in. */
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
@@ -8,10 +9,12 @@ import type { InvitationEmailOptions } from '@opencrane/people/invitation-access
 import { sessionFor } from '@opencrane/auth/request-session';
 import { invitationActor, InvitationAccessUnavailable } from '@opencrane/people/invitation-access';
 
+/** Register the address check used by the invitation form. */
 export function registerInvitationEmail(app: FastifyInstance, config: AuthConfig,
   options?: InvitationEmailOptions) {
   const routeOptions = { bodyLimit: 1024 };
   app.post('/api/invitations/identity', routeOptions, handler);
+  /** Check the session and admin permission before returning the address for confirmation. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const now = new Date();
@@ -24,6 +27,7 @@ export function registerInvitationEmail(app: FastifyInstance, config: AuthConfig
     const input = invitationEmailInputSchema.safeParse(request.body);
     if (!input.success) return reply.code(400).send({ status: 'refused' });
     if (!options) return reply.code(503).send({ status: 'unavailable' });
+    /** Stop waiting for permission checks and send one unavailable reply. */
     function expire() {
       if (!reply.sent) void reply.code(503).send({ status: 'unavailable' });
     }

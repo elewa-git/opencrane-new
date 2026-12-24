@@ -19,7 +19,7 @@ account matches the invitation. Recover a saved result if a response was lost.
 
 ## How it connects
 
-[Server](../../../../../../apps/server/src/members/invitation-routes.ts) checks
+[Server](../../../../../../apps/server/src/members/invitations/invitation-routes.ts) checks
 the browser session. [The join route](../../../../../../apps/server/src/members/routes.ts)
 passes the verified account to People. People checks the original events
 through Event Store and uses the member table to find possible matches.

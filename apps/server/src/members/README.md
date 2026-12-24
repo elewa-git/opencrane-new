@@ -17,7 +17,7 @@ An operator uses the [one-time command](../bootstrap-token.ts) to print a claim 
 [Group commands](../../../../libs/protocol/people/groups/README.md) check the request
 body and take the target of a membership change from the path.
 The group, role and ownership routes use [People's membership settings](../../../../libs/people/main/src/membership/groups/options.ts).
-The invitation routes share [the inviter lookup](../../../../libs/people/main/src/membership/invitations/invitation-access.ts).
+The [invitation routes](invitations/README.md) share [the inviter lookup](../../../../libs/people/main/src/membership/invitations/invitation-access.ts).
 They also need the database when showing the full progress of a saved invitation.
 
 An admin checks an invitation email without looking the person up in the sign-in service. The person is confirmed on acceptance, after a recent sign-in with a verified email and while the inviter remains an owner or admin. Acceptance records the signed-in account and whether a personal assistant was requested. Member tables help find accounts, but saved changes confirm them, including changes not yet copied into tables. Concurrent invitations cannot admit the same account twice. Renewing an invitation during acceptance makes the old invitation unusable, including its earlier role.
@@ -41,7 +41,7 @@ before loading facts, then checks membership before sending them. It does not re
 | --- | --- |
 | [routes.ts](routes.ts), [guard.ts](guard.ts) | Read the [session](../../../../libs/auth/main/src/request-session.ts), check the origin and pass it to [Conversations](../../../../libs/conversations/main/src/participation/member-session.ts). |
 | [bootstrap.ts](bootstrap.ts), [join.ts](../../../../libs/people/main/src/membership/invitations/join.ts) | Claim an installation and confirm invitation acceptance against saved accounts. |
-| [invitation-email.ts](invitation-email.ts), [invitation-routes.ts](invitation-routes.ts), [Invitation rules](../../../../libs/people/main/src/membership/invitations/README.md) | Check invitation input and save invitations, renewals and refusals. |
+| [invitation-email.ts](invitations/invitation-email.ts), [invitation-routes.ts](invitations/invitation-routes.ts), [Invitation rules](../../../../libs/people/main/src/membership/invitations/README.md) | Check invitation input and save invitations, renewals and refusals. |
 | [read-routes.ts](read-routes.ts), [read-counts.ts](../../../../libs/people/main/src/membership/inventory/read-counts.ts), [read-failure.ts](read-failure.ts) | Return member details and counts. Classify failures for Account and member reads without logging private data. |
 | [Group changes](../../../../libs/people/main/src/membership/groups/README.md), [group-routes.ts](group-routes.ts) | Manage groups and their saved changes. |
 | [Ownership commands](../../../../libs/people/main/src/membership/ownership/commands.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](../../../../libs/people/main/src/membership/roles.ts), [role-routes.ts](role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |

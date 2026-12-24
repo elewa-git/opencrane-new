@@ -12,7 +12,7 @@ const memberFile = fileURLToPath(import.meta.resolve('@opencrane/conversations/m
 // organisation, even in development. A person allowed in by name from elsewhere cannot join
 // through an invitation.
 const strictOnPurpose = [
-  'members/bootstrap.ts', 'members/routes.ts', 'members/invitation-routes.ts',
+  'members/bootstrap.ts', 'members/routes.ts', 'members/invitations/invitation-routes.ts',
 ];
 const apiRouteExceptions = ['members/bootstrap.ts'];
 // Keep /healthz in server.ts public. It is outside /api and needs no session.

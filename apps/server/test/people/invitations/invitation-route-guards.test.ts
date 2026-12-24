@@ -5,8 +5,8 @@ import { MemberRole } from '@opencrane/events-people-membership';
 import { encodeSession } from '@opencrane/auth';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { MemberRefusal, MemberReply } from '../wire/membership.ts';
-import { registerInvitations } from '../../../src/members/invitation-routes.ts';
-import { registerInvitationEmail } from '../../../src/members/invitation-email.ts';
+import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';
+import { registerInvitationEmail } from '../../../src/members/invitations/invitation-email.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
 import { firstInvitation, invitationOptions } from '../../support/first-owner.ts';
 
