@@ -489,7 +489,19 @@ export class WorkspaceComponent implements OnInit
   /** Show a lost turn as a failure in the conversation list. */
   private displayStatus(status: string): string { return status === 'lost' ? 'failed' : status; }
   /** Use the open label when a saved status has no display text. */
-  protected words(status: string): string { return ({ working: 'Working', done: 'Done', stopped: 'Stopped', failed: 'Failed', closed: 'Closed', open: 'Open' } as Record<string, string>)[status] ?? 'Open'; }
+  protected words(status: string): string
+  {
+    const open = 'Open';
+    const labels: Record<string, string> = {
+      working: 'Working',
+      done: 'Done',
+      stopped: 'Stopped',
+      failed: 'Failed',
+      closed: 'Closed',
+      open,
+    };
+    return labels[status] ?? open;
+  }
   /** Display message times using the reader’s local clock. */
   protected time(value: string): string { return shortTime(value); }
   /** Give the latest announcement priority over the general loading status. */
