@@ -1,11 +1,17 @@
-import { expect, it, vi } from 'vitest';
-import { once } from 'node:events';
-import { WebSocket } from 'ws';
-import { record } from '../../src/codex/http.ts';
 import { execFile } from 'node:child_process';
+import { once } from 'node:events';
 import { promisify } from 'node:util';
+import { expect, it, vi } from 'vitest';
+import { WebSocket } from 'ws';
+import { z } from 'zod';
+
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
+import { parseJson } from '../../src/json/message.ts';
+import type { JsonObject } from '../../src/json/message.types.ts';
+import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from './bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
+
+const defaultImage = 'ocn-upload-computer:test';
 
 const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',
   affectedTurnIds: [] };
@@ -23,13 +29,13 @@ try {
   await service.close();
 }
 `;
-  const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
+  const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   // Use only packaged files so checkout mounts cannot hide a missing runtime module.
   const argumentsList = ['run', '--rm', '--network=none', '--entrypoint=node', image,
     '--experimental-strip-types', '--input-type=module', '-e', script];
   const execute = promisify(execFile);
   const result = await execute('docker', argumentsList, { timeout: 30_000 });
-  expect(JSON.parse(result.stdout)).toEqual({ status: 401, body: { error: 'caller' } });
+  expect(parseJson(result.stdout)).toEqual({ status: 401, body: { error: 'caller' } });
 }
 it('starts the packaged proxy and refuses an unauthenticated caller', startsPackagedProxy);
 
@@ -170,10 +176,10 @@ outgoing.end(process.argv[1]);
 `;
     const result = await computer.exec('node', '--input-type=module', '-e', request,
       JSON.stringify(binding));
-    const quietProof = uid === 1002 ? 'unavailable' : 'complete';
+    const quietProof = uid === 1002 ? QuietProof.Unavailable : QuietProof.Complete;
     const expected = { executionQuiet: true, executionInventory: [],
       quietProof, controlEnabled: false };
-    expect(JSON.parse(result)).toMatchObject(expected);
+    expect(parseJson(result)).toMatchObject(expected);
     // Keep desktop automation alive and refuse complete proof while it remains.
     const inspect = `
 import { readFileSync } from 'node:fs';
@@ -322,26 +328,65 @@ process.stdout.write(JSON.stringify(results));
 `;
 
 type ProductionLaunches = Awaited<ReturnType<typeof productionLaunches>>;
-const resumeFrame = { type: 'resume', since: 0 };
+const resumeFrame = { type: BridgeExample.Resume, since: 0 };
+const reportSchema = z.object({
+  type: z.string(),
+  sequence: z.optional(z.int()),
+  turnId: z.optional(z.string()),
+  threadId: z.optional(z.string()),
+});
+type ObservedReport = z.infer<typeof reportSchema>;
+const startSchema = sequencedReport.extend({
+  type: z.literal(BridgeExample.Started), threadId: z.string(), turnId: z.string(),
+});
+type StartedTurn = z.infer<typeof startSchema>;
+const preparedSchema = z.object({ type: z.literal(BridgeExample.Prepared), threadId: z.string() });
+const callerPair = z.tuple([z.int(), z.int()]);
+const statusMatrix = z.array(callerPair);
+
+function observeReports(socket: WebSocket)
+{
+  const reports: ObservedReport[] = [];
+  function receive(bytes: Buffer)
+  {
+    const report = reportSchema.parse(parseJson(bytes.toString()));
+    reports.push(report);
+  }
+  socket.on('message', receive);
+  return reports;
+}
+
+const SocketSignal = { Open: 'open', Pong: 'pong' } as const;
+
+async function waitForSocket(
+  socket: WebSocket, event: typeof SocketSignal[keyof typeof SocketSignal],
+): Promise<void>
+{
+  await once(socket, event);
+}
 
 async function productionLaunches() {
   const computer = await uploadComputer();
   const options = { headers: { 'x-bridge-token': computer.credential.value } };
   const socket = new WebSocket(computer.url.replace('http:', 'ws:') + '/bridge', options);
-  const reports: Record<string, unknown>[] = [];
-  function receive(bytes: Buffer) { reports.push(record(JSON.parse(bytes.toString()))); }
-  socket.on('message', receive);
-  function isStart(report: Record<string, unknown>) {
-    return report['type'] === 'agent.turn_started';
+  const reports = observeReports(socket);
+  function isStart(report: ObservedReport) {
+    return report.type === BridgeExample.Started;
   }
-  function starts() { return reports.filter(isStart); }
-  function send(frame: Record<string, unknown>) { socket.send(JSON.stringify(frame)); }
+  function readStart(report: ObservedReport) {
+    return startSchema.parse(report);
+  }
+  function starts() {
+    const started = reports.filter(isStart);
+    return started.map(readStart);
+  }
+  function send(frame: JsonObject) { socket.send(JSON.stringify(frame)); }
   async function close() {
     socket.terminate();
     await computer.close();
   }
   try {
-    await once(socket, 'open');
+    await waitForSocket(socket, SocketSignal.Open);
     send(resumeFrame);
   } catch (error) {
     await close();
@@ -351,13 +396,13 @@ async function productionLaunches() {
 }
 
 function privateTurn(id: string) {
-  return { type: 'turn', id, conversationId: id,
-    assistantId: 'assistant', requesterId: 'alice', executionMode: 'restricted',
+  return { type: BridgeExample.Turn, id, conversationId: id,
+    assistantId: 'assistant', requesterId: 'alice', executionMode: restrictedExecution,
     text: 'Say hello again.', token: 'pending', expiresAt: Date.now() + 110_000 };
 }
 
 function stopTurn(id: string) {
-  return { type: 'stop', turnId: id, conversationId: id };
+  return { type: BridgeExample.Stop, turnId: id, conversationId: id };
 }
 
 async function waitForStarts(test: ProductionLaunches, count: number) {
@@ -371,8 +416,8 @@ async function startTwoPrivate(test: ProductionLaunches) {
   await waitForStarts(test, 2);
 }
 
-function admit(test: ProductionLaunches, report: Record<string, unknown>) {
-  const frame = { type: 'ack', sequence: report['sequence'],
+function admit(test: ProductionLaunches, report: StartedTurn) {
+  const frame = { type: BridgeExample.Acknowledge, sequence: report.sequence,
     token: 'admitted', expiresAt: Date.now() + 40_000 };
   test.send(frame);
 }
@@ -396,7 +441,7 @@ async function expectPrivateCallers(test: ProductionLaunches, count: number) {
   // Inspect only fixture processes; return decisions, never the callers themselves.
   const observed = await test.computer.exec('setpriv', '--reuid=1003', '--regid=1003',
     '--clear-groups', 'node', '--input-type=module', '-e', inspectCallers);
-  expect(JSON.parse(observed)).toEqual({ distinct: count });
+  expect(parseJson(observed)).toEqual({ distinct: count });
 }
 
 async function checksPrivateAdmissionAndCapacity() {
@@ -404,7 +449,7 @@ async function checksPrivateAdmissionAndCapacity() {
   try {
     await startTwoPrivate(test);
     test.send(privateTurn('third'));
-    const pong = once(test.socket, 'pong');
+    const pong = waitForSocket(test.socket, SocketSignal.Pong);
     test.socket.ping();
     await pong;
     expect(test.starts()).toHaveLength(2);
@@ -426,13 +471,12 @@ async function checksPrivateCallerMatrix() {
   try {
     await startTwoPrivate(test);
     await admitBoth(test);
-    function nativeId(report: Record<string, unknown>) { return report['threadId']; }
+    function nativeId(report: StartedTurn) { return report.threadId; }
     const starts = test.starts();
     const threads = starts.map(nativeId);
     const result = await test.computer.exec('node', '--input-type=module', '-e',
       matrix, JSON.stringify(threads));
-    const rows: unknown = JSON.parse(result);
-    if (!Array.isArray(rows)) throw new Error('Missing fixture statuses');
+    const rows = statusMatrix.parse(parseJson(result));
     expect(rows.slice(0, 2)).toEqual(expect.arrayContaining([[200, 403], [403, 200]]));
     expect(rows[2]).toEqual([403, 403]);
     expect(rows[3]).toEqual([401, 401]);
@@ -453,7 +497,7 @@ async function refusesUntrustedLaunchControl() {
       const result = await test.computer.exec('setpriv', `--reuid=${uid}`, `--regid=${uid}`,
         '--clear-groups', 'node', '--input-type=module', '-e', attempt);
       const expected = uid === 1000 ? [401, 'challenge'] : ['denied'];
-      expect(JSON.parse(result)).toEqual(expected);
+      expect(parseJson(result)).toEqual(expected);
     }
     await waitForRequests(test, 2);
   } finally {
@@ -464,16 +508,16 @@ it('refuses private launch and grant control from ordinary and desktop processes
   refusesUntrustedLaunchControl, 60_000);
 
 async function prepareRoutine(test: ProductionLaunches) {
-  const frame = { type: 'routine_prepare', id: 'routine', conversationId: 'routine',
+  const frame = { type: BridgeExample.Prepare, id: 'routine', conversationId: 'routine',
     assistantId: 'assistant', requesterId: 'alice', expiresAt: Date.now() + 60_000 };
   test.send(frame);
-  function isPrepared(report: Record<string, unknown>) {
-    return report['type'] === 'routine_prepared';
+  function isPrepared(report: ObservedReport) {
+    return report.type === BridgeExample.Prepared;
   }
   function preparedRoutine() {
     const prepared = test.reports.find(isPrepared);
     expect(prepared).toBeDefined();
-    return prepared!;
+    return preparedSchema.parse(prepared);
   }
   return vi.waitFor(preparedRoutine, { timeout: 10_000 });
 }
@@ -481,12 +525,12 @@ async function prepareRoutine(test: ProductionLaunches) {
 async function startPreparedRoutine(test: ProductionLaunches) {
   const prepared = await prepareRoutine(test);
   const frame = { ...privateTurn('routine'), expiresAt: Date.now() + 50_000,
-    threadId: prepared['threadId'], messageId: 'routine-input', rootId: 'routine-root',
+    threadId: prepared.threadId, messageId: 'routine-input', rootId: 'routine-root',
     senderAttemptId: 'attempt' };
   test.send(frame);
   await waitForStarts(test, 3);
   const routineStart = test.starts()[2]!;
-  expect(routineStart['threadId']).toBe(prepared['threadId']);
+  expect(routineStart.threadId).toBe(prepared.threadId);
   admit(test, routineStart);
 }
 
@@ -499,7 +543,7 @@ async function startsRoutineAndOrdinaryAfterStop() {
     const onlySecondRemains = expectPrivateCallers.bind(undefined, test, 1);
     await vi.waitFor(onlySecondRemains, { timeout: 10_000 });
     await startPreparedRoutine(test);
-    const ordinary = { type: 'turn', id: 'ordinary', conversationId: 'ordinary',
+    const ordinary = { type: BridgeExample.Turn, id: 'ordinary', conversationId: 'ordinary',
       assistantId: 'assistant', text: 'Say hello again.', token: 'pending',
       expiresAt: Date.now() + 50_000 };
     test.send(ordinary);
@@ -513,14 +557,19 @@ async function startsRoutineAndOrdinaryAfterStop() {
 it('keeps the other private turn while Stop frees space for routine and ordinary work',
   startsRoutineAndOrdinaryAfterStop, 60_000);
 
-async function closesFailedNativeStart(fault: string) {
+const StartFailure = {
+  InvalidId: 'invalid native id',
+  OtherTurn: 'foreign native id',
+  Disconnected: 'disconnect',
+  Expired: 'expiry',
+} as const;
+
+async function closesFailedNativeStart(fault: typeof StartFailure[keyof typeof StartFailure]) {
   const computer = await uploadComputer();
   const socket = new WebSocket(computer.url.replace('http:', 'ws:') + '/bridge',
     { headers: { 'x-bridge-token': computer.credential.value } });
-  const opened = once(socket, 'open');
-  const reports: Record<string, unknown>[] = [];
-  function receive(bytes: Buffer) { reports.push(record(JSON.parse(bytes.toString()))); }
-  socket.on('message', receive);
+  const opened = waitForSocket(socket, SocketSignal.Open);
+  const reports = observeReports(socket);
   try {
     // Replace only this disposable container's native boundary with a scripted child.
     const child = `
@@ -545,34 +594,34 @@ lines.on('line', receiveNative);
     await computer.exec('node', '-e', install, child);
     await opened;
     socket.send(JSON.stringify(resumeFrame));
-    if (fault === 'foreign native id') {
+    if (fault === StartFailure.OtherTurn) {
       const owner = { ...privateTurn('owner'), expiresAt: Date.now() + 60_000 };
       socket.send(JSON.stringify(owner));
       function ownerStarted() {
         expect(reports).toContainEqual(expect.objectContaining({
-          type: 'agent.turn_started', turnId: 'owner', threadId: 'already-bound' }));
+          type: BridgeExample.Started, turnId: 'owner', threadId: 'already-bound' }));
       }
       await vi.waitFor(ownerStarted, { timeout: 10_000 });
     }
-    const lifetime = fault === 'expiry' ? 3000 : 60_000;
+    const lifetime = fault === StartFailure.Expired ? 3000 : 60_000;
     const failedTurn = { ...privateTurn('failed'), expiresAt: Date.now() + lifetime };
     socket.send(JSON.stringify(failedTurn));
     async function nativeStarted() {
       expect(await computer.read('/tmp/fixture-start')).toBe('ready');
     }
     await vi.waitFor(nativeStarted, { timeout: 10_000 });
-    if (fault === 'disconnect') {
+    if (fault === StartFailure.Disconnected) {
       socket.terminate();
     } else {
       function failed() {
-        function isFailure(report: Record<string, unknown>) {
-          return report['type'] === 'agent.turn_failed';
+        function isFailure(report: ObservedReport) {
+          return report.type === BridgeExample.Failed;
         }
         expect(reports.some(isFailure)).toBe(true);
       }
       await vi.waitFor(failed, { timeout: 10_000 });
     }
-    if (fault === 'foreign native id') {
+    if (fault === StartFailure.OtherTurn) {
       socket.send(JSON.stringify(stopTurn('owner')));
     }
     async function noPrivateChild() {
@@ -592,5 +641,5 @@ process.stdout.write(String(count));`);
     await computer.close();
   }
 }
-it.each(['invalid native id', 'foreign native id', 'disconnect', 'expiry'])(
+it.each(Object.values(StartFailure))(
   'closes a pending production launch after %s', closesFailedNativeStart, 60_000);
