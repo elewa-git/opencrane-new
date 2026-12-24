@@ -1,19 +1,18 @@
 import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { conversationCreatedDataSchema } from '@opencrane/events';
-import type { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { MemoryContextState } from '@opencrane/memory/turn-context';
 
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
 type SharedChat = Extract<Creation, { contextKind: string }>;
-type PostedMessage = z.infer<typeof messagePostedDataSchema>;
 
 /** A reader can inspect these fields before it knows whether this is an assistant session. */
 type ChatCreation = Creation & Partial<Pick<SharedChat, 'assistantId' | 'contextKind'>>;
 
 /** Keep the requester's identity and choices without retaining the message text. */
-export type Message = Pick<PostedMessage, 'authorId' | 'chatGptPlanRef'> & {
-  executionMode: PostedMessage['executionMode'];
+export type Message = Pick<MessagePostedData, 'authorId' | 'chatGptPlanRef'> & {
+  executionMode: MessagePostedData['executionMode'];
   position: number;
 };
 

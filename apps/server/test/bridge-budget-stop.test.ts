@@ -18,7 +18,7 @@ import { z } from 'zod';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import type { AgentSession } from '../src/chat/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { viewFixture } from './support/view-fixture.ts';
 

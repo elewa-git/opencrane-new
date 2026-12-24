@@ -22,8 +22,9 @@ import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation, type AgentSession }
+import { assistantSnapshot, processConversation }
   from '../src/chat/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { listOpenConversations } from '@opencrane/projections';
 import { viewFixture } from './support/view-fixture.ts';
 import { suspendComputer } from '@opencrane/computers';

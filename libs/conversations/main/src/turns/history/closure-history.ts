@@ -2,9 +2,6 @@ import { z } from 'zod';
 import type { ChatRows } from '../messages/bridge-input.types.ts';
 import type { Assistant, SavedTurns } from './closure-history.types.ts';
 
-export type { ChatRows } from '../messages/bridge-input.types.ts';
-export type { Assistant, SavedTurns } from './closure-history.types.ts';
-
 export const turnData = z.object({ turnId: z.string() });
 const postedAuthor = z.object({ authorKind: z.enum(['human', 'agent', 'system']) });
 

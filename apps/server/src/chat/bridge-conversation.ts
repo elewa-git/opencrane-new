@@ -33,9 +33,8 @@ import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/too
 import { cleanClosedConversation, recoverTerminalTurns,
   type CloseCleanupCursor } from './close-cleanup.ts';
 
-import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input';
+import type { AgentSession, ChatRows, Upload } from '@opencrane/conversations/bridge-input/types';
 
-export type { AgentSession } from '@opencrane/conversations/bridge-input';
 type Tokens = Parameters<typeof resumeComputer>[1];
 export type WatchOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store' | 'db'> &
   Partial<Pick<ChatOptions, 'binding' | 'feed' | 'memoryDb' | 'readApprovedPersona'>> & {

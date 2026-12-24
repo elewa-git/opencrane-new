@@ -3,7 +3,8 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import type { EventStore } from '@opencrane/event-store';
-import type { Assistant, ChatRows, SavedTurns } from '@opencrane/conversations/closure-history';
+import type { ChatRows } from '@opencrane/conversations/bridge-input/types';
+import type { Assistant, SavedTurns } from '@opencrane/conversations/closure-history/types';
 import { turnData, privateExits, postedInputs, savedTurns, conversationSequence, recoverableTerminal }
   from '@opencrane/conversations/closure-history';
 import { history } from '@opencrane/computers';

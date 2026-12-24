@@ -11,8 +11,9 @@ import { connectBridge } from '../src/chat/bridge.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { processConversation, assistantSnapshot, type AgentSession,
+import { processConversation, assistantSnapshot,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { agentSessionData } from '@opencrane/conversations';

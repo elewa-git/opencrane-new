@@ -17,8 +17,9 @@ import { sendBudgetStops } from './bridge-budget-stops.ts';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import {
   assistantSnapshot, processConversation, type ConversationProgress,
-  type WatchOptions, type AgentSession,
+  type WatchOptions,
 } from './bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 
 type Tokens = Parameters<typeof processConversation>[1];
 type Snapshot = ReturnType<typeof assistantSnapshot>;

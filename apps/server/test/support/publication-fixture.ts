@@ -15,8 +15,9 @@ import { z } from 'zod';
 import { buildServer } from '../../src/server.ts';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { connectBridge } from '../../src/chat/bridge.ts';
-import { assistantSnapshot, processConversation, type AgentSession }
+import { assistantSnapshot, processConversation }
   from '../../src/chat/bridge-conversation.ts';
+import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { testAuthConfig } from './test-auth-config.ts';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;

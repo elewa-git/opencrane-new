@@ -301,6 +301,9 @@ check. This exception grants no permission to read the conversation.
 After a chat closes, [Server](../../../apps/server/src/chat/close-cleanup.ts)
 passes its saved rows to
 [`@opencrane/conversations/closure-history`](src/turns/history/closure-history.ts).
+Import [Assistant and SavedTurns](src/turns/history/closure-history.types.ts)
+from `@opencrane/conversations/closure-history/types`.
+
 Count human requests in order. Separate reports of a start, saved endings
 and cancellations by cleanup. A private exit counts only when the computer
 bridge reports it for the original computer. Wait for that exit or loss of
@@ -337,6 +340,10 @@ on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started
 turn. Send the first remaining message in a frame with type `startTurnFrame`.
 The Computer still needs a signed pass to start work.
+
+Import [ChatRows, AgentSession and Upload](src/turns/messages/bridge-input.types.ts)
+from `@opencrane/conversations/bridge-input/types`. Cleanup reads the same ordered
+chat records as delivery.
 
 Check the saved session before including uploads. Exclude assistant output
 and recognise file delivery only for the current computer. A turn can use

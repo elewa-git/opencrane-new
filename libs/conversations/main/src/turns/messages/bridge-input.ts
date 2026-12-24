@@ -9,8 +9,6 @@ import { z } from 'zod';
 import type { ExecutionMode } from '../admission.ts';
 import type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
 
-export type { AgentSession, ChatRows, Upload } from './bridge-input.types.ts';
-
 /** Ask the Computer to start one turn from a saved message. */
 export const startTurnFrame = 'turn';
 
