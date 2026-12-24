@@ -16,6 +16,7 @@ Check permission again before making the connection and while it stays open.
 ## Main files
 
 - [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
+  [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Nightly preparation](decision-maintenance.ts) accepts only the saved scope and night.
 - [decision-request-body.ts](decision-request-body.ts) rejects an oversized or unreadable request.
 - [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.

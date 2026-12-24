@@ -16,7 +16,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { startDecision } from '@opencrane/models';
+import { startDecision, type ChildStartRequest } from '@opencrane/models';
 import { summonFixture } from './support/child-summon.ts';
 
 afterEach(() => vi.restoreAllMocks());
@@ -73,7 +73,9 @@ async function preservesPreparedChild(failure: Failure) {
       const event = envelope('test', `effect-${id}`, 'effect.resolved', charge);
       await actor.settle({ ...event, principal: { kind: 'human', id: 'alice' } });
     }
-    async function childStart(value: unknown) {
+    /** Record each admission attempt, including one whose response never reaches Server. */
+    async function childStart(value: ChildStartRequest)
+    {
       attempts++;
       try {
         if (!available) throw new Error('Decision unavailable');

@@ -1,17 +1,16 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
-import { childStartRoute, type ChildStartHandler } from './decision-child-start.ts';
+import { childStartRoute } from './decision-child-start.ts';
+import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
+  from './decision-operations.types.ts';
 import { readBody } from './decision-request-body.ts';
 
 const identifier = z.string().regex(/^[\w-]+$/u).max(200);
 const preparation = z.strictObject({ scopeId: identifier, nightId: identifier });
-export type MaintenancePrepare = (scopeId: string, nightId: string) =>
-  Promise<{ outcome: string }>;
 
 /** Ask the worker to retry when the outcome of a saved night is uncertain. */
 export async function maintenanceOrChildRoute(req: IncomingMessage, res: ServerResponse,
-  silo: string, identity: { jwks: JSONWebKeySet; issuer: string },
+  silo: string, identity: DecisionIssuer,
   childStart?: ChildStartHandler, maintenancePrepare?: MaintenancePrepare) {
   if (req.url !== '/maintenance/prepare' || req.method !== 'POST') {
     return childStartRoute(req, res, silo, identity, childStart);

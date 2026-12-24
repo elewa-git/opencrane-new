@@ -1,8 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
-import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import { readBody } from './decision-request-body.ts';
+import type { ChildStartHandler, DecisionIssuer } from './decision-operations.types.ts';
 
 const identifier = z.string().regex(/^[\w-]+$/u).max(200);
 const requestSchema = z.strictObject({
@@ -10,11 +10,10 @@ const requestSchema = z.strictObject({
 });
 const computerSchema = z.object({ typ: z.literal('computer'), silo: identifier,
   assistant: identifier, computer: identifier, generation: z.int().nonnegative() });
-export type ChildStartHandler = (value: unknown) => Promise<unknown>;
 
 /** Trust the signed computer pass for the identity and generation of a child start. */
 export async function childStartRoute(req: IncomingMessage, res: ServerResponse,
-  silo: string, identity: { jwks: JSONWebKeySet; issuer: string },
+  silo: string, identity: DecisionIssuer,
   childStart?: ChildStartHandler) {
   if (req.url !== '/child-start' || req.method !== 'POST') return false;
   try {

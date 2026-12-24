@@ -1367,8 +1367,9 @@ so the worker can stop retrying that night.
 
 The internal [child start route](decision-child-start.ts) accepts a signed computer pass
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
-It takes the assistant, computer and generation from the
-pass. The models process runs `startRecordedChild` with its single budget actor. That
+It takes the assistant, computer and generation from the pass.
+Use `ChildStartRequest` from `@opencrane/models` for the callback in Server.
+The models process runs `startRecordedChild` with its single budget actor. That
 command verifies the saved computer report and original child intent before allocating or
 recovering the root. It checks current model and access records, the exact prepared thread,
 remaining root cents and any saved root Stop before saving the computer turn start. The

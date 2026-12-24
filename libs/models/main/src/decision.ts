@@ -41,10 +41,10 @@ import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener, type ServerResponse } from 'node:http';
 import { once } from 'node:events';
-import type { JSONWebKeySet } from 'jose';
 import { computerCredentials, tokenVerifier, type tokenIssuer } from '@opencrane/auth';
-import type { ChildStartHandler } from './admission/decision-child-start.ts';
-import { maintenanceOrChildRoute, type MaintenancePrepare } from './admission/decision-maintenance.ts';
+import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
+  from './admission/decision-operations.types.ts';
+import { maintenanceOrChildRoute } from './admission/decision-maintenance.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
@@ -458,7 +458,7 @@ async function modelGrantHistory(actor: BudgetActor, model: string, route: strin
 /** Handle trusted service requests separately from an assistant's model or tool call. */
 async function internalRoutes(
   req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
-  identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
+  identity: DecisionIssuer, binding: Binding,
   providers?: ProviderVerificationOptions, childStart?: ChildStartHandler,
   maintenancePrepare?: MaintenancePrepare,
 ) {

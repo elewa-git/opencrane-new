@@ -2,7 +2,8 @@ import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { BudgetActor, budgets, rootTotals, startDecision } from '@opencrane/models';
+import { BudgetActor, budgets, rootTotals, startDecision, type ChildStartRequest }
+  from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events';
@@ -195,7 +196,7 @@ it('recovers the start from a saved computer report', savedReportStart);
 /** Only the signed pass can identify the computer starting a child. */
 async function signedDecisionRoute()
 {
-  const seen: unknown[] = [];
+  const seen: ChildStartRequest[] = [];
   function requireLeader() { return Promise.resolve(); }
   const admitted = {
     conversationId: 'child',
@@ -209,7 +210,7 @@ async function signedDecisionRoute()
     sharingClass: 'shared_only',
   } as const;
   /** Keep the admitted reply separate from the signed fields the callback receives. */
-  function childStart(value: unknown)
+  function childStart(value: ChildStartRequest)
   {
     seen.push(value);
     return Promise.resolve(admitted);

@@ -17,7 +17,7 @@ import { connectProjectionDb } from '@opencrane/projections';
 import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
 import { BudgetActor, startDecision, startGateway, startEgress, ingestUsage,
-  managedProviderCallsEnabled, decisionConversationReader }
+  managedProviderCallsEnabled, decisionConversationReader, type ChildStartRequest }
   from '@opencrane/models';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
@@ -146,7 +146,9 @@ try {
     function acknowledged() {
       return configurationWorker?.acknowledged() ?? null;
     }
-    async function childStart(value: unknown) {
+    /** Confirm leadership before asking Computers to recover the saved child start. */
+    async function childStart(value: ChildStartRequest)
+    {
       await requireDispatchLeader();
       const options = { store: events.store, silo, db: db.db, binding };
       return startRecordedChild(options, actor, value);

@@ -18,6 +18,7 @@ export { authorise as authoriseEffect, authoriseRead as authoriseEffectRead }
 export type { EffectAccessOptions } from './budgets/settlement/effect-access.types.ts';
 export { BudgetActor, migrateBudgetDefault } from './budgets/actor.ts';
 export { startDecision } from './decision.ts';
+export type { ChildStartRequest } from './admission/decision-operations.types.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './admission/gateway.ts';
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
 export { readBudget } from './budgets/budget-read.ts';
