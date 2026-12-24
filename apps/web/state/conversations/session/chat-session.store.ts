@@ -12,6 +12,7 @@ import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults } from '@opencrane/protocol/session-defaults';
+import { ConversationMode, SessionLookup } from '../list/conversation-list.types';
 import { SessionExecutionMode } from '../session-mode.types';
 import { chatListSchema, computerStateSchema, type ChatConversation }
   from '@opencrane/protocol';
@@ -232,20 +233,20 @@ export class ChatSessionStore implements OnDestroy {
   private async resumeRequested(id: string, revision: number, attempt: number): Promise<void> {
     const requested = await resumeAgentSession(id, this.conversations());
     if (!this.isCurrentLoad(revision, attempt)) return;
-    if (requested.kind === 'denied') {
+    if (requested.kind === SessionLookup.Denied) {
       this.clearDenied();
       return;
     }
-    if (requested.kind === 'unavailable') {
+    if (requested.kind === SessionLookup.Unavailable) {
       this.sessions.lookupFailed();
       throw new Error('Conversation lookup unavailable');
     }
-    if (requested.kind === 'changed') {
+    if (requested.kind === SessionLookup.Changed) {
       this.sessions.lookupFailed();
       this.errorValue.set('Conversation list changed again. Retry.');
       return;
     }
-    if (requested.kind === 'missing') {
+    if (requested.kind === SessionLookup.Missing) {
       this.sessions.linkMissing();
       return;
     }
@@ -276,7 +277,7 @@ export class ChatSessionStore implements OnDestroy {
     this.history.resetPosition();
     const conversation = this.conversations().find(row => row.conversationId === id);
     this.readMarker.setRow(conversation);
-    const configuration = conversation?.mode === 'agent_session'
+    const configuration = conversation?.mode === ConversationMode.Assistant
       ? sessionDefaults(conversation.assistantKind)
       : sessionDefaults(undefined);
     this.executionModeValue.set(configuration.executionMode);
@@ -489,7 +490,7 @@ export class ChatSessionStore implements OnDestroy {
     if (this.selected() && this.selected() !== conversationId) throw new Error('Retry belongs to another session');
     if (!this.selected()) {
       await postChat('/api/conversations', { id: `create-${conversationId}`,
-        conversationId, assistantId: this.selectedAssistantId(), mode: 'agent_session' });
+        conversationId, assistantId: this.selectedAssistantId(), mode: ConversationMode.Assistant });
       if (revision !== this.revision) return;
       // Access details appear after creation. Read again until they appear or the deadline passes.
       for (let attempt = 0; attempt < 50; attempt++) {

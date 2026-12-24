@@ -53,7 +53,24 @@ export const ConversationReadFailure = {
   Unavailable: 'unavailable',
 } as const;
 
+/** Distinguish an invalid link from a read that the member can retry. */
+export const SessionLookup = {
+  /** The member can open this assistant session. */
+  Found: 'found',
+  /** The conversation is absent or belongs to a different kind of chat. */
+  Missing: 'missing',
+  /** The member can no longer see this conversation. */
+  Denied: 'denied',
+  /** The browser could not check the link. */
+  Unavailable: ConversationReadFailure.Unavailable,
+  /** The list changed before the lookup finished. */
+  Changed: 'changed',
+} as const;
+
 /** Include the linked conversation only after confirming it belongs to an assistant. */
-export type AgentResume = { kind: 'found'; row: ChatConversation }
-  | { kind: 'missing' } | { kind: 'denied' } | { kind: 'unavailable' }
-  | { kind: 'changed' };
+export type AgentResume =
+  | { kind: typeof SessionLookup.Found; row: ChatConversation }
+  | { kind: typeof SessionLookup.Missing }
+  | { kind: typeof SessionLookup.Denied }
+  | { kind: typeof SessionLookup.Unavailable }
+  | { kind: typeof SessionLookup.Changed };
