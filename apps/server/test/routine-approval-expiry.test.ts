@@ -5,6 +5,7 @@ import { readApproval } from '@opencrane/models';
 import { expireRoutineApproval } from '../src/routine-approval-expiry.ts';
 import { expiryFixture } from './support/routine-expiry.ts';
 import { waitForDuplicateWindow } from './support/duplicate-window.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let fixture: Awaited<ReturnType<typeof expiryFixture>>;
 async function setup() { fixture = await expiryFixture(); }
@@ -175,7 +176,7 @@ async function refuses(kind: string) {
   async function* changed(...args: Parameters<typeof read>) {
     for await (const row of read(...args)) {
       const event = structuredClone(row.event);
-      const data = z.record(z.string(), z.unknown()).parse(event.data);
+      const data = savedEventFields.parse(event.data);
       if (event.type === 'tool.approval_requested' &&
           ['requesterId', 'turnId', 'assistantId'].includes(kind)) data[kind] = 'foreign';
       if (event.type === 'conversation.created') {
@@ -232,7 +233,7 @@ async function foreignProof(field: string) {
         yield row;
         continue;
       }
-      const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+      const data = savedEventFields.parse(row.event.data);
       yield { ...row, event: { ...row.event, data: { ...data, [field]: 'foreign' } } };
     }
   }

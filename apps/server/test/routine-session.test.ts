@@ -66,6 +66,7 @@ import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
 import { history } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -826,7 +827,7 @@ function routineInputTests() {
         }
         if (event.type === 'routine.due') {
           if (kind === 'claim') event.id = 'another-claim';
-          const data = z.record(z.string(), z.unknown()).parse(event.data);
+          const data: Record<string, EventPayload[string]> = savedEventFields.parse(event.data);
           if (kind === 'instructions') {
             const changed = { ...definition().definition,
               instructions: 'Changed instructions' };
@@ -836,7 +837,7 @@ function routineInputTests() {
         }
         if (event.type === 'message.posted' && kind === 'message') {
           const encrypted = ({ utterance: 'Changed input' });
-          const data = z.record(z.string(), z.unknown()).parse(event.data);
+          const data = savedEventFields.parse(event.data);
           event.data = { ...data, ...encrypted };
         }
         yield { ...row, event };
@@ -1698,7 +1699,7 @@ function routineRootTests() {
               yield row;
               continue;
             }
-            const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+            const data = savedEventFields.parse(row.event.data);
             yield { ...row, event: { ...row.event, data: { ...data, [field]: 'another' } } };
           }
         }
@@ -2235,14 +2236,14 @@ function routineRootTests() {
         if (target === 'routine-orders' && kind === 'lost read') throw new Error('private-canary');
         for await (const original of read(target, from, deadline)) {
           const row = structuredClone(original);
-          const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+          const data = savedEventFields.parse(row.event.data);
           if (row.event.type === 'conversation.created' && kind === 'preparation') {
             row.event.source = 'untrusted';
           }
           if (row.event.type === 'routine.due') {
             if (kind === 'claim') row.event.id = 'forged-claim';
             if (kind === 'occurrence') data['occurrenceId'] = 'other-occurrence';
-            const definition = z.record(z.string(), z.unknown()).parse(data['definition']);
+            const definition = savedEventFields.parse(data['definition']);
             if (kind === 'owner') definition['ownerId'] = 'bob';
             if (kind === 'payer') definition['payingGroupId'] = 'billing';
             data['definition'] = definition;
@@ -2354,7 +2355,7 @@ function routineRootTests() {
             continue;
           }
           if (field === 'missing') continue;
-          const data = z.record(z.string(), z.unknown()).parse(row.event.data);
+          const data = savedEventFields.parse(row.event.data);
           let value: string | number = 'forged';
           if (field === 'generation') value = 2;
           if (field === 'preparationDigest') value = '0'.repeat(64);

@@ -17,6 +17,7 @@ import * as toolPolicy from '../../../libs/models/main/src/tool-policy.ts';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { checkRoutineCompanyPreflight, routineCompanyPreflightFromCustody }
   from '../src/routine-company-preflight.ts';
+import { savedEventFields } from './support/events/saved-fields.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -541,8 +542,6 @@ async function teamGrantRevokedDuringLaterRead() {
 it('refuses a team grant revoked during a later team position read',
   teamGrantRevokedDuringLaterRead);
 
-const savedCompanyFields = z.record(z.string(), z.json());
-
 /** Repeat one saved change so its stream position advances during the access check. */
 function repeatCompanyChange(subject: string, rows: readonly StoredEvent[])
 {
@@ -550,7 +549,7 @@ function repeatCompanyChange(subject: string, rows: readonly StoredEvent[])
   if (!previous) {
     throw new Error('Expected a saved company change');
   }
-  const fields = savedCompanyFields.parse(previous.data);
+  const fields = savedEventFields.parse(previous.data);
   return envelope('test', subject, previous.type, fields);
 }
 

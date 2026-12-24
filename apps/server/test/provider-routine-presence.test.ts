@@ -292,8 +292,10 @@ async function changed(kind: string) {
           data: { memberId: 'admin', removedBy: 'admin' } };
         await nats.seed([removed]);
       } else if (kind === 'chat') {
-        const message = { ...event('chat', 'conversation-unrelated', 'message.posted'),
-          data: getEventDefinition('message.posted')?.example };
+        const data = getEventDefinition('message.posted')?.example;
+        if (!data)
+          throw new Error('Missing message example');
+        const message = { ...event('chat', 'conversation-unrelated', 'message.posted'), data };
         await nats.seed([message]);
         await runner.run(routines);
       } else {
