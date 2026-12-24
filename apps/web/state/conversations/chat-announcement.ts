@@ -1,6 +1,6 @@
 import type { ChatRow } from '@opencrane/protocol';
 import { isActiveTurn, isAgentTurn } from './chat-state';
-import type { Turn } from './chat-state.types';
+import { TurnAuthor, type Turn } from './chat-state.types';
 
 /** Announce live tool changes only after the conversation has caught up. */
 export function toolTransitionAnnouncement(
@@ -65,4 +65,14 @@ function finishedToolAnnouncement(
   if (status === 'completed') return `${callLabel} completed.`;
   if (status === 'failed') return `${callLabel} failed.`;
   return `${callLabel} finished without a reported result.`;
+}
+
+/** Identify the speaker for a reader navigating between transcript messages. */
+export function turnLabel(author: TurnAuthor): string
+{
+  if (author === TurnAuthor.Assistant)
+    return 'Agent reply';
+  if (author === TurnAuthor.You)
+    return 'Your message';
+  return 'Message';
 }

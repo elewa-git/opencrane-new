@@ -156,22 +156,22 @@
           </section>
         }
         @for (turn of chat.turns(); track turn.author + turn.id) {
-          @let privateReply = turn.author === 'agent' && chat.privateReply()?.turnId === turn.id
+          @let privateReply = turn.author === authors.Assistant && chat.privateReply()?.turnId === turn.id
             ? chat.privateReply() : null;
-          @let unavailable = turn.author === 'agent' && !privateReply && !teamSession()
+          @let unavailable = turn.author === authors.Assistant && !privateReply && !teamSession()
             && (chat.unavailablePrivateTurnId() === turn.id || (turn.state === 'lost' && !turn.text));
           <article class="message"
-            [class.closed-empty]="isClosedConversation() && turn.author === 'agent'
+            [class.closed-empty]="isClosedConversation() && turn.author === authors.Assistant
               && turn.state === 'working' && !turn.text"
-            [class.own]="turn.author === 'you'"
-            [class.agent-turn]="turn.author === 'agent'"
-            [class.file-turn]="hasScreenshotFile(turn.files, screenshots()) || !!turn.screenshotRejected"
-            [class.unroll]="turn.author === 'agent' && !!turn.text"
+            [class.own]="turn.author === authors.You"
+            [class.agent-turn]="turn.author === authors.Assistant"
+            [class.file-turn]="hasScreenshotFile(turn.files, fileView.screenshots()) || !!turn.screenshotRejected"
+            [class.unroll]="turn.author === authors.Assistant && !!turn.text"
             [class.highlighted]="isHighlighted(turn.tools)"
-            [attr.aria-label]="turn.author === 'agent' ? 'Agent reply' : turn.author === 'you' ? 'Your message' : 'Message'">
-            @if (turn.author !== 'you') { <span class="avatar" [class.agent]="turn.author === 'agent'" aria-hidden="true"><oc-icon [name]="turn.author === 'agent' ? 'agent' : 'open'" /></span> }
+            [attr.aria-label]="turnLabel(turn.author)">
+            @if (turn.author !== authors.You) { <span class="avatar" [class.agent]="turn.author === authors.Assistant" aria-hidden="true"><oc-icon [name]="turn.author === authors.Assistant ? 'agent' : 'open'" /></span> }
             <div class="message-content">
-              @if (turn.author !== 'you') { <header><strong>{{ turn.author === 'agent' ? 'Agent' : 'Participant' }}</strong><time>{{ time(turn.time) }}@if (turn.endedAt) { · {{ duration(turn.time, turn.endedAt) }}s }</time></header> }
+              @if (turn.author !== authors.You) { <header><strong>{{ turn.author === authors.Assistant ? 'Agent' : 'Participant' }}</strong><time>{{ time(turn.time) }}@if (turn.endedAt) { · {{ duration(turn.time, turn.endedAt) }}s }</time></header> }
               @for (tool of turn.tools; track tool.id) {
                 <oc-tool-activity-line [record]="tool"
                   (detailsOpened)="openToolDetails(tool, $event)" />
@@ -197,10 +197,10 @@
                     [detail]="memoryAdmissionDetail()" [showAction]="false" />
                 }
               }
-              @if (turn.text && turn.author === 'agent') {
+              @if (turn.text && turn.author === authors.Assistant) {
                 <div class="prose ink">
                   <oc-assistant-markdown [text]="turn.text" [conversationId]="chat.selected()"
-                    [availableFiles]="readableFiles()" [sharingAllowed]="true"
+                    [availableFiles]="fileView.readableFiles()" [sharingAllowed]="true"
                     [sharingBlocked]="!!reason() || !canShareFile()"
                     (fileShareRequested)="shareFile($event)"
                     (citationOpened)="preview.set($event)" (fileOpened)="preview.set($event)" />
@@ -209,36 +209,36 @@
                   }
                 </div>
               }
-              @if (turn.text && turn.author !== 'agent') {
+              @if (turn.text && turn.author !== authors.Assistant) {
                 <div class="prose">
                   <oc-assistant-markdown [text]="turn.text" [inlineOnly]="true"
-                    [conversationId]="chat.selected()" [availableFiles]="readableFiles()"
+                    [conversationId]="chat.selected()" [availableFiles]="fileView.readableFiles()"
                     (citationOpened)="preview.set($event)" (fileOpened)="preview.set($event)" />
                 </div>
               }
-              @if (turn.author === 'you') { <time class="own-time">{{ time(turn.time) }}</time> }
-              @if (turn.author === 'agent' && turn.state === 'working' && turn.text
+              @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
+              @if (turn.author === authors.Assistant && turn.state === 'working' && turn.text
                 && chat.computer() !== 'recovering' && !isClosedConversation()) {
                 <div class="writing"><oc-fold-loader /><em>Writing…</em>
                   <button type="button" [disabled]="chat.busy()" (click)="chat.stop()">Stop</button>
                 </div>
               }
-              @if (turn.author === 'agent' && chat.stopNotConfirmedFor(turn.id)
+              @if (turn.author === authors.Assistant && chat.stopNotConfirmedFor(turn.id)
                 && !isClosedConversation()) {
                 <p class="turn-status failed" role="status">Stop not confirmed. The agent may still be working.</p>
               }
-              @if (turn.author === 'agent' && turn.state === 'working' && !turn.text
+              @if (turn.author === authors.Assistant && turn.state === 'working' && !turn.text
                 && !turn.budgetStop && !privateReply && !unavailable
                 && !isClosedConversation()) {
                 <div class="folding" role="status"><oc-fold-loader /> Folding…</div>
               }
               @for (file of turn.files; track file) {
-                @let saved = attachment(file);
+                @let saved = fileView.attachment(file);
                 <oc-conversation-file-card [conversationId]="chat.selected()" [path]="file"
                   [createdAt]="turn.time" [createdBy]="fileCreator(turn.author)"
-                  [downloadAllowed]="canDownload(file)"
+                  [downloadAllowed]="fileView.canDownload(file)"
                   [screenshot]="screenshotFacts(saved)" [scanWarning]="savedScanWarning(saved)"
-                  [thumbnailUrl]="imageThumbnailUrl(chat.selected(), file, canDownloadPreview(file))"
+                  [thumbnailUrl]="imageThumbnailUrl(chat.selected(), file, fileView.canDownloadPreview(file))"
                   (opened)="preview.set($event)" (filesOpened)="showFiles()" />
               }
               @if (turn.screenshotRejected) {
@@ -251,7 +251,7 @@
                   [reconnectedAt]="chat.reconnectedAt()" [endedAt]="turn.endReportedAt ?? ''"
                   [denied]="chat.denied()" />
               }
-              @if (turn.author === 'agent' && turn.state !== 'working' && !privateReply && !unavailable) {
+              @if (turn.author === authors.Assistant && turn.state !== 'working' && !privateReply && !unavailable) {
                 <p class="turn-status" [class.stopped]="turn.state === 'stopped'"
                   [class.failed]="turn.state === 'failed' || turn.state === 'lost'"
                   role="status">
@@ -276,13 +276,13 @@
         }
         @if (!chat.denied() && !isClosedConversation()
           && (!teamSession() || chat.executionMode() === 'memory_free')) {
-          <div class="capture-line" [class.sr-only]="captureLineVisuallyHidden()"
+          <div class="capture-line" [class.sr-only]="fileView.captureLineVisuallyHidden()"
             [attr.role]="panelExpanded() || chat.loading() ? null : 'status'"
             [attr.aria-live]="panelExpanded() || chat.loading() ? null : 'polite'">
-            @if (showCaptureLine()) {
-              <oc-capture-status [capture]="captureViewModel()" [busy]="captureBusy()"
-                [checking]="statusChecking()" [announce]="!panelExpanded() && !chat.loading()"
-                (action)="captureAction()" (repeated)="repeatCapture()" />
+            @if (fileView.showCaptureLine()) {
+              <oc-capture-status [capture]="fileView.captureViewModel()" [busy]="fileView.captureBusy()"
+                [checking]="fileView.statusChecking()" [announce]="!panelExpanded() && !chat.loading()"
+                (action)="fileView.captureAction()" (repeated)="fileView.repeatCapture()" />
             }
           </div>
         }
@@ -642,7 +642,7 @@
       (keydown)="panelTabKeydown($event)">
       <button type="button" role="tab" [attr.aria-selected]="panelTab() === 'files'"
         (click)="panelTab.set('files')">
-        Files<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ files().length + chat.attachments().length }} }</small>
+        Files<small class="tab-count">@if (chat.denied()) { –<span class="sr-only"> unavailable</span> } @else { {{ fileView.files().length + chat.attachments().length }} }</small>
       </button>
       <button type="button" role="tab" [attr.aria-selected]="panelTab() === 'activity'"
         (click)="panelTab.set('activity')">
@@ -653,11 +653,11 @@
     </div>
     @if (panelTab() !== 'memory' && chat.selected() && !chat.denied()
       && !isClosedConversation()) {
-      <oc-live-view [conversationId]="chat.selected()" [capture]="captureViewModel()"
-        [captureBusy]="captureBusy()" [captureChecking]="statusChecking()"
-        [captureCanStart]="captureCanStart()"
-        (captureRequested)="startCapture()"
-        (captureRepeated)="repeatCapture()" (captureStatusChecked)="checkCaptureStatus()" />
+      <oc-live-view [conversationId]="chat.selected()" [capture]="fileView.captureViewModel()"
+        [captureBusy]="fileView.captureBusy()" [captureChecking]="fileView.statusChecking()"
+        [captureCanStart]="fileView.captureCanStart()"
+        (captureRequested)="fileView.startCapture()"
+        (captureRepeated)="fileView.repeatCapture()" (captureStatusChecked)="fileView.checkCaptureStatus()" />
     }
     @if (panelTab() !== 'memory' && chat.selected()) {
       <a class="audit-link" [href]="'/history/' + chat.selected()">Action history</a>
@@ -667,8 +667,8 @@
         @if (chat.denied()) {
           <oc-shared-state kind="access_changed" message="Files unavailable" [showAction]="false" />
         } @else {
-        @if (uploads().length) { <h2>Attached by you · {{ uploads().length }}</h2> }
-        @for (file of uploads(); track file.fileId) {
+        @if (fileView.uploads().length) { <h2>Attached by you · {{ fileView.uploads().length }}</h2> }
+        @for (file of fileView.uploads(); track file.fileId) {
           <button type="button" class="panel-file" (click)="preview.set(file.path)">
             <span class="file-type" [attr.data-type]="type(file.name)">{{ type(file.name) }}</span>
             <span class="file-name">
@@ -680,14 +680,14 @@
             <small>saved</small>
           </button>
         }
-        @if (screenshots().length) { <h2>Screenshots · {{ screenshots().length }}</h2> }
+        @if (fileView.screenshots().length) { <h2>Screenshots · {{ fileView.screenshots().length }}</h2> }
         @if (chat.selected() && !chat.loading() && !chat.denied() && !chat.error()
-          && !chat.busy() && !screenshots().length) {
+          && !chat.busy() && !fileView.screenshots().length) {
           <oc-shared-state kind="not_configured" message="No screenshots yet"
             detail="Open the computer viewer and choose Screenshot. Files you attach or create appear here."
             [showAction]="false" />
         }
-        @for (file of screenshots(); track file.fileId) {
+        @for (file of fileView.screenshots(); track file.fileId) {
           <button type="button" class="panel-file screenshot-panel-file"
             (click)="preview.set(file.path)">
             <img class="screenshot-thumbnail" [src]="fileUrl(chat.selected(), file.path, true)" alt=""
@@ -695,12 +695,12 @@
             <span class="file-type screenshot-type" hidden>{{ type(file.name) }}</span>
             <span class="screenshot-panel-details">
               <span class="file-name">{{ file.name }}</span>
-              <small>{{ capturedLine(file) }}</small>
+              <small>{{ fileView.capturedLine(file) }}</small>
             </span>
           </button>
         }
-        @if (files().length) { <h2>Created by assistant · {{ files().length }}</h2> }
-        @for (file of files(); track file) {
+        @if (fileView.files().length) { <h2>Created by assistant · {{ fileView.files().length }}</h2> }
+        @for (file of fileView.files(); track file) {
           <button type="button" class="panel-file created" (click)="preview.set(file)">
             <span class="panel-file-paper" [ocDogEar]="true">
               <span class="file-type" [attr.data-type]="type(file)">{{ type(file) }}</span>
@@ -760,7 +760,7 @@
     <a href="/workspace/conversations" target="_blank" rel="noopener">Search all conversations in a new tab</a>
   </dialog>
   @if (preview()) { <oc-file-preview [path]="preview()" [conversationId]="chat.selected()"
-    [screenshot]="screenshotFacts(attachment(preview()))" [createdBy]="screenshotCreator(preview())"
-    [conversationTitle]="title()" [downloadAllowed]="canDownloadPreview(preview())"
+    [screenshot]="screenshotFacts(fileView.attachment(preview()))" [createdBy]="fileView.screenshotCreator(preview())"
+    [conversationTitle]="title()" [downloadAllowed]="fileView.canDownloadPreview(preview())"
     (accessCheckRequested)="chat.refresh()" (closed)="preview.set('')" /> }
 </div>

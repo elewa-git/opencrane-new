@@ -158,8 +158,8 @@ async function refusesCaptureAfterClose()
   const start = vi.spyOn(capture, 'start');
   const repeat = vi.spyOn(capture, 'repeat');
   const refresh = vi.spyOn(screen['chat'], 'refresh');
-  await screen['startCapture']();
-  await screen['repeatCapture']();
+  await screen['fileView'].startCapture();
+  await screen['fileView'].repeatCapture();
   expect(start).not.toHaveBeenCalled();
   expect(repeat).not.toHaveBeenCalled();
   expect(refresh).not.toHaveBeenCalled();
@@ -176,17 +176,17 @@ async function checksOnlyOnce()
   const context = await createCaptureWorkspace();
   const screen = context.fixture.componentInstance;
   context.setReply(0);
-  await screen['startCapture']();
-  expect(screen['captureCanStart']()).toBe(false);
+  await screen['fileView'].startCapture();
+  expect(screen['fileView'].captureCanStart()).toBe(false);
   const refresh = vi.spyOn(screen['chat'], 'refresh');
   refresh.mockResolvedValue(true);
-  const first = screen['checkCaptureStatus']();
-  expect(screen['captureBusy']()).toBe(true);
-  const second = screen['checkCaptureStatus']();
+  const first = screen['fileView'].checkCaptureStatus();
+  expect(screen['fileView'].captureBusy()).toBe(true);
+  const second = screen['fileView'].checkCaptureStatus();
   await Promise.all([first, second]);
   expect(refresh).toHaveBeenCalledOnce();
-  expect(screen['captureBusy']()).toBe(false);
-  expect(screen['captureCanStart']()).toBe(true);
+  expect(screen['fileView'].captureBusy()).toBe(false);
+  expect(screen['fileView'].captureCanStart()).toBe(true);
   expect(screen['panelTab']()).toBe('files');
   expect(screen['panel']()).toBe(true);
   context.fixture.destroy();
@@ -200,7 +200,7 @@ it('reads status without sending another screenshot request', async () => {
   await context.fixture.componentInstance['capture'].start('chat', []);
   const screenshotPosts = context.calls.filter(call =>
     call.startsWith('POST ') && call.includes('/screenshots')).length;
-  await context.fixture.componentInstance['checkCaptureStatus']();
+  await context.fixture.componentInstance['fileView'].checkCaptureStatus();
   const finalScreenshotPosts = context.calls.filter(call =>
     call.startsWith('POST ') && call.includes('/screenshots')).length;
   expect(finalScreenshotPosts).toBe(screenshotPosts);
@@ -216,12 +216,12 @@ it('reads status without sending another screenshot request', async () => {
 it('does not say Files were read after a failed status read', async () => {
   const context = await createCaptureWorkspace();
   context.setReply(0);
-  await context.fixture.componentInstance['startCapture']();
+  await context.fixture.componentInstance['fileView'].startCapture();
   context.fixture.detectChanges();
   expect(context.fixture.componentInstance['capture'].state().phase).toBe('unknown');
 
   context.setMessageStatus(500);
-  await context.fixture.componentInstance['checkCaptureStatus']();
+  await context.fixture.componentInstance['fileView'].checkCaptureStatus();
   context.fixture.detectChanges();
 
   expect(context.root.textContent).toContain("Couldn't load newer messages");
@@ -251,7 +251,7 @@ it('clears a previous load error after a successful refresh on a healthy list', 
 
 it('shows one card and keeps the saved announcement when the feed contains its file', async () => {
   const context = await createCaptureWorkspace();
-  await context.fixture.componentInstance['startCapture']();
+  await context.fixture.componentInstance['fileView'].startCapture();
   await vi.waitFor(() => expect(context.root.querySelectorAll('.screenshot-card'))
     .toHaveLength(1));
   const status = context.root.querySelector('.capture-line');
@@ -263,7 +263,7 @@ it('shows one card and keeps the saved announcement when the feed contains its f
 
 it('keeps the already-saved line for a repeated response with one card', async () => {
   const context = await createCaptureWorkspace([screenshotRow(1)]);
-  await context.fixture.componentInstance['startCapture']();
+  await context.fixture.componentInstance['fileView'].startCapture();
   await vi.waitFor(() => expect(context.root.querySelectorAll('.screenshot-card'))
     .toHaveLength(1));
   context.fixture.detectChanges();
@@ -277,7 +277,7 @@ it('keeps the already-saved line for a repeated response with one card', async (
 it('shows one transcript rejection after the matching rejected event arrives', async () => {
   const context = await createCaptureWorkspace();
   context.setReply(422);
-  await context.fixture.componentInstance['startCapture']();
+  await context.fixture.componentInstance['fileView'].startCapture();
   await vi.waitFor(() => expect(context.root.textContent).toContain('Screenshot rejected'));
   expect(context.root.querySelectorAll('.message-content oc-shared-state .message'))
     .toHaveLength(1);

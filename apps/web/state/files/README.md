@@ -16,6 +16,13 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+The [workspace file store](workspace-files.store.ts) matches assistant files and
+screenshots to the current [session](workspace-files.types.ts). It opens Files
+after a successful status check. An ordinary upload is for its sender. A
+screenshot can be read by other participants, and an assistant file needs a
+matching saved attachment before the conversation creator can preview it.
+Server checks access again when serving the file.
+
 A [capture phase](screenshot-capture.types.ts) describes the browser request.
 A saved file id, a rejection and a reply that needs a history check each
 offer a different action. The file creator label is for display only.
