@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import {
   ToolDispatchEvidence,
@@ -15,9 +15,9 @@ const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
 function checksAdapterEvidence() {
   const response = { ...example, outcome: 'responded', evidence: 'adapter_response_received',
     adapter };
-  expect(toolDispatchRecordedDataSchema.safeParse(response).success).toBe(true);
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(response).success);
   const unknown = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
-  expect(toolDispatchRecordedDataSchema.safeParse(unknown).success).toBe(true);
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(unknown).success);
   const invalid = [
     { ...response, adapter: undefined }, { ...response, outcome: 'not_dispatched' },
     { ...unknown, outcome: 'responded' }, { ...example, adapter },
@@ -27,7 +27,7 @@ function checksAdapterEvidence() {
     { ...response, adapter: { ...adapter, url: 'https://external.example.test' } },
   ];
   for (const value of invalid) {
-    expect(toolDispatchRecordedDataSchema.safeParse(value).success).toBe(false);
+    assert.isFalse(toolDispatchRecordedDataSchema.safeParse(value).success);
   }
 }
 it('requires strict adapter bindings and matching remote outcomes', checksAdapterEvidence);
@@ -35,7 +35,7 @@ it('requires strict adapter bindings and matching remote outcomes', checksAdapte
 function checksUnsentAdapterEvidence() {
   const refused = { ...example, outcome: 'not_dispatched',
     evidence: 'adapter_dispatch_refused', adapter };
-  expect(toolDispatchRecordedDataSchema.safeParse(refused).success).toBe(true);
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(refused).success);
   const invalid = [
     { ...refused, adapter: undefined },
     { ...refused, outcome: 'responded' },
@@ -43,7 +43,7 @@ function checksUnsentAdapterEvidence() {
     { ...refused, requestId: '00000000-0000-4000-8000-000000000002' },
   ];
   for (const value of invalid) {
-    expect(toolDispatchRecordedDataSchema.safeParse(value).success).toBe(false);
+    assert.isFalse(toolDispatchRecordedDataSchema.safeParse(value).success);
   }
 }
 it('binds proved remote non-dispatch to the original start', checksUnsentAdapterEvidence);
@@ -65,10 +65,10 @@ function checksWireValues()
     AdapterDispatchRefused: 'adapter_dispatch_refused',
   };
   const fields = toolDispatchRecordedDataSchema.shape;
-  expect(ToolDispatchOutcome).toEqual(outcomes);
-  expect(ToolDispatchEvidence).toEqual(evidence);
-  expect(fields.outcome.options).toEqual(Object.values(outcomes));
-  expect(fields.evidence.options).toEqual(Object.values(evidence));
+  assert.deepEqual(ToolDispatchOutcome, outcomes);
+  assert.deepEqual(ToolDispatchEvidence, evidence);
+  assert.deepEqual(fields.outcome.options, Object.values(outcomes));
+  assert.deepEqual(fields.evidence.options, Object.values(evidence));
 }
 
 it('keeps the recorded outcomes and evidence readable on replay', checksWireValues);
