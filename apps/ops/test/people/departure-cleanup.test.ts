@@ -12,7 +12,7 @@ import { grantGivenDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections/testing';
 import { field, history, lifecycleHandlers } from '@opencrane/computers';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 
@@ -118,7 +118,7 @@ afterEach(close);
 
 async function deliver() {
   expect(dispatcherHandlerNames({})).toContain('cleanup-departure');
-  const module = await import('../src/departure-cleanup.ts');
+  const module = await import('../../src/departure-cleanup.ts');
   function clock() {
     return Date.parse('2026-10-13T12:00:00Z');
   }

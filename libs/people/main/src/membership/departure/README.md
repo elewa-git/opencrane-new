@@ -29,5 +29,5 @@ Run from the repository root with `PG_TEST_URL`, the NATS test server and
 OpenFGA available. The tests include retries, rejoining and a late computer claim.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/departure-cleanup.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/people/departure-cleanup.test.ts
 ```

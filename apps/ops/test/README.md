@@ -15,6 +15,7 @@ have additional prerequisites in the [operations guide](../README.md).
 
 - [Gateway checks](gateway/README.md) cover Computer credentials and tool catalogue updates.
 - [Onboarding](onboarding/README.md) checks how joining starts an assistant and saves welcome answers.
+- [People](people/README.md) checks which permissions change when a member leaves.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.
 - [Dispatcher tests](workers/dispatch/README.md) check how workers respond to saved changes.
