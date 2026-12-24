@@ -4,17 +4,9 @@ import { readStreamSummary, wireSubject, WrongSiloError,
   type EventStore, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
-import type { z } from 'zod';
 import { MemberAccessRefused } from '@opencrane/people';
 
-type ResourceFacts = {
-  group?: z.infer<typeof teamCreatedDataSchema>;
-  assistant?: z.infer<typeof assistantCreatedDataSchema>;
-  active: boolean;
-  personal: boolean;
-  retired: boolean;
-};
-type ResourceChoice = { id: string; displayName: string; sequence: number };
+import type { ResourceChoice, ResourceFacts } from './budget-resource.types.ts';
 
 /**
  * Start each spending choice with no recorded owner or identity until its creation event arrives.

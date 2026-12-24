@@ -11,6 +11,7 @@ Return the observed positions to the caller making a change.
 
 - [budget-choices.ts](budget-choices.ts) loads one page and looks up the saved limits.
 - [budget-resource.ts](budget-resource.ts) checks groups, assistants and computers.
+- [Resource types](budget-resource.types.ts) distinguish saved facts from fields shown to the caller.
 - [budget-scope.ts](budget-scope.ts) checks the selected payer and handles refusals.
 
 ## How it connects
