@@ -20,7 +20,7 @@ import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { readEventFields } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';
 

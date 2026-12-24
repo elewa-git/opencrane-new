@@ -12,7 +12,7 @@ import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
 import { applyBudget, budgetStopId } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
-import { data } from '@opencrane/events-envelope';
+import { data } from '@opencrane/events-envelope/fields';
 
 type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number],
   { mode: 'agent_session' }>;

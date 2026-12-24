@@ -15,7 +15,7 @@ import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
 import { computerTurnClosedDataSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';

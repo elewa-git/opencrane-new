@@ -29,7 +29,7 @@ flowchart LR
 - Check the event id, type, source, time, subject and silo.
 - Check optional details about the person or process that caused the change.
 - Verify the order of earlier Computer reports included with a new report.
-- Let a reader validate a record's data with the schema it supplies.
+- Let a reader [check saved fields](src/fields.ts) with the schema it supplies.
 
 ## Processes it handles
 

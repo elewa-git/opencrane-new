@@ -23,6 +23,7 @@ increase strictly and stay below the current number.
 
 `eventEnvelopeSchema` checks the data with the validator supplied by its caller.
 Use the [catalogue parser](../main/src/parse.ts) to select it by event type.
-`data` and `readEventFields` require an object with string keys. A malformed
+Import [`data` and `readEventFields`](src/fields.ts) from
+`@opencrane/events-envelope/fields`. Both require an object with string keys. A malformed
 container throws. For a valid container, `readEventFields` returns the supplied
 schema's parse result. Every call reads the current payload afresh.

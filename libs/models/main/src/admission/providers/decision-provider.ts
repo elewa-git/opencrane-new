@@ -11,7 +11,7 @@ import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ProviderSecrets } from '@opencrane/secrets';
 import { isActiveModel } from '@opencrane/models-pricing';
-import { readEventFields } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 
 // Check only the model in use. Other entries do not change its availability.
 const savedSelection = z.object({

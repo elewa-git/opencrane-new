@@ -13,7 +13,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
-import { data } from '@opencrane/events-envelope';
+import { data } from '@opencrane/events-envelope/fields';
 import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';
 import { initialiseBudgetProjection, rebuildBudgetProjection } from '../src/budgets/accounting/rebuild.ts';
 import * as models from '../src/index.ts';

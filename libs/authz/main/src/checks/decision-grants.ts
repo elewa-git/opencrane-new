@@ -4,7 +4,7 @@ import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { legacyIdentifierTextSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 
 /** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;

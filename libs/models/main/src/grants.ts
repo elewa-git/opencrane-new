@@ -14,7 +14,7 @@ import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { models } from '@opencrane/models-pricing';
-import { data } from '@opencrane/events-envelope';
+import { data } from '@opencrane/events-envelope/fields';
 
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';

@@ -4,7 +4,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope';
 import { grantStream, memberAuthorisation } from '../members.ts';
 import type { Binding } from '../client.ts';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
-import { data } from '@opencrane/events-envelope';
+import { data } from '@opencrane/events-envelope/fields';
 import { memberStateTypes } from './member-state-types.ts';
 import type { DecisionGrants, DecisionGrantRow } from './decision-grants.ts';
 import { confirmCatalogueRenewal } from './catalogue-renewal.ts';

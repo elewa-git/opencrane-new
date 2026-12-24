@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import { legacyIdentifierTextSchema } from '@opencrane/events';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
-import { readEventFields } from '@opencrane/events-envelope';
+import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import { prepareMemoryActivity } from './memory-context.ts';
 

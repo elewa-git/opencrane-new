@@ -6,7 +6,8 @@
   "description": "Check the fields every saved change carries.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/envelope.ts"
+    ".": "./src/envelope.ts",
+    "./fields": "./src/fields.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
