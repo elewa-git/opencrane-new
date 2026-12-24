@@ -37,7 +37,7 @@
       <button type="button" (click)="store.toggleHelp()"
         [attr.aria-expanded]="store.helpOpen()" aria-controls="chatgpt-help">How to enable</button>
     } @else if (plan.status === statuses.Failed) {
-      <button type="button" (click)="store.request(actions.Status)"
+      <button type="button" (click)="store.request(actions.Check)"
         [disabled]="!!store.pending()">Check again</button>
     } @else if (plan.status === statuses.Connected) {
       <button type="button" (click)="store.confirmDisconnect(true)"

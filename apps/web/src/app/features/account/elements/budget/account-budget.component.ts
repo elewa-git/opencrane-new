@@ -3,6 +3,7 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnChanges, type OnDestroy,
 } from '@angular/core';
+import { AccountNotice } from '../../../../../../state/account/account.types';
 import { AccountBudgetStore } from '../../../../../../state/account/account-budget.store';
 import { ConnectionState, WebSocketService } from '../../../../../../state/connection/websocket.service';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
@@ -35,6 +36,8 @@ export class AccountBudgetComponent implements OnChanges, OnDestroy
   readonly budget = this.store.budget;
   /** Use the same connection states when showing a retry. */
   protected readonly connection = ConnectionState;
+  /** Use the same access and read outcomes as the profile. */
+  protected readonly notices = AccountNotice;
   protected readonly money = money;
 
   /** Remove the old amount before showing the next member. */

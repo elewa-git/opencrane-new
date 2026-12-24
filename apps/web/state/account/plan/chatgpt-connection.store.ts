@@ -75,7 +75,7 @@ export class ChatGptConnectionStore
   refresh(): void
   {
     if (!this.confirming())
-      void this.request(Action.Status);
+      void this.request(Action.Check);
   }
 
   /** Stop showing usage and cancel account requests when the member leaves this view. */
@@ -104,7 +104,7 @@ export class ChatGptConnectionStore
     try
     {
       const options: RequestInit = { cache: 'no-store', signal, redirect: 'error' };
-      if (action !== Action.Status)
+      if (action !== Action.Check)
       {
         const body = action === Action.Start ? { action, returnTo: this.returnTo() } : { action };
         options.method = 'POST';
@@ -130,9 +130,9 @@ export class ChatGptConnectionStore
         this.navigate(result.url);
         return;
       }
-      this.recoverableValue.set(result.status === PlanStatus.Failed && action === Action.Status);
+      this.recoverableValue.set(result.status === PlanStatus.Failed && action === Action.Check);
       this.accountValue.set(result);
-      if (action !== Action.Status)
+      if (action !== Action.Check)
         this.messageValue.set('');
       if (action === Action.Disconnect && result.status === PlanStatus.Ready)
       {

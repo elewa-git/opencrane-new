@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import type { AccountResponse } from '@opencrane/protocol';
 import {
-  AccountStage, Assignment, MembershipSource, NextStep,
+  AccountNotice, AccountStage, Assignment, MembershipSource, NextStep,
 } from '../../../../../state/account/account.types';
 import { AccountStore } from '../../../../../state/account/account.store';
 import { organisationName } from '../../../core/organisation-name';
@@ -24,7 +24,10 @@ const roleLabels = {
 /** Use a neutral label when a sign-in claim or the configured organisation name is absent. */
 function displayValue(value: string | null): string
 {
-  return value?.trim() || 'Not provided';
+  const supplied = value?.trim();
+  if (supplied)
+    return supplied;
+  return 'Not provided';
 }
 
 /** Ask for a fresh account check when this page returns to view. */
@@ -47,6 +50,8 @@ export class AccountScreenComponent implements OnDestroy
   protected readonly store = new AccountStore(
     this.changeDetector.detectChanges.bind(this.changeDetector),
   );
+  /** Use the notices shared with the member’s budget card. */
+  protected readonly notices = AccountNotice;
   protected readonly stages = AccountStage;
   protected readonly assignment = Assignment;
   protected readonly membershipSource = MembershipSource;

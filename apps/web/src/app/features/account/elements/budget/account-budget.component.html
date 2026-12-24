@@ -8,7 +8,7 @@
     }
   </header>
   @if (store.accessLost()) {
-    <oc-shared-state kind="access_changed" message="Your budget is no longer available"
+    <oc-shared-state [kind]="notices.AccessChanged" message="Your budget is no longer available"
       detail="Sign in again to check your access." [showAction]="false" />
   } @else if (budget(); as current) {
     @if (current.limitCents === null) {
@@ -47,9 +47,9 @@
       Shared spending may reduce
       what’s available sooner. Your provider sets separate usage limits.</p>
   } @else if (store.connectionState() === connection.Closed || store.connectionState() === connection.Reconnecting) {
-    <oc-shared-state kind="failed" message="Couldn't load your budget"
+    <oc-shared-state [kind]="notices.Failed" message="Couldn't load your budget"
       detail="Reconnecting to live updates." [safeToRetry]="true" (action)="store.connect()" />
   } @else {
-    <oc-shared-state kind="checking" message="Loading your budget" [showAction]="false" />
+    <oc-shared-state [kind]="notices.Checking" message="Loading your budget" [showAction]="false" />
   }
 </section>

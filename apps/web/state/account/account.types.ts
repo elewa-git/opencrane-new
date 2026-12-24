@@ -1,6 +1,16 @@
 /** @file Derive account display choices and membership details from the checked reply. */
 
-import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol';
+import { accountResponseSchema, sharedStateKindSchema, type AccountResponse } from '@opencrane/protocol';
+
+/** Keep profile and budget notices in step with the shared status component. */
+export const AccountNotice = {
+  /** Wait for fresh account details before displaying private information. */
+  Checking: sharedStateKindSchema.enum.checking,
+  /** Hide information the current account can no longer read. */
+  AccessChanged: sharedStateKindSchema.enum.access_changed,
+  /** Offer another check after a temporary problem. */
+  Failed: sharedStateKindSchema.enum.failed,
+} as const;
 
 /** Distinguish a missing session from lost access or a temporary failure. */
 export const AccountStage = {
@@ -11,7 +21,7 @@ export const AccountStage = {
   /** Hide the account when the server no longer admits this member. */
   Refused: 'refused',
   /** Offer a fresh account check after a temporary problem. */
-  Failed: 'failed',
+  Failed: AccountNotice.Failed,
   /** Open the budget and plan controls for this member. */
   Ready: 'ready',
 } as const;

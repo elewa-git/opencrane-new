@@ -31,7 +31,7 @@ export type Status = Exclude<ChatGptResult, {
 /** Keep personal checks distinct from requests that change the link. */
 export const Action = {
   /** Check the saved connection without changing it. */
-  Status: 'status',
+  Check: 'status',
   /** Start consent and return to the page that requested it. */
   Start: 'start',
   /** Remove the existing link after confirmation. */

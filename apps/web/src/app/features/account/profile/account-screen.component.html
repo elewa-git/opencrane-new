@@ -7,16 +7,16 @@
   <p class="sr-only" role="status" aria-live="polite">{{ store.message() }}.</p>
   <div [attr.aria-busy]="current.kind === stages.Loading ? 'true' : null">
     @if (current.kind === stages.Loading) {
-      <oc-shared-state kind="checking" [message]="store.message()" [showAction]="false" />
+      <oc-shared-state [kind]="notices.Checking" [message]="store.message()" [showAction]="false" />
     } @else if (current.kind === stages.SignedOut) {
-      <oc-shared-state kind="access_changed" [message]="store.message()" [showAction]="false" />
+      <oc-shared-state [kind]="notices.AccessChanged" [message]="store.message()" [showAction]="false" />
       <a class="account-link" href="/">Sign in again</a>
     } @else if (current.kind === stages.Refused) {
-      <oc-shared-state kind="access_changed" [message]="store.message()"
+      <oc-shared-state [kind]="notices.AccessChanged" [message]="store.message()"
         detail="Ask an owner or admin in your organisation to check your membership."
         [showAction]="false" />
     } @else if (current.kind === stages.Failed) {
-      <oc-shared-state kind="failed" [message]="store.message()"
+      <oc-shared-state [kind]="notices.Failed" [message]="store.message()"
         [safeToRetry]="true" (action)="store.retryAccount(returnFocus)" />
     } @else if (current.kind === stages.Ready) {
       <div class="account-details">
