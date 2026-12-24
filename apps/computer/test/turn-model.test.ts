@@ -7,6 +7,97 @@ import { reportJournal, wireReport, type BridgeReport } from '../src/reports/rep
 import { turnRunner } from '../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../src/turns/driver/turn-driver.types.ts';
 import { readAcknowledgedGrant } from '../src/turns/active/grant.ts';
+import { GrantRequests } from '../src/turns/active/grant-requests.ts';
+import type { TurnRunnerState } from '../src/turns/active/runner.types.ts';
+
+function pendingGrant()
+{
+  const directory = mkdtempSync(`${tmpdir()}/pending-grant-`);
+  const driver = { journal: `${directory}/reports` };
+  const journal = reportJournal(driver);
+  const turn = { id: 'turn', assistantId: 'assistant', conversationId: 'chat' };
+  const first = journal.append(turn, 'turn_started');
+  const second = journal.append(turn, 'turn_started');
+  const state: Pick<TurnRunnerState, 'waiting'> = { waiting: new Map() };
+  const sent: BridgeReport[] = [];
+  const send = sent.push.bind(sent);
+  const requests = new GrantRequests(journal, send, state);
+
+  function dispose()
+  {
+    rmSync(directory, { recursive: true, force: true });
+  }
+
+  return { first, second, requests, state, sent, dispose };
+}
+
+async function waitsForMatchingGrant()
+{
+  const { first, second, requests, state, sent, dispose } = pendingGrant();
+  try
+  {
+    const grant = requests.waitForGrant(second.sequence, second);
+    deepStrictEqual(sent, [second]);
+    const token = 'grant';
+    const expiresAt = Date.now() + 30_000;
+    const valid = { token, expiresAt };
+    const retry = { ...valid, retryable: true };
+    requests.acknowledge(first.sequence, valid);
+    requests.acknowledge(second.sequence, retry);
+    requests.acknowledge(second.sequence, { token, expiresAt: Number.NaN });
+    requests.acknowledge(second.sequence, { token, expiresAt: 0 });
+    ok(state.waiting.has(second.sequence));
+    requests.acknowledge(second.sequence, valid);
+    const approved = await grant;
+    expect(approved.token).toBe(token);
+    expect(state.waiting.size).toBe(0);
+  }
+  finally
+  {
+    dispose();
+  }
+}
+
+async function refusesOrExpiresGrant()
+{
+  const { first, second, requests, state, dispose } = pendingGrant();
+  try
+  {
+    const grant = requests.waitForGrant(first.sequence);
+    const renewal = requests.waitForGrant(second.sequence);
+    const refusal = { refused: 'blocked', token: 'ignored', expiresAt: Date.now() + 30_000 };
+    requests.acknowledge(first.sequence, refusal);
+    await expect(grant).rejects.toThrow('blocked');
+    requests.expireRenewal(second.sequence);
+    await expect(renewal).rejects.toThrow('No new turn pass');
+    expect(state.waiting.size).toBe(0);
+  }
+  finally
+  {
+    dispose();
+  }
+}
+
+function rejectsInvalidSequences()
+{
+  const { requests, dispose } = pendingGrant();
+  try
+  {
+    for (const sequence of [0, 3, '1', Number.NaN, 1.5])
+    {
+      const acknowledge = requests.acknowledge.bind(requests, sequence);
+      expect(acknowledge).toThrow('Invalid ack');
+    }
+  }
+  finally
+  {
+    dispose();
+  }
+}
+
+it('keeps a pending grant until the matching valid reply arrives', waitsForMatchingGrant);
+it('handles an explicit refusal and an expired renewal separately', refusesOrExpiresGrant);
+it('rejects acknowledgements outside the report sequence', rejectsInvalidSequences);
 
 function readsOnlyGrantedFields()
 {
