@@ -64,7 +64,8 @@ a changed list from a loss of access. The [pending message](pending-message.type
 keeps the id, text, files and choices the person submitted.
 
 The [transcript](chat-state.ts) keeps [turns and tool activity](chat-state.types.ts) together.
-It turns saved rows into messages, tool activity
+The author is the current reader, a colleague or the assistant.
+The transcript turns saved rows into messages, tool activity
 and attachments. It retains partial text when the sender stops an answer.
 [Failure messages](turn-failure.ts) explain interrupted turns without exposing
 private provider details. The [transcript tests](chat-state.spec.ts) replay

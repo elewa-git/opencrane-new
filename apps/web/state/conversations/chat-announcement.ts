@@ -1,5 +1,5 @@
 import type { ChatRow } from '@opencrane/protocol';
-import { isActiveTurn } from './chat-state';
+import { isActiveTurn, isAgentTurn } from './chat-state';
 import type { Turn } from './chat-state.types';
 
 /** Announce live tool changes only after the conversation has caught up. */
@@ -28,7 +28,7 @@ export function toolTransitionAnnouncement(
 function findActiveAgentTurn(turns: Turn[], turnId: string | undefined): Turn | undefined {
   if (!turnId) return undefined;
   for (const turn of turns) {
-    if (turn.id === turnId && turn.author === 'agent' && isActiveTurn(turn)) return turn;
+    if (turn.id === turnId && isAgentTurn(turn) && isActiveTurn(turn)) return turn;
   }
   return undefined;
 }

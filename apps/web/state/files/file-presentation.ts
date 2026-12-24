@@ -1,6 +1,10 @@
+import type { ChatConversation } from '@opencrane/protocol';
+
+import type { ChatAttachment } from '../conversations/chat-state';
+import { TurnAuthor, type Turn } from '../conversations/chat-state.types';
 import { utcDateTime } from '../presentation';
 import { fileUrl } from './file-url';
-import type { ScreenshotFacts } from './screenshot-capture.types';
+import { FileCreator, type ScreenshotFacts } from './screenshot-capture.types';
 
 /** Show the final name without the storage path. */
 export function fileName(path: string): string {
@@ -16,11 +20,13 @@ export function fileType(path: string): string {
 }
 
 /** Describe the file author relative to the current reader. */
-export function fileCreator(author: 'you' | 'person' | 'agent'):
-  'you' | 'participant' | 'assistant' {
-  if (author === 'agent') return 'assistant';
-  if (author === 'person') return 'participant';
-  return 'you';
+export function fileCreator(author: TurnAuthor): FileCreator
+{
+  if (author === TurnAuthor.Assistant)
+    return FileCreator.Assistant;
+  if (author === TurnAuthor.Participant)
+    return FileCreator.Participant;
+  return FileCreator.You;
 }
 
 /** Match the complete path, including the file id, as two uploads may share a name. */
@@ -66,18 +72,18 @@ export function screenshotCaption(computerId: string): string {
 
 /** Reserve the time and image dimensions for the person who took the screenshot. */
 export function capturedByLine(
-  createdBy: 'you' | 'participant' | 'assistant',
+  createdBy: FileCreator,
   facts: ScreenshotFacts,
   includeImageSize = true,
-): string {
-  if (createdBy !== 'you') return 'Captured by another participant';
+): string
+{
+  if (createdBy !== FileCreator.You)
+    return 'Captured by another participant';
   const capturedAt = utcDateTime(facts.capturedAt);
-  if (!includeImageSize) return `Captured by you · ${capturedAt}`;
+  if (!includeImageSize)
+    return `Captured by you · ${capturedAt}`;
   return `Captured by you · ${capturedAt} · ${imageSize(facts.width, facts.height)}`;
 }
-import type { ChatAttachment } from '../conversations/chat-state';
-import type { Turn } from '../conversations/chat-state.types';
-import type { ChatConversation } from '@opencrane/protocol';
 
 /** Offer a file only when it belongs to a session created by this member. */
 export function isOwnedAgentFile(

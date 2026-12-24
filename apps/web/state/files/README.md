@@ -16,6 +16,10 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+A [capture phase](screenshot-capture.types.ts) describes the browser request.
+A saved file id, a rejection and a reply that needs a history check each
+offer a different action. The file creator label is for display only.
+
 [File details](file-presentation.ts) match a screenshot to its saved id and
 transcript path. They also provide the file card and preview labels.
 

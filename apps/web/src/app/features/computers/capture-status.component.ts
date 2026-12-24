@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { sharedStateKindSchema } from '@opencrane/protocol';
+
 import { SharedStateComponent } from '../../elements/status/shared-state.component';
 import type { CaptureViewModel } from '../../../../state/files/screenshot-capture.types';
 
@@ -27,7 +29,7 @@ export class CaptureStatusComponent {
   /** Ask the host to handle the current action and keep focus on a safe retry. */
   protected runAction(): void {
     const state = this.capture();
-    if (state?.kind === 'failed' && state.safeToRetry) {
+    if (state?.kind === sharedStateKindSchema.enum.failed && state.safeToRetry) {
       this.keepRegionFocus();
     }
     this.action.emit();

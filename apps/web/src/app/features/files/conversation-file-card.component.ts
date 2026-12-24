@@ -3,7 +3,7 @@ import { DogEar } from '../../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
 } from '../../../../state/files/file-presentation';
-import type { ScreenshotFacts } from '../../../../state/files/screenshot-capture.types';
+import type { FileCreator, ScreenshotFacts } from '../../../../state/files/screenshot-capture.types';
 import { shortTime } from '../../../../state/presentation';
 import { fileUrl } from '../../../../state/files/file-url';
 
@@ -18,7 +18,7 @@ export class ConversationFileCardComponent {
   readonly conversationId = input.required<string>();
   readonly path = input.required<string>();
   readonly createdAt = input.required<string>();
-  readonly createdBy = input.required<'you' | 'participant' | 'assistant'>();
+  readonly createdBy = input.required<FileCreator>();
   readonly downloadAllowed = input(false);
   readonly scanWarning = input('');
   readonly thumbnailUrl = input('');

@@ -1,5 +1,5 @@
-import { conversationStatus } from './chat-state';
-import type { Turn } from './chat-state.types';
+import { conversationStatus, isAgentTurn } from './chat-state';
+import { TurnAuthor, type Turn } from './chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
 import { ConversationReadFailure } from './conversation-list.types';
 import { findConversation } from './conversation-list.store';
@@ -39,7 +39,7 @@ export function workspaceTitle(
   // Show a long saved title in full; short session names still follow the first message.
   if (savedTitle.length > 24) return savedTitle;
   for (const turn of turns) {
-    if (turn.author === 'you' && turn.text) return sessionSlug(turn.text);
+    if (turn.author === TurnAuthor.You && turn.text) return sessionSlug(turn.text);
   }
   return savedTitle || 'New session';
 }
@@ -127,8 +127,8 @@ export function updateSessionSummaries(
   let title: string | undefined;
   let latest: Turn | undefined;
   for (const turn of turns) {
-    if (turn.author === 'agent') latest = turn;
-    if (!title && (turn.author === 'you' || turn.author === 'person') && turn.text) {
+    if (isAgentTurn(turn)) latest = turn;
+    if (!title && (turn.author === TurnAuthor.You || turn.author === TurnAuthor.Participant) && turn.text) {
       title = sessionSlug(turn.text);
     }
   }

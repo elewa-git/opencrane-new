@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Turn, ToolActivityRecord } from './chat-state.types.ts';
+import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../files/file-refusal-words.ts';
 import { fileUploadReceiptSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
@@ -46,9 +46,15 @@ export function conversationStatus(state: Turn['state'] | undefined): ChatConver
   return state ?? 'open';
 }
 
+/** Collect only assistant replies when showing session status or listing generated files. */
+export function isAgentTurn(turn: Turn): boolean
+{
+  return turn.author === TurnAuthor.Assistant;
+}
+
 /** Keep the assistant busy while its reply is still running or stopping. */
 export function isActiveTurn(turn: Turn): boolean {
-  return turn.author === 'agent' && (turn.state === 'working' || turn.state === 'stopping');
+  return isAgentTurn(turn) && (turn.state === 'working' || turn.state === 'stopping');
 }
 
 /** Recognise a saved closure from either the chat list or the transcript. */
@@ -82,7 +88,7 @@ export function recoveredLostTurn(recovered: boolean, lostAt: string, turns: Tur
   if (!recovered || !lostAt) return false;
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     const turn = turns[index]!;
-    if (turn.author !== 'agent') continue;
+    if (!isAgentTurn(turn)) continue;
     if (turn.state !== 'lost' && turn.state !== 'failed') return false;
     return Boolean(turn.endedAt && Date.parse(turn.endedAt) >= Date.parse(lostAt));
   }
@@ -93,7 +99,7 @@ export function recoveredLostTurn(recovered: boolean, lostAt: string, turns: Tur
 export function lastConfirmedTurnAt(turns: Turn[]): string {
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     const turn = turns[index]!;
-    if (turn.author === 'agent' && turn.state === 'done') return turn.endedAt ?? '';
+    if (isAgentTurn(turn) && turn.state === 'done') return turn.endedAt ?? '';
   }
   return '';
 }
@@ -198,9 +204,9 @@ export function transcript(
     const data = row.data;
     if (row.type === 'message.posted') {
       const files = filesForMessage(data.attachmentIds, uploads);
-      turns.push({ id: row.id, author: data.authorId === memberId ? 'you' : 'person',
+      turns.push({ id: row.id, author: data.authorId === memberId ? TurnAuthor.You : TurnAuthor.Participant,
         text: data.text ?? '', time: row.time, state: 'done', tools: [], files });
-      const agent: Turn = { id: row.id, author: 'agent', text: '', time: row.time, state: 'working', tools: [], files: [] };
+      const agent: Turn = { id: row.id, author: TurnAuthor.Assistant, text: '', time: row.time, state: 'working', tools: [], files: [] };
       turns.push(agent);
       agents.set(row.id, agent);
       messages.set(row.id, new Map<string, string>());
@@ -290,7 +296,7 @@ function addStandaloneTurn(
   const file = uploadedFile(row);
   if (file) {
     if (row.data.turnId || referenced.has(file.fileId)) return true;
-    turns.push({ id: row.id, author: file.uploadedBy === memberId ? 'you' : 'person',
+    turns.push({ id: row.id, author: file.uploadedBy === memberId ? TurnAuthor.You : TurnAuthor.Participant,
       text: '', time: row.time, state: 'done', tools: [], files: [file.path] });
     return true;
   }
@@ -544,7 +550,7 @@ function rejectedScreenshotTurn(row: ChatRow, memberId: string): Turn | undefine
   if (!rejected) return undefined;
   return {
     id: row.id,
-    author: rejected.uploadedBy === memberId ? 'you' : 'person',
+    author: rejected.uploadedBy === memberId ? TurnAuthor.You : TurnAuthor.Participant,
     text: '',
     time: row.time,
     state: 'done',

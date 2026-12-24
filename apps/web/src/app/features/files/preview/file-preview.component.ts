@@ -10,7 +10,7 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
 } from '../../../../../state/files/file-presentation';
-import type { ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
+import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
 import { fileUrl } from '../../../../../state/files/file-url';
 
 import { FilePreviewStore } from '../../../../../state/files/file-preview.store';
@@ -30,7 +30,7 @@ export class FilePreviewComponent implements OnDestroy {
   readonly path = input.required<string>();
   readonly conversationId = input.required<string>();
   readonly screenshot = input<ScreenshotFacts | undefined>();
-  readonly createdBy = input<'you' | 'participant'>('you');
+  readonly createdBy = input<ScreenshotCreator>(FileCreator.You);
   readonly conversationTitle = input('');
   readonly downloadAllowed = input(true);
   readonly closed = output<void>();
