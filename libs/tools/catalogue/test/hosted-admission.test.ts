@@ -9,6 +9,7 @@ import {
 } from '@opencrane/events/hosted-image';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
+import type { SubmittedResult } from '../src/hosted/hosted-admission.types.ts';
 import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
   from '../src/hosted/hosted-image-reader.ts';
 import { writeHostedAdmission as rawWriter, claimHostedImageScan }
@@ -49,7 +50,7 @@ function result(serverId: string) {
   return { serverId, attemptId: 1, imageDigest: digest, platform: 'linux/amd64',
     checks: { signature: dated, licence: dated, vulnerability: scanned, malware: scanned } };
 }
-async function writeTestAdmission(store: typeof nats.store, silo: string, raw: unknown,
+async function writeTestAdmission(store: typeof nats.store, silo: string, raw: SubmittedResult,
   at?: Date) {
   const parsed = hostedImageCheckedSchema.safeParse(raw);
   const fallback = hostedImageCheckedSchema.parse(result('fallback'));

@@ -17,12 +17,12 @@ import {
 import {
   day, imageScanClaimInput, matches, modelsResult, rowsFor, same, validDates,
 } from './hosted-admission.ts';
-import type { Result } from './hosted-admission.types.ts';
+import type {
+  HostedImageProof, Result, SubmittedImage, SubmittedResult, ValidatedMalwareEvidence,
+} from './hosted-admission.types.ts';
 import { foldHostedAdmission } from './hosted-image-reader.ts';
 import { hasAuthenticatedImageEvidence } from './image-scan-evidence.ts';
 
-type MalwareEvidence = Result['checks']['malware'];
-type ValidatedMalwareEvidence = { verdict: 'clean'; malware: MalwareEvidence };
 type ImageScanClaim = z.infer<typeof hostedImageScanClaimedSchema>;
 
 /** Check the saved claim and the identity that made it. */
@@ -46,7 +46,7 @@ function claimAlreadySaved(event: EventEnvelope, silo: string, claim: ImageScanC
 
 /** Require a confirmed claim before a worker starts the scan. */
 export async function claimHostedImageScan(store: EventStore, silo: string,
-  rawClaim: unknown) {
+  rawClaim: SubmittedImage) {
   const parsed = imageScanClaimInput.safeParse(rawClaim);
   if (!parsed.success) return { status: 'unavailable' as const };
   // Give each caller its own identity even when it races with the same attempt.
@@ -79,7 +79,7 @@ export async function claimHostedImageScan(store: EventStore, silo: string,
 }
 
 /** Keep scanner evidence private and tied to the exact attempt and malware result. */
-function matchesScanEvidence(scanEvidence: unknown, result: Result, silo: string) {
+function matchesScanEvidence(scanEvidence: HostedImageProof['scanEvidence'], result: Result, silo: string) {
   if (!hasAuthenticatedImageEvidence(scanEvidence)) return false;
   return scanEvidence.silo === silo && scanEvidence.serverId === result.serverId &&
     scanEvidence.attemptId === result.attemptId &&
@@ -89,8 +89,8 @@ function matchesScanEvidence(scanEvidence: unknown, result: Result, silo: string
 }
 
 /** Confirm the original clean result and its expiry after reading history. */
-async function currentMalwareEvidence(result: Result, silo: string, scanEvidence: unknown,
-  validateEvidence: () => Promise<ValidatedMalwareEvidence>) {
+async function currentMalwareEvidence(result: Result, silo: string, scanEvidence: HostedImageProof['scanEvidence'],
+  validateEvidence: HostedImageProof['validateEvidence']) {
   // Check the private scan after reading history, immediately before this append.
   if (!matchesScanEvidence(scanEvidence, result, silo)) return;
   let evidence: ValidatedMalwareEvidence;
@@ -112,9 +112,9 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
 }
 
 /** Record an image decision only after matching the current attempt and evidence. */
-export async function writeHostedAdmission(store: EventStore, silo: string, raw: unknown,
-  now: Date | undefined, scanEvidence: unknown,
-  validateEvidence: () => Promise<ValidatedMalwareEvidence>) {
+export async function writeHostedAdmission(store: EventStore, silo: string, raw: SubmittedResult,
+  now: Date | undefined, scanEvidence: HostedImageProof['scanEvidence'],
+  validateEvidence: HostedImageProof['validateEvidence']) {
   const parsed = hostedImageCheckedSchema.safeParse(raw);
   const conflict = { status: 'conflict' as const };
   if (!parsed.success || !hasAuthenticatedImageEvidence(scanEvidence) ||
