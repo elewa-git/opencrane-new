@@ -109,8 +109,10 @@ calls and the location of exported types. Run `audit:style-contracts` or
 `audit:typescript` to see inherited findings for each check.
 
 Root lint runs `lint:web-types` for the Web app, state and tests. It also runs
-`lint:protocol-types` for the shared messages and onboarding contracts under
-[Protocol](../libs/protocol/README.md). Both checks inspect explicit types first.
+`lint:protocol-types` for every package under [Protocol](../libs/protocol/README.md).
+The [Protocol check](ci/protocol-types.mjs) also checks that the closest
+package includes each source and test file in its own TypeScript project.
+Both checks inspect explicit types first.
 They then check the types inferred by the compiler in each project.
 For example, returning `new Map()` can lose the key and value types even when
 the function declares a typed result. Preserve both in the constructor.

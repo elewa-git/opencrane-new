@@ -427,6 +427,15 @@ Inspect a flagged promise, collection or callback at the point that accepted
 unvalidated data. Parse it there with the domain validator. A cast cannot
 replace that check.
 
+`lint:protocol-types` discovers packages under `libs/protocol` from their
+manifests. The closest package must have its own `tsconfig.json` with strict
+checking and `noImplicitAny` enabled, directly or by inheritance. Its inputs
+must include each TypeScript file in that package, including tests. An outer
+project cannot cover an omission. The check runs the explicit contract scan
+once for Protocol and the inferred type check once for each project. It
+includes new files before staging. Fixture manifests under source or test
+directories do not start a separate project.
+
 The literal checks include comparisons, cases, assignments, defaults, schemas
 and Angular bindings. They flag decision fields such as `status` in separate
 reply types and in `Extract` and `Exclude` filters. A shared value referenced

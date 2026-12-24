@@ -58,7 +58,7 @@
     "lint:typescript": "node scripts/ci/typescript.mjs",
     "audit:typescript": "node scripts/ci/typescript.mjs --strict",
     "lint:web-types": "npm run lint:contracts -- apps/web && node scripts/audit-inferred-types.mjs --check apps/web/tsconfig.app.json && node scripts/audit-inferred-types.mjs --check apps/web/tsconfig.spec.json && node scripts/audit-inferred-types.mjs --check apps/web/test/tsconfig.json && node scripts/audit-inferred-types.mjs --check apps/web/test/tsconfig.live-view.json",
-    "lint:protocol-types": "npm run lint:contracts -- libs/protocol && node scripts/audit-inferred-types.mjs --check libs/protocol/main/tsconfig.json && node scripts/audit-inferred-types.mjs --check libs/protocol/agents/onboarding/tsconfig.json",
+    "lint:protocol-types": "node scripts/ci/protocol-types.mjs",
     "lint:contracts": "node scripts/check-typescript-style.mjs --contracts",
     "audit:style": "node scripts/check-typescript-style.mjs --audit",
     "audit:types": "node scripts/audit-inferred-types.mjs",

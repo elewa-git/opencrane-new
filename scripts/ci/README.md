@@ -33,6 +33,8 @@ flowchart LR
   every path that needs attention.
 - Check package guides, examples, JSDoc and Angular state ownership.
 - Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).
+  Find every [Protocol project](protocol-types.mjs), including nested packages,
+  and check that each one covers its tests.
   Compare new code with Git and keep the full list available for review.
 - Run image and browser tests in parallel jobs.
 - Balance four test jobs, called shards, using saved test durations and two workers each.
