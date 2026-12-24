@@ -1,3 +1,5 @@
+/** @file Look up budget scopes and validate the euro amounts before requesting a change. */
+
 import { signal, type Signal } from '@angular/core';
 
 import { budgetChoicesResponseSchema, budgetScopeSchema } from '@opencrane/protocol-models-budgets';

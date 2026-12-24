@@ -1,3 +1,5 @@
+/** @file Read the current budget and check the outcome of changes before replacing the summary. */
+
 import { signal } from '@angular/core';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';

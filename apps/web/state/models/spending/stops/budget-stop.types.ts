@@ -1,3 +1,5 @@
+/** @file Explain which budget limits stopped a conversation turn and how to refresh them. */
+
 import type { Signal } from '@angular/core';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import type { BudgetStopState } from '@opencrane/protocol-models-spending/values';
@@ -20,7 +22,10 @@ export interface BudgetStopInputs
 }
 
 /** Only a recorded stop can tell the reader which limits applied. */
-export type SavedBudgetStop = Extract<BudgetStopStatus, { status: typeof BudgetStopState.Stopped }>;
+export type SavedBudgetStop = Extract<BudgetStopStatus, {
+  /** Identify a recorded stop before displaying any private amounts. */
+  status: typeof BudgetStopState.Stopped;
+}>;
 
 /** Display the remedy supplied with each limit. */
 export type StopReason = SavedBudgetStop['reasons'][number];

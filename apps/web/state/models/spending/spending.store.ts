@@ -1,3 +1,5 @@
+/** @file Coordinate budget changes, the list of calls and the evidence drawer on Spending. */
+
 import { signal } from '@angular/core';
 import {
   resolutionConflictSchema,

@@ -1,3 +1,5 @@
+/** @file Read and validate spending summaries, individual calls and their evidence for the page. */
+
 import {
   budgetResponseSchema, spendingChoiceRefusalSchema,
 } from '@opencrane/protocol-models-budgets';

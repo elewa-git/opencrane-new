@@ -1,3 +1,5 @@
+/** @file Hold a disputed call’s evidence and check what happened to the admin’s decision. */
+
 import { signal, type Signal } from '@angular/core';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { EffectEvidenceKind, EffectState } from '@opencrane/protocol-models-spending/values';
