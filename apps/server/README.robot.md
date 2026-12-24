@@ -2362,6 +2362,11 @@ The tests above also cover these detail responses, conflicting settlement, slow
 history and unrelated chat activity. No new event or dependency is needed.
 
 Flat group administration is available through the [groups HTTP interface](../../docs/api/groups.md).
+[Group request checks](../../libs/protocol/people/groups/README.robot.md)
+validate the body and the optional path identifier. The [route](src/members/group-routes.ts)
+passes the completed request to `@opencrane/people/groups`. Missing membership is
+refused. An unexpected failure logs the route and error category before replying
+with HTTP 503. Neither the group name nor the submitted body belongs in this log.
 
 Group list, group detail, group command status, ownership and ownership command
 status GETs load their results before checking current event-backed membership
