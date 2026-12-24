@@ -1,11 +1,12 @@
 # Projector startup tests
 
-These tests check which tables the worker sets up before it starts reading
-events and what happens when setup fails.
+These tests check which tables each worker command selects, when it starts
+reading events and what happens if setup fails.
 
 ## What it is responsible for
 
-Keep the table order the same during setup and polling. Check that the
+Check the [worker commands](../../src/worker/README.md) against the expected
+table names. Keep the table order the same during setup and polling. Check that the
 database lock covers private Memory setup and ends before budget preparation.
 
 ## Main files

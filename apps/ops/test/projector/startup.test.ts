@@ -5,8 +5,11 @@ import { createLogger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
 
+import { workerProjection } from '../../src/projector/selection.ts';
+import type { ProjectionSelection } from '../../src/projector/selection.types.ts';
 import { runProjectionWorker } from '../../src/projector/startup.ts';
 import type { ProjectionStartup } from '../../src/projector/startup.types.ts';
+import { workerMode } from '../../src/worker/modes.ts';
 
 // Supply the documented command-line arguments independently of the launcher.
 const argument = {
@@ -172,3 +175,73 @@ async function checkFailure()
 
 it('releases the lock and propagates the setup failure without polling',
   checkFailure);
+
+// Exercise the same command as an operator, including names that differ from the table.
+const selections = [
+  ['members', 'members'],
+  ['mcp-catalogue', 'mcp catalogue'],
+  ['computers', 'computers'],
+  ['budgets', 'injected budget table'],
+  ['conversations', 'conversations'],
+  ['audit', 'audit'],
+  ['files', 'files'],
+  ['delegations', 'delegations'],
+  ['routines', 'routines'],
+] as const;
+
+const budgets: Projection = {
+  name: 'injected budget table', create: unexpected, drop: unexpected, apply: unexpected,
+};
+
+function selectionFor(command: string)
+{
+  const mode = workerMode(command);
+  const dispatcher = 'dispatcher';
+  if (mode === dispatcher)
+    throw new Error('A dispatcher does not select a table');
+  const level = 'silent';
+  const options = { level } as const;
+  const logger = createLogger('selection-test', options);
+  const settings: ProjectionSelection = { mode, logger, budgets, memoryDirectory: undefined };
+  return settings;
+}
+
+function checkSelection(command: string, expectedTable: string)
+{
+  const settings = selectionFor(command);
+  const table = workerProjection(settings);
+  const selected = expect(table?.name);
+  selected.toBe(expectedTable);
+}
+
+const checkTable = it.each(selections);
+checkTable('selects the table for %s', checkSelection);
+
+function checkUnavailableMemory()
+{
+  const settings = selectionFor('memory');
+  const warning = vi.spyOn(settings.logger, 'warn');
+  const table = workerProjection(settings);
+  const selected = expect(table);
+  selected.toBeUndefined();
+  const logged = expect(warning);
+  logged.toHaveBeenCalledWith('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
+}
+
+it('keeps Memory unavailable without a key directory and explains why', checkUnavailableMemory);
+
+function checkCommandFailure(argument: string | undefined)
+{
+  function select()
+  {
+    return workerMode(argument);
+  }
+  const failure = expect(select);
+  const message = 'Expected one of: members, mcp-catalogue, computers, dispatcher, budgets, ' +
+    'conversations, audit, files, memory, delegations, routines';
+  failure.toThrow(message);
+}
+
+const invalidCommands = [undefined, 'invalid-mode', 'MEMBERS', ' members '];
+const checkCommand = it.each(invalidCommands);
+checkCommand('lists supported commands for %s before opening connections', checkCommandFailure);
