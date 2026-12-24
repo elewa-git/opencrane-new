@@ -10,6 +10,7 @@ Explain an incomplete reply without treating an interrupted turn as finished.
 ## Main files
 
 - [Transcript](chat-state.ts) builds the [turns](chat-state.types.ts) for the screen.
+- [Tool activity](activity/README.md) pairs each call with its finish report.
 - [Failures](turn-failure.ts) explain incomplete and refused work.
 - [Announcements](chat-announcement.ts) describe changes for screen readers.
 
