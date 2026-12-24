@@ -23,6 +23,14 @@ export const SessionContext = {
   RoutineInput: 'routine_input',
 } as const;
 
+/** Tell the Computer whether the current session may receive the member's Memory. */
+export const SessionMemory = {
+  /** Do not attach a personal journal or send remembered text to this session. */
+  None: 'none',
+  /** The session may use personal Memory after its separate access checks pass. */
+  Personal: 'personal',
+} as const;
+
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
 type PreparedConversation = Extract<Creation, { routinePreparation?: object | undefined }>;
 
@@ -54,7 +62,7 @@ export type SessionConfiguration = {
   context: (typeof SessionContext)[keyof typeof SessionContext];
   tools: 'none' | 'memory_only' | 'reviewed_mcp';
   credentials: { personal: boolean; company: 'never' | 'routine_ask' };
-  memory: 'none' | 'personal';
+  memory: typeof SessionMemory[keyof typeof SessionMemory];
   uploads: boolean;
   attachments: boolean;
   localTools: boolean;

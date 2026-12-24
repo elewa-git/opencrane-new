@@ -1,7 +1,8 @@
 /** @file Choose the process, context and tools available to one admitted session. */
 
 import {
-  SessionContext, SessionProcess, type SessionConfiguration, type SessionConfigurationInput,
+  SessionContext, SessionMemory, SessionProcess,
+  type SessionConfiguration, type SessionConfigurationInput,
 } from './session-configuration.types.ts';
 
 /** Apply the conversation and assistant settings before launching any work. */
@@ -29,7 +30,7 @@ export function sessionConfiguration(input: SessionConfigurationInput): SessionC
     context: sessionContext(kind, isolated),
     tools,
     credentials,
-    memory: personal && restricted ? 'personal' : 'none',
+    memory: personal && restricted ? SessionMemory.Personal : SessionMemory.None,
     uploads: input.assistantKind !== 'team',
     attachments: !isolated,
     localTools: !isolated,
