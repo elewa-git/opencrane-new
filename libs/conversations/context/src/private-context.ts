@@ -38,6 +38,17 @@ function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>)
   }
 }
 
+/** Ignore unrelated reports and the current turn before collecting reply text. */
+function earlierTurnId(row: StoredEvent, currentId: string): string | undefined
+{
+  if (!privateReports.has(row.event.type))
+    return undefined;
+  const turnId = eventData(row)['turnId'];
+  if (typeof turnId !== 'string' || turnId === currentId)
+    return undefined;
+  return turnId;
+}
+
 /**
  * Collect earlier exchanges for this requester within the private context limit.
  * Include later replies to an earlier request, even after the next message arrives.
@@ -59,13 +70,9 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
       }
       continue;
     }
-    if (!privateReports.has(type)) {
+    const turnId = earlierTurnId(row, message.event.id);
+    if (turnId === undefined)
       continue;
-    }
-    const turnId = eventData(row)['turnId'];
-    if (typeof turnId !== 'string' || turnId === message.event.id) {
-      continue;
-    }
     if (type === ComputerReportType.TurnCompleted) {
       completed.add(turnId);
     }
