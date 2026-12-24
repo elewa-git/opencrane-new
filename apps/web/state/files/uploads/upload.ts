@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
-import { fileRefusalWords } from '../file-refusal-words.ts';
+import { fileRefusalWords, malwareRefusal } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/chat-api';
 import type { UploadReceipt } from '../../conversations/chat-state';
 
@@ -11,7 +11,7 @@ const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
   413: 'File too large. Maximum size is 20 MiB.',
   415: 'File type is unsupported or does not match its contents.',
-  422: 'File refused: malware detected.',
+  422: malwareRefusal,
   401: 'Sign in to upload files.',
   403: 'You cannot attach files to this session.',
 };

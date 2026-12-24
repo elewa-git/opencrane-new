@@ -34,7 +34,8 @@ Each card keeps its own [thumbnail](preview/thumbnail.store.ts) retry count.
 The next attempt gets a fresh address without changing the file path.
 
 [File details](file-presentation.ts) match a screenshot to its saved id and
-transcript path. They also provide the file card and preview labels.
+transcript path. The composer and transcript use the same warning checked
+by Protocol when an upload was scanned with an older virus list.
 
 The [upload request](uploads/upload.ts) and [screenshot capture](screenshots/README.md)
 check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)

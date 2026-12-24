@@ -1,4 +1,10 @@
+/** @file Explain known upload and publication refusals without exposing a server response. */
+
+/** Use the same refusal for an infected upload and a rejected assistant publication. */
+export const malwareRefusal = 'File refused: malware detected.';
+
 const fileRefusals = new Map([
+  ['infected', malwareRefusal],
   ['unsupported_type',
     'This file type is not supported. Try a supported document, image or text file.'],
   ['content_mismatch',
@@ -21,7 +27,7 @@ const fileRefusals = new Map([
     'This file has an unsafe name or document part name. Rename it or save a fresh copy.'],
 ]);
 /** Explain known refusals and keep the safe fallback for other reasons. */
-export function fileRefusalWords(reason: string, fallback = 'This file could not be published.') {
-  if (reason === 'infected') return 'File refused: malware detected.';
+export function fileRefusalWords(reason: string, fallback = 'This file could not be published.')
+{
   return fileRefusals.get(reason) ?? fallback;
 }
