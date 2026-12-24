@@ -2,16 +2,30 @@
 
 import { computed, effect, signal } from '@angular/core';
 import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
-import { chatContextSchema, currentChatGptUsage, type ChatContext,
-  type ServerMessage } from '@opencrane/protocol';
+import {
+  chatContextSchema, chatGptPlanRefusalSchema, currentChatGptUsage, memoryAdmissionSchema,
+  type ChatContext, type ServerMessage,
+} from '@opencrane/protocol';
+import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
+import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { AssignmentState } from './personal-assignment.types';
-import type { Turn } from '../turns/chat-state.types';
+import { TurnAuthor, TurnState, type Turn } from '../turns/chat-state.types';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
+
+const setupIssue = chatContextSchema.shape.personalChatIssue.unwrap().enum;
+const planRefusal = chatGptPlanRefusalSchema.shape.reason.enum;
+const failedModelRequest = 'model_error';
+const contextMessages = {
+  Subscribe: 'subscribe',
+  Topic: 'chat-context',
+  Update: 'context',
+} as const;
 
 type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
 
 /** Keep setup current while an assignment or plan response is outstanding. */
-export class PersonalAssignmentStore {
+export class PersonalAssignmentStore
+{
   private readonly issueValue = signal<ChatContext['personalChatIssue']>(undefined);
   /** Explain the current setup problem for a personal chat. */
   readonly issue = this.issueValue.asReadonly();
@@ -34,7 +48,8 @@ export class PersonalAssignmentStore {
   private readonly state: AssignmentState;
 
   /** Follow assignment updates and the member's own plan turns in this workspace. */
-  constructor(socket: WebSocketService, state: AssignmentState) {
+  constructor(socket: WebSocketService, state: AssignmentState)
+  {
     this.socket = socket;
     this.state = state;
     this.subscription = socket.received.subscribe(this.receive.bind(this));
@@ -43,24 +58,30 @@ export class PersonalAssignmentStore {
   }
 
   /** Only Models can distinguish a lost trial reply from a confirmed plan limit. */
-  private checkFailure(turn: Turn): boolean {
-    if (turn.state !== 'failed') return false;
+  private checkFailure(turn: Turn): boolean
+  {
+    if (turn.state !== TurnState.Failed)
+      return false;
     const payment = this.state.drafts.payment();
-    if (payment === 'plan') return true;
-    return payment === 'test_sent' && turn.reason === 'model_error';
+    if (payment === DraftPayment.Plan)
+      return true;
+    return payment === DraftPayment.TrialSent && turn.reason === failedModelRequest;
   }
 
   /** Check the submitted turn once. A failure never authorises a new send. */
-  private checkPlanTurn(): void {
+  private checkPlanTurn(): void
+  {
     const { drafts } = this.state;
     const pending = drafts.planTurn();
-    if (pending?.state !== 'waiting' || this.checking() || !this.plan()) return;
+    if (pending?.state !== PlanProgress.Waiting || this.checking() || !this.plan())
+      return;
     for (const turn of this.state.turns()) {
-      if (turn.author !== 'agent' || turn.id !== pending.id) continue;
-      if (drafts.payment() === 'test_sent' && this.plan()?.trial && turn.state === 'done') {
+      if (turn.author !== TurnAuthor.Assistant || turn.id !== pending.id)
+        continue;
+      if (drafts.payment() === DraftPayment.TrialSent && this.plan()?.trial && turn.state === TurnState.Done) {
         drafts.clearPlanTurn();
       } else if (this.checkFailure(turn)) {
-        drafts.updatePlanTurn({ ...pending, state: 'failed' });
+        drafts.updatePlanTurn({ ...pending, state: PlanProgress.Failed });
       } else {
         return;
       }
@@ -70,33 +91,41 @@ export class PersonalAssignmentStore {
   }
 
   /** Never attribute another conversation's refusal to this message. */
-  private matchingRefusal() {
+  private matchingRefusal()
+  {
     const { drafts } = this.state;
     const turn = drafts.planTurn();
     const plan = this.plan();
     const refusal = plan?.refusal;
-    if (turn?.state !== 'checked' || turn.trial !== plan?.trial) return undefined;
-    const expectedPayment = turn.trial ? 'refused' : 'plan';
-    if (drafts.payment() !== expectedPayment) return undefined;
-    if (refusal?.conversationId !== this.state.selected()) return undefined;
-    if (refusal.turnId !== turn.id) return undefined;
+    if (turn?.state !== PlanProgress.Checked || turn.trial !== plan?.trial)
+      return undefined;
+    const expectedPayment = turn.trial ? DraftPayment.Refused : DraftPayment.Plan;
+    if (drafts.payment() !== expectedPayment)
+      return undefined;
+    if (refusal?.conversationId !== this.state.selected())
+      return undefined;
+    if (refusal.turnId !== turn.id)
+      return undefined;
     return refusal.reason;
   }
 
   /** Restore only the sender's text from the authorised transcript and preserve any newer draft. */
-  private recoverPlanMessage(): void {
+  private recoverPlanMessage(): void
+  {
     const { drafts } = this.state;
     const failed = drafts.planTurn();
     // A temporary setup failure leaves the original turn pending for Check again.
-    if (failed?.state !== 'failed' || this.issue() === 'unavailable') return;
-    drafts.updatePlanTurn({ ...failed, state: 'checked' });
+    if (failed?.state !== PlanProgress.Failed || this.issue() === setupIssue.unavailable)
+      return;
+    drafts.updatePlanTurn({ ...failed, state: PlanProgress.Checked });
     // A failed test needs a fresh choice even if another session later qualifies the plan.
     if (failed.trial || !this.plan() || this.plan()?.trial) {
-      drafts.choosePayment({ payment: 'refused' });
+      drafts.choosePayment({ payment: DraftPayment.Refused });
     }
-    if (!this.planRefusal() || drafts.text()) return;
+    if (!this.planRefusal() || drafts.text())
+      return;
     for (const turn of this.state.turns()) {
-      if (turn.id === failed.id && turn.author === 'you') {
+      if (turn.id === failed.id && turn.author === TurnAuthor.You) {
         drafts.edit(turn.text);
         return;
       }
@@ -104,13 +133,16 @@ export class PersonalAssignmentStore {
   }
 
   /** Show account details only on a new personal draft or the creator's own assistant chat. */
-  private privatePlan(): Offer | undefined {
-    if (this.issue() || !this.state.assistantId()) return undefined;
+  private privatePlan(): Offer | undefined
+  {
+    if (this.issue() || !this.state.assistantId())
+      return undefined;
     if (!this.state.selected()) {
       return this.offer();
     }
     const chat = this.state.selectedConversation();
-    if (chat?.mode !== 'agent_session' || chat.assistantKind !== 'personal') return undefined;
+    if (chat?.mode !== ConversationMode.Assistant || chat.assistantKind !== AssistantKind.Personal)
+      return undefined;
     if (chat.createdBy !== this.state.memberId() || chat.assistantId !== this.state.assistantId()) {
       return undefined;
     }
@@ -118,26 +150,29 @@ export class PersonalAssignmentStore {
   }
 
   /** Show a changed offer without carrying forward the earlier selection. */
-  private currentPayment() {
+  private currentPayment()
+  {
     const { drafts, queued } = this.state;
     const choice = drafts.offerId();
     const plan = this.plan();
     // A queued command keeps its original choice so its receipt can still be checked.
-    if (!queued() && choice && plan && choice !== plan.offerId) return 'refused';
+    if (!queued() && choice && plan && choice !== plan.offerId)
+      return DraftPayment.Refused;
     return drafts.payment();
   }
 
   /** Wait for proof after one test and keep the organisation limit in force for ordinary sends. */
-  private paymentBlock(): string {
+  private paymentBlock(): string
+  {
     const plan = this.plan();
     const { drafts } = this.state;
-    if (drafts.planTurn()?.state === 'failed') {
+    if (drafts.planTurn()?.state === PlanProgress.Failed) {
       return 'Checking your ChatGPT plan.';
     }
-    if (this.payment() === 'refused') {
+    if (this.payment() === DraftPayment.Refused) {
       return 'Choose how to pay before sending.';
     }
-    if (this.payment() === 'test_sent' && plan?.trial) {
+    if (this.payment() === DraftPayment.TrialSent && plan?.trial) {
       return 'Check the test result before sending again.';
     }
     if (!plan?.organisationLimitReached || drafts.offerId()) {
@@ -150,22 +185,25 @@ export class PersonalAssignmentStore {
   }
 
   /** Hold a draft if its selected plan disappears. Never silently change the payer. */
-  issueFor(team: boolean): ChatContext['personalChatIssue'] {
+  issueFor(team: boolean): ChatContext['personalChatIssue']
+  {
     const issue = this.issue();
     const payment = this.state.drafts.payment();
     const plan = this.plan();
-    if (payment === 'refused') {
+    if (payment === DraftPayment.Refused) {
       return issue;
     }
-    if (payment !== 'organisation' && !plan) {
-      return issue ?? 'unavailable';
+    if (payment !== DraftPayment.Organisation && !plan) {
+      return issue ?? setupIssue.unavailable;
     }
-    if (team && issue !== 'read_only') return undefined;
+    if (team && issue !== setupIssue.read_only)
+      return undefined;
     return issue;
   }
 
   /** Discard the previous member’s identity and capabilities before accepting new session data. */
-  clear(): void {
+  clear(): void
+  {
     this.revision++;
     this.offer.set(undefined);
     this.issueValue.set(undefined);
@@ -175,39 +213,44 @@ export class PersonalAssignmentStore {
     this.state.role.set(undefined);
     this.state.assistantId.set(null);
     this.state.displayName.set('You');
-    this.state.memoryAdmission.set({ state: 'disabled', failing: [] });
+    this.state.memoryAdmission.set({ state: memoryAdmissionSchema.shape.state.value, failing: [] });
     this.state.personalConnections.set(false);
   }
 
   /** Hold the draft and hide the stale account while checking access again. */
-  planRefused(): Promise<void> {
-    this.state.drafts.choosePayment({ payment: 'refused' });
+  planRefused(): Promise<void>
+  {
+    this.state.drafts.choosePayment({ payment: DraftPayment.Refused });
     // A check started before the refusal cannot confirm access for this recovery.
     this.revision++;
     this.checkingValue.set(false);
     this.offer.set(undefined);
-    this.issueValue.set('unavailable');
+    this.issueValue.set(setupIssue.unavailable);
     return this.recheck();
   }
 
   /** Access loss applies across the workspace. Keep a temporary failure in the original chat. */
-  private checkFailed(error: Error, session: number): void {
+  private checkFailed(error: Error, session: number): void
+  {
     if (isChatAccessFailure(error)) {
       this.state.clearAfterAccessChange();
     } else if (session === this.state.currentRevision()) {
-      this.issueValue.set('unavailable');
+      this.issueValue.set(setupIssue.unavailable);
     }
   }
 
   /** Recheck access before recovering either an unsaved draft or a refused saved message. */
-  private needsHistoryCheck(): boolean {
+  private needsHistoryCheck(): boolean
+  {
     const { drafts } = this.state;
-    return drafts.payment() === 'refused' || drafts.planTurn()?.state === 'failed';
+    return drafts.payment() === DraftPayment.Refused || drafts.planTurn()?.state === PlanProgress.Failed;
   }
 
   /** Confirm the same member and, after a plan refusal, access to this specific conversation. */
-  async recheck(): Promise<void> {
-    if (this.checking() || !this.state.memberId()) return;
+  async recheck(): Promise<void>
+  {
+    if (this.checking() || !this.state.memberId())
+      return;
     const revision = ++this.revision;
     const session = this.state.currentRevision();
     const conversation = this.state.selected();
@@ -215,42 +258,54 @@ export class PersonalAssignmentStore {
     this.checkingValue.set(true);
     try {
       const context = await requestChat('/api/chat', chatContextSchema);
-      if (revision !== this.revision) return;
+      if (revision !== this.revision)
+        return;
       if (context.memberId !== this.state.memberId()) {
         this.state.clearAfterAccessChange();
         return;
       }
-      if (session !== this.state.currentRevision()) return;
+      if (session !== this.state.currentRevision())
+        return;
       if (refused) {
         await readChatTail(conversation, 1);
-        if (revision !== this.revision || session !== this.state.currentRevision()) return;
+        if (revision !== this.revision || session !== this.state.currentRevision())
+          return;
       }
       this.applyRecheck(context);
-      if (refused) this.recoverPlanMessage();
-      if (!this.state.selected()) this.watch();
+      if (refused)
+        this.recoverPlanMessage();
+      if (!this.state.selected())
+        this.watch();
     } catch (error) {
-      if (revision === this.revision) this.checkFailed(chatError.parse(error), session);
+      if (revision === this.revision)
+        this.checkFailed(chatError.parse(error), session);
     } finally {
-      if (revision === this.revision) this.checkingValue.set(false);
+      if (revision === this.revision)
+        this.checkingValue.set(false);
     }
   }
 
   /** A previous refusal describes the failed message. A newer reading can restore allowance. */
-  private applyRecheck(context: ChatContext): void {
+  private applyRecheck(context: ChatContext): void
+  {
     const previous = this.plan()?.usage?.checkedAt;
     this.apply(context);
     // Leave a new failure alone until its matching draft has been recovered.
-    if (this.planRefusal() !== 'usage_limit') return;
+    if (this.planRefusal() !== planRefusal.usage_limit)
+      return;
     const usage = currentChatGptUsage(this.plan()?.usage, Math.floor(Date.now() / 1000));
-    if (!usage?.windows.length || usage.checkedAt <= (previous ?? 0)) return;
+    if (!usage?.windows.length || usage.checkedAt <= (previous ?? 0))
+      return;
     for (const window of usage.windows) {
-      if (window.usedPercent >= 100) return;
+      if (window.usedPercent >= 100)
+        return;
     }
     this.state.drafts.clearPlanTurn();
   }
 
   /** Apply one server response to the member’s assistant, access and memory settings together. */
-  apply(context: ChatContext): void {
+  apply(context: ChatContext): void
+  {
     this.revision++;
     this.checkingValue.set(false);
     this.issueValue.set(context.personalChatIssue);
@@ -272,9 +327,10 @@ export class PersonalAssignmentStore {
   }
 
   /** Listen for an assignment only while the member can still receive one automatically. */
-  watch(): void {
+  watch(): void
+  {
     if (this.state.assistantId() || !this.state.memberId()
-      || this.issue() === 'unassigned' || this.issue() === 'read_only') {
+      || this.issue() === setupIssue.unassigned || this.issue() === setupIssue.read_only) {
       return;
     }
     this.watching.set(true);
@@ -282,13 +338,15 @@ export class PersonalAssignmentStore {
   }
 
   /** Leave the previous session before watching for a personal assistant. */
-  openDraft(): void {
+  openDraft(): void
+  {
     this.socket.disconnect();
     this.watch();
   }
 
   /** Prevent a late assignment or setup response from updating a closed workspace. */
-  destroy(): void {
+  destroy(): void
+  {
     this.revision++;
     this.watching.set(false);
     this.subscription.unsubscribe();
@@ -306,19 +364,21 @@ export class PersonalAssignmentStore {
     }
     if (this.socket.state() !== ConnectionState.Open)
       return;
-    const subscription = { type: 'subscribe' as const, topic: 'chat-context' as const };
+    const subscription = { type: contextMessages.Subscribe, topic: contextMessages.Topic };
     this.socket.send(subscription);
   }
 
   /** Stop waiting once a live update assigns an assistant to the current member. */
-  private receive(message: ServerMessage): void {
-    if (!this.watching() || message.type !== 'context') {
+  private receive(message: ServerMessage): void
+  {
+    if (!this.watching() || message.type !== contextMessages.Update) {
       return;
     }
     if (message.data.memberId !== this.state.memberId()) {
       return;
     }
-    if (!message.data.assistantId) return;
+    if (!message.data.assistantId)
+      return;
     this.apply(message.data);
     this.watching.set(false);
     this.socket.disconnect();

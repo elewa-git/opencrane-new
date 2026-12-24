@@ -5,7 +5,8 @@ import { chatGroupSnapshotSchema } from '@opencrane/protocol';
 import { ReadFailure, requestChat } from '../requests/chat-session-http';
 
 /** Discard results from an earlier session when the payer changes. */
-export class PayingGroupNameStore {
+export class PayingGroupNameStore
+{
   private readonly nameValue = signal('');
   /** Keep the label empty until the selected group is readable. */
   readonly name = this.nameValue.asReadonly();
@@ -15,12 +16,14 @@ export class PayingGroupNameStore {
   private readonly accessLost: () => void;
 
   /** Let the caller clear the chat when the browser session has ended. */
-  constructor(accessLost: () => void) {
+  constructor(accessLost: () => void)
+  {
     this.accessLost = accessLost;
   }
 
   /** Clear the old name as soon as the paying group or chat access changes. */
-  update(groupId: string, denied: boolean): void {
+  update(groupId: string, denied: boolean): void
+  {
     if (groupId === this.lastGroupId && denied === this.lastDenied) {
       return;
     }
@@ -35,7 +38,8 @@ export class PayingGroupNameStore {
   }
 
   /** Show a checked name only while its group and access period are current. */
-  private async read(groupId: string, request: number): Promise<void> {
+  private async read(groupId: string, request: number): Promise<void>
+  {
     try {
       const path = `/api/chat/groups/${encodeURIComponent(groupId)}`;
       const group = await requestChat(path, chatGroupSnapshotSchema);
