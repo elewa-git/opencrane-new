@@ -1,6 +1,7 @@
 /** @file Build a Computer viewing session from checked member and assistant events. */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import type { AssistantKind } from '@opencrane/events-agents/kinds';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -15,6 +16,8 @@ import type { LiveViewOptions } from '@opencrane/computers';
 import { buildServer } from '../../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
+type ViewKind = (typeof AssistantKind)[keyof typeof AssistantKind];
+
 type AppendViewEvent = (subject: string, type: string, data: EventPayload,
   project?: boolean) => Promise<ReturnType<typeof envelope>>;
 
@@ -22,7 +25,7 @@ export async function viewFixture(
   open: LiveViewOptions['open'],
   redirectUri?: string,
   logDestination?: LogDestination,
-  assistantKind: 'personal' | 'team' = 'personal',
+  assistantKind: ViewKind = 'personal',
 ) {
   const nats = await natsFixture();
   const dbs = await databases();
@@ -96,7 +99,7 @@ async function seedViewMembers(append: AppendViewEvent, issuer: string) {
   await append('member-bob', 'member.joined', bobJoined, true);
 }
 
-async function seedViewComputer(append: AppendViewEvent, kind: 'personal' | 'team') {
+async function seedViewComputer(append: AppendViewEvent, kind: ViewKind) {
   const assistant = { assistantId: 'assistant', ownerId: 'alice', kind };
   await append('assistant-assistant', 'assistant.created', assistant, true);
   const conversation = { conversationId: 'chat', assistantId: 'assistant',
