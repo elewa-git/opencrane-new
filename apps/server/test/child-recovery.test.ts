@@ -249,6 +249,19 @@ async function refusesChangedReferences() {
 }
 it('refuses foreign or changed index records without an append', refusesChangedReferences);
 
+/** PostgreSQL returns BIGINT as text. Never round a position to a neighbouring request. */
+async function refusesInvalidPositions() {
+  const { input } = await savedRequest('conversation.child_requested');
+  const row = await reference(input.conversationId);
+  const before = await context.nats.store.head();
+  for (const position of ['0', '1.5', 'not a position', '9007199254740993']) {
+    const invalid = { ...row, intent_position: position };
+    await expect(recoverChildRequest(context.options, invalid)).rejects.toBeInstanceOf(z.ZodError);
+  }
+  expect(await context.nats.store.head()).toBe(before);
+}
+it('rejects invalid or unsafe queue positions before recovery', refusesInvalidPositions);
+
 async function rebuildsWithoutEffects() {
   const { input } = await savedRequest('conversation.child_requested');
   await reference(input.conversationId);
