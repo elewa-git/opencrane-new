@@ -17,7 +17,7 @@ and file permissions inside a running container.
 - [approval-holds.test.ts](approval-holds.test.ts) checks how Codex pauses a request for approval.
 - [personal-model.test.ts](personal-model.test.ts) checks the proxy's two model routes and a lost connection.
 - [assistant-session.test.ts](assistant-session.test.ts) checks what the instructions retain.
-- [codex-mcp-resume.mjs](codex-mcp-resume.mjs) checks chat history and tool changes with Codex.
+- [codex-mcp-resume.mjs](qualification/codex/codex-mcp-resume.mjs) checks chat history and tool changes with Codex.
 - [Image checks](qualification/README.md) exercise signed grants and private compaction.
 - [run.mjs](run.mjs) runs the image checks.
 - [Fixtures](fixtures/README.md) supply captured inputs and [support](support/README.md) supplies test helpers.

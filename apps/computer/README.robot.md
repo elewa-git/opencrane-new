@@ -514,7 +514,7 @@ The current gate results and checked commit are recorded in the draft pull reque
 The owner authorised reloading only the conversation whose tool list changed.
 Codex 0.159.2 ignores changed config on a loaded thread, as the
 [earlier capture](test/fixtures/codex-0.159.2-loaded-resume.json) shows.
-The [expanded probe](test/codex-mcp-resume.mjs) checks unload, reload, removal,
+The [expanded probe](test/qualification/codex/codex-mcp-resume.mjs) checks unload, reload, removal,
 other busy threads, shared server keys and discovery timing. After replacement
 and removal it checks that earlier text remains and withdrawn tool names do not
 appear in the model input. These test messages never name or call a tool.
@@ -529,7 +529,7 @@ local model and MCP stubs. No paid model call is possible. Reproduce from the ro
 nice -n 10 docker run --rm --network none --entrypoint node \
   -v "$PWD/apps/computer/test:/app/test:ro" \
   127.0.0.1:5001/opencrane/s035@sha256:6fe29bfc4455f19601bbca9e3cffa998fed57632484bb3a624a8da69beecee47 \
-  /app/test/codex-mcp-resume.mjs > /tmp/codex-reload.json
+  /app/test/qualification/codex/codex-mcp-resume.mjs > /tmp/codex-reload.json
 ```
 
 | Check | Result | Observed behaviour |
@@ -602,7 +602,7 @@ received the request. Each tool carries its `allow` mode in the turn list. The p
 which refuses an Allow tool changed to Ask before creating an approval card.
 Approval waits are described below.
 
-`test/codex-mcp-wire.mjs` runs from `build.sh` against the built image with Docker
+`test/qualification/codex/codex-mcp-wire.mjs` runs from `build.sh` against the built image with Docker
 networking disabled. It imports the real memory-free config and `threadLoads()`,
 and uses the real proxy. It asserts the production order: unsubscribe, confirm the
 thread is absent, drop the old catalogue, then resume. It checks the Codex version,
@@ -643,7 +643,7 @@ nice -n 10 docker build --build-context project=. --target runtime \
   -t ocn-p3-5-pr4-computer apps/computer
 nice -n 10 docker run --rm --network none \
   -v "$PWD/apps/computer/test:/app/test:ro" --entrypoint node \
-  ocn-p3-5-pr4-computer --experimental-strip-types /app/test/codex-mcp-wire.mjs
+  ocn-p3-5-pr4-computer --experimental-strip-types /app/test/qualification/codex/codex-mcp-wire.mjs
 ```
 
 The image check does not repeat the one-second expiry measurement: the real proxy
@@ -1410,7 +1410,7 @@ the image digest, timing and completed turn. The later held-call check below
 uses the production proxy to hold and release the request.
 
 The one-off probe used the local model and MCP handlers from
-`test/codex-mcp-resume.mjs`, with a single tool call and a 960,000 ms delayed
+`test/qualification/codex/codex-mcp-resume.mjs`, with a single tool call and a 960,000 ms delayed
 reply. `--approval-hold` now repeats that delay in the standalone probe's
 `call_A` case. It does not run on each build and does not use `--wire`:
 
@@ -1418,7 +1418,7 @@ reply. `--approval-hold` now repeats that delay in the standalone probe's
 docker run --rm --network none \
   -v "$PWD/apps/computer/test:/app/test:ro" \
   --entrypoint node ocn-p3-5-pr5-computer \
-  --experimental-strip-types /app/test/codex-mcp-resume.mjs --approval-hold
+  --experimental-strip-types /app/test/qualification/codex/codex-mcp-resume.mjs --approval-hold
 ```
 
 The approval wait default is
@@ -1466,7 +1466,7 @@ requester, tool arguments, conversation, turn and thread before sending anything
 
 Tests: `approval-holds.test.ts`, `approval-runner.test.ts`, `mcp-proxy.test.ts`,
 server `bridge-channel.test.ts` and `turn-tools.test.ts`, models `codex-mcp.test.ts`.
-The offline check uses `codex-mcp-resume.mjs --wire --held-approvals` with the real
+The offline check uses `test/qualification/codex/codex-mcp-resume.mjs --wire --held-approvals` with the real
 proxy and pinned Codex, Docker networking disabled, and local model/tool fixtures.
 The fresh-install governed chat journey remains NOT RUN here; it belongs to PR 6.
 
@@ -1625,7 +1625,7 @@ These are source checks with Docker/runc, not pinned gVisor or fresh-install qua
 
 ## Native request replies
 
-PR 12a2 adds `codex-on-request-proof.mjs`, a strict qualification command. It exits
+PR 12a2 adds `test/qualification/codex/codex-on-request-proof.mjs`, a strict qualification command. It exits
 non-zero when any required live request is absent, even when source tests pass.
 The saved-thread capture uses the existing image and mounts current source read-only.
 Its test-only non-persistent accept reaches the production proxy and pinned gateway.
@@ -1645,7 +1645,7 @@ Only a matching, running memory-free Codex turn can record `agent.native_request
 The closed takeover gate suppresses records, not replies. The app.sock client receives
 no server requests to answer. Private sessions keep their unsupported error.
 
-`test/codex-on-request.mjs` uses Codex 0.159.2, the real memory-free config and a local
+`test/qualification/codex/codex-on-request.mjs` uses Codex 0.159.2, the real memory-free config and a local
 stub endpoint with the routed `gpt-6.1-sol` catalogue metadata bundled in that binary.
 The fixture uses the JavaScript tool interface and the packaged native host.
 Run it in the built image with `--network none`, as recorded in
@@ -1845,7 +1845,7 @@ expected request and its matching reply and continuation.
 
 ## Offline child ancestry — P4-11 PR 3a
 
-`test/codex-native-ancestry.mjs` uses the launch pattern from `codex-mcp-resume.mjs`.
+`test/qualification/codex/codex-native-ancestry.mjs` uses the launch pattern from `test/qualification/codex/codex-mcp-resume.mjs`.
 It runs Codex 0.159.2 with the bundled `gpt-6.1-sol` metadata, two concurrent roots
 and two descendant levels. Only this labelled offline fixture enables multi-agent
 execution and one HTTP retry. Docker networking is disabled; replies are local.
@@ -2197,7 +2197,7 @@ but does not prove process exit. No supervisor process-exit reporting is added.
 image with external networking disabled. It reuses the private configuration,
 single-recall builder, loader, caller registry and real loopback MCP proxy.
 `private-recall-call-session.mjs` supplies a local scripted model using the response
-pattern in `codex-mcp-resume.mjs`. Codex creates every MCP call and consumes its
+pattern in `test/qualification/codex/codex-mcp-resume.mjs`. Codex creates every MCP call and consumes its
 reply on the same ephemeral thread. No fixture constructs a `tools/call` request.
 The test turn uses `on-request` native consent: the fixture accepts exactly one MCP
 request for the expected thread, turn and single-recall server. The generated private

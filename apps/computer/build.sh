@@ -72,7 +72,7 @@ run docker build --build-context project=../.. --build-arg COMPUTER_BASE="$compu
 run docker run --rm --network none \
   -v "$PWD/test:/app/test:ro" \
   --entrypoint node ocn-computer-runtime \
-  --experimental-strip-types /app/test/codex-mcp-wire.mjs > .state/codex-mcp-wire.json
+  --experimental-strip-types /app/test/qualification/codex/codex-mcp-wire.mjs > .state/codex-mcp-wire.json
 run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
   -v "$PWD/../../libs/isolation/main/src/protection:/expected/protection:ro" \

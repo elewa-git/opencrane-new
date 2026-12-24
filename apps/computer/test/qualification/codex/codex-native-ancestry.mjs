@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as pause } from 'node:timers/promises';
-import { memoryFreeConfig } from '../src/codex/codex-config.ts';
+import { memoryFreeConfig } from '../../../src/codex/codex-config.ts';
 
 assert.equal(process.env.OFFLINE_ANCESTRY_FIXTURE, '1');
 const version = execFileSync('codex', ['--version'], { encoding: 'utf8' }).trim();

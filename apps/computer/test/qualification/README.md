@@ -20,6 +20,8 @@ in a separate child with its own short-lived permission.
   document tools.
 - [Installed image checks](image/README.md) check the installed tools, licence notices and
   workspace after a restart.
+- [Codex protocol checks](codex/README.md) capture how the installed client loads tools and asks
+  for permission.
 
 ## How it connects
 

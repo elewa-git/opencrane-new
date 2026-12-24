@@ -1,4 +1,4 @@
-import { nativeRequests } from '../src/turns/threads/native-requests.ts';
+import { nativeRequests } from '../../../src/turns/threads/native-requests.ts';
 import { existsSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -620,10 +620,10 @@ try {
   }
   const modelPort = await listen(model);
   if (wireMode) {
-    const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
-    const { threadLoads } = await import('../src/turns/threads/thread-loads.ts');
-    const proxyModule = await import('../src/gateway/proxy.ts');
-    const controlModule = await import('../src/gateway/proxy-control.ts');
+    const { memoryFreeConfig } = await import('../../../src/codex/codex-config.ts');
+    const { threadLoads } = await import('../../../src/turns/threads/thread-loads.ts');
+    const proxyModule = await import('../../../src/gateway/proxy.ts');
+    const controlModule = await import('../../../src/gateway/proxy-control.ts');
     productionConfig = memoryFreeConfig;
     productionThreadLoads = threadLoads;
     const socketPath = join(probeHome, 'control.sock');
@@ -669,7 +669,7 @@ plugins = false
 `;
   if (wireMode) config = productionConfig('probe-model');
   if (onRequest) {
-    const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
+    const { memoryFreeConfig } = await import('../../../src/codex/codex-config.ts');
     config = memoryFreeConfig('gpt-6.1-sol');
     capture.model = 'gpt-6.1-sol';
     capture.modelCatalogue = 'https://github.com/openai/codex/blob/rust-v0.159.2/' +
@@ -939,8 +939,8 @@ async function checkHeldCalls(threadA, threadB, config) {
   capture.approvalHold = { heldMs: Date.now() - approved.beganAt,
     approvedSends: approved.sends, deniedSends: denied.sends };
   plans.set('STOP_A', { kind: 'tool', callId: 'call_S', itemId: 'fc_S' });
-  const { turnRunner } = await import('../src/turns/turn-runner.ts');
-  const { reportJournal } = await import('../src/reports/report-journal.ts');
+  const { turnRunner } = await import('../../../src/turns/turn-runner.ts');
+  const { reportJournal } = await import('../../../src/reports/report-journal.ts');
   async function rpc(method, params) {
     if (method === 'thread/start') {
       return activeClient.rpc(method, { cwd: '/tmp', config });
@@ -1088,7 +1088,7 @@ async function captureNativeRequests(config, configPath) {
   }
   await activeClient.close();
   stage = 'private';
-  const { privateConfig } = await import('../src/codex/codex-config.ts');
+  const { privateConfig } = await import('../../../src/codex/codex-config.ts');
   writeFileSync(configPath, privateConfig('gpt-6.1-sol'));
   activeClient = startClient();
   await activeClient.initialise();
@@ -1126,8 +1126,8 @@ async function fixtureRequest(path, value) {
 }
 
 async function captureGatewayAsk(thread, runCase) {
-  const { proxy } = await import('../src/gateway/proxy.ts');
-  const { proxyControl } = await import('../src/gateway/proxy-control.ts');
+  const { proxy } = await import('../../../src/gateway/proxy.ts');
+  const { proxyControl } = await import('../../../src/gateway/proxy-control.ts');
   function forward(request, response) {
     const options = { socketPath: process.env.CAPTURE_SOCKET,
       path: request.url, method: request.method, headers: request.headers };
