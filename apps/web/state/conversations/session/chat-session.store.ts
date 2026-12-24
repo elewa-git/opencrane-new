@@ -10,8 +10,7 @@ import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
-import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { currentMemberName } from '../../presentation';
+import type { ComputerState } from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
@@ -45,16 +44,18 @@ export class ChatSessionStore implements OnDestroy {
   readonly unavailablePrivateTurnId = this.privateState.unavailableTurnId;
   /** Identify the current conversation or leave it empty for a new draft. */
   readonly selected = signal('');
+  /** Follow the member’s checked personal assignment and plan. */
+  readonly assignment: PersonalAssignmentStore = new PersonalAssignmentStore(this.socket, this);
   /** Identify the sender of this member’s own messages. */
-  readonly memberId = signal('');
+  readonly memberId = this.assignment.memberId;
   /** Use the member’s checked name in the chat. */
-  readonly displayName = signal(currentMemberName);
+  readonly displayName = this.assignment.displayName;
   /** Offer personal connections only when the member may set them up. */
-  readonly personalConnections = signal(false);
+  readonly personalConnections = this.assignment.personalConnections;
   /** Use the signed-in member’s role from the chat context. */
-  readonly role = signal<ChatContext['role']>(undefined);
+  readonly role = this.assignment.role;
   /** Use the personal assistant assigned to this member, if any. */
-  readonly assistantId = signal<string | null>(null);
+  readonly assistantId = this.assignment.assistantId;
   /** Show the current state of the computer running the assistant. */
   readonly computer = signal<ComputerState>('ready');
   /** Check that the service responsible for starting computers is ready. */
@@ -64,9 +65,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Identify which reply was interrupted by the loss of the computer. */
   readonly computerLostAt = signal('');
   /** Keep Memory disabled until the private checks succeed. */
-  readonly memoryAdmission = signal<MemoryAdmission>({
-    state: 'disabled', failing: ['Private memory checks have not all passed.'],
-  });
+  readonly memoryAdmission = this.assignment.memoryAdmission;
   /** Identify the interrupted turn that the member can resume. */
   readonly recoveredLostTurn = computed(() =>
     recoveredLostTurn(this.computerRecovered(), this.computerLostAt(), this.turns()));
@@ -141,8 +140,6 @@ export class ChatSessionStore implements OnDestroy {
     uploadWaitReason(this.uploadBatch.batchRunning() || this.uploadBatch.uploading()
       || this.uploadBatch.hasQueued(),
       this.uploadBatch.awaitingDelivery()));
-  /** Follow the member’s checked personal assignment and plan. */
-  readonly assignment = new PersonalAssignmentStore(this.socket, this);
   /** Show only setup requirements that apply to this type of session. */
   readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
   /** Retain unsent text and the selected payer for each visited conversation. */
@@ -191,8 +188,7 @@ export class ChatSessionStore implements OnDestroy {
     try {
       const identity = await readChatIdentity();
       if (!this.isCurrentLoad(revision, attempt)) return;
-      this.assignment.apply(identity.context);
-      this.displayName.set(identity.displayName);
+      this.assignment.applyIdentity(identity);
       await this.list(revision, attempt);
       if (!this.isCurrentLoad(revision, attempt)) return;
       this.railLoading.set(false);

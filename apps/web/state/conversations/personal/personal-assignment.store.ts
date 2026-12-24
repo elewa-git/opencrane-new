@@ -1,12 +1,13 @@
 /** @file Check the member’s assistant, personal setup and current plan offer. */
 
 import { computed, effect, signal } from '@angular/core';
-import { currentMemberName } from '../../presentation';
-import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
 import {
   chatContextSchema, chatGptPlanRefusalSchema, currentChatGptUsage, memoryAdmissionSchema,
-  type ChatContext, type ServerMessage,
+  type ChatContext, type MemoryAdmission, type ServerMessage,
 } from '@opencrane/protocol';
+import { currentMemberName } from '../../presentation';
+import type { ChatIdentity } from '../requests/chat-session-http.types';
+import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { AssignmentState } from './personal-assignment.types';
@@ -27,6 +28,26 @@ type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
 /** Keep setup current while an assignment or plan response is outstanding. */
 export class PersonalAssignmentStore
 {
+  private readonly memberIdValue = signal('');
+  /** Identify the sender of this member’s own messages. */
+  readonly memberId = this.memberIdValue.asReadonly();
+  private readonly displayNameValue = signal(currentMemberName);
+  /** Use the member’s checked name in the chat. */
+  readonly displayName = this.displayNameValue.asReadonly();
+  private readonly personalConnectionsValue = signal(false);
+  /** Offer personal connections only when the member may set them up. */
+  readonly personalConnections = this.personalConnectionsValue.asReadonly();
+  private readonly roleValue = signal<ChatContext['role']>(undefined);
+  /** Use the signed-in member’s role from the chat context. */
+  readonly role = this.roleValue.asReadonly();
+  private readonly assistantIdValue = signal<string | null>(null);
+  /** Use the personal assistant assigned to this member, if any. */
+  readonly assistantId = this.assistantIdValue.asReadonly();
+  private readonly memoryAdmissionValue = signal<MemoryAdmission>({
+    state: memoryAdmissionSchema.shape.state.value, failing: ['Private memory checks have not all passed.'],
+  });
+  /** Keep Memory disabled until the private checks succeed. */
+  readonly memoryAdmission = this.memoryAdmissionValue.asReadonly();
   private readonly issueValue = signal<ChatContext['personalChatIssue']>(undefined);
   /** Explain the current setup problem for a personal chat. */
   readonly issue = this.issueValue.asReadonly();
@@ -136,7 +157,7 @@ export class PersonalAssignmentStore
   /** Show account details only on a new personal draft or the creator's own assistant chat. */
   private privatePlan(): Offer | undefined
   {
-    if (this.issue() || !this.state.assistantId())
+    if (this.issue() || !this.assistantId())
       return undefined;
     if (!this.state.selected()) {
       return this.offer();
@@ -144,7 +165,7 @@ export class PersonalAssignmentStore
     const chat = this.state.selectedConversation();
     if (chat?.mode !== ConversationMode.Assistant || chat.assistantKind !== AssistantKind.Personal)
       return undefined;
-    if (chat.createdBy !== this.state.memberId() || chat.assistantId !== this.state.assistantId()) {
+    if (chat.createdBy !== this.memberId() || chat.assistantId !== this.assistantId()) {
       return undefined;
     }
     return this.offer();
@@ -210,12 +231,12 @@ export class PersonalAssignmentStore
     this.issueValue.set(undefined);
     this.checkingValue.set(false);
     this.watching.set(false);
-    this.state.memberId.set('');
-    this.state.role.set(undefined);
-    this.state.assistantId.set(null);
-    this.state.displayName.set(currentMemberName);
-    this.state.memoryAdmission.set({ state: memoryAdmissionSchema.shape.state.value, failing: [] });
-    this.state.personalConnections.set(false);
+    this.memberIdValue.set('');
+    this.roleValue.set(undefined);
+    this.assistantIdValue.set(null);
+    this.displayNameValue.set(currentMemberName);
+    this.memoryAdmissionValue.set({ state: memoryAdmissionSchema.shape.state.value, failing: [] });
+    this.personalConnectionsValue.set(false);
   }
 
   /** Hold the draft and hide the stale account while checking access again. */
@@ -250,7 +271,7 @@ export class PersonalAssignmentStore
   /** Confirm the same member and, after a plan refusal, access to this specific conversation. */
   async recheck(): Promise<void>
   {
-    if (this.checking() || !this.state.memberId())
+    if (this.checking() || !this.memberId())
       return;
     const revision = ++this.revision;
     const session = this.state.currentRevision();
@@ -261,7 +282,7 @@ export class PersonalAssignmentStore
       const context = await requestChat('/api/chat', chatContextSchema);
       if (revision !== this.revision)
         return;
-      if (context.memberId !== this.state.memberId()) {
+      if (context.memberId !== this.memberId()) {
         this.state.clearAfterAccessChange();
         return;
       }
@@ -304,6 +325,13 @@ export class PersonalAssignmentStore
     this.state.drafts.clearPlanTurn();
   }
 
+  /** Accept a checked chat context and its account name together on the first read. */
+  applyIdentity(identity: ChatIdentity): void
+  {
+    this.apply(identity.context);
+    this.displayNameValue.set(identity.displayName);
+  }
+
   /** Apply one server response to the member’s assistant, access and memory settings together. */
   apply(context: ChatContext): void
   {
@@ -318,19 +346,19 @@ export class PersonalAssignmentStore
     } else {
       this.offer.set(undefined);
     }
-    this.state.memberId.set(context.memberId);
-    this.state.role.set(context.role);
-    this.state.assistantId.set(context.assistantId);
-    this.state.personalConnections.set(context.personalConnections === true);
+    this.memberIdValue.set(context.memberId);
+    this.roleValue.set(context.role);
+    this.assistantIdValue.set(context.assistantId);
+    this.personalConnectionsValue.set(context.personalConnections === true);
     if (context.memoryAdmission) {
-      this.state.memoryAdmission.set(context.memoryAdmission);
+      this.memoryAdmissionValue.set(context.memoryAdmission);
     }
   }
 
   /** Listen for an assignment only while the member can still receive one automatically. */
   watch(): void
   {
-    if (this.state.assistantId() || !this.state.memberId()
+    if (this.assistantId() || !this.memberId()
       || this.issue() === setupIssue.unassigned || this.issue() === setupIssue.read_only) {
       return;
     }
@@ -375,7 +403,7 @@ export class PersonalAssignmentStore
     if (!this.watching() || message.type !== contextMessages.Update) {
       return;
     }
-    if (message.data.memberId !== this.state.memberId()) {
+    if (message.data.memberId !== this.memberId()) {
       return;
     }
     if (!message.data.assistantId)

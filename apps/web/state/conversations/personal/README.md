@@ -14,7 +14,9 @@ The [private reply](private-reply.store.ts) holds the current assistant output f
 
 ## How it connects
 
-The [session](../session/chat-session.store.ts) supplies the current member and turn.
+The [session](../session/chat-session.store.ts) supplies the selected conversation, draft and turns.
+The assignment store owns the signed-in member, personal assistant, role and Memory settings.
+Other stores read those signals without being able to change them.
 The [connection](../../connection/README.md) delivers assignment and private output changes.
 
 ## How to run or test it

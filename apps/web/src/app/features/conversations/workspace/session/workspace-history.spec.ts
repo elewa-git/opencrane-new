@@ -982,8 +982,10 @@ async function missingKeyNoticeUsesSelectedAssistant(personalAssistantId: string
   }
   http.mockImplementation(readFixture);
   const chat = context.fixture.componentInstance['chat'];
-  chat.assistantId.set(personalAssistantId);
-  chat.personalConnections.set(true);
+  const assignment = {
+    memberId: chat.memberId(), assistantId: personalAssistantId, personalConnections: true,
+  };
+  chat.assignment.apply(assignment);
   function noticeIsVisible()
   {
     context.fixture.detectChanges();
