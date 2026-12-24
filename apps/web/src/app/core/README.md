@@ -10,6 +10,8 @@ browser operations out of the decisions about people and conversations.
 
 ## Main files
 
+- [Chat setup choices](chat/README.md) give the browser the service and account issues
+  that can prevent a member starting chat.
 - [Presentation states](presentation.types.ts) name messages that screens and
   stores share without loading a whole component.
 - [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
