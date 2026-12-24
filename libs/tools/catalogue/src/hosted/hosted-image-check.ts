@@ -1,8 +1,7 @@
 /** @file Queue a hosted image check only for the recorded registration or an authorised retry. */
 import { isDeepStrictEqual } from 'node:util';
 import { PrincipalKind } from '@opencrane/events-envelope';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
-import { ToolServerSource } from '@opencrane/events-tools-registration/source';
+import { readHostedInstallation } from '@opencrane/events-tools-registration/server';
 import { hostedImageCheckRequestedSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store';
@@ -22,24 +21,17 @@ export type Inputs = {
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 
 /** Accept an initial registration or the specific retry a person requested. */
-function requestedAttempt(event: EventEnvelope): number | undefined {
-  if (event.type === 'mcp.server_registered') {
-    const parsed = mcpServerRegisteredDataSchema.safeParse(event.data);
-    if (!parsed.success || event.principal?.kind !== PrincipalKind.Human)
-      return;
-    const data = parsed.data;
-    if (data.kind !== ToolServerSource.Hosted || !data.installation ||
-        data.registeredBy !== event.principal.id)
-      return;
-    return data.installation.attemptId;
-  }
-  if (event.type === 'mcp.image_check_requested') {
+function requestedAttempt(event: EventEnvelope): number | undefined
+{
+  if (event.type === 'mcp.image_check_requested')
+  {
     const parsed = hostedImageCheckRequestedSchema.safeParse(event.data);
     if (!parsed.success || event.principal?.kind !== PrincipalKind.Human)
       return;
     return parsed.data.attemptId;
   }
-  return;
+  const image = readHostedInstallation(event);
+  return image?.installation.attemptId;
 }
 
 /** Match the full event before using a queue message to request private inputs. */

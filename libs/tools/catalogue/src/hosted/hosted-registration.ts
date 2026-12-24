@@ -6,9 +6,12 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { Binding } from '@opencrane/authz';
 import { hostedImageInstallationSchema } from '@opencrane/events-tools-registration/installation';
 import { egressDestinationSchema } from '@opencrane/events-egress';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import {
+  mcpServerRegisteredDataSchema,
+  readHostedInstallation,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
-import { PrincipalKind } from '@opencrane/events-envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { history } from '@opencrane/event-store';
 import { saveToolCommand } from '@opencrane/models/hosted-tool-command';
@@ -36,7 +39,7 @@ export async function registerHosted(store: EventStore, binding: Binding, member
   const rows = await history(store, `mcp-${serverId}`, binding.silo, performance.now() + 10_000);
   const expected = { commandId: command.commandId, expectedSequence: 0 };
   const result = await saveToolCommand(store, binding, memberId, serverId,
-    'mcp.server_registered', payload, expected, rows, rows.length === 0);
+    ToolRegistrationEventType.Registered, payload, expected, rows, rows.length === 0);
   if (result.status !== 'appended' || !('sequence' in result)) return result;
   // Check the saved bytes too: a simultaneous retry can reach store deduplication.
   const saved = await store.readEvent(result.sequence);
@@ -65,16 +68,11 @@ export async function hostedRegistrationChange(store: EventStore, silo: string, 
 }
 
 /** Check the command and its origin before returning a registration receipt. */
-function matchesRegistration(row: StoredEvent, silo: string, serverId: string, commandId: string) {
+function matchesRegistration(row: StoredEvent, silo: string, serverId: string, commandId: string)
+{
   const event = row.event;
-  if (event.silo !== silo || event.subject !== `mcp-${serverId}` ||
-      event.commandId !== commandId || event.type !== 'mcp.server_registered' ||
-      event.principal?.kind !== PrincipalKind.Human)
+  if (event.silo !== silo || event.subject !== `mcp-${serverId}` || event.commandId !== commandId)
     return false;
-  const parsed = mcpServerRegisteredDataSchema.safeParse(event.data);
-  if (!parsed.success)
-    return false;
-  const data = parsed.data;
-  return data.serverId === serverId && data.kind === ToolServerSource.Hosted &&
-    data.registeredBy === event.principal.id && data.installation !== undefined;
+  const image = readHostedInstallation(event);
+  return image?.serverId === serverId;
 }

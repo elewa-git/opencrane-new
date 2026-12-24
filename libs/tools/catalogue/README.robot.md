@@ -422,6 +422,9 @@ for the local tools and fixture.
 
 The [Server routes](../../../apps/server/src/integrations/routes.ts) supply the authenticated
 member for [registration](src/hosted/hosted-registration.ts) and requests for a new check.
+Registration receipts, the scan worker and admission replay share the
+[installation reader](../../events/tools/registration/README.robot.md#first-installation).
+The scan worker also accepts a separate request for a later attempt.
 Each command reads history before asking [Models](../../models/main/src/hosted-tool-command.ts)
 to check access and conditionally append. Only a rejected or expired check can
 start a new attempt for the same image. An exact registration retry must match

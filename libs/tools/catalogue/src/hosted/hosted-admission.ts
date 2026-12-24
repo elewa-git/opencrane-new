@@ -1,8 +1,12 @@
+/** @file Rebuild the current hosted image check and verify each scan against its claim. */
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { randomUUID } from 'node:crypto';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { getEventDefinition } from '@opencrane/events/event-lookup';
+import {
+  readHostedInstallation,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
 import {
   hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema,
@@ -62,20 +66,18 @@ function resultStatus(result: Result, now: number): Admission['status'] {
 }
 
 /** Start the first check only for the recorded human registration in this silo. */
-function queuedAdmission(rows: StoredEvent[], silo: string, serverId: string): Admission | undefined {
+function queuedAdmission(rows: StoredEvent[], silo: string, serverId: string): Admission | undefined
+{
   const first = rows[0]?.event;
-  if (!first || first.type !== 'mcp.server_registered' || first.silo !== silo ||
-      first.subject !== `mcp-${serverId}` || first.principal?.kind !== 'human') return;
-  const schema = getEventDefinition(first.type)!.dataSchema;
-  const parsed = schema.safeParse(first.data);
-  if (!parsed.success) return;
-  const registration = z.record(z.string(), z.unknown()).parse(parsed.data);
-  if (registration['serverId'] !== serverId || registration['kind'] !== 'hosted' ||
-      registration['registeredBy'] !== first.principal.id || !registration['installation']) return;
-  const installation = z.object({ attemptId: z.literal(1),
-    platform: hostedImageCheckedSchema.shape.platform }).parse(registration['installation']);
-  const imageDigest = String(registration['locator']).split('@sha256:')[1]!;
-  return { serverId, ...installation, imageDigest, queuedAt: first.time, status: 'checking' };
+  if (!first || first.silo !== silo || first.subject !== `mcp-${serverId}`)
+    return;
+  const image = readHostedInstallation(first);
+  if (!image || image.serverId !== serverId)
+    return;
+  const { attemptId, platform } = image.installation;
+  const locator = image.locator.split('@sha256:');
+  const imageDigest = locator[1]!;
+  return { serverId, attemptId, platform, imageDigest, queuedAt: first.time, status: 'checking' };
 }
 
 /** Rebuild the current attempt from the matching registration and saved results. */
@@ -89,7 +91,7 @@ export function foldHostedAdmission(rows: StoredEvent[], silo: string, serverId:
       continue;
     }
     // Refuse replaced registrations until their separate installation is supported.
-    if (event.type === 'mcp.server_registered') {
+    if (event.type === ToolRegistrationEventType.Registered) {
       return;
     }
     if (event.type === 'mcp.image_check_requested') {
