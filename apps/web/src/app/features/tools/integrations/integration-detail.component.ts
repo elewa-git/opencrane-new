@@ -4,8 +4,8 @@ import {
 import type { ToolPolicy } from '@opencrane/protocol';
 import { IntegrationDetailStore } from '../../../../../state/tools/integration-detail.store';
 import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AccountReviewComponent } from './account-review.component';
@@ -15,7 +15,7 @@ import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-vie
 @Component({
   selector: 'oc-integration-detail',
   imports: [
-    AccountReviewComponent, SharedState, GrainLoader, IntegrationsAccessLostComponent,
+    AccountReviewComponent, SharedStateComponent, GrainLoaderComponent, IntegrationsAccessLostComponent,
     IntegrationFactsComponent, InitialReviewConfirmationComponent, AddFlowStepsComponent,
   ],
   templateUrl: './integration-detail.component.html',

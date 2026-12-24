@@ -17,7 +17,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     svg { width: 100%; height: 100%; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BrandMark {
+export class BrandMarkComponent {
   readonly width = input(23);
   readonly height = input(17);
 }

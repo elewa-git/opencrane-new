@@ -1,4 +1,4 @@
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { RegistrySearchComponent } from './registry-search.component';
@@ -10,7 +10,7 @@ import { McpInstallStore } from '../../../../../state/tools/mcp-install.store';
 @Component({
   selector: 'oc-mcp-install',
   imports: [
-    SharedState, RegistrySearchComponent, IntegrationsAccessLostComponent,
+    SharedStateComponent, RegistrySearchComponent, IntegrationsAccessLostComponent,
     AddFlowStepsComponent, HostedInstallComponent,
   ],
   templateUrl: './mcp-install.component.html',

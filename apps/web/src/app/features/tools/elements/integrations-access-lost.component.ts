@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
 @Component({
   selector: 'oc-integrations-access-lost',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   templateUrl: './integrations-access-lost.component.html',
   styleUrl: './integrations-access-lost.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

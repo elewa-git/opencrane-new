@@ -23,25 +23,25 @@ import { DetailState, ListState, ScopeState } from '../../../../state/memory/mem
 import { SaveState } from '../../../../state/memory/memory-save.types';
 import { Overlay } from '../../elements/dialogs/overlay';
 import { focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
-import { MemoryEdit } from './memory-edit.component';
-import { MemoryForget } from './memory-forget.component';
+import { MemoryEditComponent } from './memory-edit.component';
+import { MemoryForgetComponent } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
 
 @Component({
   selector: 'oc-memory-panel',
-  imports: [Overlay, MemoryForget, MemoryEdit],
+  imports: [Overlay, MemoryForgetComponent, MemoryEditComponent],
   templateUrl: './memory-panel.component.html',
   styleUrl: './memory-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemoryPanel implements OnDestroy
+export class MemoryPanelComponent implements OnDestroy
 {
   readonly groupId = input<string | undefined>();
   readonly assistantId = input<string | undefined>();
   readonly requesterId = input<string | undefined>();
   readonly accessDenied = input(false);
 
-  protected readonly editor = viewChild(MemoryEdit);
+  protected readonly editor = viewChild(MemoryEditComponent);
   protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
   protected readonly saveForm = this.panel.saveForm;
   protected readonly ScopeState = ScopeState;

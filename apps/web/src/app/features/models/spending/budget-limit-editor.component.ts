@@ -3,7 +3,7 @@ import {
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
 } from '@angular/core';
 import { BudgetScope, type BudgetSummary } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { BudgetLimitStore } from '../../../../../state/models/spending/budget-limit.store';
 import {
   BudgetEditorSaveState, ChoiceState, InvalidAmount,
@@ -12,7 +12,7 @@ import {
 
 @Component({
   selector: 'oc-budget-limit-editor',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   templateUrl: './budget-limit-editor.component.html',
   styleUrl: './budget-limit-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

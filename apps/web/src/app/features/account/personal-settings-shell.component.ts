@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
-import { NavigationMenu } from '../../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
 import { PaperSurface } from '../../elements/paper';
-import { BrandMark } from '../../elements/brand-mark.component';
+import { BrandMarkComponent } from '../../elements/brand-mark.component';
 import {
   personalSettingsPages, personalSettingsPageLabel, toolsConversation, workspaceLink,
   type PersonalSettingsPage,
@@ -10,7 +10,7 @@ import {
 
 @Component({
   selector: 'oc-personal-settings-shell',
-  imports: [NavigationMenu, PaperSurface, BrandMark],
+  imports: [NavigationMenuComponent, PaperSurface, BrandMarkComponent],
   templateUrl: './personal-settings-shell.component.html',
   styleUrls: ['../../elements/shell.css', './personal-settings-shell.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

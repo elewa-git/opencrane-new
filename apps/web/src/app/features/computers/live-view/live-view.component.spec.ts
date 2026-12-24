@@ -2,7 +2,7 @@ import { sharedStateKindSchema } from '@opencrane/protocol';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { LIVE_VIEWER, LiveView } from './live-view.component';
+import { LIVE_VIEWER, LiveViewComponent } from './live-view.component';
 import type { RawChannel } from '@novnc/novnc/lib/rfb.js';
 
 function restoreGlobals()
@@ -22,7 +22,7 @@ function installDialogMethods(value: Element | null): void
 
 it('keeps the initial disconnected status paused with only its state label', () =>
 {
-  const fixture = TestBed.createComponent(LiveView);
+  const fixture = TestBed.createComponent(LiveViewComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.detectChanges();
   const element = fixtureElement(fixture);
@@ -35,7 +35,7 @@ it('keeps the initial disconnected status paused with only its state label', () 
 it('clears the desktop and explains a refused view without offering control', async () =>
 {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 403 })));
-  const fixture = TestBed.createComponent(LiveView);
+  const fixture = TestBed.createComponent(LiveViewComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   await fixture.whenStable();
   const element = fixtureElement(fixture);
@@ -63,7 +63,7 @@ it('cancels an old conversation view when the session panel switches conversatio
   }
   const request = vi.fn(pendingRequest);
   vi.stubGlobal('fetch', request);
-  const fixture = TestBed.createComponent(LiveView);
+  const fixture = TestBed.createComponent(LiveViewComponent);
   fixture.componentRef.setInput('conversationId', 'old');
   await fixture.whenStable();
   const element = fixtureElement(fixture);
@@ -144,7 +144,7 @@ async function watchFakeView(status: number, body = JSON.stringify(testAdmission
   vi.stubGlobal('WebSocket', FakeSocket);
   const provider = { provide: LIVE_VIEWER, useValue: loadFakeViewer };
   TestBed.configureTestingModule({ providers: [provider] });
-  const fixture = TestBed.createComponent(LiveView);
+  const fixture = TestBed.createComponent(LiveViewComponent);
   fixture.componentRef.setInput('conversationId', 'chat');
   await fixture.whenStable();
   const element = fixtureElement(fixture);

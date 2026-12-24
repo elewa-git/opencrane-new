@@ -1263,7 +1263,7 @@ Admission uses `POST /api/conversations/:id/view`; the viewer socket uses
 `/ws/conversations/:id/view`, through the existing frontend `/ws` proxy.
 
 The session panel and its phone overlay offer **Watch your computer** for a saved
-conversation. The `LiveView` component opens a native dialog with
+conversation. The `LiveViewComponent` opens a native dialog with
 fit/actual-size viewing and Connecting, Viewing, Disconnected and Access changed
 states. A participant with chat access can watch a ready computer. A refused
 request shows **Unavailable**. Losing chat access closes the connection and clears pixels.

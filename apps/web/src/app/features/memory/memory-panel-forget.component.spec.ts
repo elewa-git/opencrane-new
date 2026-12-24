@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryPanel } from './memory-panel.component';
+import { MemoryPanelComponent } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
-import { MemoryForget } from './memory-forget.component';
+import { MemoryForgetComponent } from './memory-forget.component';
 import {
   memoryForgetCommandSchema,
   memoryForgetResultSchema,
@@ -33,11 +33,11 @@ function receipt(cleanupStatus: string) {
     memoryId: 'fact-one', scopeId: 'scope', revision: 4, forgottenAt: '2026-10-04T09:20:00Z' };
 }
 
-function text(fixture: ComponentFixture<MemoryPanel>): string {
+function text(fixture: ComponentFixture<MemoryPanelComponent>): string {
   return fixtureElement(fixture).textContent ?? '';
 }
 
-function button(fixture: ComponentFixture<MemoryPanel>, name: string): HTMLButtonElement {
+function button(fixture: ComponentFixture<MemoryPanelComponent>, name: string): HTMLButtonElement {
   const buttons = fixtureElement(fixture).querySelectorAll<HTMLButtonElement>('button');
   const found = Array.from(buttons).find(buttonMatches.bind(null, name));
   if (!found) throw new Error(`Missing button: ${name}`);
@@ -99,8 +99,8 @@ async function openDetail(options: ReviewOptions = {})
     throw new Error('Unexpected request');
   }
   vi.stubGlobal('fetch', vi.fn(fetchReply));
-  TestBed.configureTestingModule({ imports: [MemoryPanel] });
-  const fixture = TestBed.createComponent(MemoryPanel);
+  TestBed.configureTestingModule({ imports: [MemoryPanelComponent] });
+  const fixture = TestBed.createComponent(MemoryPanelComponent);
   fixture.detectChanges();
   await vi.waitFor(() => {
     fixture.detectChanges();
@@ -138,13 +138,13 @@ function cleanupTest(): void {
 }
 afterEach(cleanupTest);
 
-function searchInput(fixture: ComponentFixture<MemoryPanel>): HTMLInputElement {
+function searchInput(fixture: ComponentFixture<MemoryPanelComponent>): HTMLInputElement {
   const input = fixtureElement(fixture).querySelector<HTMLInputElement>('input[type="search"]');
   if (!input) throw new Error('Missing search input');
   return input;
 }
 
-function expectFactHidden(fixture: ComponentFixture<MemoryPanel>): void {
+function expectFactHidden(fixture: ComponentFixture<MemoryPanelComponent>): void {
   expect(searchInput(fixture).value).not.toContain(privateText);
   expect(fixtureElement(fixture).querySelector('.results')?.textContent).not.toContain(privateText);
   const liveRegions = fixtureElement(fixture).querySelectorAll('[aria-live], [role="status"], [role="alert"]');
@@ -269,8 +269,8 @@ it('keeps Forgotten when an older pending status body arrives late', async () =>
     fixture.detectChanges();
     expect(text(fixture)).toContain('Forgotten');
   });
-  const dialog = fixture.debugElement.query(By.directive(MemoryForget));
-  const forget = dialog.injector.get(MemoryForget);
+  const dialog = fixture.debugElement.query(By.directive(MemoryForgetComponent));
+  const forget = dialog.injector.get(MemoryForgetComponent);
   const body = memoryForgetResultSchema.parse(receipt('pending'));
   const late = { status: ChangeStatus.Checked, body } as const;
   forget['store']['apply'](late, forget.target());

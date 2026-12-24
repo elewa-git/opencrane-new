@@ -8,8 +8,8 @@ import {
   ApprovalStatus, Decision,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
-import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalLedger } from './approval-ledger.component';
 import { ApprovalTerminalLine } from './approval-terminal-line.component';
 import { ApprovalPresentation } from './approval-presentation';
@@ -19,7 +19,7 @@ import { ApprovalFocus } from './approval-focus';
 @Component({
   selector: 'oc-approval-cards',
   imports: [
-    HingeDrawer, SharedState, ApprovalLedger, ApprovalTerminalLine,
+    HingeDrawerComponent, SharedStateComponent, ApprovalLedger, ApprovalTerminalLine,
     ApprovalDecisionStatus,
   ],
   templateUrl: './approvals.component.html',

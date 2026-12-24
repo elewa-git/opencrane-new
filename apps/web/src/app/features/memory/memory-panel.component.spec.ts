@@ -2,7 +2,7 @@ import { SaveState, type SaveContext } from '../../../../state/memory/memory-sav
 import { Directive, input, output } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { MemoryPanel } from './memory-panel.component';
+import { MemoryPanelComponent } from './memory-panel.component';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { Overlay } from '../../elements/dialogs/overlay';
 
@@ -15,7 +15,7 @@ class OverlayStub {
   readonly titleId = 'memory-detail-title';
 }
 
-function visibleText(fixture: ComponentFixture<MemoryPanel>): string
+function visibleText(fixture: ComponentFixture<MemoryPanelComponent>): string
 {
   const element = fixtureElement(fixture);
   return element.textContent ?? '';
@@ -67,23 +67,23 @@ function stubReplies(...replies: Response[]): void {
   vi.stubGlobal('fetch', vi.fn(nextReply));
 }
 
-function createPanel(): ComponentFixture<MemoryPanel> {
-  TestBed.configureTestingModule({ imports: [MemoryPanel] });
-  TestBed.overrideComponent(MemoryPanel, {
+function createPanel(): ComponentFixture<MemoryPanelComponent> {
+  TestBed.configureTestingModule({ imports: [MemoryPanelComponent] });
+  TestBed.overrideComponent(MemoryPanelComponent, {
     remove: { imports: [Overlay] },
     add: { imports: [OverlayStub] },
   });
-  return TestBed.createComponent(MemoryPanel);
+  return TestBed.createComponent(MemoryPanelComponent);
 }
 
-async function loadPanel(): Promise<ComponentFixture<MemoryPanel>> {
+async function loadPanel(): Promise<ComponentFixture<MemoryPanelComponent>> {
   const fixture = createPanel();
   fixture.detectChanges();
   await vi.waitFor(checkMemoryLoaded.bind(null, fixture));
   return fixture;
 }
 
-function checkMemoryLoaded(fixture: ComponentFixture<MemoryPanel>): void {
+function checkMemoryLoaded(fixture: ComponentFixture<MemoryPanelComponent>): void {
   fixture.detectChanges();
   if (visibleText(fixture).includes('Loading memory')) {
     throw new Error('Memory scopes are still loading');
@@ -92,8 +92,8 @@ function checkMemoryLoaded(fixture: ComponentFixture<MemoryPanel>): void {
 
 it('shows loading while scopes are pending', () => {
   vi.stubGlobal('fetch', vi.fn(waitForReply));
-  TestBed.configureTestingModule({ imports: [MemoryPanel] });
-  const fixture = TestBed.createComponent(MemoryPanel);
+  TestBed.configureTestingModule({ imports: [MemoryPanelComponent] });
+  const fixture = TestBed.createComponent(MemoryPanelComponent);
   fixture.detectChanges();
   expect(visibleText(fixture)).toContain('Loading memory');
 });
@@ -671,7 +671,7 @@ async function rejectsUnrelatedSave()
 it('checks the original request after a save receipt for another scope', rejectsUnrelatedSave);
 
 /** Verify that the draft holds a real source before checking that access loss clears it. */
-function openPrivateDraft(fixture: ComponentFixture<MemoryPanel>, text: string): void
+function openPrivateDraft(fixture: ComponentFixture<MemoryPanelComponent>, text: string): void
 {
   const reference = { conversationId: 'private-chat', messageId: 'private-message' };
   const context: SaveContext = {

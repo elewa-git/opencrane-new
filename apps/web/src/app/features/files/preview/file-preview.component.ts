@@ -1,7 +1,7 @@
 // File-view interaction follows Open Terminal; commit b58442aa8599755525878f917b621e0145b0e8f7 (MIT).
 // See docs/design/chat/OPEN-TERMINAL-LICENSE.txt for its preview fallback and workspace root.
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import {
   ChangeDetectionStrategy, Component, afterNextRender, computed, inject, input, output,
   type OnDestroy,
@@ -21,7 +21,7 @@ import {
 /** Show a checked preview and ask the workspace for a fresh access check when needed. */
 @Component({
   selector: 'oc-file-preview',
-  imports: [SharedState, ModalSheet],
+  imports: [SharedStateComponent, ModalSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './file-preview.component.html',
   styleUrl: './file-preview.component.css',

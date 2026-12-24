@@ -8,7 +8,7 @@ import {
 } from '../../../../state/account/account.types';
 import { AccountStore } from '../../../../state/account/account.store';
 import { organisationName } from '../../core/organisation-name';
-import { SharedState } from '../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../elements/status/shared-state.component';
 import { AccountBudget } from './elements/account-budget.component';
 import { ChatGptConnection } from './elements/chatgpt-connection.component';
 import { workspaceLink } from '../../../../state/navigation/personal-pages';
@@ -27,7 +27,7 @@ function displayValue(value: string | null): string
 
 @Component({
   selector: 'oc-account-screen',
-  imports: [SharedState, AccountBudget, ChatGptConnection],
+  imports: [SharedStateComponent, AccountBudget, ChatGptConnection],
   templateUrl: './account-screen.component.html',
   styleUrl: './account-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

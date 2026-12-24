@@ -4,8 +4,8 @@ import {
   ChangeDetectionStrategy, Component, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { IntegrationRow } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import {
   IntegrationRegisterStore, type Tab,
@@ -14,7 +14,7 @@ import {
 @Component({
   selector: 'oc-integration-register',
   imports: [
-    SharedState, GrainLoader, IntegrationsAccessLostComponent, AddonRequestsComponent, WebDomainsComponent,
+    SharedStateComponent, GrainLoaderComponent, IntegrationsAccessLostComponent, AddonRequestsComponent, WebDomainsComponent,
   ],
   templateUrl: './integration-register.component.html',
   styleUrl: './integration-register.component.css',

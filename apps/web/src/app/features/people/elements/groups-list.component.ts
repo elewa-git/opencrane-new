@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../../state/people/group-wording';
 
-@Component({ selector: 'oc-groups-list', imports: [SharedState], templateUrl: './groups-list.component.html',
+@Component({ selector: 'oc-groups-list', imports: [SharedStateComponent], templateUrl: './groups-list.component.html',
   styleUrls: ['./people.css'], changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupsListComponent {
   readonly rows = input.required<GroupRow[]>();

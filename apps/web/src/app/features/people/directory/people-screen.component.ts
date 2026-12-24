@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
   viewChild,
 } from '@angular/core';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { PeopleStore, type Tab } from '../../../../../state/people/people.store';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { GroupsListComponent } from '../elements/groups-list.component';
@@ -13,7 +13,7 @@ import { InvitePanelComponent } from '../elements/invite-panel.component';
 
 @Component({
   selector: 'oc-people-screen',
-  imports: [SharedState, HingeDrawer, GroupsListComponent, MembersListComponent, GrainLoader, InvitePanelComponent],
+  imports: [SharedStateComponent, HingeDrawerComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
   templateUrl: './people-screen.component.html', styleUrls: ['../elements/people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { SharedState } from '../elements/status/shared-state.component';
+import { SharedStateComponent } from '../elements/status/shared-state.component';
 import { shortTime } from './file-presentation';
 
 @Component({
   selector: 'oc-recovery-notice',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   templateUrl: './recovery-notice.html',
   styleUrl: './recovery-notice.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

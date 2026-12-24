@@ -1,13 +1,13 @@
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { _WatchStartup } from '../src/startup-error';
-import { HingeDrawer } from '../src/app/elements/dialogs/hinge-drawer.component';
-import { ModalSheet } from '../src/app/elements/dialogs/modal-sheet.component';
+import { HingeDrawerComponent } from '../src/app/elements/dialogs/hinge-drawer.component';
+import { ModalSheetComponent } from '../src/app/elements/dialogs/modal-sheet.component';
 
 // Standalone shared-panel captures qualify the desktop frames that chat opens only on phones.
 @Component({
   selector: 'app-root',
-  imports: [HingeDrawer, ModalSheet],
+  imports: [HingeDrawerComponent, ModalSheetComponent],
   template: `<main><h1>Shared overlay visual fixture</h1></main>
     @if (drawer) {
       <oc-hinge-drawer [open]="true" title="Remove access" backLabel="Cancel">

@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
 @Component({
   selector: 'oc-approval-decision-status',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   template: `
     <p class="decision-status" role="status">{{ message() }}</p>
     @if (showReference()) {

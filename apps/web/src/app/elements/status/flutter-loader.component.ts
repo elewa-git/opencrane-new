@@ -20,4 +20,4 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
 })
-export class FlutterLoader {}
+export class FlutterLoaderComponent {}

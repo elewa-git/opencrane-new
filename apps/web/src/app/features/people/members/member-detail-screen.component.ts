@@ -2,9 +2,9 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
-import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type { Access, Departure, Detail } from '../../../../../state/people/members.types';
 import { MemberDetailStore } from '../../../../../state/people/member-detail.store';
@@ -15,7 +15,7 @@ type Check = Row['eligibility']['person'];
 
 @Component({
   selector: 'oc-member-detail-screen',
-  imports: [GrainLoader, HingeDrawer, ModalSheet],
+  imports: [GrainLoaderComponent, HingeDrawerComponent, ModalSheetComponent],
   templateUrl: './member-detail-screen.component.html',
   styleUrls: ['../elements/people.css', './member-detail-screen.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

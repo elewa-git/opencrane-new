@@ -4,8 +4,8 @@ import { IntegrationFactsComponent } from '../../../elements/integration-facts.c
 import { ModelAccessEditor } from './model-access-editor.component';
 import { ProviderSetupAccess } from './provider-setup-access.component';
 import { ModelTable } from './model-table.component';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
@@ -13,7 +13,7 @@ import { ProviderControls, inputValue } from './provider-controls';
 
 @Component({
   selector: 'oc-models',
-  imports: [SharedState, ModalSheet, IntegrationFactsComponent, ModelAccessEditor, ModelTable,
+  imports: [SharedStateComponent, ModalSheetComponent, IntegrationFactsComponent, ModelAccessEditor, ModelTable,
     ProviderSetupAccess, ProviderChat],
   templateUrl: './model-registry.component.html',
   styleUrls: ['./model-registry.component.css', './provider-setup.css'],

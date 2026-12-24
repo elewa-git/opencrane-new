@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.width]': 'width()', '[style.height]': 'height()' },
 })
-export class GrainLoader {
+export class GrainLoaderComponent {
   readonly width = input('100%');
   readonly height = input('10px');
 }

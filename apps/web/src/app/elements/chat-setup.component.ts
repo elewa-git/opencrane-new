@@ -10,7 +10,7 @@ type Issue = NonNullable<ChatContext['personalChatIssue']>;
   styleUrl: './chat-setup.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChatSetup {
+export class ChatSetupComponent {
   readonly issue = input.required<Issue>();
   readonly role = input<ChatContext['role']>();
   readonly checking = input(false);

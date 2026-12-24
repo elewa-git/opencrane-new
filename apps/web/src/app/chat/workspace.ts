@@ -4,12 +4,12 @@ import { PersonalConnectionNoticeComponent } from '../features/tools/personal/pe
 /* eslint max-lines: ["error", { max: 600, skipBlankLines: true, skipComments: true }] */
 import { SignOutComponent } from '../elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../state/navigation/organisation-pages';
-import { HingeDrawer } from '../elements/dialogs/hinge-drawer.component';
-import { NavigationMenu } from '../elements/dialogs/navigation-menu.component';
+import { HingeDrawerComponent } from '../elements/dialogs/hinge-drawer.component';
+import { NavigationMenuComponent } from '../elements/dialogs/navigation-menu.component';
 import { PaperSurface, DogEar } from '../elements/paper';
-import { GrainLoader } from '../elements/status/grain-loader.component';
-import { FlutterLoader } from '../elements/status/flutter-loader.component';
-import { SharedState } from '../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../elements/status/grain-loader.component';
+import { FlutterLoaderComponent } from '../elements/status/flutter-loader.component';
+import { SharedStateComponent } from '../elements/status/shared-state.component';
 import { ApprovalCards } from '../features/tools/approvals/approvals.component';
 import { AssistantMarkdown } from './assistant-markdown';
 import { BudgetStopNotice } from '../features/models/spending/budget-stop-notice.component';
@@ -19,7 +19,7 @@ import { ToolActivityLine } from './tool-activity-line';
 import { activityExpanded, nextExpandedActivity, turnTools } from './activity-panel';
 import { RecoveryNotice } from './recovery-notice';
 import { MemoryFreeNotice } from './memory-free-notice';
-import { MemoryPanel } from '../features/memory/memory-panel.component';
+import { MemoryPanelComponent } from '../features/memory/memory-panel.component';
 import { movePanelTab } from './panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,
@@ -28,7 +28,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChatIcon } from './icon';
-import { BrandMark } from '../elements/brand-mark.component';
+import { BrandMarkComponent } from '../elements/brand-mark.component';
 import { findSessions, personalSessions, teamSessions } from './session-search';
 import { isTeamConversation, workspaceTitle } from './conversations-data';
 import { AiUsage } from './ai-usage';
@@ -44,15 +44,15 @@ import {
   type ChatAttachment, type ToolActivityRecord, type Turn,
 } from '../../../state/conversations/chat-state';
 import { ChatComposer, composerReason } from './composer';
-import { ChatSetup } from '../elements/chat-setup.component';
+import { ChatSetupComponent } from '../elements/chat-setup.component';
 import { DraftWelcome } from './draft-welcome';
 import { CloseReview } from '../../../state/conversations/close-review.store';
 import { CloseReviewDialog } from './close-review-dialog';
 import { FileDrop } from './file-drop';
 import { WebSocketService } from '../../../state/connection/websocket.service';
-import { FoldLoader } from '../elements/status/fold-loader.component';
+import { FoldLoaderComponent } from '../elements/status/fold-loader.component';
 import { FilePreviewComponent } from '../features/files/preview/file-preview.component';
-import { LiveView } from '../features/computers/live-view/live-view.component';
+import { LiveViewComponent } from '../features/computers/live-view/live-view.component';
 import { organisationName } from '../core/organisation-name';
 
 import {
@@ -67,11 +67,11 @@ import { fileUrl } from '../../../state/files/file-url';
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNoticeComponent, HingeDrawer, NavigationMenu, PaperSurface, DogEar, GrainLoader, FlutterLoader,
-    SharedState, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
-    ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanel, AssistantMarkdown,
-    FoldLoader, ChatComposer, DraftWelcome, ChatSetup, FileDrop, FilePreviewComponent, LiveView, CloseReviewDialog,
-    NgTemplateOutlet, ChatIcon, BrandMark, SignOutComponent, UsageToggle, UsageRecovery,
+    PersonalConnectionNoticeComponent, HingeDrawerComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
+    SharedStateComponent, ApprovalCards, BudgetStopNotice, ConversationFileCard, CaptureStatus,
+    ToolActivityLine, RecoveryNotice, MemoryFreeNotice, MemoryPanelComponent, AssistantMarkdown,
+    FoldLoaderComponent, ChatComposer, DraftWelcome, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialog,
+    NgTemplateOutlet, ChatIcon, BrandMarkComponent, SignOutComponent, UsageToggle, UsageRecovery,
   ],
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
   templateUrl: './workspace.html',

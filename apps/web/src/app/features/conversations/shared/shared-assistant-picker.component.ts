@@ -8,13 +8,13 @@ import { SessionAssistantStatus, type SessionAssistant } from '@opencrane/protoc
 import { SharedSessionStore } from '../../../../../state/conversations/shared-session.store';
 import { SessionStage } from '../../../../../state/conversations/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 
 /** Let the member check which group pays before starting a private conversation. */
 @Component({
   selector: 'oc-shared-assistant-picker',
-  imports: [SharedState, ModalSheet],
+  imports: [SharedStateComponent, ModalSheetComponent],
   templateUrl: './shared-assistant-picker.component.html',
   styleUrl: './shared-assistant-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

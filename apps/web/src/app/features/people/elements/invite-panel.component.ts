@@ -1,14 +1,14 @@
 import {
   ChangeDetectionStrategy, Component, input, output, type OnDestroy,
 } from '@angular/core';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { HingeDrawer } from '../../../elements/dialogs/hinge-drawer.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { InviteStage } from '../../../../../state/people/invite.types';
 import { InviteStore } from '../../../../../state/people/invite.store';
 
 @Component({
   selector: 'oc-invite-panel',
-  imports: [HingeDrawer, SharedState],
+  imports: [HingeDrawerComponent, SharedStateComponent],
   templateUrl: './invite-panel.component.html',
   styleUrls: ['./people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -34,7 +34,7 @@ const STATE_GLYPHS: Record<PresentationState, StateGlyph> = {
   styleUrl: './shared-state.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SharedState {
+export class SharedStateComponent {
   readonly kind = input.required<PresentationState>();
   readonly message = input.required<string>();
   readonly detail = input<string>();

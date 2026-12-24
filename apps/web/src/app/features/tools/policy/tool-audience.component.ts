@@ -3,10 +3,10 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { ToolAudienceStore } from '../../../../../state/tools/tool-audience.store';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
 @Component({
-  selector: 'oc-tool-audience', imports: [SharedState], templateUrl: './tool-audience.component.html',
+  selector: 'oc-tool-audience', imports: [SharedStateComponent], templateUrl: './tool-audience.component.html',
   styleUrl: '../../../elements/access-editor.css',
   styles: ['button { max-width: 100%; overflow-wrap: anywhere; }',
     'a { display: inline-flex; align-items: center; min-height: 44px; }',

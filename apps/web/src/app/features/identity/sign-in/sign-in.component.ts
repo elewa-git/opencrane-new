@@ -8,7 +8,7 @@ import { SignOutComponent } from '../../../elements/sign-out.component';
 import { SignInPath } from '../../../../../state/identity/sign-in.types';
 import { SignInStore } from '../../../../../state/identity/sign-in.store';
 import { DogEar, PaperSurface } from '../../../elements/paper';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
 /** The browser receives a reason code. Only show wording supplied by the application. */
 const SignInRejection = {
@@ -31,7 +31,7 @@ const REJECTION_COPY = {
 
 @Component({
   selector: 'oc-sign-in',
-  imports: [SharedState, PaperSurface, DogEar, SignOutComponent],
+  imports: [SharedStateComponent, PaperSurface, DogEar, SignOutComponent],
   templateUrl: './sign-in.component.html',
   styleUrl: './sign-in.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

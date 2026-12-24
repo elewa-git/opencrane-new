@@ -10,7 +10,7 @@ import { Overlay } from './overlay';
   styleUrls: ['./overlay.css', './navigation-menu.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NavigationMenu {
+export class NavigationMenuComponent {
   readonly open = input(false);
   readonly label = input.required<string>();
   readonly returnFocusTo = input<HTMLElement>();

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit }
   from '@angular/core';
 import type { OwnershipChange } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { OwnershipStore, type OwnershipView } from '../../../../../state/people/ownership.store';
 import { ownershipOwnerSummary, ownershipRecordedAt,
   transferSuccessMessage } from './ownership-screen-view';
 
 @Component({
   selector: 'oc-ownership-screen',
-  imports: [SharedState, ModalSheet],
+  imports: [SharedStateComponent, ModalSheetComponent],
   templateUrl: './ownership-screen.component.html',
   styleUrl: './ownership-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, signal, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
-import { NavigationMenu } from '../elements/dialogs/navigation-menu.component';
+import { NavigationMenuComponent } from '../elements/dialogs/navigation-menu.component';
 import { ChatIcon } from './icon';
 import { ConversationList } from '../../../state/conversations/conversation-list.store';
 import type {
@@ -9,7 +9,7 @@ import type {
 
 @Component({
   selector: 'oc-conversations',
-  imports: [NavigationMenu, ChatIcon],
+  imports: [NavigationMenuComponent, ChatIcon],
   templateUrl: './conversations.html',
   styleUrl: './conversations.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

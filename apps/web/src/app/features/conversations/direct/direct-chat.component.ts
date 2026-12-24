@@ -3,10 +3,10 @@ import {
   viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PaperSurface } from '../../../elements/paper';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
-import { NavigationMenu } from '../../../elements/dialogs/navigation-menu.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
 import { CloseReviewDialog } from '../../../chat/close-review-dialog';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
@@ -30,8 +30,8 @@ import {
 /** Show direct and group messages and keep focus and scrolling with this screen. */
 @Component({
   selector: 'oc-direct-chat',
-  imports: [SharedState, ChatComposer, PaperSurface, NavigationMenu, RecipientPickerComponent,
-    ModalSheet, CloseReviewDialog, AssistantMarkdown],
+  imports: [SharedStateComponent, ChatComposer, PaperSurface, NavigationMenuComponent, RecipientPickerComponent,
+    ModalSheetComponent, CloseReviewDialog, AssistantMarkdown],
   templateUrl: './direct-chat.component.html',
   styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

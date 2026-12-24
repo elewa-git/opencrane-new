@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { BrandMark } from '../elements/brand-mark.component';
+import { BrandMarkComponent } from '../elements/brand-mark.component';
 import { ChatIcon } from './icon';
 
 @Component({
   selector: 'oc-draft-welcome',
-  imports: [BrandMark, ChatIcon],
+  imports: [BrandMarkComponent, ChatIcon],
   templateUrl: './draft-welcome.html',
   styleUrl: './draft-welcome.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

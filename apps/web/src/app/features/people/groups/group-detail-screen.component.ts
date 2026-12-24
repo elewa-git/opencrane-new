@@ -2,16 +2,16 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { GroupDetailStore } from '../../../../../state/people/group-detail.store';
 import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';
 import { grantResourceLabel } from '../../../../../state/people/group-wording';
 
 @Component({ selector: 'oc-group-detail-screen',
-  imports: [SharedState, GroupDetailComponent, GroupAddPanelComponent, ModalSheet, GrainLoader],
+  imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, ModalSheetComponent, GrainLoaderComponent],
   templateUrl: './group-detail-screen.component.html',
   styleUrls: ['../elements/people.css', '../elements/group-add-panel.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })

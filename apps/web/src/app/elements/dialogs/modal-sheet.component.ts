@@ -9,7 +9,7 @@ import { DogEar, PaperSurface } from '../paper';
   styleUrls: ['./overlay.css', './modal-sheet.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ModalSheet {
+export class ModalSheetComponent {
   protected readonly foldedCorner = true;
   readonly kind = input<'modal' | 'computer'>('modal');
   readonly open = input(false);

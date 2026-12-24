@@ -1,16 +1,16 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { fixtureElement as rootOf } from '../../../../test/support/fixture-element';
-import { SharedState, type PresentationState } from './shared-state.component';
+import { SharedStateComponent, type PresentationState } from './shared-state.component';
 
-function create(kind: PresentationState): ComponentFixture<SharedState> {
-  const fixture = TestBed.createComponent(SharedState);
+function create(kind: PresentationState): ComponentFixture<SharedStateComponent> {
+  const fixture = TestBed.createComponent(SharedStateComponent);
   fixture.componentRef.setInput('kind', kind);
   fixture.componentRef.setInput('message', 'Visible operation words');
   fixture.detectChanges();
   return fixture;
 }
 
-function actionText(fixture: ComponentFixture<SharedState>): string | undefined {
+function actionText(fixture: ComponentFixture<SharedStateComponent>): string | undefined {
   return rootOf(fixture).querySelector('button')?.textContent.trim();
 }
 

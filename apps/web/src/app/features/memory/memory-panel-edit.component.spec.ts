@@ -1,7 +1,7 @@
 import { By } from '@angular/platform-browser';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryEdit } from './memory-edit.component';
+import { MemoryEditComponent } from './memory-edit.component';
 import {
   memoryCorrectionCommandSchema,
   memoryCorrectionResultSchema,
@@ -10,7 +10,7 @@ import {
   type MemoryFact as Fact,
 } from '@opencrane/protocol';
 import { fixtureElement } from '../../../../test/support/fixture-element';
-import { MemoryPanel } from './memory-panel.component';
+import { MemoryPanelComponent } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 
 const fact: Fact = { memoryId: 'one', revision: 7, text: 'Private original text', kind: 'preference',
@@ -33,7 +33,7 @@ function deferred() {
   const promise = new Promise<Response>(rememberResolver);
   return { promise, resolve };
 }
-let fixture: ComponentFixture<MemoryPanel>;
+let fixture: ComponentFixture<MemoryPanelComponent>;
 let root: HTMLElement;
 let calls: { url: string; init?: RequestInit | undefined }[];
 let post: () => Promise<Response>;
@@ -110,8 +110,8 @@ async function setup<Body>(kind = 'person', customDetail?: Body): Promise<void> 
     return response(200, body);
   }
   vi.stubGlobal('fetch', vi.fn(fetchReply));
-  TestBed.configureTestingModule({ imports: [MemoryPanel] });
-  fixture = TestBed.createComponent(MemoryPanel);
+  TestBed.configureTestingModule({ imports: [MemoryPanelComponent] });
+  fixture = TestBed.createComponent(MemoryPanelComponent);
   fixture.componentRef.setInput('requesterId', 'first');
   fixture.detectChanges();
   root = fixtureElement(fixture);
@@ -653,9 +653,9 @@ async function checkUnavailableReason(outcome: string): Promise<void> {
   noPrivateAnnouncements();
 }
 
-function editorComponent(): MemoryEdit {
-  const editor = fixture.debugElement.query(By.directive(MemoryEdit));
-  return editor.injector.get(MemoryEdit);
+function editorComponent(): MemoryEditComponent {
+  const editor = fixture.debugElement.query(By.directive(MemoryEditComponent));
+  return editor.injector.get(MemoryEditComponent);
 }
 function acceptanceStarted(): void {
   fixture.detectChanges();
@@ -675,7 +675,7 @@ it('keeps Edit disabled until the accepted detail resolves and saves the display
   saveDraft();
   await vi.waitFor(acceptanceStarted);
   expect(buttons('Edit')[0]?.disabled).toBe(true);
-  const editor = fixture.debugElement.query(By.directive(MemoryEdit));
+  const editor = fixture.debugElement.query(By.directive(MemoryEditComponent));
   editor.query(By.css('.edit-open')).triggerEventHandler('click', new Event('click'));
   fixture.detectChanges();
   expect(root.querySelector('oc-memory-edit textarea')).toBeNull();

@@ -9,8 +9,8 @@ import {
 } from '../../../../../state/models/spending/spending-view';
 import { OrgOpenAiConnection } from '../providers/org-openai-connection.component';
 import { ChatGptConnection } from '../../account/elements/chatgpt-connection.component';
-import { SharedState } from '../../../elements/status/shared-state.component';
-import { GrainLoader } from '../../../elements/status/grain-loader.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { BudgetLimitEditor } from './budget-limit-editor.component';
 import { EffectResolutionDrawer } from './effect-resolution-drawer.component';
 import { HeldEffectsList } from './held-effects-list.component';
@@ -19,7 +19,7 @@ import { MoneyCard } from './money-card.component';
 @Component({
   selector: 'oc-spending',
   imports: [
-    SharedState, GrainLoader, MoneyCard, HeldEffectsList, EffectResolutionDrawer,
+    SharedStateComponent, GrainLoaderComponent, MoneyCard, HeldEffectsList, EffectResolutionDrawer,
     BudgetLimitEditor, ChatGptConnection, OrgOpenAiConnection,
   ],
   templateUrl: './spending.component.html',

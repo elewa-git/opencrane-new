@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { MemoryForgetStore } from '../../../../state/memory/memory-forget.store';
 import { ForgetState } from '../../../../state/memory/memory-forget.types';
-import { ModalSheet } from '../../elements/dialogs/modal-sheet.component';
+import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
 import type { ForgetTarget } from './memory-forget.types';
 
 @Component({
   selector: 'oc-memory-forget',
-  imports: [ModalSheet],
+  imports: [ModalSheetComponent],
   templateUrl: './memory-forget.component.html',
   styleUrl: './memory-forget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MemoryForget implements OnDestroy
+export class MemoryForgetComponent implements OnDestroy
 {
   readonly target = input.required<ForgetTarget>();
   readonly accepted = output<ForgetTarget>();

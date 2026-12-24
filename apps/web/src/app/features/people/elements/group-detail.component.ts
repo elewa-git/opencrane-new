@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { DogEar } from '../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
   sharedAssistantIds, sourceLabel, useGrants } from '../../../../../state/people/group-wording';
@@ -10,7 +10,7 @@ export type RemoveRequested = {
   opener: HTMLButtonElement;
 };
 
-@Component({ selector: 'oc-group-detail', imports: [SharedState, DogEar],
+@Component({ selector: 'oc-group-detail', imports: [SharedStateComponent, DogEar],
   templateUrl: './group-detail.component.html', styleUrls: ['./people.css'],
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetailComponent {

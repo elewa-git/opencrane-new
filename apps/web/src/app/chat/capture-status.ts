@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild } from '@angular/core';
-import { SharedState } from '../elements/status/shared-state.component';
+import { SharedStateComponent } from '../elements/status/shared-state.component';
 import type { CaptureViewModel } from '../../../state/files/screenshot-capture';
 
 @Component({
   selector: 'oc-capture-status',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   templateUrl: './capture-status.html',
   styleUrl: './capture-status.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

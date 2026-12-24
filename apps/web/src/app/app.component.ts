@@ -13,8 +13,8 @@ import { Workspace } from './chat/workspace';
 import { DirectChat } from './features/conversations/direct/direct-chat.component';
 import { Conversations } from './chat/conversations';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
-import { SharedState } from './elements/status/shared-state.component';
-import { StateSpecimen } from './elements/status/state-specimen.component';
+import { SharedStateComponent } from './elements/status/shared-state.component';
+import { StateSpecimenComponent } from './elements/status/state-specimen.component';
 import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage, OrganisationPage,
@@ -44,7 +44,7 @@ import { organisationName } from './core/organisation-name';
 @Component({
   selector: 'oc-app-page',
   imports: [
-    ClaimComponent, StateSpecimen, McpInstallComponent, SharedState, SignInComponent, Workspace, DirectChat, Conversations,
+    ClaimComponent, StateSpecimenComponent, McpInstallComponent, SharedStateComponent, SignInComponent, Workspace, DirectChat, Conversations,
     ToolPolicyComponent, ToolAccessExplanationComponent,
     ModelsScreen, SpendingScreen, AuditComponent, IntegrationRegisterComponent, IntegrationDetailComponent,
     OrganisationShellComponent, OverviewComponent,

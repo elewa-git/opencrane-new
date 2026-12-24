@@ -13,7 +13,7 @@ import type { MemoryFact } from '@opencrane/protocol';
 import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
 import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
-import { ModalSheet } from '../../elements/dialogs/modal-sheet.component';
+import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
 
 /** Keep the actions visible above a phone's on-screen keyboard. */
 function visibleHeight(): string
@@ -36,13 +36,13 @@ function observeHeight(): Signal<string>
 
 @Component({
   selector: 'oc-memory-edit',
-  imports: [ModalSheet, DatePipe],
+  imports: [ModalSheetComponent, DatePipe],
   templateUrl: './memory-edit.component.html',
   styleUrl: './memory-edit.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[style.--oc-sheet-height]': 'viewportHeight()' },
 })
-export class MemoryEdit implements OnDestroy
+export class MemoryEditComponent implements OnDestroy
 {
   readonly fact = input.required<MemoryFact>();
   readonly scopeId = input.required<string>();

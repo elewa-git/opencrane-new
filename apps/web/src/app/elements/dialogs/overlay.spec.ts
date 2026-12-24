@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { LiveView } from '../../features/computers/live-view/live-view.component';
+import { LiveViewComponent } from '../../features/computers/live-view/live-view.component';
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../test/support/fixture-element';
-import { HingeDrawer } from './hinge-drawer.component';
-import { ModalSheet } from './modal-sheet.component';
+import { HingeDrawerComponent } from './hinge-drawer.component';
+import { ModalSheetComponent } from './modal-sheet.component';
 
 function showModal(this: HTMLDialogElement): void {
   this.setAttribute('open', '');
@@ -34,9 +34,9 @@ function restoreMocks(): void {
 afterEach(restoreMocks);
 
 async function checkCloseLifecycle(
-  component: typeof HingeDrawer | typeof ModalSheet,
+  component: typeof HingeDrawerComponent | typeof ModalSheetComponent,
 ): Promise<void> {
-  const fixture = TestBed.createComponent<HingeDrawer | ModalSheet>(component);
+  const fixture = TestBed.createComponent<HingeDrawerComponent | ModalSheetComponent>(component);
   fixture.componentRef.setInput('title', 'Review');
   await fixture.whenStable();
   const root = fixtureElement(fixture);
@@ -64,12 +64,12 @@ async function checkCloseLifecycle(
   expect(closed).toHaveBeenCalledTimes(2);
 }
 
-it.each([HingeDrawer, ModalSheet])(
+it.each([HingeDrawerComponent, ModalSheetComponent])(
   'closes once and can reopen after a queued native close', checkCloseLifecycle,
 );
 
 async function checkDestruction(): Promise<void> {
-  const fixture = TestBed.createComponent(ModalSheet);
+  const fixture = TestBed.createComponent(ModalSheetComponent);
   fixture.componentRef.setInput('title', 'Preview');
   await fixture.whenStable();
   const root = fixtureElement(fixture);
@@ -86,7 +86,7 @@ async function checkDestruction(): Promise<void> {
 it('closes an open native modal when its component is destroyed', checkDestruction);
 
 @Component({
-  imports: [HingeDrawer, LiveView],
+  imports: [HingeDrawerComponent, LiveViewComponent],
   template: `<oc-hinge-drawer [open]="open" title="Session">
     <oc-live-view conversationId="chat" />
   </oc-hinge-drawer>`,
@@ -128,8 +128,8 @@ async function checkNestedDismissal(): Promise<void> {
 
 it('dismisses a child viewer and resets its state before closing its parent', checkNestedDismissal);
 
-async function checkHeaderLabels(component: typeof HingeDrawer | typeof ModalSheet): Promise<void> {
-  const fixture = TestBed.createComponent<HingeDrawer | ModalSheet>(component);
+async function checkHeaderLabels(component: typeof HingeDrawerComponent | typeof ModalSheetComponent): Promise<void> {
+  const fixture = TestBed.createComponent<HingeDrawerComponent | ModalSheetComponent>(component);
   fixture.componentRef.setInput('title', 'Review');
   fixture.componentRef.setInput('backLabel', 'Cancel');
   await fixture.whenStable();
@@ -143,4 +143,4 @@ async function checkHeaderLabels(component: typeof HingeDrawer | typeof ModalShe
   expect(root.querySelector('header button')?.getAttribute('aria-label')).toBe('Close Review');
 }
 
-it.each([HingeDrawer, ModalSheet])('uses one labelled header action', checkHeaderLabels);
+it.each([HingeDrawerComponent, ModalSheetComponent])('uses one labelled header action', checkHeaderLabels);

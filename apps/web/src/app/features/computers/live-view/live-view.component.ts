@@ -1,5 +1,5 @@
-import { ModalSheet } from '../../../elements/dialogs/modal-sheet.component';
-import { SharedState, type PresentationState } from '../../../elements/status/shared-state.component';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
 import { CaptureStatus } from '../../../chat/capture-status';
 import {
   ChangeDetectionStrategy,
@@ -44,12 +44,12 @@ export const LIVE_VIEWER = new InjectionToken<ViewerLoader>(
 
 @Component({
   selector: 'oc-live-view',
-  imports: [SharedState, CaptureStatus, ModalSheet],
+  imports: [SharedStateComponent, CaptureStatus, ModalSheetComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-view.component.html',
   styleUrl: './live-view.component.css',
 })
-export class LiveView implements OnDestroy, OnChanges
+export class LiveViewComponent implements OnDestroy, OnChanges
 {
   readonly conversationId = input.required<string>();
   readonly capture = input<CaptureViewModel | undefined>();

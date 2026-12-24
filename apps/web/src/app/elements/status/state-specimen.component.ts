@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { SharedState, type PresentationState } from './shared-state.component';
+import { SharedStateComponent, type PresentationState } from './shared-state.component';
 import { Crease, DogEar } from '../paper';
-import { FlutterLoader } from './flutter-loader.component';
-import { GrainLoader } from './grain-loader.component';
-import { FoldLoader } from './fold-loader.component';
+import { FlutterLoaderComponent } from './flutter-loader.component';
+import { GrainLoaderComponent } from './grain-loader.component';
+import { FoldLoaderComponent } from './fold-loader.component';
 
 interface StateExample {
   kind: PresentationState;
@@ -67,11 +67,11 @@ const EXAMPLES: readonly StateExample[] = [
 
 @Component({
   selector: 'oc-state-specimen',
-  imports: [SharedState, Crease, DogEar, FlutterLoader, GrainLoader, FoldLoader],
+  imports: [SharedStateComponent, Crease, DogEar, FlutterLoaderComponent, GrainLoaderComponent, FoldLoaderComponent],
   templateUrl: './state-specimen.component.html',
   styleUrl: './state-specimen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class StateSpecimen {
+export class StateSpecimenComponent {
   protected readonly examples = EXAMPLES;
 }

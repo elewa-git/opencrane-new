@@ -9,7 +9,7 @@ import { DogEar, PaperSurface } from '../paper';
   styleUrls: ['./overlay.css', './hinge-drawer.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HingeDrawer {
+export class HingeDrawerComponent {
   protected readonly foldedCorner = false;
   /** Choose the drawer layout in the template shared with modal sheets. */
   protected kind(): string {

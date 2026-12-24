@@ -3,12 +3,12 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { NAVIGATE } from '../../../core/navigate';
-import { SharedState } from '../../../elements/status/shared-state.component';
+import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SurveyStore } from '../../../../../state/onboarding/survey.store';
 
 @Component({
   selector: 'oc-survey-screen',
-  imports: [SharedState],
+  imports: [SharedStateComponent],
   templateUrl: './survey.component.html',
   styleUrl: './survey.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
