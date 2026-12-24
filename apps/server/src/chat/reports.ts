@@ -1,3 +1,4 @@
+/** @file Save Computer reports in order and recognise retries after a bridge reconnects. */
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
@@ -16,6 +17,7 @@ import {
 import { computerTurnClosedDataSchema } from '@opencrane/events';
 import { readEventFields } from '@opencrane/events/envelope';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
@@ -365,7 +367,7 @@ async function requirePrivateExitTurn(store: EventStore, context: ReportContext,
   const admitted = start?.event.type === 'computer.turn_started'
     && data.executionMode === 'restricted';
   const refused = start?.event.type === 'computer.turn_closed'
-    && saved.closeStatus === 'failed' && !data.executionMode;
+    && saved.closeStatus === TurnStatus.Failed && !data.executionMode;
   if ((!admitted && !refused) || data.conversationId !== report.conversationId ||
       data.computerId !== context.computerId) {
     throw new ReportRejected('Private exit turn mismatch');
@@ -414,7 +416,8 @@ function verifySharedReportBinding(
 async function refusedSharedTurn(store: EventStore, subject: string,
   turn: TurnSummary | undefined, reportType: string) {
   if (reportType !== ComputerReportType.TurnFailed || !turn || turn.hasStart
-    || turn.firstClose?.status !== 'failed') return undefined;
+    || turn.firstClose?.status !== TurnStatus.Failed)
+    return undefined;
   // Accept only the terminal reply to a saved refusal; it grants no execution or output access.
   const closed = await readEventAt(store, subject, turn.firstClose.sequence,
     performance.now() + 10_000);
@@ -483,12 +486,13 @@ function receiptFor(report: Report) {
 }
 
 /** Translate a report into the corresponding turn status. */
-export function turnStatus(type: string) {
+export function turnStatus(type: string)
+{
   if (type === ComputerReportType.TurnStarted) {
-    return 'started';
+    return TurnStatus.Started;
   }
   if (type === ComputerReportType.TurnCompleted) {
-    return 'completed';
+    return TurnStatus.Completed;
   }
-  return 'failed';
+  return TurnStatus.Failed;
 }
