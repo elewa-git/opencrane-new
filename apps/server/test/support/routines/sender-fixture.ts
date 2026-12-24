@@ -12,7 +12,9 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz/testing';
 import { bridgeChannel } from '../../../../computer/test/server.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
-import { conversationId, input, messageId, selection, turnId } from './sender-identity.ts';
+import {
+  conversationId, input, messageId, selection, SenderIdentity, SenderTurn, turnId,
+} from './sender-identity.ts';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events/routine-fold';
@@ -23,6 +25,27 @@ import { openfga } from '../../../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import * as routineSession from '../../../src/routine-session.ts';
 import { prepareRoutineComputer } from '../../../src/routine-computer.ts';
+
+/** Simulate a fresh private Computer session for each preparation. */
+const NativeCall = {
+  Prepare: 'thread/start',
+  Interrupt: 'turn/interrupt',
+  Start: 'turn/start',
+  Completed: 'turn/completed',
+} as const;
+
+/** Identify the exact native turn whose report can clear the running process. */
+const recordedTurn = 'recorded-turn';
+
+/** Use an explicit reason when the bridge closes without a rejection message. */
+const closedWithoutReply = 'unavailable';
+
+/** Match the signing key formats accepted by the test issuer. */
+const privateKeyFormat = 'pkcs8';
+const publicKeyFormat = 'spki';
+
+/** Enable the saved routine before the sender prepares its private chat. */
+const activeRoutine = 'active';
 
 export let nats: Awaited<ReturnType<typeof natsFixture>>;
 
@@ -120,7 +143,7 @@ export async function setup()
   const original = foldRoutine(undefined, created).definition!;
   const instructions = 'Private routine instructions';
   const definition = { ...original.definition, instructions };
-  const active = { ...created, data: { ...original, definition, status: 'active' } };
+  const active = { ...created, data: { ...original, definition, status: activeRoutine } };
   const events = [joinedMember('alice')];
   for (const group of ['sales', 'billing']) {
     events.push(record(`created-${group}`, `team-${group}`, 'team.created',
@@ -129,11 +152,11 @@ export async function setup()
       { teamId: group, memberId: 'alice', addedBy: 'alice' }));
   }
   events.push(record('assistant', 'assistant-sales-assistant', 'assistant.created',
-    { assistantId: 'sales-assistant', kind: 'team', ownerId: 'billing', payingGroupId: 'sales' }));
+    { assistantId: 'sales-assistant', kind: SenderIdentity.TeamAssistant, ownerId: 'billing', payingGroupId: 'sales' }));
   events.push(active);
-  for (const [granteeKind, granteeId] of [['member', 'alice'], ['assistant', 'sales-assistant']]) {
-    events.push(record(`grant-${granteeKind}`, grantStream('model', 'gpt-6.1-sol'), 'grant.given',
-      { resourceType: 'model', resourceId: 'gpt-6.1-sol', granteeKind, granteeId,
+  for (const [granteeKind, granteeId] of [[SenderIdentity.Member, 'alice'], ['assistant', 'sales-assistant']]) {
+    events.push(record(`grant-${granteeKind}`, grantStream(SenderIdentity.Model, 'gpt-6.1-sol'), 'grant.given',
+      { resourceType: SenderIdentity.Model, resourceId: 'gpt-6.1-sol', granteeKind, granteeId,
         grantedBy: 'alice' }));
   }
   await apply(events);
@@ -142,12 +165,12 @@ export async function setup()
     conversationId, messageId, turnId, rootId: 'routine-root-occurrence', source: 'scheduled',
     slot: original.next!, firedAt: original.next!.at, startBy: '2026-10-11T07:01:00Z' };
   const claimed = record('due', 'routine-orders', 'routine.due', due);
-  claimed.principal = { kind: 'system', id: 'opencrane-server' };
+  claimed.principal = { kind: SenderIdentity.System, id: 'opencrane-server' };
   await nats.seed([claimed]);
   const ready = record('ready', 'computer-sales-assistant', 'computer.ready',
-    { assistantId: 'sales-assistant', computerId: 'computer', generation: 1 });
+    { assistantId: 'sales-assistant', computerId: SenderIdentity.Computer, generation: 1 });
   await nats.seed([record('claimed', 'computer-sales-assistant', 'computer.claimed',
-    { assistantId: 'sales-assistant', computerId: 'computer', generation: 1,
+    { assistantId: 'sales-assistant', computerId: SenderIdentity.Computer, generation: 1,
       tokenId: 'token:fixture-computer' }), ready]);
   restartBudgetActor();
   await actor.start(10_000, 10_000, 'sales');
@@ -230,14 +253,14 @@ export async function cleanup()
     await rm(directory, { recursive: true, force: true });
 }
 
-export async function recordingComputer(computerId = 'computer')
+export async function recordingComputer(computerId: string = SenderIdentity.Computer)
 {
-  if (computerId === 'computer')
+  if (computerId === SenderIdentity.Computer)
     return preparedComputer;
   return startComputer(computerId);
 }
 
-async function startComputer(computerId = 'computer')
+async function startComputer(computerId: string = SenderIdentity.Computer)
 {
   const server = createServer();
   let starts = 0;
@@ -279,9 +302,10 @@ async function startComputer(computerId = 'computer')
       closed = true;
       lifetime.resolve();
     }
-    async function rpc(method: string, params: { threadId?: string })
+    type PrivateCall = { threadId?: string };
+    async function rpc(method: string, params: PrivateCall)
     {
-      if (method === 'thread/start') {
+      if (method === NativeCall.Prepare) {
         const request = expect(params);
         request.not.toHaveProperty('threadId');
         const contents = expect(JSON.stringify(params));
@@ -289,13 +313,13 @@ async function startComputer(computerId = 'computer')
         nativeStarts++;
         threadId = `native-thread-${nativeStarts}`;
       }
-      if (method === 'turn/interrupt') {
+      if (method === NativeCall.Interrupt) {
         interruptedThreads.push(String(params['threadId']));
         if (faults.stallInterrupt) {
           await interruptReply.promise;
         }
       }
-      if (method === 'turn/start') {
+      if (method === NativeCall.Start) {
         const sessionClosed = expect(closed);
         sessionClosed.toBe(false);
         const selectedThread = expect(params.threadId);
@@ -310,7 +334,7 @@ async function startComputer(computerId = 'computer')
         }
       }
       return Promise.resolve({ thread: { id: threadId, ephemeral: true, path: null },
-        turn: { id: 'recorded-turn' } });
+        turn: { id: recordedTurn } });
     }
     const session = { rpc, close, closed: lifetime.promise };
     return Promise.resolve(session);
@@ -323,8 +347,8 @@ async function startComputer(computerId = 'computer')
   if (!address || typeof address === 'string')
     throw new Error('Fixture unavailable');
   const pair = generateKeyPairSync('ec', { namedCurve: 'P-256',
-    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-    publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    privateKeyEncoding: { type: privateKeyFormat, format: 'pem' },
+    publicKeyEncoding: { type: publicKeyFormat, format: 'pem' } });
   await writeFile(`${directory}/signing.pem`, pair.privateKey, { mode: 0o600 });
   const tokens = await tokenIssuer({ privateKeyPath: `${directory}/signing.pem`,
     issuer: 'https://routine.test/' });
@@ -339,7 +363,7 @@ async function startComputer(computerId = 'computer')
     {
       if (typeof bytes === 'string') {
         const frame = frameSchema.parse(JSON.parse(bytes));
-        if (frame['type'] === 'turn')
+        if (frame['type'] === SenderTurn.Frame)
           sends++;
       }
       send(bytes);
@@ -362,12 +386,12 @@ async function startComputer(computerId = 'computer')
     link = await connectBridge(options, connection, tokens);
     trackFrames();
   }
-  function finish(threadId: string, nativeTurnId = 'recorded-turn')
+  function finish(threadId: string, nativeTurnId: string = recordedTurn)
   {
-    if (nativeTurnId === 'recorded-turn')
+    if (nativeTurnId === recordedTurn)
       runningProcesses.delete(threadId);
-    channel.notification({ method: 'turn/completed', params: {
-      threadId, turn: { id: nativeTurnId, status: 'completed' } } });
+    channel.notification({ method: NativeCall.Completed, params: {
+      threadId, turn: { id: nativeTurnId, status: SenderTurn.Completed } } });
   }
   let closed = false;
   async function close()
@@ -385,7 +409,7 @@ async function startComputer(computerId = 'computer')
   function executed()
   {
     if (link.socket.readyState === link.socket.CLOSED) {
-      throw new Error(`Recording bridge closed: ${link.rejection ?? 'unavailable'}`);
+      throw new Error(`Recording bridge closed: ${link.rejection ?? closedWithoutReply}`);
     }
     return starts === 1;
   }

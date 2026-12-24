@@ -4,7 +4,7 @@ import { routineEvent as record } from '../routine-event.ts';
 import { expect, vi } from 'vitest';
 import { assistantProcessor } from '../../../src/chat/bridge-poll.ts';
 import { createLogger } from '@opencrane/observability';
-import { conversationId, selection } from './sender-identity.ts';
+import { conversationId, selection, SenderIdentity, SenderTurn } from './sender-identity.ts';
 import { routineAsk } from '../routine-ask.ts';
 import { stopRoutineAfterApproval } from '../../../src/routine-approval-stop.ts';
 import { pauseRoutineAfterRemoval } from '../../../src/routine-access-pause.ts';
@@ -19,20 +19,42 @@ import { history } from '@opencrane/event-store/event-history';
 import { joinedMember } from '../../../../../libs/authz/main/test/routine-fixture.ts';
 import { nats, binding, preparedComputer, forbidden, apply } from './sender-fixture.ts';
 
+/** Exercise every reason a saved run may have to stop. */
+const Prohibition = {
+  Stop: 'Stop',
+  Pause: 'Pause',
+  Retire: 'Retire',
+  Access: 'Access',
+  Denied: 'Denied',
+  Expired: 'Expired',
+  Admin: 'Admin',
+} as const;
+
+/** Run a separate chat on the same Computer to check that Stop targets only one thread. */
+const Neighbour = {
+  Session: 'agent_session',
+  Content: 'text',
+  Execution: 'restricted',
+} as const;
+
+/** A stopped run has one terminal record even if cleanup is retried. */
+const routineFinished = 'routine.run_finished';
+const interrupted = 'interrupted';
+
 export async function saveProhibition(
-  kind: 'Stop' | 'Pause' | 'Retire' | 'Access' | 'Denied' | 'Expired' | 'Admin',
+  kind: (typeof Prohibition)[keyof typeof Prohibition],
 )
 {
   const request = { routineId: 'orders', changeId: 'orders:bridge-stop',
     expectedPosition: await nats.store.head('routine-orders'),
     expectedDefinitionRevision: 1, expectedScheduleRevision: 1, expectedControlRevision: 1 };
-  if (kind === 'Denied' || kind === 'Expired') {
+  if (kind === Prohibition.Denied || kind === Prohibition.Expired) {
     const cause = await routineAsk(nats.store, kind);
     const { changeId: _change, ...expected } = request;
     return stopRoutineAfterApproval(nats.store, 'test',
       { ...expected, occurrenceId: 'occurrence', cause });
   }
-  if (kind === 'Access') {
+  if (kind === Prohibition.Access) {
     const removed = event('removed-alice', 'member-alice', 'member.removed');
     await nats.seed([removed]);
     const { changeId: _change, ...expected } = request;
@@ -40,7 +62,7 @@ export async function saveProhibition(
     return pauseRoutineAfterRemoval(nats.store, 'test',
       { ...expected, occurrenceId: 'occurrence', cause });
   }
-  if (kind === 'Admin') {
+  if (kind === Prohibition.Admin) {
     await apply([joinedMember('admin')]);
     const receipt = await pauseRoutineAsAdmin(nats.store, binding, 'admin', request);
     const auth = memberAuthorisation(binding, nats.store);
@@ -49,10 +71,10 @@ export async function saveProhibition(
     mayRead.toBe(false);
     return receipt;
   }
-  if (kind === 'Stop') {
+  if (kind === Prohibition.Stop) {
     return requestRoutineStop(nats.store, binding, 'alice', { ...request, occurrenceId: 'occurrence' });
   }
-  const command = kind === 'Pause' ? pauseRoutine : retireRoutine;
+  const command = kind === Prohibition.Pause ? pauseRoutine : retireRoutine;
   return command(nats.store, binding, 'alice', request);
 }
 
@@ -72,14 +94,14 @@ export async function pollRoutine()
   const processor = assistantProcessor(options, preparedComputer.tokens, new Set(), forbidden,
     connectionId, logger, connected);
   const sessions = [{ conversationId, assistantId: 'sales-assistant', createdBy: 'alice',
-    mode: 'agent_session' as const, createdAt: new Date().toISOString(), assistantKind: 'team' as const }];
+    mode: Neighbour.Session, createdAt: new Date().toISOString(), assistantKind: SenderIdentity.TeamAssistant }];
   await Promise.all(processor.pollRoutines(sessions));
 }
 
 export function interruptedOnce()
 {
-  const interrupted = expect(preparedComputer.interruptedThreads);
-  interrupted.toEqual([selection.threadId]);
+  const interruptions = expect(preparedComputer.interruptedThreads);
+  interruptions.toEqual([selection.threadId]);
 }
 
 export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedComputer.wake>>)
@@ -90,17 +112,17 @@ export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedC
   await nats.seed([
     record('neighbour-chat', 'conversation-neighbour-chat', 'conversation.created',
       { conversationId: 'neighbour-chat', assistantId: 'sales-assistant', createdBy: 'bob',
-        payingGroupId: 'billing', mode: 'agent_session' }),
+        payingGroupId: 'billing', mode: Neighbour.Session }),
     record('neighbour', 'conversation-neighbour-chat', 'message.posted',
-      { conversationId: 'neighbour-chat', authorId: 'bob', authorKind: 'human',
-        contentType: 'text', ...encrypted }),
-    record('neighbour-start', 'computer-sales-assistant', 'computer.turn_started',
+      { conversationId: 'neighbour-chat', authorId: 'bob', authorKind: SenderIdentity.Human,
+        contentType: Neighbour.Content, ...encrypted }),
+    record('neighbour-start', 'computer-sales-assistant', SenderTurn.Started,
       { conversationId: 'neighbour-chat', turnId: 'neighbour', requesterId: 'bob',
-        payingGroupId: 'billing', assistantId: 'sales-assistant', computerId: 'computer',
-        threadId: 'native-thread-2', task: 'chat_turn', executionMode: 'restricted' }),
+        payingGroupId: 'billing', assistantId: 'sales-assistant', computerId: SenderIdentity.Computer,
+        threadId: 'native-thread-2', task: 'chat_turn', executionMode: Neighbour.Execution }),
   ]);
-  const frame = { type: 'turn', id: 'neighbour', conversationId: 'neighbour-chat',
-    requesterId: 'bob', assistantId: 'sales-assistant', executionMode: 'restricted',
+  const frame = { type: SenderTurn.Frame, id: 'neighbour', conversationId: 'neighbour-chat',
+    requesterId: 'bob', assistantId: 'sales-assistant', executionMode: Neighbour.Execution,
     text: 'Private routine instructions', token: 'preparing', expiresAt: Date.now() + 60_000 };
   link.socket.send(JSON.stringify(frame));
   function running()
@@ -118,7 +140,7 @@ export async function expectInterruptedRoutine()
   let finishes = 0;
   for (const row of rows) {
     state = foldRoutine(state, row.event);
-    if (row.event.type === 'routine.run_finished') {
+    if (row.event.type === routineFinished) {
       finishes++;
     }
   }
@@ -127,7 +149,7 @@ export async function expectInterruptedRoutine()
   const activeRun = expect(state?.activeRun);
   activeRun.toBeNull();
   const lastRun = expect(state?.lastRun);
-  lastRun.toMatchObject({ occurrenceId: 'occurrence', outcome: 'interrupted' });
+  lastRun.toMatchObject({ occurrenceId: 'occurrence', outcome: interrupted });
   const mayExecute = expect(state?.executionAvailable);
   mayExecute.toBe(false);
 }
