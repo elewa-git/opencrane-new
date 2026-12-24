@@ -10,7 +10,7 @@ result and reject private details.
 
 ## Main files
 
-- [Actor examples](audit-actor.test.ts) check when a person needs an identifier.
+- [Actor examples](audit-actor.test.ts) check identities, filters and pages of role changes.
 - [Maintenance examples](audit-maintenance.test.ts) check the link and allowance.
 - [Resolution examples](audit-resolution.test.ts) check amounts and missing observations.
 
