@@ -1,5 +1,7 @@
-import type { MemorySaveCommand, MemorySourceReference } from '@opencrane/protocol';
-import { hasRefusedMemoryControl, type Scope, type Source } from './memory-panel-data';
+import type {
+  MemorySaveCommand, MemoryScope as Scope, MemorySource as Source, MemorySourceReference,
+} from '@opencrane/protocol';
+import { hasRefusedMemoryControl } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
 /** Measure the request in UTF-8 bytes to match the server limit. */

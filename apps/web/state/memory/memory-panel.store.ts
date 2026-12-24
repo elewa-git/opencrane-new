@@ -1,6 +1,9 @@
 import { signal } from '@angular/core';
-import type { MemoryPage } from '@opencrane/protocol';
-import { canReadScope, type Fact, type PageFact, type Scope, type Source } from './memory-panel-data';
+import type {
+  MemoryFact as Fact, MemoryPage, MemoryPageFact as PageFact,
+  MemoryScope as Scope, MemorySource as Source,
+} from '@opencrane/protocol';
+import { canReadScope } from './memory-panel-data';
 import { factIndex, withoutForgetTarget, withoutHiddenFactText } from './memory-panel-forget';
 import {
   isCurrentDetailRead,

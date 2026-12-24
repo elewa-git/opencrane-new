@@ -1,12 +1,5 @@
 import type { MemoryScope as Scope } from '@opencrane/protocol';
 
-export type {
-  MemoryFact as Fact,
-  MemoryPageFact as PageFact,
-  MemoryScope as Scope,
-  MemorySource as Source,
-} from '@opencrane/protocol';
-
 /** Allow tabs and line breaks while rejecting other control characters. */
 export function hasRefusedMemoryControl(text: string): boolean {
   for (const character of text) {

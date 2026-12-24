@@ -1,4 +1,4 @@
-import type { PageFact } from './memory-panel-data';
+import type { MemoryPageFact as PageFact } from '@opencrane/protocol';
 import type { ForgetReview } from './memory-panel.types';
 
 /** Remove forgotten rows and clear any text that can no longer be shown. */
