@@ -528,12 +528,6 @@ export const budgetExhaustedDataSchema = z.union([
 
 // --- Company brain -------------------------------------------------------
 
-export { memoryWrittenDataSchema } from './memory.ts';
-
-export { memoryCorrectedDataSchema } from './memory.ts';
-
-export { memoryForgottenDataSchema } from './memory.ts';
-
 export const memoryConsolidatedDataSchema = z
   .object({ scopeId: id, consolidationId: id, memoryIds: z.array(id).min(1) })
   .strict();
