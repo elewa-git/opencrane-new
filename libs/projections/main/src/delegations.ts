@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import type { z } from 'zod';
 import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
@@ -14,6 +15,16 @@ import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
+
+type SavedDelegation = {
+  start: z.core.util.JSONType;
+  outcome: z.core.util.JSONType;
+};
+
+type SavedComputerTurn = {
+  start: z.core.util.JSONType;
+  status: string | null;
+};
 
 async function create(db: Query): Promise<void> {
   await db.query(`CREATE TABLE IF NOT EXISTS delegations (
@@ -70,7 +81,7 @@ async function applyOutcome(db: Query, event: EventEnvelope, position: number): 
   if (event.subject !== `delegation-${data.delegationId}`) {
     throw new Error('Delegation subject mismatch');
   }
-  const saved = await db.query<{ start: unknown; outcome: unknown }>(
+  const saved = await db.query<SavedDelegation>(
     'SELECT start, outcome FROM delegations WHERE silo = $1 AND delegation_id = $2',
     [event.silo, data.delegationId]);
   const row = saved.rows[0];
@@ -101,7 +112,7 @@ async function applyComputer(db: Query, event: EventEnvelope, position: number):
   if (data.task !== nativeDelegationTask)
     return;
   if (event.subject !== `computer-${data.assistantId}`) throw new Error('Computer subject mismatch');
-  const saved = await db.query<{ start: unknown; status: string | null }>(
+  const saved = await db.query<SavedComputerTurn>(
     `SELECT start, status FROM computer_delegations WHERE silo = $1 AND assistant_id = $2
       AND turn_id = $3`, [event.silo, data.assistantId, data.turnId]);
   const row = saved.rows[0];

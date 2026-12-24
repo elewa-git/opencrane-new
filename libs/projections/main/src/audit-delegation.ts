@@ -18,6 +18,14 @@ const startSchema = z.object({
   parentDelegationId: z.string().optional(),
 }).strict();
 type Start = z.infer<typeof startSchema>;
+type StartRow = {
+  metadata: z.core.util.JSONType;
+  event_id: string;
+  position: string | number;
+};
+type DelegationStart = Extract<z.output<typeof delegationStartedDataSchema>, { version: 1 }>;
+type DelegationCompletion = Extract<z.output<typeof delegationCompletedDataSchema>, { version: 1 }>;
+type ModernDelegation = DelegationStart | DelegationCompletion;
 type SavedStart = Start & { eventId: string; position: number };
 
 function delegationStartMetadata(data: Record<string, unknown>): Start {
@@ -50,7 +58,7 @@ export function delegationPublicId(eventId: string): string {
   return sha256Hex(eventId);
 }
 
-export function modernDelegationData(event: EventEnvelope): Record<string, unknown> | undefined {
+export function modernDelegationData(event: EventEnvelope): ModernDelegation | undefined {
   if (event.type !== DelegationEventType.Started &&
       event.type !== DelegationEventType.Completed)
     return;
@@ -72,7 +80,7 @@ export function modernDelegationData(event: EventEnvelope): Record<string, unkno
 
 async function savedStart(db: Query, silo: string,
   delegationId: string): Promise<SavedStart | undefined> {
-  const result = await db.query<{ metadata: unknown; event_id: string; position: string | number }>(
+  const result = await db.query<StartRow>(
     `SELECT metadata, event_id, position FROM audit_entries
       WHERE silo = $1 AND event_type = 'delegation.started'
       AND metadata->>'delegationId' = $2 ORDER BY position LIMIT 1`, [silo, delegationId]);
