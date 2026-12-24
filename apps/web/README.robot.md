@@ -1704,7 +1704,7 @@ The Spending editor keeps the typed ceiling and payer when a chosen group or sha
 assistant is unavailable. A message beside the editor asks for another choice.
 Losing Owner or Admin access clears spending details and closes the editor.
 
-Each table owns one [store](state/models/providers/model-table.store.ts).
+Each table owns one [store](state/models/providers/table/model-table.store.ts).
 A changed registry or provider list replaces all outstanding checks.
 A 401 or 403 clears the table and stops the other reads before notifying
 the provider page. Closing the editor rechecks only the last model it opened.
@@ -2164,7 +2164,7 @@ a new free check. An unfinished check still uses its original request id.
 When a connection is reachable, a model has answered, and a model is enabled,
 the owner can choose it as the default even after member chats are switched on.
 Only ready connections offer Pause new calls.
-Each provider row has a [chat store](state/models/providers/provider-chat.store.ts).
+Each provider row has a [chat store](state/models/providers/chat/provider-chat.store.ts).
 It reads the current chat default across connections and
 sends `select_chat_default` through the bindings route. A `null` default means the
 first choice uses binding position zero. Moving an existing choice uses its saved

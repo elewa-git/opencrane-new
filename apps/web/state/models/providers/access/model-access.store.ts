@@ -8,7 +8,7 @@ import {
 } from '@opencrane/protocol';
 import { knownLabel } from '../../../presentation';
 import { GranteeKind, GrantProjection, type TaskRouting } from '../requests/provider.types';
-import { isGranted, taskNames } from '../model-usage';
+import { isGranted, taskNames } from '../table/model-usage';
 import {
   AccessPhase, GrantAction, GrantOperation, GrantRefusal, type AccessOutcome, type AccessReply,
   type AccessWriteReply, type Command, type Edit, type Grantee, type Kind, type Pending,

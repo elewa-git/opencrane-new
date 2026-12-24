@@ -39,8 +39,8 @@ provider and a model that has answered a test. An unfamiliar provider status
 uses the [fallback label](provider-display.spec.ts) even when its name
 matches a property of a JavaScript object.
 
-Each [chat store](provider-chat.store.ts) keeps the selected model and
-unconfirmed command for one provider. The [chat routes](provider-chat.types.ts)
+Each [chat store](chat/provider-chat.store.ts) keeps the selected model and
+unconfirmed command for one provider. The [chat routes](chat/provider-chat.types.ts)
 need different positions for a choice, a pause and a switch to managed calls.
 Closing a row stops its requests. A lost reply needs a status check before
 another command can start.
@@ -56,12 +56,12 @@ One [setup store](access/setup/provider-setup-access.store.ts) remembers the lat
 result for each recipient on each model. A change still awaiting confirmation
 keeps that model selected. Going back a step keeps the editors open.
 
-The [table store](model-table.store.ts) reads the grants for each model,
+The [table store](table/model-table.store.ts) reads the grants for each model,
 the model assignments for each provider and the list of shared assistants.
-The [check results](model-table.types.ts) distinguish a missing list
+The [check results](table/model-table.types.ts) distinguish a missing list
 from one that was read successfully and has no entries.
 The [provider types](requests/provider.types.ts) describe connections and task choices.
-The editor and table use the [same checks](model-usage.ts) to count current
+The editor and table use the [same checks](table/model-usage.ts) to count current
 grants and show tasks in registry order.
 
 ## How it connects

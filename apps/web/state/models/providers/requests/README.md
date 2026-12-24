@@ -15,7 +15,7 @@ rows](provider.types.ts) describe what each operation needs.
 
 ## How it connects
 
-The [provider page](../provider-page.store.ts) and [chat store](../provider-chat.store.ts)
+The [provider page](../provider-page.store.ts) and [chat store](../chat/provider-chat.store.ts)
 supply the active connection and request. Protocol defines the replies.
 
 ## How to run or test it

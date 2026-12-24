@@ -7,7 +7,7 @@ import {
 } from '@opencrane/protocol';
 import {
   GranteeKind, GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
-} from './requests/provider.types';
+} from '../requests/provider.types';
 import { isGranted, taskNames } from './model-usage';
 import { BindingState, Denial, type Assistant, type Binding, type Details } from './model-table.types';
 

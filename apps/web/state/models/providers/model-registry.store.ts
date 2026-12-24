@@ -4,7 +4,7 @@ import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } 
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
 import { without } from './provider-list';
-import { Denial } from './model-table.types';
+import { Denial } from './table/model-table.types';
 import { ProviderKind, type ProviderRow } from './requests/provider.types';
 import { SetupProgress, SetupStep, type PendingChange } from './provider-setup.types';
 import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
