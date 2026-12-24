@@ -32,6 +32,15 @@ export const ToolStatus = {
   Unconfirmed: 'unconfirmed',
 } as const;
 
+/** Use a neutral label when a tool finishes without reporting success or failure. */
+export type FinishedToolStatus =
+  | typeof ToolStatus.Completed
+  | typeof ToolStatus.Failed
+  | typeof ToolStatus.Finished;
+
+/** Name a call whose recorded report omits the original tool name. */
+export const unnamedTool = 'Tool call';
+
 /** Describe the speaker relative to the member reading this transcript. */
 export const TurnAuthor = {
   /** A message or upload from the current member. */

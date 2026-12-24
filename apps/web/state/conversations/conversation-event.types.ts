@@ -18,6 +18,14 @@ export const ConversationEvent = {
   FileRejected: 'file.rejected',
   /** Apply a file change reported by the assistant’s computer. */
   FileChanged: 'agent.file_changed',
+  /** Record the start of a tool call that passed through the gateway. */
+  ToolStarted: 'agent.tool_call_started',
+  /** Match the tool result to its start by the saved call id. */
+  ToolFinished: 'agent.tool_call_finished',
+  /** Show that a computer asked for unsupported consent without gaining access. */
+  NativeConsentRefused: 'agent.native_consent_refused',
+  /** Explain a command’s recorded exit code without displaying private output. */
+  CommandRan: 'agent.command_ran',
   /** Identify the first report for a new assistant reply. */
   TurnStarted: 'agent.turn_started',
   /** Record that the member asked to interrupt the current reply. */
