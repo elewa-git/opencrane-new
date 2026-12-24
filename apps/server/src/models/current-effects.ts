@@ -2,10 +2,11 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readCurrentEffectsPage as loadPage, CurrentEffectsRestart as SpendingRestart }
-  from '@opencrane/models';
+import { loadPage } from '@opencrane/models/current-effects-page';
+import { CurrentEffectsRestart as SpendingRestart } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { currentEffectsQuerySchema, currentEffectsResponseSchema } from '@opencrane/protocol';
+import { currentEffectsQuerySchema, currentEffectsResponseSchema }
+  from '@opencrane/protocol/current-effects';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 

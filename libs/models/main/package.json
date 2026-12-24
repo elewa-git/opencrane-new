@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./spending-calls-page": "./src/budgets/accounting/spending-calls-page.ts",
+    "./spending-effects-page": "./src/budgets/accounting/spending-effects-page.ts",
+    "./current-effects-page": "./src/budgets/accounting/current-effects-page.ts",
     "./budget-actor": "./src/budgets/actor.ts",
     "./egress": "./src/admission/egress-startup.ts",
     "./egress-types": "./src/admission/egress-relay.types.ts",

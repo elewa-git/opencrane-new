@@ -56,9 +56,9 @@ readers uses its own signing prefix and restart error.
 
 | Report | Signed prefix | Fields bound to the silo |
 | --- | --- | --- |
-| [readSpendingCallsPage](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
-| [readSpendingEffectsPage](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
-| [readCurrentEffectsPage](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
+| [Calls](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
+| [Recorded changes](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
+| [Current charges](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
 
 Each page shares a two-second deadline across the log position and SQL
 queries. Call pages check the budget stream. Both effect reports check the

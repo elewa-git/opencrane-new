@@ -675,6 +675,13 @@ stage, reason, attempt 1–3 and failureEventId. The server checks access before
 
 ## Account links and spending
 
+Report readers import `@opencrane/protocol/spending` for calls,
+`@opencrane/protocol/spending-effects` for recorded changes and
+`@opencrane/protocol/current-effects` for the latest charges. Each route checks
+its query and response with the same report's schema. The
+[page reader](../../models/main/README.robot.md#spending-page-continuations)
+decides whether a saved position can still be used.
+
 `chatGptCommandSchema` binds each private status, start, callback or disconnect
 command to a session digest and site origin. `chatGptResultSchema` permits only
 OpenAI's registered authorisation endpoint as a redirect. The browser reads

@@ -1,6 +1,7 @@
 /** @file List each recorded change to a charge, keeping its original order in the silo log. */
 
-import type { SpendingEffectsQuery, SpendingEffectsResponse } from '@opencrane/protocol';
+import type { SpendingEffectsQuery, SpendingEffectsResponse }
+  from '@opencrane/protocol/spending-effects';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readSpendingEffects } from './accounting.ts';
 import { continuation, SpendingRestart } from './spending-effects-cursor.ts';

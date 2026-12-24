@@ -1,6 +1,7 @@
 /** @file Show the latest amount for each charge and flag disagreements in the saved reports. */
 
-import type { CurrentEffectsQuery, CurrentEffectsResponse } from '@opencrane/protocol';
+import type { CurrentEffectsQuery, CurrentEffectsResponse }
+  from '@opencrane/protocol/current-effects';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readCurrentEffects } from './accounting.ts';
 import { continuation, SpendingRestart } from './current-effects-cursor.ts';
