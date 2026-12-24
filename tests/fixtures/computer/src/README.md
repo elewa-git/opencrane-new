@@ -10,8 +10,8 @@ returned fixture and must call `close` after use.
 
 ## Main files
 
-[upload-computer.ts](upload-computer.ts) supplies the Computer and the
-WebSocket connection used by the calling tests. The
+[Computer setup](upload-computer.ts) runs the test image. The
+[bridge client](computer-bridge.ts) opens an authenticated WebSocket. The
 [fixture settings](upload-computer.types.ts) describe the image, credentials
 and isolation choices.
 

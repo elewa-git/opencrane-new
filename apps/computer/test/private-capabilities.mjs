@@ -5,7 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 import { until } from '@opencrane/authz/testing';
 
-import { openComputerBridge, uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
+import { openComputerBridge } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 
 process.chdir(fileURLToPath(new URL('../../..', import.meta.url)));
 const templatePath = new URL('../sandbox-template.json', import.meta.url);

@@ -5,7 +5,8 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { uploadComputer, openComputerBridge } from '../../../tests/fixtures/computer/src/upload-computer.ts';
+import { openComputerBridge } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 import { record } from '../src/http.ts';
 
 async function mirrorsNativeCommandOutput(maskSecrets = false) {

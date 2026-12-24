@@ -13,16 +13,8 @@ import { tcpProxy } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { z } from 'zod';
-import { WebSocket } from 'ws';
 import type { InstallationCredential, UploadComputerOptions } from './upload-computer.types.ts';
 const exec = promisify(execFile);
-
-export async function openComputerBridge(url: string, credential: string): Promise<WebSocket> {
-  const options = { headers: { 'x-bridge-token': credential } };
-  const socket = new WebSocket(`${url.replace('http:', 'ws:')}/bridge`, options);
-  await once(socket, 'open');
-  return socket;
-}
 
 function computerRunArguments(disk: string, environment: Record<string, string> = {}): string[] {
   const argumentsValue = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,

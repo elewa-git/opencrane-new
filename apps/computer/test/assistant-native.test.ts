@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
-import { openComputerBridge, uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
+import { openComputerBridge } from '../../../tests/fixtures/computer/src/computer-bridge.ts';
+import { uploadComputer } from '../../../tests/fixtures/computer/src/upload-computer.ts';
 import { record } from '../src/http.ts';
 import { writeFile } from 'node:fs/promises';
 import type { WebSocket } from 'ws';
