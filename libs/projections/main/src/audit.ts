@@ -111,6 +111,7 @@ function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
   if (routineIsAnchor(event.type) && anchor) return routineReference(event.id);
   return null;
 }
+/** Include the invitation operation without copying the address or submitted details. */
 function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>) {
   if (!['member.invited', 'member.command_refused'].includes(event.type)) {
     return {};
@@ -122,6 +123,7 @@ function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>)
     operation, role,
   };
 }
+/** Select the member and role changes an administrator may see in history. */
 function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>): Partial<AuditRecord> {
   const memberId = safeId(data['memberId']);
   switch (event.type) {
