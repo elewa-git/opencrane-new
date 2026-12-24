@@ -6,12 +6,14 @@ const UTC_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
 };
 
 /** Show the same UTC time for a saved action in every time zone. */
-export function utcDateTime(iso: string): string {
+export function utcDateTime(iso: string): string
+{
   return `${new Date(iso).toLocaleString('en-GB', UTC_DATE_OPTIONS)} UTC`;
 }
 
 /** Show saved activity in the reader's local time. */
-export function shortTime(value: string): string {
+export function shortTime(value: string): string
+{
   const date = new Date(value);
   return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }

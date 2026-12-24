@@ -10,4 +10,5 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true' },
 })
-export class FoldLoaderComponent {}
+export class FoldLoaderComponent
+{}

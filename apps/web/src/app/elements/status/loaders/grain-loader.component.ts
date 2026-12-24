@@ -23,7 +23,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { 'aria-hidden': 'true', '[style.width]': 'width()', '[style.height]': 'height()' },
 })
-export class GrainLoaderComponent {
+export class GrainLoaderComponent
+{
   /** Set the width of the expected content before it arrives. */
   readonly width = input('100%');
   /** Keep the page from shifting when the content appears. */

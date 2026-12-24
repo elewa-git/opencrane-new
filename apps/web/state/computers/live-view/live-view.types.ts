@@ -1,9 +1,8 @@
 /** @file Share the desktop connection states, notices and browser viewer contract. */
 
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
-import { sharedStateKindSchema } from '@opencrane/protocol';
 
-import type { PresentationState } from '../../../src/app/core/presentation.types';
+import { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Load the browser viewer after Server admits the current conversation. */
 export type ViewerConstructor = typeof RFB;
@@ -35,17 +34,17 @@ export type ViewerState = typeof ViewerState[keyof typeof ViewerState];
 /** Choose a shared notice for each desktop state, including a closed connection. */
 export const ViewerNotice = {
   /** Show the access check before the first image arrives. */
-  [ViewerState.Connecting]: sharedStateKindSchema.enum.checking,
+  [ViewerState.Connecting]: PresentationState.Checking,
   /** Announce that the viewer is ready. */
-  [ViewerState.Viewing]: sharedStateKindSchema.enum.ready,
+  [ViewerState.Viewing]: PresentationState.Ready,
   /** Keep the inactive notice when live pictures pause. */
-  [ViewerState.Paused]: 'paused',
+  [ViewerState.Paused]: PresentationState.Paused,
   /** Keep the inactive notice after disconnection. */
-  [ViewerState.Disconnected]: 'paused',
+  [ViewerState.Disconnected]: PresentationState.Paused,
   /** Distinguish an unavailable desktop from a failed connection. */
-  [ViewerState.Unavailable]: 'refused',
+  [ViewerState.Unavailable]: PresentationState.Refused,
   /** Offer the usual connection recovery message. */
-  [ViewerState.Failed]: sharedStateKindSchema.enum.failed,
+  [ViewerState.Failed]: PresentationState.Failed,
   /** Explain when the current viewer has lost permission. */
-  [ViewerState.AccessChanged]: sharedStateKindSchema.enum.access_changed,
+  [ViewerState.AccessChanged]: PresentationState.AccessChanged,
 } as const satisfies Record<ViewerState, PresentationState>;
