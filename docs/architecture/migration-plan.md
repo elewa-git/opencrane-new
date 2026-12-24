@@ -29,6 +29,9 @@ packages. Group further by responsibility, as in
 
 ## Repository quality checks
 
+Use the [quality checks and review guide](quality-checks.md) to find the
+commands for each rule and the evidence that still needs a reviewer.
+
 1. Inventory every workspace, application folder and export. Count implementation,
    declarations, templates, styles and tests. Count a library recursively across
    its package and an app one folder at a time. Keep required guides, package

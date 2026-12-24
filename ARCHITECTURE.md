@@ -13,6 +13,7 @@ shows the saved outcome.
 | Which other areas does a feature need? | [Dependency graphs](docs/architecture/dependencies.md) and [44 examples](docs/architecture/domain-dependencies.csv) |
 | Where do screens, stores and contracts go? | [Web application](#web-application) |
 | How do we move safely? | [Prerequisite graph](#migration-order-and-proof) and [phased plan](docs/architecture/migration-plan.md) |
+| Which rules does CI check? | [Quality checks and review evidence](docs/architecture/quality-checks.md) |
 | Where should a reviewer start? | [Review context and open questions](docs/architecture/review-context.md) |
 
 The [system map](README.md) describes the running product. The starting revision is
