@@ -1,14 +1,13 @@
 import { MemoryRefused } from '@opencrane/memory';
-import type { MemoryContext } from '@opencrane/models';
-
-import type { Evidence, Reference } from './admission.types.ts';
+import type { Reference } from './admission.types.ts';
+import type { RequestedTurn, TurnEvidence } from './evidence.types.ts';
 
 /** Distinguish revisions with the same id in different scopes. */
 function referenceKey(reference: Reference) {
   return JSON.stringify([reference.scopeId, reference.memoryId, reference.revision]);
 }
 /** Match the saved turn identity and every loaded revision before a change. */
-function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies: Reference[],
+function checkEvidence(context: RequestedTurn, evidence: TurnEvidence, dependencies: Reference[],
   target?: Reference) {
   const { saved, chat } = evidence;
   const state = chat.memoryContext;
@@ -41,7 +40,7 @@ function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies:
 }
 
 /** Require the original target and prevent a correction from depending on itself. */
-function checkTargetEvidence(operation: MemoryContext['operation'], dependencies: Reference[],
+function checkTargetEvidence(operation: RequestedTurn['operation'], dependencies: Reference[],
   supplied: Set<string>, target: Reference) {
   if (operation === 'correct') {
     for (const dependency of dependencies) {

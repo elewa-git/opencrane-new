@@ -12,6 +12,7 @@ the person's access again before returning a receipt.
 ## Main files
 
 - [admission.types.ts](admission.types.ts) ties the request to the original turn and rights.
+- [evidence.types.ts](evidence.types.ts) lists the fields a change must match.
 - [evidence.ts](evidence.ts) matches the requester and the exact revisions the assistant saw.
 - [lineage.ts](lineage.ts) checks that the turn is still open and its facts are current.
 - [remember.ts](remember.ts) checks a new fact, saves it and confirms
