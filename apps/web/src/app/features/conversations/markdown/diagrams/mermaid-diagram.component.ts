@@ -5,13 +5,14 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { writeClipboardText } from '../../../../core/clipboard';
-import { ReplyClipboard } from '../../../../../../state/conversations/markdown/reply-clipboard.store';
+import { ReplyClipboardStore } from '../../../../../../state/conversations/markdown/reply-clipboard.store';
 import { DiagramStore } from '../../../../../../state/conversations/markdown/diagram.store';
 import type { RenderMermaid } from '../../../../../../state/conversations/markdown/reply-display.types';
 import { untilAborted } from '../../../../../../state/conversations/markdown/cancellation/until-aborted';
 
 /** Load the renderer on demand and stop waiting when the reply disappears. */
-async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg: string }> {
+async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg: string }>
+{
   const loading = import('./mermaid-renderer');
   const { renderMermaid } = await untilAborted(loading, signal);
   signal?.throwIfAborted();
@@ -19,7 +20,8 @@ async function loadAndRender(code: string, signal?: AbortSignal): Promise<{ svg:
 }
 
 /** Supply the lazy diagram renderer through Angular injection. */
-function rendererFactory(): RenderMermaid {
+function rendererFactory(): RenderMermaid
+{
   return loadAndRender;
 }
 
@@ -36,7 +38,7 @@ export const MERMAID_RENDERER = new InjectionToken<RenderMermaid>('Mermaid rende
 })
 export class MermaidDiagramComponent implements OnDestroy
 {
-  protected readonly clipboard = new ReplyClipboard(writeClipboardText);
+  protected readonly clipboard = new ReplyClipboardStore(writeClipboardText);
   /** Supply the original drawing instructions from the reply. */
   readonly code = input.required<string>();
   /** Wait for the closing code fence before asking for a drawing. */

@@ -3,7 +3,8 @@
 import { BlockKind, InlineKind, type InlinePart, type MarkdownBlock } from './markdown.types';
 
 /** Resolve links within this origin against the current page. */
-function appLink(value: string): string | undefined {
+function appLink(value: string): string | undefined
+{
   // Treat only this origin as the app so external URLs cannot enter in-app navigation.
   if (/[\\\s]/u.test(value) || value.startsWith('//')) {
     return undefined;
@@ -24,7 +25,8 @@ function appLink(value: string): string | undefined {
 }
 
 /** Allow web and email links only with a supported scheme. */
-function safeLink(value: string): boolean {
+function safeLink(value: string): boolean
+{
   try {
     const url = new URL(value);
     return url.protocol === 'https:' || url.protocol === 'mailto:';
@@ -34,7 +36,8 @@ function safeLink(value: string): boolean {
 }
 
 /** Recognise computer files while keeping the app routes open to navigation. */
-function workspaceFileLink(value: string): boolean {
+function workspaceFileLink(value: string): boolean
+{
   // Separate computer paths from app routes so files use the authorised shared-file viewer.
   if (/^file:/iu.test(value) || value.startsWith('/tmp/')) {
     return true;
@@ -47,19 +50,25 @@ function workspaceFileLink(value: string): boolean {
 }
 
 /** Identify local image references without contacting remote hosts. */
-function localFileLink(value: string): boolean {
-  if (/^file:/iu.test(value)) return true;
-  if (value.startsWith('//')) return false;
+function localFileLink(value: string): boolean
+{
+  if (/^file:/iu.test(value))
+    return true;
+  if (value.startsWith('//'))
+    return false;
   if (value.startsWith('/') || value.startsWith('./') || value.startsWith('../')) {
     return true;
   }
-  if (value.includes(':')) return false;
+  if (value.includes(':'))
+    return false;
   return /\.[a-z0-9]+(?:[?#]|$)/iu.test(value);
 }
 
 /** Render supported local pictures and treat other local paths as files. */
-function describeImageMatch(label: string, href: string, whole: string): InlinePart {
-  if (!localFileLink(href)) return { kind: InlineKind.Text, text: whole };
+function describeImageMatch(label: string, href: string, whole: string): InlinePart
+{
+  if (!localFileLink(href))
+    return { kind: InlineKind.Text, text: whole };
   if (/\.(?:png|jpe?g|webp|gif)$/iu.test(href)) {
     return { kind: InlineKind.WorkspaceImage, text: label, href };
   }
@@ -67,7 +76,8 @@ function describeImageMatch(label: string, href: string, whole: string): InlineP
 }
 
 /** Route files and app links separately and leave unsafe destinations as text. */
-function describeLinkMatch(label: string, href: string, whole: string): InlinePart {
+function describeLinkMatch(label: string, href: string, whole: string): InlinePart
+{
   if (workspaceFileLink(href)) {
     return { kind: InlineKind.WorkspaceFile, text: label, href };
   }
@@ -82,7 +92,8 @@ function describeLinkMatch(label: string, href: string, whole: string): InlinePa
 }
 
 /** Describe each inline match for the template without interpreting HTML. */
-function describeInlineMatch(match: RegExpMatchArray): InlinePart {
+function describeInlineMatch(match: RegExpMatchArray): InlinePart
+{
   const groups = match.groups ?? {};
   const whole = match[0];
   if (groups['code'] !== undefined) {
@@ -106,7 +117,8 @@ function describeInlineMatch(match: RegExpMatchArray): InlinePart {
 }
 
 /** Supply the scheme for a bare address before checking the destination. */
-function describeBareAddress(address: string): InlinePart {
+function describeBareAddress(address: string): InlinePart
+{
   let href = address;
   if (/^www\./iu.test(address)) {
     href = 'https://' + address;
@@ -117,7 +129,8 @@ function describeBareAddress(address: string): InlinePart {
 }
 
 /** Keep ordinary text between the recognised Markdown spans. */
-function parseInline(text: string): InlinePart[] {
+function parseInline(text: string): InlinePart[]
+{
   // Match whole schemes before addresses so refused links cannot hide a clickable suffix.
   const code = /(?<marker>`+)(?<code>[\s\S]*?)\k<marker>(?!`)/.source;
   const bold = /\*\*(?<bold>[^*]+)\*\*/.source;
@@ -158,7 +171,8 @@ function parseInline(text: string): InlinePart[] {
 }
 
 /** Distinguish headings, lists and quotations when block formatting is enabled. */
-function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock {
+function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock
+{
   const formattedLine = inlineOnly ? '' : line;
   const heading = /^(#{1,6})\s+(.+)$/.exec(formattedLine);
   const ordered = /^\s{0,3}(\d{1,9})[.)]\s+(.+)$/.exec(formattedLine);
@@ -186,7 +200,8 @@ function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock {
 }
 
 /** Require a closing code marker of the same kind and sufficient length. */
-function closesFence(line: string, fence: string): boolean {
+function closesFence(line: string, fence: string): boolean
+{
   const match = /^ {0,3}(`+|~+)[ \t]*$/.exec(line);
   const closing = match?.[1];
   if (!closing) {
@@ -199,7 +214,8 @@ function closesFence(line: string, fence: string): boolean {
 /** Group consecutive lines of the same kind while keeping headings separate. */
 function appendBlock(
   blocks: MarkdownBlock[], block: MarkdownBlock, previous: MarkdownBlock | undefined,
-): MarkdownBlock {
+): MarkdownBlock
+{
   if (previous?.kind !== block.kind || block.kind === BlockKind.Heading) {
     blocks.push(block);
     return block;
@@ -213,7 +229,8 @@ function appendBlock(
 }
 
 /** Describe the reply for Angular while preserving incomplete code blocks. */
-export function parseMarkdown(text: string, inlineOnly?: boolean): MarkdownBlock[] {
+export function parseMarkdown(text: string, inlineOnly?: boolean): MarkdownBlock[]
+{
   const normalised = text.replace(/\r\n?/g, '\n');
   const lines = normalised.split('\n');
   const blocks: MarkdownBlock[] = [];

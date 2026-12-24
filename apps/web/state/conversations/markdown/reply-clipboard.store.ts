@@ -5,7 +5,7 @@ import { CopyOutcome, type CopyFeedback, type WriteText } from './reply-display.
 import { untilAborted } from './cancellation/until-aborted';
 
 /** Report a copy result only while the reply that requested it is visible. */
-export class ReplyClipboard
+export class ReplyClipboardStore
 {
   private readonly write: WriteText;
   private readonly lifetime = new AbortController();

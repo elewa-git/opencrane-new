@@ -1,19 +1,21 @@
 /** @file Track the latest drawing and let Angular cancel it when the reply closes. */
 
 import { effect, signal, type Signal } from '@angular/core';
-import type { ReplyClipboard } from './reply-clipboard.store';
+import type { ReplyClipboardStore } from './reply-clipboard.store';
 import type { RenderMermaid } from './reply-display.types';
 import { untilAborted } from './cancellation/until-aborted';
 
 /** Convert one encoded byte for the browser's base64 encoder. */
-function byteToCharacter(byte: number): string {
+function byteToCharacter(byte: number): string
+{
   return String.fromCharCode(byte);
 }
 
 /** Present the drawing as image data and reject the renderer's text limit warning. */
 async function renderDiagram(
   code: string, render: RenderMermaid, signal: AbortSignal, volatile: boolean,
-): Promise<string> {
+): Promise<string>
+{
   let renderSignal: AbortSignal | undefined;
   if (volatile) {
     renderSignal = signal;
@@ -43,7 +45,7 @@ export class DiagramStore
   private readonly closed: Signal<boolean>;
   private readonly volatile: Signal<boolean>;
   private readonly render: RenderMermaid;
-  private readonly clipboard: ReplyClipboard;
+  private readonly clipboard: ReplyClipboardStore;
   private readonly image = signal<string | null>(null);
   private renderVersion = 0;
 
@@ -53,7 +55,7 @@ export class DiagramStore
   /** Redraw on input changes and let Angular cancel the last drawing when the view closes. */
   constructor(
     code: Signal<string>, closed: Signal<boolean>, volatile: Signal<boolean>,
-    render: RenderMermaid, clipboard: ReplyClipboard,
+    render: RenderMermaid, clipboard: ReplyClipboardStore,
   )
   {
     this.code = code;
