@@ -104,7 +104,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events-agents`, `events-conversations` |
 | [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
 | [`libs/protocol/json`](../../libs/protocol/json/README.md) | `protocol-json` | None |
-| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-fields`, `events-grants`, `events-models-providers`, `events-tools-catalogue`, `events-tools-gateway`, `protocol-conversations`, `protocol-json`, `protocol-models-access`, `protocol-models-budgets`, `protocol-people-members`, `protocol-people-updates`, `protocol-record-receipts` |
+| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-fields`, `events-grants`, `events-models-providers`, `events-people-membership`, `events-tools-catalogue`, `events-tools-gateway`, `protocol-conversations`, `protocol-json`, `protocol-models-access`, `protocol-models-budgets`, `protocol-people-updates`, `protocol-record-receipts` |
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
 | [`libs/protocol/models/access`](../../libs/protocol/models/access/README.md) | `protocol-models-access` | `events-fields`, `events-grants`, `events-models-providers`, `protocol-record-receipts` |
@@ -113,13 +113,13 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/models/effects`](../../libs/protocol/models/effects/README.md) | `protocol-models-effects` | `events-fields`, `protocol-models-spending` |
 | [`libs/protocol/models/providers`](../../libs/protocol/models/providers/README.md) | `protocol-models-providers` | `events-models-providers`, `protocol-json`, `protocol-record-receipts` |
 | [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | None |
-| [`libs/protocol/organisation/overview`](../../libs/protocol/organisation/overview/README.md) | `protocol-organisation-overview` | `protocol-people-members` |
+| [`libs/protocol/organisation/overview`](../../libs/protocol/organisation/overview/README.md) | `protocol-organisation-overview` | `events-people-membership` |
 | [`libs/protocol/people/groups`](../../libs/protocol/people/groups/README.md) | `protocol-people-groups` | `events-fields`, `events-people-membership`, `protocol-record-receipts` |
 | [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | `events-grants` |
 | [`libs/protocol/people/members`](../../libs/protocol/people/members/README.md) | `protocol-people-members` | `events`, `events-fields`, `events-people-membership`, `protocol-agents-onboarding`, `protocol-people-updates`, `protocol-record-receipts` |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events-fields`, `events-people-membership`, `events-people-ownership`, `protocol-record-receipts` |
 | [`libs/protocol/people/removal`](../../libs/protocol/people/removal/README.md) | `protocol-people-removal` | `events-fields` |
-| [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | None |
+| [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | `events-people-membership` |
 | [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |
 | [`libs/protocol/record/ids`](../../libs/protocol/record/ids/README.md) | `protocol-record-ids` | `events-fields` |
 | [`libs/protocol/record/receipts`](../../libs/protocol/record/receipts/README.md) | `protocol-record-receipts` | `events` |

@@ -17,7 +17,7 @@ Every reply has `version: 1`, `topic: members`, `position` and `generation`.
 The generation identifies the current version of the projected directory.
 
 - `member` carries the member ID, email, nullable display name, role and status.
-  Roles are `owner`, `admin` and `member`. Statuses are `invited`, `joined` and `removed`.
+  [Roles](../../../events/people/membership/README.robot.md) are `owner`, `admin` and `member`. Statuses are `invited`, `joined` and `removed`.
 - `ready` says that the reader has caught up.
 - `resync` asks the reader to reconnect. Resume from the last received position
   after a slow connection. Restart from zero if the generation changed.

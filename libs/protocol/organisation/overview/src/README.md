@@ -14,7 +14,7 @@ Check the page cursor, task values, source names, dates as text and individual r
 
 ## How it connects
 
-Use the [member role](../../../people/members/README.md) to recognise the viewer.
+Use the [member role](../../../../events/people/membership/README.md) to recognise the viewer.
 [Web](../../../../../apps/web/state/organisation/README.md) decides which links to display.
 
 ## How to run or test it

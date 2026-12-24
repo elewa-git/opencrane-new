@@ -1,7 +1,7 @@
 /** @file Check the overview reply before Web shows tasks or offers organisation links. */
 
 import { z } from 'zod';
-import { memberHeaderSchema } from '@opencrane/protocol-people-members';
+import { memberRoleSchema } from '@opencrane/events-people-membership';
 import {
   OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
 } from './overview-values.types.ts';
@@ -40,7 +40,9 @@ const menuPermissions = z.object({
 });
 
 /** Keep an unrecognised viewer out of the administrator menu. */
-const viewer = z.object({ role: memberHeaderSchema.shape.role.optional().catch(undefined) });
+const suppliedRole = memberRoleSchema.optional();
+const recognisedRole = suppliedRole.catch(undefined);
+const viewer = z.object({ role: recognisedRole });
 
 /** Require both menu fields, even when a reply carries no permitted destinations. */
 export const overviewReplySchema = z.object({

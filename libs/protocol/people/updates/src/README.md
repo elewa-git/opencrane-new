@@ -17,7 +17,8 @@ allow member details only in a member update.
 
 [Projections](../../../../projections/main/src/pg.ts) checks a member row before
 [Server](../../../../../apps/server/src/realtime.ts) sends it. These Zod checks
-run without opening a database connection or a socket.
+use the [member role](../../../../events/people/membership/README.md) from the
+recorded membership. They run without a database connection or socket.
 
 ## How to run or test it
 

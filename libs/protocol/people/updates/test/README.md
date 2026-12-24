@@ -11,7 +11,7 @@ Reject unchecked member details and malformed positions.
 ## Main files
 
 [`member-updates.test.ts`](member-updates.test.ts) checks first and resumed
-requests and the public fields on replies.
+requests, the role names and the public fields on replies.
 
 ## How it connects
 

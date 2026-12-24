@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { memberHeaderSchema } from '@opencrane/protocol-people-members';
+import { memberRoleSchema } from '@opencrane/events-people-membership';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,
@@ -246,7 +246,7 @@ const planOffer = chatGptAccountSchema.extend({
 });
 export const chatContextSchema = z.object({
   memberId: z.string(), displayName: z.string().nullable().optional(),
-  role: memberHeaderSchema.shape.role.optional(),
+  role: memberRoleSchema.optional(),
   personalConnections: z.boolean().optional(),
   chatGptPlan: planOffer.optional(),
   chatGptTrial: planOffer.optional(),

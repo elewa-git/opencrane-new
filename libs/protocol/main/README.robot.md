@@ -17,6 +17,9 @@ current conversation member. Older rows omit it.
 [Members](../people/members/README.robot.md) checks the account, directory,
 invitations, role changes and removal receipts.
 
+Chat accepts older contexts without a role. When present, the role must be one of
+the [membership choices](../../events/people/membership/README.robot.md).
+
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
 The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from

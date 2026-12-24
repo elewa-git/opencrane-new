@@ -17,7 +17,7 @@ the short period for which Web may keep showing the picture.
 
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
 use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
-read chat rows. [Members](../people/members/README.md) supplies the role check
+read chat rows. [Membership](../../events/people/membership/README.md) supplies the role check
 used by chat. [Organisation](../organisation/overview/README.md) checks the menu. Web uses [assistant messages](../agents/README.md)
 directly. Server controls access to the records.
 
@@ -27,9 +27,8 @@ flowchart LR
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
-  protocol -.-> members["Protocol People<br/>member roles"]
   protocol -.-> json["JSON fields<br/>preserve extra details"]
-  protocol -.-> events["libs/events<br/>record IDs, fields and cancellation reasons"]
+  protocol -.-> events["libs/events<br/>record IDs, roles and cancellation reasons"]
 ```
 
 ## What it is responsible for

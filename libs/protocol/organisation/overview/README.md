@@ -18,7 +18,7 @@ flowchart LR
   web["Web<br/>overview store"] -->|requests a page| server["Server<br/>overview route"]
   server -->|reads saved results| db["PostgreSQL<br/>read tables"]
   web -.-> checks["Protocol Organisation<br/>overview reply"]
-  checks -.-> members["Members<br/>viewer role"]
+  checks -.-> members["Membership events<br/>viewer role"]
 ```
 
 ## What it is responsible for

@@ -1,10 +1,10 @@
 /** @file Check subscription positions and the member updates Server may send over a socket. */
 import { z } from 'zod';
 
+import { memberRoleSchema } from '@opencrane/events-people-membership';
+
 import { MemberFeed } from './member-feed.ts';
 
-/** Identify the role the member held when this change was recorded. */
-const roles = ['owner', 'admin', 'member'] as const;
 /** Keep an invitation and a removal distinct from an active membership. */
 const membershipStates = ['invited', 'joined', 'removed'] as const;
 
@@ -28,7 +28,7 @@ export const memberStateSchema = z.strictObject({
   memberId: text,
   email: text,
   displayName: text.nullable(),
-  role: z.enum(roles),
+  role: memberRoleSchema,
   status: z.enum(membershipStates),
 });
 
