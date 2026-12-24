@@ -1,6 +1,8 @@
+/** @file Keep a draft and its receipt together until the save is confirmed or access changes. */
 import { computed, signal } from '@angular/core';
 import { memorySaveResultSchema, type MemorySaveResult } from '@opencrane/protocol';
 import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
+import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, requestChange } from './memory-change';
 import { ChangeStatus } from './memory-change.types';
 import { firstTrustedSource, waitForRetry } from './memory-panel-reads';
@@ -17,7 +19,7 @@ export class MemorySaveStore
 {
   private readonly openValue = signal(false);
   private readonly textValue = signal('');
-  private readonly kindValue = signal<MemoryFact['kind']>('fact');
+  private readonly kindValue = signal<MemoryFact['kind']>(MemoryFactKind.Fact);
   private readonly stateValue = signal<SaveState>(SaveState.Editing);
   private readonly errorValue = signal('');
   private readonly commandValue = signal<PendingSave | undefined>(undefined);
@@ -75,7 +77,7 @@ export class MemorySaveStore
   {
     this.openValue.set(false);
     this.textValue.set('');
-    this.kindValue.set('fact');
+    this.kindValue.set(MemoryFactKind.Fact);
     this.stateValue.set(SaveState.Editing);
     this.errorValue.set('');
     this.commandValue.set(undefined);

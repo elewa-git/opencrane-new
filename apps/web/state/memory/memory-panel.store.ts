@@ -1,3 +1,4 @@
+/** @file Keep a single Memory visit current when a person changes scope or loses access. */
 import { signal } from '@angular/core';
 import type {
   MemoryFact as Fact,
@@ -6,6 +7,7 @@ import type {
   MemoryScope as Scope,
   MemorySource as Source,
 } from '@opencrane/protocol-memory-reads/types';
+import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { canReadScope } from './memory-panel-data';
 import { factIndex, withoutForgetTarget, withoutHiddenFactText } from './memory-panel-forget';
 import {
@@ -19,7 +21,7 @@ import {
   scopeUrl,
   selectedScopeAudience,
 } from './memory-panel-reads';
-import type { DetailRead, JsonRead } from './memory-panel-reads.types';
+import { ReadOutcome, type DetailRead, type JsonRead } from './memory-panel-reads.types';
 import {
   DetailState,
   ListState,
@@ -96,12 +98,12 @@ export class MemoryPanelStore<Opener>
     const result = await readScopes(url, controller.signal, waiting);
     if (!isCurrentScopeRead(controller, requestId, this.scopeRequestId))
       return;
-    if (result.kind === 'access')
+    if (result.kind === ReadOutcome.AccessLost)
     {
       this.revoke();
       return;
     }
-    if (result.kind !== 'ok')
+    if (result.kind !== ReadOutcome.Checked)
     {
       this.scopeStatus.set(ScopeState.Unavailable);
       return;
@@ -226,16 +228,16 @@ export class MemoryPanelStore<Opener>
   {
     switch (result.kind)
     {
-      case 'access':
+      case ReadOutcome.AccessLost:
         this.revoke();
         return;
-      case 'invalid':
+      case ReadOutcome.Invalid:
         this.factList.set([]);
         this.listStatus.set(ListState.Invalid);
         this.page.set(null);
         this.next.set(null);
         return;
-      case 'conflict':
+      case ReadOutcome.Conflict:
       {
         const hadCursor = this.cursor() !== null;
         this.page.set(null);
@@ -246,10 +248,10 @@ export class MemoryPanelStore<Opener>
           this.listStatus.set(ListState.Conflict);
         return;
       }
-      case 'unavailable':
+      case ReadOutcome.Unavailable:
         this.listStatus.set(ListState.Unavailable);
         return;
-      case 'ok':
+      case ReadOutcome.Checked:
         this.showFacts(result.body.facts);
         this.next.set(result.body.nextCursor);
     }
@@ -293,22 +295,23 @@ export class MemoryPanelStore<Opener>
   {
     switch (result.kind)
     {
-      case 'access':
+      case ReadOutcome.AccessLost:
         this.revoke();
         return;
-      case 'ok':
+      case ReadOutcome.Checked:
         if (changed)
           this.stopList();
         this.replaceRevision(result.detail.fact);
         this.sourceList.set(result.detail.sources);
         this.canCorrect.set(result.detail.canCorrect === true);
-        this.canForget.set(result.detail.canForget && this.currentScopeKind() === 'person');
+        this.canForget.set(result.detail.canForget &&
+          this.currentScopeKind() === MemoryScopeKind.Person);
         this.detailStatus.set(DetailState.Ready);
         return;
-      case 'missing':
+      case ReadOutcome.Missing:
         this.markMissing(result.reason);
         return;
-      case 'unavailable':
+      case ReadOutcome.Unavailable:
         this.detailStatus.set(DetailState.Unavailable);
     }
   }

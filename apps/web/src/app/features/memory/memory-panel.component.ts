@@ -1,3 +1,4 @@
+/** @file Display the active Memory visit and pass the member’s actions to the panel store. */
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -13,6 +14,9 @@ import {
 } from '@angular/core';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import {
+  MemoryFactKind, MemoryReadStatus, MemoryScopeKind,
+} from '@opencrane/protocol-memory-reads/values';
+import {
   savedDate,
   scopeAudience,
   scopeName,
@@ -22,7 +26,7 @@ import { MemoryPanelStore } from '../../../../state/memory/memory-panel.store';
 import { DetailState, ListState, ScopeState } from '../../../../state/memory/memory-panel.types';
 import { SaveState } from '../../../../state/memory/memory-save.types';
 import { Overlay } from '../../elements/dialogs/overlay';
-import { focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
+import { factKindLabel, focusAfterForget, scopeKeydown, storeKindFromEvent } from './memory-controls';
 import { MemoryEditComponent } from './memory-edit.component';
 import { MemoryForgetComponent } from './memory-forget.component';
 import type { ForgetTarget } from './memory-forget.types';
@@ -44,6 +48,10 @@ export class MemoryPanelComponent implements OnDestroy
   protected readonly editor = viewChild(MemoryEditComponent);
   protected readonly panel = new MemoryPanelStore<HTMLElement>(this.releaseFocus.bind(this));
   protected readonly saveForm = this.panel.saveForm;
+  protected readonly MemoryFactKind = MemoryFactKind;
+  protected readonly factKindLabel = factKindLabel;
+  protected readonly MemoryReadStatus = MemoryReadStatus;
+  protected readonly MemoryScopeKind = MemoryScopeKind;
   protected readonly ScopeState = ScopeState;
   protected readonly ListState = ListState;
   protected readonly DetailState = DetailState;

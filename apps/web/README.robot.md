@@ -1172,6 +1172,13 @@ cursor. Require the requested scope and fact ids on readable details, including
 after a correction. Reject a conflicting id on a removal notice. Never keep
 a label or link from a refused or unavailable source.
 
+[Protocol values](../../libs/protocol/memory/reads/src/read-values.ts)
+identify fact and scope kinds and whether the source is still readable.
+[ReadOutcome](state/memory/memory-panel-reads.types.ts) describes what
+happened to a local request. A checked removal notice means the fact is
+missing. A failed request leaves its existence unresolved. Only a checked
+reply can supply fact text or a link.
+
 Memory scopes, fact lists and detail reads retry only HTTP 503 with
 `{status: "unavailable", reason: "permissions_applying"}`. They show
 “Setting up your memory...” during the wait. Reads back off from one second to

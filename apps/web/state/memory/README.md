@@ -20,7 +20,7 @@ check the original command without creating another fact.
 | [Panel store](memory-panel.store.ts) | Own the current scope, search, page, detail and removal reviews. Wait for access before loading anything. |
 | [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
-| [Read results](memory-panel-reads.types.ts) | Make the response body available only after its check passes. |
+| [Read results](memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
 | [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
 | [Save](memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
@@ -41,6 +41,8 @@ the correction.
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
 facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/memory/reads/README.md)
 to check each reply, then compares the scope and fact ids with the request.
+The [reply values](../../../../libs/protocol/memory/reads/src/read-values.ts)
+tell Web which sources can carry a label or link.
 The panel store holds one visit in memory. When the requester changes or
 loses access, it cancels pending reads and clears the draft and search.
 No fact text goes into browser storage.

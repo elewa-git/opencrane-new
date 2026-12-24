@@ -33,6 +33,9 @@ unavailable message. Refused access and other errors appear straight away.
 [Chat](../conversations/workspace/README.md) supplies the current session context.
 The [Memory stores](../../../../state/memory/README.md) own each visit and its
 requests. They clear the previous person's data before reading another scope.
+[Memory controls](memory-controls.ts) use the fact kinds from
+[Protocol](../../../../../../libs/protocol/memory/reads/README.md) for both
+the selector and the labels on saved facts.
 [Shared dialogs](../../elements/dialogs/README.md) contain the forms.
 [The server](../../../../../server/README.md) decides which facts may be read or changed.
 Undo and group or assistant-notes editing and forgetting have no controls here.

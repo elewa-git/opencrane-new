@@ -127,6 +127,10 @@ Before the next call, Models checks the recorded revisions and the member's curr
 The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
+The [Web reader](apps/web/state/memory/memory-panel-reads.ts) checks the reply
+with [Protocol](libs/protocol/memory/reads/README.md) and matches the scope
+and fact to the current request. A member can still read a fact after losing
+access to its source. Both the label and the link must then disappear.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
@@ -137,6 +141,7 @@ the computer running that turn. All four packages run inside Server.
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
+  web -.->|validate each reply| readContract["Protocol · Memory reads"]
   server -->|scope and requester| memory["Shared Memory readers"]
   ops["Ops nightly worker"] -->|checks supporting revisions| memory
   models["Models"] -->|checks access history and revisions| memory

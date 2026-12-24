@@ -1,3 +1,4 @@
+/** @file Track the draft and confirm a correction against the fact revision the member saw. */
 import { computed, signal } from '@angular/core';
 import {
   memoryCorrectionResultSchema,
@@ -5,11 +6,12 @@ import {
   type MemoryCorrectionResult,
 } from '@opencrane/protocol';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
+import { MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import { changeUrl, followsReview, requestChange } from './memory-change';
 import { ChangeStatus } from './memory-change.types';
 import { EditState, type CorrectionReceipt, type EditorContext } from './memory-edit.types';
 import { detailUrl, readDetail, waitForRetry } from './memory-panel-reads';
-import type { DetailRead } from './memory-panel-reads.types';
+import { ReadOutcome, type DetailRead } from './memory-panel-reads.types';
 import { storeValidation } from './memory-panel-store-input';
 
 const revisionWaitMs = 5_000;
@@ -97,7 +99,7 @@ export class MemoryEditStore
   /** Check a correction against the same limits as a new personal fact. */
   private checkText(): string
   {
-    return storeValidation(this.draft(), this.context.fact().kind, 'person');
+    return storeValidation(this.draft(), this.context.fact().kind, MemoryScopeKind.Person);
   }
 
   /** Keep the reviewed text stable once a request is in flight. */
@@ -223,12 +225,12 @@ export class MemoryEditStore
   /** Keep a draft on conflict and clear it if the fact has been removed. */
   private showRevision(result: DetailRead, accepted: boolean): void
   {
-    if (result.kind === 'access')
+    if (result.kind === ReadOutcome.AccessLost)
     {
       this.context.accessLost();
       return;
     }
-    if (result.kind === 'unavailable')
+    if (result.kind === ReadOutcome.Unavailable)
     {
       this.errorValue.set('Details are unavailable right now. Try refreshing again.');
       if (!accepted)
@@ -237,7 +239,7 @@ export class MemoryEditStore
     }
 
     this.awaitingRevision.set(false);
-    if (result.kind === 'missing')
+    if (result.kind === ReadOutcome.Missing)
     {
       this.missingReasonValue.set(result.reason);
       this.clearDraft();
@@ -264,13 +266,14 @@ export class MemoryEditStore
       const result = await readDetail(scopeId, memoryId, signal);
       if (signal.aborted)
         break;
-      if (savedRevision === undefined || result.kind === 'access' || result.kind === 'missing')
+      if (savedRevision === undefined || result.kind === ReadOutcome.AccessLost ||
+          result.kind === ReadOutcome.Missing)
         return result;
-      if (result.kind === 'ok' && result.detail.fact.revision >= savedRevision)
+      if (result.kind === ReadOutcome.Checked && result.detail.fact.revision >= savedRevision)
         return result;
       const wait = waitForRetry.bind(null, revisionRetrySeconds);
       await new Promise<void>(wait);
     }
-    return { kind: 'unavailable' };
+    return { kind: ReadOutcome.Unavailable };
   }
 }

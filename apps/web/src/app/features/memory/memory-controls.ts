@@ -1,8 +1,24 @@
+/** @file Interpret native Memory controls and place focus after keyboard or dialog actions. */
+import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
+import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
+
+/** Give the list and detail view the same label for each saved kind. */
+export function factKindLabel(kind: MemoryFact['kind'] | undefined): string
+{
+  if (kind === MemoryFactKind.Preference)
+    return 'Preference';
+  return 'Fact';
+}
+
 /** Accept changes only from the kind selector. */
-export function storeKindFromEvent(event: Event): 'fact' | 'preference' | undefined {
+export function storeKindFromEvent(event: Event): MemoryFact['kind'] | undefined
+{
   const target = event.target;
-  if (!(target instanceof HTMLSelectElement)) return undefined;
-  return target.value === 'preference' ? 'preference' : 'fact';
+  if (!(target instanceof HTMLSelectElement))
+    return undefined;
+  if (target.value === MemoryFactKind.Preference)
+    return MemoryFactKind.Preference;
+  return MemoryFactKind.Fact;
 }
 
 /** Move keyboard focus and selection together between scopes. */

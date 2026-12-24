@@ -55,7 +55,8 @@
           } @else {
             <button class="fact" type="button" (click)="openFact(fact, $event)">
               @if (fact.text) {
-                <span>{{ fact.text }}</span><small>r{{ fact.revision }} · {{ fact.kind === 'preference' ? 'Preference' : 'Fact' }}
+                <span>{{ fact.text }}</span>
+                <small>r{{ fact.revision }} · {{ factKindLabel(fact.kind) }}
                   · {{ fact.pinned ? 'Pinned for initial context; loading is not enabled yet' : 'Not pinned' }}
                 </small>
               } @else {
@@ -88,7 +89,7 @@
           <p class="audience">{{ panel.selectedScopeAudience() }}</p>
           <p class="detail-text">{{ panel.selectedFact()?.text }}</p>
           <dl class="fact-context">
-            <div><dt>Kind</dt><dd>{{ panel.selectedFact()?.kind === 'preference' ? 'Preference' : 'Fact' }}</dd></div>
+            <div><dt>Kind</dt><dd>{{ factKindLabel(panel.selectedFact()?.kind) }}</dd></div>
             <div><dt>Revision</dt><dd>{{ panel.selectedFact()?.revision }}</dd></div>
             <div><dt>Saved</dt><dd>{{ savedDate(panel.selectedFact()?.savedAt || '') }}</dd></div>
             <div><dt>Context</dt><dd>{{ panel.selectedFact()?.pinned
@@ -96,12 +97,12 @@
           </dl>
           <h3>Sources</h3>
           @for (source of panel.sources(); track $index) {
-            @if (source.status === 'available') {
+            @if (source.status === MemoryReadStatus.Available) {
               @if (source.reference) {
                 <p><a [href]="sourceLink(source.reference.conversationId)">
                   {{ source.label || 'Open source conversation' }}</a></p>
               } @else { <p>{{ source.label || 'Source available' }}</p> }
-            } @else if (source.status === 'refused') {
+            } @else if (source.status === MemoryReadStatus.Refused) {
               <p>Source unavailable</p>
             } @else { <p>Source could not be checked</p> }
           }
@@ -116,7 +117,7 @@
           @if (fact) {
             <oc-memory-edit [fact]="fact" [scopeId]="panel.selectedScope()"
               [enabled]="panel.detailState() === DetailState.Ready && panel.detailCanCorrect() &&
-                panel.currentScopeKind() === 'person'"
+                panel.currentScopeKind() === MemoryScopeKind.Person"
               (refreshed)="panel.detailLoaded($event, true)" (accessLost)="panel.revoke()" />
           }
         }
@@ -145,8 +146,9 @@
           <p id="store-count" class="store-count">{{ saveForm.bytes() }} / 4,096 bytes</p>
           <label class="store-kind">Kind
             <select [value]="saveForm.kind()" (change)="storeKindChanged($event)">
-              <option value="fact">Fact</option>
-              <option value="preference" [disabled]="panel.currentScopeKind() !== 'person'">
+              <option [value]="MemoryFactKind.Fact">Fact</option>
+              <option [value]="MemoryFactKind.Preference"
+                [disabled]="panel.currentScopeKind() !== MemoryScopeKind.Person">
                 Preference</option>
             </select>
           </label>

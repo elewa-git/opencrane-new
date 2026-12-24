@@ -1,3 +1,4 @@
+/** @file Check scoped Memory responses before exposing any saved text or source references. */
 import {
   memoryDetailSchema,
   memoryPageSchema,
@@ -10,8 +11,11 @@ import type {
   MemorySource as Source,
   MemorySourceReference,
 } from '@opencrane/protocol-memory-reads/types';
+import { MemoryReadStatus, MemoryScopeKind } from '@opencrane/protocol-memory-reads/values';
 import type { z } from 'zod';
-import type { ApplyingRead, DetailRead, JsonRead } from './memory-panel-reads.types';
+import {
+  ReadOutcome, type ApplyingRead, type DetailRead, type JsonRead, type UnavailableRead,
+} from './memory-panel-reads.types';
 
 const permissionDeadlineMs = 30_000;
 const initialDelayMs = 1_000;
@@ -30,20 +34,20 @@ async function readOnce<Body>(
     const request = { signal, headers };
     const response = await fetch(url, request);
     if (response.status === 401 || response.status === 403 || response.status === 404)
-      return { kind: 'access' };
+      return { kind: ReadOutcome.AccessLost };
     if (response.status === 409)
-      return { kind: 'conflict' };
+      return { kind: ReadOutcome.Conflict };
     if (response.status === 422)
-      return { kind: 'invalid' };
+      return { kind: ReadOutcome.Invalid };
     if (response.status === 503)
       return await permissionDelay(response);
     if (!response.ok)
-      return { kind: 'unavailable' };
+      return { kind: ReadOutcome.Unavailable };
 
     const checked = validator.safeParse(await response.json());
     if (!checked.success)
-      return { kind: 'unavailable' };
-    return { kind: 'ok', body: checked.data };
+      return { kind: ReadOutcome.Unavailable };
+    return { kind: ReadOutcome.Checked, body: checked.data };
   }
   catch (failure)
   {
@@ -53,21 +57,21 @@ async function readOnce<Body>(
       const cause = failure instanceof Error ? failure.name : typeof failure;
       console.warn('Memory read failed', { cause });
     }
-    return { kind: 'unavailable' };
+    return { kind: ReadOutcome.Unavailable };
   }
 }
 
 /** Honour Retry-After only while Server is applying access changes. */
-async function permissionDelay(response: Response): Promise<ApplyingRead | { kind: 'unavailable' }>
+async function permissionDelay(response: Response): Promise<ApplyingRead | UnavailableRead>
 {
   const applying = memoryPermissionsApplyingSchema.safeParse(await response.json());
   if (!applying.success)
-    return { kind: 'unavailable' };
+    return { kind: ReadOutcome.Unavailable };
   const seconds = Number(response.headers.get('retry-after'));
   let retryAfterMs = initialDelayMs;
   if (Number.isFinite(seconds) && seconds > 0)
     retryAfterMs = Math.min(seconds * 1_000, permissionDeadlineMs);
-  return { kind: 'applying', retryAfterMs };
+  return { kind: ReadOutcome.Applying, retryAfterMs };
 }
 
 /** Start permission checks afresh when the panel opens for a new requester. */
@@ -91,8 +95,8 @@ export async function readPage(
     params.set('cursor', cursor);
   const url = `/api/memory/${encodeURIComponent(scopeId)}/facts?${params}`;
   const reply = await readJson(url, signal, memoryPageSchema, onApplying);
-  if (reply.kind === 'ok' && reply.body.scopeId !== scopeId)
-    return { kind: 'unavailable' };
+  if (reply.kind === ReadOutcome.Checked && reply.body.scopeId !== scopeId)
+    return { kind: ReadOutcome.Unavailable };
   return reply;
 }
 
@@ -106,23 +110,23 @@ export async function readDetail(
 {
   const url = detailUrl(scopeId, memoryId);
   const reply = await readJson(url, signal, memoryDetailSchema, onApplying);
-  if (reply.kind === 'access')
+  if (reply.kind === ReadOutcome.AccessLost)
     return reply;
-  if (reply.kind !== 'ok')
-    return { kind: 'unavailable' };
+  if (reply.kind !== ReadOutcome.Checked)
+    return { kind: ReadOutcome.Unavailable };
 
   const detail = reply.body;
   if (detail.scopeId !== undefined && detail.scopeId !== scopeId)
-    return { kind: 'unavailable' };
-  if (detail.status === 'unavailable')
+    return { kind: ReadOutcome.Unavailable };
+  if (detail.status === MemoryReadStatus.Unavailable)
   {
     if (detail.memoryId !== undefined && detail.memoryId !== memoryId)
-      return { kind: 'unavailable' };
-    return { kind: 'missing', reason: detail.reason };
+      return { kind: ReadOutcome.Unavailable };
+    return { kind: ReadOutcome.Missing, reason: detail.reason };
   }
   if (detail.fact.memoryId !== memoryId)
-    return { kind: 'unavailable' };
-  return { kind: 'ok', detail };
+    return { kind: ReadOutcome.Unavailable };
+  return { kind: ReadOutcome.Checked, detail };
 }
 
 /** Retry only while Server is applying permissions and the view is still current. */
@@ -147,14 +151,14 @@ async function readJson<Body>(
       const reply = await readOnce(url, requestSignal, validator);
       if (requestSignal.aborted)
         break;
-      if (reply.kind !== 'applying')
+      if (reply.kind !== ReadOutcome.Applying)
         return reply;
       onApplying?.();
       const delayMs = Math.max(backoffMs, reply.retryAfterMs);
       await waitForPermissions(delayMs, requestSignal);
       backoffMs = Math.min(backoffMs * 2, maximumBackoffMs);
     }
-    return { kind: 'unavailable' };
+    return { kind: ReadOutcome.Unavailable };
   } finally {
     window.clearTimeout(timer);
   }
@@ -237,7 +241,7 @@ export function waitForRetry(seconds: number, resolve: () => void): void
 export function firstTrustedSource(sources: Source[]): MemorySourceReference | undefined
 {
   for (const source of sources) {
-    if (source.status === 'available' && source.reference)
+    if (source.status === MemoryReadStatus.Available && source.reference)
       return source.reference;
   }
   return undefined;
@@ -246,7 +250,7 @@ export function firstTrustedSource(sources: Source[]): MemorySourceReference | u
 /** Check both the conversation and the source message. */
 export function sourceMatchesReference(reference: MemorySourceReference, source: Source)
 {
-  return source.status === 'available' &&
+  return source.status === MemoryReadStatus.Available &&
     source.reference?.conversationId === reference.conversationId &&
     source.reference.messageId === reference.messageId;
 }
@@ -268,9 +272,9 @@ export function scopeUrl(groupId: string | undefined, assistantId: string | unde
 /** Give each kind of memory a recognisable name. */
 export function scopeName(scope: Scope): string
 {
-  if (scope.scopeKind === 'person')
+  if (scope.scopeKind === MemoryScopeKind.Person)
     return 'Your memory';
-  if (scope.scopeKind === 'group')
+  if (scope.scopeKind === MemoryScopeKind.Group)
     return 'Group memory';
   return 'Assistant notes';
 }
@@ -278,7 +282,7 @@ export function scopeName(scope: Scope): string
 /** Identify whether a fact is private or shared and with whom. */
 export function scopeAudience(scope: Scope): string
 {
-  if (scope.audience.kind === 'person')
+  if (scope.audience.kind === MemoryScopeKind.Person)
     return 'Only you';
   return `Shared with ${scope.audience.kind} ${scope.audience.ownerId}`;
 }
