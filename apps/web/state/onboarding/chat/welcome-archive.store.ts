@@ -5,8 +5,7 @@ import {
   type WelcomeListRow, type WelcomeArchiveCommand,
 } from '@opencrane/protocol';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-
-type ArchiveState = 'loading' | 'ready' | 'saving' | 'unknown' | 'changed' | 'unavailable';
+import type { ArchiveState } from './welcome-chat.types';
 
 /** Confirm the choice against the saved list position before updating the row. */
 export class WelcomeArchiveStore {

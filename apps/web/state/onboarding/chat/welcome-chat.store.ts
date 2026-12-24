@@ -2,19 +2,13 @@
 import { signal } from '@angular/core';
 import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  unknownSurveyStatusSchema, type ChatContext, type SavedWelcome, type WelcomeCommand,
+  unknownSurveyStatusSchema, type SavedWelcome, type WelcomeCommand,
 } from '@opencrane/protocol';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
-
-type ScreenState = 'loading' | 'checking_chat' | 'chat_setup' | 'start' | 'survey' | 'persona'
-  | 'active' | 'saving' | 'unknown' | 'pending' | 'completed' | 'changed' | 'unavailable'
-  | 'signed_out' | 'refused';
-type WelcomeRead = 'entry' | 'continue' | 'changed';
-type ChatReadiness = { kind: 'ready'; firstChatReady: boolean } |
-  { kind: 'blocked'; issue: NonNullable<ChatContext['personalChatIssue']>; role?: ChatContext['role'] };
+import type { ChatReadiness, WelcomeRead, WelcomeState } from './welcome-chat.types';
 
 /** Keep survey, persona and no-assistant welcomes independent of the chat context. */
 function needsChatCheck(saved: SavedWelcome): boolean {
@@ -33,7 +27,7 @@ export class WelcomeChatStore {
   private request = new AbortController();
   private pending: Pick<WelcomeCommand, 'commandId' | 'operation'> | null = null;
 
-  private readonly stateValue = signal<ScreenState>('loading');
+  private readonly stateValue = signal<WelcomeState>('loading');
   private readonly savedValue = signal<SavedWelcome | null>(null);
   private readonly draftValue = signal('');
   private readonly navigationOpenValue = signal(false);

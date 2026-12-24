@@ -15,6 +15,8 @@ asks the page to focus the new heading. [Work](survey-work.ts) reads
 groups and compares their ids regardless of display order.
 [Drafts](drafts/README.md) holds the other answers.
 
+[The types](survey.types.ts) describe which states and group data the form can display.
+
 ## How it connects
 
 [The form](../../../src/app/features/agents/welcome/survey/README.md)

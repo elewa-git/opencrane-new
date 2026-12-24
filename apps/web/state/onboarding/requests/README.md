@@ -14,6 +14,8 @@ route even though it appears on the welcome screen.
 [The reply reader](onboarding-reply.ts) returns only checked data.
 A malformed reply leaves the outcome uncertain.
 
+[The types](onboarding-command.types.ts) describe which commands the sender accepts.
+
 ## How it connects
 
 [The stores](../README.md) supply the command and the matching

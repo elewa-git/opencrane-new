@@ -14,6 +14,8 @@ when access changes or the member leaves.
 the draft and checks completion. [The archive store](welcome-archive.store.ts)
 waits for the saved archive choice to appear in the conversation list.
 
+[The types](welcome-chat.types.ts) describe how welcome and archive actions depend on access.
+
 ## How it connects
 
 [The welcome page](../../../src/app/features/agents/welcome/chat/README.md)

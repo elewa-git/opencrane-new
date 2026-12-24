@@ -13,6 +13,8 @@ a later step has already opened so the caller can clear private data.
 [The progress store](onboarding-progress.store.ts) publishes a read-only
 signal. Each screen creates a fresh store and clears it when access ends.
 
+[The types](onboarding-progress.types.ts) describe how the caller recognises a completed read.
+
 ## How it connects
 
 [Survey](../survey/README.md), [persona review](../persona/README.md)

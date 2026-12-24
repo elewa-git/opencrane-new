@@ -13,16 +13,14 @@ import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
 import { SurveyName } from './drafts/survey-name.store';
 import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
-  sameWorkAnswers, type GroupRow } from './survey-work';
-
-type ScreenState = 'loading' | 'ready' | 'read_failed' | 'saving' | 'failed' | 'unknown'
-  | 'unavailable' | 'access_applying' | 'conflict' | 'recovered' | 'signed_out' | 'refused';
+  sameWorkAnswers } from './survey-work';
+import type { GroupRow, SurveyState } from './survey.types';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore {
   private readonly navigate: Navigate;
   private readonly focusHeading: () => void;
-  private readonly stateValue = signal<ScreenState>('loading');
+  private readonly stateValue = signal<SurveyState>('loading');
   private readonly onboarding = new OnboardingProgressStore(progressSchema);
   private readonly currentStepValue = signal(1);
   /** Keep the member’s chosen name separate from account suggestions. */

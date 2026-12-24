@@ -1,11 +1,7 @@
 /** @file Read the saved setup progress required by one welcome screen. */
 import { signal } from '@angular/core';
 import type { ZodType } from 'zod';
-
-type ProgressRead<Progress> =
-  | { kind: 'ready'; progress: Progress }
-  | { kind: 'refused'; status: number }
-  | { kind: 'cancelled' };
+import type { ProgressRead } from './onboarding-progress.types';
 
 /** Validate progress for the current visit before making it visible to the form. */
 export class OnboardingProgressStore<Progress> {

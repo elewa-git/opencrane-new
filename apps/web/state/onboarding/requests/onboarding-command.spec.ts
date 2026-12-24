@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import {
   surveyCommandSchema, welcomeCommandSchema, welcomeArchiveCommandSchema,
 } from '@opencrane/protocol';
-import { postOnboardingCommand, type OnboardingCommand } from './onboarding-command';
+import { postOnboardingCommand } from './onboarding-command';
+import type { OnboardingCommand } from './onboarding-command.types';
 
 const reference = { commandId: 'command-one', generation: 1, expectedPosition: 2 };
 const start = { ...reference, scriptVersion: 'welcome-v1' as const };
