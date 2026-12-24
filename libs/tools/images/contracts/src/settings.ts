@@ -4,6 +4,16 @@ import { z } from 'zod';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 
+const scannerProtocol = 'https:';
+const scannerRoute = '/scan/image-part';
+
+/** Require the private image route before the worker opens credentials or sends any bytes. */
+export function isScannerEndpoint(endpoint: URL): boolean
+{
+  return endpoint.protocol === scannerProtocol && !endpoint.username && !endpoint.password &&
+    !endpoint.search && !endpoint.hash && endpoint.pathname === scannerRoute;
+}
+
 /** Tell the private worker whether this caller may begin the saved attempt. */
 export const ImageClaimStatus = {
   /** The caller saved its own claim and may start the scan. */

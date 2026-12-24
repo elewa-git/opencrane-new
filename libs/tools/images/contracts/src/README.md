@@ -12,7 +12,9 @@ Use [scan.types.ts](scan.types.ts) for the saved attempt, worker callbacks,
 optional cancellation signal and result. Use [settings.ts](settings.ts)
 to validate the operator file, the saved attempt and the list of image layers.
 It also supplies the file limits and refusal reasons used when checking a signature
-or reading a local image. The licence and vulnerability checks share
+or reading a local image. The [input reader](../../inputs/README.md) and
+[malware client](../../malware/README.md) both check the private scanner
+address with `isScannerEndpoint` before reading credentials. The licence and vulnerability checks share
 a [Syft](../../licences/README.md) version and process limits here.
 [settings.types.ts](settings.types.ts) derives both types from those checks.
 
