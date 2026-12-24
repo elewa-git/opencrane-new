@@ -14,7 +14,7 @@ The [permission controls](tool-permissions.component.ts) display the saved choic
 
 ## How it connects
 
-The [permission store](../../../../../../state/tools/tool-permissions.store.ts) sends the
+The [permission store](../../../../../../state/tools/personal/tool-permissions.store.ts) sends the
 member’s change against the last confirmed revision.
 
 ## How to run or test it

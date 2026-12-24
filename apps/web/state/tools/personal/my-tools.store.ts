@@ -1,6 +1,6 @@
 import { computed, signal, type Signal } from '@angular/core';
 import { myToolsSchema, type MyTool } from '@opencrane/protocol';
-import { appMatches, featuredApps } from './register/featured-apps';
+import { appMatches, featuredApps } from '../register/featured-apps';
 import { ToolListState } from './my-tools.types';
 
 /** Keep the current member's tool search and open panels with the catalogue for this visit. */

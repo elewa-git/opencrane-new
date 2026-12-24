@@ -7,7 +7,7 @@ import {
 } from '@opencrane/protocol';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
-import { RequestProblem } from '../connection/reads/request-problem.types';
+import { RequestProblem } from '../../connection/reads/request-problem.types';
 
 /** Keep each assistant's outstanding connection requests private to this chat. */
 export class PersonalConnectionNoticeStore

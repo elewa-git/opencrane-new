@@ -14,7 +14,7 @@ template](tool-connections.component.html).
 
 ## How it connects
 
-The [connection store](../../../../../../state/tools/tool-connections.store.ts) checks the
+The [connection store](../../../../../../state/tools/personal/connections/tool-connections.store.ts) checks the
 profile version and follows the original reference after a lost reply. The [key
 controls](../credentials/README.md) handle new credentials and assistant choices.
 

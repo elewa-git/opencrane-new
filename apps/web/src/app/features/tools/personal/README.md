@@ -29,10 +29,10 @@ A successful account check alone gives an assistant no new permission.
 ## How it connects
 
 [Personal settings](../../account/README.md) links to My tools at
-`/account/tools`. The [catalogue store](../../../../../state/tools/my-tools.store.ts)
-filters the apps for that member. The [connection store](../../../../../state/tools/tool-connections.store.ts)
+`/account/tools`. The [catalogue store](../../../../../state/tools/personal/my-tools.store.ts)
+filters the apps for that member. The [connection store](../../../../../state/tools/personal/connections/tool-connections.store.ts)
 loads the chosen profile and follows one revocation attempt by its reference.
-The [notice store](../../../../../state/tools/personal-connection-notice.store.ts)
+The [notice store](../../../../../state/tools/personal/personal-connection-notice.store.ts)
 checks which connections the selected assistant needs. Leaving chat cancels
 the request and clears private names.
 The page closes the review dialog on a refusal and restores focus after cancellation.
@@ -44,7 +44,7 @@ same server and profile on return. [Sign-in descriptions](../../../../../state/t
 explain the requested permissions while keeping the original scope names visible.
 The [assistant store](../../../../../state/tools/personal/credentials/key-assistants.store.ts)
 checks which assistants the member can start. The
-[permissions store](../../../../../state/tools/tool-permissions.store.ts)
+[permissions store](../../../../../state/tools/personal/tool-permissions.store.ts)
 keeps the saved choice for each tool.
 See the [key API](../../../../../../../docs/api/personal-keys.md) and
 [sign-in API](../../../../../../../docs/api/personal-oauth.md) for the server checks.

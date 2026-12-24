@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import { KeyAssistantsStore } from './key-assistants.store';
-import { ToolPermissionsStore } from '../../tool-permissions.store';
+import { ToolPermissionsStore } from '../tool-permissions.store';
 
 const settings = {
   serverId: 'fixture', connectionId: 'installed', identityTool: 'who_am_i',

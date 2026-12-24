@@ -84,13 +84,13 @@ choice before sending the ordinary approval or denial command. An unconfirmed
 save stops that second command. Both commands check access separately.
 It uses the [personal settings contracts](src/app/features/account/README.robot.md)
 for assistant consent. A [store for each panel](state/tools/personal/credentials/key-assistants.store.ts)
-checks any outstanding selection before another save. [Tool permissions](state/tools/tool-permissions.store.ts)
+checks any outstanding selection before another save. [Tool permissions](state/tools/personal/tool-permissions.store.ts)
 keep the last saved revision for each personal mode.
 Chat’s personal-connection notice handles `assistant_not_allowed`
 with a plain refusal and a My tools link, without displaying account details.
 
 [My tools](src/app/features/tools/personal/my-tools.component.ts) opens at
-`/account/tools`. Its [catalogue store](state/tools/my-tools.store.ts)
+`/account/tools`. Its [catalogue store](state/tools/personal/my-tools.store.ts)
 lists the organisation's tools and the signed-in person's
 status. The shared add-on panel uses a [store](state/tools/register/addon-requests.store.ts)
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
@@ -106,7 +106,7 @@ scopes before leaving for provider consent. The callback returns to Connected in
 My tools; reload checks the original completion and keeps the reviewed consent link.
 A refused start lets the person review permissions and start again. The
 [personal OAuth API](../../docs/api/personal-oauth.md) defines the route contract. A chat link with
-`?serverId=<id>` can open its connections directly. The [connection store](state/tools/tool-connections.store.ts)
+`?serverId=<id>` can open its connections directly. The [connection store](state/tools/personal/connections/tool-connections.store.ts)
 reads the person's bounded profiles for that tool and its safe profile detail before a local revoke.
 Unknown revoke replies retain their original change reference in session storage
 for read-only status checks after navigation. See `src/app/features/account/README.robot.md` and the intercepted display receipt
@@ -1960,7 +1960,7 @@ this cause. This adds no desktop control screen or action.
 
 `chatContextSchema.personalConnections` advertises the personal connection routes.
 [The chat notice](src/app/features/tools/personal/notice/personal-connection-notice.component.ts)
-asks the [notice store](state/tools/personal-connection-notice.store.ts) to read the current requester's missing connections for
+asks the [notice store](state/tools/personal/personal-connection-notice.store.ts) to read the current requester's missing connections for
 their personal assistant. Each notice links directly to My tools with the server id
 and a validated conversation id. A draft, attachment or queued message keeps chat open in
 its original tab. Only identifiers travel in the link.

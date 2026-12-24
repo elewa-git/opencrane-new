@@ -13,7 +13,7 @@ connections in the [notice template](personal-connection-notice.component.html).
 
 ## How it connects
 
-The [notice store](../../../../../../state/tools/personal-connection-notice.store.ts) checks
+The [notice store](../../../../../../state/tools/personal/personal-connection-notice.store.ts) checks
 the current selection and clears private names when the member leaves. [My
 tools](../my-tools.component.ts) opens the selected app.
 

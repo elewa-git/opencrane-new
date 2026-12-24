@@ -27,13 +27,13 @@ looks for tools and checks who can use them.
 | [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](details/integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](policy/tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
-| [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
-| [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
-| [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
+| [Chat notice](personal/personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
+| [My tools](personal/my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
+| [Saved connections](personal/connections/tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
 | [Key](personal/credentials/personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
 | [Provider sign-in](personal/oauth/personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
 | [Assistant choices](personal/credentials/key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
-| [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
+| [Tool permissions](personal/tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](comparison/tool-changes.ts) checks what changed between tool lists.
 [Protocol](../../../../libs/protocol/tools/definitions/README.md) checks the
@@ -56,7 +56,7 @@ keep installation, connection and access separate. The
 [fact tests](details/integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
 check how missing information affects the review.
 
-The [list states](my-tools.types.ts) tell both pages when to keep a dated
+The [list states](personal/my-tools.types.ts) tell both pages when to keep a dated
 list during a failed refresh and when a refusal must clear the rows.
 
 [App shortcuts](register/featured-apps.ts) match personal tools by name. A member
@@ -85,7 +85,7 @@ a person or assistant permission to use the tools.
 Run the [installation](installation/installation.store.spec.ts),
 [register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
 [detail](details/integration-detail.store.spec.ts), [personal connection](personal/credentials/personal-key.store.spec.ts),
-[assistant choice](personal/credentials/key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
+[assistant choice](personal/credentials/key-assistants.store.spec.ts), [revocation](personal/connections/tool-connections.store.spec.ts)
 and [policy tests](policy/tool-policy.store.spec.ts)
 from the repository root.
 

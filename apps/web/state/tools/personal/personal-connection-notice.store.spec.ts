@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { PersonalConnectionNoticeStore } from './personal-connection-notice.store';
 
 const connection = { serverId: 'erp', name: 'Demo app', reason: 'connection_required' };

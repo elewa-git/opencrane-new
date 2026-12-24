@@ -59,7 +59,7 @@ Normal socket reconnects subscribe again. [The budget test](elements/budget/acco
 refusal and switching between signed-in accounts.
 
 [My tools](../tools/personal/my-tools.component.ts) creates a
-[store](../../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
+[store](../../../../state/tools/personal/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
 and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/register/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
@@ -106,7 +106,7 @@ removed. Saving a choice or revoking a key refreshes the tool statuses.
 [Assistant choices](../../../../state/tools/personal/credentials/key-assistants.store.ts) keep an uncertain
 selection with its original reference. The status check reads the result before
 refreshing the list. [Tool permissions](../tools/personal/permissions/tool-permissions.component.ts)
-show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permissions.store.ts)
+show saved Allow, Ask or Block. The [store](../../../../state/tools/personal/tool-permissions.store.ts)
 saves only Ask or Block
 choices through `/api/my/tools/:serverId/permissions`. A missing choice shows
 Organisation default. Each save uses the last saved position; a conflict or lost
@@ -116,7 +116,7 @@ shows only the signed-in member’s requests and their saved outcomes. Refresh
 requests loads later decisions. Added links return to the matching tool.
 
 The [saved connections panel](../tools/personal/connections/tool-connections.component.ts)
-opens a [store](../../../../state/tools/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
+opens a [store](../../../../state/tools/personal/connections/tool-connections.store.ts) that reads `GET /api/my/tools/:serverId/profiles` with 20 rows
 per page. Profile rows contain safe profile ids and status. Selected is
 shown separately and never means a grant. A blocked profile stays visible.
 The page ignores a detail reply after another profile is chosen. It reads a

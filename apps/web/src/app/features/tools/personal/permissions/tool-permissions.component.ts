@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, type OnInit } from '@angular/core';
-import { ToolPermissionsStore } from '../../../../../../state/tools/tool-permissions.store';
+import { ToolPermissionsStore } from '../../../../../../state/tools/personal/tool-permissions.store';
 
 @Component({
   selector: 'oc-tool-permissions',

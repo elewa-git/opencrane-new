@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild, type OnDestroy, type OnInit } from '@angular/core';
-import { ToolListState } from '../../../../../../state/tools/my-tools.types';
-import { ToolConnectionsStore } from '../../../../../../state/tools/tool-connections.store';
+import { ToolListState } from '../../../../../../state/tools/personal/my-tools.types';
+import { ToolConnectionsStore } from '../../../../../../state/tools/personal/connections/tool-connections.store';
 import { KeyAssistantsComponent } from '../credentials/key-assistants.component';
 import { PersonalKeyComponent } from '../credentials/personal-key.component';
 

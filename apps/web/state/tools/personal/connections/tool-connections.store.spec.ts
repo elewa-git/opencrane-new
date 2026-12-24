@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { signal } from '@angular/core';
-import { deferredReply } from '../../test/support/deferred-reply';
-import { MyToolsStore } from './my-tools.store';
+import { deferredReply } from '../../../../test/support/deferred-reply';
+import { MyToolsStore } from '../my-tools.store';
 import { ToolConnectionsStore } from './tool-connections.store';
 
 const row = {
