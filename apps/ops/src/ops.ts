@@ -1,6 +1,6 @@
 /** @file Select the requested operator action before the upgrade opens any connections. */
 import { OperatorCommand } from './dispatcher/upgrade-options.ts';
-import { jobsCommand } from './jobs.ts';
+import { jobsCommand } from './dispatcher/jobs.ts';
 
 const command = process.argv[2];
 if (command === OperatorCommand.Jobs) {

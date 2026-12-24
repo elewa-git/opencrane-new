@@ -1,6 +1,8 @@
+/** @file Inspect a failed job or cancel one original through the Ops command. */
 import { parseArgs } from 'node:util';
 import { createLogger } from '@opencrane/observability';
-import { connectProjectionDb, type Query } from '@opencrane/projections';
+import type { Query } from '@opencrane/projections/db';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
 
 /** List lasting failures or deliberately stop retrying one failed original. */
 export async function jobsCommand(arguments_: string[]): Promise<void> {
@@ -11,6 +13,7 @@ export async function jobsCommand(arguments_: string[]): Promise<void> {
     throw new Error('DATABASE_URL is required');
   }
   const logger = createLogger('jobs');
+  /** Preserve the database error and make the command report a failed exit. */
   function databaseError(error: Error) {
     logger.error({ err: error }, 'Job command database connection failed');
     process.exitCode = 1;
@@ -22,6 +25,7 @@ export async function jobsCommand(arguments_: string[]): Promise<void> {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(id)) {
         throw new Error('A failed job id must be a UUID');
       }
+      /** Cancel one failed original without changing its diagnostic copy. */
       async function cancel(tx: Query) {
         const result = await tx.query(
           "UPDATE pgboss.job SET state = 'cancelled', completed_on = now() " +
