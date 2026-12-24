@@ -1,8 +1,8 @@
 import { computerSessionConfiguration } from './codex/codex-config.ts';
 import type { ThreadLoadDriver } from './thread-loads.ts';
 import type { WorkspaceFile } from './files/files.ts';
-import type { BridgeReport } from './report-journal.ts';
-import type { GateIdentity } from './bridge-gate-authority.ts';
+import type { BridgeReport } from './reports/report-journal.ts';
+import type { GateIdentity } from './bridge/bridge-gate-authority.ts';
 import type { PrivateSession } from './routine-threads.ts';
 import type { Turn } from './turn-frame.ts';
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { redactCommand } from '../src/command-redaction.ts';
+import { redactCommand } from '../src/reports/command-redaction.ts';
 
 const plantedSecrets = [
   ['curl --password hunter2 https://example.test', 'hunter2'],

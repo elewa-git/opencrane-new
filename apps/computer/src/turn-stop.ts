@@ -1,4 +1,4 @@
-import type { BridgeReport } from './report-journal.ts';
+import type { BridgeReport } from './reports/report-journal.ts';
 
 export async function revokeTurnAccess<Grant>(
   turnId: string,

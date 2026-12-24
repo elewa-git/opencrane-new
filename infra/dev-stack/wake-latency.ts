@@ -103,7 +103,7 @@ try {
     .replace('reported = true;', `reported = true; ${marker('health_ready')}`)
     .replace('const id = `bridge-${++nextRpc}`;', `if (method === 'turn/start') { ${marker('turn_start')} }\n      const id = \`bridge-\${++nextRpc}\`;`)
     .replace('channel.notification(message);', `if (message['method'] === 'item/agentMessage/delta') { ${marker('first_token')} }\n    channel.notification(message);`);
-  let channel = await readFile('apps/computer/src/channel.ts', 'utf8');
+  let channel = await readFile('apps/computer/src/bridge/channel.ts', 'utf8');
   channel = channel.replace("wss.on('connection', next => {", `wss.on('connection', next => { ${marker('bridge_connected')}`);
   await writeFile(`${directory}/bridge.ts`, bridge); await writeFile(`${directory}/channel.ts`, channel);
   await writeFile(`${directory}/Dockerfile`, `FROM ${base.replace('k3d-ocn-registry:5000', '127.0.0.1:5001')}\nCOPY bridge.ts channel.ts /app/src/\nRUN chmod 0444 /app/src/*.ts\n`);

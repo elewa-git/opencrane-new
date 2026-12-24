@@ -3,16 +3,16 @@ import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from './codex/codex-config.ts';
 import { privateRecall } from './private/private-recall.ts';
-import { BridgeGate } from './bridge-gate.ts';
+import { BridgeGate } from './bridge/bridge-gate.ts';
 import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from './codex/http.ts';
-import { reportJournal, type BridgeReport } from './report-journal.ts';
+import { reportJournal, type BridgeReport } from './reports/report-journal.ts';
 import { requiredString, type Turn } from './turn-frame.ts';
 export { parseTurn } from './turn-frame.ts';
 export type { Turn } from './turn-frame.ts';
-import { itemReport } from './item-reports.ts';
-import { redactCommand } from './command-redaction.ts';
+import { itemReport } from './reports/item-reports.ts';
+import { redactCommand } from './reports/command-redaction.ts';
 import { grantedTurnInput } from './turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';

@@ -1,12 +1,12 @@
 import { recordIdPattern } from '@opencrane/events-fields/ids';
-import type { approvalHolds } from './approval-holds.ts';
+import type { approvalHolds } from '../approval-holds.ts';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
-import { record } from './codex/http.ts';
-import { wireReport, type BridgeReport } from './report-journal.ts';
-import { parseTurn, type TurnDriver } from './turn-runner.ts';
-import { filePackets } from './files/files.ts';
+import { record } from '../codex/http.ts';
+import { wireReport, type BridgeReport } from '../reports/report-journal.ts';
+import { parseTurn, type TurnDriver } from '../turn-runner.ts';
+import { filePackets } from '../files/files.ts';
 
 export interface BridgeSocketState {
   socket?: WebSocket;

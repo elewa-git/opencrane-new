@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { turnRunner, type TurnDriver } from '../src/turn-runner.ts';
-import { reportJournal, type BridgeReport } from '../src/report-journal.ts';
+import { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
 
 async function renewsAndStops() {
   const directory = mkdtempSync(`${tmpdir()}/approval-runner-`);

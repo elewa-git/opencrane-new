@@ -17,7 +17,8 @@ operations the running session can perform.
 - [Supervisor](supervisor/README.md) tracks protected processes and verifies that work has stopped.
 - [Files](files/README.md) receives attachments and returns artifacts.
 - [Terminal](terminal/README.md) shows command output on the desktop.
-- [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
+- [bridge.ts](bridge.ts) starts the [server connection](bridge/README.md).
+- [Reports](reports/README.md) keep the turn history until Server acknowledges it.
 - [turn-runner.ts](turn-runner.ts) coordinates one turn.
 - [Gateway](gateway/README.md) handles model and tool requests.
 - [Web access](web/README.md) fetches approved pages for the assistant.

@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { fixture } from './bridge-gate-fixture.ts';
-import { reportJournal, type BridgeReport } from '../src/report-journal.ts';
+import { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
 
 interface GatedTerminalCase {
   status: string;

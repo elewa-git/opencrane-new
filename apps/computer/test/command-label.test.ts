@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { commandActivityLabel } from '../src/command-label.ts';
+import { commandActivityLabel } from '../src/reports/command-label.ts';
 
 const knownCommands = [
   ['ls -la /workspace', 'Listed files'],

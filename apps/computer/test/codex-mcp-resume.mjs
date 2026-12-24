@@ -940,7 +940,7 @@ async function checkHeldCalls(threadA, threadB, config) {
     approvedSends: approved.sends, deniedSends: denied.sends };
   plans.set('STOP_A', { kind: 'tool', callId: 'call_S', itemId: 'fc_S' });
   const { turnRunner } = await import('../src/turn-runner.ts');
-  const { reportJournal } = await import('../src/report-journal.ts');
+  const { reportJournal } = await import('../src/reports/report-journal.ts');
   async function rpc(method, params) {
     if (method === 'thread/start') {
       return activeClient.rpc(method, { cwd: '/tmp', config });

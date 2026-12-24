@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
-import { reportJournal, wireReport } from '../src/report-journal.ts';
+import { reportJournal, wireReport } from '../src/reports/report-journal.ts';
 
 const contexts = [
   { name: 'personal', assistantKind: 'personal' as const, retained: true },

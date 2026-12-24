@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { fixture } from './bridge-gate-fixture.ts';
-import { reportJournal, wireReport } from '../src/report-journal.ts';
+import { reportJournal, wireReport } from '../src/reports/report-journal.ts';
 
 type Computer = Awaited<ReturnType<typeof fixture>>;
 

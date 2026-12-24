@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import type { ToolServer } from '../src/turn-frame.ts';
 import { turnRunner, type TurnDriver } from '../src/turn-runner.ts';
-import { reportJournal } from '../src/report-journal.ts';
+import { reportJournal } from '../src/reports/report-journal.ts';
 import { proxy } from '../src/gateway/proxy.ts';
 
 const definition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });
@@ -714,7 +714,7 @@ async function stopsBeforeRefusal() {
     const driver: TurnDriver = { rpc, grant, credential,
       journal: `${journalDirectory}/reports` };
     const journal = reportJournal(driver);
-    function send(report: import('../src/report-journal.ts').BridgeReport) {
+    function send(report: import('../src/reports/report-journal.ts').BridgeReport) {
       function acknowledge() {
         runner.acknowledge(report.sequence, { token: 'fresh', expiresAt: Date.now() + 60_000 });
       }

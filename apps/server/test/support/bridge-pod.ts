@@ -26,14 +26,14 @@ COPY node_modules/ws /app/node_modules/ws
 COPY libs/models/main/package.json /app/libs/models/package.json
 COPY libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models
-COPY apps/computer/src/channel.ts apps/computer/src/files/files.ts apps/computer/src/codex/http.ts /app/src/
+COPY apps/computer/src/bridge/channel.ts apps/computer/src/files/files.ts apps/computer/src/codex/http.ts /app/src/
 CMD ["node", "--experimental-strip-types", "/driver/driver.mjs"]
 `);
     await run('docker', ['build', '-f', dockerfile, '-t', image, '.'], { timeout: 120_000 });
     await run('docker', ['push', image], { timeout: 120_000 });
     await writeFile(`${directory}/driver.mjs`, `import { createServer } from 'node:http';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { bridgeChannel } from '/app/src/channel.ts';
+import { bridgeChannel } from '/app/src/bridge/channel.ts';
 const server = createServer((req, res) => {
   if (req.url === '/complete') channel.notification({ method: 'turn/completed', params: { threadId: 'thread', turn: { status: 'completed' } } });
   res.end(String(existsSync('/disk/runs') ? readFileSync('/disk/runs', 'utf8').trim().split('\\n').length : 0));

@@ -4,7 +4,7 @@
       "count": 1
     }
   },
-  "apps/computer/src/bridge-socket.ts": {
+  "apps/computer/src/bridge/bridge-socket.ts": {
     "max-lines-per-function": {
       "count": 1
     },
@@ -17,7 +17,7 @@
       "count": 1
     }
   },
-  "apps/computer/src/item-reports.ts": {
+  "apps/computer/src/reports/item-reports.ts": {
     "max-params": {
       "count": 1
     }

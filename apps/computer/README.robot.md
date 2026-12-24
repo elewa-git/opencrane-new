@@ -1281,7 +1281,7 @@ Command labels use only reviewed program names and simple argument shapes. A hel
 version flag anywhere in the command gives the neutral label. Python gets the script
 label only when its first argument is a `.py` file target, not an option ending in `.py`.
 `test/command-label.test.ts` covers these uncertain shapes.
-`src/command-redaction.ts` prepares a private command shape inside the computer.
+`src/reports/command-redaction.ts` prepares a private command shape inside the computer.
 It shows a reviewed program name and reviewed subcommand words at the start.
 Git shows `clone`, `status` or `log`; npm shows `install`, `run` or `test`;
 pip and pip3 show `install`. Every other word becomes `•••`, including all

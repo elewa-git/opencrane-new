@@ -6,7 +6,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { WebSocket } from 'ws';
 import { tokenIssuer } from '@opencrane/auth';
-import { bridgeChannel } from '../src/channel.ts';
+import { bridgeChannel } from '../src/bridge/channel.ts';
 import { record } from '../src/codex/http.ts';
 import type { PrivateSession, TurnDriver } from '../src/turn-runner.ts';
 

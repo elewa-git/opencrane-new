@@ -18,11 +18,11 @@ import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
 import { writeSessionSoul } from './codex/assistant-brief.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import type { Turn } from './turn-frame.ts';
-import { bridgeChannel } from './channel.ts';
+import { bridgeChannel } from './bridge/channel.ts';
 import { proxy } from './gateway/proxy.ts';
 import { proxyControl, proxyGrants } from './gateway/proxy-control.ts';
 import { json, record } from './codex/http.ts';
-import type { GateIdentity } from './bridge-gate-authority.ts';
+import type { GateIdentity } from './bridge/bridge-gate-authority.ts';
 import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
 function stopped(error: unknown) {
   const name = error instanceof Error ? error.name : 'Error';
