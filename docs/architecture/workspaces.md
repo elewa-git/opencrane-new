@@ -49,7 +49,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
 | [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-conversations-reports`, `events-decisions`, `events-fields`, `events-models-usage`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials` |
 | [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
-| [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | None |
+| [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |

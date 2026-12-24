@@ -9,7 +9,7 @@ Leave the decision to cancel to the caller.
 
 ## Main files
 
-[approval-cancellation.ts](approval-cancellation.ts) defines the reason and the
+[approval-cancellation.ts](approval-cancellation.ts) defines the reason values, their check and the
 record that holds it.
 
 ## How it connects

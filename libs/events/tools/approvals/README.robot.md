@@ -4,9 +4,9 @@
 
 `@opencrane/events-tools-approvals` exports the [cancellation checks](src/approval-cancellation.ts)
 directly. The [registry](../../main/src/registry.ts) validates the payload of
-`approval.cancelled` with `approvalCancelledDataSchema`. It requires a non-empty
+`approval.cancelled` with `approvalCancelledDataSchema`. It uses [Fields](../../fields/README.md) to require a non-empty
 string `approvalId`. The optional `cancelReason` must pass `approvalCancelReasonSchema`.
-No other field is allowed. A missing reason stays absent. A null reason fails.
+`ApprovalCancelReason` supplies the accepted reason values. No other field is allowed. A missing reason stays absent. A null reason fails.
 
 ## Readers
 

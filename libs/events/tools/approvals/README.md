@@ -18,6 +18,7 @@ flowchart LR
   events["Event registry<br/>saved records"] -.-> cancellation["Tool approvals<br/>cancellation fields"]
   models["Models<br/>rebuild a card"] -.-> cancellation
   protocol["Protocol<br/>check the reply"] -.-> cancellation
+  cancellation -.-> fields["Event fields<br/>non-empty identifier"]
   cancellation -.-> zod["Zod<br/>validate values"]
 ```
 
