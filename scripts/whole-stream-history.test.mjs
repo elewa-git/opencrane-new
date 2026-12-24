@@ -182,3 +182,98 @@ function blocksRepeatedTransfer() {
 }
 
 test('refuses to lend the original allowance to another destination', blocksRepeatedTransfer);
+
+const finalPath = 'libs/people/main/src/membership/reader.ts';
+
+function moveAgain(text = relocated) {
+  rmSync(join(repository, moved));
+  write(finalPath, text);
+  record(finalPath);
+  commitBase(repository);
+}
+
+function expectSecondMoveRefusal() {
+  const result = check();
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(finalPath + ': new baseline entry');
+}
+
+function acceptsTwoMoves() {
+  move();
+  const nested = relocated.replace('./reader-library.ts', '../reader-library.ts');
+  moveAgain(nested);
+  write(finalPath, reviewed.replace('./reader-library.ts', '../reader-library.ts'));
+  commitBase(repository);
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('traces two separate moves before a type extraction', acceptsTwoMoves);
+
+function acceptsIntermediateExtraction() {
+  move();
+  extractType();
+  moveAgain(reviewed.replace('./reader.types.ts', '../reader.types.ts'));
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('checks an independent type extraction between two moves', acceptsIntermediateExtraction);
+
+function refusesSecondBindingChange() {
+  move();
+  moveAgain(relocated.replace('history as read', 'replacement as read'));
+  write(finalPath, reviewed);
+  expectSecondMoveRefusal();
+}
+
+test('does not allow a changed binding in the second move', refusesSecondBindingChange);
+
+function refusesIntermediateRead() {
+  move();
+  write(moved, relocated.replace("'member'", "'conversation'"));
+  commitBase(repository);
+  extractType();
+  moveAgain(reviewed);
+  expectSecondMoveRefusal();
+}
+
+test('does not hide a temporary different stream at an intermediate path',
+  refusesIntermediateRead);
+
+function refusesIntermediateLimit() {
+  move();
+  record(moved, 2);
+  commitBase(repository);
+  record(moved);
+  extractType();
+  moveAgain(reviewed);
+  expectSecondMoveRefusal();
+}
+
+test('checks the intermediate allowance even when restored before the next move',
+  refusesIntermediateLimit);
+
+function refusesMissingLedgerChange() {
+  rmSync(join(repository, original));
+  write(moved, relocated);
+  commitBase(repository);
+  record(moved);
+  extractType();
+  moveAgain(reviewed);
+  expectSecondMoveRefusal();
+}
+
+test('requires the allowance to follow the first move in the same commit',
+  refusesMissingLedgerChange);
+
+function refusesResurrectedPath() {
+  move();
+  extractType();
+  moveAgain(reviewed);
+  write(moved, 'export const changed = true;');
+  commitBase(repository);
+  expectSecondMoveRefusal();
+}
+
+test('rejects a reused intermediate path after a second move', refusesResurrectedPath);

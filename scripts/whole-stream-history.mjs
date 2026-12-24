@@ -1,5 +1,6 @@
 /** @file Prove a recorded move before accepting separate changes to the reader. */
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
 import ts from 'typescript';
@@ -17,11 +18,11 @@ function git(args)
 }
 
 /** Follow each version on the branch, including edits before a pull request merge. */
-function revisions(start, file)
+function revisions(start, file, end = 'HEAD')
 {
   const args = [
     'log', '--full-history', '--reverse', '--no-renames', '--format=%H',
-    start + '..HEAD', '--', file,
+    start + '..' + end, '--', file,
   ];
   const history = git(args).trim();
   if (!history)
@@ -54,21 +55,45 @@ function allowances(commit, ledger)
   return ledgers.get(commit);
 }
 
-/** Require the allowance to leave the old file once and stay with the new owner. */
-function sameCount(move, previous, request)
+/** Only the current file may hold the recorded reads at a given revision. */
+function oneOwner(known, paths, owner, count)
 {
-  const { file, ledger, count } = request;
-  const before = allowances(move + '^', ledger);
-  if (before[previous] !== count || Object.hasOwn(before, file))
-    return false;
-  const changes = revisions(move, ledger);
-  for (const revision of [move, ...changes])
+  for (const path of paths)
   {
-    const known = allowances(revision, ledger);
-    if (known[file] !== count || Object.hasOwn(known, previous))
+    if (path !== owner && Object.hasOwn(known, path))
       return false;
   }
-  return true;
+  return known[owner] === count;
+}
+
+/** Require every allowance to change hands in the same commit as its source. */
+function sameCount(request, base, transfers)
+{
+  const { ledger, count } = request;
+  let owner = transfers[0].previous;
+  const paths = new Set([owner]);
+  const destinations = new Map();
+  for (const transfer of transfers)
+  {
+    paths.add(transfer.file);
+    destinations.set(transfer.move, transfer);
+  }
+  if (!oneOwner(allowances(base, ledger), paths, owner, count))
+    return false;
+  for (const revision of revisions(base, ledger))
+  {
+    const transfer = destinations.get(revision);
+    if (transfer)
+    {
+      const before = allowances(revision + '^', ledger);
+      if (transfer.previous !== owner || !oneOwner(before, paths, owner, count))
+        return false;
+      owner = transfer.file;
+    }
+    if (!oneOwner(allowances(revision, ledger), paths, owner, count))
+      return false;
+  }
+  return owner === request.file;
 }
 
 /** Compare each call with its arguments as written, in source order. */
@@ -103,57 +128,89 @@ function pastCalls(file, text, isRead)
   return expressions(source, program.getTypeChecker(), isRead);
 }
 
-/** Refuse a changed stream or an extra read even if a later commit restored it. */
-function sameReads(request, versions, original)
+/** Refuse a changed stream or an extra read even if a later move restored it. */
+function sameReads(request, transfers)
 {
   const { file, count, isRead, program } = request;
-  const expected = pastCalls(file, original, isRead);
+  const first = transfers[0];
+  const expected = pastCalls(first.file, first.content, isRead);
   if (expected.length !== count)
     return false;
-  for (const revision of versions)
+  for (const transfer of transfers)
   {
-    const text = git(['show', revision + ':' + file]);
-    const calls = pastCalls(file, text, isRead);
-    if (!isDeepStrictEqual(expected, calls))
-      return false;
+    for (const revision of transfer.versions)
+    {
+      const text = git(['show', revision + ':' + transfer.file]);
+      const calls = pastCalls(transfer.file, text, isRead);
+      if (!isDeepStrictEqual(expected, calls))
+        return false;
+    }
   }
   const current = expressions(program.getSourceFile(file), program.getTypeChecker(), isRead);
   return isDeepStrictEqual(expected, current);
 }
 
-/** Use only a single matching deletion in the same commit that added the new path. */
-function originalPath(request, commit, moved)
+/** Match one deletion by the implementation and allowance just before this move. */
+function originalPath(request, transfer)
 {
-  const changes = movedPaths(commit);
-  if (changes.get(request.file) !== 'A')
+  const { move, file, content } = transfer;
+  const changes = movedPaths(move);
+  if (changes.get(file) !== 'A')
     return;
+  const before = allowances(move + '^', request.ledger);
   let match;
-  for (const [previous, old] of request.removed)
+  for (const [previous, status] of changes)
   {
-    if (old.count !== request.count || changes.get(previous) !== 'D')
+    if (status !== 'D' || before[previous] !== request.count)
       continue;
-    if (!sameImplementation(old.content, moved))
+    const parent = git(['show', move + '^:' + previous]);
+    if (!sameImplementation(parent, content))
       continue;
-    const parent = git(['show', commit + '^:' + previous]);
-    if (match || !sameImplementation(parent, moved))
+    if (match)
       return;
     match = previous;
   }
   return match;
 }
 
-/** Keep the strict comparison for the move, then check the same calls in later edits. */
+/** Follow a reader backwards, ending each earlier path just before its deletion. */
+function traceTransfers(request, base)
+{
+  const original = allowances(base, request.ledger);
+  const transfers = [];
+  let file = request.file;
+  let end = 'HEAD';
+  while (!Object.hasOwn(original, file))
+  {
+    const versions = revisions(base, file, end);
+    const move = versions[0];
+    if (!move)
+      return;
+    const content = git(['show', move + ':' + file]);
+    const transfer = { move, file, content, versions };
+    const previous = originalPath(request, transfer);
+    if (!previous || existsSync(previous) || revisions(move, previous).length !== 0)
+      return;
+    transfers.unshift({ ...transfer, previous });
+    file = previous;
+    end = move + '^';
+  }
+  return transfers;
+}
+
+/** Keep strict comparisons for all moves, then consume only the original allowance. */
 export function consumesCommittedMove(request)
 {
-  const [move, ...later] = revisions(baseCommit(), request.file);
-  if (!move)
+  const base = baseCommit();
+  const transfers = traceTransfers(request, base);
+  if (!transfers?.length)
     return false;
-  const moved = git(['show', move + ':' + request.file]);
-  const previous = originalPath(request, move, moved);
-  if (!previous || revisions(move, previous).length !== 0)
+  const first = transfers[0];
+  const old = request.removed.get(first.previous);
+  if (old?.count !== request.count || !sameImplementation(old.content, first.content))
     return false;
-  if (!sameCount(move, previous, request) || !sameReads(request, later, moved))
+  if (!sameCount(request, base, transfers) || !sameReads(request, transfers))
     return false;
-  request.removed.delete(previous);
+  request.removed.delete(first.previous);
   return true;
 }
