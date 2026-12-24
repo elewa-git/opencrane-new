@@ -44,6 +44,7 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 import { runRoutineScheduler } from './routine-production.ts';
 import { createLiveProjectionRunner } from './projection-reader.ts';
 import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { HandlerName } from '@opencrane/events/handlers';
 
 function required(name: string): string {
@@ -248,7 +249,7 @@ try {
       process.env['COMPUTER_POOL'] ?? 'computer', process.env['COMPUTER_STORAGE'] ?? '10Gi');
     const tokens = await tokenIssuer({ privateKeyPath: required('TOKEN_SIGNING_KEY_FILE'),
       issuer: required('TOKEN_ISSUER') });
-    async function readHostedInputs(event: import('@opencrane/events').EventEnvelope) {
+    async function readHostedInputs(event: EventEnvelope) {
       return trustedHostedImageInputs(commands!.store, silo, event);
     }
     const available = [prepareGatewayConfigurationHandler(commands.store, silo, content!.db),
