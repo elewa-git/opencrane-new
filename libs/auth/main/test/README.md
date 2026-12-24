@@ -10,7 +10,8 @@ and credentials issued for a specific service.
 ## Main files
 
 - [Session fixtures](fixtures.ts) issue cookies with the same settings as the tests.
-- [`mock-oidc-provider.ts`](mock-oidc-provider.ts) stands in for the sign-in service.
+- [`mock-oidc-provider.ts`](../../../../tests/fixtures/auth/src/mock-oidc-provider.ts)
+  stands in for the sign-in service.
 - [`config.test.ts`](config.test.ts) checks sign-in settings and the public provider name.
 - [`flow.test.ts`](flow.test.ts) checks sign-in from start to return.
 - [`return-to.test.ts`](return-to.test.ts) covers redirect destinations.

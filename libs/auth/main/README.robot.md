@@ -26,6 +26,8 @@ organisation, membership, permissions and the Origin of any write.
 `{ cookie }`. Defaults are `sub: 'owner'`, `orgId: 'org-acme'`, `roles: []`,
 `authTime` in current Unix seconds and `exp: 2000000000`. Named overrides accept
 any `SessionData` field. The configured cookie name and session codec are reused.
+The [local provider](../../../tests/fixtures/auth/README.md) handles discovery and
+sign-in for these tests. The test that starts the provider closes it.
 From the repository root, this example demonstrates same-origin return-path handling:
 
 ```sh

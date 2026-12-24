@@ -7,7 +7,7 @@ import { loadAuthConfig, type AuthConfig } from '../src/config.ts';
 import { buildLoginRedirect, buildLogoutUrl, completeLogin, OidcLoginError } from '../src/oidc-client.ts';
 import { decodeSession, encodeSession, hasRecentAuth } from '../src/session.ts';
 import { testAuthConfig } from './fixtures.ts';
-import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider, type MockOidcOptions, type MockOidcProvider, type MockUser } from './mock-oidc-provider.ts';
+import { DEFAULT_MOCK_USER, MOCK_ID_TOKEN_LIFETIME_SECONDS, startMockOidcProvider, type MockOidcOptions, type MockOidcProvider, type MockUser } from '../../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
 
 const providers: MockOidcProvider[] = [];
 

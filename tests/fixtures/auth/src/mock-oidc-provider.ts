@@ -1,3 +1,5 @@
+/** @file Start a loopback OpenID Connect provider for sign-in and logout tests. */
+
 // A minimal, hand-written OIDC provider for tests. It implements just enough
 // of discovery, /authorize, /token, /jwks and /endsession to drive a real
 // authorization-code-with-PKCE login through openid-client, with no human
@@ -21,6 +23,7 @@ export interface MockUser {
 // An hour in the past, not "now": a login that wrongly uses its own time
 // instead of the provider's auth_time then gives a different number, and the
 // tests can tell.
+/** Give the default member an earlier sign-in so the test can recognise a fresh login. */
 export const DEFAULT_MOCK_USER: MockUser = { sub: 'user-1', orgId: 'org-1', roles: ['member'], authTime: Math.floor(Date.now() / 1000) - 3600 };
 
 interface PendingCode {

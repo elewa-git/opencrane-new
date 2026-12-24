@@ -13,6 +13,7 @@ Server tests and browser checks share a document without starting a service.
 
 ```mermaid
 flowchart LR
+  auth["Sign-in tests"] -->|local requests| provider["Identity provider"]
   tests["Tool tests"] -->|in memory| demo["Demo tool server"]
   stack["Development stack"] -->|local requests| demo
   demo -->|read or change| quote["Synthetic quote"]
@@ -27,6 +28,9 @@ flowchart LR
 
 The [demo MCP server](demo-mcp/README.md) supplies a quote, checks optional
 test credentials and counts accepted changes. Its data lasts for one process.
+
+The [local identity provider](auth/README.md) signs in a test user and answers
+requests from the real OpenID Connect client.
 
 The [file examples](files/README.md) build the same PDF for uploads and
 download comparisons.
