@@ -16,10 +16,13 @@ async function acceptsInstalledIdentity()
   try
   {
     const identity = credentialIdentity(credential.value, credential.verifier, claims);
-    expect(identity).toMatchObject({
+    const expected = {
       generation: 1, computer: 'probe-computer', assistant: 'probe', podUid: 'fixture-pod',
-    });
-    expect(credential.verifier).not.toHaveProperty('d');
+    };
+    const installed = expect(identity);
+    installed.toMatchObject(expected);
+    const publicKey = expect(credential.verifier);
+    publicKey.not.toHaveProperty('d');
   }
   finally
   {
