@@ -961,6 +961,10 @@ member and admin cookies grant no observation permission. Each new report checks
 saved history again and makes one conditional append. Changed retries conflict.
 The pass supplies all instance, user, profile, server, run and Pod fields.
 Replies and parser errors use no-store and hide internal errors.
+The [worker type](src/integrations/instance.types.ts) comes from the registration
+check in Tools. A failed check must raise a recognised error before Server
+can give a specific refusal. Both constructed and thrown validation errors
+give a 400. Other failures give a 503 with no details.
 
 The normal server registers the route when instance dependencies are configured.
 No process registers a live workload worker yet. Pod creation and confirmation against
@@ -3940,6 +3944,11 @@ fields. When incomplete inventory cannot prove grant absence, the read returns
 503 rather than claiming a grant is missing. A failed permission check without
 a server row also returns 503. Admin detail can still distinguish an IAM
 outage when the recorded server grant row is available.
+
+The [checked request](src/integrations/explanation-routes.types.ts) keeps the
+requester, assistant and tool together. The [failure tests](test/integration-refusals.test.ts)
+keep an error about the wrong silo distinct from an ordinary rejected object
+with the same message.
 
 The regression tests reproduce private-server probing and grants applied in OpenFGA
 while the members projection is paused. They also check unknown tools, permitted

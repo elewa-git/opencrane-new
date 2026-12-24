@@ -233,11 +233,6 @@
       "count": 1
     }
   },
-  "apps/server/src/integrations/explanation-routes.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/tools/catalogue/src/hosted/hosted-capture.ts": {
     "max-params": {
       "count": 2

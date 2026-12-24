@@ -3,13 +3,14 @@ import type { PersonalConnectionReason } from './personal-connection-failure.ts'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
+import { integrationFailureSchema } from './integration-failure.ts';
 import { McpInstanceRefused, mcpInstanceStatus, mcpInstanceChange, mcpInstanceCommand,
   mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools';
 import { MemberAccessRefused } from '@opencrane/people';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import type { ChatOptions } from '../chat/options.ts';
+import type { McpInstanceOptions } from './instance.types.ts';
 
-export type McpInstanceOptions = Omit<ChatOptions, 'keys'>;
+export type { McpInstanceOptions };
 const id = recordIdSchema;
 const instanceId = idSchema.regex(/^[a-f0-9]{64}$/u);
 const instanceParams = z.strictObject({ serverId: id, profileId: id });
@@ -24,8 +25,10 @@ const adminChangeParams = adminParams.extend({ changeRef: id });
 const adminQuery = z.strictObject({ profileId: id });
 const adminBody = commandBody.extend({ profileId: id });
 
+/** Register the member and admin routes for individual tool runs. */
 export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: McpInstanceOptions) {
+  options?: McpInstanceOptions)
+{
   app.get(instancePath, handler);
   app.get('/api/my/tools/changes/:changeRef', handler);
   const postOptions = { bodyLimit: 4096, errorHandler: invalidBody };
@@ -34,15 +37,20 @@ export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConf
   app.post(`${adminPath}/stop`, postOptions, handler);
   app.get(`${adminPath}/changes/:changeRef`, handler);
 
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  /** Check the caller before reading a private reference or accepting a change. */
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
-    try {
+    try
+    {
       const checks = { write: request.method === 'POST' };
       const context = await requireMember(request, reply, config, options, checks);
       const configured = context.options;
       if (request.routeOptions.url === `${adminPath}/stop` ||
-          request.routeOptions.url === `${adminPath}/changes/:changeRef`) {
-        if (request.method === 'POST') {
+          request.routeOptions.url === `${adminPath}/changes/:changeRef`)
+      {
+        if (request.method === 'POST')
+        {
           const parameters = adminParams.parse(request.params);
           const body = adminBody.parse(request.body);
           const reference = { ...parameters, profileId: body.profileId };
@@ -59,7 +67,8 @@ export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConf
         return await mcpAdminInstanceChange(configured.store, configured.binding,
           context.memberId, reference, changeRef);
       }
-      if (request.routeOptions.url === '/api/my/tools/changes/:changeRef') {
+      if (request.routeOptions.url === '/api/my/tools/changes/:changeRef')
+      {
         const reference = changeQuery.parse(request.query);
         const { changeRef } = changeParams.parse(request.params);
         return await mcpInstanceChange(configured.store, configured.binding,
@@ -68,47 +77,63 @@ export function registerMcpInstanceRoutes(app: FastifyInstance, config: AuthConf
       const parameters = instanceParams.parse(request.params);
       const query = instanceQuery.parse(request.query);
       const reference = { ...parameters, ...query };
-      if (request.method === 'GET') {
+      if (request.method === 'GET')
+      {
         return await mcpInstanceStatus(configured.store, configured.binding,
           context.memberId, reference);
       }
       const body = commandBody.parse(request.body);
       let action: 'stop' | 'wake' = 'stop';
-      if (request.routeOptions.url === `${instancePath}/wake`) {
+      if (request.routeOptions.url === `${instancePath}/wake`)
+      {
         action = 'wake';
       }
       const command = { ...body, action };
       return await mcpInstanceCommand(configured.store, configured.binding,
         context.memberId, reference, command);
-    } catch (error) {
-      return instanceError(reply, error);
+    }
+    catch (error)
+    {
+      const cause = integrationFailureSchema.parse(error);
+      return instanceError(reply, cause);
     }
   }
 }
 
+/** Keep parser diagnostics and oversized request data out of the response. */
 export function invalidBody(error: Error & { statusCode?: number }, _request: FastifyRequest,
-  reply: FastifyReply, reason?: PersonalConnectionReason) {
+  reply: FastifyReply, reason?: PersonalConnectionReason)
+{
   reply.header('cache-control', 'no-store');
   const statusCode = error.statusCode === 413 ? 413 : 400;
   return reply.code(statusCode).send({ status: 'refused', ...(reason ? { reason } : {}) });
 }
 
-export function instanceError(reply: FastifyReply, error: unknown) {
-  if (error instanceof MemberRefusal) {
+/** Keep missing and inaccessible runs indistinguishable in replies to the caller. */
+export function instanceError(reply: FastifyReply,
+  error: z.output<typeof integrationFailureSchema>)
+{
+  if (error instanceof MemberRefusal)
+  {
     return reply.code(error.statusCode).send({ status: error.status });
   }
-  if (error instanceof MemberAccessRefused) {
+  if (error instanceof MemberAccessRefused)
+  {
     return reply.code(403).send({ status: 'refused' });
   }
-  if (error instanceof z.ZodError) {
+  if (error instanceof z.ZodError)
+  {
     return reply.code(400).send({ status: 'refused' });
   }
-  if (error instanceof McpInstanceRefused) {
-    if (error.reason === 'reference') {
+  if (error instanceof McpInstanceRefused)
+  {
+    if (error.reason === 'reference')
+    {
       // Keep missing and foreign references unknown; neither proves that an operation failed.
       return reply.code(404).send({ status: 'unknown' });
     }
-    if (error.reason === 'profile_or_admission_unavailable') {
+    if (error.reason === 'profile_or_admission_unavailable')
+    {
       return reply.code(409).send({ status: 'refused', reason: error.reason });
     }
     return reply.code(409).send({ status: 'refused' });

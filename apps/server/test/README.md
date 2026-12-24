@@ -16,6 +16,8 @@ progress. Other cases exercise the server's connection to a computer.
 - [`recall-references.test.ts`](recall-references.test.ts) compares Recall with saved history.
 - [Add-on requests](addon-requests.test.ts) check role and input refusals,
   reviewed tools, private replies and rebuilding the queue.
+- [Integration refusals](integration-refusals.test.ts) check that failed lookups
+  cannot supply their own reason or disclose details of a tool run.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
