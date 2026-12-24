@@ -1,16 +1,28 @@
 /** @file Check that conversation records belong to their declared subjects and members. */
-import type { EventEnvelope } from './envelope.ts';
+import { z } from 'zod';
 
-/** Match the recorded id exactly. Accept old participant subjects only when reading history. */
-export function conversationEventId(event: EventEnvelope): string {
-  if (typeof event.data !== 'object' || event.data === null || !event.silo) {
+import { ConversationEventType } from './chat-event-type.ts';
+import { principalSchema, type EventEnvelope } from './envelope.ts';
+
+const text = z.string();
+const conversationIdentity = z.object({ conversationId: text.min(1) });
+const preferenceOwner = z.object({ memberId: text });
+const human = principalSchema.shape.kind.enum.human;
+const participationChanges = new Set<string>([
+  ConversationEventType.ParticipantAdded,
+  ConversationEventType.ParticipantRemoved,
+  ConversationEventType.Closed,
+]);
+
+/** Read the saved ID only when the subject matches the current or earlier stream. */
+export function conversationEventId(event: EventEnvelope): string
+{
+  const identity = conversationIdentity.safeParse(event.data);
+  if (!identity.success || !event.silo) {
     throw new Error('Invalid conversation identity');
   }
-  const id: unknown = Reflect.get(event.data, 'conversationId');
-  if (typeof id !== 'string' || !id) throw new Error('Invalid conversation identity');
-  const accessChange = [
-    'participant.added', 'participant.removed', 'conversation.closed',
-  ].includes(event.type);
+  const id = identity.data.conversationId;
+  const accessChange = participationChanges.has(event.type);
   const legacySubject = `conversation-${id}`;
   if (event.subject !== legacySubject && !(accessChange && event.subject === `participation-${id}`)) {
     throw new Error('Conversation subject mismatch');
@@ -19,10 +31,14 @@ export function conversationEventId(event: EventEnvelope): string {
 }
 
 /** Require a command from the member who owns the saved preference. */
-export function validPreferenceIdentity(event: EventEnvelope): boolean {
-  if (typeof event.data !== 'object' || event.data === null) return false;
-  const memberId: unknown = Reflect.get(event.data, 'memberId');
-  return typeof memberId === 'string' && event.subject === `chat-state-${memberId}` &&
-    event.principal?.kind === 'human' && event.principal.id === memberId &&
+export function validPreferenceIdentity(event: EventEnvelope): boolean
+{
+  const owner = preferenceOwner.safeParse(event.data);
+  if (!owner.success) {
+    return false;
+  }
+  const memberId = owner.data.memberId;
+  return event.subject === `chat-state-${memberId}` &&
+    event.principal?.kind === human && event.principal.id === memberId &&
     event.commandId !== undefined;
 }

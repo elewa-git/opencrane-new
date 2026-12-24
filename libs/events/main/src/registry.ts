@@ -194,14 +194,14 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', assistantId: 'asst_1', createdBy: 'mem_1', mode: 'agent_session' },
   ),
   event(
-    'participant.added',
+    ConversationEventType.ParticipantAdded,
     'participation',
     'Someone was added to a conversation.',
     participantAddedDataSchema,
     { conversationId: 'conv_1', participantId: 'mem_2', addedBy: 'mem_1' },
   ),
   event(
-    'participant.removed',
+    ConversationEventType.ParticipantRemoved,
     'participation',
     'Someone was removed from a conversation.',
     participantRemovedDataSchema,
@@ -280,7 +280,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', turnId: 'turn_1', path: 'notes/summary.md', changeType: 'created' },
   ),
   event(
-    'conversation.closed',
+    ConversationEventType.Closed,
     'participation',
     'A conversation was closed; the computer should stop work on it.',
     conversationClosedDataSchema,
