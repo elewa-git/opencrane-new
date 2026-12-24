@@ -28,7 +28,7 @@ function workerProjection(selection: ProjectionSelection): Projection | undefine
     const custody = { decrypt: keys.decrypt };
     return memoryProjection(custody);
   }
-  const projections: Record<string, Projection> = {
+  const projections: Record<typeof mode, Projection> = {
     [WorkerMode.Files]: files,
     [WorkerMode.Audit]: auditTrail,
     [WorkerMode.Conversations]: conversations,
