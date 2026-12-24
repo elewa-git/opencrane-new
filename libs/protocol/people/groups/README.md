@@ -14,13 +14,15 @@ uses a [store](../../../../apps/web/state/people/groups/README.md) to ask for on
 group. The [request code](../../../../apps/web/state/people/groups/requests/README.md)
 checks the reply with this package before updating the screen. These checks run
 in Web and Server. [People](../../../people/main/src/membership/groups/README.md)
-checks the complete command before saving it. The checks use no database or network.
+checks the complete command before saving it. [Record receipts](../../record/receipts/README.md)
+checks whether the directory and permissions have caught up. The checks use no database
+or network.
 
 ```mermaid
 flowchart LR
   web["apps/web<br/>People requests"] -.-> groups["Protocol People<br/>group checks"]
-  groups -.-> ids["Events<br/>record identifiers"]
-  groups -.-> names["Event fields<br/>name checks"]
+  groups -.-> fields["Event fields<br/>identifiers and names"]
+  groups -.-> progress["Record receipts<br/>directory and permission updates"]
   groups -.-> source["Membership<br/>source of a group"]
   groups -.-> zod["Zod<br/>field checks"]
   web -->|reads or changes a group| server["apps/server<br/>group routes"]

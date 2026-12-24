@@ -7,6 +7,14 @@ Require `status` equal to `appended` and `sequence` between 1 and
 `Number.MAX_SAFE_INTEGER`, inclusive. This position belongs to one stream.
 It cannot prove that a later publication has taken effect.
 
+## Following a change
+
+Import `saved` and `projectionState` from
+[`@opencrane/protocol-record-receipts/progress`](src/progress.ts).
+The status `appended` confirms that the change was saved. The group directory
+and the permission service can each be `current` or `applying`. Checking one
+does not establish that the other has caught up.
+
 ## Files and screenshots
 
 Use `fileUploadReceiptSchema` after a successful upload. It extends the receipt

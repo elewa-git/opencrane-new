@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { hasNoNul } from '@opencrane/events-fields';
 import { membershipSourceSchema } from '@opencrane/events-people-membership';
+import { projectionState, saved } from '@opencrane/protocol-record-receipts/progress';
 
 /** Bound a group name after removing leading and trailing whitespace. */
 const maximumNameLength = 200;
@@ -11,10 +12,6 @@ const maximumNameLength = 200;
 const relations = ['use', 'acts_for'] as const;
 /** Only the membership grant belongs in a group reply. */
 const accessSource = 'group_membership';
-/** A saved change still needs a separate check for the two updates. */
-const saved = 'appended';
-/** Each update can finish while the other is still applying. */
-const progress = ['current', 'applying'] as const;
 /** Distinguish creating a group from changing its membership. */
 export const GroupAction = {
   /** Create the new group identified in the body. */
@@ -29,7 +26,6 @@ const text = z.string();
 const nonEmpty = text.min(1);
 const integer = z.int();
 const position = integer.nonnegative();
-const projectionState = z.enum(progress);
 
 const grantSchema = z.object({
   resourceType: nonEmpty,

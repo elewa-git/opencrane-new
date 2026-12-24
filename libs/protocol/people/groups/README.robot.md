@@ -41,6 +41,7 @@ show which substitutions must fail.
 
 `groupReceiptSchema` confirms the append through `groupId`, `sequence` and
 `changeId`. `groupChangeSchema` adds `projection.content` and `projection.iam`.
+Both use the [progress check](../../record/receipts/README.robot.md#following-a-change).
 Each can be `current` or `applying`. Web waits for both to be current and keeps
 the original command identifier to check a lost reply.
 

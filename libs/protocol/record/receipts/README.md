@@ -13,10 +13,13 @@ the browser can attach it to the conversation.
 [Web](../../../../apps/web/state/files/README.md) and the packages that define
 [command replies](../../main/README.md) use the same checks. They run in memory
 and need no database or network connection.
+[Groups](../../people/groups/README.md) uses the separate progress checks to
+tell a saved change from one already visible in the directory and permissions.
 
 ```mermaid
 flowchart LR
   web["Web<br/>chat and uploads"] -.-> receipts["Record receipts<br/>saved change"]
+  groups["People<br/>group changes"] -.-> receipts
   commands["Protocol<br/>command replies"] -.-> receipts
   receipts -.-> events["Events<br/>file id and scan warning"]
   receipts -.-> zod["Zod<br/>reply checks"]

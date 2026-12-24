@@ -6,7 +6,8 @@
   "description": "Check the saved position of a change and the file id of a completed upload.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/append-receipt.ts"
+    ".": "./src/append-receipt.ts",
+    "./progress": "./src/progress.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
