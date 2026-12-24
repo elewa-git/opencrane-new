@@ -1,10 +1,12 @@
 /** @file Prepare a private Recall session for the admitted assistant and its current generation. */
 
+import { RecallMessage } from '@opencrane/events/recall-receipt';
+import type { RecallPending } from './recall/receipts.types.ts';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { randomUUID } from 'node:crypto';
 import type { GateIdentity } from '../bridge/bridge-gate-authority.ts';
 import { record } from '../codex/http.ts';
-import { parseTools } from '../turns/input/turn-frame.ts';
+import { parseTools, requiredString } from '../turns/input/turn-frame.ts';
 import type { Turn } from '../turns/input/turn-frame.types.ts';
 import type { threadLoads } from '../turns/threads/thread-loads.ts';
 import type {
@@ -23,7 +25,7 @@ function recallTools(input: Turn) {
     throw new Error('Private recall refused');
   }
   requireRecallDefinitions(server);
-  return { tools, serverKey: server.key, modes: server.modes };
+  return { tools, serverKey: server.key, modes: server.modes, requesterId: input.requesterId };
 }
 
 /** Require only the permitted definitions in the expected order. */
@@ -52,21 +54,21 @@ function requireRecallDefinitions(server: ReturnType<typeof parseTools>[number])
 export function privateRecall(input: Turn, owner: RecallOwner,
   session: PrivateThreadBinding['session'], identity: GateIdentity,
   loads: ReturnType<typeof threadLoads>) {
-  const { tools, serverKey, modes } = recallTools(input);
+  const { tools, serverKey, modes, requesterId } = recallTools(input);
   if (identity.assistant !== input.assistantId || identity.generation !== owner.generation) {
     throw new Error('Private recall refused');
   }
   const encoded = JSON.stringify(tools);
   const local = { ...owner, session };
-  let receipt: Record<string, unknown> | undefined;
+  let receipt: RecallPending | undefined;
   let used = false;
   let ready = false;
   /** Start work only for the authorised Recall request. */
   async function start() {
     const response = await loads.startPrivate(input, local);
-    const thread = record(response['thread'])['id'];
-    receipt = { type: 'recall_pending', loadId: randomUUID(), turnId: input.id,
-      conversationId: input.conversationId, requesterId: input.requesterId,
+    const thread = requiredString(record(response['thread']), 'id');
+    receipt = { type: RecallMessage.Pending, loadId: randomUUID(), turnId: input.id,
+      conversationId: input.conversationId, requesterId,
       assistantId: input.assistantId, computerId: identity.computer, silo: identity.silo,
       threadId: thread, generation: owner.generation, inputGeneration: owner.inputGeneration,
       expiresAt: input.expiresAt };
@@ -89,8 +91,8 @@ export function privateRecall(input: Turn, owner: RecallOwner,
       if (JSON.stringify(approved) !== encoded) throw new Error();
       const grant = { turnId: input.id, conversation: input.conversationId,
         silo: identity.silo, computerId: identity.computer,
-        requesterId: input.requesterId!, assistantId: input.assistantId,
-        thread: String(receipt['threadId']), generation: owner.generation,
+        requesterId, assistantId: input.assistantId,
+        thread: receipt.threadId, generation: owner.generation,
         inputGeneration: owner.inputGeneration, expires: input.expiresAt };
       // Check the local caller again after every loader wait. No registry crosses the wire.
       /** Verify that the loaded tools still match the authorised set. */
