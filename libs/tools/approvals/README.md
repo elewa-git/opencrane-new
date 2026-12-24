@@ -75,7 +75,7 @@ Read the saved attempts before checking the live computer. Passing
 requester’s access before showing the result.
 
 ```ts
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 
 export function inspectCall(store: EventStore, silo: string, approvalId: string)

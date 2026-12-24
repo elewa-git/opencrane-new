@@ -63,7 +63,7 @@ Find the NATS name of a conversation stream without connecting to the server.
 The result is `ev.conversation.planning`.
 
 ```ts
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 
 const subject = wireSubject('conversation-planning');
 ```

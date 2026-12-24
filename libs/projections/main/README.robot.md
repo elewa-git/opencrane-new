@@ -344,7 +344,7 @@ in [the event-store details](../../event-store/main/README.robot.md), and create
 event log once with `npm run provision`.
 
 ```ts
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, ProjectionRunner, members } from '@opencrane/projections';
 
