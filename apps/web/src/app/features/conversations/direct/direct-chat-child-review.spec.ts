@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { ChildReview } from '../../../../../state/conversations/direct/child-review.store';
 import { reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
@@ -10,7 +11,22 @@ import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest,
 } from '../../../../../test/support/direct-chat-fixture';
 
-afterEach(cleanUpDirectChatTest);
+const dialogs = dialogFixture();
+beforeEach(dialogs.install);
+afterEach(closeChildReview);
+
+/** Destroy any open review before restoring the browser's original dialog methods. */
+function closeChildReview(): void
+{
+  try
+  {
+    cleanUpDirectChatTest();
+  }
+  finally
+  {
+    dialogs.restore();
+  }
+}
 
 const reviewAssistant = { assistantId: 'team-sales', ownerId: 'sales', kind: 'team',
   computerId: 'computer-sales', generation: 1, status: 'ready',
@@ -83,13 +99,20 @@ it('shows reviewed payer, audience and allowance; Cancel and Escape save no chil
   expect(root(fixture).textContent).not.toContain('paying-team');
   expect(root(fixture).textContent).toContain('Alex Kim, Grace Achieng');
   expect(root(fixture).textContent).not.toContain('€10.00');
+  const review = root(fixture).querySelector('.child-review-body')?.closest('dialog');
+  expect(review?.open).toBe(true);
   buttonNamed(fixture, 'Cancel').click();
   await settle(fixture);
+  expect(review?.open).toBe(false);
   expect(childPosts(api, '/children')).toHaveLength(0);
   root(fixture).querySelector<HTMLButtonElement>('.child-review-action')?.click();
   await waitForText(fixture, '€7.40');
-  root(fixture).querySelector('oc-modal-sheet dialog[open]')?.dispatchEvent(
-    new Event('cancel', { bubbles: true, cancelable: true }));
+  const reopened = root(fixture).querySelector('.child-review-body')?.closest('dialog');
+  if (!reopened?.open)
+    throw new Error('Missing the reopened child review');
+  const escape = new Event('cancel', { bubbles: true, cancelable: true });
+  reopened.dispatchEvent(escape);
+  expect(escape.defaultPrevented).toBe(true);
   await settle(fixture);
   expect(childPosts(api, '/children')).toHaveLength(0);
   expect(root(fixture).querySelector('oc-modal-sheet dialog[open]')).toBeNull();
