@@ -833,7 +833,7 @@ after a lost reply, a malformed reply or a conflicting HTTP status.
 ## Sign-in
 
 Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
-[SignInStore](state/identity/sign-in.store.ts). Both this store and
+[SignInStore](state/identity/sign-in/sign-in.store.ts). Both this store and
 [BrowserSession](state/identity/browser-session.ts) check only the
 `authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
 On a readable but invalid reply, the card focuses single sign-on. A tab

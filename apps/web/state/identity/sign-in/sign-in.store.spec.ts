@@ -1,6 +1,6 @@
 import { isSignal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../test/support/deferred-reply';
 import { SignInStore } from './sign-in.store';
 
 function reset() {
