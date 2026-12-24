@@ -2,11 +2,11 @@
 import { z } from 'zod';
 
 import { recordIdSchema } from '@opencrane/events/ids';
+import { hasNoNul } from '@opencrane/events-fields';
+import { membershipSourceSchema } from '@opencrane/events-people-membership';
 
 /** Bound a group name after removing leading and trailing whitespace. */
 const maximumNameLength = 200;
-/** Distinguish editable local membership from an identity provider's records. */
-const membershipSources = ['local', 'identity_provider'] as const;
 /** A group can grant resource use or permission to act for an assistant. */
 const relations = ['use', 'acts_for'] as const;
 /** Only the membership grant belongs in a group reply. */
@@ -25,17 +25,10 @@ export const GroupAction = {
   Remove: 'remove',
 } as const;
 
-/** Reject names that cannot be saved as text. */
-function hasNoNul(value: string): boolean
-{
-  return !value.includes('\0');
-}
-
 const text = z.string();
 const nonEmpty = text.min(1);
 const integer = z.int();
 const position = integer.nonnegative();
-const membershipSource = z.enum(membershipSources);
 const projectionState = z.enum(progress);
 
 const grantSchema = z.object({
@@ -46,7 +39,7 @@ const grantSchema = z.object({
 const memberSchema = z.object({
   memberId: recordIdSchema,
   displayName: nonEmpty,
-  membershipSource,
+  membershipSource: membershipSourceSchema,
 });
 const access = z.object({
   source: z.literal(accessSource),
@@ -59,7 +52,7 @@ const access = z.object({
 export const groupRowSchema = z.object({
   groupId: recordIdSchema,
   name: nonEmpty,
-  membershipSource,
+  membershipSource: membershipSourceSchema,
   position,
   payingGroupId: recordIdSchema,
   members: z.array(memberSchema),

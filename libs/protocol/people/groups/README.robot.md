@@ -9,6 +9,10 @@ A valid reply never grants permission to a viewer.
 
 ## Reads
 
+Use `membershipSourceSchema` from `@opencrane/events-people-membership` for
+the same source values stored by the team events. The name check uses
+`hasNoNul` from `@opencrane/events-fields` after the length and whitespace rules.
+
 `groupRowSchema` checks one group, its members and their source. The local and
 identity provider sources are distinct. The group id also identifies its payer.
 `groupsResponseSchema` accepts `rows` for both the directory and a single group.

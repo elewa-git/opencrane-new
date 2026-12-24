@@ -337,6 +337,9 @@ Running tool lines and attempt lists are not rendered yet. Tests are in
 
 ## Member reads
 
+[Membership events](../../events/people/membership/README.robot.md) supply
+the role, membership source and personal assistant choices for member replies.
+
 Strict header, detail, directory and query schemas follow the
 [member API](../../../docs/api/members.md), including separate pages and silo counts.
 

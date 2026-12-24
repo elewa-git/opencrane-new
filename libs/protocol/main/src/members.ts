@@ -1,5 +1,10 @@
 import { welcomeStartedDataSchema } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events/ids';
+import {
+  memberRoleSchema,
+  membershipSourceSchema,
+  personalAssistantChoiceSchema,
+} from '@opencrane/events-people-membership';
 import { z } from 'zod';
 
 const memberId = recordIdSchema;
@@ -16,18 +21,18 @@ const headerPermissions = z.object({
 const managementPermissions = headerPermissions.extend({
   changeRole: z.boolean(), remove: z.boolean(),
 }).strict();
-export const memberHeaderSchema = z.object({
+export const memberHeaderSchema = z.strictObject({
   memberId,
   displayName: z.string().nullable(),
-  role: z.enum(['owner', 'admin', 'member']),
+  role: memberRoleSchema,
   permissions: headerPermissions,
-}).strict();
+});
 export const memberGroupLimit = 100;
-const group = z.object({
+const group = z.strictObject({
   groupId: memberId,
   name: z.string(),
-  membershipSource: z.enum(['local', 'identity_provider']),
-}).strict();
+  membershipSource: membershipSourceSchema,
+});
 export const accountResponseSchema = z.strictObject({
   name: z.string().min(1).nullable(),
   email: z.string().min(1).nullable(),
@@ -145,32 +150,42 @@ function normaliseEmail(value: string) {
 }
 const invitationAddress = z.string().trim().max(254).regex(/^[\x20-\x7e]+$/u)
   .transform(normaliseEmail).pipe(z.email());
-export const invitationCommandSchema = z.object({
+export const invitationCommandSchema = z.strictObject({
   commandId: memberId,
   memberId,
   email: invitationAddress,
   expectedSequence: z.int().nonnegative(),
   role: z.enum(['member', 'admin']),
-  personalAssistant: z.enum(['provision', 'none']),
-}).strict();
+  personalAssistant: personalAssistantChoiceSchema,
+});
 export const invitationStatusParamsSchema = z.object({ memberId, commandId: memberId }).strict();
 
-export const invitationChangeSchema = z.object({
+const invitationPosition = z.int();
+const invitationSequence = invitationPosition.positive();
+const invitationTime = z.iso.datetime({ offset: true });
+const invitationResult = z.strictObject({
+  status: z.literal('appended'),
+  memberId,
+  invitationId: memberId,
+  sequence: invitationSequence,
+  createdAt: invitationTime,
+  expiresAt: invitationTime.optional(),
+  email: z.email(),
+  role: memberRoleSchema,
+  personalAssistant: personalAssistantChoiceSchema,
+  delivery: z.literal('link_only'),
+  link: z.url(),
+});
+
+export const invitationChangeSchema = z.strictObject({
   status: z.enum(['recorded', 'refused', 'not_found']),
   commandId: memberId,
   changeId: memberId.optional(),
   type: z.enum(['member.invited', 'member.command_refused']).optional(),
-  sequence: z.int().positive().optional(),
-  recordedAt: z.iso.datetime({ offset: true }).optional(),
+  sequence: invitationSequence.optional(),
+  recordedAt: invitationTime.optional(),
   reason: z.string().max(100).optional(),
   projection: z.object({ content: z.enum(['current', 'applying']),
     iam: z.literal('not_required') }).strict().optional(),
-  result: z.object({
-    status: z.literal('appended'), memberId, invitationId: memberId,
-    sequence: z.int().positive(), createdAt: z.iso.datetime({ offset: true }),
-    expiresAt: z.iso.datetime({ offset: true }).optional(), email: z.email(),
-    role: z.enum(['owner', 'admin', 'member']),
-    personalAssistant: z.enum(['provision', 'none']), delivery: z.literal('link_only'),
-    link: z.url(),
-  }).strict().optional(),
-}).strict();
+  result: invitationResult.optional(),
+});

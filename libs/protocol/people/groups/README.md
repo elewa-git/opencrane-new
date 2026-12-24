@@ -20,6 +20,8 @@ checks the complete command before saving it. The checks use no database or netw
 flowchart LR
   web["apps/web<br/>People requests"] -.-> groups["Protocol People<br/>group checks"]
   groups -.-> ids["Events<br/>record identifiers"]
+  groups -.-> names["Event fields<br/>name checks"]
+  groups -.-> source["Membership<br/>source of a group"]
   groups -.-> zod["Zod<br/>field checks"]
   web -->|reads or changes a group| server["apps/server<br/>group routes"]
   server -.-> people["libs/people<br/>group changes"]
