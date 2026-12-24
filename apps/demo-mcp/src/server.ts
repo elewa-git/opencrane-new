@@ -169,7 +169,7 @@ function parseJson(
   {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(body));
     const json = losslessJson(text);
-    if (json.kind === 'array')
+    if (Array.isArray(json.value))
       throw new Error(DemoFailure.Request);
     const parsed = envelope.safeParse(JSON.parse(text));
     done(null, parsed.success ? parsed.data : null);

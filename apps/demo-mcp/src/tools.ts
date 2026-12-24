@@ -23,10 +23,10 @@ const deliverySlots = {
 const slot = z.enum(deliverySlots);
 
 /** Only the synthetic quote can be read. */
-export const readArguments = z.strictObject({ quoteId });
+const readArguments = z.strictObject({ quoteId });
 
 /** Require a valid slot as well as the synthetic quote identifier. */
-export const changeArguments = z.strictObject({ quoteId, slot });
+const changeArguments = z.strictObject({ quoteId, slot });
 
 const output = z.strictObject({
   quoteId,
