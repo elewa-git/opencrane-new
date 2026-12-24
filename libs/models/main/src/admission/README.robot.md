@@ -161,6 +161,10 @@ so approval confirmation cannot replay those reports inside the short write chec
 The [decision summary](decision-summary.ts) keeps only the conversation id and
 the recorded plan reference from each message. Keep a malformed saved reference
 until the payer check can reject it. Dropping it could change who pays.
+[The payer check](../decision-context.ts) compares the message and turn
+references before checking the requester and validating the reference. An
+[admission test](../../test/decision-payer.test.ts) covers mismatched references,
+a changed requester and a missing paying group.
 [Activity checks](../decision-activity.ts) compare turn ids without converting
 them. Ending or invalidating Memory stops the current turn's decision. A pass
 that excludes new loads also stops on other Memory changes for that turn.

@@ -15,7 +15,8 @@ Choose a model, check access before sending and account for usage afterwards.
 - [decision.ts](decision.ts) receives private requests from the gateway.
 - [descendant-admission.ts](descendant-admission.ts) checks the original turn,
   access and spending allowance before admitting delegated work.
-- [decision-context.ts](decision-context.ts) checks who pays for this turn.
+- [decision-context.ts](decision-context.ts) checks who pays for this turn using the
+  [verified credentials](decision-context.types.ts).
 - [Spending limits](budgets/README.md) covers reservations, stops and settlement.
 - [Key verification](bearer-identity.ts) and [sign-in settings](oauth-configuration.ts)
   supply checks for [account changes](../../../tools/accounts/README.md).

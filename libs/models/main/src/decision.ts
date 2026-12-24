@@ -2,9 +2,9 @@ import { personalPlanRoute, type PersonalPlanOptions } from './chatgpt/route.ts'
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
 import { sendStandInReply } from './chatgpt/stand-in.ts';
 import { egressRequests, type EgressServiceIdentity } from './admission/egress-capability.ts';
-import { sha256Hex } from '@opencrane/events/digest';
+import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
-import { decisionContext, decisionIdentity, digestContext, modelAdmission, personalToolActivity }
+import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
@@ -47,11 +47,25 @@ import type { ChildStartHandler } from './decision-child-start.ts';
 import { maintenanceOrChildRoute, type MaintenancePrepare } from './decision-maintenance.ts';
 import { z } from 'zod';
 import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { models, priceTableId } from './selection/pricing.ts';
-import { data, type toolCredentialReleaseSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema, readEventFields, type toolCredentialReleaseSchema }
+  from '@opencrane/events';
 
 const id = legacyTurnSchema.shape.assistant;
+
+const memoryPayer = z.object({
+  payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
+});
+
+/** A Memory dispatch needs a non-empty payer even though it incurs no model charge. */
+function memoryPayingGroup(turn: StoredEvent)
+{
+  const payer = readEventFields(turn.event, memoryPayer);
+  if (!payer.success)
+    throw payer.error;
+  return payer.data.payingGroupId;
+}
 
 function activeTurn(turnToken: z.infer<typeof legacyTurnSchema>,
   facts: Awaited<ReturnType<typeof decisionActivity>>['computer'],
@@ -251,7 +265,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
       const fresh = Object.assign(confirmLoadedMemory, snapshot);
       auditedContext = { requesterId: turnToken.requester, assistantId: computer.assistant };
       correlation = { conversationId: turnToken.conversation, turnId: turnToken.turn };
-      contextDigest = digestContext([computer, turnToken]);
+      contextDigest = sha256HexOfJson([computer, turnToken]);
       stage = 'request';
       /** Check spending stops and sign the loaded memory before releasing the read permit. */
       async function memoryDecision() {
@@ -265,7 +279,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
           computerId: computer.computer, generation: computer.generation,
           assistantId: computer.assistant, requesterId: turnToken.requester,
           conversationId: turnToken.conversation, turnId: turnToken.turn, threadId: turnToken.thread,
-          payingGroupId: z.string().min(1).parse(data(turn.event)['payingGroupId']), contextDigest };
+          payingGroupId: memoryPayingGroup(turn), contextDigest };
         await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
         const decisionId = await audit('allow', 'memory_read_allowed');
         const budget = { modelCall, decisionId, admittedAt, ...root, confirmRoutine };
@@ -294,7 +308,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
           mcpSender.acknowledged, preparedPersonal);
         const personalPolicy = await personalToolPolicy(actor, turnToken.requester, reviewedPolicy);
         const policy = mcpSender.bindPolicy(personalPolicy);
-        const logicalRequestId = digestContext([actor.silo, turnToken.conversation,
+        const logicalRequestId = sha256HexOfJson([actor.silo, turnToken.conversation,
           turnToken.turn, turnToken.thread, callId, match[1], match[2],
           policy.name, policy.args.canonical, policy.revision]);
         toolFacts = { logicalRequestId, serverId: match[1]!, toolName: policy.name };
@@ -302,7 +316,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         const contextAccess = { resourceType: 'mcp_server', resourceId: match[1]!,
           fresh, conversation, turn };
         const call = await decisionContext(actor, binding, callIdentity, contextAccess);
-        contextDigest = digestContext([call.contextDigest, policy]);
+        contextDigest = sha256HexOfJson([call.contextDigest, policy]);
         // Check stops before opening or consuming an approval. Zero-cost calls hold no money.
         const modelCall = { ...call, requestId, model: 'mcp-zero-cost' };
         await actor.checkBudget(modelCall, fresh, admittedAt, root.rootId);
@@ -326,7 +340,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
             computerGeneration: computer.generation, conversationId: turnToken.conversation,
             turnId: turnToken.turn, threadId: turnToken.thread, serverId: match[1]!,
             connectionId: match[2]!, toolName: policy.name,
-            argumentsDigest: digestContext(policy.args.canonical),
+            argumentsDigest: sha256HexOfJson(policy.args.canonical),
             profileId: selected.profileId, profileRevision: selected.profileRevision,
             selectionRevision: selected.selectionRevision, generation: selected.generation,
             policyRevision: selected.policyRevision, accountDigest: selected.accountDigest,

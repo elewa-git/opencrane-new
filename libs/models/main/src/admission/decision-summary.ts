@@ -3,8 +3,8 @@ import { outputReportTypes } from '@opencrane/authz';
 import { readEventFields } from '@opencrane/events';
 import { z } from 'zod';
 
-// Keep even malformed saved references for the later comparison with the signed payer.
-const messageEvidence = z.object({
+/** Keep even malformed saved references for the later comparison with the signed payer. */
+export const messageEvidence = z.object({
   conversationId: z.json().optional(),
   chatGptPlanRef: z.json().optional(),
 });

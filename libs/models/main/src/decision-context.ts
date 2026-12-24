@@ -4,7 +4,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
 import { conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema,
-  sessionConfiguration } from '@opencrane/events';
+  readEventFields, sessionAssistantSchema, sessionConfiguration } from '@opencrane/events';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
@@ -21,7 +21,8 @@ import { requestSchema } from './admission/model-request.ts';
 import { activeMember, groupMembership } from '@opencrane/people';
 import { ModelRequestRefused as RequestRefused, chatGptPlan, type ModelCall } from './budgets/state.ts';
 import { priceTableId } from './selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { messageEvidence } from './admission/decision-summary.ts';
+import type { CheckedDecisionCredentials } from './decision-context.types.ts';
 
 const id = legacyTurnSchema.shape.assistant;
 const generationNumberSchema = z.int();
@@ -37,8 +38,9 @@ const computerFields = {
 };
 const computerSchema = z.object(computerFields);
 
-export type CheckedDecisionCredentials = { computer: unknown; turn: unknown; sequence: number };
-export function decisionIdentity(checked: CheckedDecisionCredentials) {
+/** Check the verified claims against the gateway's computer and turn requirements. */
+export function decisionIdentity(checked: CheckedDecisionCredentials)
+{
   const computer = computerSchema.parse(checked.computer);
   const turnToken = parseTurnToken(checked.turn);
   return { computer, turnToken, liveSequence: checked.sequence };
@@ -110,12 +112,23 @@ function privateChatToken(turn: DecisionIdentity['turnToken']) {
     !turn.conversation.startsWith('routine-session-');
 }
 
+const savedPlan = messageEvidence.pick({ chatGptPlanRef: true });
+
+/** Keep malformed plan references until we have compared both sides of the saved choice. */
+function planReference(row: StoredEvent)
+{
+  const checked = readEventFields(row.event, savedPlan);
+  if (!checked.success)
+    throw checked.error;
+  return checked.data.chatGptPlanRef;
+}
+
 /** Never allow a second confirmation or a missing message to change a recorded payer. */
 function savedPlanReference(request: Pick<ModelAdmissionRequest, 'conversation' | 'turn'>,
   call: Pick<ModelCall, 'requesterId'>, plan?: ChatGptPlanConfirmation) {
   const message = queuedMessage(request.conversation, request.turn);
-  const reference = data(request.turn.event)['chatGptPlanRef'];
-  const queued = message && data(message.event)['chatGptPlanRef'];
+  const reference = planReference(request.turn);
+  const queued = message && planReference(message);
   if (queued !== reference || (message && plan)) {
     throw new AuthorityRefused('Turn payer changed');
   }
@@ -124,6 +137,28 @@ function savedPlanReference(request: Pick<ModelAdmissionRequest, 'conversation' 
     throw new AuthorityRefused('Personal plan requester mismatch');
   }
   return messagePostedDataSchema.shape.chatGptPlanRef.parse(reference);
+}
+
+const optionalText = z.string().optional().catch(undefined);
+const savedPayer = sessionAssistantSchema.shape.payingGroupId.catch(undefined);
+const assistantBinding = z.object({
+  kind: sessionAssistantSchema.shape.kind.optional().catch(undefined),
+  payingGroupId: savedPayer,
+});
+const conversationBinding = z.object({
+  assistantId: z.string(),
+  createdBy: optionalText,
+  contextKind: optionalText,
+  payingGroupId: savedPayer,
+});
+const turnPayer = sessionAssistantSchema.pick({ payingGroupId: true }).required();
+
+/** A personal tool call must still belong to the creator of this assistant's chat. */
+function ownsChat(created: StoredEvent, token: DecisionIdentity['turnToken'])
+{
+  const chat = readEventFields(created.event, conversationBinding);
+  return chat.success && chat.data.createdBy === token.requester &&
+    chat.data.assistantId === token.assistant;
 }
 
 type ToolActivity = Awaited<ReturnType<typeof decisionActivity>>;
@@ -140,8 +175,7 @@ export async function personalToolActivity(identity: DecisionIdentity, activity:
   const created = conversation.find(isConversationCreated);
   if (!token.useChatGptPlan || !reference || !grants || token.providerId ||
       token.model !== model || !privateChatToken(token) || !created ||
-      data(created.event)['createdBy'] !== requesterId ||
-      data(created.event)['assistantId'] !== token.assistant) {
+      !ownsChat(created, token)) {
     throw new AuthorityRefused('Personal tool payer mismatch');
   }
   const plan = { confirmed: true, silo: token.silo, memberId: requesterId,
@@ -256,6 +290,7 @@ async function groupCreator(actor: BudgetActor, parentConversationId: string,
   return group.createdBy;
 }
 
+/** Match current membership and access to the session's original assistant and payer. */
 export async function decisionContext(actor: BudgetActor, binding: Binding,
   identity: DecisionIdentity, access: DecisionContextAccess): Promise<ModelCall> {
   const { computer, turnToken, liveSequence } = identity;
@@ -282,25 +317,26 @@ export async function decisionContext(actor: BudgetActor, binding: Binding,
     throw new Error('Assistant refused');
   }
   const created = conversation.find(isConversationCreated);
-  if (!created || data(created.event)['assistantId'] !== computer.assistant ||
-      conversation.some(isConversationClosed)) {
+  const chat = created && readEventFields(created.event, conversationBinding).data;
+  if (!chat || chat.assistantId !== computer.assistant || conversation.some(isConversationClosed))
     throw new Error('Conversation refused');
-  }
   const payingGroupId = requirePayingGroupId(turn);
-  if (data(assistant.event)['kind'] === 'team') {
-    const createdData = data(created.event);
-    const sharedChild = createdData['contextKind'] === 'shared_child';
-    if (!sharedChild && createdData['createdBy'] !== turnToken.requester) {
+  const source = readEventFields(assistant.event, assistantBinding);
+  if (!source.success)
+    throw source.error;
+  if (source.data.kind === sessionAssistantSchema.shape.kind.enum.team)
+  {
+    const sharedChild = chat.contextKind === 'shared_child';
+    if (!sharedChild && chat.createdBy !== turnToken.requester)
       throw new Error('Private requester refused');
-    }
-    requireSessionPayer(assistant, created, payingGroupId);
+    requireSessionPayer(source.data, chat, payingGroupId);
     fresh.include(`team-${payingGroupId}`);
     await groupMembership(
       actor.store, actor.silo, turnToken.requester, payingGroupId, binding, fresh.deadline);
   }
   const facts = [computer, turnToken, assistant.sequence, liveSequence,
     turn.sequence, permission.allowed, authority, payingGroupId];
-  const contextDigest = digestContext(facts);
+  const contextDigest = sha256HexOfJson(facts);
   return {
     model: turnToken.model,
     payingGroupId,
@@ -316,34 +352,32 @@ export async function decisionContext(actor: BudgetActor, binding: Binding,
   };
 }
 
-function requirePayingGroupId(turn: StoredEvent) {
-  const payingGroupId = data(turn.event)['payingGroupId'];
-  if (typeof payingGroupId !== 'string') {
+/** Keep the specific refusal for an absent or unreadable payer on an older start. */
+function requirePayingGroupId(turn: StoredEvent)
+{
+  const payer = readEventFields(turn.event, turnPayer);
+  if (!payer.success)
     throw new RequestRefused(
       'Paying group unavailable; ask an Owner or Admin to configure work attribution');
-  }
-  return payingGroupId;
+  return payer.data.payingGroupId;
 }
 
-function requireSessionPayer(assistant: StoredEvent, created: StoredEvent, payingGroupId: string) {
-  const assistantData = data(assistant.event);
-  const createdData = data(created.event);
+/** Keep a shared assistant's spending tied to the same group throughout the session. */
+function requireSessionPayer(assistant: z.infer<typeof assistantBinding>,
+  chat: z.infer<typeof conversationBinding>, payingGroupId: string)
+{
   const sessionInput = {
-    conversation: { payingGroupId: optionalString(createdData['payingGroupId']) },
-    assistantKind: optionalString(assistantData['kind']),
-    assistantPayingGroupId: optionalString(assistantData['payingGroupId']),
+    conversation: { payingGroupId: chat.payingGroupId },
+    assistantKind: assistant.kind,
+    assistantPayingGroupId: assistant.payingGroupId,
     memoryEnabled: false,
   };
   const configuration = sessionConfiguration(sessionInput);
   if (configuration.assistantPayerRequired &&
-      (!configuration.payerMatchesAssistant || createdData['payingGroupId'] !== payingGroupId)) {
+      (!configuration.payerMatchesAssistant || chat.payingGroupId !== payingGroupId))
     throw new RequestRefused('Shared payer binding mismatch');
-  }
 }
 
-function optionalString(value: unknown) {
-  return typeof value === 'string' ? value : undefined;
-}
 function isAssistantCreated(row: StoredEvent) {
   return row.event.type === 'assistant.created';
 }
@@ -352,8 +386,4 @@ function isConversationCreated(row: StoredEvent) {
 }
 function isConversationClosed(row: StoredEvent) {
   return row.event.type === 'conversation.closed';
-}
-
-export function digestContext(facts: unknown) {
-  return sha256HexOfJson(facts);
 }
