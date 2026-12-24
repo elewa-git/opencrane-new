@@ -11,7 +11,7 @@ particular action on their behalf.
 
 [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts)
 connects the organisation's catalogue to the tools available in each chat.
-The [server](../../apps/server/src/integrations/install-worker.ts) asks
+The [gateway](../../apps/agent-gateway/src/discovery/install-worker.ts) asks
 what a remote service offers. It uses [Discovery](discovery/README.md)
 to request each page and check the complete list. Chat uses the
 [turn readers](catalogue/README.robot.md#turn-access) directly to check
@@ -27,7 +27,7 @@ access before showing an account notice or offering a tool.
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |
 
-The package runs inside Server and [Ops](../../apps/ops/src/worker.ts).
+The package runs inside Server, Agent Gateway and [Ops](../../apps/ops/src/worker.ts).
 A publication is an event in NATS JetStream. A PostgreSQL lock keeps the
 worker preparing new settings and the worker delivering them in order.
 [Models](../models/README.md) checks permission for each actual call.

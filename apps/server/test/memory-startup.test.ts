@@ -7,7 +7,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

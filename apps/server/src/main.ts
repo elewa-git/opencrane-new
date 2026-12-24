@@ -192,7 +192,7 @@ const app = buildProductionServer(authConfig, {
     feed: realtime.feed, binding: realtime.binding,
   } } : {}),
   ...(realtime && catalogue ? { integrations: { silo: realtime.binding.silo, feed: realtime.feed,
-    catalogue, discovery: {}, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
+    catalogue, ...(budget ? { budget } : {}), ...(events ? { store: events.store } : {}), ...(modelDb ? { modelDb: modelDb.db } : {}), binding: realtime.binding } } : {}),
   ...(realtime && computers && events ? { computers: { store: events.store, silo: realtime.binding.silo, feed: realtime.feed,
     computers, binding: realtime.binding } } : {}),
 });

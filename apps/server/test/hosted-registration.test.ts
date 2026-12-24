@@ -16,7 +16,7 @@ import { history, type StoredEvent } from '@opencrane/event-store';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { registerIntegrationRoutes } from '../src/integrations/routes.ts';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

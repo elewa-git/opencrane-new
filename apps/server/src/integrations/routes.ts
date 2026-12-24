@@ -12,8 +12,6 @@ import { registerHosted, hostedRegistrationChange } from '@opencrane/tools';
 import { AuthorityApplying } from '@opencrane/people';
 import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people';
 import { searchRegistry } from './registry-search.ts';
-import { installWorker } from './install-worker.ts';
-import type { RemoteNetwork } from '@opencrane/isolation';
 import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
@@ -34,7 +32,6 @@ import { sessionFor } from '@opencrane/auth/request-session';
 
 export interface IntegrationOptions {
   silo: string;
-  discovery?: RemoteNetwork;
   feed: Pick<Awaited<ReturnType<typeof connectMemberFeed>>, 'memberId'>;
   catalogue: Pick<ReturnType<typeof connectMcpCatalogue>, 'rows' | 'tools'>;
   store?: EventStore;
@@ -51,7 +48,6 @@ const budgetChangeParameters = z.object({
 
 /** Attach organisation model and app settings to the shared access checks. */
 export function registerIntegrationRoutes(app: FastifyInstance, config: AuthConfig, options?: IntegrationOptions): void {
-  if (options?.store && options.discovery) installWorker(app, options.store, options.silo, options.discovery).start();
   const authorisation = options && memberAuthorisation(options.binding);
   const now = options?.now ?? (() => new Date());
   const paths = [

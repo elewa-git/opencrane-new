@@ -12,7 +12,7 @@ attention, the assistant can still use tools from other servers.
 This package exposes [Catalogue](../catalogue/README.md) and
 [Accounts](../accounts/README.md) operations. The [chat routes](../../../apps/server/src/chat/approvals.ts)
 read the outcome of an approved call directly from [Approvals](../approvals/README.md).
-The [server](../../../apps/server/src/integrations/install-worker.ts)
+The [gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 requests descriptions from remote tool servers and uses the
 [catalogue parser](../discovery/README.md) directly to check the replies.
 [Hosted startup checks](../catalogue/src/startup-credentials.ts) also belong to Catalogue.

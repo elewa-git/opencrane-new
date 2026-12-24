@@ -7,6 +7,8 @@ import type { ToolListener } from '@opencrane/models/decision-types';
 import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
 import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 
+import { startDiscovery } from './discovery/main.ts';
+
 const loopback = '127.0.0.1';
 const automaticPort = 0;
 
@@ -26,14 +28,42 @@ export async function startToolListener(
     throw new Error('The gateway could not bind its tool listener');
   }
 
-  /** Stop accepting requests before disconnecting any unfinished uploads. */
-  async function close(): Promise<void>
+  /** Stop accepting requests and disconnect any unfinished uploads. */
+  async function stopReceiver(): Promise<void>
   {
-    if (!server.listening)
-      return;
     const closed = server[Symbol.asyncDispose]();
     server.closeAllConnections();
     await closed;
+  }
+
+  /** Release the permit socket if the installation agent cannot start. */
+  async function startInstaller()
+  {
+    try
+    {
+      return await startDiscovery(actor.store, actor.silo, options?.remoteNetwork);
+    }
+    catch (error)
+    {
+      await stopReceiver();
+      throw error;
+    }
+  }
+
+  const installer = await startInstaller();
+  let closing: Promise<void> | undefined;
+
+  /** Finish both tasks before the leader releases the silo event store. */
+  async function stopTools(): Promise<void>
+  {
+    await Promise.all([stopReceiver(), installer.close()]);
+  }
+
+  /** Let concurrent shutdown requests wait for the same cleanup. */
+  function close(): Promise<void>
+  {
+    closing ??= stopTools();
+    return closing;
   }
 
   return { url: `http://${loopback}:${address.port}`, permits, close };

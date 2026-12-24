@@ -8,7 +8,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { registerRemote, discoveryStatus } from '@opencrane/tools';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 

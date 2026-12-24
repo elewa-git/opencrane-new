@@ -2145,7 +2145,7 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 
 [Server](src/integrations/routes.ts) checks the administrator and the origin of
 a registration request before calling [Tools](../../libs/tools/catalogue/README.robot.md#registration).
-The [installation worker](src/integrations/install-worker.ts) asks
+The [gateway installer](../agent-gateway/src/discovery/install-worker.ts) asks
 [Tools](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
 to review hosted registrations before discovery.
 
@@ -2178,21 +2178,9 @@ inventory. GET `/api/org/integrations/discovery?locator=<encoded-source>` reconc
 a lost registration reply without creating anything. Both require current admin
 access. HTTP 400 refuses the source; 503 is an unknown outcome requiring status.
 
-With the existing event store and catalogue configuration, `main.ts` starts the
-install worker. Failed reconciliation records an ordered list of fixed cause labels.
-It distinguishes event-store outages, invalid registrations and unconfirmed discovery
-appends without logging exception messages, stacks, credentials or tool arguments.
-Its expiring in-memory identity alone admits POST
-`/internal/mcp/:serverId`, bound to that registered server and limited to
-`server/discover` and `tools/list`. Computers have no such identity. This route
-selects its endpoint from events, strips caller headers and never invokes tools.
-Each run resumes after its last completed event position. A registration advances that
-position only after its discovery check finishes. A failed read or discovery keeps
-unfinished work pending.
-Restart reads from the beginning and reconciles unfinished registrations; terminal
-evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
-`test/install-worker-history.test.ts` checks 1,000 old catalogue checks across repeated
-runs and an interrupted read. Each old event is delivered once while the worker runs.
+[Agent Gateway](../agent-gateway/README.robot.md#catalogue-installation) reads saved
+registrations and records the result. Server has no route for the installation identity.
+If the gateway is offline, registration stays pending until the worker resumes.
 
 Registry search, registration and personal connection setup import `remoteEndpoint`
 from [Isolation](../../libs/isolation/main/README.robot.md#address-checks). Remote discovery

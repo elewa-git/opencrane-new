@@ -1,0 +1,30 @@
+# Catalogue installation
+
+An administrator registers a tool server. The installation agent checks its
+description before anyone can approve tools for use.
+
+## What it is responsible for
+
+Read new registrations in one silo and save a discovery result or a refusal.
+An installation identity can request descriptions only. It cannot invoke a tool.
+
+## Main files
+
+[main.ts](main.ts) creates a private Fastify instance without a listening port.
+[install-worker.ts](install-worker.ts) checks the registration before each
+request, reads the inventory and resumes unfinished checks after a restart.
+
+## How it connects
+
+[Server](../../../server/src/integrations/README.md) saves a registration.
+The [gateway listener](../tool-listener.ts) supplies the same event store and
+network settings used for this silo. [Discovery](../../../../libs/tools/discovery/README.md)
+checks the reply. A conditional write lets only one result follow the registration.
+
+## How to run or test it
+
+Run the [installation test](../../test/discovery/installation.test.ts) from the root.
+
+```sh
+nice -n 10 npx vitest run apps/agent-gateway/test/discovery
+```

@@ -24,7 +24,7 @@ An append conflict returns that reference.
 
 `discoveryStatus` ignores results older than the latest registration.
 A saved startup refusal still applies after a later discovery result.
-Only the [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+Only the [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 imports `@opencrane/tools-catalogue/hosted-registration-review`. It supplies
 one saved registration. The [review](src/hosted/hosted-registration-review.ts)
 leaves a new installation with no credential contract for the image check.

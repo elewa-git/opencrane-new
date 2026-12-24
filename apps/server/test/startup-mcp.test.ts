@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { discoveryStatus } from '@opencrane/tools';
 
 const imageDigest = 'a'.repeat(64);

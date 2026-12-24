@@ -29,7 +29,7 @@
     "apps/server/src/integrations/company-opt-in-read.ts": 2,
     "libs/tools/catalogue/src/facts.ts": 1,
     "libs/tools/catalogue/src/hosted/hosted-capture.ts": 1,
-    "apps/server/src/integrations/install-worker.ts": 2,
+    "apps/agent-gateway/src/discovery/install-worker.ts": 2,
     "apps/server/src/integrations/personal-key-routes.ts": 1,
     "libs/tools/accounts/src/profile-list.ts": 1,
     "libs/tools/catalogue/src/registration.ts": 2,

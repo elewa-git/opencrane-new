@@ -8,7 +8,7 @@ import { prepareGatewayConfiguration, gatewayConfigurationCurrent, publicationEn
 import { envelope } from '@opencrane/event-store';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { budgets, BudgetActor, settlementHandler } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';

@@ -337,10 +337,11 @@ share a process until a permit can be checked safely across replicas.
    Routines can ask for permission when reopened. Approver must never depend on
    the scheduler, routine callbacks or Routines code.
 3. **Keep traffic with the gateway.** Preserve the separation between permission
-   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts),
-   [catalogue discovery](../../apps/server/src/integrations/install-worker.ts)
+   and dispatch during startup and catalogue changes. Move the [personal key check](../../libs/models/main/src/bearer-identity.ts)
    and [refresh](../../libs/tools/catalogue/src/remote-catalogue-watch.ts)
-   behind the agent-only MCP path. Preserve reviewed destinations, credential
+   behind the agent-only MCP path. Agent Gateway already owns the
+   [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
+   It reads registrations from the event log and opens no public port. Preserve reviewed destinations, credential
    isolation, approvals and the final access check before a send.
 4. **Separate settlement and recovery.** The current
    [worker](../../libs/models/main/src/budgets/settlement/settlement-handler.ts)
@@ -435,7 +436,7 @@ and the image digest. Both [registration](../../libs/tools/catalogue/src/registr
 and the [startup review](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
 need the same answer. The [check](../../libs/tools/catalogue/src/startup-credentials.ts)
 therefore lives with registration in Tools. Server keeps the HTTP routes and
-[installation worker](../../apps/server/src/integrations/install-worker.ts).
+[installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
 The worker reads the original registration. Tools records any refusal against it.
 
 The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)

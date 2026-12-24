@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { TimeoutError, natsFixture } from '@opencrane/event-store/testing';
-import { installWorker } from '../src/integrations/install-worker.ts';
+import { installWorker } from '../../../infra/dev-stack/test/installation.ts';
 
 type SimulatedFailure = Error | { token: string };
 

@@ -9,6 +9,17 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/models": "0.1.0"
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/observability": "0.1.0",
+    "@opencrane/protocol-json": "0.1.0",
+    "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-discovery": "0.1.0",
+    "fastify": "5.12.6",
+    "zod": "4.6.6"
   }
 }

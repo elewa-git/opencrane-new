@@ -15,7 +15,7 @@ checks the member's permission when the assistant actually calls the tool.
 
 ## How it connects
 
-The [server](../../../../apps/server/src/integrations/install-worker.ts) asks for
+The [gateway](../../../../apps/agent-gateway/src/discovery/install-worker.ts) asks for
 tool descriptions. [Ops](../../../../apps/ops/src/worker.ts) registers the job that
 turns a saved publication into a request for new gateway settings.
 

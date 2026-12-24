@@ -10,7 +10,7 @@ lets a reviewer identify the exact definition that failed.
 ## Where it fits
 
 Within [Tools](../README.md), this package checks replies in memory.
-The [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 and the [catalogue monitor](../catalogue/src/remote-catalogue-watch.ts) supply
 a registered address. [Isolation](../../isolation/README.md) checks the address
 and opens the HTTPS connection. A [hosted run](../catalogue/src/hosted/hosted-capture.ts)
@@ -18,10 +18,10 @@ supplies its own transport. Only the caller can save the resulting catalogue.
 
 ```mermaid
 flowchart LR
-  server["Server<br/>installation worker"] -.-> client["Discovery<br/>remote reader"]
+  gateway["Agent Gateway<br/>installation worker"] -.-> client["Discovery<br/>remote reader"]
   refresh["Catalogue<br/>scheduled review"] -.-> client
   client -.-> isolation["Isolation<br/>HTTPS checks"]
-  server -.-> inventory["Discovery<br/>complete list"]
+  gateway -.-> inventory["Discovery<br/>complete list"]
   refresh -.-> inventory
   hosted["Hosted capture<br/>checked workload"] -.-> inventory
   inventory -.-> events["Events<br/>catalogue rules"]

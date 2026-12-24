@@ -85,7 +85,7 @@ The existing listener combines several jobs. These are the paths to separate.
 | [Server](apps/server/src/main.ts) | Sends budget changes, provider verification, personal plan commands and child starts directly to the private listener. |
 | [Ops worker](apps/ops/src/worker.ts) | Sends settlement, computer loss and nightly Memory preparation to the same listener. |
 | [Gateway](libs/models/main/src/admission/gateway.ts) | Sends the permission request to Approver and the approved tool call to its own receiver. The [permission handler](libs/models/main/src/decision.ts) still checks saved routine runs and calls the budget actor. |
-| [Catalogue installation](apps/server/src/integrations/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Contact remote tool servers for discovery. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
+| [Catalogue installation](apps/agent-gateway/src/discovery/install-worker.ts) and [refresh](libs/tools/catalogue/src/remote-catalogue-watch.ts) | Agent Gateway checks new registrations from the event log. The models process still contacts remote servers for refresh. Saving a personal key can also [call the reviewed identity tool](libs/models/main/src/bearer-identity.ts) outside Agent Gateway. |
 
 ## Business and platform libraries
 

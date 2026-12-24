@@ -161,7 +161,7 @@ const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-cal
 // Only the installation worker checks the original registration before recording a refusal.
 const registrationReview = _restrictedEntry('hosted-registration-review-only-in-install-worker',
   'libs/tools/catalogue/src/hosted/hosted-registration-review.ts', [
-    'apps/server/src/integrations/install-worker.ts',
+    'apps/agent-gateway/src/discovery/install-worker.ts',
   ]);
 
 // Only the chat route checks the member's history before listing requests.

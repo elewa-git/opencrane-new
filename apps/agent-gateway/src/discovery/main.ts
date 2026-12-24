@@ -1,0 +1,35 @@
+/** @file Run catalogue discovery privately for the lifetime of the gateway's tool listener. */
+import Fastify, { type FastifyBaseLogger } from 'fastify';
+
+import type { EventStore } from '@opencrane/event-store';
+import type { RemoteNetwork } from '@opencrane/isolation';
+import { createLogger } from '@opencrane/observability';
+
+import { installWorker } from './install-worker.ts';
+
+/** Read registrations from one silo without exposing the installation route on a socket. */
+export async function startDiscovery(store: EventStore, silo: string, network?: RemoteNetwork)
+{
+  const loggerInstance: FastifyBaseLogger = createLogger('gateway-discovery');
+  const options = { loggerInstance, disableRequestLogging: true };
+  const installation = Fastify(options);
+  try
+  {
+    const worker = installWorker(installation, store, silo, network);
+    worker.start();
+    await installation.ready();
+  }
+  catch (error)
+  {
+    await installation.close();
+    throw error;
+  }
+
+  /** Stop the timer and wait for any active check before the event store closes. */
+  async function close(): Promise<void>
+  {
+    await installation.close();
+  }
+
+  return { close };
+}

@@ -20,6 +20,30 @@ The child has no standard input. Models reads stdout for usage, filters stderr
 and waits for both the readiness endpoint and the request port.
 Shutdown drains the output before the budget leader releases its lease.
 
+## Catalogue installation
+
+[Start discovery](src/discovery/main.ts) with the tool listener. Use its silo,
+event store and remote transport. The Fastify instance accepts requests only
+through injection. It never listens on a port. The installation agent can read
+tool descriptions. The result requires review before publication. It grants
+no permission to run a tool. Closing the listener stops polling and waits for
+the active check before the leader releases its connection.
+
+Failed reconciliation records an ordered list of fixed cause labels.
+It distinguishes event-store outages, invalid registrations and unconfirmed discovery
+appends without logging exception messages, stacks, credentials or tool arguments.
+Its expiring in-memory identity alone admits POST
+`/internal/mcp/:serverId`, bound to that registered server and limited to
+`server/discover` and `tools/list`. Computers have no such identity. This route
+selects its endpoint from events, strips caller headers and never invokes tools.
+Each run resumes after its last completed event position. A registration advances that
+position only after its discovery check finishes. A failed read or discovery keeps
+unfinished work pending.
+Restart reads from the beginning and reconciles unfinished registrations. Terminal
+evidence is never rediscovered by this worker. PostgreSQL replay only rebuilds the register.
+[The history test](../server/test/install-worker-history.test.ts) checks 1,000 old catalogue checks across repeated
+runs and an interrupted read. Each old event is delivered once while the worker runs.
+
 ## Tool permits
 
 [startToolListener](src/tool-listener.ts) binds an unused loopback port.

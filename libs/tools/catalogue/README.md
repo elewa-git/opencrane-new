@@ -10,7 +10,7 @@ reviewed, even if several workers receive the same notification.
 ## Where it fits
 
 Within [Tools and accounts](../README.md), this package uses
-[Discovery](../discovery/README.md) to check a catalogue before publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
+[Discovery](../discovery/README.md) to check a catalogue before publication. [Agent Gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
@@ -29,6 +29,7 @@ installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
+  gateway["Agent Gateway<br/>installation"] -.-> catalogue
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
@@ -77,7 +78,7 @@ member cannot switch to Allow. They can still block the tool for themselves.
 **An administrator adds a service.** [Server](../../../apps/server/src/integrations/routes.ts)
 checks the administrator’s access. [Registration](src/registration.ts) uses the
 same reference if the administrator submits the same address again.
-The [installation worker](../../../apps/server/src/integrations/install-worker.ts)
+The [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 asks what the service offers. A reply with the wrong request identifier
 cannot supply tools for the review.
 
