@@ -3,7 +3,7 @@ import {
   childReviewInputSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
 import { deferredReply } from '../../../../test/support/deferred-reply';
-import { ChildReview } from './child-review.store';
+import { ChildReviewStore } from './child-review.store';
 
 const pendingKey = 'opencrane-child-request';
 const conversation = {
@@ -37,7 +37,7 @@ function _fixture()
   const denied = vi.fn<() => void>();
   const clearOpener = vi.fn<() => void>();
   const rememberOpener = vi.fn<() => void>();
-  const review = new ChildReview(denied, clearOpener);
+  const review = new ChildReviewStore(denied, clearOpener);
   return { request, review, denied, rememberOpener, clearOpener };
 }
 

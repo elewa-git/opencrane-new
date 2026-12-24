@@ -1,6 +1,6 @@
 /** @file Describe the actions that direct chat requests from the browser and history reader. */
 
-import type { Signal, WritableSignal } from '@angular/core';
+import type { Signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { DirectResult } from './requests/chat-api.types';
 import { ReadState } from '../read-state.types';
@@ -59,7 +59,9 @@ export interface DirectHistoryControls
   /** Clear the entire visit when Server refuses a transcript. */
   accessChanged: () => void;
   /** Keep a receipt visible until its saved row appears. */
-  recordedMessage: WritableSignal<string>;
+  recordedMessage: Signal<string>;
+  /** Dismiss the receipt once its saved message appears in history. */
+  clearRecordedMessage: () => void;
   /** Let the page decide whether a read can replace a pending announcement. */
   announceRead: (message: string) => void;
   /** Follow new messages only when the reader wants to stay at the end. */

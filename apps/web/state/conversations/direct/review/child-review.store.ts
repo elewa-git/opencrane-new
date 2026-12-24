@@ -40,7 +40,7 @@ function savedPending(): PendingChild | undefined
 }
 
 /** Check a saved group message, its audience and the payer before starting a child thread. */
-export class ChildReview
+export class ChildReviewStore
 {
   private readonly assistantsValue = signal<SessionAssistant[]>([]);
   private readonly assistantStateValue = signal<ChildAssistantState>(ChildAssistantState.Loading);

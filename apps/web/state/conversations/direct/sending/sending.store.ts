@@ -10,15 +10,18 @@ import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
 } from '../requests/chat-api';
 
-// Keep creation and its first message together until the message has a receipt.
 /** Submit a message or check the outcome of a previous attempt. */
-export class DirectChatSending {
+export class DirectChatSendingStore {
+  private readonly pendingValue = signal<PendingChange | undefined>(undefined);
+  private readonly failureValue = signal('');
+  private readonly recordedMessageValue = signal('');
+
   /** Keep the original send available until a reply settles it. */
-  readonly pending = signal<PendingChange | undefined>(undefined);
+  readonly pending = this.pendingValue.asReadonly();
   /** Explain why the member must change the request or check again. */
-  readonly failure = signal('');
+  readonly failure = this.failureValue.asReadonly();
   /** Announce the last accepted message without treating it as delivered. */
-  readonly recordedMessage = signal('');
+  readonly recordedMessage = this.recordedMessageValue.asReadonly();
   /** Tell the composer whether another send is possible. */
   readonly state = computed<SendState>(this.currentSendState.bind(this));
   /** Show when the sender is checking a previous request. */
@@ -33,11 +36,23 @@ export class DirectChatSending {
     this.screen = screen;
   }
 
+  /** Clear a refusal when a new draft replaces the original message. */
+  clearFailure(): void
+  {
+    this.failureValue.set('');
+  }
+
+  /** Remove the saved message notice when the page no longer needs it. */
+  clearRecordedMessage(): void
+  {
+    this.recordedMessageValue.set('');
+  }
+
   /** Discard an unfinished send before another conversation can use it. */
   reset(): void {
-    this.pending.set(undefined);
-    this.failure.set('');
-    this.recordedMessage.set('');
+    this.pendingValue.set(undefined);
+    this.failureValue.set('');
+    this.recordedMessageValue.set('');
   }
 
   /** Look up the original change without sending it again. */
@@ -45,7 +60,7 @@ export class DirectChatSending {
     const pending = this.pending();
     if (!pending || pending.state === 'applying' || pending.checking) return;
     const checking = { ...pending, checking: true };
-    this.pending.set(checking);
+    this.pendingValue.set(checking);
     this.screen.status.set('Checking the original change status…');
     if (pending.phase === 'access') {
       await this.checkApplyingAccess(checking);
@@ -56,7 +71,7 @@ export class DirectChatSending {
     );
     if (!this.isPending(checking)) return;
     const checked = { ...checking, checking: false };
-    this.pending.set(checked);
+    this.pendingValue.set(checked);
     // A create with no server record gets the same refusal as a guessed conversation id.
     if (pending.phase === 'creating' && 'status' in result && result.status === 403) {
       this.markNoRecord(checked);
@@ -87,7 +102,7 @@ export class DirectChatSending {
     const pending = this.pending();
     if (!pending || pending.state !== 'not_found' || pending.checking) return;
     const applying: PendingChange = { ...pending, state: 'applying' };
-    this.pending.set(applying);
+    this.pendingValue.set(applying);
     if (applying.phase === 'access') {
       await this.finishCreation(applying);
       return;
@@ -98,7 +113,7 @@ export class DirectChatSending {
   /** Keep the command available for a deliberate retry. */
   private markNoRecord(pending: PendingChange): void {
     const missing: PendingChange = { ...pending, state: 'not_found', checking: false };
-    this.pending.set(missing);
+    this.pendingValue.set(missing);
     this.screen.status.set(this.unknownMessage());
   }
 
@@ -143,8 +158,8 @@ export class DirectChatSending {
       commandId: newDirectCommandId('create'), messageId: newDirectCommandId('message'),
       conversationId, text, colleagueId,
     };
-    this.pending.set(pending);
-    this.failure.set('');
+    this.pendingValue.set(pending);
+    this.failureValue.set('');
     await this.sendPending(pending);
   }
 
@@ -163,8 +178,8 @@ export class DirectChatSending {
       ...(groupId ? { groupId } : {}),
       ...(groupSnapshotPosition === undefined ? {} : { groupSnapshotPosition }),
     };
-    this.pending.set(pending);
-    this.failure.set('');
+    this.pendingValue.set(pending);
+    this.failureValue.set('');
     await this.sendPending(pending);
   }
 
@@ -222,8 +237,8 @@ export class DirectChatSending {
       phase: 'sending', state: 'applying', checking: false,
       commandId, messageId: commandId, conversationId, text, colleagueId,
     };
-    this.pending.set(pending);
-    this.failure.set('');
+    this.pendingValue.set(pending);
+    this.failureValue.set('');
     await this.sendPending(pending);
   }
 
@@ -269,16 +284,16 @@ export class DirectChatSending {
     if (pending.phase === 'creating') {
       const applying: PendingChange = { ...pending, phase: 'access', state: 'applying' };
       // Keep this record and its text until the first message itself has a receipt.
-      this.pending.set(applying);
+      this.pendingValue.set(applying);
       this.screen.created(pending.conversationId);
       await this.finishCreation(applying);
       return;
     }
     // Keep an edit that arrived after submission; it was not part of this command.
     if (this.screen.draft() === pending.text) this.screen.draft.set('');
-    this.pending.set(undefined);
-    this.failure.set('');
-    this.recordedMessage.set(pending.commandId);
+    this.pendingValue.set(undefined);
+    this.failureValue.set('');
+    this.recordedMessageValue.set(pending.commandId);
     this.screen.status.set('Saved.');
     await this.screen.confirmed(pending.conversationId);
   }
@@ -292,7 +307,7 @@ export class DirectChatSending {
       return;
     }
     const ready: PendingChange = { ...pending, state: 'not_found', checking: false };
-    this.pending.set(ready);
+    this.pendingValue.set(ready);
     this.screen.status.set(this.unknownMessage());
   }
 
@@ -310,7 +325,7 @@ export class DirectChatSending {
       ...pending, phase: 'sending', state: 'applying', checking: false,
       commandId: pending.messageId,
     };
-    this.pending.set(sending);
+    this.pendingValue.set(sending);
     await this.sendPending(sending);
   }
 
@@ -350,12 +365,12 @@ export class DirectChatSending {
       let phase = pending.phase;
       if (kind === 'access_applying') phase = 'access';
       const unknown: PendingChange = { ...pending, phase, state: 'unknown', checking: false, issue: kind };
-      this.pending.set(unknown);
+      this.pendingValue.set(unknown);
       this.screen.status.set(this.unknownMessage());
       return;
     }
-    this.pending.set(undefined);
-    this.failure.set(this.failureMessage(kind, pending));
+    this.pendingValue.set(undefined);
+    this.failureValue.set(this.failureMessage(kind, pending));
     this.screen.status.set(this.failure());
   }
 

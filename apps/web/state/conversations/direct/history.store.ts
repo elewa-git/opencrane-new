@@ -125,6 +125,6 @@ export class DirectHistoryStore
   {
     this.controls.followMessages();
     if (hasDirectMessage(this.messages(), this.controls.recordedMessage()))
-      this.controls.recordedMessage.set('');
+      this.controls.clearRecordedMessage();
   }
 }

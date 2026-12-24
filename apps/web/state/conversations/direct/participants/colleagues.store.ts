@@ -10,14 +10,18 @@ import {
 } from './colleague-lookup';
 
 /** Keep colleague search results with the open chat and discard them after access ends. */
-export class DirectChatColleagues
+export class DirectChatColleaguesStore
 {
+  private readonly stateValue = signal<ReadState>(ReadState.Loading);
+  private readonly knownValue = signal<Colleague[]>([]);
+  private readonly rowsValue = signal<Colleague[]>([]);
+
   /** Tell the picker when a new query can replace the previous results. */
-  readonly state = signal<ReadState>(ReadState.Loading);
+  readonly state = this.stateValue.asReadonly();
   /** Retain names used in existing conversations until the chat is cleared. */
-  readonly known = signal<Colleague[]>([]);
+  readonly known = this.knownValue.asReadonly();
   /** Offer only the current search results for a new conversation. */
-  readonly rows = signal<Colleague[]>([]);
+  readonly rows = this.rowsValue.asReadonly();
   private request: AbortController | undefined;
   private readonly readAllowed: () => boolean;
   private readonly accessChanged: () => void;
@@ -38,19 +42,19 @@ export class DirectChatColleagues
     this.request?.abort();
     const request = new AbortController();
     this.request = request;
-    this.state.set(ReadState.Loading);
-    this.rows.set([]);
+    this.stateValue.set(ReadState.Loading);
+    this.rowsValue.set([]);
     const result = await searchColleagues(query, request.signal);
     if (request.signal.aborted || this.request !== request || !this.readAllowed())
       return;
     if (result.kind === 'ok')
     {
-      this.rows.set(result.value.rows);
-      this.known.set(mergeDirectColleagues(this.known(), result.value.rows));
-      this.state.set(ReadState.Ready);
+      this.rowsValue.set(result.value.rows);
+      this.knownValue.set(mergeDirectColleagues(this.known(), result.value.rows));
+      this.stateValue.set(ReadState.Ready);
       return;
     }
-    this.state.set(ReadState.Failed);
+    this.stateValue.set(ReadState.Failed);
     if (result.kind === 'access_changed')
       this.accessChanged();
   }
@@ -72,8 +76,8 @@ export class DirectChatColleagues
   {
     this.request?.abort();
     this.request = undefined;
-    this.rows.set([]);
-    this.known.set([]);
-    this.state.set(ReadState.Idle);
+    this.rowsValue.set([]);
+    this.knownValue.set([]);
+    this.stateValue.set(ReadState.Idle);
   }
 }

@@ -5,7 +5,7 @@ import type { ChatConversation } from '@opencrane/protocol';
 
 import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../../recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
-import { DirectChatSending } from './sending.store';
+import { DirectChatSendingStore } from './sending.store';
 import type { DirectSendScreen, RecipientSend } from './sending.types';
 import { directConversationMode, directDraftKey } from '../transcript';
 
@@ -30,13 +30,13 @@ export class DirectDraftStore
   /** Keep the group's position for Server to check before creating a conversation. */
   readonly groupSnapshot = this.snapshotValue.asReadonly();
   /** Keep the same command identities through a lost reply. */
-  readonly sending: DirectChatSending;
+  readonly sending: DirectChatSendingStore;
 
   /** Give the sender the live text so a receipt never clears a newer edit. */
   constructor(controls: Omit<DirectSendScreen, 'draft'>)
   {
     const screen = { ...controls, draft: this.draftValue };
-    this.sending = new DirectChatSending(screen);
+    this.sending = new DirectChatSendingStore(screen);
   }
 
   /** Select one recipient before there is a saved conversation. */
@@ -81,7 +81,7 @@ export class DirectDraftStore
   changeDraft(value: string): void
   {
     this.draftValue.set(value);
-    this.sending.failure.set('');
+    this.sending.clearFailure();
   }
 
   /** Preserve unsent text only for a known colleague or saved group conversation. */

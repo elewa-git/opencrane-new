@@ -13,13 +13,17 @@ type PendingArchive = {
 };
 
 /** Track one archive change until it is confirmed or dismissed. */
-export class DirectChatArchive {
+export class DirectChatArchiveStore {
+  private readonly rowValue = signal<ChatConversation | undefined>(undefined);
+  private readonly noticeValue = signal('');
+  private readonly checkingValue = signal(false);
+
   /** Keep the current join and its most recent archive position. */
-  readonly row = signal<ChatConversation | undefined>(undefined);
+  readonly row = this.rowValue.asReadonly();
   /** Explain the archive result or the next check available to the member. */
-  readonly notice = signal('');
+  readonly notice = this.noticeValue.asReadonly();
   /** Prevent a second status read while the first is pending. */
-  readonly checking = signal(false);
+  readonly checking = this.checkingValue.asReadonly();
   private pending: PendingArchive | undefined;
   private revision = 0;
   private readonly conversationId: () => string;
@@ -66,21 +70,21 @@ export class DirectChatArchive {
     if (row?.conversationId !== previous?.conversationId) {
       this.revision += 1;
       this.pending = undefined;
-      this.notice.set('');
-      this.checking.set(false);
+      this.noticeValue.set('');
+      this.checkingValue.set(false);
     } else if (!this.pending && row?.archived !== previous?.archived) {
-      this.notice.set('');
+      this.noticeValue.set('');
     }
-    this.row.set(row);
+    this.rowValue.set(row);
   }
 
   /** Release the pending choice and ignore its late replies. */
   clear(): void {
     this.revision += 1;
     this.pending = undefined;
-    this.row.set(undefined);
-    this.notice.set('');
-    this.checking.set(false);
+    this.rowValue.set(undefined);
+    this.noticeValue.set('');
+    this.checkingValue.set(false);
   }
 
   /** Ask Server to change the archive choice for the current saved list row. */
@@ -94,7 +98,7 @@ export class DirectChatArchive {
       expectedArchivePosition: row.archivePosition,
     };
     this.pending = { conversationId: row.conversationId, body, state: 'sending' };
-    this.notice.set('Saving your list choice…');
+    this.noticeValue.set('Saving your list choice…');
     await this.sendPending();
   }
 
@@ -110,7 +114,7 @@ export class DirectChatArchive {
     if (!pending || !this.readAllowed()) return;
     const revision = this.revision;
     pending.state = 'sending';
-    this.notice.set('Saving your list choice…');
+    this.noticeValue.set('Saving your list choice…');
     const result = await changeArchive(pending.conversationId, pending.body,
       new AbortController().signal, this.fetcher);
     if (!this.isCurrent(pending, revision)) return;
@@ -123,18 +127,18 @@ export class DirectChatArchive {
       this.pending = undefined;
       await this.reloadCurrent(pending, revision);
       if (this.isConversationCurrent(pending, revision)) {
-        this.notice.set('This conversation changed on another device. Your list was refreshed.');
+        this.noticeValue.set('This conversation changed on another device. Your list was refreshed.');
       }
       return;
     }
     if (result.kind === 'invalid') {
       this.pending = undefined;
-      this.notice.set('Your list choice could not be saved. Please try again.');
+      this.noticeValue.set('Your list choice could not be saved. Please try again.');
       return;
     }
     if (result.kind !== 'ok') {
       pending.state = 'unknown';
-      this.notice.set('The reply may have been lost. Check status before trying again.');
+      this.noticeValue.set('The reply may have been lost. Check status before trying again.');
       return;
     }
     pending.state = 'applying';
@@ -146,11 +150,11 @@ export class DirectChatArchive {
     const pending = this.pending;
     if (!pending || pending.state === 'sending' || this.checking() || !this.readAllowed()) return;
     const revision = this.revision;
-    this.checking.set(true);
+    this.checkingValue.set(true);
     const result = await checkDirectChange(pending.conversationId, pending.body.id,
       new AbortController().signal, this.fetcher);
     if (!this.isCurrent(pending, revision)) return;
-    this.checking.set(false);
+    this.checkingValue.set(false);
     if (result.kind === 'access_changed') {
       this.clear();
       this.accessChanged();
@@ -158,22 +162,22 @@ export class DirectChatArchive {
     }
     if (result.kind === 'not_found') {
       pending.state = 'not_found';
-      this.notice.set('No record of this change yet.');
+      this.noticeValue.set('No record of this change yet.');
       return;
     }
     if (result.kind !== 'ok') {
       pending.state = 'unknown';
-      this.notice.set('The result is still unknown. Check status again.');
+      this.noticeValue.set('The result is still unknown. Check status again.');
       return;
     }
     if (result.value.type !== 'conversation.archive_set') {
       pending.state = 'unknown';
-      this.notice.set('The result is still unknown. Check status again.');
+      this.noticeValue.set('The result is still unknown. Check status again.');
       return;
     }
     if (result.value.projection.content === 'applying') {
       pending.state = 'applying';
-      this.notice.set('Saved. Your list is still updating.');
+      this.noticeValue.set('Saved. Your list is still updating.');
       return;
     }
     await this.reloadCurrent(pending, revision);
@@ -187,26 +191,26 @@ export class DirectChatArchive {
     if (latestRow?.archivePosition === undefined
       || latestRow.archivePosition < eventPosition) {
       pending.state = 'applying';
-      this.notice.set('Saved. Your list is still updating.');
+      this.noticeValue.set('Saved. Your list is still updating.');
       return;
     }
     this.pending = undefined;
     if (latestRow.archived !== pending.body.archived) {
-      this.notice.set('Another device changed this conversation after your choice. Your list is up to date.');
+      this.noticeValue.set('Another device changed this conversation after your choice. Your list is up to date.');
       return;
     }
     if (pending.body.archived) {
       // Show the archived line in the transcript only once.
-      this.notice.set('');
+      this.noticeValue.set('');
     } else {
-      this.notice.set('You moved this conversation back to Recent. Only your list changed.');
+      this.noticeValue.set('You moved this conversation back to Recent. Only your list changed.');
     }
   }
 
   /** Use a refreshed row only while the original selection remains readable. */
   private async reloadCurrent(pending: PendingArchive, revision: number): Promise<void> {
     const row = await this.reload();
-    if (this.isConversationCurrent(pending, revision)) this.row.set(row);
+    if (this.isConversationCurrent(pending, revision)) this.rowValue.set(row);
   }
 
   /** Check that a reply still belongs to the outstanding change. */

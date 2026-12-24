@@ -11,7 +11,7 @@ import {
 } from './transcript';
 
 /** Keep the visible list in step with membership changes and the current archive choice. */
-export class DirectConversationRows
+export class DirectConversationRowsStore
 {
   /** Retain only authorised conversations between list reads. */
   private readonly conversationsValue = signal<ChatConversation[]>([]);

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { ChatConversation } from '@opencrane/protocol';
-import { DirectChatArchive } from './archive.store';
+import { DirectChatArchiveStore } from './archive.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
 } from '../../../../test/support/conversation-change';
@@ -38,7 +38,7 @@ function fixture() {
     return Promise.resolve(method === 'POST' ? postReply : statusReply);
   }
   const fetcher = vi.fn(archiveFetch);
-  const archive = new DirectChatArchive(() => 'chat', () => true, reload, accessChanged, fetcher);
+  const archive = new DirectChatArchiveStore(() => 'chat', () => true, reload, accessChanged, fetcher);
   archive.setRow(recent);
   return {
     archive, requests, reload, accessChanged,
@@ -111,7 +111,7 @@ it('ignores an older reply after the selected chat changes', async () => {
   const pending = new Promise<Response>(resolve => { finish = resolve; });
   test.setPost(failedChatChangeResponse(503));
   const fetcher = vi.fn(() => pending);
-  const archive = new DirectChatArchive(() => 'other', () => true,
+  const archive = new DirectChatArchiveStore(() => 'other', () => true,
     test.reload, test.accessChanged, fetcher);
   archive.setRow({ ...recent, conversationId: 'other' });
   const change = archive.change();
