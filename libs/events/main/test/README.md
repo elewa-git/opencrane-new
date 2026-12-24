@@ -14,6 +14,9 @@ that saved conversation data keeps private text out of records that must omit it
   settlement checks with their direct imports. [Stop examples](../../budgets/test/README.md)
   check refused turns and the event that stopped a root.
 
+- [Computer profiles](toolset.test.ts) check complete settings and reject repeated tools,
+  invalid image references and extra command arguments.
+
 - [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
 
 - [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
