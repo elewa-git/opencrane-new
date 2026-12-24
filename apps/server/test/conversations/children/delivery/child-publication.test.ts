@@ -4,7 +4,9 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { chatMessageSchema, type ChatRow } from '@opencrane/protocol';
+import { chatMessageSchema, chatRowSchema, type ChatRow } from '@opencrane/protocol';
+import { messageJsonSchema } from '@opencrane/protocol-json';
+import { bindingSchema } from '@opencrane/conversations/child-publication-checks';
 import { once } from 'node:events';
 import WebSocket from 'ws';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
@@ -12,6 +14,10 @@ import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
+
+// Retain extra row fields so replay cannot hide an unexpected change in the feed.
+const publicationRow = chatRowSchema.catchall(messageJsonSchema);
+const publicationHistory = z.object({ rows: z.array(publicationRow) });
 
 type PublicationWarning = [details: { operation: string }, message: string];
 type PublicationLogger = { warn(...args: PublicationWarning): void };
@@ -104,7 +110,7 @@ async function publishesOnce(kind: string) {
     await context.append('participation-child', 'participant.removed',
       { conversationId: 'child', participantId: 'bob', removedBy: 'alice' }, false);
     const messages = await request(context, 'messages', undefined, 'bob', 'parent');
-    const rows = messages.json<{ rows: { id: string; data: unknown }[] }>().rows;
+    const rows = publicationHistory.parse(messages.json()).rows;
     function isPublication(row: (typeof rows)[number]) {
       return row.id === 'publication';
     }
@@ -112,7 +118,7 @@ async function publishesOnce(kind: string) {
       publicationKind, contentType: 'text' });
     await context.runner.rebuild(conversations);
     const replay = await request(context, 'messages', undefined, 'bob', 'parent');
-    expect(replay.json<{ rows: unknown[] }>().rows).toEqual(rows);
+    expect(publicationHistory.parse(replay.json()).rows).toEqual(rows);
     await socketPublication(context, publicationKind);
     await context.append('participation-parent', 'participant.removed',
       { conversationId: 'parent', participantId: 'bob', removedBy: 'alice' }, false);
@@ -613,7 +619,7 @@ async function refusesSignedChanges(change: string) {
     expect(review.statusCode, review.body).toBe(200);
     const signed = review.json<{ review: string }>().review;
     const decoded = Buffer.from(signed.split('.')[0]!, 'base64url').toString();
-    const binding = z.record(z.string(), z.unknown()).parse(JSON.parse(decoded));
+    const binding = bindingSchema.parse(JSON.parse(decoded));
     if (change === 'turn') binding['turnId'] = 'other-turn';
     if (change === 'ancestor') binding['parentConversationId'] = 'ancestor';
     if (change === 'silo') binding['silo'] = 'foreign';
