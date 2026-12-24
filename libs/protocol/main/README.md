@@ -147,5 +147,3 @@ const message = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
 - [Package contracts](README.robot.md) lists message fields and supported values.
 - [The domain map](../../../docs/architecture/areas.md) explains which code makes each decision.
-- [Server](../../../apps/server/README.md): the HTTP service.
-- [Why NATS holds the event log](../../../docs/adr/0001-event-store-nats-jetstream.md).

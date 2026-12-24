@@ -33,7 +33,6 @@ flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
   events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
-  server["apps/server<br/>member requests"] -.->|checks record identifiers| events
   events -.-> fields["libs/events/fields<br/>shared value checks"]
   events -.-> usage["libs/events/models/usage<br/>token count checks"]
   events -.-> people["libs/events/people<br/>membership changes"]

@@ -8,7 +8,7 @@ If a role later changes, the record carries both the old and new role.
 
 ## Where it fits
 
-This package belongs to the [Record domain](../../../../docs/architecture/areas.md#record).
+These [People events](../README.md) belong to the [Record domain](../../../../docs/architecture/areas.md#record).
 [People](../../../people/main/README.md) uses the checks when handling membership
 requests. The [event registry](../../main/src/identity-events.ts) uses them during
 replay. They run in memory, without a database or a network connection.
