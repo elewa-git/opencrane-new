@@ -13,6 +13,8 @@ Keep the Server and Admin permission checks tied to the same examples of the ori
 - [`git-repository.mjs`](git-repository.mjs) uses a test author and disables signing for the temporary commit.
 - [`command-handlers.mjs`](command-handlers.mjs) pairs the original Welcome and member removal
   commands with their Protocol checks.
+- [`gateway-acknowledgement.mjs`](gateway-acknowledgement.mjs) identifies the original
+  gateway delivery declarations and the checked import used by the reader.
 - [`permission-handlers.mjs`](permission-handlers.mjs) supplies sample tool handlers and
   the operations that moved to Catalogue.
 

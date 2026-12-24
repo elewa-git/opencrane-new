@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
 import { removalTransfer, welcomeTransfer } from './test/support/command-handlers.mjs';
+import {
+  oldDelivery, modelsDelivery, toolsDelivery,
+  configurationTypes, configuration, acknowledgement,
+  acknowledgementImport,
+} from './test/support/gateway-acknowledgement.mjs';
 import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
 const checker = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
@@ -510,17 +515,6 @@ const migration = 'libs/models/src/budget-migration.ts';
 const movedActor = 'libs/models/main/src/actor.ts';
 const movedMigration = 'libs/models/main/src/budget-migration.ts';
 const eventStore = 'libs/event-store/main/src/';
-const oldDelivery = 'libs/models/src/gateway-delivery.ts';
-const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
-const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
-const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
-const configuration = 'type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;';
-const acknowledgement = [
-  "export type GatewayAcknowledgement = Pick<Configuration, 'generation' | 'recordDigest' | 'members'> &",
-  '  { position: number };',
-].join('\n');
-const acknowledgementImport = "import type { GatewayAcknowledgement } from '@opencrane/events';";
-
 function moveDelivery(destination) {
   const reads = original.repeat(2);
   writeFile(oldDelivery, [configuration, acknowledgement, reads].join('\n'));
