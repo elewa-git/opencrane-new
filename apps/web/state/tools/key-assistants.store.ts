@@ -51,6 +51,7 @@ function _checkedReply<Reply>(result: z.ZodSafeParseResult<Reply>): Reply
   return result.data;
 }
 
+/** Apply assistant choices only to the selected personal key and profile revision. */
 export class KeyAssistantsStore
 {
   private readonly serverId: Signal<string>;
@@ -66,11 +67,17 @@ export class KeyAssistantsStore
   private readonly pendingValue = signal<string | null>(null);
   private readonly messageValue = signal('Loading assistant choices…');
 
+  /** Show the assistants the member may choose for this connection. */
   readonly assistants = this.assistantsValue.asReadonly();
+  /** Keep the selected assistant ids together while the member edits them. */
   readonly allowed = this.allowedValue.asReadonly();
+  /** Check the selected profile against the latest personal connection settings. */
   readonly settings = this.settingsValue.asReadonly();
+  /** Prevent a second save while a request is in progress. */
   readonly busy = this.busyValue.asReadonly();
+  /** Retain the reference needed to check an unconfirmed change. */
   readonly pending = this.pendingValue.asReadonly();
+  /** Explain whether the choice is saved or still needs a check. */
   readonly message = this.messageValue.asReadonly();
 
   /** Use the profile and revision currently shown beside the assistant choices. */

@@ -34,15 +34,20 @@ function reportFailure(error: Error | undefined, operation: 'load' | 'save'): vo
   console.warn('Web access settings failed', diagnostic);
 }
 
+/** Keep the editable domain list and the revision needed to save it together. */
 export class WebDomainsStore {
   private readonly textValue = signal('');
   private readonly busyValue = signal(false);
   private readonly loadedValue = signal(false);
   private readonly messageValue = signal('Loading web access settings…');
 
+  /** Keep the administrator’s edited list until a reload or successful save. */
   readonly text = this.textValue.asReadonly();
+  /** Disable additional requests while reading or saving the list. */
   readonly busy = this.busyValue.asReadonly();
+  /** Permit a save only after reading the current settings. */
   readonly loaded = this.loadedValue.asReadonly();
+  /** Explain whether the settings were loaded or require further action. */
   readonly message = this.messageValue.asReadonly();
   private sequence = 0;
   private readonly request = new AbortController();

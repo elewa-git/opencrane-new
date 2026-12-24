@@ -1,3 +1,5 @@
+/** @file Connect the draft audience to checked recipient choices and keyboard focus. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, input, output, viewChild,
   type OnDestroy,

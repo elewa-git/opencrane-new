@@ -16,6 +16,7 @@ export class PersonalConnectionNoticeStore
   private assistantId: string | undefined;
   private request: AbortController | undefined;
 
+  /** Offer only connections required by the current assistant. */
   readonly needs = this.visibleNeeds.asReadonly();
 
   /** Clear the last assistant's names immediately, even while the new request is in flight. */

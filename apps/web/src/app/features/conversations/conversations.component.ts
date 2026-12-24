@@ -1,3 +1,5 @@
+/** @file Present saved conversations and their search controls to the signed-in member. */
+
 import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
 import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
@@ -8,6 +10,7 @@ import type {
   ConversationListRow, ConversationSection,
 } from '../../../../state/conversations/list/conversation-list.types';
 
+/** Keep navigation and keyboard focus with the visible conversation list. */
 @Component({
   selector: 'oc-conversations',
   imports: [NavigationMenuComponent, ChatIconComponent],
