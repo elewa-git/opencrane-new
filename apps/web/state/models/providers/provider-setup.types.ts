@@ -1,3 +1,5 @@
+/** @file Keep the provider draft, consent and pending changes separate throughout setup. */
+
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import type { ProviderRow } from './provider.types';
 
@@ -17,20 +19,40 @@ export const SetupStep = {
   Done: 'done',
 } as const;
 
+/** Limit the selected step to one of the available setup pages. */
 export type SetupStep = typeof SetupStep[keyof typeof SetupStep];
 
 /** Consent applies to exactly one model, provider revision and set of prices. */
 export type ModelTestConsent = {
-  providerId: string; revision: number; model: string; priceTableId: string;
+  /** Test only the connection the member approved. */
+  providerId: string;
+  /** Expire consent if the saved connection changes. */
+  revision: number;
+  /** Limit the test to the selected model. */
+  model: string;
+  /** Request fresh consent if the quoted prices change. */
+  priceTableId: string;
 };
 /** Keep the request id until the server can confirm the outcome. */
 export type PendingChange = {
-  commandId: string; expectedRevision: number; operation: string; notRecorded?: boolean;
+  /** Check the original request instead of creating a second change. */
+  commandId: string;
+  /** Reject an edit to a connection that has since changed. */
+  expectedRevision: number;
+  /** Tell the member which action is waiting for confirmation. */
+  operation: string;
+  /** Offer another submission only after confirming the change was not recorded. */
+  notRecorded?: boolean;
 };
 /** Track pending commands independently for each connection. */
 export type PendingChanges = Record<string, PendingChange>;
 /** Keep the provider choice and the entered name together. */
-export type ProviderDraft = { provider: ProviderRow['provider']; name: string };
+export type ProviderDraft = {
+  /** Choose the provider for the new connection. */
+  provider: ProviderRow['provider'];
+  /** Show a recognisable name for this connection. */
+  name: string;
+};
 /** Keep a stale read separate from a refusal of access. */
 export const LoadState = {
   /** Wait for the first provider list. */
@@ -47,6 +69,7 @@ export const LoadState = {
   Forbidden: 'forbidden',
 } as const;
 
+/** Identify the outcome of the latest provider read. */
 export type LoadState = typeof LoadState[keyof typeof LoadState];
 
 /** Use the same progress labels on a receipt and the setup summary. */
@@ -69,6 +92,7 @@ export const SetupProgress = {
   NotConfigured: 'not_configured',
 } as const satisfies Record<string, PresentationState>;
 
+/** Choose the progress message for a provider change. */
 export type SetupProgress = typeof SetupProgress[keyof typeof SetupProgress];
 
 /** Interpret provider answers without treating an uncertain paid test as settled. */
