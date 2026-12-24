@@ -25,8 +25,8 @@ tracks a new fact. [Edit](edit/README.md) corrects a specific revision.
 | [Reads](requests/memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
 | [Read results](requests/memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
-| [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
-| [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
+| [Readable scopes](memory-panel-data.ts) | Keep collections without read access out of the selector. |
+| [Save input](memory-panel-store-input.ts) | Use [the command validator](../../../../libs/protocol/main/src/memory/save.ts) for the draft and explain any text or audience errors. |
 | [Save](save/memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
 [The Forget store](forget/memory-forget.store.ts) tracks the exact revision being
@@ -60,5 +60,5 @@ No fact text goes into browser storage.
 Run the panel tests from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts' --include='../state/memory/**/*.spec.ts'
 ```

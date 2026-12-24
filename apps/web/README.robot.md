@@ -1441,9 +1441,13 @@ can be replaced and restored. The model-registry spec checks replacement on an e
 A receipt for another scope leaves the command unconfirmed.
 Save, Edit and Forget use the [same outcomes](../../libs/protocol/memory/receipts/src/receipt-values.ts)
 as the validators. An accepted removal hides the fact before cleanup finishes.
-The store counts UTF-8 bytes
-and applies the server's text rules before enabling Store. Preference is available
-only in person memory. Trusted source references come only from an authorised fact
+[Save and Edit](state/memory/memory-panel-store-input.ts) check drafts with
+the [save command's text validator](../../libs/protocol/main/src/memory/save.ts).
+The byte count drives the counter and distinguishes a length error from an
+unsupported character. The [draft tests](state/memory/save/memory-input.spec.ts)
+check that length takes priority over character errors and both precede
+audience checks. Only personal Memory accepts preferences.
+Trusted source references come only from an authorised fact
 detail read; the server checks them again. A saved receipt follows an accepted event.
 `memory_busy` waits for `Retry-After` before offering the same command again. If the
 reply may have been lost, Check status only reads

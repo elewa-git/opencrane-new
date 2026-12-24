@@ -22,7 +22,8 @@ removal from completed cleanup.
 
 [Server](../../../../../apps/server/src/memory/README.md) checks access
 before accepting a change. [Web](../../../../../apps/web/state/memory/README.md)
-checks each receipt against the request. These checks make no network calls.
+checks draft text with the same validator before sending a save or an
+edit. It checks each receipt against the request. These checks make no network calls.
 
 ## How to run or test it
 

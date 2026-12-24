@@ -23,5 +23,7 @@ checks the receipt before the form confirms the result.
 
 ## How to run or test it
 
-Run the [panel tests](../README.md#how-to-run-or-test-it) for text limits,
-scope changes, retries and recovery of a lost reply.
+[Draft examples](memory-input.spec.ts) cover byte limits, invalid characters
+and who may save a preference. Run them alongside the
+[panel tests](../README.md#how-to-run-or-test-it) for scope changes, retries
+and recovery of a lost reply.

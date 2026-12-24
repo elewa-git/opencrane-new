@@ -908,6 +908,11 @@ positive expected revision. The path must contain only a string `scopeId`
 and a `memoryId` that passes the Events record id check. Memory resolves
 the scope and checks access before reading the body.
 
+Web imports `commandInput` from `@opencrane/protocol/memory/save`.
+Its `shape.text` field checks the draft before the member has chosen
+all the other fields. [Web](../../../apps/web/state/memory/README.md)
+provides feedback. Server checks the full command again.
+
 Use `memoryAgentCorrectionCommandSchema` for assistant corrections. It
 requires `dependsOn`, even for an empty list. A human correction refuses
 this field. The [target tests](test/memory-target.test.ts) cover both forms.
