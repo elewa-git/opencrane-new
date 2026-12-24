@@ -8,14 +8,13 @@ import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { privateRecall } from '../private/private-recall.ts';
 import { BridgeGate } from '../bridge/bridge-gate.ts';
-import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
-import type { Grant, TurnRunnerState } from './active/runner.types.ts';
+import type { Grant, TurnControls, TurnRunnerState } from './active/runner.types.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
 import { itemReport } from '../reports/item-reports.ts';
@@ -49,8 +48,7 @@ class TurnRunner {
   private readonly interrupts = new WeakMap<Turn, Promise<void>>();
   private readonly grantInstalls = new Map<string, { pending: number; terminal: boolean }>();
   private readonly driver: TurnDriver;
-  private readonly approvals: Pick<ReturnType<typeof approvalHolds>, 'endThread'>
-    & Partial<Pick<ReturnType<typeof approvalHolds>, 'stop' | 'size'>> | undefined;
+  private readonly approvals: TurnControls['approvals'];
   private readonly loads: ReturnType<typeof threadLoads>;
   private readonly routines: ReturnType<typeof routineThreads>;
   private readonly reports: TurnReports;
@@ -75,8 +73,7 @@ class TurnRunner {
     send: (report: BridgeReport) => void,
     closeCurrentSocket: (code: number, reason: string) => void,
     signal: (value: Record<string, unknown>) => void,
-    approvals: Pick<ReturnType<typeof approvalHolds>, 'endThread'>
-    & Partial<Pick<ReturnType<typeof approvalHolds>, 'stop' | 'size'>> | undefined,
+    approvals: TurnControls['approvals'],
   ) {
     this.driver = driver;
     this.approvals = approvals;
@@ -1016,8 +1013,7 @@ export function turnRunner(
   send: (report: BridgeReport) => void,
   closeCurrentSocket: (code: number, reason: string) => void,
   signal: (value: Record<string, unknown>) => void = ignoreSignal,
-  approvals?: Pick<ReturnType<typeof approvalHolds>, 'endThread'>
-    & Partial<Pick<ReturnType<typeof approvalHolds>, 'stop' | 'size'>>,
+  approvals?: TurnControls['approvals'],
 ) {
   return new TurnRunner(driver, journal, send, closeCurrentSocket, signal, approvals);
 }
