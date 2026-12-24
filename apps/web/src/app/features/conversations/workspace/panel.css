@@ -1,3 +1,0 @@
-/* Load panel rules in the same order for the desktop panel and phone drawer. */
-@import './panel/panel.css';
-@import './activity/tool-details.css';

@@ -79,9 +79,7 @@ const earlierPageThresholdPixels = 120;
   ],
   providers: [ChatSessionStore, AiUsage, WebSocketStore, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
-  styleUrls: [
-    './workspace.component.css', '../markdown/transcript.css', './panel.css',
-  ],
+  styleUrl: './workspace.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:keydown)': 'shortcut($event)',
