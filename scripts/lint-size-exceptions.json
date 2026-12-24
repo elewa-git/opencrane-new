@@ -5,11 +5,6 @@
     "max": 1001
   },
   {
-    "file": "apps/server/src/chat/bridge-conversation.ts",
-    "rule": "max-lines",
-    "max": 520
-  },
-  {
     "file": "apps/server/test/approvals.test.ts",
     "rule": "max-lines",
     "max": 1686

@@ -4,7 +4,6 @@ import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUp
   from '@opencrane/conversations/bridge-input';
 import { assistantTurnIdentity } from '@opencrane/agents';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
-/* eslint max-lines: ["error", { max: 520, skipBlankLines: true, skipComments: true }] */
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import type { createRoutineWake } from './routine-wake.ts';
 import { childRequestHeld } from '@opencrane/conversations';
