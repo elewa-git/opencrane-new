@@ -3,7 +3,7 @@ import { assert, describe, expect, it } from 'vitest';
 import {
   computerViewRefusedDataSchema,
   computerViewStoppedDataSchema,
-} from '@opencrane/events-computers/views';
+} from '@opencrane/events-computers-viewing/views';
 import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,

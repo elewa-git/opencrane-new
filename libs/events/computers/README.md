@@ -10,8 +10,9 @@ access. These checks run without a live machine or a database connection.
 
 ## Main files
 
-[Computer records](main/README.md) cover lifecycle changes, profiles,
-earlier changes of control and read-only desktop sessions.
+[Computer records](main/README.md) cover lifecycle changes, profiles and
+earlier changes of control. [Viewing](viewing/README.md) checks each
+read-only desktop session and each refusal to start one.
 
 ## How it connects
 
@@ -21,6 +22,6 @@ whether a member can see a particular desktop.
 
 ## How to run or test it
 
-Run the [record checks](main/README.md#how-to-run-or-test-it) from the
-repository root. The examples distinguish changes to the Computer from
+Run the [record checks](main/README.md#how-to-run-or-test-it) and
+[view checks](viewing/README.md#how-to-run-or-test-it) from the repository root. The examples distinguish changes to the Computer from
 other activity recorded while it is running.

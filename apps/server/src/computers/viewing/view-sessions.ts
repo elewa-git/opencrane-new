@@ -1,8 +1,8 @@
 /** @file Issue short-lived view tickets and close open sessions when Server stops. */
 import { randomBytes } from 'node:crypto';
 
-import { ViewStop } from '@opencrane/events-computers/views';
-import type { ViewStopReason } from '@opencrane/events-computers/views.types';
+import { ViewStop } from '@opencrane/events-computers-viewing/views';
+import type { ViewStopReason } from '@opencrane/events-computers-viewing/views.types';
 
 import type { ViewTicket } from './view-sessions.types.ts';
 

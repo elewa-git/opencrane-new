@@ -1,9 +1,9 @@
 /** @file Admit read-only desktop sessions and record refusals or the end of a view. */
-import { ViewRefusal, ViewStop } from '@opencrane/events-computers/views';
+import { ViewRefusal, ViewStop } from '@opencrane/events-computers-viewing/views';
 import type {
   ViewRefusalReason,
   ViewStopReason as StopReason,
-} from '@opencrane/events-computers/views.types';
+} from '@opencrane/events-computers-viewing/views.types';
 import {
   viewRequestHeader, viewRequestMarker, ViewCloseCode,
 } from '@opencrane/protocol-computers-viewing/values';

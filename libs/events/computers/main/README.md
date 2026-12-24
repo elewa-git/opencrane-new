@@ -1,13 +1,13 @@
-# Computer events
+# Computer lifecycle and profiles
 
 ## What this is
 
-Check recorded Computer lifecycle changes, profiles, desktop views and earlier changes of control.
+Check recorded Computer lifecycle changes, profiles and earlier changes of control.
 
 An assistant runs on an isolated Computer. The silo records when that
-Computer is claimed, ready, suspended, resumed, lost or retired. A desktop
-view lets a member see the screen for a limited time. Taking control requires
-a separate decision.
+Computer is claimed, ready, suspended, resumed, lost or retired. A [desktop
+view](../viewing/README.md) lets a member watch the screen for a limited
+time. Taking control requires a separate decision.
 
 [Lifecycle checks](src/lifecycle.ts) let Auth and Server identify the last
 change to the Computer without counting someone watching its desktop.
@@ -23,7 +23,7 @@ processes. This package starts no Pod and has no access to the desktop.
 ```mermaid
 flowchart LR
   store["Event store<br/>write and replay"] -.-> registry["Events<br/>registered records"]
-  server["Server<br/>desktop sessions"] -.-> computers
+  server["Server<br/>Computer history"] -.-> computers
   registry -.-> computers["Computer events<br/>record checks"]
   computers -.-> fields["Shared fields<br/>identifiers and digests"]
 ```
@@ -33,7 +33,6 @@ flowchart LR
 - Check which assistant and Computer a lifecycle record identifies.
 - Check the profile image, installed program inventory and built-in tools.
 - Read earlier records that identify who took control and who returned it.
-- Check the time limit on a desktop view and the reason it ended.
 
 ## Processes it handles
 

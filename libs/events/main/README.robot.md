@@ -27,8 +27,9 @@ Import common money, digest, reason, text and identifier checks from
 - Look up one definition or list registered names with
   [`@opencrane/events/event-lookup`](src/event-lookup.ts). Import
   [`@opencrane/events/registry`](src/registry.ts) to iterate over every definition.
-- Check Computer lifecycle records, desktop views and tool profiles using the
-  [Computer event modules](../computers/main/README.robot.md). The registry accepts
+- Check lifecycle changes and tool profiles with the
+  [Computer event modules](../computers/main/README.robot.md). Check desktop
+  sessions with [Viewing](../computers/viewing/README.robot.md). The registry accepts
   both earlier and current takeover records.
 - Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
   Importing subscriptions does not start a worker.

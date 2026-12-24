@@ -1,16 +1,14 @@
 # Computer record validators
 
-Keep the fields used to record a Computer and desktop access independent of the running service.
+Keep the fields used to record a Computer and its profile independent of the running service.
 
 ## What it is responsible for
 
-Check saved lifecycle changes, tool profiles and the records of desktop access.
+Check saved lifecycle changes, tool profiles and the earlier changes of control.
 
 ## Main files
 
 - [Lifecycle](lifecycle.ts) names claims, readiness and retirement and checks each record.
-- [Views](views.ts) checks read-only desktop sessions, stops and refused attempts.
-- [View reason types](views.types.ts) give Server the choices accepted during replay.
 - [Takeover](takeover.ts) accepts the earlier start and end records.
 - [Toolset](toolset.ts) checks the image, program inventory and built-in tool settings.
 

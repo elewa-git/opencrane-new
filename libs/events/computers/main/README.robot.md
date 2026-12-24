@@ -17,14 +17,7 @@ names before rebuilding state. Pass `containsLifecycleEvent` directly to
 `filter` or `findLast` for rows containing an event. The [independent examples](test/lifecycle.test.ts)
 include chat, viewing and control activity that must leave the selection alone.
 
-## Desktop access
-
-Import `@opencrane/events-computers/views` for the read-only session, stop
-and refusal checks. Use `ViewStop` for a session that has started and
-`ViewRefusal` for a failed attempt. Import `ViewStopReason` and
-`ViewRefusalReason` from `@opencrane/events-computers/views.types`.
-A session has an expiry with a time zone. A refusal
-identifies the attempt and can omit the conversation.
+## Earlier changes of control
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end
 records. [Computer events](../../main/src/bridge-events.ts) accept those records

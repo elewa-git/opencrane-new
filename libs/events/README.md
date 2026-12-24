@@ -13,7 +13,8 @@ Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Use [Assistant records](agents/README.md) for owners, initial grants and settings.
 Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
 [Computer events](computers/README.md) include
-[lifecycle records, profiles and desktop views](computers/main/README.md).
+[lifecycle records and profiles](computers/main/README.md) and
+[desktop views](computers/viewing/README.md).
 Use [Connection events](connections/README.md) for the
 [secret reference check](connections/main/README.md) shared by accounts and providers.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.

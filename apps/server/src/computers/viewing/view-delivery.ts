@@ -1,6 +1,6 @@
 /** @file Stop desktop traffic whenever the viewer loses permission or the session expires. */
 import { monotonicClock, type LeaseClock } from '@opencrane/computers-viewing/lease';
-import { ViewStop } from '@opencrane/events-computers/views';
+import { ViewStop } from '@opencrane/events-computers-viewing/views';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 
