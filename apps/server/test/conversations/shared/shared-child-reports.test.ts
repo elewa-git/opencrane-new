@@ -2,12 +2,14 @@
 import assert from 'node:assert/strict';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ZodError } from 'zod';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport } from '../../../src/chat/reports.ts';
 import { sharedContext } from '@opencrane/conversations-context/shared';
-import { chatHistory } from '@opencrane/conversations/commands';
+import * as commands from '@opencrane/conversations/commands';
+import { turnContextFor, TurnContextUnavailable } from '@opencrane/conversations/turn-context';
 
 /** Keep the recorded values independent of the code that validates a shared reply. */
 const Saved = {
@@ -18,6 +20,9 @@ const Saved = {
   NextInput: 'next',
   TurnStarted: 'agent.turn_started',
   SharedChild: 'shared_child',
+  SharedOnly: 'shared_only',
+  SharedError: 'Shared context unavailable',
+  PrivateError: 'Private context unavailable',
   Human: 'human',
   Text: 'text',
   Completed: 'completed',
@@ -46,15 +51,17 @@ async function close()
 }
 afterEach(close);
 
-async function setup(start: EventPayload | undefined, source: string = Saved.Server)
+async function setup(start: EventPayload | undefined, source: string = Saved.Server, shared = true)
 {
   nats = await natsFixture();
 
-  const creation = { conversationId: 'child', createdBy: 'alice', mode: Saved.AgentSession,
-    contextKind: Saved.SharedChild, assistantId: 'assistant', payingGroupId: 'sales',
+  const session = { conversationId: 'child', createdBy: 'alice', mode: Saved.AgentSession,
+    assistantId: 'assistant', payingGroupId: 'sales' };
+  const child = { ...session, contextKind: Saved.SharedChild,
     initialJoins: [{ participantId: 'alice', parentJoinEventId: 'join', parentJoinPosition: 1 }],
     origin: { parentConversationId: 'parent', sourceMessageId: 'source', sourcePosition: 2,
       intentEventId: 'intent', intentPosition: 3, requestId: 'request', firstInputId: 'input' } };
+  const creation = shared ? child : session;
   const message = { conversationId: 'child', authorId: 'alice', authorKind: Saved.Human,
     contentType: Saved.Text, ...({ utterance: 'Shared question' }) };
   const rows = [
@@ -68,6 +75,44 @@ async function setup(start: EventPayload | undefined, source: string = Saved.Ser
     await nats.seed([saved]);
   }
 }
+
+const historyFailures = [
+  { shared: true, reason: Saved.SharedError },
+  { shared: false, reason: Saved.PrivateError },
+];
+
+async function refusesMalformedHistory(test: typeof historyFailures[number])
+{
+  await setup(undefined, Saved.Server, test.shared);
+  const options = { store: nats.store, silo: context.silo };
+  const sharingClass = test.shared ? Saved.SharedOnly : undefined;
+  const binding = { requesterId: admitted.requesterId, executionMode: Saved.Restricted, sharingClass };
+  const rows = await commands.chatHistory(nats.store, context.silo, admitted.conversationId);
+  const posted = rows[1];
+  assert.ok(posted);
+  assert.equal(posted.event.type, Saved.Posted);
+  // A symbol cannot be stored in JSON. Supply it after reading the real history.
+  const data: EventPayload = {};
+  const invalidKey = Symbol('invalid field');
+  const property = { value: true, enumerable: true };
+  Object.defineProperty(data, invalidKey, property);
+  const previous = { ...posted.event, id: 'previous', data };
+  const earlier = { sequence: posted.sequence - 1, event: previous };
+  const history = vi.spyOn(commands, 'chatHistory');
+  history.mockResolvedValue([earlier, ...rows]);
+  try {
+    await turnContextFor(options, admitted, binding);
+    assert.fail('Expected the invalid event field to prevent admission');
+  } catch (error) {
+    assert.ok(error instanceof TurnContextUnavailable);
+    assert.equal(error.message, test.reason);
+    assert.ok(error.cause instanceof ZodError);
+  } finally {
+    history.mockRestore();
+  }
+}
+const unavailableContexts = it.each(historyFailures);
+unavailableContexts('keeps the event field error behind $reason', refusesMalformedHistory);
 
 const refusals = [
   { name: 'no admitted start', start: undefined, patch: {} },
@@ -86,7 +131,7 @@ async function refusesOutput(test: typeof refusals[number])
   const report = { ...output, ...test.patch };
   const reportAttempt = expect(recordReport(nats.store, context, report));
   await reportAttempt.rejects.toThrow();
-  const savedHistory = expect(await chatHistory(nats.store, 'test', 'child'));
+  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
   savedHistory.toHaveLength(2);
 }
 const refusedStarts = it.each(refusals);
@@ -97,7 +142,7 @@ async function refusesUntrustedStart()
   await setup(admitted, 'computer-bridge');
   const outputAttempt = expect(recordReport(nats.store, context, output));
   await outputAttempt.rejects.toThrow();
-  const savedHistory = expect(await chatHistory(nats.store, 'test', 'child'));
+  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
   savedHistory.toHaveLength(2);
 }
 it('refuses output when the first saved start was not admitted by the server', refusesUntrustedStart);
@@ -116,7 +161,7 @@ async function acceptsOutputAndReplay()
   const next = { ...output, sequence: 2, previousSequence: 1 };
   const nextAttempt = expect(recordReport(nats.store, context, next));
   await nextAttempt.rejects.toThrow();
-  const savedHistory = expect(await chatHistory(nats.store, 'test', 'child'));
+  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
   savedHistory.toHaveLength(3);
 }
 it('saves admitted shared output and only accepts its exact replay after closure',
@@ -125,7 +170,7 @@ it('saves admitted shared output and only accepts its exact replay after closure
 async function selectsCompletedSharedExchanges()
 {
   await setup(admitted);
-  const rows = await chatHistory(nats.store, 'test', 'child');
+  const rows = await commands.chatHistory(nats.store, 'test', 'child');
   let sequence = rows.at(-1)!.sequence;
   function save(type: string, turnId: string, text?: string, authorId: string = Saved.Participant)
   {
@@ -183,7 +228,7 @@ it('rebuilds completed shared exchanges and time-only unfinished records at the 
 async function boundsSharedExchanges()
 {
   await setup(admitted);
-  const rows = await chatHistory(nats.store, 'test', 'child');
+  const rows = await commands.chatHistory(nats.store, 'test', 'child');
   const first = rows[1]!;
   for (let index = 0; index < 4; index++) {
     const id = `large-${index}`;
@@ -229,7 +274,7 @@ async function acceptsRefusalBeforeThreadCreation()
   };
   assert.equal(await recordReport(nats.store, context, failure), 'recorded');
   assert.equal(await recordReport(nats.store, context, failure), 'duplicate');
-  const rows = await chatHistory(nats.store, 'test', binding.conversationId);
+  const rows = await commands.chatHistory(nats.store, 'test', binding.conversationId);
   const rowsCheck = expect(rows);
   rowsCheck.toHaveLength(3);
   assert.equal(rows.at(-1)?.event.type, failure.type);
@@ -262,7 +307,7 @@ async function rejectsUnboundFailure(testCase: typeof refusalBindingCases[number
     type: Saved.TurnFailed, sequence: 1, previousSequence: 0 };
   const failureAttempt = expect(recordReport(nats.store, context, failure));
   await failureAttempt.rejects.toThrow();
-  const savedHistory = expect(await chatHistory(nats.store, 'test', 'child'));
+  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
   savedHistory.toHaveLength(2);
 }
 const unboundFailures = it.each(refusalBindingCases);
@@ -279,7 +324,7 @@ async function rejectsUntrustedRefusal()
     type: Saved.TurnFailed, sequence: 1, previousSequence: 0 };
   const failureAttempt = expect(recordReport(nats.store, context, failure));
   await failureAttempt.rejects.toThrow();
-  const savedHistory = expect(await chatHistory(nats.store, 'test', 'child'));
+  const savedHistory = expect(await commands.chatHistory(nats.store, 'test', 'child'));
   savedHistory.toHaveLength(2);
 }
 it('rejects a shared terminal failure when the refusal was not saved by the server',
