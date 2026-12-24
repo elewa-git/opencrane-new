@@ -1,3 +1,5 @@
+/** @file Let the organisation manage its OpenAI connection alongside its spending settings. */
+
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
@@ -6,6 +8,7 @@ import {
 import { ProviderStatus } from '../../../../../state/models/providers/provider.types';
 import { ProviderControls } from './provider-controls';
 
+/** Show the connection controls available to the current administrator. */
 @Component({
   selector: 'oc-org-openai-connection',
   imports: [OverlayPanelComponent],
@@ -16,7 +19,9 @@ import { ProviderControls } from './provider-controls';
 export class OrgOpenAiConnectionComponent extends ProviderControls
 {
   protected readonly providerStatus = ProviderStatus;
+  /** Notify the organisation page when protected settings can no longer be read. */
   readonly accessRefused = output<void>();
+  /** Refresh displayed spending after a change to this connection. */
   readonly spendingChanged = output<void>();
   protected override readonly store = new OrgOpenAiConnectionStore(
     this.view,

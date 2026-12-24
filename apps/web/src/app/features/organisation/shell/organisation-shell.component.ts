@@ -1,3 +1,5 @@
+/** @file Keep organisation navigation in step with the permissions of the active page. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
   organisationPageLabel,

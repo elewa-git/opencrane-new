@@ -1,3 +1,5 @@
+/** @file Let an administrator review who can use a model and update individual grants. */
+
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
@@ -8,6 +10,7 @@ import {
   AccessPhase, GrantAction, type AccessOutcome, type Kind,
 } from '../../../../../state/models/providers/model-access.types';
 
+/** Connect the selected model and current access to the grant editor. */
 @Component({
   selector: 'oc-model-access-editor', imports: [OverlayPanelComponent, NgTemplateOutlet],
   templateUrl: './model-access-editor.component.html', styleUrl: '../../../elements/access-editor.css',
@@ -15,10 +18,15 @@ import {
 })
 export class ModelAccessEditorComponent implements OnDestroy
 {
+  /** Identify a model already selected by the containing page. */
   readonly inlineModel = input('');
+  /** Report the saved access change to the registry. */
   readonly outcome = output<AccessOutcome>();
+  /** Stop showing grant controls after the page loses access. */
   readonly denied = input(false);
+  /** Show which tasks depend on the selected model. */
   readonly routing = input<TaskRouting>({});
+  /** Ask the page to clear protected details when access is refused. */
   readonly lostAccess = output<void>();
 
   protected readonly store = new ModelAccessStore(

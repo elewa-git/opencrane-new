@@ -1,3 +1,5 @@
+/** @file Show available model providers and the controls for changing keys and access. */
+
 import { ProviderChatComponent } from './provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
@@ -11,6 +13,7 @@ import { ProviderKind, type ProviderRow } from '../../../../../state/models/prov
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
 import { ProviderControls, inputValue } from './provider-controls';
 
+/** Return keyboard focus to the affected provider after an edit or a key change. */
 @Component({
   selector: 'oc-models',
   imports: [SharedStateComponent, OverlayPanelComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,

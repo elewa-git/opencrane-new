@@ -1,3 +1,5 @@
+/** @file Show the current sign-in result without echoing untrusted account details. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type AfterViewInit, type OnDestroy,
@@ -29,6 +31,7 @@ const REJECTION_COPY = {
   },
 } as const;
 
+/** Offer sign-in or retry after the browser checks the current session. */
 @Component({
   selector: 'oc-sign-in',
   imports: [SharedStateComponent, PaperSurface, DogEar, SignOutComponent],
