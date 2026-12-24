@@ -16,7 +16,7 @@ import {
 } from '@opencrane/events-models-providers';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';

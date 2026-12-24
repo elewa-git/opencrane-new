@@ -21,9 +21,6 @@ export const correlationIdsSchema = z
   })
   .strict();
 
-/** Link events for one conversation, turn, permit, reservation or approval. */
-export type CorrelationIds = z.infer<typeof correlationIdsSchema>;
-
 /** Identify the person, agent or system that caused an event when one was recorded. */
 export const principalSchema = z
   .object({
@@ -31,9 +28,6 @@ export const principalSchema = z
     kind: z.enum(['human', 'agent', 'system']),
   })
   .strict();
-
-/** Describe the cause of a saved change without implying permission to make another. */
-export type Principal = z.infer<typeof principalSchema>;
 
 const reportReceipt = z.object({ sequence: z.int().positive(),
   digest: z.string().regex(/^[a-f0-9]{64}$/u) }).strict();
@@ -78,8 +72,3 @@ export function eventEnvelopeSchema<DataSchema extends z.ZodType>(dataSchema: Da
     })
     .strict();
 }
-
-/** Use the event definition’s schema to recover the type of a checked payload. */
-export type EventEnvelope<DataSchema extends z.ZodType = z.ZodUnknown> = z.infer<
-  ReturnType<typeof eventEnvelopeSchema<DataSchema>>
->;

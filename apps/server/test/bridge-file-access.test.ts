@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it } from 'vitest';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';

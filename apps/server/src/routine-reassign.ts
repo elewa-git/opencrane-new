@@ -6,7 +6,7 @@ import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencran
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { legacyMemberRole, type RoutineState } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readActiveMember } from '@opencrane/people';
 import { ownershipWriteAccess } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';

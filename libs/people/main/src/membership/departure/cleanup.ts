@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,
   type Query } from '@opencrane/projections';

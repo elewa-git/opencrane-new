@@ -6,7 +6,7 @@ import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/prot
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';

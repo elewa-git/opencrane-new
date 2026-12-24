@@ -1,6 +1,6 @@
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream, memberAuthorisation } from '../members.ts';
 import type { Binding } from '../client.ts';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';

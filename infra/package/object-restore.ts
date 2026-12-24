@@ -5,7 +5,7 @@ import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import type { storageClient } from '@opencrane/files';
 import { captureBounds, descriptorSchema } from './event-backup.ts';

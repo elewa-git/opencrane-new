@@ -4,7 +4,7 @@ import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';

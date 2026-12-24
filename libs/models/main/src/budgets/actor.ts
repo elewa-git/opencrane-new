@@ -20,7 +20,7 @@ import {
 } from '@opencrane/events';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { checkedManagedReservation } from '@opencrane/budgets-reservations';
 import { budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';

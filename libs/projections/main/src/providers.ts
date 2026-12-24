@@ -5,7 +5,7 @@ import {
   providerDrainSchema,
   providerRetiredSchema,
 } from '@opencrane/events-models-providers';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from './runner.ts';
 import type { Query } from './db.ts';
 

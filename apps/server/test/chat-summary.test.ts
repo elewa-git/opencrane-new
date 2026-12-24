@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterEach, expect, it, vi } from 'vitest';
 import { readEventAt, wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads,
   natsFixture } from '@opencrane/event-store/testing';
 

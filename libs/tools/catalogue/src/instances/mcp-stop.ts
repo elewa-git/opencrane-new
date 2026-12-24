@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import { mcpInstanceStopSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

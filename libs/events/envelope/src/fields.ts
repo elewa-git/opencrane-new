@@ -1,7 +1,7 @@
 /** @file Read selected payload fields without rechecking the envelope during replay. */
 import { z } from 'zod';
 
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from './envelope.types.ts';
 
 // Reuse the record check when replaying a long stream. Never cache a parsed payload.
 const eventFieldsSchema = z.record(z.string(), z.unknown());

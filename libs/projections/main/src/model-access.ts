@@ -1,6 +1,6 @@
 /** @file Rebuild model grants and recipient names for the access list shown to admins. */
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { GrantEventType, GrantState } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';

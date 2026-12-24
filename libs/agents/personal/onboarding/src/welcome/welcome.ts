@@ -13,7 +13,7 @@ import {
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';

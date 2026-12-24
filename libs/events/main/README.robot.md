@@ -17,8 +17,9 @@ Import common money, digest, reason, text and identifier checks from
   [`@opencrane/events-grants`](../grants/README.robot.md).
 
 - Import metadata types from
-  [`@opencrane/events-envelope`](../envelope/src/envelope.ts). They do not load the event registry.
-  Its `EventSource` names the Server and Models writers. Other writers can still
+  [`@opencrane/events-envelope/types`](../envelope/src/envelope.types.ts).
+  The [validators](../envelope/src/envelope.ts) do not load the event registry.
+  `EventSource` names the Server and Models writers. Other writers can still
   supply their own source. The name alone cannot establish permission.
 - Build each catalogue entry with [`@opencrane/events-definitions`](../definitions/README.robot.md).
   The registry combines those entries and keeps their examples in catalogue order.

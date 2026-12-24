@@ -82,7 +82,7 @@ import { checkOriginal, appendGrant, prepareTargets }
   from '@opencrane/tools-catalogue/access-changes';`;
 const grantOperationImports = `import { z } from 'zod';
 import { legacyMemberRole } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';

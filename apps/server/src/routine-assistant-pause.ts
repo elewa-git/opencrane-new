@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { foldRoutineHistory, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineControlSchema, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineDeactivation } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 

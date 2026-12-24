@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { budgetReservedDataSchema } from '@opencrane/events/budget-reservations';
 import { parseEventByType } from '@opencrane/events/parse';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection, Query } from '@opencrane/projections';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget, stateSchema } from '@opencrane/budgets-replay/snapshot';

@@ -12,7 +12,7 @@ import {
   onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
 } from '@opencrane/events/survey';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readStreamSummary, readEventAt, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 type HistoryOptions = Pick<OnboardingOptions, 'store' | 'silo'>;

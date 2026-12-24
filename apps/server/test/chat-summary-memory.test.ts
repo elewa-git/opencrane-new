@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 
 import { messagePostedDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

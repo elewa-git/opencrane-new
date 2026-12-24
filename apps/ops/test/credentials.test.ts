@@ -8,7 +8,7 @@ import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 import { tokenIssuer } from '@opencrane/auth';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { computerCredentials } from '@opencrane/auth';
 import { field, history, lifecycleHandlers, resumeComputer, suspendComputer } from '@opencrane/computers';
 

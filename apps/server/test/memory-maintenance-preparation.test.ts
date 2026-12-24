@@ -8,7 +8,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { providerSecrets } from '@opencrane/secrets';

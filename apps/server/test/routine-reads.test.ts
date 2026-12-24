@@ -8,7 +8,7 @@ import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fix
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { routineControlSchema, routineDefinitionSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { routineMetadataSchema } from '../src/routine-read.ts';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

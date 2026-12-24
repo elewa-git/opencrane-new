@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'vitest';
 import { jetstream, jetstreamManager } from '@nats-io/jetstream';
 import { TimeoutError } from '@nats-io/transport-node';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { EventStore } from '../src/index.ts';
 import { countReads, event, natsFixture } from './testing.ts';
 

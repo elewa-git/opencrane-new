@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { conversationProseSchema } from '@opencrane/events-conversations-prose';
 
 const id = z.string().min(1).max(300);

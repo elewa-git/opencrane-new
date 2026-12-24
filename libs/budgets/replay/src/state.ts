@@ -6,7 +6,7 @@ import {
 } from '@opencrane/budgets-reservations';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   BudgetPeriod, BudgetStopCause, budgetExhaustedDataSchema, budgetStopReasonSchema,
 } from '@opencrane/events-budgets/limits';

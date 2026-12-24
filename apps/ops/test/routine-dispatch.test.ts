@@ -6,7 +6,7 @@ import { createEventStore } from '@opencrane/event-store';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { foldRoutine, routineMissedSchema, type RoutineState } from '@opencrane/events';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';

@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 const id = recordIdSchema;
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);

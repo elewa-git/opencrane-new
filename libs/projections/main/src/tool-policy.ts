@@ -14,7 +14,7 @@ import {
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import {
   mcpServerDiscoveredDataSchema,
   mcpHostedStartObservedSchema,

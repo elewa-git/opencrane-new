@@ -7,7 +7,7 @@ import {
   memoryCleanupRecordedDataSchema,
   type MemoryIdentity,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { registerHandler } from '@opencrane/handlers';
 import { memoryIdentity, memoryErasureHistory, type memoryKeys,

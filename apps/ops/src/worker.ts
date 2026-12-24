@@ -44,7 +44,7 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 import { runRoutineScheduler } from './routine-production.ts';
 import { createLiveProjectionRunner } from './projection-reader.ts';
 import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';
 
 function required(name: string): string {

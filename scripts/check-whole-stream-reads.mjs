@@ -323,7 +323,7 @@ function migrationAfterExtraction(content, program) {
   const movedImports = [
     "import { randomUUID } from 'node:crypto';",
     "import { parseEventByType } from '@opencrane/events/parse';",
-    "import type { EventEnvelope } from '@opencrane/events-envelope';",
+    "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
   ].join('\n');
   if (!builder || !target)
     return;

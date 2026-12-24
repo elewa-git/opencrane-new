@@ -11,7 +11,7 @@ import type { SessionAssistant } from '@opencrane/events-agents/types';
 import { egressPolicySubject, egressObservationId, legacyMemberRole } from '@opencrane/events';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields } from '@opencrane/events-envelope/fields';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readEgressDomains } from '@opencrane/isolation';
 import { egressHistory } from './egress-history.ts';
 import { BudgetRefused, requireBudget } from '../budgets/budget-refusal.ts';

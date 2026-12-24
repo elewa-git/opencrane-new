@@ -9,7 +9,8 @@ Check the common event fields and the data a reader expects.
 ## Main files
 
 [Envelope](envelope.ts) checks identifiers, the optional principal and report
-ordering. [Payload readers](fields.ts) check individual data fields using
+ordering. [Record types](envelope.types.ts) describe the result of a successful check.
+[Payload readers](fields.ts) check individual data fields using
 the schema supplied by a caller.
 
 ## How it connects

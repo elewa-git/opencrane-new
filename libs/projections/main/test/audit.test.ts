@@ -4,7 +4,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { eventRegistry } from '@opencrane/events/registry';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history/types';
 import type { Query } from '../src/db.ts';
 import { createLogger } from '@opencrane/observability';

@@ -9,7 +9,7 @@ import {
   onboardingCompletedDataSchema,
   welcomeArchiveSetDataSchema,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

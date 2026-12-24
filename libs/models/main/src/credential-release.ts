@@ -4,7 +4,7 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CompanyCredentialRelease, CredentialRelease as Release }
   from '@opencrane/events-tools-credentials/types';

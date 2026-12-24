@@ -3,7 +3,7 @@ import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { verifyHostedImage, inspectHostedLicences, inspectHostedVulnerabilities }
   from '@opencrane/tools';
 import { readHostedImageScanAttempt } from '@opencrane/tools';

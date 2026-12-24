@@ -6,7 +6,7 @@ import {
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
 } from '@opencrane/events-people-ownership';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 function value(event: EventEnvelope, name: string): unknown {
   if (typeof event.data !== 'object' || event.data === null) {

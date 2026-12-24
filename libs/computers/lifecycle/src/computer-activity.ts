@@ -8,7 +8,7 @@ import {
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events-people-membership';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 
 type Activity = { time: number; openTurns: Set<string> };

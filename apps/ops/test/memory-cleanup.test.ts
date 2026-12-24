@@ -10,7 +10,7 @@ import {
   memoryCleanupRecordedEventSchema,
   type MemoryIdentity,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { dispatcherHandlerNames } from '@opencrane/handlers';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from '@opencrane/projections';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 

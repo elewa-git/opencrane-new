@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { foldRoutine, routineControlSchema, type RoutineState } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';

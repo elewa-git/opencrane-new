@@ -8,7 +8,7 @@ import {
   routineStopSchema,
   type RoutineState,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
 import type { BudgetState } from '@opencrane/budgets-replay/types';

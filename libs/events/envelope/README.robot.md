@@ -2,6 +2,10 @@
 
 ## Metadata
 
+Use `import type` from [`@opencrane/events-envelope/types`](src/envelope.types.ts)
+for `CorrelationIds`, `Principal` and `EventEnvelope`. The supplied data validator
+determines the payload type after a successful parse.
+
 Import the [validators](src/envelope.ts) from `@opencrane/events-envelope`.
 `eventEnvelopeSchema` checks one strict object. The id, type, source, subject and
 silo are non-empty strings. The time is an ISO date and time with a time zone.

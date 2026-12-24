@@ -4,7 +4,7 @@ import {
   mcpInstanceStopSchema,
   mcpInstanceObservedSchema,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Projection } from './runner.ts';
 
 type Start = ReturnType<typeof mcpInstanceStartSchema.parse>;

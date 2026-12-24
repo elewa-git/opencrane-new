@@ -1,5 +1,5 @@
 import { sameCommand, type AppendOutcome, type AppendResult, type StoredEvent } from './contract.ts';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 export function savedAppend(saved: StoredEvent): AppendResult {
   const result = { status: 'appended' as const, sequence: saved.sequence };

@@ -3,7 +3,7 @@ import { SandboxClient } from '@opencrane/isolation';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { routineMissedSchema, foldRoutine, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { createEventStore, type AppendCommand } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';

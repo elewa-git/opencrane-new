@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 

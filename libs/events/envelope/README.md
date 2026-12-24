@@ -26,7 +26,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check the event id, type, source, time, subject and silo.
+- Check the id, type, source, time, subject and silo of a [record](src/envelope.types.ts).
 - Check optional details about the person or process that caused the change.
 - Verify the order of earlier Computer reports included with a new report.
 - Let a reader [check saved fields](src/fields.ts) with the schema it supplies.

@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { conversations, ProjectionRunner, readConversation, readConversationWindow, pgliteDb, type Db,

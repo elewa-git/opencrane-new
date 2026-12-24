@@ -1,6 +1,6 @@
 import { matchesConversationRead } from '@opencrane/event-store';
 import { z } from 'zod';
-import type { EventEnvelope } from '@opencrane/events-envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Query } from './db.ts';
 
 export async function createDecisionConversationIndex(db: Query) {
