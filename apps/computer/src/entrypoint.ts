@@ -15,6 +15,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { privateConfig, privateEnvironments } from './codex/codex-config.ts';
 import { privateCodexLaunch } from './codex/private-codex.ts';
+import { supervisorSocket } from './executor/control.ts';
 import { supervisorStop } from './supervisor/supervisor-stop.ts';
 import { supervisePrivateChild } from './private/private-supervisor.ts';
 import { workerExecutor } from './workers/worker-executor.ts';
@@ -148,7 +149,8 @@ if (process.argv[2] === 'connect' || process.argv[2] === 'connect-host') {
   closeSync(executorDirectory);
   recordSupervisorLaunch();
   await startSupervisorProtection();
-  rmSync('/run/executor/supervisor/control.sock', { force: true });
+  const staleControl = { force: true };
+  rmSync(supervisorSocket, staleControl);
   const supervisor = supervisorStop();
   closeSync(directory(home, 'private', 0, 0o711));
   for (const name of readdirSync('/home/private')) {

@@ -10,7 +10,8 @@ and asks for output. The method name determines the required arguments.
 ## Main files
 
 [Executor requests](requests.types.ts) name the socket methods and the workspace
-directory shared with the worker checks.
+directory shared with the worker checks. [Control](control.ts) gives the stop client
+and the supervisor one socket address and a fixed path to request a receipt.
 
 ## How it connects
 
@@ -23,4 +24,5 @@ From the repository root, run
 
 ```sh
 nice -n 10 npm test -- apps/computer/test/output/workspace-output.test.ts
+nice -n 10 npm test -- apps/computer/test/supervision/supervisor-stop.test.ts
 ```
