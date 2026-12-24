@@ -1,3 +1,4 @@
+/** @file Check and register the private survey, persona and welcome events for a member. */
 /// <reference lib="dom" />
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -17,6 +18,8 @@ const name = memoryTextSchema.max(200);
 const pronouns = memoryTextSchema.max(100);
 const optionalPronouns = pronouns.nullable();
 const task = z.enum(['draft_documents', 'compare_supplier_proposals', 'summarise_meetings']);
+
+/** Reject repeated group or task choices within the same answer. */
 function distinct(values: string[]): boolean {
   return new Set(values).size === values.length;
 }
@@ -26,7 +29,7 @@ const boundedTasks = z.array(task).max(16);
 const taskChoices = boundedTasks.refine(distinct);
 const identity = { schemaVersion: z.literal(1), memberId: chatIdSchema, generation };
 
-// Keep these wishes as data. They cannot grant access or become trusted instructions.
+/** Check the four answer formats. A preference grants no permissions and gives no instructions. */
 export const surveyAnswersSchema = z.discriminatedUnion('step', [
   z.strictObject({ step: z.literal(1), preferredName: name, pronouns: optionalPronouns }),
   z.strictObject({ step: z.literal(2), workDescription: memoryTextSchema, groupIds }),
@@ -37,6 +40,7 @@ export const surveyAnswersSchema = z.discriminatedUnion('step', [
 const surveyCiphertext = ciphertextSchema.max(16384);
 const ciphertextDigest = z.string().regex(/^[a-f0-9]{64}$/u);
 
+/** Check the digest against the encrypted bytes so replay needs no private key. */
 function hasMatchingCiphertextDigest(data: { ciphertext: string; ciphertextDigest: string }) {
   if (!surveyCiphertext.safeParse(data.ciphertext).success ||
       !ciphertextDigest.safeParse(data.ciphertextDigest).success) {
@@ -53,6 +57,8 @@ function hasMatchingCiphertextDigest(data: { ciphertext: string; ciphertextDiges
   const digest = bytesToHex(hash);
   return digest === data.ciphertextDigest;
 }
+
+/** Check the saved step, its encrypted answer and the key reference needed to read it. */
 export const surveyStepSavedDataSchema = z.strictObject({
   ...identity, step, ciphertext: surveyCiphertext, ciphertextDigest,
   keyId: z.string().regex(/^key:[a-f0-9]{64}$/u),
@@ -65,11 +71,14 @@ export const surveyGenerationDataSchema = z.strictObject(identity);
 /** Keep the published restart name bound to the same generation check. */
 export { surveyGenerationDataSchema as surveyRestartedDataSchema };
 
+/** Check an encrypted revision or welcome answer against its recorded digest. */
 function hasMatchingPersonaDigest(data: { encrypted: string; encryptedDigest: string }) {
   const ciphertext = data.encrypted;
   const ciphertextDigest = data.encryptedDigest;
   return hasMatchingCiphertextDigest({ ciphertext, ciphertextDigest });
 }
+
+/** Check the encrypted content and version of one saved persona revision. */
 export const personaRevisedDataSchema = z.strictObject({
   ...identity, revision: z.int().positive(), rendererVersion: z.literal('persona-v1'),
   mode: z.enum(['generate', 'replace']), encrypted: surveyCiphertext,
@@ -77,9 +86,13 @@ export const personaRevisedDataSchema = z.strictObject({
 }).refine(hasMatchingPersonaDigest, {
   path: ['encryptedDigest'], message: 'Digest does not match encrypted bytes',
 });
+
+/** Identify the exact revision the member approved for their assistant. */
 export const personaApprovedDataSchema = z.strictObject({
   ...identity, revision: z.int().positive(), revisionId: chatIdSchema,
 });
+
+/** Keep the script, assignment and approved revision fixed while the member answers. */
 export const welcomeStartedDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
   variant: z.enum(['assistant', 'no_assistant']),
@@ -87,6 +100,8 @@ export const welcomeStartedDataSchema = z.strictObject({
   revision: z.int().positive().nullable(), revisionId: chatIdSchema.nullable(),
   assistantId: chatIdSchema.nullable(),
 });
+
+/** Check the encrypted answer against its welcome session and script step. */
 export const welcomeAnswerRecordedDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
   stepId: z.enum(['weekly_help', 'continue_to_workspace']), stepNumber: z.literal(1),
@@ -95,11 +110,15 @@ export const welcomeAnswerRecordedDataSchema = z.strictObject({
 }).refine(hasMatchingPersonaDigest, {
   path: ['encryptedDigest'], message: 'Digest does not match encrypted bytes',
 });
+
+/** Link completion to the saved final answer that allowed the worker to confirm it. */
 export const onboardingCompletedDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, scriptVersion: z.literal('welcome-v1'),
   variant: z.enum(['assistant', 'no_assistant']), finalAnswerId: chatIdSchema,
   confirmationRef: z.literal('welcome-v1-complete'),
 });
+
+/** Record whether the member wants this welcome conversation in their archive. */
 export const welcomeArchiveSetDataSchema = z.strictObject({
   ...identity, welcomeId: chatIdSchema, archived: z.boolean(),
 });
@@ -110,6 +129,8 @@ const personalEventTypes = new Set([
   'onboarding.completed',
   'onboarding.welcome_archive_set',
 ]);
+
+/** Check the personal stream, writer and size of a record when it belongs to onboarding. */
 export function validSurveyEvent(record: EventEnvelope): boolean {
   if (!record.type.startsWith('onboarding.survey_') &&
       !personalEventTypes.has(record.type)) {
@@ -135,6 +156,8 @@ const savedExample = { ...exampleIdentity, step: 1,
   ciphertext: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
   ciphertextDigest: '11e431c215c5bd334cecbd43148274edf3ffdbd6cd6479fe279577fbe5f52ce6',
   keyId: `key:${'a'.repeat(64)}` };
+
+/** Register the validators and examples for replay of the member’s onboarding history. */
 export const surveyEvents: readonly EventDefinition[] = [
   event('onboarding.survey_step_saved', 'personal',
     'A member saved one encrypted survey step.', surveyStepSavedDataSchema, savedExample),
