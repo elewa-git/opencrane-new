@@ -100,8 +100,8 @@ async function writeCurrentImageCheck(store, silo, serverId, attemptId, prepareI
       return { verdict, malware: current.scanned.malware };
     }
     try {
-      const written = await writeHostedAdmission(store, silo, result,
-        undefined, current.scanned, validateEvidence);
+      const proof = { scanEvidence: current.scanned, validateEvidence };
+      const written = await writeHostedAdmission(store, silo, result, undefined, proof);
       if (written.status === 'appended') return { status: 'appended' };
     } catch {
       // Read the original event once; a later delivery can read it again after a lost reply.

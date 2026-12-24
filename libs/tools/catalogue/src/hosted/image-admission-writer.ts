@@ -112,13 +112,22 @@ async function currentMalwareEvidence(result: Result, silo: string, scanEvidence
 }
 
 /** Record an image decision only after matching the current attempt and evidence. */
-export async function writeHostedAdmission(store: EventStore, silo: string, raw: SubmittedResult,
-  now: Date | undefined, scanEvidence: HostedImageProof['scanEvidence'],
-  validateEvidence: HostedImageProof['validateEvidence']) {
+export async function writeHostedAdmission(
+  store: EventStore,
+  silo: string,
+  raw: SubmittedResult,
+  now: Date | undefined,
+  proof: HostedImageProof,
+)
+{
   const parsed = hostedImageCheckedSchema.safeParse(raw);
   const conflict = { status: 'conflict' as const };
+  if (!proof)
+    return conflict;
+  const { scanEvidence, validateEvidence } = proof;
   if (!parsed.success || !hasAuthenticatedImageEvidence(scanEvidence) ||
-      typeof validateEvidence !== 'function') return conflict;
+      typeof validateEvidence !== 'function')
+    return conflict;
   const result = parsed.data;
   const rows = await rowsFor(store, result.serverId);
   now ??= new Date();

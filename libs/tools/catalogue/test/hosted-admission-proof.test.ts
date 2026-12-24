@@ -46,8 +46,8 @@ async function refusesInventedEvidenceWithWriterStore() {
     return Promise.resolve({ verdict: 'clean' as const, malware: result.checks.malware });
   }
   expect(hasAuthenticatedImageEvidence(inventedProof)).toBe(false);
-  const outcome = await writeHostedAdmission(nats.store, silo, result, now,
-    inventedProof, matchingEvidence);
+  const proof = { scanEvidence: inventedProof, validateEvidence: matchingEvidence };
+  const outcome = await writeHostedAdmission(nats.store, silo, result, now, proof);
   expect(outcome.status).toBe('conflict');
   const rows = [];
   for await (const row of nats.store.readStream(`mcp-${serverId}`)) rows.push(row);

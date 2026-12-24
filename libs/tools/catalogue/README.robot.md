@@ -471,9 +471,10 @@ through another store wrapper or after restart. A lost claim reply also refuses
 another scan. Each caller puts a random claimant id in its event. Only a fresh
 append with that caller's saved id permits scanning. A duplicate saved reply
 does not. `writeHostedAdmission` records one `mcp.image_checked` per installation attempt.
-Its caller must supply a private proof issued after the authenticated image walk,
-plus a validation function that returns the current clean verdict and the exact
-malware receipt being saved. The writer refuses an absent or invented proof,
+Its caller supplies one [proof](src/hosted/hosted-admission.types.ts). The
+`scanEvidence` field must be the original object issued after the authenticated
+image walk. The writer calls `validateEvidence` to obtain the current clean
+verdict and the exact malware receipt being saved. The writer refuses an absent or invented proof,
 a different receipt, a non-clean verdict and expired proof. It checks these after
 reading history and before its one conditional append. The proof also names the
 same silo, server, attempt, image digest and platform. Only the authenticated

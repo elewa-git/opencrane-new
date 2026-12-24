@@ -62,7 +62,8 @@ async function writeTestAdmission(store: typeof nats.store, silo: string, raw: S
   function evidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware });
   }
-  return rawWriter(store, silo, raw, at, scanEvidence, evidence);
+  const proof = { scanEvidence, validateEvidence: evidence };
+  return rawWriter(store, silo, raw, at, proof);
 }
 
 async function refusesUnvalidatedExport() {
@@ -75,8 +76,9 @@ async function refusesUnvalidatedExport() {
   function invalidEvidence() {
     return Promise.resolve(false);
   }
+  const incomplete = { scanEvidence: undefined, validateEvidence: invalidEvidence };
   // @ts-expect-error Check runtime rejection of an incomplete validator result.
-  const refused = await exportedWriter(nats.store, 'test', invented, now, undefined, invalidEvidence);
+  const refused = await exportedWriter(nats.store, 'test', invented, now, incomplete);
   expect(refused.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
@@ -93,8 +95,8 @@ async function refusesIncompleteEvidence() {
   function mismatchedEvidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: wrongMalware });
   }
-  const outcome = await exportedWriter(nats.store, 'test', invented, now,
-    scanEvidence, mismatchedEvidence);
+  const proof = { scanEvidence, validateEvidence: mismatchedEvidence };
+  const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
   expect(outcome.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
@@ -109,8 +111,8 @@ async function acceptsMatchingEvidence() {
   function matchingEvidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
-  const outcome = await exportedWriter(nats.store, 'test', checked, now,
-    scanEvidence, matchingEvidence);
+  const proof = { scanEvidence, validateEvidence: matchingEvidence };
+  const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
   expect(outcome.status).toBe('appended');
   expect(await registrations()).toHaveLength(2);
 }
@@ -122,8 +124,8 @@ async function refusesFabricatedMatchingEvidence() {
   function inventedEvidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: invented.checks.malware });
   }
-  const outcome = await exportedWriter(nats.store, 'test', invented, now,
-    undefined, inventedEvidence);
+  const proof = { scanEvidence: undefined, validateEvidence: inventedEvidence };
+  const outcome = await exportedWriter(nats.store, 'test', invented, now, proof);
   expect(outcome.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
@@ -144,8 +146,8 @@ async function refusesProofFromAnotherAttempt() {
   for (const change of changes) {
     const scanEvidence = testProof({ ...binding, ...change,
       malware: checked.checks.malware });
-    const outcome = await exportedWriter(nats.store, 'test', checked, now,
-      scanEvidence, matchingEvidence);
+    const proof = { scanEvidence, validateEvidence: matchingEvidence };
+    const outcome = await exportedWriter(nats.store, 'test', checked, now, proof);
     expect(outcome.status).toBe('conflict');
     expect(await registrations()).toHaveLength(1);
   }
@@ -176,8 +178,8 @@ async function refusesMalwareBoundary(kind: string) {
   function evidence() {
     return Promise.resolve({ verdict: 'clean' as const, malware: checked.checks.malware });
   }
-  const written = await exportedWriter(nats.store, 'test', checked, eventTime,
-    scanEvidence, evidence);
+  const proof = { scanEvidence, validateEvidence: evidence };
+  const written = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
   expect(written.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
@@ -200,8 +202,8 @@ async function rechecksOtherDatabaseAgeAfterValidation() {
     await delay(500);
     return { verdict: 'clean' as const, malware };
   }
-  const outcome = await exportedWriter(nats.store, 'test', checked, eventTime,
-    scanEvidence, evidence);
+  const proof = { scanEvidence, validateEvidence: evidence };
+  const outcome = await exportedWriter(nats.store, 'test', checked, eventTime, proof);
   expect(outcome.status).toBe('conflict');
   expect(await registrations()).toHaveLength(1);
 }
