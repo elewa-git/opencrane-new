@@ -15,6 +15,8 @@ export const ConversationMode = conversationModeSchema.enum;
 
 /** Distinguish a closed conversation from one still accepting messages. */
 export const ConversationStatus = {
+  /** Server has confirmed that this conversation is open. */
+  Open: conversationStatusSchema.enum.Open,
   /** Server has confirmed that this chat can no longer receive messages. */
   Closed: conversationStatusSchema.enum.Closed,
 } as const satisfies Record<string, ChatConversation['status']>;
