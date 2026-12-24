@@ -13,6 +13,7 @@ import { BudgetActor, budgets } from '../src/index.ts';
 import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
+import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
@@ -268,7 +269,7 @@ it('keeps a released hold at zero when uncertainty has no allow decision',
   refusesUncertaintyWithoutAllow);
 
 async function reservesWithoutRereadingOldBudgetEvents() {
-  const events = [];
+  const events: EventEnvelope[] = [];
   for (let index = 0; index < 498; index++) {
     const payload = { periodStart: '2026-10-01T00:00:00.000Z' };
     events.push(envelope('test', 'budget-test', 'budget.period_started', payload));
@@ -711,8 +712,8 @@ async function currentProofWaitsForAppend() {
   const reservation = reserve();
   await entered.promise;
   let checked = false;
-  let failure: unknown;
-  function failed(error: unknown) {
+  let failure: Error | undefined;
+  function failed(error: Error) {
     checked = true;
     failure = error;
   }
