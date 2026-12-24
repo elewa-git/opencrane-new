@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { testAuthConfig } from '@opencrane/auth/testing';
-import { approvalFixture } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 import { buildServer } from '../src/server.ts';
 
 async function keepsRestoredEffectsHeld() {

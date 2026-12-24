@@ -3,7 +3,7 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { approvalInvalidation } from '../../../libs/models/main/src/approval-invalidation.ts';
-import { approvalFixture } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 
 async function invalidatesSnapshot(missingStart: boolean, type: string) {
   const setup = await approvalFixture();

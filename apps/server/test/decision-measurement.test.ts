@@ -3,7 +3,7 @@ import { envelope } from '@opencrane/event-store';
 import { countConversationReads } from './support/conversation-reads.ts';
 import { appendFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
-import { approvalFixture, seedLongConversation } from './support/approval-fixture.ts';
+import { approvalFixture, seedLongConversation } from './support/approvals/approval-fixture.ts';
 
 async function boundsDecisionReads(messageCount: number) {
   const setup = await approvalFixture();

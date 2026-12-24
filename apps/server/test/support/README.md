@@ -13,8 +13,8 @@ conditions, keeping each expected result with its scenario.
 
 - [Memory tools](memory/README.md) supply the reviewed catalogue for gateway checks.
 
-- [Approval fixtures](approval-fixture.ts) start a conversation and a test
-  tool behind the agent gateway. The [browser check](approval-browser.ts)
+- [Approval fixtures](approvals/README.md) start a conversation and a test
+  tool behind the agent gateway. The [browser check](approvals/approval-browser.ts)
   uses the built Web app to check the controls, sign-in, a lost decision
   reply and the limit of one call per approval.
 

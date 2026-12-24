@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { approvalFixture } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 
 const terminalFacts = [
   ['agent.turn_stop_requested', { turnId: 'turn', requestedBy: 'alice' }],

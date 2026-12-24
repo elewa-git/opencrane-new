@@ -1,12 +1,12 @@
 /** @file Verify who can issue, use and cancel approvals and what the audit history retains. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
-import { approvalFixture } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
 /* eslint max-lines: ["error", { max: 1686, skipBlankLines: true, skipComments: true }] */
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { checkBrowserApprovals } from './support/approval-browser.ts';
+import { checkBrowserApprovals } from './support/approvals/approval-browser.ts';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';

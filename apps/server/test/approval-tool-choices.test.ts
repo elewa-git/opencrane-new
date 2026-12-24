@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { expect, it, onTestFinished } from 'vitest';
 import { readPersonalToolChoice, readToolPolicy } from '@opencrane/models';
 import { setPersonalToolChoice } from '@opencrane/tools-catalogue/tool-permissions';
-import { approvalFixture } from './support/approval-fixture.ts';
+import { approvalFixture } from './support/approvals/approval-fixture.ts';
 
 type Setup = Awaited<ReturnType<typeof approvalFixture>>;
 

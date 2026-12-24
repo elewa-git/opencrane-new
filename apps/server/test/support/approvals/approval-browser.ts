@@ -1,3 +1,5 @@
+/** @file Exercise tool approval in Chromium against a running Server and the built Web app. */
+
 import { mkdir, readFile } from 'node:fs/promises';
 import { extname, resolve } from 'node:path';
 import type { FastifyReply, FastifyRequest } from 'fastify';

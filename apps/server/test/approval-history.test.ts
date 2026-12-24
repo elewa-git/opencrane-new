@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { approvalFixture, prepareLongConversation } from './support/approval-fixture.ts';
+import { approvalFixture, prepareLongConversation } from './support/approvals/approval-fixture.ts';
 
 async function keepsLongConversationOutsideAccessCheck() {
   const setup = await approvalFixture();

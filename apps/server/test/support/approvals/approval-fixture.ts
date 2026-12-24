@@ -1,3 +1,5 @@
+/** @file Give approval tests a live conversation, a test tool and a gateway to record each call. */
+
 import { expect } from 'vitest';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';
 import { envelope, history } from '@opencrane/event-store';
@@ -11,7 +13,7 @@ import type { ApprovalPage } from '@opencrane/protocol-tools-approvals/types';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { buildServer } from '../../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 type ReadRetainedCall = () => Promise<RetainedCall | undefined>;
