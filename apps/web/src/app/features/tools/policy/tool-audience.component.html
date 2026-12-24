@@ -5,20 +5,20 @@
 </div>
 <div class="chips">
   @for (row of store.list()?.grants ?? []; track row.granteeKind + row.granteeId) {
-    @if (row.state === 'granted' && !(store.edit()?.granteeId === row.granteeId
+    @if (row.state === GrantState.granted && !(store.edit()?.granteeId === row.granteeId
       && store.edit()?.granteeKind === row.granteeKind)) {
       <span class="chip"><span>{{ row.displayName }} · {{ labels[row.granteeKind] }}
-        @if (row.membershipStatus === 'departed') { · Left the organisation }
+        @if (row.membershipStatus === Membership.departed) { · Left the organisation }
       </span>
-      @if (row.granteeKind === 'member' || row.granteeKind === 'assistant') {
+      @if (row.granteeKind === GranteeKind.member || row.granteeKind === GranteeKind.assistant) {
         <button type="button" [disabled]="store.locked()" [attr.aria-label]="'Remove ' + row.displayName"
-          (click)="store.choose(row.granteeKind, row.granteeId, row.displayName, 'revoke')">×</button>
+          (click)="store.choose(row.granteeKind, row.granteeId, row.displayName, GrantAction.revoke)">×</button>
       }
       </span>
     }
   }
   @if (store.edit(); as chosen) {
-    <span class="chip"><span>{{ chosen.displayName }} · {{ chosen.action === 'grant' ? 'Add' : 'Remove' }}</span>
+    <span class="chip"><span>{{ chosen.displayName }} · {{ chosen.action === GrantAction.grant ? 'Add' : 'Remove' }}</span>
       <button type="button" aria-label="Cancel selection" (click)="store.cancel()">×</button>
     </span>
   }
@@ -32,14 +32,14 @@
   }
 </p>
 <div class="sources">
-  <button type="button" [disabled]="store.locked()" (click)="store.add('member')">Person</button>
-  <button type="button" [disabled]="store.locked()" (click)="store.add('assistant')">Assistant</button>
+  <button type="button" [disabled]="store.locked()" (click)="store.add(GranteeKind.member)">Person</button>
+  <button type="button" [disabled]="store.locked()" (click)="store.add(GranteeKind.assistant)">Assistant</button>
 </div>
 @if (store.picking()) { <p role="status">Loading candidates…</p> }
 @if (store.candidates(); as page) {
   @for (row of page.rows; track row.id) {
     <article><button type="button" [disabled]="store.locked() || store.alreadyGranted(row.id)"
-      (click)="store.choose(store.kind(), row.id, row.displayName, 'grant')">{{ row.displayName }}</button></article>
+      (click)="store.choose(store.kind(), row.id, row.displayName, GrantAction.grant)">{{ row.displayName }}</button></article>
   } @empty { <p>No candidates found.</p> }
   @if (page.next) {
     <button type="button" [disabled]="store.locked() || store.picking()"
@@ -50,13 +50,15 @@
   <button type="button" [disabled]="store.busy()" (click)="store.check()">Check status</button>
 } @else if (store.edit()) {
   <button type="button" [disabled]="store.busy() || disabled()" (click)="store.save()">Save access</button>
-} @else if (store.state() === 'failed' || store.state() === 'needs_input' || store.state() === 'applying') {
+} @else if (store.state() === PresentationState.Failed ||
+  store.state() === PresentationState.NeedsInput ||
+  store.state() === PresentationState.Applying) {
   <button type="button" [disabled]="store.busy()" (click)="store.refresh()">Refresh audience</button>
 }
 <h3>Explain access</h3>
 <label>Person
-  <select aria-label="Person to explain" [value]="store.explanationPerson()" [disabled]="store.locked()"
-    (change)="store.selectExplanationPerson($any($event.target).value)">
+  <select #personPicker aria-label="Person to explain" [value]="store.explanationPerson()" [disabled]="store.locked()"
+    (change)="store.selectExplanationPerson(personPicker.value)">
     <option value="">Choose a person</option>
     @for (person of store.explanationPeople(); track person.granteeId) {
       <option [value]="person.granteeId">{{ person.displayName }}</option>
@@ -65,8 +67,8 @@
 </label>
 @if (store.explanationAssistants().length) {
   <label>Assistant
-    <select aria-label="Assistant to explain" [value]="store.explanationAssistant()"
-      [disabled]="store.locked()" (change)="store.selectExplanationAssistant($any($event.target).value)">
+    <select #assistantPicker aria-label="Assistant to explain" [value]="store.explanationAssistant()"
+      [disabled]="store.locked()" (change)="store.selectExplanationAssistant(assistantPicker.value)">
       <option value="">Choose an assistant</option>
       @for (assistant of store.explanationAssistants(); track assistant.id) {
         <option [value]="assistant.id">{{ assistant.displayName }}</option>

@@ -4,6 +4,9 @@ import {
   ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output,
   type OnDestroy, type OnInit,
 } from '@angular/core';
+import { GranteeKind, GrantAction, GrantState } from '../../../../../state/access/grant.types';
+import { Membership } from '../../../../../state/tools/access/tool-audience.types';
+import { PresentationState } from '../../../core/presentation.types';
 import { ToolAudienceStore } from '../../../../../state/tools/access/tool-audience.store';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
@@ -31,7 +34,16 @@ export class ToolAudienceComponent implements OnInit, OnDestroy
   readonly pendingChange = output<boolean>();
   /** Pass a refusal to the page so it can clear private details. */
   readonly accessEnded = output<Response>();
-  protected readonly labels = { member: 'Person', assistant: 'Assistant', team: 'Group' };
+  protected readonly GranteeKind = GranteeKind;
+  protected readonly GrantAction = GrantAction;
+  protected readonly GrantState = GrantState;
+  protected readonly Membership = Membership;
+  protected readonly PresentationState = PresentationState;
+  protected readonly labels = {
+    [GranteeKind.member]: 'Person',
+    [GranteeKind.assistant]: 'Assistant',
+    [GranteeKind.team]: 'Group',
+  };
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly store = new ToolAudienceStore(this.serverId, this.toolName, this.disabled, {
     focus: this.focus.bind(this),

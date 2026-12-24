@@ -36,6 +36,7 @@ from the checked policy reply. The store keeps a draft with its current tool ver
 A saved mode needs a reply that includes the updated policy. The
 [audience store](../../../../../state/tools/access/tool-audience.store.ts) keeps
 the original permission reference until it has checked the resulting audience.
+The picker uses the [same grant choices](../../../../../state/access/README.md) as model access.
 Group audience choices are unavailable in this editor.
 
 Browse [all website pages and shared controls](../../../README.md).
