@@ -43,7 +43,7 @@ saved before confirmation was required keep their effect.
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npx vitest run libs/events/main/test/generated-examples.test.ts libs/protocol/people/ownership/test`
+`nice -n 10 npx vitest run libs/events/people/ownership/test libs/protocol/people/ownership/test`
 and `nice -n 10 npm run check:events`.
 
 For example, read the appointment that a confirmation refers to.
@@ -57,5 +57,5 @@ const confirmation = ownershipConfirmedSchema.parse(saved);
 
 ## Where to read more
 
-Read the [record formats](README.robot.md), [source guide](src/README.md)
-and [ownership API](../../../../docs/api/ownership.md).
+Read the [record formats](README.robot.md), [source guide](src/README.md),
+[test guide](test/README.md) and [ownership API](../../../../docs/api/ownership.md).
