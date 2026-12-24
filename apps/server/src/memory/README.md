@@ -104,7 +104,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [Revision checks](../../../../libs/memory/changes/src/watch-revisions.ts) | Watch changes to the facts a private turn received. |
 | [Withdrawal](../../../../libs/memory/recall/src/withdrawal/README.md), [stop.ts](stop.ts), [stop.types.ts](stop.types.ts) | Ask Recall to confirm the saved withdrawal. Send Stop to the matching computer. |
 | [Initial delivery](../../../../libs/memory/recall/src/initial/README.md) | Check membership and private keys before releasing personal facts for a turn. |
-| [Turn preview](../../../../libs/memory/recall/src/initial/preview.ts), [Maintenance settings](../../../../libs/memory/changes/src/maintenance/README.md), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
+| [Turn preview](../../../../libs/memory/recall/src/initial/preview.ts), [Nightly settings and allowance](../../../../libs/memory/changes/src/maintenance/README.md) | Preview private-turn memories and check one nightly allowance. |
 
 ## How it connects
 

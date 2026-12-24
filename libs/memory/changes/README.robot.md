@@ -144,6 +144,22 @@ charge unavailable until spending evidence exists. The
 [preparation tests](../../../apps/server/test/memory-maintenance-preparation.test.ts)
 cover a changed binding, a missing route and recovery of a saved night.
 
+## Nightly preparation
+
+Import `prepareNightlyMaintenance` from `@opencrane/memory-changes/nightly`.
+Read the original night and its scope before checking access. Look for the
+saved result first. Recover a missing receipt from the exact budget event
+before requesting another allowance. If the outcome cannot be checked,
+leave it unconfirmed and keep dispatch disabled.
+
+Require the original settings, unchanged revisions and an unoccupied scope
+within 15 minutes of the intended time. A personal run has a 100-cent limit.
+[The models process](../../../apps/server/src/models-main.ts) supplies the
+budget actor, provider secrets and deployment check. Confirm membership,
+grants, computer, tool policy and provider before the actor writes the
+allowance. Keep the final two-second deadline in the queue. The actor owns
+the budget event. Memory saves the result on the scope stream.
+
 ## Verification
 
 Run `nice -n 10 npm test -- libs/memory/changes/test` for the

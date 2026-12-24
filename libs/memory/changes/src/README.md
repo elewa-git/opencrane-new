@@ -18,7 +18,7 @@ when a person or assistant retries.
   before reading a body. A private tool can supply its value directly.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.
 - [forget.ts](forget.ts) hides a fact and reads the outcome of a correction or deletion.
-- [Maintenance](maintenance/README.md) checks settings and reads saved nightly choices.
+- [Maintenance](maintenance/README.md) checks settings, prepares one night and reads earlier choices.
 - [admission.ts](admission.ts) reserves and releases one place in the write queue.
 - [sources.ts](sources.ts) checks a member's statement or a source message.
 - [change-authority.ts](change-authority.ts) confirms access for corrections and deletions.

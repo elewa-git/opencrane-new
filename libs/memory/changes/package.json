@@ -14,6 +14,7 @@
     "./command-history": "./src/command-history.ts",
     "./journal": "./src/journal.ts",
     "./sources": "./src/sources.ts",
+    "./nightly": "./src/maintenance/maintenance-preparation.ts",
     "./maintenance": "./src/maintenance/binding.ts",
     "./forget": "./src/forget.ts",
     "./correct": "./src/correct.ts",
@@ -26,6 +27,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
@@ -38,6 +40,7 @@
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/secrets": "0.1.0",
     "zod": "4.6.6"
   }
 }

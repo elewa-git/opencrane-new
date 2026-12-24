@@ -6,7 +6,7 @@ import { bindRoutineBudgetOwner } from './routine-delivery-owner.ts';
 import type { ChildProcess } from 'node:child_process';
 import { remoteCatalogueWatch } from '@opencrane/tools';
 import { startRecordedChild } from '@opencrane/computers-lifecycle/child-start';
-import { prepareNightlyMaintenance } from './memory/maintenance-preparation.ts';
+import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
 import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
 // The lease chooses which process runs this worker. Budget decisions still only
 // append events to NATS.

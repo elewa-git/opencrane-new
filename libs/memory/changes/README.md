@@ -20,17 +20,13 @@ checking. The saved events determine whether a change took effect.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|checks writes, retries and revisions| changes["Memory changes"]
-  changes -->|checks membership| people["People"]
-  changes -->|reads saved nightly choices| pg["PostgreSQL"]
-  changes -->|saves facts, changes and settings| store
-  changes -->|checks a page or reports a change| recall["Memory Recall"]
-  changes -->|checks fact references| models["Models"]
-  changes -->|checks fact paths and commands| protocol["Protocol"]
-  changes -->|checks message sources| history["Memory history"]
-  changes -->|looks for a saved command| store["Event Store"]
-  store --> nats["NATS JetStream"]
-  changes -->|tracks unfinished writes| files["Private key directory"]
+  server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
+  changes -.-> people["libs/people<br/>current membership"]
+  changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
+  changes -.-> models["libs/models<br/>nightly spending limit"]
+  changes -.-> auth["libs/auth<br/>current computer"]
+  changes -.-> store["libs/event-store<br/>commands and receipts"]
+  changes -->|reads nightly choices| pg["PostgreSQL<br/>Memory read tables"]
 ```
 
 ## What it is responsible for
@@ -42,6 +38,9 @@ flowchart LR
   cleanup has finished.
 - Save a scope’s nightly maintenance settings and show the choices already
   recorded for it. Server supplies the clock and handles the request.
+- [Prepare one night](src/maintenance/README.md) against the original settings
+  and selected facts. Ask Models to set a 100-cent spending limit once.
+  Setting the limit does not start work or charge the member.
 - Share write capacity across members and prevent overlapping writes by one
   member to the same scope.
 - Check who supplied a statement and whether a linked chat message is still

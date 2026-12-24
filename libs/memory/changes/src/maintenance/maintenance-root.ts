@@ -30,16 +30,19 @@ export type MaintenanceAdmission = { actor: BudgetActor; secrets: ProviderSecret
 export class MaintenanceRootRefused extends Error {
   readonly reason: 'provider_unavailable' | 'access_denied' |
     'access_unavailable' | 'budget_unavailable' | 'price_unavailable';
+  /** Keep the reason for the refusal on the saved nightly receipt. */
   constructor(reason: MaintenanceRootRefused['reason']) {
     super('Maintenance root refused');
     this.reason = reason;
   }
 }
 
+/** Keep the last checked position, including zero for an empty stream. */
 function lastPosition(rows: StoredEvent[]): number {
   return rows.at(-1)?.sequence ?? 0;
 }
 
+/** Require the grant to belong to this resource and account for later revocations. */
 function latestGrant(rows: StoredEvent[], kind: 'member' | 'assistant', id: string,
   resourceType: string, resourceId: string) {
   let active: StoredEvent | undefined;
@@ -63,6 +66,7 @@ function latestGrant(rows: StoredEvent[], kind: 'member' | 'assistant', id: stri
   return active;
 }
 
+/** Confirm that both grants have reached the permission service and still allow use. */
 async function requireGrant(options: MemoryOptions, requester: string, assistantId: string,
   kind: AccessKind, resourceId: string, rows: StoredEvent[]) {
   const member = latestGrant(rows, 'member', requester, kind, resourceId);
@@ -82,6 +86,7 @@ async function requireGrant(options: MemoryOptions, requester: string, assistant
   }
 }
 
+/** Require a personal assistant that still acts for this member and payer. */
 async function requireAssistantAccess(options: MemoryOptions, binding: Binding) {
   const requester = binding.memberId;
   const assistantId = binding.assistantId;
@@ -102,6 +107,7 @@ async function requireAssistantAccess(options: MemoryOptions, binding: Binding) 
   if (!acting.allowed) throw new MaintenanceRootRefused('access_denied');
 }
 
+/** Read the short access histories before starting the final two-second check. */
 async function accessPreparation(options: MemoryOptions, binding: Binding, model: string) {
   const requester = binding.memberId;
   const assistantId = binding.assistantId;
@@ -114,6 +120,7 @@ async function accessPreparation(options: MemoryOptions, binding: Binding, model
     grantStream('memory_read', binding.scopeId),
     grantStream('memory_write', binding.scopeId)];
   const deadline = performance.now() + 10_000;
+  /** Share the same deadline across all access reads for the night. */
   function readSubject(subject: string) {
     return history(options.store, subject, options.silo, deadline);
   }
@@ -152,8 +159,10 @@ async function accessPreparation(options: MemoryOptions, binding: Binding, model
   }
 }
 
+/** Use a ready computer only while nobody has taken control of it. */
 async function computerChoice(options: MemoryOptions, assistantId: string) {
   const deadline = performance.now() + 10_000;
+  /** Keep the position so the final check can detect a change of computer. */
   function takeComputer(summary: ReturnType<typeof computerSummary.empty>, sequence: number) {
     return { lifecycle: summary.lifecycle, control: summary.control, sequence };
   }
@@ -197,6 +206,7 @@ async function selectedProvider(options: MemoryOptions, binding: Binding,
   return { choice, model, provider, providerSubject, providerPosition };
 }
 
+/** Require a published policy that still permits free corrections. */
 async function correctionPolicy(options: MemoryOptions) {
   const policySubject = 'mcp-memory';
   const policyPosition = await options.store.head(policySubject,
@@ -208,6 +218,7 @@ async function correctionPolicy(options: MemoryOptions) {
   } catch {
     throw new MaintenanceRootRefused('access_unavailable');
   }
+  /** Reject paid or unreviewed corrections even when other tools are allowed. */
   function allowsCorrection(tool: typeof policy.tools[number]) {
     return tool.name === 'correct' && tool.reviewed && tool.mode === 'allow' &&
       tool.costCents === 0;
@@ -237,6 +248,7 @@ function rootBinding(options: MemoryOptions, intent: Intent, binding: Binding,
     allowanceCents: 100, maintenance };
 }
 
+/** Recheck access and the chosen provider inside the budget queue. */
 async function confirmRootEvidence(options: MemoryOptions, intent: Intent, binding: Binding,
   scopePosition: number, fresh: Awaited<ReturnType<typeof authorityFence>>,
   route: Awaited<ReturnType<typeof selectedProvider>>,
@@ -305,6 +317,7 @@ export async function admitMaintenanceRoot(options: MemoryOptions, intent: Inten
   }
   const fresh = await accessPreparation(options, binding, route.model);
   const root = rootBinding(options, intent, binding, computer, route);
+  /** Keep the original access deadline while waiting for the budget writer. */
   async function confirm() {
     await confirmRootEvidence(options, intent, binding, scopePosition, fresh,
       route, policy, computer, qualification);

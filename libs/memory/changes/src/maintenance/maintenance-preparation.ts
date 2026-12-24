@@ -16,6 +16,7 @@ type Reason = 'binding_changed' | 'input_changed' | 'provider_unavailable' |
   'scope_occupied' | 'window_missed' | 'access_denied' | 'access_unavailable' |
   'budget_unavailable' | 'price_unavailable';
 
+/** Return the original decision without starting work or counting the allowance as spending. */
 function savedReceipt(run: Run) {
   if (run.action === 'prepared') {
     return { outcome: 'prepared' as const, nightId: run.nightId, rootId: run.rootId,
@@ -26,6 +27,7 @@ function savedReceipt(run: Run) {
     dispatch: 'disabled' as const };
 }
 
+/** Trust a night only if the scheduler recorded it and Server supplied its result. */
 function inspectRun(row: StoredEvent, nightId: string, intent: Run | undefined) {
   const run = memoryMaintenanceRecordedDataSchema.parse(row.event.data);
   if (run.nightId === nightId && !intent) {
@@ -41,6 +43,7 @@ function inspectRun(row: StoredEvent, nightId: string, intent: Run | undefined) 
   return { intent, result, run };
 }
 
+/** Recover the original settings and detect competing work or later changes. */
 function originalNight(rows: StoredEvent[], nightId: string) {
   let intent: Run | undefined;
   let binding: Binding | undefined;
@@ -77,6 +80,7 @@ function originalNight(rows: StoredEvent[], nightId: string) {
     occupied: unresolvedNights.size > 0 };
 }
 
+/** Look for the exact allowance in case a previous response never arrived. */
 async function savedRoot(options: MemoryOptions, intent: Run) {
   // Check the accepted budget event before treating this delivery as a new admission.
   const rows = await history(options.store, `budget-${options.silo}`, options.silo,
@@ -98,6 +102,7 @@ async function savedRoot(options: MemoryOptions, intent: Run) {
   return undefined;
 }
 
+/** Save the missing receipt only after confirming the budget decision. */
 async function recoverSavedRoot(options: MemoryOptions, rows: StoredEvent[],
   intent: Run, clock: () => Date) {
   let root: Awaited<ReturnType<typeof savedRoot>>;
@@ -113,6 +118,7 @@ async function recoverSavedRoot(options: MemoryOptions, rows: StoredEvent[],
   return saveResult(options, rows, intent, result, clock);
 }
 
+/** Require every selected fact to match its saved revision, position and expiry. */
 function matchesOriginalInputs(rows: StoredEvent[], intent: Run): boolean {
   for (const reference of intent.inputRefs) {
     let matching = false;
@@ -131,6 +137,7 @@ function matchesOriginalInputs(rows: StoredEvent[], intent: Run): boolean {
   return true;
 }
 
+/** Check settings and facts before deciding whether this night can still run. */
 function preflightReason(state: ReturnType<typeof originalNight>, rows: StoredEvent[],
   intent: Run, now: Date): Reason | null {
   const binding = state.binding;
@@ -146,6 +153,7 @@ function preflightReason(state: ReturnType<typeof originalNight>, rows: StoredEv
   return null;
 }
 
+/** Append at the checked position so a concurrent change prevents a stale decision. */
 async function saveResult(options: MemoryOptions, rows: StoredEvent[], intent: Run,
   outcome: Partial<Run>, clock: () => Date) {
   const time = clock().toISOString();
@@ -170,19 +178,22 @@ async function saveResult(options: MemoryOptions, rows: StoredEvent[], intent: R
     dispatch: 'disabled' as const };
 }
 
+/** Record a missed window separately from other refusals. */
 function saveRefusal(options: MemoryOptions, rows: StoredEvent[], intent: Run,
   reason: Reason, clock: () => Date) {
   const action = reason === 'window_missed' ? 'missed' as const : 'refused' as const;
   return saveResult(options, rows, intent, { action, reason }, clock);
 }
 
+/** Refuse incomplete settings before looking up the model route. */
 function requireAssistant(binding: Binding | undefined) {
   if (!binding?.assistantId) throw new Error('Maintenance binding unavailable');
   return binding.assistantId;
 }
 
+/** Recover or prepare one night without starting a turn or making a model call. */
 export async function prepareNightlyMaintenance(options: MemoryOptions, scopeId: string,
-  nightId: string, clock: () => Date = () => new Date(),
+  nightId: string, clock: () => Date = /** Check the window against system time. */ () => new Date(),
   admission?: MaintenanceAdmission) {
   // Read the growing scope history before any later short access check is added.
   const rows = await history(options.store, `scope-${scopeId}`, options.silo,
@@ -222,11 +233,13 @@ export async function prepareNightlyMaintenance(options: MemoryOptions, scopeId:
   }
 }
 
+/** Accept only the original request for the specified scope and night. */
 function validIntent(intent: Run, scopeId: string, nightId: string): boolean {
   if (intent.scopeId !== scopeId || intent.nightId !== nightId) return false;
   return intent.action === 'due' || intent.reason === 'qualification_blocked';
 }
 
+/** Skip preparation if the provider is disabled or being taken out of service. */
 async function managedRouteAvailable(options: MemoryOptions, assistantId: string) {
   const admission = await providerTurnAdmission(options.store, options.silo,
     assistantId, performance.now() + 10_000);

@@ -295,6 +295,13 @@ so it does not have to import Tools.
 
 ## 8. Memory and Routines
 
+[Memory changes](../../libs/memory/changes/src/maintenance/README.md) checks
+the original nightly request and the member’s permission to use its assistant.
+The inventory calls for separating the allowance from these checks.
+The existing Models budget actor already owns the write. Keep eligibility
+with Memory and pass the actor from [Server](../../apps/server/src/models-main.ts).
+The actor repeats the supplied check before committing the allowance.
+
 [Memory access](../../libs/memory/main/README.md) belongs in the shared package.
 [History](../../libs/memory/history/README.md) and
 [Changes](../../libs/memory/changes/README.md) both need the scope check.

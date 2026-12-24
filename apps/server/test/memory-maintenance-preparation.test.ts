@@ -19,7 +19,7 @@ import { maintenanceOrChildRoute } from '../../../libs/models/main/src/decision-
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,
   type Query }
   from '@opencrane/projections';
-import { prepareNightlyMaintenance } from '../src/memory/maintenance-preparation.ts';
+import { prepareNightlyMaintenance } from '@opencrane/memory-changes/nightly';
 import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;

@@ -38,7 +38,10 @@ read rights after loading, including after a failed load. They return no fact
 text, input references, model output or source text. The organisation audit
 link still opens the same authorised status GET.
 
-Nightly preflight reads the saved scope history before any later short access check.
+[The models process](../models-main.ts) calls
+[`prepareNightlyMaintenance`](../../../../libs/memory/changes/README.robot.md#nightly-preparation)
+with the budget actor, provider secrets and deployment check. Memory reads
+the scope history before starting the short access check.
 Only the original scope and date claim can receive a result. A changed binding or
 fact revision, occupied scope, expired window or unavailable managed route records
 a safe refusal. A lost append reply is checked through the original night and result

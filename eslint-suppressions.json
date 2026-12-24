@@ -321,7 +321,7 @@
       "count": 4
     }
   },
-  "apps/server/src/memory/maintenance-root.ts": {
+  "libs/memory/changes/src/maintenance/maintenance-root.ts": {
     "max-params": {
       "count": 2
     }
