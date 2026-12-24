@@ -31,7 +31,7 @@ vi.mock('@opencrane/secrets', secretsModule);
 vi.mock('@opencrane/observability', () => ({
   startTelemetry: vi.fn(), createLogger: () => ({ info: vi.fn() }),
 }));
-vi.mock('@opencrane/event-store', () => ({
+vi.mock('@opencrane/event-store/jetstream', () => ({
   connectEventStore: () => Promise.resolve({ store: {}, close: vi.fn() }),
 }));
 vi.mock('@opencrane/projections', () => ({
