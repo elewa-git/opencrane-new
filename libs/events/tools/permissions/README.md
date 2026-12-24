@@ -42,7 +42,7 @@ Run the checks from the repository root without a running installation.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-permissions
-nice -n 10 npx vitest run libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run libs/events/tools/permissions/test libs/events/main/test/registry.test.ts
 ```
 
 For example, keep the member's stricter choice when the administrator allows a tool.
@@ -55,5 +55,5 @@ const mode = effectiveToolMode('allow', 'ask');
 
 ## Where to read more
 
-Read the [record fields](README.robot.md), [implementation](src/README.md)
+Read the [record fields](README.robot.md), [implementation](src/README.md), [examples](test/README.md)
 and [browser commands](../../../protocol/tools/permissions/README.md).

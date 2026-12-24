@@ -53,5 +53,5 @@ const settings = personalToolPermissionsSchema.parse({
 
 ## Where to read more
 
-Read the [wire fields](README.robot.md), [source guide](src/README.md)
+Read the [wire fields](README.robot.md), [source guide](src/README.md), [examples](test/README.md)
 and [personal tool events](../../../events/tools/permissions/README.md).
