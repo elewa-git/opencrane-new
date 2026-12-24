@@ -1,3 +1,4 @@
+/** @file Verify the gateway stops using a catalogue when its registration or approval changes. */
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { databases } from '@opencrane/authz/testing';
@@ -11,7 +12,7 @@ import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
+import * as gatewayServices from '../../src/discovery/remote-catalogue-watch.ts';
 
 async function fixture(ttlMs = 600_000) {
   const nats = await natsFixture();

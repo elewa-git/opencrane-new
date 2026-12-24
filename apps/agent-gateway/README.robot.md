@@ -57,6 +57,9 @@ remote inventory client only for a matching registration. The bundled Memory
 policy stays local. Stop the timer and abort pending work on loss of leadership.
 See the [limits and failure cases](../../libs/tools/catalogue/README.robot.md#keeping-the-catalogue-current).
 
+Run [monitor tests](test/discovery/remote-catalogue-watch.test.ts) with the NATS binary
+and a disposable database at `PG_TEST_URL`. The tests supply the remote network.
+
 ## Tool permits
 
 [startToolListener](src/tool-listener.ts) binds an unused loopback port.

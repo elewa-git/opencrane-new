@@ -8,6 +8,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
+  "devDependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/events-definitions": "0.1.0",
+    "@opencrane/tools": "0.1.0"
+  },
   "dependencies": {
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
