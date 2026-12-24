@@ -15,8 +15,9 @@ import {
   providerDispatchedSchema,
 } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
+import { checkedManagedReservation } from './reservation.ts';
 import { emptyBudget, budgetStopId,
-  exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
+  exceededReasons, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 import { models } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events/envelope';

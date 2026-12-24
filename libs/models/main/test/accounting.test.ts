@@ -8,7 +8,7 @@ import { ProjectionRunner, type Query } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
-import { totals } from '../src/budgets/state.ts';
+import { budgetSummary, totals } from '../src/budgets/state.ts';
 import { priceTableId } from '@opencrane/models-pricing';
 import { data } from '@opencrane/events/envelope';
 import { budgets, readSpendingEffects, readCurrentEffects } from '../src/budgets/accounting/accounting.ts';
@@ -71,7 +71,7 @@ function reservationId(row: models.SpendingCall) { return row.reservationId; }
 
 async function currentTotals() {
   const state = await models.readBudget(postgres.db, 'test', nats.reader);
-  return models.budgetSummary(state, clock);
+  return budgetSummary(state, clock);
 }
 
 async function readsMoneyAfterProjectionStops() {
@@ -80,7 +80,9 @@ async function readsMoneyAfterProjectionStops() {
   const normal = await actor.beginCall(call());
   await runner.run(budgets);
   const savedReservation = await models.readBudget(postgres.db, 'test');
-  expect(models.budgetSummary(savedReservation, clock)).toMatchObject({
+  const reservation = budgetSummary(savedReservation, clock);
+  const stored = expect(reservation);
+  stored.toMatchObject({
     monthCents: 0,
     reservedCents: 0,
   });
@@ -103,7 +105,9 @@ async function readsMoneyAfterProjectionStops() {
 
   await runner.run(budgets);
   const projected = await models.readBudget(postgres.db, 'test');
-  expect(models.budgetSummary(projected, clock)).toEqual(await currentTotals());
+  const snapshot = budgetSummary(projected, clock);
+  const checked = expect(snapshot);
+  checked.toEqual(await currentTotals());
   expect(await allPages()).toMatchObject([
     { reservationId: normal, heldCents: 0, settledCents: 1 },
     { reservationId: interrupted, heldCents: 0, settledCents: 1 },

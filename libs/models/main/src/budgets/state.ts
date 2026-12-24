@@ -14,7 +14,6 @@ import { modelUsageSchema } from '@opencrane/events-models-usage';
 import {
   callSchema, readCharge, readOutcome, readReservation, reservationSchema,
 } from './reservation.ts';
-export { checkedManagedReservation } from './reservation.ts';
 import { costUnits, roundedCents, unitsPerCent } from '@opencrane/models-pricing';
 
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;
