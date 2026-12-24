@@ -8,7 +8,7 @@ import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/pr
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
-import { reactionWorker } from './support/reaction-worker.ts';
+import { reactionWorker } from './workers/reaction-worker.ts';
 
 function memoryEvent(subject: string, type: string, data: EventPayload, id: string, time: Date) {
   const base = fixtureEvent(id, subject, type);

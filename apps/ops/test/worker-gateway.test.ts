@@ -70,7 +70,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
     MODEL_DECISION_URL: '', MCP_KUBE_NAMESPACE: '' };
   if (proxy && pausedConnection === 'pull') env.NATS_URL = `127.0.0.1:${proxy.port}`;
   if (pausedConnection === 'pull') env.WORKER_TEST_FAULT = 'pull';
-  const preload = new URL('./support/worker-faults.ts', import.meta.url);
+  const preload = new URL('./workers/worker-faults.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types', '--experimental-test-module-mocks',
     '--import', preload.href];
   const options: ForkOptions = { env, execArgv, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] };

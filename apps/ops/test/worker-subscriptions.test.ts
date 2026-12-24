@@ -95,7 +95,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const filename = new URL('../src/worker.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types'];
   if (hanging || scanFailure) {
-    const faults = new URL('./support/worker-faults.ts', import.meta.url);
+    const faults = new URL('./workers/worker-faults.ts', import.meta.url);
     execArgv.push('--experimental-test-module-mocks', '--import', faults.href);
   }
   const options: ForkOptions = { env, execArgv,

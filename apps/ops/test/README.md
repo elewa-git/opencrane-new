@@ -21,7 +21,9 @@ have additional prerequisites in the [operations guide](../README.md).
   with a running Pod can stop only when the Pod belongs to the expected workload.
 - [wake.test.ts](computers/wake.test.ts) checks that a resumed computer waits for its old Pod to go.
 - [lifecycle-k3d.test.ts](lifecycle-k3d.test.ts) exercises computer lifecycle changes in Kubernetes.
-- [Support](support/README.md) controls clocks, processes and failures.
+- [Worker fixtures](workers/README.md) start the real dispatcher and control failures.
+- [Memory fixtures](memory/README.md) coordinate two copies of the nightly scan.
+- [Routine fixtures](support/README.md) control clocks and transfers between workers.
 
 ## How it connects
 

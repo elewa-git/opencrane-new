@@ -1,0 +1,27 @@
+# Worker startup and recovery fixtures
+
+Start a real Ops dispatcher and let a test stop one of its dependencies at
+a chosen point. Tests can then observe exactly when the worker shuts down.
+
+## What it is responsible for
+
+Keep the database and event store available until pending work has stopped.
+Record the order of shutdown and let a test release a paused operation.
+
+## Main files
+
+- [Reaction worker](reaction-worker.ts) starts the dispatcher in the test
+  process with disposable PostgreSQL databases and NATS.
+- [Worker faults](worker-faults.ts) loads before a separate worker process
+  and pauses a pull, a scan or a request to prepare gateway routes.
+
+## How it connects
+
+[Reaction tests](../worker-reactions.test.ts) use the in-process dispatcher.
+[Gateway](../worker-gateway.test.ts) and [subscription](../worker-subscriptions.test.ts)
+tests load the fault controls before starting the [worker](../../src/worker.ts).
+
+## How to run or test it
+
+With the [Ops test services](../../README.md) ready, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/worker-reactions.test.ts`.

@@ -2,7 +2,7 @@ import { Pool, type PoolClient } from 'pg';
 import { expect, it, vi } from 'vitest';
 import { HandlerRuntime, handlerWorkerConcurrency } from '@opencrane/handlers';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
-import { reactionWorker } from './support/reaction-worker.ts';
+import { reactionWorker } from './workers/reaction-worker.ts';
 
 function largerPool(selected: Pool | undefined, candidate: Pool): Pool {
   if (!selected || (candidate.options.max ?? 0) > (selected.options.max ?? 0)) {

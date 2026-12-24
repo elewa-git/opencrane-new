@@ -84,8 +84,8 @@
     "apps/ops": {
       "entry": [
         "test/**/*.test.ts",
-        "test/support/nightly-process.ts",
-        "test/support/worker-faults.ts",
+        "test/memory/nightly-process.ts",
+        "test/workers/worker-faults.ts",
         "test/support/routine-effects.ts"
       ],
       "project": [

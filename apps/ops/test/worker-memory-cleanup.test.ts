@@ -5,7 +5,7 @@ import { event } from '@opencrane/event-store/testing';
 import { until } from '@opencrane/authz/testing';
 import { memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner } from
   '@opencrane/projections';
-import { reactionWorker } from './support/reaction-worker.ts';
+import { reactionWorker } from './workers/reaction-worker.ts';
 import { memoryCleanupHandler } from '@opencrane/memory-changes/cleanup';
 
 it.each(['queued', 'failed', 'completed-before-failure'])(

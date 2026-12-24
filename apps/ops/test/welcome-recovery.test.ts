@@ -11,7 +11,7 @@ import { until } from '@opencrane/handlers/testing';
 import {
   recoverWelcomeCompletion,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
-import { reactionWorker } from './support/reaction-worker.ts';
+import { reactionWorker } from './workers/reaction-worker.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let storage: Awaited<ReturnType<typeof database>>;
