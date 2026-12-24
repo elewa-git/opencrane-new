@@ -49,7 +49,7 @@ function hash(bytes: Uint8Array) {
   digest.update(bytes);
   return digest.digest('hex');
 }
-function bytes(value: unknown) {
+function bytes(value: z.core.util.JSONType) {
   return Buffer.from(JSON.stringify(value));
 }
 function descriptor(value: Buffer, mediaType: string) {
@@ -134,7 +134,7 @@ async function verifiesWithoutNetwork() {
     const signaturePath = join(directory, 'signature');
     const image = fixture();
     const signed = z.object({ payload: z.string(), signature: z.string() }).parse(
-      JSON.parse(image.blobs.get('signature')!.toString()) as unknown);
+      JSON.parse(image.blobs.get('signature')!.toString()));
     await writeFile(keyPath, publicKey);
     await writeFile(payloadPath, signed.payload);
     await writeFile(signaturePath, signed.signature);
@@ -294,7 +294,7 @@ it('reports a missing verifier before reading candidate bytes', unavailableVerif
 async function unreadablePublisherKeyIsUnavailable() {
   const image = fixture();
   const signed = z.object({ payload: z.string(), signature: z.string() }).parse(
-    JSON.parse(image.blobs.get('signature')!.toString()) as unknown);
+    JSON.parse(image.blobs.get('signature')!.toString()));
   const verdict = await verifyPublisherSignature(cosign, 'not a public key',
     signed.payload, signed.signature);
   expect(verdict).toBe('unavailable');
