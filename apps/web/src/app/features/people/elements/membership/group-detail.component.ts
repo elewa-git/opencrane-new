@@ -6,15 +6,25 @@ import { SharedStateComponent } from '../../../../elements/status/shared-state.c
 import { DogEar } from '../../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
   sharedAssistantIds, sourceLabel, useGrants } from '../../../../../../state/people/group-wording';
-
-import type { MembershipChange } from '../../../../../../state/people/groups/requests/groups.types';
+import {
+  MembershipAction, type MembershipChange,
+} from '../../../../../../state/people/groups/requests/groups.types';
+import { MembershipSource, PeopleNotice } from '../../../../../../state/people/people.types';
 import type { RemoveRequested } from './group-detail.types';
 
 /** Display the checked group and request changes through the parent screen. */
-@Component({ selector: 'oc-group-detail', imports: [SharedStateComponent, DogEar],
-  templateUrl: './group-detail.component.html', styleUrl: './group-detail.component.css',
-  changeDetection: ChangeDetectionStrategy.OnPush })
-export class GroupDetailComponent {
+@Component({
+  selector: 'oc-group-detail',
+  imports: [SharedStateComponent, DogEar],
+  templateUrl: './group-detail.component.html',
+  styleUrl: './group-detail.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GroupDetailComponent
+{
+  protected readonly notices = PeopleNotice;
+  protected readonly sources = MembershipSource;
+  protected readonly actions = MembershipAction;
   /** Show details returned by the last successful group read. */
   readonly group = input.required<GroupRow>();
   /** Offer changes only when the parent reports management permission. */
@@ -38,13 +48,18 @@ export class GroupDetailComponent {
   protected readonly sourceLabel = sourceLabel;
   protected readonly useGrants = useGrants;
   /** Include the button that opened removal review so focus can return to it. */
-  protected requestRemove(member: GroupRow['members'][number], event: MouseEvent): void {
+  protected requestRemove(member: GroupRow['members'][number], event: MouseEvent): void
+  {
     const target = event.currentTarget;
-    if (!(target instanceof HTMLButtonElement)) return;
-    this.removeRequested.emit({ member, opener: target });
+    if (!(target instanceof HTMLButtonElement))
+      return;
+    const request = { member, opener: target };
+    this.removeRequested.emit(request);
   }
   /** Show names alphabetically without rearranging the supplied membership list. */
-  protected sortedMembers(): GroupRow['members'] {
-    return [...this.group().members].sort(compareByDisplayName);
+  protected sortedMembers(): GroupRow['members']
+  {
+    const members = [...this.group().members];
+    return members.sort(compareByDisplayName);
   }
 }

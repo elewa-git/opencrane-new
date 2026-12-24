@@ -8,6 +8,7 @@ import { SharedStateComponent } from '../../../../elements/status/shared-state.c
 import { HingeDrawerComponent } from '../../../../elements/dialogs/hinge-drawer.component';
 import { InviteStage } from '../../../../../../state/people/invitations/invite.types';
 import { InviteStore } from '../../../../../../state/people/invitations/invite.store';
+import { PeopleNotice, Tab } from '../../../../../../state/people/people.types';
 
 /** Handle the invitation drawer and pass edits to its store. */
 @Component({
@@ -19,11 +20,13 @@ import { InviteStore } from '../../../../../../state/people/invitations/invite.s
 })
 export class InvitePanelComponent implements OnDestroy
 {
+  protected readonly notices = PeopleNotice;
+  protected readonly directoryTabs = Tab;
   protected readonly stages = InviteStage;
   /** Show invitation actions when the directory grants permission. */
   readonly allowed = input(false);
   /** Keep the pending invitation available across tab changes. */
-  readonly selectedTab = input('members');
+  readonly selectedTab = input<Tab>(Tab.Members);
   /** Tell the directory when the caller can no longer see protected rows. */
   readonly accessLost = output<number>();
   /** Ask the directory to display the Invitations tab. */
@@ -68,7 +71,8 @@ export class InvitePanelComponent implements OnDestroy
   {
     if (!this.invitation.opened() || this.invitation.stage() !== InviteStage.Form)
       return;
-    document.getElementById('invite-email')?.focus();
+    const field = document.getElementById('invite-email');
+    field?.focus();
   }
 
   /** Remember which tab button opened the drawer so focus can return. */
@@ -115,9 +119,11 @@ export class InvitePanelComponent implements OnDestroy
   /** Display the link expiry in UTC so the time zone is explicit. */
   protected expiryLabel(): string
   {
-    return new Intl.DateTimeFormat('en-GB', {
+    const formatter = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
       timeZone: 'UTC', timeZoneName: 'short',
-    }).format(new Date(this.invitation.expiresAt()));
+    });
+    const expiry = new Date(this.invitation.expiresAt());
+    return formatter.format(expiry);
   }
 }

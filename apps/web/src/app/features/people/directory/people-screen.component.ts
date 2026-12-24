@@ -8,7 +8,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { PeopleStore } from '../../../../../state/people/people.store';
-import type { Tab } from '../../../../../state/people/people.types';
+import { Tab } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import { GroupsListComponent } from '../elements/group-list/groups-list.component';
 import { MembersListComponent } from '../elements/member-list/members-list.component';
@@ -28,9 +28,11 @@ export class PeopleScreenComponent implements OnInit, OnDestroy {
   protected readonly people = new PeopleStore(
     globalThis.location.search, this.clearInvitation.bind(this),
   );
+  protected readonly directoryTabs = Tab;
   protected readonly tabs: readonly { id: Tab; label: string }[] = [
-    { id: 'members', label: 'Members' }, { id: 'groups', label: 'Groups' },
-    { id: 'invitations', label: 'Invitations' },
+    { id: Tab.Members, label: 'Members' },
+    { id: Tab.Groups, label: 'Groups' },
+    { id: Tab.Invitations, label: 'Invitations' },
   ];
 
   /** Load the selected tab when the directory opens. */

@@ -12,6 +12,9 @@ person and the opening button to the parent for review.
 The [detail control](group-detail.component.ts) sorts names. Its
 [template](group-detail.component.html) explains the source of each membership.
 
+The [removal request](group-detail.types.ts) identifies the selected member and
+the button to focus when the review closes.
+
 ## How it connects
 
 The [group page](../../groups/README.md) verifies the change. The [add

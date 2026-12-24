@@ -12,8 +12,8 @@
           {{ sourceLabel(group.membershipSource) }}</span>
         <span class="row-status"><span class="column-label">Status: </span>
           @if (!group.members.length) {
-            <oc-shared-state kind="not_configured" message="No members yet" [showAction]="false" />
-          } @else if (group.membershipSource === 'identity_provider') {
+            <oc-shared-state [kind]="notices.NotConfigured" message="No members yet" [showAction]="false" />
+          } @else if (group.membershipSource === sources.identity_provider) {
             <span class="lock" aria-hidden="true"></span> Read-only here
           } @else { Editable here }
         </span>

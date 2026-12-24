@@ -4,7 +4,7 @@ import { computed, signal } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
-import type { Tab } from './people.types';
+import { Tab } from './people.types';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
 type PendingCreate = { commandId: string; groupId: string; name: string; receiptSeen: boolean };
@@ -14,7 +14,7 @@ export class PeopleStore {
   private readonly clearInvitation: () => void;
   private readonly rowsValue = signal<GroupRow[]>([]);
   private readonly stateValue = signal<LoadState>('loading');
-  private readonly selectedTabValue = signal<Tab>('members');
+  private readonly selectedTabValue = signal<Tab>(Tab.Members);
   private readonly queryValue = signal('');
   private readonly loadedAtValue = signal<string | undefined>(undefined);
   private readonly drawerOpenValue = signal(false);
@@ -77,7 +77,8 @@ export class PeopleStore {
   /** Start on the linked tab and clear any visible invitation if directory access ends. */
   constructor(search: string, clearInvitation: () => void) {
     this.clearInvitation = clearInvitation;
-    if (search === '?tab=groups') this.selectedTabValue.set('groups');
+    if (search === '?tab=' + Tab.Groups)
+      this.selectedTabValue.set(Tab.Groups);
   }
 
   /** Update invitation controls when the directory supplies fresh permissions. */
@@ -87,7 +88,8 @@ export class PeopleStore {
 
   /** Load groups immediately when a link opens the Groups tab. */
   start(): void {
-    if (this.selectedTab() === 'groups') void this.load();
+    if (this.selectedTab() === Tab.Groups)
+      void this.load();
   }
   /** Stop outstanding requests when leaving the directory. */
   close(): void {
@@ -97,7 +99,8 @@ export class PeopleStore {
   /** Open the requested tab and read groups on their first visit. */
   select(tab: Tab): void {
     this.selectedTabValue.set(tab);
-    if (tab === 'groups' && !this.loadedAt() && this.state() !== 'access') void this.load();
+    if (tab === Tab.Groups && !this.loadedAt() && this.state() !== 'access')
+      void this.load();
   }
   /** Start a fresh name draft while retaining any unconfirmed group request. */
   openDrawer(): void {

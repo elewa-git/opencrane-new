@@ -15,8 +15,8 @@ to the active invitation.
 ## How it connects
 
 The [directory](../../directory/README.md) supplies permission to invite. The
-[store](../../../../../../state/people/invitations/README.md) checks the request and keeps
-its command ID for recovery.
+[store](../../../../../../state/people/invitations/README.md) remembers the button that
+opened the drawer, checks the request and keeps its command ID for recovery.
 
 ## How to run or test it
 

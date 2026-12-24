@@ -10,11 +10,11 @@
     }
     <a class="button secondary" href="/org/people/owners">Owners</a>
     <button type="button" class="button secondary" (click)="people.load()"
-      [hidden]="people.selectedTab() !== 'groups'"
+      [hidden]="people.selectedTab() !== directoryTabs.Groups"
       [disabled]="people.state() === 'loading' || people.state() === 'retrying' || people.state() === 'access'">
       {{ people.state() === 'retrying' ? 'Refreshing…' : 'Refresh list' }}</button>
     <button #createButton type="button" class="button primary"
-      [hidden]="people.selectedTab() !== 'groups'"
+      [hidden]="people.selectedTab() !== directoryTabs.Groups"
       [disabled]="people.state() === 'access'" (click)="people.openDrawer()">New group</button>
   </div>
 </div>
@@ -22,7 +22,7 @@
   <oc-shared-state kind="access_changed" message="Your access changed"
     [detail]="people.accessDetail()" [showAction]="false" [announce]="true" />
 }
-@if (people.selectedTab() === 'groups' && people.state() !== 'access') {
+@if (people.selectedTab() === directoryTabs.Groups && people.state() !== 'access') {
 <div>
   @if (people.state() === 'loading') {
     <oc-shared-state kind="checking" message="Loading groups…" [announce]="true" />
@@ -83,7 +83,7 @@
     [attr.aria-labelledby]="'people-tab-' + people.selectedTab()"
     [class.stale]="people.state() === 'failed'"
     [attr.aria-busy]="people.state() === 'loading' || people.state() === 'retrying'">
-    @if (people.selectedTab() === 'groups') {
+    @if (people.selectedTab() === directoryTabs.Groups) {
       <div class="register">
       <label class="sr-only" for="group-search">Search groups</label>
       <input #search id="group-search" type="search" placeholder="Search groups"
@@ -113,7 +113,7 @@
           [highlightedGroupId]="people.highlightedGroupId()" />
       }
       </div>
-    } @else if (people.selectedTab() === 'members') {
+    } @else if (people.selectedTab() === directoryTabs.Members) {
       <oc-members-list (accessLost)="people.clearForAccessChange($event)"
         (invitePermission)="people.setInviteAllowed($event)" />
     }
@@ -157,5 +157,5 @@
 @if (people.inviteAllowed()) {
   <oc-invite-panel [allowed]="people.inviteAllowed()" [selectedTab]="people.selectedTab()"
     (accessLost)="people.clearForAccessChange($event)"
-    (showInvitations)="people.select('invitations')" />
+    (showInvitations)="people.select(directoryTabs.Invitations)" />
 }

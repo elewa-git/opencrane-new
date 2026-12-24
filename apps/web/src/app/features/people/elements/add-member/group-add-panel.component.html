@@ -6,10 +6,10 @@
     placeholder="Search name or email" [value]="search.query()" (input)="changed($event)"
     (keydown)="escape($event)" />
   @if (search.resultsVisible()) {
-    @if (search.state() === 'failed') {
+    @if (search.state() === searchStates.Failed) {
       <p>Member search is unavailable right now.</p>
       <button type="button" class="button secondary" (click)="search.retry()">Try again</button>
-    } @else if (search.state() === 'ready' && search.rows().length === 0 && !search.next()) {
+    } @else if (search.state() === searchStates.Ready && search.rows().length === 0 && !search.next()) {
       <p>No matching members</p>
     }
     @if (search.rows().length) {
@@ -33,7 +33,7 @@
       </div>
     }
     @if (search.next()) {
-      <button type="button" class="button secondary" [disabled]="search.state() === 'loading'"
+      <button type="button" class="button secondary" [disabled]="search.state() === searchStates.Loading"
         (click)="search.showMore()">Show more</button>
     }
   }
