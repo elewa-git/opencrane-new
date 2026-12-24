@@ -9,7 +9,7 @@ import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { buildOverview, type OverviewName, type OverviewPriority,
-  type OverviewRow, type OverviewSource } from './rows.ts';
+  type OverviewRow, type OverviewSource } from '@opencrane/admin-overview';
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),

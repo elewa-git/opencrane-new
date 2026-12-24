@@ -9,7 +9,8 @@ an overfull source unavailable. The route checks current Owner/Admin access once
 after loading, independently of that deadline. It never calls an external provider,
 starts discovery, scans event streams or appends an event.
 
-`rows.ts` orders unknown outcomes, needed input, failures and dated Ready evidence.
+[Admin Overview](../../../../libs/admin/overview/README.robot.md) orders unknown
+outcomes, needed input, failures and dated Ready evidence.
 Within a class it uses event time, source and id. Provider Ready requires current
 passing reachability and model results. A current unknown or failed result keeps
 its own priority even if the other check passed later. Memory rows come from the

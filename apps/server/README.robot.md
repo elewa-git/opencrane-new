@@ -7840,6 +7840,7 @@ without scanning streams or calling the unbounded effect list. Rows contain only
 recorded identifiers, safe status, event time when recorded, revision and a link to
 the owning read. The provider's secret reference and private work are omitted.
 
+[Admin Overview](../../libs/admin/overview/README.robot.md) combines the results in memory.
 `test/org-overview.test.ts` checks ordering, cursor and partial states.
 `test/spending.test.ts` checks access, privacy, absence of GET side effects and
 the same safe rows after an index rebuild against disposable services. A fresh-install journey is still NOT RUN.
