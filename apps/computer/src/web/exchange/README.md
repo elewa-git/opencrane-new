@@ -10,7 +10,7 @@ requests and leave enough space to explain why a request failed.
 
 ## Main files
 
-- [contract.ts](contract.ts) checks which request fields the shell may send.
+- [contract.ts](contract.ts) checks the request fields and names each reason for refusal.
 - [exchange.types.ts](exchange.types.ts) describes the checked requests and their replies.
 - [web-requests.ts](web-requests.ts) watches for complete request files and limits active work.
 - [web-responses.ts](web-responses.ts) measures stored replies and publishes each one by renaming it.

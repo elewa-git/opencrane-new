@@ -2,7 +2,7 @@
 import type { z } from 'zod';
 
 import type { WebFetchResult } from '../web-fetch.types.ts';
-import type { inputSchema } from './contract.ts';
+import type { inputSchema, WebRefusal } from './contract.ts';
 
 /** Validated page request from the command line. */
 export type WebRequest = z.infer<typeof inputSchema>;
@@ -10,7 +10,7 @@ export type WebRequest = z.infer<typeof inputSchema>;
 export type WebRequestHandler = (input: WebRequest) => Promise<WebFetchResult>;
 
 /** Reasons that a Web command may receive a refusal. */
-export type WebRefusalReason = 'invalid_request' | 'fetch_failed' | 'storage_full' | 'storage_failed';
+export type WebRefusalReason = typeof WebRefusal[keyof typeof WebRefusal];
 /** Successful page data or a failure safe to display. */
 export type WebReply = {
   /** Page returned by the approved site. */

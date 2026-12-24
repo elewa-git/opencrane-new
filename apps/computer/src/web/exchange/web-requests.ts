@@ -2,7 +2,7 @@
 
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
-import { inputSchema } from './contract.ts';
+import { inputSchema, WebRefusal } from './contract.ts';
 import type { WebRequest, WebReply, WebRequestHandler } from './exchange.types.ts';
 import { webResponses } from './web-responses.ts';
 
@@ -74,7 +74,7 @@ async function requestReply(path: string, handleRequest: WebRequestHandler)
     input = await readRequest(path);
   } catch (error) {
     logFailure(error, 'computer.web.input');
-    return { reason: 'invalid_request', error: 'Web request refused.' };
+    return { reason: WebRefusal.InvalidRequest, error: 'Web request refused.' };
   }
   if (!input) {
     return;
@@ -84,7 +84,7 @@ async function requestReply(path: string, handleRequest: WebRequestHandler)
   } catch (error) {
     logFailure(error, 'computer.web');
     const message = error instanceof Error ? error.message : 'Web request failed.';
-    return { reason: 'fetch_failed', error: message };
+    return { reason: WebRefusal.FetchFailed, error: message };
   }
 }
 

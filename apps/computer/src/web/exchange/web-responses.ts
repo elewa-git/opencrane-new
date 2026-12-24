@@ -2,6 +2,7 @@
 
 import { statSync } from 'node:fs';
 import { open, readdir, rename, rm } from 'node:fs/promises';
+import { WebRefusal } from './contract.ts';
 import type { WebReply } from './exchange.types.ts';
 
 const DATA_LIMIT = 6 * 1024 * 1024;
@@ -47,7 +48,7 @@ async function boundedReply(directory: string, reply: WebReply) {
   let text = JSON.stringify(reply);
   // Leave space for plain refusals and shell request files in the 8 MiB volume.
   if ('result' in reply && total + allocatedBytes(text) > DATA_LIMIT) {
-    const refusal: WebReply = { reason: 'storage_full',
+    const refusal: WebReply = { reason: WebRefusal.StorageFull,
       error: 'Web response storage is full. Read earlier replies or let them expire.' };
     text = JSON.stringify(refusal);
   }
@@ -96,7 +97,7 @@ export function webResponses(directory: string, failed: (error: unknown) => void
       await writeResponse(path, text);
     } catch (error) {
       failed(error);
-      const refusal: WebReply = { reason: 'storage_failed',
+      const refusal: WebReply = { reason: WebRefusal.StorageFailed,
         error: 'Web response storage failed. Free storage before fetching again.' };
       const text = await boundedReply(directory, refusal);
       await writeResponse(path, text);
