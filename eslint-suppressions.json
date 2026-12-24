@@ -162,11 +162,6 @@
       "count": 2
     }
   },
-  "libs/conversations/main/src/turns/children/publications.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/recall-bridge.ts": {
     "max-lines-per-function": {
       "count": 1

@@ -1,53 +1,89 @@
 import { z } from 'zod';
-import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyRequest, FastifyReply, FastifyError } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { chatIdSchema } from '@opencrane/events';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
-import { load, review, publish, PublicationConflict } from '@opencrane/conversations/child-publication';
+import { load, review, reviewInput, publish, publishInput, PublicationConflict }
+  from '@opencrane/conversations/child-publication';
+
+/** Limit the request before reading either conversation or its members. */
+const bodyLimit = 160_000;
+const conversationPath = z.object({ conversationId: chatIdSchema });
+const operation = 'child-publication';
+const reviewPath = '/publication-review';
+
+/** Omit the conversation identifier and reviewed text from request logs. */
+function requestLog()
+{
+  return { operation };
+}
+
+/** Keep errors and the private draft out of the response. */
+function sendStatus(reply: FastifyReply, code: number, status: string)
+{
+  const response = reply.code(code);
+  const body = { status };
+  return response.send(body);
+}
+
+/** Refuse malformed bodies without returning their contents. */
+function invalidBody(_error: FastifyError, _request: FastifyRequest, reply: FastifyReply)
+{
+  reply.header('cache-control', 'no-store');
+  return sendStatus(reply, 400, 'refused');
+}
 
 /** Keep the body limit and safe request logging on both routes. */
 export function registerPublicationRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: ChatOptions) {
+  options?: ChatOptions)
+{
   const base = '/api/conversations/:conversationId';
-  /** Omit the conversation identifier and reviewed text from request logs. */
-  function requestLog() {
-    return { operation: 'child-publication' };
-  }
   const logSerializers = { req: requestLog };
-  /** Refuse malformed bodies without returning their contents. */
-  function invalidBody(_error: unknown, _request: FastifyRequest, reply: FastifyReply) {
-    reply.header('cache-control', 'no-store');
-    return reply.code(400).send({ status: 'refused' });
-  }
-  const routeOptions = { bodyLimit: 160_000, logSerializers, errorHandler: invalidBody };
-  app.post(`${base}/publication-review`, routeOptions, handler);
+  const routeOptions = { bodyLimit, logSerializers, errorHandler: invalidBody };
+  app.post(base + reviewPath, routeOptions, handler);
   app.post(`${base}/publications`, routeOptions, handler);
+
   /** Check the signed-in member before reading either conversation. */
-  async function handler(request: FastifyRequest, reply: FastifyReply) {
+  async function handler(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
-    try {
-      const { conversationId } = z.object({ conversationId: chatIdSchema }).parse(request.params);
-      const context = await requireMember(request, reply, config, options, { write: true });
+    try
+    {
+      const { conversationId } = conversationPath.parse(request.params);
+      const access = { write: true } as const;
+      const context = await requireMember(request, reply, config, options, access);
       const loaded = await load(context.options, context.memberId, conversationId);
-      const operation = request.routeOptions.url?.endsWith('/publication-review') ? review : publish;
-      const response = await operation(context.options, context.memberId, loaded,
-        request.body, config.cookieSecret);
+
+      // Do not reveal command errors before checking access to both conversations.
+      if (request.routeOptions.url?.endsWith(reviewPath))
+      {
+        const input = reviewInput.parse(request.body);
+        const response = await review(context.options, context.memberId, loaded,
+          input, config.cookieSecret);
+        return reply.send(response);
+      }
+      const input = publishInput.parse(request.body);
+      const response = await publish(context.options, context.memberId, loaded,
+        input, config.cookieSecret);
       return reply.send(response);
-    } catch (error) {
-      if (error instanceof MemberRefusal) {
-        return reply.code(error.statusCode).send({ status: error.status });
-      }
-      if (isChatRefused(error)) return reply.code(403).send({ status: 'refused' });
-      if (error instanceof PublicationConflict) {
-        return reply.code(409).send({ status: error.message });
-      }
-      if (isAuthorityChanged(error)) return reply.code(409).send({ status: 'review_stale' });
-      if (error instanceof z.ZodError) return reply.code(400).send({ status: 'refused' });
-      request.log.warn({ operation: 'child-publication' }, 'Publication unavailable');
-      return reply.code(503).send({ status: 'unavailable' });
+    }
+    catch (error)
+    {
+      if (error instanceof MemberRefusal)
+        return sendStatus(reply, error.statusCode, error.status);
+      if (isChatRefused(error))
+        return sendStatus(reply, 403, 'refused');
+      if (error instanceof PublicationConflict)
+        return sendStatus(reply, 409, error.message);
+      if (isAuthorityChanged(error))
+        return sendStatus(reply, 409, 'review_stale');
+      if (error instanceof z.ZodError)
+        return sendStatus(reply, 400, 'refused');
+      request.log.warn({ operation }, 'Publication unavailable');
+      return sendStatus(reply, 503, 'unavailable');
     }
   }
 }

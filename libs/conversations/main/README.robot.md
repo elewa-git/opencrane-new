@@ -343,7 +343,9 @@ and [retry checks](../../../apps/server/test/child-retry.test.ts).
 Only the [Server routes](../../../apps/server/src/chat/publications.ts)
 use [`@opencrane/conversations/child-publication`](src/turns/children/publications.ts).
 After Server checks the signed-in member, `load` checks access to both
-conversations and reads their histories. `review` checks the parent's
+conversations and reads their histories. Only then does Server check the
+[review or publication command](src/turns/children/publication.validators.ts).
+`review` checks the parent's
 audience and the selected result. The signed review lasts ten minutes and
 binds the person, silo, conversations, source, text digest and access position.
 An interim review can omit the source. Neither type of review accepts files.

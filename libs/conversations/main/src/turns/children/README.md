@@ -36,7 +36,10 @@ for starting a chat.
 [Publication](publications.ts) checks who can see a reviewed answer and
 whether the original chat is still open. Only the
 [publication routes](../../../../../../apps/server/src/chat/publications.ts)
-can call it. A retry checks the saved answer before trying another write.
+can call it. After loading both conversations, the route checks the command
+against the [review and publication rules](publication.validators.ts).
+The [checked attempt](publication.types.ts) keeps the log position and deadline
+with that command. A retry checks the saved answer before trying another write.
 
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
 Event Store. [Child access](../child-access.ts) separately checks whether the
