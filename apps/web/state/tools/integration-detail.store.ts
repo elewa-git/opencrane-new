@@ -1,3 +1,5 @@
+/** @file Keep a tool server’s saved policy and the catalogue under review together. */
+
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -21,12 +23,17 @@ import { reviewCommand, bindInitialToolModes } from './review-command';
 
 type DetailState = 'loading' | 'ready' | 'failed' | 'not-found' | 'access';
 
+/** Let the page remove protected content and restore focus after a failed read. */
 export type IntegrationDetailEvents = {
+  /** Pass the original access refusal to the containing page. */
   accessEnded: (response: Response) => void;
+  /** Move focus to the notice that replaced protected details. */
   focusAccessHeading: () => void;
+  /** Restore focus after the temporary retry control disappears. */
   focusHeaderRefresh: () => void;
 };
 
+/** Read one server and follow its current review through publication or refusal. */
 export class IntegrationDetailStore {
   private readonly rowValue = signal<IntegrationRow | undefined>(undefined);
   private readonly policyValue = signal<ToolPolicy | undefined>(undefined);
@@ -39,18 +46,30 @@ export class IntegrationDetailStore {
   private readonly changeStateValue = signal<PublicationChangeState>('loading');
   private readonly changeRefValue = signal('');
 
+  /** Identify the server and its reported connection state. */
   readonly row = this.rowValue.asReadonly();
+  /** Show only the policy read for the selected tool server. */
   readonly policy = this.policyValue.asReadonly();
+  /** Indicate when the visible connection details were checked. */
   readonly loadedAt = this.loadedAtValue.asReadonly();
+  /** Select the page to show while reading or after a refusal. */
   readonly state = this.stateValue.asReadonly();
+  /** Distinguish a missing tool list from a failure to read server details. */
   readonly toolsReadState = this.toolsReadStateValue.asReadonly();
+  /** Keep the last readable details on screen while checking them again. */
   readonly refreshing = this.refreshingValue.asReadonly();
+  /** Offer another read when the current state permits it. */
   readonly showRefresh = this.showRefreshValue.asReadonly();
   private readonly hasRenderedProtectedContent = this.hasRenderedProtectedContentValue.asReadonly();
+  /** Explain whether a review or publication is recorded and ready to use. */
   readonly changeState = this.changeStateValue.asReadonly();
+  /** Check the original change if a publication reply is lost. */
   readonly changeRef = this.changeRefValue.asReadonly();
+  /** Describe installation, connection and permissions separately. */
   readonly facts = computed(this.integrationFacts.bind(this));
+  /** Show differences between the checked catalogue and the saved tool list. */
   readonly comparison = computed(this.toolComparison.bind(this));
+  /** Identify the changes that require a fresh review before publication. */
   readonly needsReview = needsReview;
 
   private readonly request = new AbortController();
@@ -123,9 +142,13 @@ export class IntegrationDetailStore {
     this.policyValue.set(selectedPolicy);
   }
 
+  /** Explain the next step after a review or publication attempt. */
   readonly changeMessage = publicationMessage;
+  /** Identify which publication result the member is viewing. */
   readonly publicationHeading = publicationHeading;
+  /** Select the notice style for the publication result. */
   readonly publicationKind = publicationKind;
+  /** Explain the current availability of the published tools. */
   readonly publicationMessage = publicationStatusMessage;
 
   /** Show the shorter status panel once the publication process has started. */
@@ -370,6 +393,7 @@ export class IntegrationDetailStore {
     return `Nothing is available to an assistant yet. ${count} of ${total} ${noun} reviewed.`;
   }
 
+  /** Display the starting permission choice for each tool under review. */
   readonly initialMode = initialToolMode;
 
   /** Show when the saved catalogue is on hold. */
@@ -377,8 +401,10 @@ export class IntegrationDetailStore {
     return this.policy()?.driftHeld === true;
   }
 
+  /** Check for recorded differences before offering another review. */
   readonly toolsChanged = hasRecordedToolChanges;
 
+  /** Explain which entries differ from the previously reviewed list. */
   readonly driftSummary = toolChangeSummary;
 
   /** Warn when the recorded catalogue check is out of date. */

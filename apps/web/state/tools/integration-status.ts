@@ -1,5 +1,8 @@
+/** @file Explain why a tool change can proceed, needs a fresh check or must stay paused. */
+
 import type { PresentationState } from '../../src/app/core/presentation.types';
 
+/** Track review and publication separately so a lost reply never confirms a change. */
 export type PublicationChangeState = 'loading' | 'disabled' | 'reviewing' | 'publishing' | 'applying'
   | 'unknown-review' | 'unknown-publication' | 'conflict' | 'failed' | 'confirmed';
 
