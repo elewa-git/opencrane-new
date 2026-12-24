@@ -14,6 +14,9 @@ import { NAVIGATE } from '../../../core/navigate';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 
+/** Explain when the session response has no paying group to show. */
+const unavailablePayer = 'Not available';
+
 /** Let the member check which group pays before starting a private conversation. */
 @Component({
   selector: 'oc-shared-assistant-picker',
@@ -79,7 +82,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   /** Identify the fixed payer on both the list and the confirmation sheet. */
   protected payerId(assistant: SessionAssistant): string
   {
-    return assistant.payingGroupId ?? 'Not available';
+    return assistant.payingGroupId ?? unavailablePayer;
   }
 
   /** Tell the member why a session may have to wait. */
@@ -107,7 +110,8 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   /** Move focus out of a control that disappeared. */
   private focusHeading(): void
   {
-    this.heading()?.nativeElement.focus();
+    const heading = this.heading();
+    heading?.nativeElement.focus();
   }
 
   /** Wait for Angular to display the next action before moving focus. */

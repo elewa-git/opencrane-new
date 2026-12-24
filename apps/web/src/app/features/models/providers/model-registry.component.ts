@@ -1,8 +1,8 @@
 /** @file Show available model providers and the controls for changing keys and access. */
 
-import { ProviderChatComponent } from './chat/provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { scheduleControlFocus } from '../../../../../state/dialogs/dialog-focus.store';
+import { ProviderChatComponent } from './chat/provider-chat.component';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { ModelAccessEditorComponent } from './access/model-access-editor.component';
 import { ProviderSetupAccessComponent } from './access/setup/provider-setup-access.component';
@@ -13,6 +13,11 @@ import { SetupStep, SetupProgress } from '../../../../../state/models/providers/
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
 import { ProviderControls, inputValue } from './elements/provider-controls';
+
+/** Submit the active step using the same key for initial and replacement credentials. */
+const submitKey = 'Enter';
+/** The welcome page links directly to initial provider setup. */
+const welcomeSource = 'welcome';
 
 /** Return keyboard focus to the affected provider after an edit or a key change. */
 @Component({
@@ -30,7 +35,7 @@ export class ModelRegistryComponent extends ProviderControls
   protected readonly kinds = ProviderKind;
   protected override readonly store = new ModelRegistryStore(this.view);
   protected readonly fromWelcome = new URLSearchParams(globalThis.location.search)
-    .get('from') === 'welcome';
+    .get('from') === welcomeSource;
 
   /** Keep the opening button available for the return from a new connection. */
   protected openSetup(opener: HTMLElement): void
@@ -83,7 +88,7 @@ export class ModelRegistryComponent extends ProviderControls
   /** Make Enter follow the same creation path as the setup button. */
   protected enterProviderName(event: Event): void
   {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter')
+    if (!(event instanceof KeyboardEvent) || event.key !== submitKey)
     {
       return;
     }
@@ -94,7 +99,7 @@ export class ModelRegistryComponent extends ProviderControls
   /** Route Enter to the correct action for an initial key or a replacement. */
   protected enterKey(event: Event, replacing: boolean): void
   {
-    if (!(event instanceof KeyboardEvent) || event.key !== 'Enter')
+    if (!(event instanceof KeyboardEvent) || event.key !== submitKey)
     {
       return;
     }
@@ -146,5 +151,6 @@ function focusProviderRow(id: string): void
     action?.focus();
     return;
   }
-  document.querySelector<HTMLElement>('h1')?.focus();
+  const heading = document.querySelector<HTMLElement>('h1');
+  heading?.focus();
 }

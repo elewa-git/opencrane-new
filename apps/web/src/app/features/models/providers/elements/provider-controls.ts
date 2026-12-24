@@ -36,7 +36,8 @@ function focusStep(): void
 /** Return to the chat controls for the provider the admin just connected. */
 function focusChat(id: string): void
 {
-  document.getElementById('chat-setup-' + id)?.focus();
+  const setup = document.getElementById('chat-setup-' + id);
+  setup?.focus();
 }
 
 /** Follow the current overview link after a connection has been created. */

@@ -156,8 +156,9 @@ export class AuditComponent implements OnInit, OnDestroy
   /** Show the settled amount in whole cents with the correct unit. */
   protected centsLabel(cents: number): string
   {
-    const unit = cents === 1 ? 'cent' : 'cents';
-    return `${cents} ${unit}`;
+    if (cents === 1)
+      return '1 cent';
+    return `${cents} cents`;
   }
 
   /** Explain what was observed separately from what was approved. */
@@ -169,7 +170,9 @@ export class AuditComponent implements OnInit, OnDestroy
       return 'Not dispatched';
     if (row.outcome === this.outcomes.recorded)
       return 'Change recorded';
-    return row.outcome === this.outcomes.success ? 'Confirmed' : 'Failed';
+    if (row.outcome === this.outcomes.success)
+      return 'Confirmed';
+    return 'Failed';
   }
 
   /** Name the saved change using only the details returned by the server. */
@@ -182,8 +185,9 @@ export class AuditComponent implements OnInit, OnDestroy
     if (record?.operation)
       return this.membershipTitle(record.operation);
     if (record?.publicationKind) {
-      const kind = record.publicationKind === publication.interim ? 'Interim' : 'Final';
-      return `${kind} publication`;
+      if (record.publicationKind === publication.interim)
+        return 'Interim publication';
+      return 'Final publication';
     }
     if (record?.delegationAccess)
       return 'Delegation outcome';
