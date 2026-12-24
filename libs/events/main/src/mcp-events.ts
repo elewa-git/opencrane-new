@@ -25,7 +25,10 @@ import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
 import { event } from '@opencrane/events-definitions';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import {
+  mcpServerRegisteredDataSchema,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
 import { mcpDispatchAdmittedDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
@@ -79,7 +82,7 @@ export const mcpEvents = [
       runGeneration: 1, admissionExpiresAt: '2026-10-10T12:05:00.000Z' }),
   // MCP catalogue, grants and connections
   event(
-    'mcp.server_registered',
+    ToolRegistrationEventType.Registered,
     'mcp',
     'An admin registered a new MCP server in the catalogue (draft).',
     mcpServerRegisteredDataSchema,

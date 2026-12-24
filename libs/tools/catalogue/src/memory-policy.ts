@@ -1,8 +1,13 @@
+/** @file Resume built-in Memory tool registration without replacing an administrator's policy. */
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
   personalMemoryCatalogue } from '@opencrane/events/memory-recall';
-import { mcpServerRegisteredDataSchema } from '@opencrane/events-tools-registration/server';
+import {
+  mcpServerRegisteredDataSchema,
+  ToolRegistrationEventType,
+} from '@opencrane/events-tools-registration/server';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { envelope } from '@opencrane/event-store';
@@ -27,15 +32,17 @@ async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
 export async function installMemoryPolicy(store: EventStore, silo: string) {
   let policy = await readToolPolicy(store, silo, 'memory');
   if (policy.serverId === null) {
-    const registration = { serverId: 'memory', kind: 'remote', locator: memoryPolicyLocator,
+    const registration = { serverId: 'memory', kind: ToolServerSource.Remote, locator: memoryPolicyLocator,
       registeredBy: 'installation' };
-    policy = await appendMemoryPolicy(store, silo, 'mcp.server_registered', registration, 0);
+    policy = await appendMemoryPolicy(
+      store, silo, ToolRegistrationEventType.Registered, registration, 0,
+    );
   }
-  const request = { silo, subject: 'mcp-memory', type: 'mcp.server_registered',
+  const request = { silo, subject: 'mcp-memory', type: ToolRegistrationEventType.Registered,
     deadline: store.clock.now() + 10_000 };
   const first = await readFirstEvent(store, request);
   const registration = mcpServerRegisteredDataSchema.parse(first.event.data);
-  if (!isMemoryPolicyInstallation(first.event) || registration.kind !== 'remote' ||
+  if (!isMemoryPolicyInstallation(first.event) || registration.kind !== ToolServerSource.Remote ||
       registration.locator !== memoryPolicyLocator) {
     throw new Error('Memory policy is already registered by another source');
   }
@@ -46,7 +53,7 @@ export async function installMemoryPolicy(store: EventStore, silo: string) {
     && policy.catalogue?.schemaDigest === recallOnlyCatalogue.schemaDigest;
   if (!isMemoryPolicyInstallation(latest.event) ||
       (!upgradeRecallDefaults &&
-        !['mcp.server_registered', 'mcp.server_discovered', 'mcp.server_reviewed']
+        ![ToolRegistrationEventType.Registered, 'mcp.server_discovered', 'mcp.server_reviewed']
         .includes(latest.event.type))) {
     return;
   }
