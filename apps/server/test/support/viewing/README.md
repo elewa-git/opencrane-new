@@ -14,8 +14,9 @@ checks open while a test changes who can see the desktop.
 The [viewing session](view-fixture.ts) starts the event store, permission
 service and Server. [Request examples](view-requests.ts) issue member cookies
 and prepare team and shared chats. The [permission proxy](view-read-permission.ts)
-delays responses from OpenFGA. The [desktop viewer](rfb-viewer.ts) checks the
-picture and notices that tell the browser when to hide it.
+delays responses from OpenFGA. The [desktop viewer](rfb-viewer.ts) decodes
+the picture. [Viewer messages](viewer-messages.ts) distinguish desktop bytes
+from the permission notices that tell the browser when to hide the picture.
 
 ## How it connects
 

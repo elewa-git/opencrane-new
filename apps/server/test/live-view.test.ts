@@ -1,5 +1,5 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/viewer-messages.ts';
 import { memberAuthorisation } from '@opencrane/authz';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';

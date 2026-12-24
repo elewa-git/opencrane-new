@@ -1,5 +1,5 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices, expectUnavailablePause } from './support/viewing/viewer-messages.ts';
 import { IncomingMessage } from 'node:http';
 import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';

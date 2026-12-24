@@ -18,7 +18,7 @@ import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connect
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 
 import { attachWebSocketServer } from '../src/websocket.ts';
-import { nextBinaryMessage } from './support/viewing/rfb-viewer.ts';
+import { nextBinaryMessage } from './support/viewing/viewer-messages.ts';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 
 const webProxy = 'web';

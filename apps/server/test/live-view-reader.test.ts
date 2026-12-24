@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { buildServer } from '../src/server.ts';
-import { nextBinaryMessage } from './support/viewing/rfb-viewer.ts';
+import { nextBinaryMessage } from './support/viewing/viewer-messages.ts';
 import { holdOpenFgaReply } from './support/viewing/view-read-permission.ts';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { sharedChildChat, teamViewChat, viewHeaders } from './support/viewing/view-requests.ts';

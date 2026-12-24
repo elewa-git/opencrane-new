@@ -1,5 +1,5 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
-import { recordLeaseNotices, expectUnavailablePause } from './support/viewing/rfb-viewer.ts';
+import { recordLeaseNotices, expectUnavailablePause } from './support/viewing/viewer-messages.ts';
 import { once } from 'node:events';
 import { createServer, request as httpRequest } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';

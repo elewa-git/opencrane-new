@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { Duplex, PassThrough } from 'node:stream';
 import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
-import { nextBinaryMessage, recordLeaseNotices } from './support/viewing/rfb-viewer.ts';
+import { nextBinaryMessage, recordLeaseNotices } from './support/viewing/viewer-messages.ts';
 import * as crypto from 'node:crypto';
 import * as access from '@opencrane/conversations/access';
 import { computerSummary, encodeSession } from '@opencrane/auth';
