@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/reservation.ts",
+    "./dispatch": "./src/dispatch.ts",
     "./dispatch-types": "./src/dispatch.types.ts"
   },
   "scripts": {

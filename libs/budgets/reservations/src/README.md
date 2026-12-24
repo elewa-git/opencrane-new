@@ -11,7 +11,8 @@ The caller matches receipts to holds and updates spending.
 
 [Reservation checks](reservation.ts) read the saved hold, call and outcome.
 
-[Dispatch inputs](dispatch.types.ts) limits the call check to saved reservations.
+[Dispatch checks](dispatch.ts) use only the [recorded holds](dispatch.types.ts) to
+check that a reservation matches a planned call.
 
 ## How it connects
 

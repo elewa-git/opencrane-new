@@ -11,6 +11,13 @@ A managed call needs the dispatch marker, provider, binding sequence,
 request identifier and Computer generation. The payer recorded on the
 reservation takes precedence over a nested or missing payer on the call.
 
+## Dispatch
+
+Import `requireDispatchReservation` from `@opencrane/budgets-reservations/dispatch`.
+The writer checks this before recording permission to send. The reservation must
+still be open and match the call, root and any stored request or body identifiers.
+An unmetered call can omit a hold. The writer still checks access and spending stops.
+
 ## Charge and outcome
 
 Pass the saved charge to `readCharge` and `readOutcome`. Replay combines

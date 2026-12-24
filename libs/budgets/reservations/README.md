@@ -28,6 +28,7 @@ flowchart LR
 
 - Read a saved hold and its original payer.
 - Check whether a call recorded the provider and settings it used.
+- Refuse a send if the paid call has no open, matching reservation.
 - Read the amount, measured use and outcome on a later receipt.
 
 ## Processes it handles

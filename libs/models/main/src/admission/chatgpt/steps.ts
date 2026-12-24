@@ -4,7 +4,7 @@ import { type BudgetActor } from '../../budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { AuthorityRefused } from '@opencrane/authz';
 import type { LocalCall, ModelRequest } from '../model-request.ts';
-import { chatGptPlan } from '@opencrane/budgets-replay';
+import { chatGptPlan } from '@opencrane/budgets-reservations/dispatch';
 import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 
 type Dispatch = BudgetState['dispatches'][number];

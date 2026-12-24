@@ -1,7 +1,6 @@
 /** @file Apply budget events in order so recovery and the active writer calculate the same limits. */
 
 import { z } from 'zod';
-import { isDeepStrictEqual } from 'node:util';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import {
   budgetExhaustedDataSchema,
@@ -12,7 +11,6 @@ import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import type { DispatchBudget } from '@opencrane/budgets-reservations/dispatch-types';
 import type { BudgetState, ModelCall } from './state.types.ts';
 import {
   readCharge, readOutcome, readReservation, reservationSchema,
@@ -36,35 +34,6 @@ export const stateSchema = z.object({ dailyCeilingCents: z.int().nonnegative(), 
   roots: z.array(rootSchema).default([]), reservations: z.array(reservationSchema), limits: z.array(budgetStopReasonSchema).default([]),
   dispatches: z.array(budgetCallDispatchAdmittedDataSchema).default([]),
   stops: z.array(stopSchema).default([]), stoppedWork: z.array(stoppedWorkSchema).default([]) });
-/** Identify usage paid for by a personal plan outside the organisation budget. */
-export const chatGptPlan = 'chatgpt-plan';
-
-/** Require a matching paid call unless this send belongs to a known unmetered service. */
-export function requireDispatchReservation(state: DispatchBudget,
-  input: z.infer<typeof budgetCallDispatchAdmittedDataSchema>) {
-  if (input.reservationId === undefined) {
-    // Keep non-metered sends in the same queue so saved spending stops still refuse them.
-    const unmetered = ['provider-reachability', 'computer-egress', 'mcp-zero-cost', chatGptPlan];
-    if (!unmetered.includes(input.modelCall.model)) {
-      throw new Error('Paid calls need a reservation');
-    }
-    return;
-  }
-  /** Match the recorded reservation before changing the money held for this call. */
-  function matchesReservation(saved: DispatchBudget['reservations'][number]) {
-    return saved.id === input.reservationId;
-  }
-  const reservation = state.reservations.find(matchesReservation);
-  if (!reservation || reservation.settledCents !== undefined || reservation.expired) {
-    throw new Error('Reservation is no longer open');
-  }
-  if ((reservation.bodyDigest !== undefined && reservation.bodyDigest !== input.bodyDigest) ||
-      reservation.rootId !== input.rootId ||
-      !isDeepStrictEqual(reservation.call, input.modelCall) ||
-      (reservation.call.requestId !== undefined && reservation.call.requestId !== input.callId)) {
-    throw new Error('Reservation binding changed');
-  }
-}
 /** Start replay with no spending authority until a saved limit grants it. */
 export const emptyBudget = (): BudgetState => ({ dailyCeilingCents: 0, ceilingCents: 0, ceilings: [], sequence: 0, roots: [], reservations: [], dispatches: [], limits: [], stops: [], stoppedWork: [] });
 const outcomes = reservationSchema.shape.outcome.unwrap().enum;
