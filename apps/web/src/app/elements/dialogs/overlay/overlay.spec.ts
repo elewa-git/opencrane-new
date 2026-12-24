@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { LiveViewComponent } from '../../../features/computers/live-view/live-view.component';
 import { TestBed } from '@angular/core/testing';
+import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { HingeDrawerComponent } from '../hinge-drawer.component';
 import { ModalSheetComponent } from '../modal-sheet.component';
@@ -33,11 +34,58 @@ function restoreMocks(): void {
 
 afterEach(restoreMocks);
 
-async function checkCloseLifecycle(
-  component: typeof HingeDrawerComponent | typeof ModalSheetComponent,
-): Promise<void> {
-  const fixture = TestBed.createComponent<HingeDrawerComponent | ModalSheetComponent>(component);
-  fixture.componentRef.setInput('title', 'Review');
+const presentations = ['drawer', 'sheet'] as const;
+type Presentation = typeof presentations[number];
+
+@Component({
+  imports: [HingeDrawerComponent, ModalSheetComponent],
+  template: `
+    @if (presentation() === 'drawer') {
+      <oc-hinge-drawer title="Review" [open]="open()" [backLabel]="backLabel()"
+        (closed)="closed.emit()">
+        <p>Details</p><button overlayFooter>Continue</button>
+      </oc-hinge-drawer>
+    } @else {
+      <oc-modal-sheet title="Review" [open]="open()" [backLabel]="backLabel()"
+        (closed)="closed.emit()">
+        <p>Details</p><button overlayFooter>Continue</button>
+      </oc-modal-sheet>
+    }
+  `,
+})
+class PanelHost
+{
+  readonly presentation = input.required<Presentation>();
+  readonly open = input(false);
+  readonly backLabel = input('Back');
+  readonly closed = output<void>();
+}
+
+function mountPanel(presentation: Presentation)
+{
+  const fixture = TestBed.createComponent(PanelHost);
+  fixture.componentRef.setInput('presentation', presentation);
+  return fixture;
+}
+
+async function checkPanelContent(presentation: Presentation): Promise<void>
+{
+  const fixture = mountPanel(presentation);
+  await fixture.whenStable();
+  const root = fixtureElement(fixture);
+  const body = root.querySelector('.body');
+  const action = root.querySelector('footer button');
+  assert.isNotNull(body);
+  assert.strictEqual(body.textContent, 'Details');
+  assert.strictEqual(action?.textContent, 'Continue');
+  assert.strictEqual(body.classList.contains('oc-dogear'), presentation === 'sheet');
+}
+
+it.each(presentations)('keeps the body, footer and corner on the %s', checkPanelContent);
+
+async function checkCloseLifecycle(presentation: Presentation): Promise<void>
+{
+  const fixture = mountPanel(presentation);
   await fixture.whenStable();
   const root = fixtureElement(fixture);
   const dialog = mockDialog(root);
@@ -64,13 +112,12 @@ async function checkCloseLifecycle(
   expect(closed).toHaveBeenCalledTimes(2);
 }
 
-it.each([HingeDrawerComponent, ModalSheetComponent])(
-  'closes once and can reopen after a queued native close', checkCloseLifecycle,
+it.each(presentations)(
+  'closes the %s once and can reopen after a queued native close', checkCloseLifecycle,
 );
 
 async function checkDestruction(): Promise<void> {
-  const fixture = TestBed.createComponent(ModalSheetComponent);
-  fixture.componentRef.setInput('title', 'Preview');
+  const fixture = mountPanel('sheet');
   await fixture.whenStable();
   const root = fixtureElement(fixture);
   const dialog = mockDialog(root);
@@ -128,9 +175,9 @@ async function checkNestedDismissal(): Promise<void> {
 
 it('dismisses a child viewer and resets its state before closing its parent', checkNestedDismissal);
 
-async function checkHeaderLabels(component: typeof HingeDrawerComponent | typeof ModalSheetComponent): Promise<void> {
-  const fixture = TestBed.createComponent<HingeDrawerComponent | ModalSheetComponent>(component);
-  fixture.componentRef.setInput('title', 'Review');
+async function checkHeaderLabels(presentation: Presentation): Promise<void>
+{
+  const fixture = mountPanel(presentation);
   fixture.componentRef.setInput('backLabel', 'Cancel');
   await fixture.whenStable();
   const root = fixtureElement(fixture);
@@ -143,4 +190,4 @@ async function checkHeaderLabels(component: typeof HingeDrawerComponent | typeof
   expect(root.querySelector('header button')?.getAttribute('aria-label')).toBe('Close Review');
 }
 
-it.each([HingeDrawerComponent, ModalSheetComponent])('uses one labelled header action', checkHeaderLabels);
+it.each(presentations)('uses one labelled header action for the %s', checkHeaderLabels);
