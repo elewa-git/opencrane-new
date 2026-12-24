@@ -14,6 +14,9 @@ const ceilingFields = {
   setBy: id,
 };
 
+/** Record a saved limit or default payer in the silo's budget stream. */
+export const budgetCeilingSet = 'budget.ceiling_set';
+
 /** Require a payer ID only for a group or assistant limit. */
 export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
   z.strictObject({ scope: organisation, ...ceilingFields, defaultPayingGroupId: id.optional() }),

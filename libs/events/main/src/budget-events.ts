@@ -5,6 +5,7 @@ import {
   budgetReservedDataSchema,
 } from './budget-reservations.ts';
 import {
+  budgetCeilingSet,
   budgetCeilingSetDataSchema,
   budgetExhaustedDataSchema,
   budgetPeriodStartedDataSchema,
@@ -26,7 +27,7 @@ export const budgetEvents = [
     budgetRootStoppedDataSchema, { rootId: 'root_1', reason: 'allowance_exhausted',
       attemptedBoundCents: 651, availableCents: 650 }),
   event(
-    'budget.ceiling_set',
+    budgetCeilingSet,
     'budget',
     'An admin set a EUR ceiling in cents (global, paying group, or assistant).',
     budgetCeilingSetDataSchema,

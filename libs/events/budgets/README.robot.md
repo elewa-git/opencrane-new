@@ -2,7 +2,9 @@
 
 ## Limits and periods
 
-Use `@opencrane/events-budgets/limits`. A global ceiling omits `scopeId`.
+Import `budgetCeilingSet` and `budgetCeilingSetDataSchema` from
+`@opencrane/events-budgets/limits`. Use the name to recognise a saved limit
+and the schema to check its data. A global ceiling omits `scopeId`.
 A paying group or assistant ceiling requires it. The period start includes
 a time zone. Only global stops support a daily limit.
 
