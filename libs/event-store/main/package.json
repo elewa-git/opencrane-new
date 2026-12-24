@@ -11,6 +11,7 @@
     "./first-event": "./src/read-first-event.ts",
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
+    "./nats-connection": "./src/nats-connection.ts",
     "./testing": "./test/testing.ts"
   },
   "scripts": {

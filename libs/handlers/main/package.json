@@ -9,6 +9,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./dispatcher": "./src/dispatcher.ts",
+    "./dispatcher/handlers": "./src/dispatcher/dispatcher-handlers.ts",
+    "./jetstream-recovery": "./src/jetstream-recovery.ts",
+    "./recovery/event-input": "./src/recovery/event-input.ts",
+    "./registration": "./src/registration.ts",
+    "./upgrade": "./src/upgrade.ts",
     "./queue": "./src/queue.ts",
     "./testing": "./test/helpers.ts"
   },

@@ -11,6 +11,8 @@
     "./db": "./src/db.ts",
     "./budgets": "./src/budgets/index.ts",
     "./model-access": "./src/model-access.ts",
+    "./postgres": "./src/pg.ts",
+    "./runner": "./src/runner.ts",
     "./testing": "./test/database.ts"
   },
   "scripts": {
