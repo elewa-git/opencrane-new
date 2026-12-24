@@ -4,11 +4,10 @@ import { chatListWithWelcomeSchema, type WelcomeListRow } from '@opencrane/proto
 import { welcomeArchiveReceiptSchema } from '@opencrane/protocol-agents-welcome';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-import { ConversationSection } from '../../conversations/list/conversation-list.types';
+import { ConversationSection, welcomeRowKind } from '../../conversations/list/conversation-list.types';
 import { ArchiveState } from './welcome-chat.types';
 
 const listSections = [ConversationSection.Recent, ConversationSection.Archived];
-const welcomeRow = 'welcome';
 const listLimit = '50';
 const accessChanged = 'access_changed';
 
@@ -157,7 +156,7 @@ export class WelcomeArchiveStore
       do {
         const url = new URL('/api/conversations', location.origin);
         url.searchParams.set('section', section);
-        url.searchParams.set('q', welcomeRow);
+        url.searchParams.set('q', welcomeRowKind);
         url.searchParams.set('limit', listLimit);
         if (cursor)
           url.searchParams.set('cursor', cursor);
@@ -169,7 +168,7 @@ export class WelcomeArchiveStore
           throw new Error('list_unavailable');
         const page = chatListWithWelcomeSchema.parse(await response.json());
         for (const row of page.rows) {
-          if (row.kind === welcomeRow && row.welcomeId === welcomeId)
+          if (row.kind === welcomeRowKind && row.welcomeId === welcomeId)
             return row;
         }
         cursor = page.nextCursor ?? null;

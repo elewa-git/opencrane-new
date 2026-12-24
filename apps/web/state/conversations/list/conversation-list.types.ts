@@ -1,6 +1,8 @@
 /** @file Identify saved conversations, list sections and access failures for the browser. */
 
-import { chatListChangedSchema, type ChatConversation, type WelcomeListRow } from '@opencrane/protocol';
+import {
+  chatListChangedSchema, welcomeListRowSchema, type ChatConversation, type WelcomeListRow,
+} from '@opencrane/protocol';
 import {
   assistantKindSchema,
   conversationModeSchema,
@@ -20,6 +22,9 @@ export const ConversationStatus = {
   /** Server has confirmed that this chat can no longer receive messages. */
   Closed: conversationStatusSchema.enum.Closed,
 } as const satisfies Record<string, ChatConversation['status']>;
+
+/** Recognise a saved welcome conversation before reading its welcome identifier or route. */
+export const welcomeRowKind = welcomeListRowSchema.shape.kind.value;
 
 /** A page can include an earlier welcome alongside ordinary conversations. */
 export type ConversationListRow = ChatConversation | WelcomeListRow;

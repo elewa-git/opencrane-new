@@ -2,7 +2,6 @@
 
 import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
-import { welcomeListRowSchema } from '@opencrane/protocol';
 import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
 import { ChatIconComponent } from '../../elements/chat-icon.component';
 import { WorkspaceAddress } from '../../../../state/navigation/workspace/workspace-addresses';
@@ -10,10 +9,9 @@ import { entryPaths } from '../../../../state/onboarding/entry';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { ConversationListStore } from '../../../../state/conversations/list/conversation-list.store';
 import {
-  AssistantKind, ConversationMode, ConversationSection, type ConversationListRow,
+  AssistantKind, ConversationMode, ConversationSection, welcomeRowKind, type ConversationListRow,
 } from '../../../../state/conversations/list/conversation-list.types';
 
-const welcome = welcomeListRowSchema.shape.kind.value;
 const archivedWelcome = entryPaths.welcome + '?section=' + ConversationSection.Archived;
 const emptySearch = '';
 const assistantIcon = 'agent';
@@ -87,7 +85,7 @@ export class ConversationsComponent implements OnInit, OnDestroy
   /** Link each saved row to its welcome, assistant or colleague conversation. */
   protected href(row: ConversationListRow): string
   {
-    if (row.kind === welcome) {
+    if (row.kind === welcomeRowKind) {
       return row.archived ? archivedWelcome : row.route;
     }
     const base = row.mode === ConversationMode.Assistant
@@ -98,7 +96,7 @@ export class ConversationsComponent implements OnInit, OnDestroy
   /** Distinguish the conversation types in the list. */
   protected mode(row: ConversationListRow): string
   {
-    if (row.kind === welcome)
+    if (row.kind === welcomeRowKind)
       return 'Completed welcome · Read-only';
     if (row.mode === ConversationMode.Group)
       return 'Group chat';
@@ -112,7 +110,7 @@ export class ConversationsComponent implements OnInit, OnDestroy
   /** Choose the icon for the current kind of conversation. */
   protected glyph(row: ConversationListRow): string
   {
-    if (row.kind === welcome)
+    if (row.kind === welcomeRowKind)
       return assistantIcon;
     return row.mode === ConversationMode.Assistant ? assistantIcon : colleagueIcon;
   }
@@ -120,7 +118,7 @@ export class ConversationsComponent implements OnInit, OnDestroy
   /** Keep each saved row identifiable when the results change. */
   protected rowId(row: ConversationListRow): string
   {
-    if (row.kind === welcome)
+    if (row.kind === welcomeRowKind)
       return `welcome:${row.welcomeId}`;
     return `conversation:${row.conversationId}`;
   }
