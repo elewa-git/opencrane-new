@@ -5,14 +5,18 @@ import { installWorker } from '../src/integrations/install-worker.ts';
 
 type SimulatedFailure = Error | { token: string };
 
-async function logsSafeReconciliationCause(error: SimulatedFailure, causes: string[]) {
+async function logsSafeReconciliationCause(error: SimulatedFailure, causes: string[])
+{
   const nats = await natsFixture();
   onTestFinished(nats.close);
   const app = Fastify();
   const warning = vi.spyOn(app.log, 'error');
   const reader = vi.spyOn(nats.store, 'readStream');
-  function failRead(): never {
-    throw error;
+  const nextEvent = vi.fn<() => Promise<never>>();
+  nextEvent.mockRejectedValue(error);
+  async function* failRead(): AsyncGenerator<never, void, void>
+  {
+    yield nextEvent();
   }
   reader.mockImplementation(failRead);
   const worker = installWorker(app, nats.store, 'test');
@@ -22,8 +26,8 @@ async function logsSafeReconciliationCause(error: SimulatedFailure, causes: stri
   try {
     await vi.advanceTimersByTimeAsync(1000);
     const details = { event: 'mcp.install_reconciliation_failed', causes };
-    expect(warning).toHaveBeenCalledExactlyOnceWith(details,
-      'MCP install reconciliation unavailable');
+    const result = expect(warning);
+    result.toHaveBeenCalledExactlyOnceWith(details, 'MCP install reconciliation unavailable');
   } finally {
     await app.close();
     vi.useRealTimers();
