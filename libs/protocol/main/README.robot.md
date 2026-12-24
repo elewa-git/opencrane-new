@@ -186,7 +186,9 @@ The [approval API](../../../docs/api/approvals.md) describes the two separate co
 
 ## Decisions for a single tool call
 
-[Approval pages](src/approvals.ts) pair the checked cards with the current
+Import the [approval checks](src/approvals.ts) from `@opencrane/protocol/approvals`.
+The computer connection uses the card states and retry command from these
+checks when a waiting call can continue. A page pairs the cards with the current
 conversation's CSRF token. `approvalDecisionSchema` accepts just the reviewed
 digest and a decision of `approved`, `rejected` or `retry`. Server checks
 the requester and whether a retry is available. The [contract tests](test/approvals.test.ts)

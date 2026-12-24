@@ -9,7 +9,8 @@ Reject private payloads in the outer reply and in each attempt.
 
 ## Main files
 
-[Waiting calls](waiting.ts) accept the approval id, conversation and turn from a computer.
+[Waiting calls](waiting.ts) name the messages exchanged with the original computer
+and check a waiting approval id, conversation and turn.
 [Call status](original-call.ts) checks the permitted fields and retry result.
 [Reply type](original-call.types.ts) derives the public fields from that check.
 [Retry choices](call-retry.ts) name the results so callers can compare them without loading the validator.

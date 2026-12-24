@@ -9,7 +9,11 @@ owns the decision about a retry.
 
 ## Waiting calls
 
-Import `waitingSchema` from `@opencrane/protocol-tools-call-status/waiting`.
+Import `waitingSchema` and `ApprovalFrame` from
+`@opencrane/protocol-tools-call-status/waiting`. Server sends
+`retained_call_read` to ask about one live call and matches the
+`retained_call_status` reply to that read. Only Server sends
+`approval_settled` after checking the decision.
 Accept only `approval_waiting` with the approval id and non-empty conversation
 and turn ids up to 200 characters. A computer can report that it is waiting.
 [Tools Approvals](../../../tools/approvals/README.robot.md) checks the actual decision.
