@@ -1,7 +1,9 @@
 # Tool registration and discovery
 
 Read the [package guide](README.md) first. Import these checks directly
-from `@opencrane/protocol-tools-installation`.
+from `@opencrane/protocol-tools-installation`. Import the checked
+`RegistryEntry` and `DiscoveryStatus` types from
+`@opencrane/protocol-tools-installation/types`.
 
 ## Registry search and registration
 

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
-import { registrySearchReplySchema, type RegistryEntry } from '@opencrane/protocol-tools-installation';
+import { registrySearchReplySchema } from '@opencrane/protocol-tools-installation';
+import type { RegistryEntry } from '@opencrane/protocol-tools-installation/types';
 import { z } from 'zod';
 
 export class RegistrySearchStore {

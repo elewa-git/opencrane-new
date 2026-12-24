@@ -6,7 +6,8 @@
   "description": "Check replies while an admin searches for and registers a tool server.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/tool-installation.ts"
+    ".": "./src/tool-installation.ts",
+    "./types": "./src/tool-installation.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -9,8 +9,6 @@ const registryEntrySchema = z.object({
 });
 /** Limit the registry list to the HTTPS addresses Web can offer for installation. */
 export const registrySearchReplySchema = z.object({ rows: z.array(registryEntrySchema).max(20) });
-/** Describe one checked name, version, description and source address. */
-export type RegistryEntry = z.infer<typeof registryEntrySchema>;
 
 /** Read the latest tool list and keep older replies without complete definitions usable. */
 export const mcpDiscoveryStatusSchema = z.object({
@@ -33,9 +31,6 @@ export const mcpDiscoveryStatusSchema = z.object({
     })).default([]),
   }).optional(),
 });
-
-/** Describe the state Web can display while it waits for a tool review. */
-export type DiscoveryStatus = z.infer<typeof mcpDiscoveryStatusSchema>;
 
 /** Identify the request to register an existing remote server. */
 export const remoteRegistrationReplySchema = z.object({ changeRef: z.string() });

@@ -10,7 +10,8 @@ tools separate. Retain the fallback for older tools without a saved definition.
 ## Main files
 
 [`tool-installation.ts`](tool-installation.ts) checks the replies and supplies
-the defaults used for older lists.
+the defaults used for older lists. [`tool-installation.types.ts`](tool-installation.types.ts)
+derives the fields Web displays from the same checks.
 
 ## How it connects
 

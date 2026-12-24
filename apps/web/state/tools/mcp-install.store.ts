@@ -1,7 +1,8 @@
 import { computed, signal } from '@angular/core';
 import {
-  mcpDiscoveryStatusSchema, remoteRegistrationReplySchema, type DiscoveryStatus,
+  mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
+import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
 import type { PresentationState } from '../presentation';
 
 type InstallSource = 'remote' | 'hosted' | 'catalogue';
