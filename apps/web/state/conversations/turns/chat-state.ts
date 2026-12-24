@@ -1,6 +1,7 @@
 /** @file Build the visible transcript and file list from the recorded conversation rows. */
 
 import { z } from 'zod';
+import { SessionExecutionMode } from '../session-mode.types.ts';
 import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';
@@ -347,7 +348,9 @@ function updateTurn(turn: Turn, row: ChatRow, parts: Map<string, string>,
 /** Reconcile start and end reports with stop requests and lost output. */
 function updateTurnOutcome(turn: Turn, row: ChatRow, lostOutput: Set<string>): void {
   if (row.type === 'agent.turn_started') {
-    turn.executionMode = row.data['executionMode'] === 'restricted' ? 'restricted' : 'memory_free';
+    turn.executionMode = row.data['executionMode'] === SessionExecutionMode.restricted
+      ? SessionExecutionMode.restricted
+      : SessionExecutionMode.memory_free;
     return;
   }
   // Keep output marked as lost incomplete, even if its marker arrives after completion.

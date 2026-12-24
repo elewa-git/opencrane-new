@@ -82,8 +82,8 @@
             Saved messages and files remain available to people with access.
           </p>
         }
-        @if (teamSession() && chat.executionMode() === 'restricted'
-          && chat.computer() !== 'recovering' && !chat.recoveredLostTurn()) {
+        @if (teamSession() && chat.executionMode() === executionModes.restricted
+          && chat.computer() !== computerStates.recovering && !chat.recoveredLostTurn()) {
           <oc-memory-free-notice
             detail="A memory-free turn has no earlier context and writes to the shared disk."
             (memoryFreeSelected)="selectMemoryFree()" />
@@ -218,7 +218,7 @@
               }
               @if (turn.author === authors.You) { <time class="own-time">{{ time(turn.time) }}</time> }
               @if (turn.author === authors.Assistant && turn.state === 'working' && turn.text
-                && chat.computer() !== 'recovering' && !isClosedConversation()) {
+                && chat.computer() !== computerStates.recovering && !isClosedConversation()) {
                 <div class="writing"><oc-fold-loader /><em>Writing…</em>
                   <button type="button" [disabled]="chat.busy()" (click)="chat.stop()">Stop</button>
                 </div>
@@ -261,7 +261,7 @@
             </div>
           </article>
         }
-        @if (chat.computer() === 'recovering') {
+        @if (chat.computer() === computerStates.recovering) {
           <oc-recovery-notice [recovering]="true"
             [lastConfirmedAt]="lastConfirmedTurnAt()"
             [computerLostAt]="chat.computerLostAt()" />
@@ -275,7 +275,7 @@
             [detail]="memoryAdmissionDetail()" [showAction]="false" />
         }
         @if (!chat.denied() && !isClosedConversation()
-          && (!teamSession() || chat.executionMode() === 'memory_free')) {
+          && (!teamSession() || chat.executionMode() === executionModes.memory_free)) {
           <div class="capture-line" [class.sr-only]="fileView.captureLineVisuallyHidden()"
             [attr.role]="view.expanded() || chat.loading() ? null : 'status'"
             [attr.aria-live]="view.expanded() || chat.loading() ? null : 'polite'">
@@ -340,8 +340,8 @@
             </span>
             @if (!chat.waitingForMaintenance()) { <small>{{ chat.waitSeconds() }}s</small> }
             @if (chat.waiting() === 'queued') {
-              <button type="button" [disabled]="chat.busy() || chat.computer() === 'recovering'"
-                [title]="chat.computer() === 'recovering'
+              <button type="button" [disabled]="chat.busy() || chat.computer() === computerStates.recovering"
+                [title]="chat.computer() === computerStates.recovering
                   ? 'Sending is paused until your computer is ready' : ''"
                 (click)="send(chat.drafts.submitted())">Retry</button>
             } @else if (chat.waiting() === 'reconnecting') {
@@ -350,7 +350,7 @@
           </div>
         }
       </div>
-        @if (teamSession() && chat.executionMode() === 'memory_free') {
+        @if (teamSession() && chat.executionMode() === executionModes.memory_free) {
           <oc-shared-state kind="unknown" message="This turn has no earlier context"
             detail="Memory-free turns use local tools and write to the shared computer disk. This mode applies to your next turn."
             [showAction]="false" />
@@ -449,13 +449,13 @@
         [reason]="reason()" [queued]="chat.queued()"
         [showLockedDraft]="payment === 'refused' && !!chat.assignment.planRefusal()
           && reason() === chat.assignment.paymentIssue()"
-        [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === 'memory_free'"
+        [teamSession]="teamSession()" [memoryFree]="chat.executionMode() === executionModes.memory_free"
         (memoryFreeSelected)="selectMemoryFree()" (privateSelected)="chat.choosePrivate()"
         (draftChange)="chat.drafts.edit($event)" (submitted)="send($event)"
         (stopped)="chat.stop()" />
       <p class="composer-footnote" [class.team-footnote]="teamSession()">
         @if (teamSession()) {
-          @if (chat.executionMode() === 'memory_free') {
+          @if (chat.executionMode() === executionModes.memory_free) {
             This turn has no earlier context and writes to the shared computer's disk
           } @else {
             Private to you · this turn is not saved on the shared computer's disk

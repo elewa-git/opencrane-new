@@ -12,7 +12,8 @@ import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults } from '@opencrane/protocol/session-defaults';
-import { chatListSchema, type ChatConversation }
+import { SessionExecutionMode } from '../session-mode.types';
+import { chatListSchema, computerStateSchema, type ChatConversation }
   from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
@@ -79,7 +80,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Identify the interrupted turn that the member can resume. */
   readonly recoveredLostTurn = computed(() =>
     recoveredLostTurn(this.computerRecovered(), this.computerLostAt(), this.turns()));
-  private readonly executionModeValue = signal<'restricted' | 'memory_free'>('restricted');
+  private readonly executionModeValue = signal<SessionExecutionMode>(SessionExecutionMode.restricted);
   /** Record whether the current session runs without Memory. */
   readonly executionMode = this.executionModeValue.asReadonly();
   private readonly loadingValue = signal(true);
@@ -293,14 +294,14 @@ export class ChatSessionStore implements OnDestroy {
   /** Let the next turn start without earlier context when no message is pending. */
   chooseMemoryFree(): void {
     if (this.busy() || this.queued()) return;
-    this.executionModeValue.set('memory_free');
+    this.executionModeValue.set(SessionExecutionMode.memory_free);
     this.progress.announce(
       'Memory-free selected. This turn has no earlier context and writes to the shared disk.');
   }
   /** Keep the existing execution mode until the current send has finished. */
   choosePrivate(): void {
     if (this.busy() || this.queued()) return;
-    this.executionModeValue.set('restricted');
+    this.executionModeValue.set(SessionExecutionMode.restricted);
   }
   /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
@@ -313,7 +314,7 @@ export class ChatSessionStore implements OnDestroy {
     this.history.resetPosition();
     this.progress.resetComputer();
     this.loadingValue.set(false);
-    this.executionModeValue.set('restricted');
+    this.executionModeValue.set(SessionExecutionMode.restricted);
     history.replaceState({}, '', '/workspace');
   }
   /** Keep the original text and file references together so a retry sends the same request. */
@@ -321,7 +322,7 @@ export class ChatSessionStore implements OnDestroy {
     if (!this.canSend(text)) return false;
     this.progress.clearReconnect();
     if (!this.pending) {
-      const memoryFree = this.teamSession() && this.executionMode() === 'memory_free';
+      const memoryFree = this.teamSession() && this.executionMode() === SessionExecutionMode.memory_free;
       const attachmentIds = this.uploadBatch.readyIds();
       this.pending = this.drafts.prepare(text, this.selected(), memoryFree, attachmentIds);
     }
@@ -332,7 +333,7 @@ export class ChatSessionStore implements OnDestroy {
       if (revision !== this.revision) return false;
       this.sendFailure.set(undefined);
       this.uploadBatch.sent();
-      this.executionModeValue.set('restricted');
+      this.executionModeValue.set(SessionExecutionMode.restricted);
       return true;
     } catch (error) {
       if (revision === this.revision) await this.sendFailed(chatError.parse(error));
@@ -360,7 +361,7 @@ export class ChatSessionStore implements OnDestroy {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     return Boolean(hasContent && !this.setupIssue() && !this.assignment.paymentIssue()
       && !this.busy() && !this.active() && !this.uploadWaitReason()
-      && !this.denied() && this.computer() !== 'recovering'
+      && !this.denied() && this.computer() !== computerStateSchema.enum.recovering
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
   }

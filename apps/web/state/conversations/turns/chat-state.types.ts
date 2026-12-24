@@ -1,6 +1,6 @@
 /** @file Describe the messages, assistant replies and tool reports shown in chat. */
 
-import type { sessionDefaults } from '@opencrane/protocol/session-defaults';
+import type { SessionExecutionMode } from '../session-mode.types.ts';
 
 /** Distinguish the progress of a reply from the status of an individual tool. */
 export const TurnState = {
@@ -73,7 +73,7 @@ export interface Turn
   /** Describe a refusal or failure when the report includes a reason. */
   reason?: string;
   /** Apply the same Memory restrictions as the saved session. */
-  executionMode?: ReturnType<typeof sessionDefaults>['executionMode'];
+  executionMode?: SessionExecutionMode;
   /** Preserve a stop request until the assistant confirms the outcome. */
   stopRequested?: true;
 }

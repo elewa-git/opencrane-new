@@ -1,5 +1,7 @@
 /** @file Keep an unsent chat command ready to check or repeat with the same id. */
 
+import type { SessionExecutionMode } from '../session-mode.types';
+
 /** Keep a message and the options its sender selected together while awaiting a receipt. */
 export interface PendingChatMessage
 {
@@ -12,7 +14,7 @@ export interface PendingChatMessage
   /** Attach only files the sender included. */
   attachmentIds?: string[];
   /** Request a turn without memory when the sender selected it. */
-  executionMode?: 'memory_free';
+  executionMode?: typeof SessionExecutionMode.memory_free;
   /** Apply a personal plan only when the sender asked to use it. */
   useChatGptPlan?: true;
   /** Identify the plan offer that the sender accepted. */

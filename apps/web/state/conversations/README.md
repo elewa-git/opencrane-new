@@ -20,6 +20,9 @@ to send the same request again.
 that confirms a submitted command. They keep a message receipt distinct from
 the creation of a new conversation.
 
+The [composer modes](session-mode.types.ts) come from the Protocol defaults.
+A saved turn can show the mode it used. The server still checks each new request.
+
 Each [chat control](controls/chat-controls.store.ts) has its own lifetime. Closing the
 attachment menu keeps the composer notice. Expanding one tool leaves the
 other rows alone. Opening AI usage starts the budget feed for that button.

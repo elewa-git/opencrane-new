@@ -3,6 +3,7 @@
 import { conversationStatus, isAgentTurn } from './turns/chat-state';
 import { TurnAuthor, type Turn } from './turns/chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
+import { SessionExecutionMode } from './session-mode.types';
 import { ConversationReadFailure } from './list/conversation-list.types';
 import { findConversation } from './list/conversation-list.store';
 import type { PendingChatMessage } from './requests/pending-message.types';
@@ -21,7 +22,7 @@ export function createPendingMessage(
     text: text.trim() };
   if (attachmentIds.length) pending.attachmentIds = [...attachmentIds];
   if (memoryFree) {
-    pending.executionMode = 'memory_free';
+    pending.executionMode = SessionExecutionMode.memory_free;
   }
   return { pending, creationId: nextCreationId };
 }
