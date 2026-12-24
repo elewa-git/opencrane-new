@@ -25,8 +25,7 @@ import { initialQualificationFixture } from './support/initial-qualification.ts'
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { createLogger } from '@opencrane/observability';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
-import { type AgentSession }
-  from '../src/chat/bridge-conversation.ts';
+import type { AgentSession } from '../src/chat/bridge-conversation.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { connectBridge } from '../src/chat/bridge.ts';
 
