@@ -1,0 +1,21 @@
+/** @file Give event producers and readers the same checks for money, digests and labels. */
+import { z } from 'zod';
+
+/** Match the lower-case hexadecimal representation of a SHA-256 digest. */
+const HEX64 = /^[0-9a-f]{64}$/;
+
+/** Accept a digest where a record must omit the original arguments or credentials. */
+export const digestSchema = z.string().regex(HEX64, 'expected a sha-256 hex digest, not the raw value');
+
+/** Require a non-empty identifier when the event has no stricter identifier format. */
+export const id = z.string().min(1);
+
+/** Accept only safe non-negative integers representing whole euro cents. */
+export const centsSchema = z.int().nonnegative();
+
+/** Keep the reason short and reject free text that could disclose a private message. */
+const reasonCodeSchema = z
+  .string()
+  .regex(/^[a-z][a-z0-9_]{1,63}$/, 'reason must be a short snake_case code such as "model_error", not free text');
+
+export { reasonCodeSchema };

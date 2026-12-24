@@ -3,7 +3,7 @@ import { conversationProseSchema } from './conversation-prose.ts';
 // Keep these four example event schemas together. They share the field shapes in data.ts,
 // and each other event type has its own strict schema there too.
 import { z } from 'zod';
-import { centsSchema, digestSchema } from './data.ts';
+import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import { fileUploadedDataSchema } from './file-events.ts';
 
 // member.joined — an invitation was accepted and someone became a member.

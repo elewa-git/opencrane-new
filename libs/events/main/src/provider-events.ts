@@ -1,5 +1,5 @@
 import { recordIdSchema } from './ids.ts';
-import { centsSchema } from './data.ts';
+import { centsSchema } from '@opencrane/events-fields';
 import { connectionCreatedDataSchema } from './connections.ts';
 import { z } from 'zod';
 import { event } from './definition.ts';

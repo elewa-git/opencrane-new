@@ -40,7 +40,8 @@ for the rules that apply when adding a dependency.
 | [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `people`, `projections`, `protocol` |
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events` |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | None |
+| [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-fields` |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |

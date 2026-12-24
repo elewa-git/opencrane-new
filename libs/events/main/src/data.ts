@@ -1,3 +1,4 @@
+import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { modelUsageSchema } from './model-usage.ts';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
@@ -28,30 +29,8 @@ import { routineApprovalBindingSchema } from './routine-approval.ts';
 //   credentials only as a `secretRef`, never a token or password value.
 import { z } from 'zod';
 
-// A sha-256 hex digest: 64 lower-case hex characters. Using a shape this
-// specific, rather than a plain string, means a raw argument list or a
-// real secret value almost never accidentally validates as a "digest".
-const HEX64 = /^[0-9a-f]{64}$/;
-export const digestSchema = z.string().regex(HEX64, 'expected a sha-256 hex digest, not the raw value');
-
-// Shared field shapes, reused across schemas that need the same thing.
-export const id = z.string().min(1);
 const tokenId = z.string().regex(/^token:[A-Za-z0-9_-]+$/, 'tokenId must be a reference, never a token value');
 const roleSchema = z.enum(['owner', 'admin', 'member']);
-
-// Store money as whole euro cents: 150 = €1.50. Every
-// amount in an event is a whole, non-negative number of cents and its name ends
-// in `Cents`, never a float in euros (0.1 + 0.2 !== 0.3), so sums stay exact.
-// `z.int()` also refuses anything beyond the safe integer range.
-export const centsSchema = z.int().nonnegative();
-
-// A short machine code such as "model_error" or "ssrf_guard_failed": lower
-// case words joined by underscores. Used wherever an event needs a reason.
-// A code has no spaces, so a sentence (which could carry conversation
-// content or a person's name) cannot be put in a reason field.
-const reasonCodeSchema = z
-  .string()
-  .regex(/^[a-z][a-z0-9_]{1,63}$/, 'reason must be a short snake_case code such as "model_error", not free text');
 
 // Encrypted text is standard base64 (RFC 4648, "=" padded), never plaintext.
 // A sentence fails outright (spaces, commas), base64url is refused so a

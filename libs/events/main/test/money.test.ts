@@ -10,7 +10,7 @@ import { record as asRecord } from './record.ts';
 // one bad field to a real event type and expecting it to be caught.
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { centsSchema } from '../src/data.ts';
+import { centsSchema } from '@opencrane/events-fields';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
 

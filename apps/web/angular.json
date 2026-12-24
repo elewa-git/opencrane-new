@@ -91,6 +91,7 @@
                 "@opencrane/demo-mcp",
                 "@opencrane/event-store",
                 "@opencrane/events",
+                "@opencrane/events-fields",
                 "@opencrane/files",
                 "@opencrane/files-storage",
                 "@opencrane/files-submission",

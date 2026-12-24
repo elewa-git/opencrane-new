@@ -10,6 +10,8 @@ producers and readers.
 
 ## Main files
 
+- [Fields](../../fields/README.md) checks values shared by unrelated events.
+
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
   Its `readEventFields` helper checks the fields a reader asks for.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.

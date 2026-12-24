@@ -1,5 +1,8 @@
 # Events
 
+Import common money, digest, reason and identifier checks from
+[Fields](../fields/README.robot.md). They can run before the registry loads.
+
 The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
 validation. Reuse [the record schema](src/envelope.ts) during replay. Each call

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { storageSafeTextSchema } from './conversation-prose.ts';
-import { digestSchema, id } from './data.ts';
+import { digestSchema, id } from '@opencrane/events-fields';
 import { commandActivityLabels } from './command-activity-label.ts';
 
 export const commandActivityLabelSchema = z.enum(commandActivityLabels);

@@ -1,7 +1,8 @@
 import { recordIdSchema } from './ids.ts';
 import { DecisionEventType } from './chat-event-type.ts';
 import { event } from './definition.ts';
-import { decisionRecordedDataSchema, digestSchema } from './data.ts';
+import { digestSchema } from '@opencrane/events-fields';
+import { decisionRecordedDataSchema } from './data.ts';
 import { z } from 'zod';
 
 const toolDispatchStartedDataSchema = z.strictObject({
