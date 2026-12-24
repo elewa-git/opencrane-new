@@ -9,8 +9,9 @@ owns the decision about a retry.
 
 ## Waiting calls
 
-Import `waitingSchema` and `ApprovalFrame` from
-`@opencrane/protocol-tools-call-status/waiting`. Server sends
+Import `ApprovalFrame` from `@opencrane/protocol-tools-call-status/frames` to
+read the message names without loading any validators. Import `waitingSchema`
+from `@opencrane/protocol-tools-call-status/waiting`. Server sends
 `retained_call_read` to ask about one live call and matches the
 `retained_call_status` reply to that read. Only Server sends
 `approval_settled` after checking the decision.

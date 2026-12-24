@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
-import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/waiting';
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';
 
 const maximumPendingReads = 64;

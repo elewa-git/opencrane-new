@@ -9,7 +9,8 @@ import {
   approvalCardsSchema, approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
-import { ApprovalFrame, waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
+import { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 import type {
   ApprovalHistory, CheckedApprovalPositions, Waiting,
 } from '@opencrane/tools-approvals/types';

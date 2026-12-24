@@ -3,19 +3,8 @@ import { z } from 'zod';
 
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 
+import { ApprovalFrame } from './frames.ts';
 import { originalCallStatusSchema } from './original-call.ts';
-
-/** Identify the messages exchanged while a computer waits for a tool decision. */
-export const ApprovalFrame = {
-  /** A computer is waiting for the outcome of the original request. */
-  Waiting: 'approval_waiting',
-  /** Server has checked the saved decision and can tell the computer the outcome. */
-  Settled: 'approval_settled',
-  /** Server asks the original computer whether it still has the call. */
-  Read: 'retained_call_read',
-  /** The computer replies to one read without sending the tool arguments. */
-  Reply: 'retained_call_status',
-} as const;
 
 const maximumIdLength = 200;
 const request = toolApprovalRequestedDataSchema.shape;

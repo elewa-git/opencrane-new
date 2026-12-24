@@ -14,6 +14,8 @@ This [Tools](../README.md) contract describes what the
 can return to a participant. [Server](../../../../apps/server/src/chat/approvals.ts)
 checks the participant's current access. The [computer connection](../../../../apps/server/src/chat/bridge-approvals.ts)
 checks which approval is waiting before asking Tools to read its history.
+[Message names](src/frames.ts) distinguish a pending approval from a decision
+and a request to check the original call.
 The contract runs in memory, with
 no direct connection to an agent, tool or event store.
 
