@@ -1,81 +1,200 @@
 /** @file Preserve the exact spelling of numbers when comparing saved JSON requests. */
-import { sha256Hex } from './digest.ts';
-import type { JsonValue } from './lossless-json.types.ts';
+import { z } from 'zod';
 
-/** lossless-json-v1: UTF-16 key order, JSON string escaping and untouched number lexemes. */
-export function losslessJson(text: string) {
-  let at = 0;
-  const bad = (): never => { throw new Error('Invalid or ambiguous JSON'); };
-  const space = () => { while (/[\x20\t\r\n]/u.test(text[at] ?? 'x')) at++; };
-  function string(): string {
-    const start = at++;
-    while (at < text.length) {
-      const c = text[at++];
-      if (c === '\\') { at++; continue; }
-      if (c === '"') {
-        const decoded: unknown = JSON.parse(text.slice(start, at));
-        if (typeof decoded !== 'string' || /[\uD800-\uDFFF]/u.test(decoded)) return bad();
+import { sha256Hex } from './digest.ts';
+import { JsonKind, type JsonValue } from './lossless-json.types.ts';
+
+/** Use the same delimiters when reading and reconstructing JSON. */
+const punctuation = {
+  ObjectStart: '{',
+  ObjectEnd: '}',
+  ArrayStart: '[',
+  ArrayEnd: ']',
+  Quote: '"',
+  Escape: '\\',
+  Separator: ',',
+  KeyEnd: ':',
+} as const;
+
+const maximumDepth = 64;
+const forbiddenKeys = new Set(['__proto__', 'constructor']);
+const jsonString = z.string();
+const whitespace = /[\x20\t\r\n]/u;
+const unpairedSurrogate = /[\uD800-\uDFFF]/u;
+const scalarToken = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/u;
+const literalValues = new Map<string, boolean | null>([
+  ['true', true],
+  ['false', false],
+  ['null', null],
+]);
+
+/** Refuse ambiguous input before a caller can use it to identify a request. */
+function invalid(): never
+{
+  throw new Error('Invalid or ambiguous JSON');
+}
+
+/** Retain numeric text so that rounding cannot change which request a member approved. */
+function scalar(token: string): JsonValue
+{
+  const value = literalValues.get(token);
+  if (value === undefined)
+    return { kind: JsonKind.Number, canonical: token, value: token };
+  return { kind: JsonKind.Literal, canonical: token, value };
+}
+
+/** Sort keys by UTF-16 code units without changing the order of the received fields. */
+function objectValue(fields: Map<string, JsonValue>): JsonValue
+{
+  const keys = [...fields.keys()];
+  keys.sort();
+  const pairs: string[] = [];
+  for (const key of keys)
+  {
+    const field = fields.get(key);
+    if (!field)
+      return invalid();
+    const quotedKey = JSON.stringify(key);
+    pairs.push(quotedKey + punctuation.KeyEnd + field.canonical);
+  }
+  const content = pairs.join(punctuation.Separator);
+  const canonical = punctuation.ObjectStart + content + punctuation.ObjectEnd;
+  return { kind: JsonKind.Object, value: fields, canonical };
+}
+
+/** Use the already checked spelling of each item when composing an array. */
+function itemText(item: JsonValue): string
+{
+  return item.canonical;
+}
+
+/** Track the next unread character as each nested value consumes its own delimiters. */
+class JsonReader
+{
+  private readonly text: string;
+  private offset = 0;
+
+  /** Keep a separate position for each request, including concurrent tool calls. */
+  constructor(text: string)
+  {
+    this.text = text;
+  }
+
+  /** Refuse a second value or trailing bytes after the first complete value. */
+  document(): JsonValue
+  {
+    const value = this.read(0);
+    this.skipSpace();
+    if (this.offset !== this.text.length)
+      return invalid();
+    return value;
+  }
+
+  /** Skip only the four whitespace characters allowed between JSON tokens. */
+  private skipSpace(): void
+  {
+    while (this.offset < this.text.length && whitespace.test(this.text.charAt(this.offset)))
+      this.offset++;
+  }
+
+  /** Find the closing quote before decoding escapes so a quoted number stays a string. */
+  private readString(): string
+  {
+    const start = this.offset++;
+    while (this.offset < this.text.length)
+    {
+      const character = this.text[this.offset++];
+      if (character === punctuation.Escape)
+      {
+        this.offset++;
+        continue;
+      }
+      if (character === punctuation.Quote)
+      {
+        const encoded = this.text.slice(start, this.offset);
+        const decoded = jsonString.parse(JSON.parse(encoded));
+        if (unpairedSurrogate.test(decoded))
+          return invalid();
         return decoded;
       }
     }
-    return bad();
+    return invalid();
   }
-  function read(depth: number): JsonValue {
-    if (depth > 64) return bad();
-    space();
-    const c = text[at];
-    if (c === '"') { const value = string(); return { kind: 'string', value, canonical: quote(value) }; }
-    if (c === '{' || c === '[') return collection(c, depth);
-    const token = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/u.exec(text.slice(at))?.[0];
-    if (!token) return bad();
-    at += token.length;
-    const literal = token === 'true' || token === 'false' || token === 'null';
-    return { kind: literal ? 'literal' : 'number', canonical: token, value: literal ? token === 'null' ? null : token === 'true' : token };
+
+  /** Check names after decoding so an escaped copy of a key cannot replace its value. */
+  private readField(fields: Map<string, JsonValue>, depth: number): void
+  {
+    if (this.text[this.offset] !== punctuation.Quote)
+      return invalid();
+    const key = this.readString();
+    this.skipSpace();
+    if (fields.has(key) || forbiddenKeys.has(key))
+      return invalid();
+    if (this.text[this.offset++] !== punctuation.KeyEnd)
+      return invalid();
+    const value = this.read(depth);
+    fields.set(key, value);
   }
-  function collection(open: string, depth: number): JsonValue {
-    at++; space();
-    const object = new Map<string, JsonValue>(), array: JsonValue[] = [], close = open === '{' ? '}' : ']';
-    if (text[at] !== close) for (;;) {
-      space();
-      if (open === '{') {
-        if (text[at] !== '"') return bad();
-        const key = string(); space();
-        if (object.has(key) || ['__proto__', 'constructor'].includes(key) || text[at++] !== ':') return bad();
-        object.set(key, read(depth + 1));
-      } else array.push(read(depth + 1));
-      space();
-      if (text[at] !== ',') break;
-      at++;
-    }
-    if (text[at++] !== close) return bad();
-    if (open === '{') {
-      const keys = [...object.keys()];
-      keys.sort();
-      function field(key: string) {
-        const value = object.get(key);
-        if (!value) {
-          return bad();
-        }
-        return `${quote(key)}:${value.canonical}`;
+
+  /** Require a value after each comma and the correct closing bracket. */
+  private collection(isObject: boolean, depth: number): JsonValue
+  {
+    this.offset++;
+    this.skipSpace();
+    const fields = new Map<string, JsonValue>();
+    const elements: JsonValue[] = [];
+    const close = isObject ? punctuation.ObjectEnd : punctuation.ArrayEnd;
+    if (this.text[this.offset] !== close)
+    {
+      for (;;)
+      {
+        this.skipSpace();
+        if (isObject)
+          this.readField(fields, depth + 1);
+        else
+          elements.push(this.read(depth + 1));
+        this.skipSpace();
+        if (this.text[this.offset] !== punctuation.Separator)
+          break;
+        this.offset++;
       }
-      const fields = keys.map(field);
-      const canonical = `{${fields.join(',')}}`;
-      return { kind: 'object', value: object, canonical };
     }
-    function item(value: JsonValue) {
-      return value.canonical;
-    }
-    const items = array.map(item);
-    const canonical = `[${items.join(',')}]`;
-    return { kind: 'array', value: array, canonical };
+    if (this.text[this.offset++] !== close)
+      return invalid();
+    if (isObject)
+      return objectValue(fields);
+    const items = elements.map(itemText);
+    const content = items.join(punctuation.Separator);
+    const canonical = punctuation.ArrayStart + content + punctuation.ArrayEnd;
+    return { kind: JsonKind.Array, value: elements, canonical };
   }
-  const result = read(0); space();
-  if (at !== text.length) return bad();
-  return { ...result, digest: sha256Hex(result.canonical) };
+
+  /** Bound recursion before consuming the next token, including an empty container. */
+  private read(depth: number): JsonValue
+  {
+    if (depth > maximumDepth)
+      return invalid();
+    this.skipSpace();
+    const character = this.text[this.offset];
+    if (character === punctuation.Quote)
+    {
+      const value = this.readString();
+      return { kind: JsonKind.String, value, canonical: JSON.stringify(value) };
+    }
+    if (character === punctuation.ObjectStart || character === punctuation.ArrayStart)
+      return this.collection(character === punctuation.ObjectStart, depth);
+    const token = scalarToken.exec(this.text.slice(this.offset))?.[0];
+    if (!token)
+      return invalid();
+    this.offset += token.length;
+    return scalar(token);
+  }
 }
-function quote(value: string): string {
-  const escapes = new Map([['"', '\\"'], ['\\', '\\\\'], ['\b', '\\b'], ['\f', '\\f'], ['\n', '\\n'], ['\r', '\\r'], ['\t', '\\t']]);
-  // JSON requires escaping control characters, including those represented by unicode escapes.
-  // eslint-disable-next-line no-control-regex
-  return '"' + value.replace(/["\\\u0000-\u001f]/gu, c => escapes.get(c) ?? `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`) + '"';
+
+/** Read one complete value under the lossless-json-v1 rules and hash the checked text. */
+export function losslessJson(text: string)
+{
+  const reader = new JsonReader(text);
+  const result = reader.document();
+  return { ...result, digest: sha256Hex(result.canonical) };
 }
