@@ -11,8 +11,22 @@ import {
 } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { effectResolvedDataSchema, effectUncertainDataSchema } from '../src/data.ts';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
+
+/** Check that recording an uncertain cost and resolving it use the same validators as replay. */
+function checkEffectContracts()
+{
+  const uncertain = getEventDefinition('effect.uncertain');
+  const resolved = getEventDefinition('effect.resolved');
+  const uncertainCheck = expect(uncertain?.dataSchema);
+  const resolvedCheck = expect(resolved?.dataSchema);
+  uncertainCheck.toBe(effectUncertainDataSchema);
+  resolvedCheck.toBe(effectResolvedDataSchema);
+}
+
+it('uses the same uncertainty and resolution checks as budget replay', checkEffectContracts);
 
 describe('eventRegistry', () => {
   it('has no duplicate event types', () => {
