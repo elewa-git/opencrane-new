@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { TimeoutError } from '@opencrane/event-store/testing';
-import { isEventInputUnavailable } from '@opencrane/handlers';
-import { EventReadTimeoutError } from '@opencrane/projections';
+import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
+import { EventReadTimeoutError } from '@opencrane/projections/runner';
 
 function recognisesInterruptedReads() {
   const timeout = new EventReadTimeoutError(new Error('No next event'));

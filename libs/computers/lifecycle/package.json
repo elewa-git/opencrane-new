@@ -27,6 +27,7 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/handlers": "0.1.0",
+    "@opencrane/handlers-recovery": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
     "@opencrane/observability": "0.1.0",

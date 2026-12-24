@@ -3,7 +3,7 @@ apps/ops/src/computer-activity.ts,Move,libs/computers/lifecycle/src/,Computers /
 apps/ops/src/departure-cleanup.ts,Move,libs/people/main/src/membership/departure/,People and access / Membership,1,Coordinate departure and verify completion. Let the dispatcher supply the computer suspension operation.
 apps/ops/src/dispatcher-database.ts,Move,apps/dispatcher/src/,App wiring,0,Create and close the dispatcher pools. Keep separate limits for work in progress and short queries.
 apps/ops/src/dispatcher-handlers.ts,Move,libs/handlers/main/src/dispatcher/,Record / Projection and replay,0,Give live dispatch and handler upgrades the same list of enabled handlers.
-apps/ops/src/event-input.ts,Move,libs/handlers/main/src/recovery/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
+apps/ops/src/event-input.ts,Move,libs/handlers/recovery/src/,Record / Projection and replay,0,Share the event input failure classification between the live runner and the computer watcher.
 apps/ops/src/gateway-configuration.ts,Move,libs/tools/catalogue/src/,Tools and accounts / Tool catalogue,1,Keep policy and publication together. Review enforcement separately.
 apps/ops/src/hosted-image-check.ts,Split,libs/tools/catalogue/src/hosted/ + libs/handlers/main/src/recovery/,Tools and accounts / Tool catalogue + Record / Projection and replay,1,Select pending hosted image checks in Tools. Reuse missing job recovery in Handlers.
 apps/ops/src/hosted-image-inputs.ts,Split,apps/dispatcher/src/ + libs/tools/catalogue/src/hosted/,Tools and accounts / Tool catalogue,1,Load settings at startup in Dispatcher. Tools prepares the inputs for a hosted image check.

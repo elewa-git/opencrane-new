@@ -12,9 +12,9 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';
 import { readEvents } from '@opencrane/projections';
-import { isEventInputUnavailable } from '@opencrane/handlers';
-import { recoverJetStreamOperation, registerHandler,
-  type JetStreamRecoveryReporter } from '@opencrane/handlers';
+import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
+import { recoverJetStreamOperation, type JetStreamRecoveryReporter } from '@opencrane/handlers-recovery';
+import { registerHandler } from '@opencrane/handlers/registration';
 import { createLogger, type Logger } from '@opencrane/observability';
 import type { SandboxClient, SandboxState } from '@opencrane/isolation';
 

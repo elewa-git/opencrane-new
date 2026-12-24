@@ -2,7 +2,7 @@ import { mock } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
 import { createLogger } from '@opencrane/observability';
 import { afterEach, expect, it, vi } from 'vitest';
-import { recoverJetStreamOperation, type JetStreamRecoveryOptions } from '../src/index.ts';
+import { recoverJetStreamOperation, type JetStreamRecoveryOptions } from '@opencrane/handlers-recovery';
 
 const unavailable = new Error('Temporary JetStream failure');
 const permanent = new Error('Permanent JetStream failure');

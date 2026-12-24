@@ -21,7 +21,7 @@ verify a code change without starting a replay.
   [membership cleanup](../../../libs/people/main/src/membership/departure/README.md)
   and [computer suspension](../../../libs/computers/lifecycle/src/departure.ts).
 - [Agents](../../../libs/agents/personal/onboarding/src/welcome/README.md) checks and recovers welcome answers.
-- [Table workers and computer watchers share a read failure check](../../../libs/handlers/main/src/recovery/README.md).
+- [Table workers and computer watchers share a read failure check](../../../libs/handlers/recovery/README.md).
 - [Projector](projector/README.md) resumes a live read without repeating a table update.
 - [Computer lifecycle](../../../libs/computers/lifecycle/src/README.md) provides the
   reactions and watcher that the worker runs for assistant computers.

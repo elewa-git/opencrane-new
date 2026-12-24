@@ -90,7 +90,8 @@ the usual checkpoint checks. If a healthy pull is empty, the dispatcher checks
 the durable's saved acknowledgement position. The SDK acknowledgement timeout
 remains five seconds.
 
-Each recovery operation has up to four retries, after 100, 200, 400 and 800 ms.
+Each [recovery operation](../recovery/README.robot.md) has up to four retries,
+after 100, 200, 400 and 800 ms.
 It logs the cause of each retry and its outcome. Exhaustion rejects with the last
 cause. A closed NATS connection stops the dispatcher. The ops computer watcher uses the
 same recovery policy around incremental reads. Live projection workers use it

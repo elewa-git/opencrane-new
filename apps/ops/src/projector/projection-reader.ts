@@ -1,13 +1,13 @@
 /** @file Recover interrupted event reads for live projections and propagate table update failures. */
 import {
   recoverJetStreamOperation, type JetStreamRecoveryStatus,
-} from '@opencrane/handlers/jetstream-recovery';
+} from '@opencrane/handlers-recovery';
 import type { Logger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import {
   ProjectionRunner, type EventSource, type Projection, type RecoverProjectionRead,
 } from '@opencrane/projections/runner';
-import { isEventInputUnavailable } from '@opencrane/handlers/recovery/event-input';
+import { isEventInputUnavailable } from '@opencrane/handlers-recovery/event-input';
 
 /** Keep a live drain running through brief source failures while applying each batch once. */
 export function createLiveProjectionRunner(

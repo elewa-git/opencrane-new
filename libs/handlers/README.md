@@ -31,6 +31,8 @@ flowchart LR
 
 ## What it is responsible for
 
+[Read recovery](recovery/README.md) retries an interrupted event read or acknowledgement.
+
 - Choose the jobs enabled for this installation and queue work for matching events.
 - Keep related changes in order while unrelated jobs continue.
 - Save completion with the job's database changes so retries can find the result.

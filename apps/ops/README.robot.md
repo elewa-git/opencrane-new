@@ -275,7 +275,8 @@ Fresh-install and multi-replica live qualification remain outstanding.
 The worker, [pool setup](src/dispatcher/dispatcher-database.ts) and
 [upgrade command](src/dispatcher/upgrade-handlers.ts) get the enabled reactions from
 `dispatcherHandlerNames` in `@opencrane/handlers`. The [table workers](src/projector/README.md) and the
-computer watcher use its `isEventInputUnavailable` check for read failures.
+computer watcher use `isEventInputUnavailable` from [read recovery](../../libs/handlers/recovery/README.md)
+for read failures.
 
 `connectDispatcherDb` uses two pools for the jobs database. The transaction pool
 allows one connection per enabled handler (`handlerWorkerConcurrency`) and one for

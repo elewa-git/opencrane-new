@@ -17,7 +17,7 @@ policy and reports when the worker has run out of attempts.
 ## How it connects
 
 The [worker](../worker.ts) selects a projection and supplies its database,
-event log and shutdown signal. [Handlers](../../../../libs/handlers/main/src/recovery/README.md)
+event log and shutdown signal. [Handlers](../../../../libs/handlers/recovery/README.md)
 identifies read failures. [Projections](../../../../libs/projections/main/src/README.md)
 owns table writes and checkpoints. [Offline replay](../replay.ts) stays separate.
 

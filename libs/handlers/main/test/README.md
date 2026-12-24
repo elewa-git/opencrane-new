@@ -12,10 +12,9 @@ Verify dispatch readiness and recovery separately from the business effect of ea
 - [Queue fixtures](helpers.ts) start PostgreSQL and NATS, and apply the test clock.
 - [Scheduling](nightly.test.ts) checks that two schedulers deliver a single job at 02:00 UTC.
 - [dispatcher-handlers.test.ts](dispatcher-handlers.test.ts) checks the order of optional jobs.
-- [event-input.test.ts](event-input.test.ts) distinguishes interrupted reads from other failures.
+- [Recovery tests](../../recovery/test/README.md) check the handling of interrupted reads.
 - [`dispatcher-readiness.test.ts`](dispatcher-readiness.test.ts) checks when dispatch can start.
 - [`queue-startup.test.ts`](queue-startup.test.ts) covers queue initialisation.
-- [`jetstream-recovery.test.ts`](jetstream-recovery.test.ts) checks recovery on the event feed.
 - [`crash-process.ts`](crash-process.ts) provides a process for interruption tests.
 
 ## How it connects
@@ -30,5 +29,5 @@ See the [handlers guide](../README.md) for the wider context.
 Run this from the repository root.
 
 ```sh
-nice -n 10 npm test -- libs/handlers/main/test/jetstream-recovery.test.ts
+nice -n 10 npm test -- libs/handlers/main/test/dispatcher-handlers.test.ts
 ```

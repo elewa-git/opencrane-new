@@ -14,7 +14,7 @@ import { checkHandlers } from "./registration.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { subscriptionChanges, type DispatcherState } from "./upgrade.ts";
 import { recoverJetStreamOperation,
-  type JetStreamRecoveryOptions, type JetStreamRecoveryReporter } from './jetstream-recovery.ts';
+  type JetStreamRecoveryOptions, type JetStreamRecoveryReporter } from '@opencrane/handlers-recovery';
 import type { Db, Query } from "@opencrane/projections";
 
 const configuration = {
