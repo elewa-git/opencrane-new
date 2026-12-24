@@ -11,12 +11,13 @@ checks the member's permission to manage those settings.
 [Server](../../apps/server/README.md) hosts the organisation settings routes.
 [The Requests package](requests/README.md) checks the browser session with
 [Auth](../auth/README.md). It uses the membership feed supplied by Server to
-identify the caller. Server supplies the operations for model and tool grants
+identify the caller. [Permissions](permissions/README.md) supplies the operations for model and tool grants
 and the list of allowed web destinations.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>organisation settings"] -.-> permissions["libs/admin/requests<br/>browser and member checks"]
+  server["apps/server<br/>organisation settings"] -.-> handlers["libs/admin/permissions<br/>settings operations"]
+  handlers -.-> permissions["libs/admin/requests<br/>browser and member checks"]
   permissions -.-> auth["libs/auth<br/>signed-in session"]
   permissions -.-> people["libs/people<br/>membership and access"]
   permissions -.-> models["libs/models<br/>grant errors"]
@@ -52,6 +53,7 @@ nice -n 10 npx vitest run libs/admin/requests/test
 
 ## Folders
 
+- [Permissions](permissions/README.md) checks privileges and applies the requested setting.
 - [Requests](requests/README.md) owns the request checks and public error replies.
 
 ## Where to read more

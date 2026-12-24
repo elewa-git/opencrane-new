@@ -13,7 +13,7 @@ Check current admin access and save a change only against the list the admin saw
 
 ## How it connects
 
-[Server](../../../../apps/server/src/egress/README.md) handles browser requests.
+[Admin](../../../admin/permissions/src/egress/README.md) handles browser requests.
 [Isolation](../../../isolation/main/src/network/egress-domains.ts) reads the saved policy.
 
 ## How to run or test it

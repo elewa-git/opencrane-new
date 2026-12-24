@@ -1,3 +1,5 @@
+/** @file Check, record and confirm changes to the model grants for one installation. */
+
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -20,6 +22,7 @@ const changeParameters = parameters.extend({ commandId: recordIdSchema });
 type AccessCommand = z.infer<typeof modelAccessCommandSchema>;
 type AccessCheck = Awaited<ReturnType<typeof providerAuthority>>;
 
+/** Return only the saved change id, command and position for this resource. */
 function receipt(row: StoredEvent, modelId: string) {
   const result = { status: 'appended', modelId,
     commandId: row.event.commandId, operation: row.event.type,
@@ -27,11 +30,13 @@ function receipt(row: StoredEvent, modelId: string) {
   return modelAccessReceiptSchema.parse(result);
 }
 
+/** Require a current administrator before checking and saving a model grant. */
 export async function writeAccess(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   const { modelId } = parameters.parse(request.params);
   const input = modelAccessCommandSchema.parse(request.body);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
+  /** Find this model in the registry so granting a retired model can be refused. */
   function matchesModel(model: (typeof models)[number]) {
     return model.id === modelId;
   }
@@ -42,6 +47,7 @@ export async function writeAccess(request: FastifyRequest, reply: FastifyReply,
   const subject = grantStream('model', modelId);
   // Read repeats before starting the short access check. Append reuses this checked history.
   const rows = await history(options.store, subject, options.silo, performance.now() + 10_000);
+  /** Identify a repeated command before attempting to save another event. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -69,6 +75,7 @@ export async function writeAccess(request: FastifyRequest, reply: FastifyReply,
   return reply.send(receipt(saved, modelId));
 }
 
+/** Check whether a change is still allowed and whether a revocation has any effect. */
 async function checkAccessChange(options: ModelAccessOptions, memberId: string,
   input: AccessCommand, modelId: string, retired: boolean, rows: StoredEvent[]) {
   const targetSubject = `${input.granteeKind}-${input.granteeId}`;
@@ -92,6 +99,7 @@ async function checkAccessChange(options: ModelAccessOptions, memberId: string,
     }
     return { fresh, confirm: fresh, noEffect: true };
   }
+  /** Check authority and the target again before confirming a change. */
   async function confirm() {
     await fresh();
     if (checkedTarget) {
@@ -103,6 +111,7 @@ async function checkAccessChange(options: ModelAccessOptions, memberId: string,
   return { fresh, confirm, noEffect: false };
 }
 
+/** Read the original target before starting the short authority check. */
 async function prepareTarget(options: ModelAccessOptions, input: AccessCommand,
   modelId: string, targetSubject: string, retired: boolean, rows: StoredEvent[]) {
   const deadline = performance.now() + 10_000;
@@ -115,6 +124,7 @@ async function prepareTarget(options: ModelAccessOptions, input: AccessCommand,
   return firstTarget;
 }
 
+/** Refuse a repeated command if the saved caller or requested change differs. */
 function checkOriginal(event: EventEnvelope, type: string, memberId: string, data: unknown) {
   if (event.type !== type || event.principal?.id !== memberId ||
       event.principal?.kind !== 'human' ||
@@ -123,6 +133,7 @@ function checkOriginal(event: EventEnvelope, type: string, memberId: string, dat
   }
 }
 
+/** Save one grant and check its receipt. Report an uncertain result if confirmation fails. */
 async function appendGrant(options: ModelAccessOptions, event: EventEnvelope,
   expectedSequence: number, fresh: AccessCheck, confirm: () => Promise<void>) {
   await confirm();
@@ -150,6 +161,7 @@ async function appendGrant(options: ModelAccessOptions, event: EventEnvelope,
   return saved;
 }
 
+/** Read the first recorded event only when it belongs to this installation. */
 async function readFirstTarget(options: ModelAccessOptions, subject: string, deadline: number) {
   for await (const row of options.store.readStream(subject, 1, deadline)) {
     if (row.event.silo !== options.silo) return undefined;
@@ -158,6 +170,7 @@ async function readFirstTarget(options: ModelAccessOptions, subject: string, dea
   return undefined;
 }
 
+/** Load a recipient and refuse a record from a different installation. */
 async function readTargetHistory(options: ModelAccessOptions, subject: string, deadline: number) {
   try {
     return await history(options.store, subject, options.silo, deadline);
@@ -169,7 +182,9 @@ async function readTargetHistory(options: ModelAccessOptions, subject: string, d
   }
 }
 
+/** Find the last decision about this recipient so a revoke can recognise a repeated request. */
 function latestGrant(rows: StoredEvent[], input: AccessCommand) {
+  /** Match both the recipient id and kind to avoid mixing people, teams and assistants. */
   function matchesGrantee(row: StoredEvent) {
     const fields = z.record(z.string(), z.unknown()).parse(row.event.data);
     return fields['granteeId'] === input.granteeId &&
@@ -179,6 +194,7 @@ function latestGrant(rows: StoredEvent[], input: AccessCommand) {
   return rows.findLast(matchesGrantee);
 }
 
+/** Look for an initial grant that a background worker could still be preparing. */
 async function startingGrantTarget(options: ModelAccessOptions, input: AccessCommand,
   modelId: string, subject: string, deadline: number) {
   if (input.granteeKind === 'team') {
@@ -203,6 +219,7 @@ async function startingGrantTarget(options: ModelAccessOptions, input: AccessCom
   return undefined;
 }
 
+/** Record a revoke if access is active or an initial grant could still arrive. */
 function revokeChangesAccess(rows: StoredEvent[], input: AccessCommand, modelId: string,
   retired: boolean, firstTarget: StoredEvent | undefined) {
   const previous = latestGrant(rows, input);
@@ -218,15 +235,19 @@ function revokeChangesAccess(rows: StoredEvent[], input: AccessCommand, modelId:
   return selectedModel(assistant, modelId);
 }
 
+/** Check whether the assistant received this model when it was created. */
 function selectedModel(assistant: z.infer<typeof assistantCreatedDataSchema>, modelId: string) {
+  /** Distinguish this model grant from other resources with the same id. */
   function selectsModel(grant: NonNullable<typeof assistant.grants>[number]) {
     return grant.resourceType === 'model' && grant.resourceId === modelId;
   }
   return assistant.grants?.some(selectsModel) ?? false;
 }
 
+/** Confirm the recipient still exists and a person still holds a membership role. */
 function targetExists(rows: StoredEvent[], kind: string, id: string) {
   if (kind === 'member') {
+    /** Find membership events that can determine the current role. */
     function hasRole(row: StoredEvent) {
       return legacyMemberRole(row.event) !== undefined;
     }
@@ -241,12 +262,14 @@ function targetExists(rows: StoredEvent[], kind: string, id: string) {
   return created?.type === `${kind}.created` && data[field] === id;
 }
 
+/** Check current admin access before reporting a previous model grant command. */
 export async function readChange(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   const { modelId, commandId } = changeParameters.parse(request.params);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const subject = grantStream('model', modelId);
   const rows = await history(options.store, subject, options.silo, performance.now() + 10_000);
+  /** Identify a repeated command before attempting to save another event. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === commandId;
   }

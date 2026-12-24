@@ -347,16 +347,17 @@ test('refuses the hosted image writer and policy command outside their exact cal
 const savedAccess = "import '@opencrane/tools-catalogue/access-reads';";
 const savedFacts = "import '@opencrane/tools-catalogue/integration-facts';";
 
-/** Let Server enforce membership and time limits around the two catalogue reads. */
+/** Keep membership and time limits in the checked routes for both catalogue reads. */
 function _catalogueReaders()
 {
   library('tools/catalogue', '@opencrane/tools-catalogue', {
     './access-reads': './src/policy/access-reads.ts',
     './integration-facts': './src/facts.ts',
   });
+  library('admin/permissions', '@opencrane/admin-permissions');
   write('libs/tools/catalogue/src/policy/access-reads.ts', 'export const access = 1;');
   write('libs/tools/catalogue/src/facts.ts', "import './policy/access-reads.ts';");
-  write('apps/server/src/integrations/access-reads.ts', savedAccess);
+  write('libs/admin/permissions/src/integrations/access-reads.ts', savedAccess);
   write('apps/server/src/integrations/facts.ts', savedFacts);
 }
 
@@ -427,8 +428,10 @@ function _grantRoute()
   library('tools/catalogue', '@opencrane/tools-catalogue', {
     './access-changes': './src/policy/access-changes.ts',
   });
+  library('admin/permissions', '@opencrane/admin-permissions');
   write('libs/tools/catalogue/src/policy/access-changes.ts', 'export const command = 1;');
-  write('apps/server/src/integrations/access-changes.ts', changeImport);
+  write('libs/admin/permissions/src/integrations/access-changes.ts', changeImport);
+  write('apps/server/src/server.ts', 'export const server = true;');
 }
 
 /** Permit only the route that checks authority. */
@@ -443,13 +446,35 @@ test('allows tool grant changes through the checked access route', _acceptsGrant
 function _refusesOtherGrantRoutes()
 {
   _grantRoute();
-  write('apps/server/src/integrations/access-reads.ts', changeImport);
+  write('libs/admin/permissions/src/integrations/access-reads.ts', changeImport);
   write('libs/tools/catalogue/src/policy/other.ts', "import './access-changes.ts';");
   write('libs/tools/catalogue/src/index.ts', "export * from './policy/access-changes.ts';");
   const rule = 'catalogue-grant-changes-only-in-route';
   expect(ruleNames(['libs', 'apps/server/src'])).toEqual([rule, rule, rule]);
 }
 test('refuses tool grant changes outside the checked access route', _refusesOtherGrantRoutes);
+
+const grantHandler = "import '@opencrane/admin-permissions/tool-changes';";
+
+/** A personal credential fixture supplies the same authorised member as the settings route. */
+function _usesGrantHandler()
+{
+  library('admin/permissions', '@opencrane/admin-permissions', {
+    './tool-changes': './src/integrations/access-changes.ts',
+  });
+  write('libs/admin/permissions/src/integrations/access-changes.ts', 'export const grant = 1;');
+  write('libs/admin/permissions/src/models/access-routes.ts', grantHandler);
+  write('apps/server/test/support/personal-key.ts', grantHandler);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+
+  const rule = 'tool-grant-handler-only-in-settings-and-fixture';
+  write('apps/server/src/other.ts', grantHandler);
+  expect(ruleNames(['apps/server/src'])).toEqual([rule]);
+  write('apps/server/test/support/other.ts', grantHandler);
+  expect(ruleNames(['apps/server/test'], testConfig)).toEqual([rule]);
+}
+test('restricts the tool grant handler to the checked route and its fixture', _usesGrantHandler);
 
 const approvalRequestImport =
   "import { approvalRequestEvents } from '@opencrane/tools-approvals/requests';";
@@ -491,9 +516,10 @@ const destinationRule = 'destinations-only-in-settings-route-and-test';
 /** The settings route uses a named import and its direct test loads the same operation on demand. */
 function _destinationSettings()
 {
+  library('admin/permissions', '@opencrane/admin-permissions');
   library('computers/destinations', '@opencrane/computers-destinations');
   write('libs/computers/destinations/src/index.ts', 'export const setDomains = 1;');
-  write('apps/server/src/egress/domains.ts', destinationImport);
+  write('libs/admin/permissions/src/egress/domains.ts', destinationImport);
   write('apps/server/test/egress-domains.test.ts', destinationTestImport);
 }
 

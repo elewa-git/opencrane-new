@@ -36,7 +36,7 @@ flowchart LR
   server -.->|checks access and pause receipts| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
   server -.->|records turns| lifecycle
-  server -.-> destinations["libs/computers/destinations<br/>web access settings"]
+  admin["libs/admin/permissions<br/>web settings requests"] -.-> destinations["libs/computers/destinations<br/>web access settings"]
   lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
   viewing -.-> store
   destinations -.-> store
@@ -54,7 +54,7 @@ flowchart LR
 
 ## Processes it handles
 
-**An admin limits web access.** [Server](../../apps/server/src/egress/domains.ts)
+**An admin limits web access.** [Admin](../admin/permissions/src/egress/domains.ts)
 asks Destinations to save the organisation’s list. If another admin changed it
 in the meantime, the first admin needs to reload before saving.
 

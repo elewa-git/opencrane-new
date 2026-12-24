@@ -20,7 +20,7 @@ remain distinguishable from a confirmed missing grant.
 - [access-explanation.ts](access-explanation.ts) checks grants and explains policy decisions.
 - [Grant changes](access-changes.ts) check the tool and recipient before saving one change.
 - [The grant reader](access-reads.ts) checks the original events before reporting their status
-  to the [access route](../../../../../apps/server/src/integrations/access-reads.ts) and
+  to the [access route](../../../../admin/permissions/src/integrations/access-reads.ts) and
   [integration facts](../facts.ts).
 
 ## How it connects

@@ -4,7 +4,7 @@ import Fastify from 'fastify';
 import { afterAll, expect, it } from 'vitest';
 import { z } from 'zod';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing';
-import { registerModelAccessRoutes } from '../src/models/access-routes.ts';
+import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
 
 const reads = [
   '/api/org/models/gpt-6-luna/access',

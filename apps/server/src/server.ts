@@ -1,3 +1,5 @@
+/** @file Assemble the public Fastify routes and manage the lifetime of their services. */
+
 import { personalOAuthCallbackPath } from '@opencrane/tools';
 import type { OnboardingOptions } from './onboarding/options.ts';
 import { registerOverviewRoutes } from './overview/routes.ts';
@@ -16,7 +18,7 @@ import { registerMemberReads } from './members/read-routes.ts';
 import { chatGptCallbackPath, registerPersonalPlan } from './providers/personal-plan.ts';
 import { registerProviderRoutes, type ProviderOptions } from './providers/routes.ts';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
-import { registerModelAccessRoutes } from './models/access-routes.ts';
+import { registerModelAccessRoutes } from '@opencrane/admin-permissions/settings';
 import { registerCurrentEffects } from './models/current-effects.ts';
 import { registerSpendingEffects } from './models/spending-effects.ts';
 import { registerSpending } from './models/spending.ts';

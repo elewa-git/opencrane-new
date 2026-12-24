@@ -2754,7 +2754,7 @@ and both limits.
 
 ## Integration access reads (Part of #45)
 
-[The access route](src/integrations/access-reads.ts) checks Owner/Admin membership
+[The access route](../../libs/admin/permissions/src/integrations/access-reads.ts) checks Owner/Admin membership
 once for `GET /api/org/integrations/:serverId/access`. [Catalogue](../../libs/tools/catalogue/src/policy/access-reads.ts)
 then reads at most 100 latest grant facts from the shared member inventory.
 Each row includes its name, direct/group/assistant source, saved event id, date,
@@ -2796,7 +2796,7 @@ Fresh-install live qualification: NOT RUN. No web component or visual script is 
 `GET /api/org/models/:modelId/access` and
 `GET /api/org/models/:modelId/access/candidates` require a verified same-silo
 Owner or Admin. Session role claims do not grant access. Both replies use
-`cache-control: no-store`. [Access routes](src/models/access-routes.ts)
+`cache-control: no-store`. [Access routes](../../libs/admin/permissions/src/models/access-routes.ts)
 check current roles before parsing the model id or candidate query. A refused
 member gets 403 even for invalid input. For an authorised reader, invalid input
 returns 400. An unexpected lookup failure returns 503 without its details.
@@ -2935,7 +2935,7 @@ It returns the original receipt, currentSequence and separate content/IAM
 may still be running. Every reply uses `cache-control: no-store`.
 
 [Admin](../../libs/admin/requests/README.robot.md) checks session, silo, Origin
-and current member identity for all ten [settings routes](src/models/access-routes.ts).
+and current member identity for all ten [settings routes](../../libs/admin/permissions/src/models/access-routes.ts).
 Its grant responses use the same
 [error classes](../../libs/models/main/src/admission/access-change-errors.ts)
 for model and tool grants. A target conflict returns 409.
@@ -2951,7 +2951,7 @@ Current Owner/Admin events and applied IAM receipts are required. It saves one t
 `grant.given` or `grant.revoked` on `grantStream('mcp_server', serverId)`.
 No new event, IAM writer or projection worker is added.
 
-Only [the route](src/integrations/access-changes.ts) imports
+Only [the route](../../libs/admin/permissions/src/integrations/access-changes.ts) imports
 `@opencrane/tools-catalogue/access-changes`. It checks the administrator
 before reading grant history. [Tools](../../libs/tools/catalogue/src/policy/access-changes.ts)
 checks the tool and recipient first, then the route starts the short permission
@@ -3544,7 +3544,7 @@ The switch-on command and managed gateway remain unfinished.
 The existing `modelAccess` options supply silo, session identity, event store and
 permissions. `GET /api/org/egress/domains` and `POST /api/org/egress/domains` require
 Owner/Admin access. Both use `no-store` and writes also require the browser origin.
-The [route](src/egress/domains.ts) calls [Destinations](../../libs/computers/destinations/README.robot.md)
+The [route](../../libs/admin/permissions/src/egress/domains.ts) calls [Destinations](../../libs/computers/destinations/README.robot.md)
 to check current admin access and read or change the list.
 The read returns `domains` and `sequence`. No saved setting means an empty list.
 The write accepts `domains`, `expectedSequence` and `commandId`, then conditionally
@@ -7936,7 +7936,7 @@ release append.
 | [chat](src/chat/README.md) | Saves conversations and carries assistant work, replies, stops and approvals. |
 | [computers](src/computers/README.md) | Provides desktop views, screenshots and control-preparation status. |
 | [effects](src/effects/README.md) | Reviews call costs and resolves supported uncertain outcomes. |
-| [egress](src/egress/README.md) | Saves rules for connections to outside destinations. |
+| [egress](../../libs/admin/permissions/src/egress/README.md) | Saves rules for connections to outside destinations. |
 | [files](src/files/README.md) | Checks, scans, stores and delivers conversation files. |
 | [integrations](src/integrations/README.md) | Registers and reviews tool servers, manages tool access and serves spending settings. |
 | [members](src/members/README.md) | Manages invitations, membership, groups, roles and ownership. |

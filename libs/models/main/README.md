@@ -62,7 +62,7 @@ flowchart LR
 - Check [who may review or resolve a charge](src/budgets/settlement/effect-access.ts).
 - Show the [latest accounting information](src/budgets/accounting/README.md) beside a saved decision.
   Check that each new page belongs to the same report and filters.
-- Show [Server](../../../apps/server/src/models/access-routes.ts)
+- Show [Admin](../../admin/permissions/src/models/access-routes.ts)
   [where a grant came from](src/admission/access-projection.ts) and whether the
   list has caught up. Report a refused change or a result that still needs checking.
 - Check the member’s [saved choice](src/tool-permissions.ts), reviewed tool,

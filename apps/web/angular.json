@@ -75,6 +75,7 @@
           "options": {
             "prebundle": {
               "exclude": [
+                "@opencrane/admin-permissions",
                 "@opencrane/admin-requests",
                 "@opencrane/agents-personal-onboarding",
                 "@opencrane/agents-shared",

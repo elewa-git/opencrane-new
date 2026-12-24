@@ -21,7 +21,7 @@ zero if a checkpoint is missing. The list shows `applying` until every table
 has reached the recorded position. Each grant compares its own position with
 the same checkpoint. The grant source is `direct`, `group` or `assistant`.
 
-[Server](../../../../../apps/server/src/models/access-routes.ts) handles both
+[Admin](../../../../admin/permissions/src/models/access-routes.ts) handles both
 model and tool grants. Its error checks use the same
 [classes](access-change-errors.ts) as the operations that save them.
 A `TargetConflict` gives a reason for refusal. `ChangeUnknown` means the

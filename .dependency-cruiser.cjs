@@ -169,7 +169,7 @@ const approvalRequests = _restrictedEntry('approval-requests-only-in-chat-route'
 // Keep the destination list behind the original settings route and its direct test.
 const computerDestinations = _restrictedEntry('destinations-only-in-settings-route-and-test',
   'libs/computers/destinations/src/index.ts', [
-    'apps/server/src/egress/domains.ts',
+    'libs/admin/permissions/src/egress/domains.ts',
     'apps/server/test/egress-domains.test.ts',
   ]);
 
@@ -258,15 +258,22 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
     'apps/server/src/integrations/explanation-routes.ts',
   ]);
 
+// Only the browser route and the personal credential fixture supply an authenticated caller.
+const toolGrantHandler = _restrictedEntry('tool-grant-handler-only-in-settings-and-fixture',
+  'libs/admin/permissions/src/integrations/access-changes.ts', [
+    'libs/admin/permissions/src/models/access-routes.ts',
+    'apps/server/test/support/personal-key.ts',
+  ]);
+
 // Keep target checks and the conditional append behind the original grant route.
 const catalogueChanges = _restrictedEntry('catalogue-grant-changes-only-in-route',
   'libs/tools/catalogue/src/policy/access-changes.ts', [
-    'apps/server/src/integrations/access-changes.ts',
+    'libs/admin/permissions/src/integrations/access-changes.ts',
   ]);
 
 const catalogueAccess = _restrictedEntry('catalogue-access-only-in-routes-and-facts',
   'libs/tools/catalogue/src/policy/access-reads.ts', [
-    'apps/server/src/integrations/access-reads.ts',
+    'libs/admin/permissions/src/integrations/access-reads.ts',
     'libs/tools/catalogue/src/facts.ts',
   ]);
 
@@ -295,6 +302,7 @@ module.exports = {
     planAccess,
     personalToolChoice,
     toolExplanation,
+    toolGrantHandler,
     catalogueChanges,
     catalogueAccess,
     catalogueFacts,

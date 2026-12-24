@@ -21,7 +21,7 @@ Leave permission decisions and the lifetime of the connection to the caller.
 [Models](../../../../models/README.md) provides the approved destination.
 [Tool accounts](../../../../tools/accounts/README.md) and [catalogue discovery](../../../../tools/catalogue/README.md)
 use the same HTTPS client for sign-in and tool descriptions.
-The [admin page](../../../../../apps/server/src/egress/README.md) reads and saves
+The [admin page](../../../../admin/permissions/src/egress/README.md) reads and saves
 the allowed domains. Both the gateway and the admin page use the same reader.
 Server also checks addresses during tool setup.
 

@@ -9,7 +9,7 @@ An empty list removes that restriction. The gateway still checks each connection
 ## Where it fits
 
 This part of [Computers](../README.md) runs inside Server. The
-[settings route](../../../apps/server/src/egress/domains.ts) passes the member
+[settings route](../../admin/permissions/src/egress/domains.ts) passes the member
 and the organisation’s settings to [these operations](src/index.ts).
 [People](../../people/README.md) checks current membership and permissions.
 [Isolation](../../isolation/main/src/network/egress-domains.ts) reads the latest
@@ -17,7 +17,7 @@ saved list from the event log in NATS JetStream.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>web settings requests"] -.-> domains["libs/computers/destinations<br/>allowed web domains"]
+  server["libs/admin/permissions<br/>web settings requests"] -.-> domains["libs/computers/destinations<br/>allowed web domains"]
   domains -.-> people["libs/people<br/>current admin access"]
   domains -.-> authz["libs/authz<br/>final permission check"]
   domains -.-> isolation["libs/isolation<br/>saved policy reader"]
@@ -66,7 +66,7 @@ const { domains, sequence } = await readDomains(options, memberId);
 ## Where to read more
 
 - [The settings contract](README.robot.md) explains retries and stale edits.
-- [Server](../../../apps/server/src/egress/README.md) handles the browser requests.
+- [Admin](../../admin/permissions/src/egress/README.md) handles the browser requests.
 - [Why NATS JetStream holds the event log](../../../docs/adr/0001-event-store-nats-jetstream.md)
   explains where the settings survive a restart.
 - [Computers in the architecture](../../../docs/architecture/areas.md#computers)

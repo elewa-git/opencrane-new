@@ -341,7 +341,7 @@
       "count": 1
     }
   },
-  "apps/server/src/models/access-changes.ts": {
+  "libs/admin/permissions/src/models/access-changes.ts": {
     "max-params": {
       "count": 2
     }

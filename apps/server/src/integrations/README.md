@@ -76,7 +76,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [Registry search](registry-search.ts) | Ask the public registry for listings and let [Tools](../../../../libs/tools/catalogue/src/registry-search.ts) check its reply. |
 | [Remote checks](../../../../libs/tools/catalogue/src/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
 | [hosted-capture.ts](../../../../libs/tools/catalogue/src/hosted/hosted-capture.ts) | Checks an admitted workload and saves its actual tool definitions for review. |
-| [access-reads.ts](access-reads.ts), [Saved grants](../../../../libs/tools/catalogue/src/policy/access-reads.ts), [access-changes.ts](access-changes.ts) | List grants and suitable recipients, then let [Tools](../../../../libs/tools/catalogue/src/policy/access-changes.ts) check and save a change. |
+| [Tool grants](../../../../libs/admin/permissions/src/integrations/README.md) | Admin checks membership and asks Tools to validate targets and save a change. |
 | [Personal sign-in routes](personal-oauth-routes.ts) | Check the session and origin, then ask [Tools](../../../../libs/tools/accounts/src/oauth/personal-oauth-actions.ts) to finish sign-in. |
 | [Personal key route](personal-key-routes.ts) | Ask [Tools](../../../../libs/tools/accounts/src/personal/README.md) to verify and save a member’s key. |
 | [Profile list route](profile-list-route.ts), [account checks](../../../../libs/tools/accounts/src/README.md) | List the member’s own accounts and offer a supported sign-in method. |

@@ -25,7 +25,7 @@ and reported usage. The request handlers stay grouped by the work people do.
 | --- | --- |
 | Joining or returning | [Sign-in](auth/README.md), [membership](members/README.md), [onboarding](onboarding/README.md) |
 | A conversation | [Assistants](assistants/README.md), [chat](chat/README.md), [memory](memory/README.md) |
-| The working environment | [Computers](computers/README.md), [files](files/README.md), [network access](egress/README.md) |
+| The working environment | [Computers](computers/README.md), [files](files/README.md), [network access](../../../libs/admin/permissions/src/egress/README.md) |
 | Tools and model calls | [Integrations](integrations/README.md), [providers](providers/README.md), [models](models/README.md), [call reviews](effects/README.md) |
 | Organisation activity | [Overview](overview/README.md), [change history](audit/README.md) |
 

@@ -1,3 +1,5 @@
+/** @file Show an administrator the saved tool grants and possible recipients. */
+
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
@@ -10,6 +12,7 @@ import { parameters, registered, progress, loadToolAccess }
 
 const emptyQuery = z.strictObject({});
 
+/** Require current admin access before listing potential tool grant recipients. */
 export async function readToolCandidates(request: FastifyRequest, reply: FastifyReply,
   options: GroupOptions, memberId: string) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');
@@ -29,6 +32,7 @@ export async function readToolCandidates(request: FastifyRequest, reply: Fastify
   return reply.send(modelAccessCandidatesResponseSchema.parse(response));
 }
 
+/** Check the administrator and tool registration before showing the saved grants. */
 export async function readToolAccess(request: FastifyRequest, reply: FastifyReply,
   options: GroupOptions, memberId: string) {
   await readActiveMember(options.store, options.binding, memberId, 'admin');

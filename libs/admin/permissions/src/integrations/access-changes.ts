@@ -1,3 +1,5 @@
+/** @file Check, record and confirm changes to a tool server’s grants. */
+
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -25,6 +27,7 @@ const receiptSchema = receiptWithoutModel.extend(serverIdField);
 const changeWithoutModel = modelAccessChangeSchema.omit(modelIdField);
 const changeSchema = changeWithoutModel.extend(serverIdField);
 
+/** Return only the saved change id, command and position for this resource. */
 function receipt(row: StoredEvent, serverId: string) {
   const result = { status: 'appended', serverId,
     commandId: row.event.commandId, operation: row.event.type,
@@ -32,6 +35,7 @@ function receipt(row: StoredEvent, serverId: string) {
   return receiptSchema.parse(result);
 }
 
+/** Require a current administrator before checking and saving a tool grant. */
 export async function writeToolAccess(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   const { serverId } = parameters.parse(request.params);
@@ -47,6 +51,7 @@ export async function writeToolAccess(request: FastifyRequest, reply: FastifyRep
   const event = serverEvent({ commandId: input.commandId, subject, silo: options.silo,
     type, data,
     principal: { kind: 'human' as const, id: memberId } });
+  /** Identify a repeated command before attempting to save another event. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === input.commandId;
   }
@@ -61,6 +66,7 @@ export async function writeToolAccess(request: FastifyRequest, reply: FastifyRep
   if ((rows.at(-1)?.sequence ?? 0) !== input.expectedSequence) throw new ProviderConflict();
   const positions = await prepareTargets(options, input, serverId, deadline);
   const fresh = await providerAuthority(options.store, options.binding, memberId);
+  /** Check authority and the target again before confirming a change. */
   async function confirm() {
     await fresh();
     for (const [stream, position] of positions) {
@@ -75,12 +81,14 @@ export async function writeToolAccess(request: FastifyRequest, reply: FastifyRep
   return reply.send(receipt(saved, serverId));
 }
 
+/** Check current admin access before reporting a previous tool grant command. */
 export async function readToolAccessChange(request: FastifyRequest, reply: FastifyReply,
   options: ModelAccessOptions, memberId: string) {
   const { serverId, commandId } = changeParameters.parse(request.params);
   await readActiveMember(options.store, options.binding, memberId, 'admin');
   const rows = await history(options.store, grantStream('mcp_server', serverId),
     options.silo, performance.now() + 10_000);
+  /** Identify a repeated command before attempting to save another event. */
   function matchesCommand(row: StoredEvent) {
     return row.event.commandId === commandId;
   }

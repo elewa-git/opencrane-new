@@ -283,7 +283,7 @@ transport. Production hosted discovery remains unavailable.
 
 ## Saved grants and integration facts
 
-The [access route](../../../apps/server/src/integrations/access-reads.ts) checks
+The [access route](../../admin/permissions/src/integrations/access-reads.ts) checks
 the current administrator before looking up the registration or grant list.
 Only this route imports `@opencrane/tools-catalogue/access-reads`.
 The [reader](src/policy/access-reads.ts) checks the first event for this silo
@@ -366,7 +366,7 @@ must match the saved run and the permission supplied by Server.
 
 ## Grant changes
 
-Only the [Server route](../../../apps/server/src/integrations/access-changes.ts)
+Only the [Admin route](../../admin/permissions/src/integrations/access-changes.ts)
 uses `@opencrane/tools-catalogue/access-changes`. It checks the administrator
 and reads the recorded grants before asking [Tools](src/policy/access-changes.ts)
 to check the server and recipient. Grant and target histories share the original

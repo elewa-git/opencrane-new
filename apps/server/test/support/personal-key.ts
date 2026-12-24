@@ -1,3 +1,5 @@
+/** @file Give personal credential tests a real tool grant through the checked admin handler. */
+
 import { z } from 'zod';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import Fastify from 'fastify';
@@ -20,7 +22,7 @@ import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { credentialDemo } from './credential-demo.ts';
 import { installWorker } from '../../src/integrations/install-worker.ts';
 import { registerRemote } from '@opencrane/tools';
-import { writeToolAccess } from '../../src/integrations/access-changes.ts';
+import { writeToolAccess } from '@opencrane/admin-permissions/tool-changes';
 
 import type { fixture } from '@opencrane/models/testing';
 type Runtime = Awaited<ReturnType<typeof fixture>>;

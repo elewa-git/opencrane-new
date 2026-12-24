@@ -15,7 +15,7 @@ consistent when an operation refuses access or cannot confirm a change.
 ## How it connects
 
 [Auth](../../../auth/README.md) checks the browser session. The host supplies
-a membership feed and the operations that check current authority.
+a membership feed. [Permissions](../../permissions/README.md) checks current authority.
 
 ## How to run or test it
 
