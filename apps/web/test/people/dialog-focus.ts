@@ -3,7 +3,7 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { assert } from 'vitest';
 
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../support/fixture-element';
 
 /** Give the button a visible position in the test browser, which does no layout. */
 function visibleButton(): DOMRect[]

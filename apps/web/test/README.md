@@ -24,6 +24,7 @@ Individual Angular components keep their specs alongside the component.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.
 - [live-view-main.ts](live-view-main.ts) and [overlays-main.ts](overlays-main.ts) start isolated browser views.
   Both use the [website startup check](../src/startup-error.ts) to report failures.
+- [People](people/README.md) checks keyboard focus when a review closes.
 - [Support](support/README.md) supplies controlled replies and workspace setup.
 
 ## How it connects

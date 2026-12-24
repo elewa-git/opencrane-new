@@ -8,7 +8,7 @@ import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { renderedFixture } from '../../../../../test/support/fixture-element';
 import { InvitePanelComponent } from '../elements/invite/invite-panel.component';
 import { MemberDetailScreenComponent } from '../members/member-detail-screen.component';
-import { checkDialogFocus } from './dialog-focus';
+import { checkDialogFocus } from '../../../../../test/people/dialog-focus';
 
 const dialog = dialogFixture();
 // Keep these example replies independent of the values used in the UI.

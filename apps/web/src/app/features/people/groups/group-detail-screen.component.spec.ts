@@ -9,7 +9,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { GroupDetailScreenComponent } from './group-detail-screen.component';
 import { GroupDetailComponent } from '../elements/membership/group-detail.component';
 import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
-import { checkDialogFocus } from '../test/dialog-focus';
+import { checkDialogFocus } from '../../../../../test/people/dialog-focus';
 
 const group: GroupRow = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,

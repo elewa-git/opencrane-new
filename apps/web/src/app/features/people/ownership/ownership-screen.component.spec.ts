@@ -6,7 +6,7 @@ import type {
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OwnershipScreenComponent } from './ownership-screen.component';
-import { checkDialogFocus } from '../test/dialog-focus';
+import { checkDialogFocus } from '../../../../../test/people/dialog-focus';
 
 type SeenRequest = { url: string; method: string; body: string | undefined };
 type RequestHandler = (request: SeenRequest) => Promise<Response>;
