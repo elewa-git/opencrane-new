@@ -35,11 +35,6 @@
       "count": 1
     }
   },
-  "apps/computer/src/gateway/proxy.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/computer/src/turns/threads/routine-threads.ts": {
     "max-lines-per-function": {
       "count": 1
