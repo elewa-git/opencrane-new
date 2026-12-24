@@ -170,6 +170,51 @@ test.each([
   ['models/main', 'tools-approvals', 'library-order-models'],
 ])('rejects the tool dependency from %s to %s', refusesToolCycle);
 
+/** Exercise the tariff and signature readers without pulling Models into budget replay. */
+function budgetPackages()
+{
+  library('models/pricing', '@opencrane/models-pricing');
+  library('models/decision-request', '@opencrane/models-decision-request');
+  library('models/main', '@opencrane/models');
+  library('budgets/replay', '@opencrane/budgets-replay');
+  library('budgets/ceilings', '@opencrane/budgets-ceilings');
+  library('budgets/choices', '@opencrane/budgets-choices');
+}
+
+/** The writer uses replayed ceilings, while the editor can check a signed choice. */
+function allowsBudgetReaders()
+{
+  budgetPackages();
+  write('libs/budgets/replay/src/apply.ts', "import '@opencrane/models-pricing';");
+  write('libs/budgets/ceilings/src/load.ts', "import '@opencrane/budgets-replay';");
+  write('libs/budgets/choices/src/input.ts', "import '@opencrane/models-decision-request';");
+  write('libs/models/main/src/check.ts', "import '@opencrane/budgets-ceilings';");
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual([]);
+}
+test('allows budget replay to price calls before Models uses a ceiling', allowsBudgetReaders);
+
+/** Reject a reverse dependency even when the caller imports only a type. */
+function refusesBudgetCycle(caller, dependency, rule)
+{
+  budgetPackages();
+  const statement = "import type {Value} from '@opencrane/" + dependency + "';";
+  write('libs/' + caller + '/src/use.ts', statement);
+  const violations = ruleNames(['libs']);
+  expect(violations).toEqual([rule]);
+}
+
+const reverseBudgetImports = [
+  ['models/pricing', 'budgets-replay', 'library-order-models-pricing'],
+  ['models/decision-request', 'budgets-choices', 'library-order-models-decision-request'],
+  ['models/pricing', 'models', 'library-order-models-pricing'],
+  ['budgets/ceilings', 'models', 'library-order-budgets'],
+  ['budgets/choices', 'models', 'library-order-budgets'],
+  ['budgets/replay', 'models', 'library-order-budgets'],
+];
+const reverseBudgetImport = test.each(reverseBudgetImports);
+reverseBudgetImport('rejects a budget type from %s into %s', refusesBudgetCycle);
+
 /** Models and Conversations read saved evidence before Recall can check a particular turn. */
 function memoryPackages() {
   library('memory/main', '@opencrane/memory');

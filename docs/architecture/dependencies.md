@@ -148,9 +148,18 @@ The app then supplies an answer or operation.
 1. Events, Observability, Protocol, Event Store, Auth
 2. Projections, Handlers, Authz
 3. Isolation, People, Secrets, shared Memory (`libs/memory/main`),
-   tool checks (`libs/tools/dispatch` and `libs/tools/remote`), Models
-4. Conversations, Agents, Computers, Files, remaining Tools packages, Admin
-5. Memory History, Recall and Changes, then Routines when reopened
+   tool checks (`libs/tools/dispatch` and `libs/tools/remote`)
+4. [Model pricing](../../libs/models/pricing/README.md),
+   [private request checks](../../libs/models/decision-request/README.md),
+   Budgets, then the other Models packages
+5. Conversations, Agents, Computers, Files, remaining Tools packages, Admin
+6. Memory History, Recall and Changes, then Routines when reopened
+
+The budget writer needs the original tariff to check a late charge. A payer
+change can carry a signed command. Neither the price list nor the request
+reader needs a budget or access to the model provider. Budget replay can
+therefore check a charge without loading a provider or starting a writer.
+Keep these imports one way, including imports used only for types.
 
 Protocol needs Events. Projections needs Protocol and Observability. Handlers
 needs Projections. These edges explain the extra positions in the order.
