@@ -3,7 +3,7 @@
 ## What this is
 
 These scripts share the root tests between GitHub Actions jobs and find the base
-commit for debt checks, and report test size. Separate jobs run
+commit for debt checks, report test size and check module boundaries. Separate jobs run
 tests that need the computer image and tests that need Chromium. Other test jobs
 avoid that setup.
 
@@ -24,6 +24,10 @@ flowchart LR
 ```
 
 ## What it is responsible for
+
+- Count files in each library and app folder. Find re-exports and service
+  listeners in libraries. Run `nice -n 10 npm run audit:architecture` for
+  every path that needs attention.
 
 - Run image and browser tests in parallel jobs.
 - Balance four test jobs, called shards, using saved test durations and two workers each.

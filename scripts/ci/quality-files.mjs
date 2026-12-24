@@ -1,0 +1,65 @@
+/** @file Read the same paths from a Git revision and from a developer's checkout. */
+import { execFileSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
+
+const roots = ['apps', 'libs'];
+const maxBuffer = 128 * 1024 * 1024;
+
+/** Include local additions and ignore deleted worktree paths even before staging. */
+export function workingTree(select)
+{
+  const args = ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', ...roots];
+  const files = execFileSync('git', args, { encoding: 'utf8', maxBuffer });
+  const tree = new Map();
+  for (const path of files.split('\0'))
+  {
+    if (!path || !select(path) || !existsSync(path))
+      continue;
+    if (!lstatSync(path).isFile())
+      throw new Error('Expected a regular source file at ' + path);
+    tree.set(path, readFileSync(path, 'utf8'));
+  }
+  return tree;
+}
+
+/** Read blobs in one process. Git measures each body in bytes, including non-ASCII text. */
+function readBlobs(paths, ids)
+{
+  const input = ids.join('\n') + '\n';
+  const data = execFileSync('git', ['cat-file', '--batch'], { input, maxBuffer });
+  let offset = 0;
+  const tree = new Map();
+  for (const [index, path] of paths.entries())
+  {
+    const end = data.indexOf(10, offset);
+    const header = data.toString('utf8', offset, end);
+    const [id, type, size] = header.split(' ');
+    if (id !== ids[index] || type !== 'blob' || !/^\d+$/u.test(size))
+      throw new Error('Cannot read the prior version of ' + path);
+    const next = end + 1 + Number(size);
+    tree.set(path, data.toString('utf8', end + 1, next));
+    offset = next + 1;
+  }
+  return tree;
+}
+
+/** Build the prior inventory from Git so editing a local exceptions list cannot approve a change. */
+export function priorTree(revision, select)
+{
+  const args = ['ls-tree', '-rz', revision, '--', ...roots];
+  const entries = execFileSync('git', args, { encoding: 'utf8', maxBuffer });
+  const paths = [];
+  const ids = [];
+  for (const entry of entries.split('\0'))
+  {
+    const tab = entry.indexOf('\t');
+    const path = entry.slice(tab + 1);
+    if (!path || !select(path))
+      continue;
+    paths.push(path);
+    ids.push(entry.slice(0, tab).split(' ')[2]);
+  }
+  if (!paths.length)
+    return new Map();
+  return readBlobs(paths, ids);
+}

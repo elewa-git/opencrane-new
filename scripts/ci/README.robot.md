@@ -333,3 +333,24 @@ its own merge base with main, or HEAD for local edits. Supply `QUALITY_BASE_SHA`
 for a push with a known previous revision. An invalid explicit revision fails.
 Existing read, writer, dependency and documentation checks still use their
 original base and limits.
+
+## Architecture inventory
+
+`npm run lint:architecture` reads tracked and new files under apps and libs.
+The previous inventory comes from Git blobs read in one batch. Both inventories
+use the same rules. A sixth file or growth above five fails the check. Library
+counts cover nested code, tests, types, styles and templates in one workspace.
+Each app folder has its own count. Guides, data, manifests and build settings
+do not contribute. A library over five goes to review. Split an app folder by
+responsibility. Removing files elsewhere gives neither group more room.
+
+The TypeScript parser checks named, wildcard, type and imported re-exports
+in product modules. It also checks library calls to `.listen()` and creation
+of workers or WebSocket servers. A reviewer still needs to trace wrappers,
+dynamic service startup and the actual domain boundary. A test may open a
+socket. The dependency check blocks product imports of test fixtures.
+
+Run `nice -n 10 npm run audit:architecture` to print each outstanding location.
+It exits unsuccessfully while any remain. Use the applicable revision of the
+[engineering standard](../../docs/process/standards.md#library-packages) when
+deciding whether to extract another workspace.
