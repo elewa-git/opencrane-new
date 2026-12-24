@@ -13,6 +13,8 @@ cannot erase a newer edit.
 The [draft store](session-drafts.store.ts) remembers the message, pending trial
 and the offer chosen before sending. The [draft types](session-drafts.types.ts)
 keep the offer id with the choices that require one.
+The [delivery contract](session-delivery.types.ts) identifies the member, assistant
+and visit to which a receipt belongs.
 
 ## How it connects
 
