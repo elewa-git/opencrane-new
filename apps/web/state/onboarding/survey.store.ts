@@ -1,3 +1,4 @@
+/** @file Guide one member through the survey and confirm each saved answer. */
 import { computed, signal } from '@angular/core';
 import {
   progressSchema, savedName, savedWork, savedStyle, savedTasks, surveyReceiptSchema,
@@ -17,37 +18,55 @@ import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds
 type ScreenState = 'loading' | 'ready' | 'read_failed' | 'saving' | 'failed' | 'unknown'
   | 'unavailable' | 'access_applying' | 'conflict' | 'recovered' | 'signed_out' | 'refused';
 
+/** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore {
   private readonly navigate: Navigate;
   private readonly focusHeading: () => void;
   private readonly stateValue = signal<ScreenState>('loading');
   private readonly onboarding = new OnboardingProgressStore(progressSchema);
   private readonly currentStepValue = signal(1);
+  /** Keep the member’s chosen name separate from account suggestions. */
   readonly nameDraft = new SurveyName();
   private readonly workDescriptionValue = signal('');
   private readonly workErrorValue = signal('');
   private readonly workConfirmationValue = signal(false);
+  /** Keep style and task edits until a save or reset. */
   readonly choices = new SurveyChoices();
   private readonly groupsValue = signal<GroupRow[]>([]);
   private readonly groupsStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
   private readonly hasMoreGroupsValue = signal(false);
   private readonly announcementValue = signal('');
 
+  /** Show only the answers confirmed by the progress request. */
   readonly progress = this.onboarding.progress;
+  /** Choose between the form, recovery actions and access messages. */
   readonly state = this.stateValue.asReadonly();
+  /** Identify the survey step on screen. */
   readonly currentStep = this.currentStepValue.asReadonly();
+  /** Hold the editable description of the member’s work. */
   readonly workDescription = this.workDescriptionValue.asReadonly();
+  /** Explain why the work answer cannot be saved. */
   readonly workError = this.workErrorValue.asReadonly();
+  /** Ask before replacing answers that depend on earlier work details. */
   readonly workConfirmation = this.workConfirmationValue.asReadonly();
+  /** Show the groups returned for the current visit to the work step. */
   readonly groups = this.groupsValue.asReadonly();
+  /** Tell the member when the group list can be used or retried. */
   readonly groupsState = this.groupsStateValue.asReadonly();
+  /** Warn when the first page cannot show every group. */
   readonly hasMoreGroups = this.hasMoreGroupsValue.asReadonly();
+  /** Give screen readers a message when a save or recovery changes the form. */
   readonly announcement = this.announcementValue.asReadonly();
 
+  /** Expose the latest saved step’s timestamp. */
   readonly savedTime = computed(this.lastSavedTime.bind(this));
+  /** Show the saved time in UTC across devices. */
   readonly formattedTime = computed(this.formatSavedTime.bind(this));
+  /** Give the current step a readable heading. */
   readonly stepLabel = computed(this.currentStepLabel.bind(this));
+  /** Warn when current membership differs from the saved work answer. */
   readonly currentGroupsChanged = computed(this.compareGroups.bind(this));
+  /** Show the saved name alongside an unsaved draft after recovery. */
   readonly recoveredName = computed(this.readRecoveredName.bind(this));
 
   private pendingCommand: SurveyCommand | null = null;

@@ -1,3 +1,4 @@
+/** @file Hold writing preferences and tasks until the member confirms them. */
 import { signal } from '@angular/core';
 import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
 import { checkedWorkDescription } from './survey-work';
@@ -17,6 +18,7 @@ export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boole
   return true;
 }
 
+/** Keep style and task drafts separate from the last confirmed answers. */
 export class SurveyChoices {
   private readonly laterAnswersConfirmationValue = signal(false);
   private readonly toneValue = signal<StyleAnswers['tone']>('direct');
@@ -27,13 +29,21 @@ export class SurveyChoices {
   private readonly ownTaskErrorValue = signal('');
   private readonly editingCompletedTasksValue = signal(false);
 
+  /** Ask before changing style when doing so would remove saved task choices. */
   readonly laterAnswersConfirmation = this.laterAnswersConfirmationValue.asReadonly();
+  /** Show how the member wants the assistant to address them. */
   readonly tone = this.toneValue.asReadonly();
+  /** Show how much detail the member prefers. */
   readonly length = this.lengthValue.asReadonly();
+  /** Show whether the member wants sources in replies. */
   readonly citations = this.citationsValue.asReadonly();
+  /** List the suggested tasks selected for this assistant. */
   readonly tasks = this.tasksValue.asReadonly();
+  /** Hold the optional task the member described in their own words. */
   readonly ownTask = this.ownTaskValue.asReadonly();
+  /** Explain why the custom task cannot be submitted. */
   readonly ownTaskError = this.ownTaskErrorValue.asReadonly();
+  /** Let a member review tasks even after finishing the survey. */
   readonly editingCompletedTasks = this.editingCompletedTasksValue.asReadonly();
 
   /** Reopen saved choices and use defaults for any steps without valid answers. */

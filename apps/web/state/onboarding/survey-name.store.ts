@@ -1,3 +1,4 @@
+/** @file Keep name and pronoun edits safe from a late account suggestion. */
 import { signal } from '@angular/core';
 import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
 
@@ -10,15 +11,20 @@ function hasForbiddenControl(value: string): boolean {
   return false;
 }
 
+/** Track the first survey answer and check it before submission. */
 export class SurveyName {
   private readonly nameValue = signal('');
   private readonly pronounsValue = signal('');
   private readonly nameErrorValue = signal('');
   private readonly pronounsErrorValue = signal('');
 
+  /** Use the typed name in preference to the account suggestion. */
   readonly name = this.nameValue.asReadonly();
+  /** Hold optional pronouns until the answer is submitted. */
   readonly pronouns = this.pronounsValue.asReadonly();
+  /** Explain why the preferred name cannot be saved. */
   readonly nameError = this.nameErrorValue.asReadonly();
+  /** Explain why the optional pronouns need changing. */
   readonly pronounsError = this.pronounsErrorValue.asReadonly();
 
   private edited = false;

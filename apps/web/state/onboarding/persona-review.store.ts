@@ -1,3 +1,4 @@
+/** @file Track one private persona review from generation through approval or restart. */
 import { computed, signal } from '@angular/core';
 import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
@@ -11,6 +12,7 @@ import { OnboardingProgressStore } from './onboarding-progress.store';
 import { personaEditError } from './persona-edit-text';
 import { pendingStates, type PendingKind, type ReviewState } from './persona-review-state';
 
+/** Keep the reviewed revision, unsaved words and active command together for one visit. */
 export class PersonaReviewStore {
   private readonly onboarding = new OnboardingProgressStore(personaProgressSchema);
   private readonly focusEdit: () => void;
@@ -28,13 +30,21 @@ export class PersonaReviewStore {
   private readonly draftValue = signal('');
   private readonly editErrorValue = signal('');
 
+  /** Tell the review screen which action or status is available. */
   readonly state = this.stateValue.asReadonly();
+  /** Show the checked version of the persona the member is reviewing. */
   readonly detail = this.detailValue.asReadonly();
+  /** Warn when another revision has replaced the one on screen. */
   readonly changed = this.changedValue.asReadonly();
+  /** Show when Server recorded approval. */
   readonly approvalTime = this.approvalTimeValue.asReadonly();
+  /** Identify the version the member approved. */
   readonly approvedRevision = this.approvedRevisionValue.asReadonly();
+  /** Keep an unsaved edit available for comparison after a conflict. */
   readonly draft = this.draftValue.asReadonly();
+  /** Explain why the editor cannot submit the current text. */
   readonly editError = this.editErrorValue.asReadonly();
+  /** Allow a save only while the editor accepts changes. */
   readonly canSave = computed(this.editIsOpen.bind(this));
 
   /** Ask the screen to move focus when a dialog opens or needs a correction. */

@@ -1,3 +1,4 @@
+/** @file Read the saved setup progress required by one welcome screen. */
 import { signal } from '@angular/core';
 import type { ZodType } from 'zod';
 
@@ -6,9 +7,11 @@ type ProgressRead<Progress> =
   | { kind: 'refused'; status: number }
   | { kind: 'cancelled' };
 
+/** Validate progress for the current visit before making it visible to the form. */
 export class OnboardingProgressStore<Progress> {
   private readonly schema: ZodType<Progress>;
   private readonly saved = signal<Progress | null>(null);
+  /** Expose the last checked result until the visit clears it. */
   readonly progress = this.saved.asReadonly();
 
   /** Each screen checks only the progress fields it needs for its next decision. */

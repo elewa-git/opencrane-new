@@ -1,3 +1,4 @@
+/** @file Display the welcome conversation and any setup needed before the first chat. */
 import { afterRenderEffect, afterNextRender, ChangeDetectionStrategy, Component,
   ElementRef, viewChild, type OnDestroy }
   from '@angular/core';
@@ -7,6 +8,7 @@ import { DatePipe } from '@angular/common';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
 import { WelcomeChatStore } from '../../../../../state/onboarding/welcome-chat.store';
 
+/** Forward one answer at a time and release the visit when the page closes. */
 @Component({
   selector: 'oc-welcome-chat',
   imports: [DatePipe, NavigationMenuComponent, ChatSetupComponent, BrandMarkComponent],

@@ -1,14 +1,37 @@
+/** @file Read current group membership and compare work answers before saving. */
 import { chatGroupsSchema, type WorkAnswers } from '@opencrane/protocol';
 
-export type GroupRow = { groupId: string; name: string };
+/** Keep the group identity and display name for the work step. */
+export type GroupRow = {
+  /** Send this id with the work answer. */
+  groupId: string;
+  /** Show this group name on the form. */
+  name: string
+};
 /** Keep only the group ID in the work answer. */
 export function groupIdFromRow(row: GroupRow): string {
   return row.groupId;
 }
+/** Distinguish a checked group list from a refusal or a temporary failure. */
 export type GroupsResult =
-  | { kind: 'ready'; rows: GroupRow[]; hasMore: boolean }
-  | { kind: 'refused'; status: 401 | 403 }
-  | { kind: 'failed' };
+  | {
+    /** The member may review these groups. */
+    kind: 'ready';
+    /** List the groups on this page. */
+    rows: GroupRow[];
+    /** Indicate that another page exists. */
+    hasMore: boolean
+  }
+  | {
+    /** Clear private drafts when access ends. */
+    kind: 'refused';
+    /** Distinguish an expired session from refused access. */
+    status: 401 | 403
+  }
+  | {
+    /** Allow a retry without changing the work draft. */
+    kind: 'failed'
+  };
 
 /** Read up to sixteen groups and distinguish lost access from a failed lookup. */
 export async function readCurrentGroups(request: AbortController): Promise<GroupsResult> {

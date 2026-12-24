@@ -1,3 +1,4 @@
+/** @file Follow one request to archive or restore a completed welcome conversation. */
 import { signal } from '@angular/core';
 import {
   chatListWithWelcomeSchema, welcomeArchiveReceiptSchema,
@@ -7,11 +8,14 @@ import { postOnboardingCommand } from './onboarding-command';
 
 type ArchiveState = 'loading' | 'ready' | 'saving' | 'unknown' | 'changed' | 'unavailable';
 
+/** Confirm the choice against the saved list position before updating the row. */
 export class WelcomeArchiveStore {
   private readonly rowValue = signal<WelcomeListRow | null>(null);
   private readonly stateValue = signal<ArchiveState>('loading');
 
+  /** Show the checked list entry for this welcome conversation. */
   readonly row = this.rowValue.asReadonly();
+  /** Tell the screen when an archive request is ready, pending or needs checking. */
   readonly state = this.stateValue.asReadonly();
 
   private pending: WelcomeArchiveCommand | null = null;

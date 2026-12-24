@@ -1,3 +1,4 @@
+/** @file Resume the saved welcome and check access before offering an assistant chat. */
 import { signal } from '@angular/core';
 import {
   chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
@@ -23,6 +24,7 @@ function needsChatCheck(saved: SavedWelcome): boolean {
   return saved.variant === 'assistant';
 }
 
+/** Track one visit through setup, a saved answer and confirmation of completion. */
 export class WelcomeChatStore {
   private readonly onboarding = new OnboardingProgressStore(welcomeProgressSchema);
   private completionTimer: ReturnType<typeof setTimeout> | null = null;
@@ -40,14 +42,23 @@ export class WelcomeChatStore {
   private readonly chatReadinessValue = signal<ChatReadiness | null>(null);
   private readonly stillSavingValue = signal(false);
 
+  /** Choose which step, recovery action or completed view to display. */
   readonly state = this.stateValue.asReadonly();
+  /** Expose the last checked welcome record while access is valid. */
   readonly saved = this.savedValue.asReadonly();
+  /** Keep the current answer in memory until submission or cancellation. */
   readonly draft = this.draftValue.asReadonly();
+  /** Indicate whether the member has opened the navigation menu. */
   readonly navigationOpen = this.navigationOpenValue.asReadonly();
+  /** Show whether an assistant is assigned once the check completes. */
   readonly assigned = this.assignedValue.asReadonly();
+  /** Welcome the member back when reopening an existing question. */
   readonly resumed = this.resumedValue.asReadonly();
+  /** Offer a first chat only after the required access check. */
   readonly chatReadiness = this.chatReadinessValue.asReadonly();
+  /** Indicate when confirmation is taking longer than expected. */
   readonly stillSaving = this.stillSavingValue.asReadonly();
+  /** Handle archive choices separately from the saved answer. */
   readonly archive = new WelcomeArchiveStore(this.denied.bind(this));
 
   /** Cancel pending checks and clear private answers when leaving the welcome page. */

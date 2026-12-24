@@ -1,3 +1,4 @@
+/** @file Explain why an edit cannot be submitted as a new persona revision. */
 /** Explain the byte and character limits before a person saves their private text. */
 export function personaEditError(value: string): string | null {
   const encoded = new TextEncoder().encode(value);

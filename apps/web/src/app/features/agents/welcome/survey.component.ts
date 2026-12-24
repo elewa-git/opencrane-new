@@ -1,3 +1,4 @@
+/** @file Render the welcome survey and pass answers to the current visit’s store. */
 import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type OnDestroy,
@@ -6,6 +7,7 @@ import { NAVIGATE } from '../../../core/navigate';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SurveyStore } from '../../../../../state/onboarding/survey.store';
 
+/** Give each survey visit a fresh draft and move focus as the member changes steps. */
 @Component({
   selector: 'oc-survey-screen',
   imports: [SharedStateComponent],

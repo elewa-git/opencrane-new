@@ -1,8 +1,10 @@
+/** @file Choose the Server route for each setup command and submit the request once. */
 import type {
   PersonaCommand, SurveyCommand, WelcomeArchiveCommand, WelcomeCommand,
 } from '@opencrane/protocol';
 
 type Change = SurveyCommand | PersonaCommand | WelcomeCommand;
+/** Accept survey, persona, welcome chat and archive commands from their stores. */
 export type OnboardingCommand = Change | WelcomeArchiveCommand;
 
 const survey = '/api/onboarding/survey';

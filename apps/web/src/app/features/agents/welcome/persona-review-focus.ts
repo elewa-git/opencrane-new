@@ -1,3 +1,4 @@
+/** @file Keep keyboard focus in the private review dialog and return it after dismissal. */
 /** Place the cursor in the draft when editing opens or another version arrives. */
 export function focusEdit(): void {
   document.getElementById('persona-edit')?.focus();
