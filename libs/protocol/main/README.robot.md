@@ -24,7 +24,11 @@ It rejects member ids, group ids and grants. `assistant` uses the welcome assign
 `memberHeaderSchema` requires literal false role and removal flags.
 `memberDetailSchema` accepts booleans for those flags. The directory accepts a
 boolean `permissions.invite`; it does not give a Member directory access.
-`memberRoleCommandSchema` checks the Member/Admin choice and member position.
+The role command and invitation share the Member and Admin choices from
+[People events](../../events/people/membership/README.md). Ownership changes
+separately. An invitation receipt uses the [append status](src/append-receipt.ts)
+with the saved sequence. Its directory progress can still be pending.
+`memberRoleCommandSchema` also checks the member position.
 `memberRoleReceiptSchema` checks the saved event reply. `memberRoleStatusSchema`
 also checks the effect and separate content and IAM progress from the status GET.
 
