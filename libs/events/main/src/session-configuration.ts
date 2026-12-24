@@ -1,6 +1,8 @@
 /** @file Choose the process, context and tools available to one admitted session. */
 
-import { SessionProcess, type SessionConfiguration, type SessionConfigurationInput } from './session-configuration.types.ts';
+import {
+  SessionContext, SessionProcess, type SessionConfiguration, type SessionConfigurationInput,
+} from './session-configuration.types.ts';
 
 /** Apply the conversation and assistant settings before launching any work. */
 export function sessionConfiguration(input: SessionConfigurationInput): SessionConfiguration {
@@ -72,15 +74,15 @@ function sessionPayer(kind: SessionConfiguration['kind']): SessionConfiguration[
 function sessionContext(kind: SessionConfiguration['kind'],
   restricted: boolean): SessionConfiguration['context'] {
   if (kind === 'routine') {
-    return 'routine_input';
+    return SessionContext.RoutineInput;
   }
   if (kind === 'shared_child') {
-    return 'shared_exchanges';
+    return SessionContext.SharedExchanges;
   }
   if (restricted) {
-    return 'own_exchanges';
+    return SessionContext.OwnExchanges;
   }
-  return 'thread';
+  return SessionContext.Thread;
 }
 
 function sessionTools(kind: SessionConfiguration['kind'],

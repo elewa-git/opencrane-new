@@ -11,6 +11,18 @@ export const SessionProcess = {
   Isolated: 'fresh_isolated',
 } as const;
 
+/** Select the context a session may receive before Codex processes the turn. */
+export const SessionContext = {
+  /** Use the conversation already held by this process. */
+  Thread: 'thread',
+  /** Supply only this member's previous exchanges with the assistant. */
+  OwnExchanges: 'own_exchanges',
+  /** Supply only the conversation material shared with other participants. */
+  SharedExchanges: 'shared_exchanges',
+  /** Supply the prepared input for a single unattended turn. */
+  RoutineInput: 'routine_input',
+} as const;
+
 type Creation = z.infer<typeof conversationCreatedDataSchema>;
 type PreparedConversation = Extract<Creation, { routinePreparation?: object | undefined }>;
 
@@ -39,7 +51,7 @@ export type SessionConfiguration = {
   assistantPayerRequired: boolean;
   executionMode: 'restricted' | 'memory_free';
   process: (typeof SessionProcess)[keyof typeof SessionProcess];
-  context: 'thread' | 'own_exchanges' | 'shared_exchanges' | 'routine_input';
+  context: (typeof SessionContext)[keyof typeof SessionContext];
   tools: 'none' | 'memory_only' | 'reviewed_mcp';
   credentials: { personal: boolean; company: 'never' | 'routine_ask' };
   memory: 'none' | 'personal';
