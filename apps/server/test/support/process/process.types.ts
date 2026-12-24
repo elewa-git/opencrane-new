@@ -12,6 +12,12 @@ export interface ServerExit {
   exitedAtMs: number;
 }
 
+/** Choose how much diagnostic information a failed shutdown may expose. */
+export const ProcessOutput = {
+  /** Report only the exit status and recognised shutdown stage. */
+  ExitOnly: 'exit-only',
+} as const;
+
 /** Give a test control of the child process only after its health endpoint answers. */
 export interface RunningServer {
   /** Send operating system signals directly to the spawned Server. */
@@ -23,5 +29,5 @@ export interface RunningServer {
   /** Read the standard output collected so far. */
   stdout: () => string;
   /** Stop Server and optionally restrict failure detail to safe exit information. */
-  stop: (output?: 'exit-only') => Promise<void>;
+  stop: (output?: typeof ProcessOutput.ExitOnly) => Promise<void>;
 }

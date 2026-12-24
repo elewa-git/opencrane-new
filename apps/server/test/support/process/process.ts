@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { connect } from 'node:net';
 import { z } from 'zod';
-import type { RunningServer, ServerExit } from './process.types.ts';
+import { ProcessOutput, type RunningServer, type ServerExit } from './process.types.ts';
 export const TEST_OIDC_ENV = {
   OIDC_ISSUER_URL: 'https://issuer.example.test',
   OIDC_CLIENT_ID: 'opencrane-test',
@@ -80,7 +80,7 @@ export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<Run
   child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
 
   /** Ask the child to stop, hard-kill it after 3 seconds, and resolve only once it has exited. */
-  const stop = async (output?: 'exit-only'): Promise<void> => {
+  const stop = async (output?: typeof ProcessOutput.ExitOnly): Promise<void> => {
     if (child.exitCode !== null || child.signalCode !== null) {
       return;
     }
@@ -89,7 +89,7 @@ export async function startServer(extraEnv: NodeJS.ProcessEnv = {}): Promise<Run
     const result = await exited;
     clearTimeout(hardKill);
     if (result.code !== 0 || result.signal) {
-      if (output === 'exit-only') {
+      if (output === ProcessOutput.ExitOnly) {
         throw safeShutdownError(result, stdout);
       }
       throw new Error(`Server did not stop cleanly: ${JSON.stringify(result)}\n${stdout}\n${stderr}`);
