@@ -22,6 +22,8 @@ asks this package to check each waiting call.
 [Models](../../models/main/README.md) supplies the approval and the current
 state of the turn. The [Event Store](../../event-store/main/README.md)
 reads the saved attempts from NATS JetStream.
+[Call status](../../protocol/tools/call-status/README.md) describes the attempt
+dates and retry result that can appear in the participant's reply.
 
 ```mermaid
 flowchart LR

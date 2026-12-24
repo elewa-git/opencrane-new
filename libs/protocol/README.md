@@ -37,7 +37,8 @@ an owner or admin can request without opening a desktop.
 details a member can see for a recorded action.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)
 and the [saved definitions](tools/definitions/README.md) an admin reviews
-before approving a tool.
+before approving a tool. [Call status](tools/call-status/README.md)
+checks what a participant can see after a call was approved.
 
 The applications handle HTTP and live connections. The server checks access
 before sharing private information. [Events](../events/README.md) defines the

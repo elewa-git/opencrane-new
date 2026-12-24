@@ -1,3 +1,4 @@
+/** @file Check the dates, dispatch evidence and retry status visible to a participant. */
 import { z } from 'zod';
 
 const attempt = z.strictObject({
@@ -12,6 +13,7 @@ const attempt = z.strictObject({
   ]).optional(),
 });
 
+/** Keep arguments, results and credentials out of the original call reply. */
 export const originalCallStatusSchema = z.strictObject({
   logicalRequestId: z.string().regex(/^[a-f0-9]{64}$/u),
   approvalId: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -25,4 +27,5 @@ export const originalCallStatusSchema = z.strictObject({
   retry: z.enum(['eligible', 'unknown', 'ended']),
 });
 
+/** Describe the status of the original request and its saved attempts. */
 export type OriginalCallStatus = z.infer<typeof originalCallStatusSchema>;

@@ -6,6 +6,7 @@ Shared message shapes for the OpenCrane browser app and back end.
 Use the checks from `@opencrane/protocol` before relying on a reply.
 [Tool approvals](src/approvals.ts) cover the card, a person's decision and the saved reply.
 A cancelled card can show a [reason](../../events/tools/approvals/README.md).
+[Call status](../tools/call-status/README.md) describes the saved attempts for one call.
 [Memory commands](src/memory/README.md) check the scope, fact ids and text for Web and Server.
 [Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
 [Memory receipts](../memory/receipts/README.md) check the result of each change.

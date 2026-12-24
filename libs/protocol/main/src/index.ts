@@ -98,7 +98,6 @@ export {
   approvalDecisionSchema, approvalDecisionReceiptSchema,
   type ApprovalCard, type ApprovalPage, type ApprovalDecision,
 } from './approvals.ts';
-export { originalCallStatusSchema, type OriginalCallStatus } from './original-call.ts';
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';

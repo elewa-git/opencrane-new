@@ -14,6 +14,8 @@ the decision to publish a tool or allow a call.
 registration receipts and the first list of tools.
 [Definitions](definitions/README.md) checks the saved name, input fields
 and extra information a tool supplied.
+[Call status](call-status/README.md) checks saved attempts and the retry result
+a participant may see after a lost reply.
 
 ## How it connects
 
@@ -21,6 +23,7 @@ and extra information a tool supplied.
 each search before asking the public registry.
 [Web](../../../apps/web/state/tools/README.md) compares two saved lists.
 [Tool policy](../main/src/integrations.ts) describes the lists and their revisions.
+[Tools](../../tools/approvals/src/original-call-status.ts) reads the saved attempts.
 Neither the comparison nor the checks call a tool.
 
 ## How to run or test it
