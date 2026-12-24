@@ -1,3 +1,5 @@
+/** @file Connect model, tool and destination settings to the organisation routes. */
+
 import { getDomains, saveDomains } from '../egress/domains.ts';
 import { readToolAccess, readToolCandidates } from '../integrations/access-reads.ts';
 import { writeToolAccess, readToolAccessChange } from '../integrations/access-changes.ts';
@@ -17,7 +19,7 @@ import { z } from 'zod';
 import { writeAccess, readChange } from './access-changes.ts';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { sessionFor } from '../members/routes.ts';
-import type { ModelAccessReader } from './access-routes.types.ts';
+import type { PermissionOperation } from './access-routes.types.ts';
 
 const parameters = z.object({ modelId: providerModelIdSchema }).strict();
 
@@ -74,7 +76,7 @@ export function registerModelAccessRoutes(app: FastifyInstance, config: AuthConf
 
   /** Identify the member before using the requested settings and keep failures private. */
   async function handleRead(request: FastifyRequest, reply: FastifyReply,
-    read: ModelAccessReader) {
+    read: PermissionOperation) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
     if (!session) return reply.code(401).send({ status: 'refused' });
