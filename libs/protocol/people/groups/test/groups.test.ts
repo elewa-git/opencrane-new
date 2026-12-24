@@ -1,6 +1,9 @@
-import { expect, it } from 'vitest';
-import { addMemberCommandSchema, createGroupCommandSchema, groupRowSchema,
-  removeMemberCommandSchema } from '../src/groups.ts';
+import { assert, expect, it } from 'vitest';
+
+import {
+  addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema,
+  groupRowSchema, groupsResponseSchema, removeMemberCommandSchema,
+} from '../src/groups.ts';
 
 const sample = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,
@@ -10,29 +13,77 @@ const sample = {
     personalMemoryAccess: false, grants: [] },
 };
 
-it('accepts a group row and ignores fields the screen does not use', () => {
-  expect(groupRowSchema.parse({ ...sample, futureField: true })).toMatchObject(sample);
-});
+function readsGroup()
+{
+  const upgraded = { ...sample, futureField: true };
+  const row = expect(groupRowSchema.parse(upgraded));
+  row.toStrictEqual(sample);
+  const response = expect(groupsResponseSchema.parse({ rows: [upgraded] }));
+  response.toStrictEqual({ rows: [sample] });
+}
 
-it('rejects private conversation access and unknown membership sources', () => {
-  expect(groupRowSchema.safeParse({ ...sample, access: { ...sample.access,
-    conversationAccess: true } }).success).toBe(false);
-  expect(groupRowSchema.safeParse({ ...sample, membershipSource: 'other' }).success).toBe(false);
-});
+function protectsPrivateRecords()
+{
+  const conversation = { ...sample.access, conversationAccess: true };
+  const memory = { ...sample.access, personalMemoryAccess: true };
+  const invalid = [
+    { ...sample, access: conversation }, { ...sample, access: memory },
+    { ...sample, membershipSource: 'other' },
+  ];
+  for (const row of invalid)
+    assert.equal(groupRowSchema.safeParse(row).success, false);
+}
 
-it('rejects unknown create command fields', () => {
-  expect(createGroupCommandSchema.safeParse({ commandId: 'cmd', groupId: 'group',
-    name: 'Group', expectedSequence: 1 }).success).toBe(false);
-});
+function checksName()
+{
+  const fullName = 'a'.repeat(200);
+  const expected = { commandId: 'cmd', groupId: 'group', name: fullName };
+  const padded = { ...expected, name: '  ' + fullName + '  ' };
+  const checked = expect(createGroupCommandSchema.parse(padded));
+  checked.toStrictEqual(expected);
 
-it('rejects a group id on the strict remove command', () => {
-  expect(removeMemberCommandSchema.safeParse({ action: 'remove', commandId: 'cmd',
-    memberId: 'alex', groupId: 'sales' }).success).toBe(false);
-});
+  const invalid = [
+    { ...expected, name: ' ' }, { ...expected, name: 'a\0b' },
+    { ...expected, name: fullName + 'b' }, { ...expected, expectedSequence: 1 },
+    { ...expected, action: 'create' },
+  ];
+  for (const body of invalid)
+    assert.equal(createGroupCommandSchema.safeParse(body).success, false);
+}
 
-it('accepts only the add action and its three command fields', () => {
-  const body = { action: 'add', commandId: 'new-command', memberId: 'alex' };
-  expect(addMemberCommandSchema.safeParse(body).success).toBe(true);
-  expect(addMemberCommandSchema.safeParse({ ...body, groupId: 'sales' }).success).toBe(false);
-  expect(addMemberCommandSchema.safeParse({ ...body, action: 'remove' }).success).toBe(false);
-});
+function checksChanges()
+{
+  const addition = { action: 'add', commandId: 'new-command', memberId: 'alex' };
+  const removal = { ...addition, action: 'remove' };
+  assert.equal(addMemberCommandSchema.safeParse(addition).success, true);
+  assert.equal(addMemberCommandSchema.safeParse(removal).success, false);
+  assert.equal(removeMemberCommandSchema.safeParse(removal).success, true);
+  assert.equal(removeMemberCommandSchema.safeParse(addition).success, false);
+  const wrongAddition = { ...addition, groupId: 'sales' };
+  const wrongRemoval = { ...removal, groupId: 'sales' };
+  assert.equal(addMemberCommandSchema.safeParse(wrongAddition).success, false);
+  assert.equal(removeMemberCommandSchema.safeParse(wrongRemoval).success, false);
+}
+
+function checksUpdates()
+{
+  const receipt = { status: 'appended', groupId: 'sales', changeId: 'change', sequence: 4 };
+  const updates = [
+    { content: 'current', iam: 'applying' },
+    { content: 'applying', iam: 'current' },
+    { content: 'current', iam: 'current' },
+  ];
+  for (const projection of updates) {
+    const change = { ...receipt, projection };
+    const checked = expect(groupChangeSchema.parse(change));
+    checked.toStrictEqual(change);
+  }
+  const incomplete = { ...receipt, projection: { content: 'current' } };
+  assert.equal(groupChangeSchema.safeParse(incomplete).success, false);
+}
+
+it('reads the same group from a list and ignores extra reply fields', readsGroup);
+it('rejects private access and unrecognised membership sources', protectsPrivateRecords);
+it('checks the trimmed name and accepts only the creation fields', checksName);
+it('rejects the wrong membership action and group identifiers in the body', checksChanges);
+it('keeps directory progress separate from permission updates', checksUpdates);
