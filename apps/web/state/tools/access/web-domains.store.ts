@@ -5,19 +5,25 @@ import { z } from 'zod';
 import { egressDomainsSchema, egressDomainsStateSchema } from '@opencrane/protocol';
 
 import { RequestProblem } from '../../connection/reads/request-problem.types';
+import { ToolRequest } from '../tool-request.types';
 
-class WebSettingsFailure extends Error {
+class WebSettingsFailure extends Error
+{
   readonly status: number;
 
   /** Preserve the HTTP status without keeping a private reply. */
-  constructor(status: number) {
+  constructor(status: number)
+  {
     super('Web access settings unavailable');
     this.status = status;
   }
 }
 
 /** Record only the operation and a safe cause or status. */
-function reportFailure(error: Error | undefined, operation: 'load' | 'save'): void
+function reportFailure(
+  error: Error | undefined,
+  operation: typeof ToolRequest.Load | typeof ToolRequest.Save,
+): void
 {
   let cause: string | number = RequestProblem.Unexpected;
   if (error instanceof WebSettingsFailure) {
@@ -35,7 +41,8 @@ function reportFailure(error: Error | undefined, operation: 'load' | 'save'): vo
 }
 
 /** Keep the editable domain list and the revision needed to save it together. */
-export class WebDomainsStore {
+export class WebDomainsStore
+{
   private readonly textValue = signal('');
   private readonly busyValue = signal(false);
   private readonly loadedValue = signal(false);
@@ -53,17 +60,20 @@ export class WebDomainsStore {
   private readonly request = new AbortController();
 
   /** Stop outstanding requests when the settings page closes. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
 
   /** Keep the exact text until the administrator submits or reloads. */
-  edit(value: string): void {
+  edit(value: string): void
+  {
     this.textValue.set(value);
   }
 
   /** Read current settings once and keep the revision needed to save them. */
-  async load(): Promise<void> {
+  async load(): Promise<void>
+  {
     if (this.busy() || this.request.signal.aborted) {
       return;
     }
@@ -79,7 +89,7 @@ export class WebDomainsStore {
       this.showSaved(saved);
     } catch (error) {
       if (!this.request.signal.aborted) {
-        reportFailure(error instanceof Error ? error : undefined, 'load');
+        reportFailure(error instanceof Error ? error : undefined, ToolRequest.Load);
         this.messageValue.set('Could not load web access settings. Reload the saved list to try again.');
       }
     } finally {
@@ -88,14 +98,16 @@ export class WebDomainsStore {
   }
 
   /** Send the reviewed domain list against the revision that the administrator saw. */
-  async save(): Promise<void> {
+  async save(): Promise<void>
+  {
     if (!this.loaded() || this.busy() || this.request.signal.aborted) {
       return;
     }
     const text = this.text();
     const entries = text.split(/\s+/u);
     /** Ignore blank lines in the domain list. */
-    function notEmpty(value: string) {
+    function notEmpty(value: string)
+    {
       return value.length > 0;
     }
     const nonEmpty = entries.filter(notEmpty);
@@ -119,7 +131,7 @@ export class WebDomainsStore {
       this.showSaved(saved);
     } catch (error) {
       if (!this.request.signal.aborted) {
-        reportFailure(error instanceof Error ? error : undefined, 'save');
+        reportFailure(error instanceof Error ? error : undefined, ToolRequest.Save);
         this.loadedValue.set(false);
         this.messageValue.set('Save outcome unknown. Reload the saved list before trying again.');
       }
@@ -142,7 +154,8 @@ export class WebDomainsStore {
   }
 
   /** Clear protected settings on a refusal before reporting a failed request. */
-  private requireSuccess(response: Response): void {
+  private requireSuccess(response: Response): void
+  {
     if (response.status === 401 || response.status === 403) {
       this.textValue.set('');
       this.loadedValue.set(false);

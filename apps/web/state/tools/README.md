@@ -15,6 +15,7 @@ looks for tools and checks who can use them.
 
 | Store | What it does |
 | --- | --- |
+| [Request names](tool-request.types.ts) | Identifies a failed read, save or status check without recording private inputs. |
 | [Approval cards](approvals/README.md) | Keeps the decision for a single tool call with the conversation that requested it. |
 | [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
 | [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
