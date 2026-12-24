@@ -5,10 +5,16 @@ import { id } from '@opencrane/events-fields';
 
 const tokenId = z.string().regex(/^token:[A-Za-z0-9_-]+$/, 'tokenId must be a reference, never a token value');
 
+/** Identify the first claim and the token reference issued for it. */
+export const computerClaimed = 'computer.claimed';
+
 /** Record the Computer assigned to an assistant and its token reference. */
 export const computerClaimedDataSchema = z
   .object({ assistantId: id, computerId: id, sandboxUid: id.optional(), generation: z.int().positive(), tokenId })
   .strict();
+
+/** Mark when the reconciler confirms that the Computer is ready to receive work. */
+export const computerReady = 'computer.ready';
 
 /** Identify a ready Computer, accepting earlier reports without a generation. */
 export const computerReadyDataSchema = z.object({ assistantId: id, computerId: id, generation: z.int().positive().optional(), podUid: id.optional(), sandboxUid: id.optional() }).strict();

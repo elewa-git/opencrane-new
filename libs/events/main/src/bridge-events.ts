@@ -2,8 +2,10 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { event } from '@opencrane/events-definitions';
 import {
+  computerClaimed,
   computerClaimedDataSchema,
   computerLostDataSchema,
+  computerReady,
   computerReadyDataSchema,
   computerResumedDataSchema,
   computerRetired,
@@ -31,14 +33,14 @@ import {
 /** Keep Computer claims, restarts, retirement and changes of control in catalogue order. */
 export const computerEvents = [
   event(
-    'computer.claimed',
+    computerClaimed,
     'computer',
     'The server committed a computer claim and token id for reconciliation.',
     computerClaimedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', sandboxUid: 'sandbox-uid-1', generation: 1, tokenId: 'token:1' },
   ),
   event(
-    'computer.ready',
+    computerReady,
     'computer',
     'The reconciler observed a ready Pod and delivered its committed credential.',
     computerReadyDataSchema,

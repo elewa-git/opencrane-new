@@ -2,7 +2,9 @@
 
 ## Lifecycle
 
-Import `@opencrane/events-computers/lifecycle`. Claims require an assistant,
+Import `@opencrane/events-computers/lifecycle`. Use `computerClaimed` and
+`computerReady` to recognise a claim and the later confirmation that the
+Computer is ready for work. Claims require an assistant,
 Computer, positive generation and token reference. A reference starts with
 `token:` and contains only letters, digits, underscores and hyphens after it.
 Readiness and resumption can omit the generation on earlier records.
