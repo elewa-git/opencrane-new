@@ -1,34 +1,37 @@
+/** @file Check supervisor receipts before recording the pause of a Computer for desktop control. */
+
+import { isDeepStrictEqual } from 'node:util';
+import { z } from 'zod';
+import {
+  QuietProof, executorExited, executorStop, maxBridgeTurns,
+} from '@opencrane/events-computers-viewing/stop-proof';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { envelope } from '@opencrane/event-store/model-event';
 import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import { isDeepStrictEqual } from 'node:util';
-import { z } from 'zod';
 import { pauseDeadline } from './bridge-pause-time.ts';
 import { PausePhase, type Control, type PauseData, type PauseEvidence,
   type PauseObservation } from './pause.types.ts';
 
 /** Keep the event store limit separate from the time left to pause the computer. */
 const storeTimeoutMs = 10_000;
-/** The supervisor must report no more turns than the signed request can bind. */
-const maximumAffectedTurns = 64;
 /** Save the same system identity on the event and its principal. */
 const server = 'opencrane-server';
 /** Do not disclose the supervisor reply when a check fails. */
 const unavailable = 'Stop unavailable';
 const emptyInventory = z.array(z.never()).max(0);
 const stopReceipt = z.strictObject({
-  kind: z.literal('executor_stop'),
+  kind: z.literal(executorStop),
   generation: z.int().positive(),
   podUid: recordIdSchema,
   takeoverId: recordIdSchema,
-  affectedTurnIds: z.array(recordIdSchema).max(maximumAffectedTurns),
+  affectedTurnIds: z.array(recordIdSchema).max(maxBridgeTurns),
   epoch: recordIdSchema,
   executionQuiet: z.literal(true),
   executionInventory: emptyInventory,
-  desktopInventory: z.union([emptyInventory, z.literal('unavailable')]),
-  quietProof: z.enum(['unavailable', 'complete']),
+  desktopInventory: z.union([emptyInventory, z.literal(QuietProof.Unavailable)]),
+  quietProof: z.enum(Object.values(QuietProof)),
   controlEnabled: z.literal(false),
 });
 
@@ -67,7 +70,7 @@ export async function savePausing(store: EventStore, silo: string, control: Cont
   const receipt = checkedReceipt(control, evidence.report);
   const data: PauseData['pausing'] = {
     ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch, supervisorEpoch: receipt.epoch,
-    executionProof: 'exited', quietProof: 'unavailable',
+    executionProof: executorExited, quietProof: QuietProof.Unavailable,
   };
   const observed = { control, position };
   await appendControl(store, silo, observed, PausePhase.Pausing, data);
@@ -79,11 +82,11 @@ export async function savePaused(store: EventStore, silo: string, control: Contr
 {
   const receipt = checkedReceipt(control, evidence.report);
   if (control.phase !== PausePhase.Pausing || receipt.epoch !== control.supervisorEpoch
-    || receipt.quietProof !== 'complete' || !Array.isArray(receipt.desktopInventory))
+    || receipt.quietProof !== QuietProof.Complete || !Array.isArray(receipt.desktopInventory))
     throw new Error(unavailable);
   const data: PauseData['paused'] = {
     ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch,
-    supervisorEpoch: receipt.epoch, quietProof: 'complete',
+    supervisorEpoch: receipt.epoch, quietProof: QuietProof.Complete,
   };
   const observed = { control, position };
   await appendControl(store, silo, observed, PausePhase.Paused, data);

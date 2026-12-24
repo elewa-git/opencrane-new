@@ -13,3 +13,6 @@ export const QuietProof = {
 
 /** Bind only as many turns as the supervisor can check in one signed stop request. */
 export const maxBridgeTurns = 64;
+
+/** Identify the supervisor's receipt when the executor has stopped accepting work. */
+export const executorStop = 'executor_stop';
