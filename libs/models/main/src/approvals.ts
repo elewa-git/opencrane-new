@@ -1,3 +1,5 @@
+/** @file Bind a tool request to the member who can approve it and record each permit use. */
+
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
@@ -91,6 +93,7 @@ function prepareApproval(silo: string, bound: Binding,
   return { binding, text, reviewDigest, approvalId, stepUp: review.stepUp, missingFields };
 }
 
+/** Identify the account the tool will use before the member consents. */
 function approvalAccount(policy: Policy) {
   if (policy.personal) {
     return `Personal account · ${policy.personal.accountLabel} (profile: ${policy.personal.profileId})`;
@@ -112,7 +115,7 @@ function reviewTarget(args: Map<string, JsonValue>, targetArgument: string,
   return targetText;
 }
 
-// Reuse the same request so a retry cannot reopen an ended approval.
+/** Reuse the same request so a retry cannot reopen an ended approval. */
 async function askApproval(store: EventStore, silo: string, bound: Binding,
   policy: Policy, now: Date, deadline: number, prepared: ReturnType<typeof prepareApproval>,
   conversationRows?: StoredEvent[]) {
@@ -132,12 +135,15 @@ async function askApproval(store: EventStore, silo: string, bound: Binding,
   return current;
 }
 
+/** Let callers recognise a missing request without exposing the approval id. */
 export class ApprovalNotFound extends Error {
+  /** Keep the failure message independent of the tool and its arguments. */
   constructor() {
     super('Approval not found');
   }
 }
 
+/** Rebuild a request and record its expiry or cancellation unless the caller defers writes. */
 export async function readApproval(store: EventStore, silo: string, approvalId: string,
   options: ApprovalReadOptions = {}):
   Promise<{ request: Request; state: ApprovalCard['state']; sequence: number;
@@ -192,6 +198,7 @@ export async function readApproval(store: EventStore, silo: string, approvalId: 
     conversationPosition, canRetry, toolReplied, retryRequested };
 }
 
+/** Reuse the history already checked for this turn or read it at a known position. */
 async function approvalConversationSnapshot(store: EventStore, silo: string, request: Request,
   options: ApprovalReadOptions): Promise<ApprovalConversationSnapshot> {
   const deadline = options.deadline ?? Infinity;
@@ -211,6 +218,7 @@ async function approvalConversationSnapshot(store: EventStore, silo: string, req
   return { conversationRows: result.conversation, conversationPosition: result.sequence };
 }
 
+/** Use dispatch evidence to distinguish an unsent call from one with a lost reply. */
 async function verifiedDispatch(store: EventStore, silo: string, approvalId: string,
   permitId: string | undefined, deadline: number, state: ApprovalCard['state']) {
   let canRetry = false;
@@ -232,6 +240,7 @@ async function verifiedDispatch(store: EventStore, silo: string, approvalId: str
   return { canRetry, toolReplied };
 }
 
+/** Distinguish a closed turn from an expired request when the member returns. */
 function approvalTerminalState(closed: boolean, expiresAt: string, now: Date) {
   if (closed) {
     return 'cancelled' as const;
@@ -242,6 +251,7 @@ function approvalTerminalState(closed: boolean, expiresAt: string, now: Date) {
   return undefined;
 }
 
+/** Check for changed access or a closed turn since the conversation was read. */
 async function approvalChangedSinceRead(store: EventStore, silo: string,
   current: Awaited<ReturnType<typeof readApproval>>, deadline: number) {
   const request = current.request;
@@ -259,6 +269,7 @@ async function approvalChangedSinceRead(store: EventStore, silo: string,
   return policy.closed;
 }
 
+/** Refuse unavailable actions and require fresh sign-in before a sensitive approval. */
 function approvalActionRefusal(current: Awaited<ReturnType<typeof readApproval>>,
   decision: ApprovalDecision['decision'], recentAuth: boolean) {
   const retry = decision === 'retry';
@@ -273,6 +284,7 @@ function approvalActionRefusal(current: Awaited<ReturnType<typeof readApproval>>
   return undefined;
 }
 
+/** Record the reason a pending request ended after checking current write access. */
 async function saveApprovalInvalidation(store: EventStore, event: EventEnvelope,
   expectedSequence: number, fresh: FreshAuthority) {
   await fresh();
@@ -283,7 +295,11 @@ async function saveApprovalInvalidation(store: EventStore, event: EventEnvelope,
   return { status: 'conflict' } as const;
 }
 
-// Reuse checked command facts and read only later conversation changes during the short check.
+/**
+ * Record the requester's decision only while the reviewed request is current.
+ * Callers must supply the checked request and a way to recheck access before writing.
+ * A concurrent change or expiry prevents the decision from taking effect.
+ */
 export async function decideApproval(store: EventStore, silo: string, approvalId: string,
   memberId: string, decision: ApprovalDecision['decision'], recentAuth: boolean,
   fresh: FreshAuthority, current: Awaited<ReturnType<typeof readApproval>>, now = new Date()) {
@@ -329,6 +345,7 @@ export async function decideApproval(store: EventStore, silo: string, approvalId
   return store.append(command);
 }
 
+/** Allow one permit to use a complete approval before it expires. */
 async function consumeApproval(store: EventStore, silo: string, current: Awaited<ReturnType<typeof readApproval>>, permitId: string, fresh: () => Promise<void>, now: () => Date) {
   if (current.state !== 'approved' || current.request.missingFields?.length) return false;
   await fresh(); // Fence first; the single-use append is the last authority acquisition.
@@ -337,6 +354,7 @@ async function consumeApproval(store: EventStore, silo: string, current: Awaited
   return (await store.append({ event: envelope(silo, `approval-${approvalId}`, 'approval.used', { approvalId, permitId }), expectedSequence: current.sequence })).status === 'appended';
 }
 
+/** Build reviews for this conversation and reject a review whose digest has changed. */
 export async function approvalCards(store: EventStore, silo: string, conversationId: string,
   memberId: string, options: ApprovalCardsOptions): Promise<ApprovalCard[]> {
   const now = options.now ?? new Date();
@@ -370,6 +388,7 @@ export async function approvalCards(store: EventStore, silo: string, conversatio
   return cards;
 }
 
+/** Check saved review fields and retain the cause if a damaged review cannot be shown. */
 export function readStoredApprovalReview(text: string) {
   try {
     return approvalReviewSchema.parse(JSON.parse(text));
@@ -379,6 +398,7 @@ export function readStoredApprovalReview(text: string) {
   }
 }
 
+/** Offer actions only to the requester and withhold approval when details are missing. */
 function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberId: string,
   text: string): ApprovalCard {
   const { request, state, canRetry, requestedAt, decidedAt, usedAt, endedAt,
@@ -396,6 +416,7 @@ function approvalCard(current: Awaited<ReturnType<typeof readApproval>>, memberI
   return card;
 }
 
+/** Check the exact tool request and bind the single permitted use to this dispatch. */
 export async function approvalDecision(store: EventStore, silo: string, bound: Binding,
   policy: Policy, now: () => Date, fresh: FreshAuthority, requestId: string, conversationRows?: StoredEvent[]) {
   if (policy.expectedApproval && policy.outcome !== 'ask') {
@@ -434,6 +455,7 @@ export async function approvalDecision(store: EventStore, silo: string, bound: B
     approvalId: approval.request.approvalId };
 }
 
+/** Limit how long the computer can wait for the member to review this request. */
 function approvalLifetime(waitLimited: boolean) {
   if (waitLimited) return 900_000;
   return 86400_000;
