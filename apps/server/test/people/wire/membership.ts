@@ -2,6 +2,10 @@
 
 /** Keep stored examples independent of the registry that reads them. */
 export const MemberRecord = {
+  /** Save the initial owners who may administer the organisation. */
+  Seeded: 'ownership.seeded',
+  /** Revoke an owner’s authority when they step down. */
+  SteppedDown: 'ownership.stepped_down',
   /** Record a denied request without recording the submitted personal details. */
   Refused: 'member.command_refused',
   /** Offer access to a verified account without treating it as joined. */
@@ -20,6 +24,8 @@ export const MemberRecord = {
 
 /** Compare the response with the published values, even when a production constant changes. */
 export const MemberReply = {
+  /** Ask the new member to wait while the permission service applies the saved role. */
+  AccessApplying: 'access_applying',
   /** Return evidence of an earlier change. */
   Recorded: 'recorded',
   /** Confirm the invitation now belongs to the signed-in account. */
