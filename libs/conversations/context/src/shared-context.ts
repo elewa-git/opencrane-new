@@ -8,7 +8,7 @@ import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 
 import type { ConversationContext, Turn } from './context.types.ts';
-import { exchangeFor, maximumBytes } from './exchanges.ts';
+import { includeExchange } from './exchanges.ts';
 
 const interruptedTurns = new Set<string>([
   ComputerReportType.OutputLost,
@@ -50,14 +50,8 @@ export function sharedContext(
   const newestFirst = [...turns.values()];
   newestFirst.reverse();
   for (const turn of newestFirst) {
-    const exchange = exchangeFor(turn);
-    result.exchanges.unshift(exchange);
-    result.omittedExchanges--;
-    if (Buffer.byteLength(JSON.stringify(result)) > maximumBytes) {
-      result.exchanges.shift();
-      result.omittedExchanges++;
+    if (!includeExchange(result, turn))
       break;
-    }
   }
   return result;
 }

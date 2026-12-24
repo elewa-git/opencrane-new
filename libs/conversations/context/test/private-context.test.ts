@@ -5,7 +5,8 @@ import { it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { envelope } from '@opencrane/event-store/model-event';
-import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '@opencrane/conversations-context/private';
+import { maximumBytes } from '@opencrane/conversations-context/exchanges';
+import { privateContext } from '@opencrane/conversations-context/private';
 import { sharedContext } from '@opencrane/conversations-context/shared';
 
 // Deliberately independent of the production event names and choices.
@@ -137,7 +138,7 @@ function keepsNewestExchanges()
   assert.equal(first.member, 'member-2');
   assert.deepEqual(first.assistant, [text]);
   const serialised = JSON.stringify(result);
-  assert.equal(PRIVATE_CONTEXT_LIMIT_BYTES, expectedBytes);
+  assert.equal(maximumBytes, expectedBytes);
   assert.ok(Buffer.byteLength(serialised) <= expectedBytes);
 }
 

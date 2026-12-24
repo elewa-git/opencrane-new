@@ -2,17 +2,13 @@
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { memoryContextEvent } from '@opencrane/events/memory-context';
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 
-import { incompleteExchange } from './context.types.ts';
-import type { ConversationContext, Exchange } from './context.types.ts';
-
-/** Cap the JSON supplied with the next request, including its count of omissions. */
-export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
+import type { ConversationContext, Turn } from './context.types.ts';
+import { includeExchange } from './exchanges.ts';
 
 const privateReports = new Set<string>([
   ComputerReportType.TurnCompleted,
@@ -92,33 +88,17 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
   const result: ConversationContext = { exchanges: [], omittedExchanges: messages.length };
   const newestFirst = messages.reverse();
   for (const earlier of newestFirst) {
-    const exchange = exchangeFor(earlier, completed, lost, replies);
-    result.exchanges.unshift(exchange);
-    result.omittedExchanges--;
-    if (Buffer.byteLength(JSON.stringify(result)) > PRIVATE_CONTEXT_LIMIT_BYTES) {
-      result.exchanges.shift();
-      result.omittedExchanges++;
+    const turnId = earlier.event.id;
+    const turn: Turn = {
+      message: earlier,
+      replies: replies.get(turnId) ?? [],
+      completed: completed.has(turnId),
+      lost: lost.has(turnId),
+    };
+    if (!includeExchange(result, turn))
       break;
-    }
   }
   return result;
-}
-
-/** Keep incomplete and lost turns from contributing reply text. */
-function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<string>,
-  replies: Map<string, StoredEvent[]>): Exchange
-{
-  const at = message.event.time;
-  const turnId = message.event.id;
-  if (!completed.has(turnId) || lost.has(turnId)) {
-    return { at, outcome: incompleteExchange };
-  }
-  const assistant: string[] = [];
-  for (const reply of replies.get(turnId) ?? []) {
-    const text = conversationUtteranceSchema.parse(reply.event.data);
-    assistant.push(text);
-  }
-  return { at, member: conversationUtteranceSchema.parse(message.event.data), assistant };
 }
 
 /** Select the requester's earlier messages and exclude the current input. */

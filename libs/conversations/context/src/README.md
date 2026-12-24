@@ -12,7 +12,8 @@ conversation when an agent retries a turn.
 - [context.types.ts](context.types.ts) describes the saved turn and the
   exchanges selected for the next request.
 - [exchanges.ts](exchanges.ts) checks saved text before including it and
-  represents an unfinished exchange by its time and outcome.
+  keeps complete exchanges within the byte limit. An unfinished exchange
+  contributes only its time and outcome.
 - [private-context.ts](private-context.ts) matches requests by member and excludes
   replies to turns that used Memory.
 - [shared-context.ts](shared-context.ts) selects the earlier shared discussion

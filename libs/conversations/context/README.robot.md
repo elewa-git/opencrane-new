@@ -22,9 +22,18 @@ human messages and completed replies only in plain text or Markdown.
 Stop at the first saved start for the current message. Treat a failed or
 stopped shared turn, or a gap in output, as incomplete.
 
+## Invalid events
+
+Use [Event fields](../../events/envelope/src/fields.ts) to check that a record
+has string keys. The private reader treats absent values, arrays and scalar
+payloads as missing fields. The shared reader rejects them. Turn history
+reports which context is unavailable and keeps the original error as its cause.
+
 ## Size and order
 
-Each reader starts with the newest eligible request. Keep the complete
+Each reader starts with the newest eligible request. Use
+[includeExchange](src/exchanges.ts) for a request that passed the reader's
+audience checks. Keep the complete
 JSON result within 24 KiB in UTF-8, including the count of omitted exchanges.
 Stop at the first exchange that cannot fit. Return the selected exchanges
 in chronological order. An incomplete exchange carries only its timestamp

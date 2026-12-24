@@ -18,8 +18,9 @@ flowchart LR
   server["Server"] -.-> turn["Conversations · turn history"]
   turn -.-> private["Private exchanges"]
   turn -.-> shared["Shared exchanges"]
-  private -.-> words["Events · saved conversation text"]
-  shared -.-> words
+  private -.-> exchanges["Selected exchanges"]
+  shared -.-> exchanges
+  exchanges -.-> words["Events · saved conversation text"]
 ```
 
 ## What it is responsible for
