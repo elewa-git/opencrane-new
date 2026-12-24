@@ -18,6 +18,8 @@ stay in the read model. No inventory field grants access to a live view.
 
 Import `computerRowSchema` and `computersResponseSchema` directly from
 `@opencrane/protocol-computers-inventory`. Both objects reject extra fields.
+Import `ComputerRow` and `ComputersResponse` as types from
+`@opencrane/protocol-computers-inventory/types`.
 
 - `assistantId` and `ownerId` are non-empty. `kind` is `personal` or `team`.
 - `computerId` is null or a non-empty string. `generation` is a non-negative

@@ -10,6 +10,8 @@ that runs the computer.
 ## Main files
 
 [`computers.ts`](computers.ts) checks each assistant and the time the list was loaded.
+[`computers.types.ts`](computers.types.ts) derives the fields that Server and
+Projections share.
 
 ## How it connects
 

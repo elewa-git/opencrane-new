@@ -13,7 +13,3 @@ export const computerRowSchema = z.object({
 export const computersResponseSchema = z.object({
   rows: z.array(computerRowSchema), loadedAt: z.iso.datetime({ offset: true }),
 }).strict();
-/** Describe one computer as an owner or admin may see it. */
-export type ComputerRow = z.infer<typeof computerRowSchema>;
-/** Describe the organisation list returned after an administrator access check. */
-export type ComputersResponse = z.infer<typeof computersResponseSchema>;

@@ -6,7 +6,8 @@
   "description": "Check the computer list that owners and admins can read for their organisation.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/computers.ts"
+    ".": "./src/computers.ts",
+    "./types": "./src/computers.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
