@@ -16,7 +16,8 @@ that callers can extend when they need more turn fields.
 
 [Models](../../../models/main/src/decision-activity.ts) supplies saved events
 from a conversation. The check uses the [event envelope](../../../events/main/src/envelope.ts)
-and Zod to read a turn identifier.
+and Zod to read a turn identifier. [Computer reports](../../../events/conversations/reports/README.md)
+names the events that confirm a reply ended.
 
 ## How to run or test it
 

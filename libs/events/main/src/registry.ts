@@ -210,7 +210,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', participantId: 'mem_2', removedBy: 'mem_1' },
   ),
   event(
-    'message.posted',
+    ConversationEventType.MessagePosted,
     'conversation',
     'A person, or the system for a routine, posted a message into a conversation.',
     messagePostedDataSchema,

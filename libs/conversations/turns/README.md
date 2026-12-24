@@ -17,7 +17,8 @@ an event it has already read. No service connection or database is needed.
 ```mermaid
 flowchart LR
   models["Models and spending"] -.-> turn["Turn endings"]
-  turn -.-> events["Events · saved turn identity"]
+  turn -.-> events["Events · messages and stop requests"]
+  turn -.-> reports["Computer reports · completion and failure"]
 ```
 
 ## What it is responsible for

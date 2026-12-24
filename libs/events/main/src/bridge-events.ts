@@ -20,6 +20,7 @@ import {
 } from '@opencrane/events-computers/views';
 import { agentMessageCompletedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { ConversationEventType } from './chat-event-type.ts';
 import { computerTurnClosedDataSchema, computerTurnStartedDataSchema } from './data.ts';
 import {
   takeoverStartedLeaseDataSchema,
@@ -89,7 +90,7 @@ export const computerEvents = [
 /** Keep desktop leases and reports from running turns in the conversation catalogue. */
 export const bridgeEvents = [
   event(
-    'agent.turn_stop_requested',
+    ConversationEventType.TurnStopRequested,
     'conversation',
     'A member or spending stop requested interruption; retain earlier recorded text.',
     agentTurnStopRequestedDataSchema,
