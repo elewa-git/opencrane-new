@@ -1623,7 +1623,7 @@ Disabled, queued and shared-assistant sessions do not accept drops.
 Direct and group chats have no Attach button, drop label or drop highlight.
 The composer uses the existing accent colours, a dashed outline and the polite
 label “Drop files to add them”. The Attach path remains available to keyboards.
-`UploadBatch` sends files in order through the existing `ChatSession.upload` flow.
+`UploadBatchStore` sends files in order through the existing `ChatSession.upload` flow.
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
@@ -1634,7 +1634,7 @@ and Files use the warning saved in `file.uploaded`. They match the full file pat
 including its id, so files with the same name can have different warnings.
 HTTP 422 still refuses malware. HTTP 503 still reports an unavailable upload.
 Send and Enter wait for the upload and workspace delivery; a refused chip does not
-hold other files. `UploadBatch` derives chip readiness and sendable file ids from
+hold other files. `UploadBatchStore` derives chip readiness and sendable file ids from
 `file.delivered`, in either order relative to the HTTP acknowledgement. Before delivery,
 the chip and Send both say Preparing files…. The saved message command keeps the
 ready file ids with its text.
@@ -1666,7 +1666,7 @@ even when the body is unreadable.
 GET succeeds. It reuses `fetchConversationRead`: HTTP 425 or 409 retries every
 100 ms for at most 50 attempts, within a ten-second request limit. Other failures
 return immediately. The upload's abort function cancels both the POST and these
-reads. `UploadBatch` then keeps the chip preparing until workspace delivery.
+reads. `UploadBatchStore` then keeps the chip preparing until workspace delivery.
 The tests in `state/files/uploads/upload.spec.ts` hold the file-list reply to check that accepting
 the POST alone does not mark the upload ready.
 

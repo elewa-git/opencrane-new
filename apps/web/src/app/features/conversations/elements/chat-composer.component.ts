@@ -4,7 +4,7 @@ import { AttachmentMenu } from '../../../../../state/conversations/chat-controls
 import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
+import { UploadStage, type UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
 
 @Component({ selector: 'oc-chat-composer', imports: [ChatIconComponent], templateUrl: './chat-composer.component.html', styleUrl: './chat-composer.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class ChatComposerComponent
@@ -22,6 +22,7 @@ export class ChatComposerComponent
   readonly fileDrag = input(false);
   readonly memoryFree = input(false);
   readonly attachments = input<UploadChip[]>([]);
+  protected readonly uploadStage = UploadStage;
   readonly waitingForFiles = input('');
   readonly uploadsInProgress = input(false);
   readonly draftChange = output<string>();
@@ -85,7 +86,7 @@ export class ChatComposerComponent
 
 /** Exclude uploads that cannot yet be attached to a message. */
 function isReadyChip(chip: UploadChip): boolean {
-  return chip.state === 'ready';
+  return chip.state === UploadStage.Ready;
 }
 
 /** Explain the first condition preventing the member from typing in the selected session. */

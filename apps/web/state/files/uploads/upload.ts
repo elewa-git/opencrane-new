@@ -6,6 +6,7 @@ import { fileRefusalWords } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/chat-api';
 import type { UploadReceipt } from '../../conversations/chat-state';
 
+const uploadDeadlineMs = 120_000;
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
   413: 'File too large. Maximum size is 20 MiB.',
@@ -22,7 +23,8 @@ const refusalDetails = z.object({ reason: z.string() });
 function uploadRefusal(xhr: XMLHttpRequest)
 {
   const fallback = uploadRefusals[xhr.status] ?? unavailable;
-  if (xhr.status !== 400 && xhr.status !== 415) return fallback;
+  if (xhr.status !== 400 && xhr.status !== 415)
+    return fallback;
   try {
     const details = refusalDetails.parse(JSON.parse(xhr.responseText));
     return fileRefusalWords(details.reason, fallback);
@@ -43,16 +45,19 @@ function savedUpload(body: string): UploadReceipt
 
 /** Keep the file and request key for a retry until the server confirms the upload. */
 export function sendUpload(conversation: string, file: File, key: string,
-  progress: (percent: number) => void) {
+  progress: (percent: number) => void)
+{
   const xhr = new XMLHttpRequest();
   const applying = new AbortController();
   const url = `/api/conversations/${encodeURIComponent(conversation)}/files`;
   const completed = new Promise<UploadReceipt>(startUpload);
 
   /** Send the selected bytes once and pass the saved receipt to the composer. */
-  function startUpload(resolve: (receipt: UploadReceipt) => void, reject: (error: Error) => void) {
+  function startUpload(resolve: (receipt: UploadReceipt) => void, reject: (error: Error) => void)
+  {
     /** Update the percentage only when the browser knows the total transfer size. */
-    function reportProgress(event: ProgressEvent) {
+    function reportProgress(event: ProgressEvent)
+    {
       if (event.lengthComputable) {
         progress(Math.round(event.loaded / event.total * 100));
       }
@@ -66,14 +71,16 @@ export function sendUpload(conversation: string, file: File, key: string,
         const response = await fetchConversationRead(url, { signal: applying.signal });
         await response.body?.cancel();
         applying.signal.throwIfAborted();
-        if (!response.ok) throw new Error('File list unavailable');
+        if (!response.ok)
+          throw new Error('File list unavailable');
         resolve(saved);
       } catch {
         reject(new Error('Upload acknowledgement unavailable. Retry.'));
       }
     }
     /** Check the file list after a save or pass the refusal to the composer. */
-    function receiveUpload() {
+    function receiveUpload()
+    {
       if (xhr.status === 201) {
         void confirmUpload();
         return;
@@ -82,11 +89,12 @@ export function sendUpload(conversation: string, file: File, key: string,
       reject(new Error(refusal));
     }
     /** Keep a failed or interrupted transfer available for a retry. */
-    function failUpload() {
+    function failUpload()
+    {
       reject(new Error(unavailable));
     }
     xhr.open('POST', url);
-    xhr.timeout = 120_000;
+    xhr.timeout = uploadDeadlineMs;
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.setRequestHeader('X-File-Name', file.name);
     xhr.setRequestHeader('Idempotency-Key', key);
@@ -98,7 +106,8 @@ export function sendUpload(conversation: string, file: File, key: string,
     xhr.send(file);
   }
   /** Cancel the transfer and any check still waiting for the saved file. */
-  function abort() {
+  function abort()
+  {
     applying.abort();
     xhr.abort();
   }

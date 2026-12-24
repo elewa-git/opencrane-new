@@ -1,110 +1,168 @@
 import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
-import { expect, it, vi } from 'vitest';
-import { UploadBatch } from './upload-batch.store';
+import { assert, expect, it, vi } from 'vitest';
+import { UploadBatchStore } from './upload-batch.store';
 import type { UploadFailure } from './upload-batch.types';
 
-function makeFile(name: string): File {
+function noRevision(): number
+{
+  return 0;
+}
+
+function noMessages(): ChatRow[]
+{
+  return [];
+}
+
+function noTransfer(): Promise<void>
+{
+  return Promise.resolve();
+}
+
+function pendingUpload()
+{
+  let finish: () => void = missing;
+  function missing()
+  {
+    throw new Error('No upload is waiting');
+  }
+  function hold(resolve: () => void)
+  {
+    finish = resolve;
+  }
+  const completed = new Promise<void>(hold);
+  return { completed, finish };
+}
+
+function makeFile(name: string): File
+{
   return new File(['contents'], name);
 }
 
-async function skipsAFileRemovedWhileEarlierFileUploads() {
+async function skipsAFileRemovedWhileEarlierFileUploads()
+{
   const started: string[] = [];
-  let finishFirst: (() => void) | undefined;
-  const firstUpload = new Promise<void>(resolve => { finishFirst = resolve; });
-  async function upload(file?: File): Promise<void> {
-    if (!file) return;
+  const first = pendingUpload();
+  async function upload(file?: File): Promise<void>
+  {
+    if (!file)
+      return;
     started.push(file.name);
-    if (file.name === 'first.txt') await firstUpload;
+    if (file.name === 'first.txt')
+      await first.completed;
   }
-  const batch = new UploadBatch(upload, () => 0, () => []);
+  const batch = new UploadBatchStore(upload, noRevision, noMessages);
   const sending = batch.send([makeFile('first.txt'), makeFile('removed.txt')]);
   const removed = batch.chips()[1];
-  if (!removed) throw new Error('Missing queued file');
+  if (!removed)
+    throw new Error('Missing queued file');
   batch.remove(removed.key);
-  finishFirst?.();
+  first.finish();
   await sending;
-  expect(started).toEqual(['first.txt']);
+  assert.deepEqual(started, ['first.txt']);
 }
 it('skips a queued file removed while an earlier file uploads',
   skipsAFileRemovedWhileEarlierFileUploads);
 
-function makeFailure(): UploadFailure {
+function makeFailure(): UploadFailure
+{
   return { file: makeFile('failed.txt'), key: 'failed-key', conversation: 'chat',
     error: 'Upload unavailable' };
 }
 
-function ignoresFailureAfterFileWasRemoved() {
-  const batch = new UploadBatch(async () => {}, () => 0, () => []);
+function ignoresFailureAfterFileWasRemoved()
+{
+  const batch = new UploadBatchStore(noTransfer, noRevision, noMessages);
   const pending = { file: makeFile('removed.txt'), key: 'removed-key', conversation: 'chat' };
   batch.start(pending.file, pending.conversation, pending.key);
   batch.remove(pending.key);
   batch.failed(pending, 'Upload unavailable');
-  expect(batch.failures()).toEqual([]);
-  expect(batch.chips()).toEqual([]);
+  assert.deepEqual(batch.failures(), []);
+  assert.deepEqual(batch.chips(), []);
 }
 it('does not restore a removed file after a late upload failure',
   ignoresFailureAfterFileWasRemoved);
 
-async function doesNotRetryWhileBatchIsRunning() {
+async function doesNotRetryWhileBatchIsRunning()
+{
   const started: string[] = [];
-  let finishUpload: (() => void) | undefined;
-  const inFlight = new Promise<void>(resolve => { finishUpload = resolve; });
-  async function upload(file?: File): Promise<void> {
+  const active = pendingUpload();
+  async function upload(file?: File): Promise<void>
+  {
     if (file) {
       started.push(file.name);
-      await inFlight;
+      await active.completed;
       return;
     }
     started.push('retry');
   }
-  const batch = new UploadBatch(upload, () => 0, () => []);
+  const batch = new UploadBatchStore(upload, noRevision, noMessages);
   const originalFailure = makeFailure();
   batch.start(originalFailure.file, originalFailure.conversation, originalFailure.key);
   batch.failed(originalFailure, originalFailure.error);
-  batch.uploading.set(false);
+  batch.finish();
   const sending = batch.send([makeFile('batch.txt')]);
   const failure = batch.failures()[0];
-  if (!failure) throw new Error('Missing failed upload');
+  if (!failure)
+    throw new Error('Missing failed upload');
   await batch.retry(failure);
-  expect(started).toEqual(['batch.txt']);
-  finishUpload?.();
+  assert.deepEqual(started, ['batch.txt']);
+  active.finish();
   await sending;
 }
 it('does not start a failed-file retry while a batch is running',
   doesNotRetryWhileBatchIsRunning);
 
-function abortsAnActiveRemovedFile() {
-  const batch = new UploadBatch(async () => {}, () => 0, () => []);
+async function abortsAnActiveRemovedFile()
+{
+  const batch = new UploadBatchStore(noTransfer, noRevision, noMessages);
   const pending = batch.start(makeFile('active.txt'), 'chat', 'active-key');
-  if (!pending) throw new Error('Missing active upload');
-  const abort = vi.fn();
-  batch.transfer = { abort, completed: Promise.resolve({ fileId: 'file-id' }) };
-  batch.remove(pending.key);
-  expect(abort).toHaveBeenCalledOnce();
-  expect(batch.pending).toBeUndefined();
+  if (!pending)
+    throw new Error('Missing active upload');
+  function holdRequest() {}
+  function abortRequest(this: XMLHttpRequest)
+  {
+    this.dispatchEvent(new Event('abort'));
+  }
+  const send = vi.spyOn(XMLHttpRequest.prototype, 'send');
+  const abort = vi.spyOn(XMLHttpRequest.prototype, 'abort');
+  send.mockImplementation(holdRequest);
+  abort.mockImplementation(abortRequest);
+  try {
+    const receipt = batch.sendFile(pending);
+    expect(send).toHaveBeenCalledWith(pending.file);
+    batch.remove(pending.key);
+    expect(abort).toHaveBeenCalledOnce();
+    await expect(receipt).rejects.toThrow('Upload unavailable');
+  } finally {
+    send.mockRestore();
+    abort.mockRestore();
+  }
+  assert.isUndefined(batch.start(undefined, 'chat'));
 }
 it('aborts an active transfer when its file is removed', abortsAnActiveRemovedFile);
 
-function waitsForDeliveryInEitherOrder() {
+function waitsForDeliveryInEitherOrder()
+{
   for (const deliveryFirst of [false, true]) {
     const rows = signal<ChatRow[]>([]);
-    const batch = new UploadBatch(async () => {}, () => 0, rows);
+    const batch = new UploadBatchStore(noTransfer, noRevision, rows);
     batch.start(makeFile('ready.txt'), 'chat', 'request-key');
     const delivery: ChatRow = { id: 'delivered', position: 1,
       type: 'file.delivered', time: '2026-11-13T09:00:00Z', data: { fileId: 'file' } };
-    if (deliveryFirst) rows.set([delivery]);
+    if (deliveryFirst)
+      rows.set([delivery]);
     batch.confirmed('file');
-    expect(batch.confirmedIds()).toEqual(['file']);
+    assert.deepEqual(batch.confirmedIds(), ['file']);
     if (!deliveryFirst) {
-      expect(batch.chips()[0]?.state).toBe('preparing');
-      expect(batch.readyIds()).toEqual([]);
-      expect(batch.awaitingDelivery()).toBe(true);
+      assert.strictEqual(batch.chips()[0]?.state, 'preparing');
+      assert.deepEqual(batch.readyIds(), []);
+      assert.strictEqual(batch.awaitingDelivery(), true);
       rows.set([delivery]);
     }
-    expect(batch.chips()[0]?.state).toBe('ready');
-    expect(batch.readyIds()).toEqual(['file']);
-    expect(batch.awaitingDelivery()).toBe(false);
+    assert.strictEqual(batch.chips()[0]?.state, 'ready');
+    assert.deepEqual(batch.readyIds(), ['file']);
+    assert.strictEqual(batch.awaitingDelivery(), false);
   }
 }
 it('uses delivery for both the visible chip and sendable ids in either event order',

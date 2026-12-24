@@ -14,6 +14,8 @@ key so a missing reply cannot create two attachments.
 The [batch store](upload-batch.store.ts) tracks [selections](upload-batch.types.ts)
 and saved file ids.
 The [upload request](upload.ts) checks the receipt and waits for the file list.
+The composer reads [the same stages](upload-batch.types.ts) as the store.
+Only the store writes progress or decides when the next file can start.
 
 ## How it connects
 

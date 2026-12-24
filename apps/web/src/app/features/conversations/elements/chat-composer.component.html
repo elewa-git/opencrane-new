@@ -21,21 +21,21 @@
   @if (attachments().length) {
     <ul class="attachment-chips" aria-label="Attachments">
       @for (chip of attachments(); track chip.key) {
-        <li class="attachment-chip upload-status" [class.refused]="chip.state === 'failed'"
+        <li class="attachment-chip upload-status" [class.refused]="chip.state === uploadStage.Failed"
           [class.outdated]="chip.scanWarning === 'outdated'">
           <span class="attachment-name">{{ chip.name }}</span>
           <span role="status" aria-live="polite">
-            @if (chip.state === 'queued') { Waiting to upload… }
-            @else if (chip.state === 'uploading') { {{ chip.progress }}% · Uploading… }
-            @else if (chip.state === 'scanning') { Scanning… }
-            @else if (chip.state === 'preparing') { Preparing files… }
-            @else if (chip.state === 'ready') { Ready }
+            @if (chip.state === uploadStage.Queued) { Waiting to upload… }
+            @else if (chip.state === uploadStage.Uploading) { {{ chip.progress }}% · Uploading… }
+            @else if (chip.state === uploadStage.Scanning) { Scanning… }
+            @else if (chip.state === uploadStage.Preparing) { Preparing files… }
+            @else if (chip.state === uploadStage.Ready) { Ready }
             @else { {{ chip.error }} }
           </span>
-          @if (chip.state === 'uploading' || chip.state === 'scanning') {
+          @if (chip.state === uploadStage.Uploading || chip.state === uploadStage.Scanning) {
             <progress max="100" [value]="chip.progress" [attr.aria-label]="chip.name + ' upload progress'"></progress>
           }
-          @if (chip.state === 'failed') {
+          @if (chip.state === uploadStage.Failed) {
             <button type="button" [disabled]="queued() || busy() || uploadsInProgress()"
               (click)="attachmentRetried.emit(chip.key)">Retry upload</button>
           }
