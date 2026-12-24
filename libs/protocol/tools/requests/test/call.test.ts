@@ -30,6 +30,15 @@ function acceptsCall()
   requireMcpThread(call, 'thread');
 }
 
+/** Preserve legal exponents even when the decoded number exceeds the JavaScript range. */
+function retainsLargeExponents()
+{
+  const encoded = request('{"z":1e900,"a":[{"n":-1e500}]}');
+  const { args, call } = parseMcpCall(encoded);
+  assert.equal(args.canonical, '{"a":[{"n":-1e500}],"z":1e900}');
+  assert.deepEqual(call.params.arguments, { z: Infinity, a: [{ n: -Infinity }] });
+}
+
 /** Neither the client nor the turn metadata may redirect the call to another thread. */
 function refusesForeignThread()
 {
@@ -66,7 +75,11 @@ function refusesArguments(raw: string)
   assert.throws(read);
 }
 
-const refused = ['null', '1', '[]', '{"k":1,"\\u006b":2}', '{"field":{"constructor":0}}'];
+const refused = [
+  'null', '1', '[]', '{"k":1,"\\u006b":2}', '{"field":{"constructor":0}}',
+  '{"n":Infinity}', '{"n":-Infinity}', '{"n":NaN}',
+];
 it('keeps exact argument spelling for a matching tool call', acceptsCall);
+it('keeps valid exponents outside the JavaScript number range', retainsLargeExponents);
 it('checks both thread references against the signed turn', refusesForeignThread);
 it.each(refused)('rejects invalid tool arguments %s', refusesArguments);

@@ -1,6 +1,6 @@
 /** @file Match the tool request and current turn to the silo's saved tool policy. */
 import {
-  callSchema, metadataSchema, parseMcpCall, plain, version,
+  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod, toolProtocolVersion,
 } from '@opencrane/protocol-tools-requests/call';
 import { effectiveToolMode } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events/ids';
@@ -26,7 +26,7 @@ export async function mcpPolicy(store: EventStore, silo: string, server: string,
   acknowledged?: () => GatewayAcknowledgement | null,
   personal?: PersonalToolContext) {
   const { call, args } = parsed;
-  if (headers['mcp-protocol-version'] !== version ||
+  if (headers['mcp-protocol-version'] !== toolProtocolVersion ||
       headers['mcp-method'] !== call.method || headers['mcp-name'] !== call.params.name) {
     throw new Error('MCP protocol refused');
   }
@@ -148,7 +148,7 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
     throw new Error('Memory request refused');
   }
   const parsed = losslessJson(raw);
-  const discovery = memoryDiscovery.safeParse(plain(parsed));
+  const discovery = memoryDiscovery.safeParse(decodedJson(parsed));
   let request;
   let input;
   if (discovery.success) {
@@ -167,8 +167,8 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
       throw new Error('Memory tool refused');
     }
   }
-  const name = request.method === 'tools/call' ? request.params.name : '';
-  if (headers['mcp-protocol-version'] !== version ||
+  const name = request.method === toolCallMethod ? request.params.name : '';
+  if (headers['mcp-protocol-version'] !== toolProtocolVersion ||
       headers['mcp-method'] !== request.method || (headers['mcp-name'] ?? '') !== name) {
     throw new Error('Memory protocol refused');
   }
