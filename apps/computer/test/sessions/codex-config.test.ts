@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { z } from 'zod';
 
 import { messageJsonSchema } from '@opencrane/protocol-json';
@@ -40,20 +40,20 @@ const catalogueSchema = discoverySchema.extend({
   listing: z.object({ data: z.array(serverSchema) }),
 });
 
-function guidesChatDiagramsAndPublishedImages() {
+function guidesChatDiagramsAndPublishedImages()
+{
   const config = memoryFreeConfig('test-model');
-  expect(config).toContain('Save files to publish under /workspace/artifacts.');
-  expect(config).toContain('Publish at most 16 files and 20 MiB in total per turn.');
-  expect(config).toContain('Convert SVG images to PNG before publishing.');
-  expect(config).toContain('To show a diagram in chat, prefer a mermaid code block.');
-  expect(config).toContain(
-    'To show an image in chat, save it under /workspace/artifacts and reference it with that full path.',
-  );
+  assert.include(config, 'Save files to publish under /workspace/artifacts.');
+  assert.include(config, 'Publish at most 16 files and 20 MiB in total per turn.');
+  assert.include(config, 'Convert SVG images to PNG before publishing.');
+  assert.include(config, 'To show a diagram in chat, prefer a mermaid code block.');
+  assert.include(config, 'To show an image in chat, save it under /workspace/artifacts and reference it with that full path.');
 }
 
 it('guides diagrams and published images in agent replies', guidesChatDiagramsAndPublishedImages);
 
-async function usesNativePrivateProtocol() {
+async function usesNativePrivateProtocol()
+{
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('apps/computer/src');
@@ -64,16 +64,18 @@ async function usesNativePrivateProtocol() {
     image, '-n', '10', 'node', '--experimental-strip-types', '/app/test/private-config-native.mjs'];
   const result = await execute('docker', argumentsList, { timeout: 25_000 });
   const observed = discoverySchema.parse(JSON.parse(result.stdout));
-  expect(observed.version).toBe('codex-cli 0.159.2');
-  expect(observed.methods).toEqual(['server/discover', 'tools/list']);
-  expect(observed.protocols).toEqual(['2026-07-28', '2026-07-28']);
-  expect(observed.discovered).toBe(true);
-  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
-  expect(observed.grants).toBe(0);
+  assert.strictEqual(observed.version, 'codex-cli 0.159.2');
+  assert.deepEqual(observed.methods, ['server/discover', 'tools/list']);
+  assert.deepEqual(observed.protocols, ['2026-07-28', '2026-07-28']);
+  assert.strictEqual(observed.discovered, true);
+  const receipt = expect(observed.thread);
+  receipt.toMatchObject({ ephemeral: true, path: null, environments: [] });
+  assert.strictEqual(observed.grants, 0);
 }
 it('uses native private configuration to discover through the real proxy', usesNativePrivateProtocol);
 
-async function loadsNativePrivateCatalogue(name: ToolChoice) {
+async function loadsNativePrivateCatalogue(name: ToolChoice)
+{
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('.');
@@ -83,38 +85,40 @@ async function loadsNativePrivateCatalogue(name: ToolChoice) {
     '/repo/apps/computer/test/qualification/discovery/private-thread-load-native.mjs', name];
   const result = await execute('docker', argumentsList, { timeout: 25_000 });
   const observed = catalogueSchema.parse(JSON.parse(result.stdout));
-  expect(observed.version).toBe('codex-cli 0.159.2');
-  expect(observed.methods).toContain('server/discover');
-  expect(observed.methods).toContain('tools/list');
+  assert.strictEqual(observed.version, 'codex-cli 0.159.2');
+  assert.include(observed.methods, 'server/discover');
+  assert.include(observed.methods, 'tools/list');
   const protocols = observed.protocols;
-  expect(new Set(protocols)).toEqual(new Set(['2026-07-28']));
-  expect(observed.unapprovedDiscoveries).toBe(1);
-  expect(observed.beforeApproval).toBe(0);
-  expect(observed.approvedId).toBe(observed.startedId);
-  expect(observed.thread.id).toBe(observed.startedId);
+  assert.deepEqual(new Set(protocols), new Set(['2026-07-28']));
+  assert.strictEqual(observed.unapprovedDiscoveries, 1);
+  assert.strictEqual(observed.beforeApproval, 0);
+  assert.strictEqual(observed.approvedId, observed.startedId);
+  assert.strictEqual(observed.thread.id, observed.startedId);
   const servers = observed.listing.data;
-  expect(servers).toHaveLength(1);
+  assert.lengthOf(servers, 1);
   const names = Object.keys(servers[0]!.tools);
   if (name === NativeTool.All) {
     names.sort();
-    expect(names).toEqual(['correct', 'forget', 'recall', 'remember']);
+    assert.deepEqual(names, ['correct', 'forget', 'recall', 'remember']);
   } else {
-    expect(names).toEqual([name]);
+    assert.deepEqual(names, [name]);
   }
-  expect(observed.discovered).toBe(true);
-  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
-  expect(observed.grants).toBe(0);
+  assert.strictEqual(observed.discovered, true);
+  const thread = expect(observed.thread);
+  thread.toMatchObject({ ephemeral: true, path: null, environments: [] });
+  assert.strictEqual(observed.grants, 0);
 }
 it.each(Object.values(NativeTool))(
   'loads approved %s on the same native ephemeral thread', loadsNativePrivateCatalogue);
 
-function keepsMemoryFreeLocalToolsEnabled() {
+function keepsMemoryFreeLocalToolsEnabled()
+{
   const config = memoryFreeConfig('test-model');
-  expect(config).toContain('code_mode_host = true\n');
-  expect(config).toContain('shell_tool = true\n');
-  expect(config).toContain('unified_exec = true\n');
-  expect(config).toContain('sandbox_mode = "danger-full-access"\n');
-  expect(config).toContain('inherit = "none"\n');
+  assert.include(config, 'code_mode_host = true\n');
+  assert.include(config, 'shell_tool = true\n');
+  assert.include(config, 'unified_exec = true\n');
+  assert.include(config, 'sandbox_mode = "danger-full-access"\n');
+  assert.include(config, 'inherit = "none"\n');
 }
 it('enables code mode, shell and unified execution in memory-free launch settings',
   keepsMemoryFreeLocalToolsEnabled);
