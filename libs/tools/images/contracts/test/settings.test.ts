@@ -5,8 +5,8 @@ import { attemptSchema, configurationSchema, manifestSchema } from '../src/setti
 
 const digest = 'a'.repeat(64);
 const blob = `sha256:${digest}`;
-const mediaType = 'application/octet-stream';
-const layer = { digest: blob, mediaType, size: 0 };
+const layerFormat = 'application/octet-stream';
+const layer = { digest: blob, mediaType: layerFormat, size: 0 };
 const attempt = {
   silo: 'north', serverId: 'local', imageDigest: digest, attemptId: 1, platform: 'linux/amd64',
 };

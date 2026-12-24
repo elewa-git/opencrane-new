@@ -20,7 +20,7 @@ import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
-import type { Inputs, ScanResult } from '@opencrane/tools-images-contracts/scan';
+import type { Inputs, Scan, ScanResult } from '@opencrane/tools-images-contracts/scan';
 import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
@@ -63,6 +63,16 @@ vi.mock('@opencrane/tools-catalogue/hosted-vulnerabilities', mockVulnerabilities
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };
+// Keep the worker reply independent of the handler's expected status.
+const savedScan = { status: 'appended' } as const;
+
+function savedResult()
+{
+  const run = vi.fn<Scan>();
+  run.mockResolvedValue(savedScan);
+  return run;
+}
+
 function unexpectedInput(): never
 {
   throw new Error('The queue test must not open private image files');
@@ -103,7 +113,7 @@ async function saveRegistration(imageDigest = digest) {
 
 async function callsCheckedWriterOnlyForSavedAttempt() {
   const saved = await saveRegistration();
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   const handler = hostedImageCheckHandler(fixture.store, silo, run, inputs);
   expect(handlerSubscriptions['check-hosted-image']).toEqual([
     'mcp.server_registered', 'mcp.image_check_requested',
@@ -128,7 +138,7 @@ it('delivers the saved attempt to the checked writer and refuses changed jobs',
 
 async function missingTrustedCustodyNeverClaims() {
   const saved = await saveRegistration();
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   async function readInputs(event: EventEnvelope) {
     return trustedHostedImageInputs(fixture.store, silo, event);
   }
@@ -153,7 +163,7 @@ async function savedAttemptQueuesOneJob() {
   const db = connectProjectionDb(storage.queue.options.connectionString!, failed);
   const logger = createLogger('image-dispatch-test', { level: 'silent' });
   const handler = hostedImageCheckHandler(fixture.store, silo,
-    vi.fn().mockResolvedValue({ status: 'appended' }), inputs);
+    savedResult(), inputs);
   const runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler] });
   await provisionDispatcher(fixture.connection);
   await runtime.start();
@@ -186,7 +196,7 @@ async function recoversQueueLossFromEvents() {
   function failed() { throw new Error('Fixture database unavailable'); }
   const db = connectProjectionDb(storage.queue.options.connectionString!, failed);
   const logger = createLogger('image-job-test', { level: 'silent' });
-  const run = vi.fn().mockResolvedValue({ status: 'appended' });
+  const run = savedResult();
   const handler = hostedImageCheckHandler(fixture.store, silo, run, inputs);
   const runtime = new HandlerRuntime({ db: db.db, logger, silo, handlers: [handler] });
   await runtime.start();
@@ -287,7 +297,7 @@ async function failedCheckReachesQueuedWriter(failedCheck: 'signature' | 'licenc
       platform: 'linux/amd64' };
     const checks = await readIndependentChecks(attempt);
     delivered(checks);
-    return { status: 'appended' };
+    return savedScan;
   }
   async function readInputs(event: EventEnvelope) {
     return trustedHostedImageInputs(fixture.store, silo, event);
