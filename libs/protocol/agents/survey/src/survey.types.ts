@@ -1,6 +1,7 @@
 /** @file Limit each setup screen to the survey changes it can submit. */
 
 import type { z } from 'zod';
+import type { SurveyOperation } from './choices.ts';
 import type { surveyCommandSchema } from './survey-commands.ts';
 import type { savedName, savedWork, savedStyle, savedTasks } from './survey.ts';
 
@@ -20,10 +21,10 @@ type SurveyAnswers = NameAnswers | WorkAnswers | StyleAnswers | TaskAnswers;
 /** Allow the form to skip the survey or submit one answer. */
 export type SurveyAction = {
   /** Leave the remaining answers blank. */
-  operation: 'skip'
+  operation: typeof SurveyOperation.Skip
 } | {
   /** Submit one step for the current survey. */
-  operation: 'save_step';
+  operation: typeof SurveyOperation.SaveAnswer;
   /** Include the step number and the fields for that step. */
   answers: SurveyAnswers
 };
