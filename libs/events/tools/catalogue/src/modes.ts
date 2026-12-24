@@ -1,6 +1,13 @@
 /** @file Share the account and access choices saved in a tool catalogue across its readers. */
 import { z } from 'zod';
 
+import { id } from '@opencrane/events-fields';
+
+const maxToolNameLength = 200;
+
+/** Accept the same tool names when an administrator or a member changes a policy. */
+export const toolChoiceNameSchema = id.max(maxToolNameLength);
+
 /** Identify the account a tool server uses when carrying out a request. */
 export const ToolAccountMode = {
   /** The server requires no account. */

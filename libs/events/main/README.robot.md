@@ -77,6 +77,8 @@ constants, so their limits agree. No event type or field changes.
 `permission.tool_mode_set` saves a member id, server id, tool name, Allow, Ask or Block,
 and expected event position. The event actor and time identify who saved it and when.
 It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
+[Catalogue modes](../tools/catalogue/src/modes.ts) define the three choices and
+check the tool name on a change.
 
 Import `memoryTextSchema` from `@opencrane/events/memory-text`. The Computer,
 onboarding, Memory, Protocol and projection readers all use this module directly.

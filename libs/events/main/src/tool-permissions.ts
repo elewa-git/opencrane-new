@@ -1,24 +1,44 @@
+/** @file Check personal tool choices and combine each choice with the administrator's policy. */
 import { z } from 'zod';
+
+import {
+  ToolMode,
+  toolChoiceNameSchema,
+  toolModeSchema,
+} from '@opencrane/events-tools-catalogue/modes';
+
 import { recordIdSchema } from './ids.ts';
 
+type AccessMode = z.infer<typeof toolModeSchema>;
+const integer = z.int();
+
+/** Require a command id and the last saved position when a member changes a tool choice. */
 export const personalToolChoiceSchema = z.strictObject({
-  toolName: z.string().min(1).max(200),
-  mode: z.enum(['allow', 'ask', 'block']),
-  expectedSequence: z.int().nonnegative(),
+  toolName: toolChoiceNameSchema,
+  mode: toolModeSchema,
+  expectedSequence: integer.nonnegative(),
   commandId: z.uuid(),
 });
+
 const savedChoiceSchema = personalToolChoiceSchema.omit({ commandId: true });
+
+/** Bind the saved choice to the member and tool server. The event carries the command id. */
 export const personalToolChoiceDataSchema = savedChoiceSchema.extend({
-  memberId: recordIdSchema, serverId: recordIdSchema,
+  memberId: recordIdSchema,
+  serverId: recordIdSchema,
 });
 
-export function effectiveToolMode(adminMode: 'allow' | 'ask' | 'block',
-  personalMode?: 'allow' | 'ask' | 'block' | null): 'allow' | 'ask' | 'block' {
-  if (adminMode === 'block' || personalMode === 'block') {
-    return 'block';
+/** Apply the stricter choice, using the administrator's rule alone until the member chooses. */
+export function effectiveToolMode(
+  adminMode: AccessMode,
+  personalMode?: AccessMode | null,
+): AccessMode
+{
+  if (adminMode === ToolMode.Block || personalMode === ToolMode.Block) {
+    return ToolMode.Block;
   }
-  if (adminMode === 'ask' || personalMode === 'ask') {
-    return 'ask';
+  if (adminMode === ToolMode.Ask || personalMode === ToolMode.Ask) {
+    return ToolMode.Ask;
   }
-  return 'allow';
+  return ToolMode.Allow;
 }
