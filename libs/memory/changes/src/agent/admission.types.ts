@@ -1,0 +1,28 @@
+import type { StoredEvent } from '@opencrane/event-store';
+import type { personalMemoryReadiness } from '@opencrane/isolation';
+import type { readRecallContext } from '@opencrane/memory-recall/delivery';
+import type { memoryRights, parseMemoryRequest, prepareLoadedMemory } from '@opencrane/models';
+
+export type Evidence = Awaited<ReturnType<typeof readRecallContext>>;
+export type Reference = NonNullable<Evidence['chat']['memoryContext']>['references'][number];
+
+export type Input = ReturnType<typeof parseMemoryRequest>['input'];
+export type RememberInput = Extract<NonNullable<Input>, { operation: 'remember' }>;
+
+/** Reuse the check for the original grants and their deadline at every confirmation. */
+type Rights = Awaited<ReturnType<typeof memoryRights>>;
+export type ConfirmRights = Rights['confirm'];
+export type RememberLineageAccess = {
+  confirmRights: ConfirmRights;
+  deadline: number;
+};
+
+/** Keep the saved turn and the private keys with the access decision that admitted it. */
+export type RememberAdmission = {
+  evidence: Evidence;
+  rights: Rights;
+  deadline: number;
+  readiness: Awaited<ReturnType<typeof personalMemoryReadiness>> | undefined;
+  memory: Awaited<ReturnType<typeof prepareLoadedMemory>> | undefined;
+  rows: StoredEvent[] | undefined;
+};

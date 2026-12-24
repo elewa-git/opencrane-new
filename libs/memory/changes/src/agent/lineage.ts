@@ -1,14 +1,16 @@
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { memoryReferences, type MemoryContext,
-  type parseMemoryRequest } from '@opencrane/models';
+import { memoryReferences, type MemoryContext } from '@opencrane/models';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
-import type { readRecallContext } from '@opencrane/memory-recall/delivery';
+
+import type {
+  ConfirmRights, Evidence, Input, Reference, RememberLineageAccess,
+} from './admission.types.ts';
+
+export type { RememberLineageAccess } from './admission.types.ts';
 
 const turnData = z.object({ turnId: z.string() });
-type Evidence = Awaited<ReturnType<typeof readRecallContext>>;
-type Reference = NonNullable<Evidence['chat']['memoryContext']>['references'][number];
 
 /** Distinguish revisions with the same id in different scopes. */
 function referenceKey(reference: Reference) {
@@ -66,7 +68,7 @@ function checkTargetEvidence(operation: MemoryContext['operation'], dependencies
 
 /** Check access before and after reading changes to the turn. */
 function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, dependencies: Reference[], confirmRights: () => Promise<unknown>,
+  evidence: Evidence, dependencies: Reference[], confirmRights: ConfirmRights,
   deadline: number, target?: Reference) {
   checkEvidence(context, evidence, dependencies, target);
   const confirmChanges = confirmLineageChanges(options, context, evidence, confirmRights, deadline);
@@ -78,11 +80,6 @@ function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
   return confirm;
 }
 
-export type RememberLineageAccess = {
-  confirmRights: () => Promise<unknown>;
-  deadline: number;
-};
-
 /** Keep the first access check and verify the revisions behind this new fact. */
 export function confirmRememberLineage(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, dependencies: Reference[], access: RememberLineageAccess) {
@@ -93,7 +90,7 @@ export function confirmRememberLineage(options: MemoryOptions, context: MemoryCo
 
 /** Watch for conversation closure and changes to this turn since it loaded its input. */
 function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, confirmRights: () => Promise<unknown>, deadline: number) {
+  evidence: Evidence, confirmRights: ConfirmRights, deadline: number) {
   /** Refuse stale or withdrawn input even if the original grant was valid. */
   async function confirm() {
     // Read only changes since the saved evidence, including participation-stream closure.
@@ -122,10 +119,9 @@ function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
   return confirm;
 }
 
-type Input = ReturnType<typeof parseMemoryRequest>['input'];
 /** Check the proof and target before allowing a correction or deletion. */
 export async function checkAgentChange(options: MemoryOptions, context: MemoryContext,
-  evidence: Evidence, input: Input, secret: string, confirmRights: () => Promise<unknown>,
+  evidence: Evidence, input: Input, secret: string, confirmRights: ConfirmRights,
   deadline: number, preparedRows?: StoredEvent[]) {
   if (!input) {
     return;

@@ -11,6 +11,7 @@ the person's access again before returning a receipt.
 
 ## Main files
 
+- [admission.types.ts](admission.types.ts) ties the request to the original turn and rights.
 - [lineage.ts](lineage.ts) checks the earlier facts a change depends on.
   It also checks that the turn is still open.
 - [remember.ts](remember.ts) checks a new fact, saves it and confirms

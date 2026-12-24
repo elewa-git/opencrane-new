@@ -1,26 +1,13 @@
 import type { RememberReply } from '../tool-receipts.types.ts';
-import type { StoredEvent } from '@opencrane/event-store';
-import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
-  from '@opencrane/models';
+import type { MemoryContext } from '@opencrane/models';
 import type { MemoryOptions } from '@opencrane/memory';
-import type { personalMemoryReadiness } from '@opencrane/isolation';
-import type { readRecallContext } from '@opencrane/memory-recall/delivery';
+import type { RememberAdmission, RememberInput } from './admission.types.ts';
 import { confirmRememberLineage } from './lineage.ts';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { remember } from '../commands.ts';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
-export type RememberAdmission = {
-  evidence: Awaited<ReturnType<typeof readRecallContext>>;
-  rights: Awaited<ReturnType<typeof memoryRights>>;
-  deadline: number;
-  readiness: Awaited<ReturnType<typeof personalMemoryReadiness>> | undefined;
-  memory: Awaited<ReturnType<typeof prepareLoadedMemory>> | undefined;
-  rows: StoredEvent[] | undefined;
-};
-
-type RememberInput = Extract<NonNullable<ReturnType<typeof parseMemoryRequest>['input']>,
-  { operation: 'remember' }>;
+export type { RememberAdmission } from './admission.types.ts';
 
 /** Withhold the saved receipt if the requester lost access during the append. */
 export async function rememberToolResult(options: MemoryOptions, secret: string,
