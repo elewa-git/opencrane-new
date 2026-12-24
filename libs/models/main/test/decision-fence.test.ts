@@ -3,6 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import { grantGivenDataSchema } from '@opencrane/events-grants';
 import { setTimeout as delay } from 'node:timers/promises';
 import { decideApproval, readApproval } from '../src/index.ts';
 import { reviewCatalogue, catalogueEvidence, fixture, toolEvidence } from './fixture.ts';
@@ -666,8 +667,8 @@ async function prepareTeamGrant(setup: Fixture, route: 'model' | 'mcp',
   const directGrant = routeInjection(route, grantRevoked);
   const revoked = await setup.append(directGrant.subject, directGrant.type, directGrant.data);
   await setup.auth.handler.handle(revoked, setup.db);
-  const permission = await setup.auth.use('person', 'alice',
-    String(teamGrant.data['resourceType']), String(teamGrant.data['resourceId']));
+  const resource = grantGivenDataSchema.parse(teamGrant.data);
+  const permission = await setup.auth.use('person', 'alice', resource.resourceType, resource.resourceId);
   expect(permission.allowed).toBe(true);
 }
 
