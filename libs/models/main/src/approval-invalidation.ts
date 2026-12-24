@@ -1,9 +1,6 @@
 /** @file Check that a saved approval still covers this turn, member and tool. */
-import type { z } from 'zod';
-
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
@@ -12,20 +9,7 @@ import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 
 import { approvalGrantRevoked, approvalPolicyChange, approvalTakenOver }
   from './approval-cancellation.ts';
-
-/** Keep the saved conversation and the position covered by that read together. */
-export type ApprovalConversationSnapshot = {
-  conversationRows?: StoredEvent[] | undefined;
-  conversationPosition?: number | undefined;
-};
-
-/** Bind one approval to a request, its saved position and a time limit for access checks. */
-export type ApprovalInvalidationRead = {
-  request: z.infer<typeof toolApprovalRequestedDataSchema>;
-  requestPosition: number;
-  deadline: number;
-  snapshot: ApprovalConversationSnapshot;
-};
+import type { ApprovalInvalidationRead } from './approval-invalidation.types.ts';
 
 const supersedingEvents: readonly string[] = [
   ConversationEventType.Closed,

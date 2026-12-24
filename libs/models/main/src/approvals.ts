@@ -17,8 +17,9 @@ import {
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,
-  type ApprovalInvalidationRead } from './approval-invalidation.ts';
+import { approvalInvalidation, invalidatesApproval } from './approval-invalidation.ts';
+import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
+  from './approval-invalidation.types.ts';
 import { approvalPolicyChange } from './approval-cancellation.ts';
 export { invalidatesApproval } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
