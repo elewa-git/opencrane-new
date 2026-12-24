@@ -3242,7 +3242,7 @@ const saveFault = {
   LostReply: 'lost_reply',
   Outage: 'outage',
   LostStart: 'lost_start',
-  Decision: 'decision',
+  ChangedApproval: 'decision',
   Silo: 'silo',
   Start: 'start',
   Generation: 'generation',
@@ -3283,7 +3283,7 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number])
         }
         if (mode === saveFault.Silo)
           copy.event.silo = 'other';
-        if (mode === saveFault.Decision && copy.event.type === DecisionEventType.Recorded) {
+        if (mode === saveFault.ChangedApproval && copy.event.type === DecisionEventType.Recorded) {
           copy.event.id = 'foreign-decision';
         }
         if (copy.event.type === DecisionEventType.ToolDispatchStarted) {
