@@ -5,7 +5,7 @@ import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tool
 import { claimHostedImageScan, writeHostedAdmission }
   from '@opencrane/tools-catalogue/image-admission-writer';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
-import { scanHostedImageAttempt } from './image-walk.mjs';
+import { scanHostedImageAttempt } from '@opencrane/tools-images-malware/walk';
 
 const unavailable = Object.freeze({ verdict: MalwareVerdict.Unavailable, reasonCode: 'image_scan_unavailable' });
 

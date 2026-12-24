@@ -482,7 +482,7 @@ image walk adds objects to its private proof set. Its checker cannot add an
 object.
 
 [Image scan evidence](src/hosted/image-scan-evidence.ts) checks membership
-of the private set held by [the image walk](../../../infra/clamav/image-walk.mjs).
+of the private set held by [the image walk](../images/malware/src/image-walk.mjs).
 The checker cannot add objects to that set.
 
 Append validation refuses any principal other than system/models. The fold keeps

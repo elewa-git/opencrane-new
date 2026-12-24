@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { test, vi } from 'vitest';
 import { scanHostedImage, scanHostedImageAttempt, checkImagePartCoverage, malwareReceipt }
-  from '../infra/clamav/image-walk.mjs';
+  from '@opencrane/tools-images-malware/walk';
 import { hasAuthenticatedImageEvidence }
   from '../libs/tools/catalogue/src/hosted/image-scan-evidence.ts';
 
@@ -31,7 +31,7 @@ async function mockFileSystem(importOriginal) {
 vi.mock('node:fs/promises', mockFileSystem);
 
 const execute = promisify(execFile);
-const walker = fileURLToPath(new URL('../infra/clamav/image-walk.py', import.meta.url));
+const walker = fileURLToPath(new URL('../libs/tools/images/malware/src/image-walk.py', import.meta.url));
 
 const eicar = Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*');
 const scanner = { imageDigest: `sha256:${'a'.repeat(64)}`,

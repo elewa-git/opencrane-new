@@ -10,7 +10,7 @@ import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-rea
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sharedCertificates } from '../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../infra/clamav/service.mjs';
-import { scanImagePart } from '../infra/clamav/image-client.mjs';
+import { scanImagePart } from '@opencrane/tools-images-malware/client';
 import { runHostedImageScan, runAndWriteHostedImageCheck, savedResultMatches }
   from '../infra/clamav/image-worker.mjs';
 import { envelope } from '@opencrane/event-store/model-event';

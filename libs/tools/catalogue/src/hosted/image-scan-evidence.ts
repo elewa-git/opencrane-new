@@ -1,5 +1,5 @@
 import { hasAuthenticatedImageEvidence as issuedByImageWalk }
-  from '../../../../../infra/clamav/image-walk.mjs';
+  from '@opencrane/tools-images-malware/walk';
 
 export type AuthenticatedImageEvidence = {
   silo: string;

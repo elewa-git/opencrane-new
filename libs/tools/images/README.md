@@ -19,6 +19,8 @@ the receipts from three checks. Use
 and make sure the image files match the signed digest. Then
 [check the licences](licences/README.md) in the same image bytes and
 [look up vulnerabilities](vulnerabilities/README.md) in that package list.
+The [malware check](malware/README.md) sends every file in every layer to
+the silo's private scanner. Only this check may issue proof of a clean scan.
 
 ## How it connects
 
@@ -35,5 +37,5 @@ Run the type check from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/images/contracts -w libs/tools/images/verification -w libs/tools/images/inputs
-nice -n 10 npm run typecheck -w libs/tools/images/licences -w libs/tools/images/vulnerabilities
+nice -n 10 npm run typecheck -w libs/tools/images/licences -w libs/tools/images/vulnerabilities -w libs/tools/images/malware
 ```
