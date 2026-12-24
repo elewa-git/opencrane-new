@@ -5,6 +5,13 @@ Import the [provider definitions](src/providers.ts) from
 definitions in catalogue order. Only `provider.managed_calls_enabled` belongs
 to the budget stream. The other nine use the provider stream.
 
+## Shared choices
+
+Use [the saved choices](src/choices.ts) through
+`@opencrane/events-models-providers/choices`. `ProviderEventType` also names
+the two records that trigger the first default selection. The service name,
+binding target and state schemas expose lower-case keys for Protocol.
+
 ## Provider settings
 
 - Provider IDs use [recordIdSchema](../../fields/src/ids.ts) from `@opencrane/events-fields/ids`.

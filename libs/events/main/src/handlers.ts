@@ -1,4 +1,5 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+import { ProviderEventType } from '@opencrane/events-models-providers/choices';
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 
 import { ConversationEventType } from './chat-event-type.ts';
@@ -58,7 +59,10 @@ export const handlerSubscriptions = {
   /** Record the initial owner when the silo is set up. */
   "seed-ownership": ["silo.owner_bootstrapped"],
   /** Choose the first verified provider default without replacing a saved choice. */
-  "seed-provider-default": ["provider.verification_recorded", "provider.models_selected"],
+  "seed-provider-default": [
+    ProviderEventType.VerificationRecorded,
+    ProviderEventType.ModelsSelected,
+  ],
   /** Set up initial access for a member or assistant without overriding later revocations. */
   "seed-model-grants": ["member.joined", "silo.owner_bootstrapped", "assistant.created",
     "onboarding.completed"],
