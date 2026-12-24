@@ -93,14 +93,19 @@ export function familyCondition(family: NonNullable<AuditFilter['family']>,
 }
 
 /** Apply the default page size and reject out-of-range limits before querying the audit table. */
-export function checkedAuditLimit(value: number | undefined): number {
-  const limit = value ?? 20;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('Invalid audit limit');
+export function checkedAuditLimit(value: number | undefined): number
+{
+  const defaultLimit = 20;
+  const maximumLimit = 50;
+  const limit = value ?? defaultLimit;
+  if (!Number.isInteger(limit) || limit < 1 || limit > maximumLimit)
+    throw new Error('Invalid audit limit');
   return limit;
 }
 
 /** Match related records by request, permit or an otherwise unlinked turn. */
-export function evidenceCondition(alias: string): string {
+export function evidenceCondition(alias: string): string
+{
   return `(${alias}.request_id = $3 OR ${alias}.permit_id = $4 OR
     (${alias}.conversation_id = $5 AND ${alias}.turn_id = $6 AND
       ${alias}.request_id IS NULL AND ${alias}.permit_id IS NULL AND
@@ -108,7 +113,8 @@ export function evidenceCondition(alias: string): string {
 }
 
 /** Keep changes to allowed destinations separate from reports made by the relay. */
-export function isDestinationRule(event: EventEnvelope) {
+export function isDestinationRule(event: EventEnvelope)
+{
   return ['egress.destination_allowed', 'egress.destination_revoked',
     'egress.domains_set'].includes(event.type);
 }
