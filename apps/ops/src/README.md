@@ -13,6 +13,7 @@ verify a code change without starting a replay.
 ## Main files
 
 - [Provisioning](provisioning/README.md) prepares the stream and the consumer that tracks delivery.
+- [Dispatcher](dispatcher/README.md) prepares the database pools and subscription upgrades.
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/main/src/dispatcher/README.md).
 - [Memory cleanup](../../../libs/memory/changes/src/cleanup/README.md) verifies that
   corrections and deletions have removed old keys and search results.
@@ -21,7 +22,7 @@ verify a code change without starting a replay.
   and [computer suspension](../../../libs/computers/lifecycle/src/departure.ts).
 - [Agents](../../../libs/agents/personal/onboarding/src/welcome/README.md) checks and recovers welcome answers.
 - [Table workers and computer watchers share a read failure check](../../../libs/handlers/main/src/recovery/README.md).
-- [projection-reader.ts](projection-reader.ts) resumes a live read without repeating a table update.
+- [Projector](projector/README.md) resumes a live read without repeating a table update.
 - [Computer lifecycle](../../../libs/computers/lifecycle/src/README.md) provides the
   reactions and watcher that the worker runs for assistant computers.
 - [hosted-image-inputs.ts](hosted-image-inputs.ts) supplies trusted settings for the

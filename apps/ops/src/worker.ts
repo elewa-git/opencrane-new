@@ -36,13 +36,13 @@ import {
 import { McpKubernetes } from '@opencrane/isolation';
 import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@opencrane/tools';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
-import { connectDispatcherDb } from './dispatcher-database.ts';
+import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
-import { createLiveProjectionRunner } from './projection-reader.ts';
+import { createLiveProjectionRunner } from './projector/projection-reader.ts';
 import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';

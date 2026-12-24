@@ -18,7 +18,7 @@ open in each worker slot and check that queue queries still finish.
 ## How it connects
 
 The [worker fixture](../README.md) runs the real dispatcher. Its
-[database configuration](../../../src/dispatcher-database.ts) reserves
+[database configuration](../../../src/dispatcher/dispatcher-database.ts) reserves
 connections for queue operations separately from reaction work.
 
 ## How to run or test it

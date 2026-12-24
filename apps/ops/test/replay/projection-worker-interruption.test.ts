@@ -4,7 +4,7 @@ import { event, TimeoutError } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { members, ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
-import { createLiveProjectionRunner } from '../../src/projection-reader.ts';
+import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';
 
 const invite: StoredEvent = {
   sequence: 1, event: event('invite', 'member-alice', 'member.invited'),

@@ -7,7 +7,7 @@ import { dispatcherHandlerNames, handlerWorkerConcurrency } from '@opencrane/han
 import { connectComputers, connectMcpCatalogue, connectMemberFeed,
   connectProjectionDb } from '@opencrane/projections';
 
-import { connectDispatcherDb } from '../../../src/dispatcher-database.ts';
+import { connectDispatcherDb } from '../../../src/dispatcher/dispatcher-database.ts';
 
 const installedConnectionLimit = 95;
 const dispatcherConnectionLimit = 27;

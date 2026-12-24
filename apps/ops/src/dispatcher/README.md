@@ -1,0 +1,30 @@
+# Dispatcher setup
+
+The dispatcher gives each reaction a place to hold its database transaction.
+It must still be able to record new jobs when all the reactions are busy.
+
+## What it is responsible for
+
+Open separate PostgreSQL pools for reactions and short queue queries.
+Let an operator preview or apply changes to the list of event subscriptions
+without running any reactions.
+
+## Main files
+
+- [Dispatcher database](dispatcher-database.ts) reserves connections for
+  reactions and a dispatcher lock. It closes both pools on shutdown.
+- [Subscription upgrade](upgrade-handlers.ts) checks the command arguments
+  before opening a database or connecting to the event log.
+
+## How it connects
+
+The [live worker](../worker.ts) and the [operator command](../ops.ts) use
+the same [handler selection](../../../../libs/handlers/main/src/dispatcher/README.md).
+[Handlers](../../../../libs/handlers/main/README.md) owns job delivery and
+the upgrade procedure. Ops opens the connections and controls their lifetime.
+
+## How to run or test it
+
+Follow the [upgrade guide](../../README.robot.md#handler-subscription-upgrade)
+before changing subscriptions. With a disposable PostgreSQL database, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/workers/database/`.

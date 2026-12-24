@@ -8,7 +8,7 @@ import { EventReadTimeoutError, ProjectionRunner,
   type Db, type EventSource, type Projection, type Query,
   type RecoverProjectionRead } from '@opencrane/projections';
 import { afterEach, expect, it, vi } from 'vitest';
-import { createLiveProjectionRunner } from '../../src/projection-reader.ts';
+import { createLiveProjectionRunner } from '../../src/projector/projection-reader.ts';
 
 function saved(sequence: number, delta = false): StoredEvent {
   const type = delta ? 'agent.message_delta' : 'message.posted';
