@@ -13,7 +13,7 @@ without running any reactions.
 
 - [Dispatcher database](dispatcher-database.ts) reserves connections for
   reactions and a dispatcher lock. It closes both pools on shutdown.
-- [Failed jobs](jobs.ts) lists failed originals or cancels a single job at the operator's request.
+- The [jobs command](jobs.ts) lists failed originals or cancels one at the operator's request.
 - [Upgrade options](upgrade-options.ts) lists the command and the flags the operator can use.
 - [Subscription upgrade](upgrade-handlers.ts) checks the command arguments
   before opening a database or connecting to the event log.
@@ -22,7 +22,7 @@ without running any reactions.
 
 The [live worker](../worker.ts) and the [operator command](../ops.ts) use
 the same [handler selection](../../../../libs/handlers/main/src/dispatcher/README.md).
-[Failed jobs](../../../../libs/handlers/jobs/README.md) queries the queue and applies
+The [jobs package](../../../../libs/handlers/jobs/README.md) queries the queue and applies
 cancellations. [Handlers](../../../../libs/handlers/main/README.md) owns job delivery and
 the upgrade procedure. Ops opens the connections and controls their lifetime.
 

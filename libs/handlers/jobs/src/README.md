@@ -9,8 +9,9 @@ matches the operator's request.
 
 ## Main files
 
-- [Queue operations](jobs.ts) lists original jobs for the operator and subscription upgrade and cancels one job.
-- [Job reports](jobs.types.ts) describes the fields returned to callers.
+- [Queue operations](jobs.ts) list failed originals for operators and upgrades.
+  Only the operator can request cancellation.
+- [Job reports](jobs.types.ts) describe the fields returned to callers.
 
 ## How it connects
 

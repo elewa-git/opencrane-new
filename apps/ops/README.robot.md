@@ -416,6 +416,15 @@ computer stream with suspension. A live turn prevents suspension; competing
 start/suspend commands use that stream's conditional append. An unexecuted message
 whose delivery loses to suspension is delivered again after wake.
 
+## Inspect failed jobs
+
+Set `DATABASE_URL` to the dispatcher's queue database. Run `npm run ops -- jobs`
+to list failed originals. To cancel a failed original deliberately, run
+`npm run ops -- jobs --cancel <id>` with the UUID from the report.
+The [job contract](../../libs/handlers/jobs/README.robot.md) describes both
+responses. Cancellation releases later work on the same stream. The operator
+must check the cause of the failure before deciding whether to retry or cancel.
+
 ## Handler subscription upgrade
 
 This command updates the saved list of enabled handlers and the event types they

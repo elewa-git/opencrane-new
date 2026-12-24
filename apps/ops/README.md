@@ -88,6 +88,9 @@ Not built yet:
    upgrade tool adds jobs for changed subscriptions while retaining completed work.
    Startup and upgrades use the same list of jobs from [Handlers](../../libs/handlers/README.md).
    Startup waits for the required upgrade before starting workers.
+8. **A job uses its last retry.** An operator checks the
+   [failed jobs report](../../libs/handlers/jobs/README.md). Cancelling an original
+   lets later work on that stream proceed. A diagnostic copy stays available.
 
 ## How to run or test it
 

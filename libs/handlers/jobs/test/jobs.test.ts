@@ -43,10 +43,10 @@ afterEach(closeQueue);
 async function compareReports()
 {
   const details = await listFailedJobs(storage.db);
-  const reason = 'offline';
+  const serviceOffline = 'offline';
   const expected = [
     { id: oldest, name: 'alpha', stream: null, retry_count: 1, output: 'timeout' },
-    { id: newest, name: 'alpha', stream: 'next', retry_count: 2, output: { reason } },
+    { id: newest, name: 'alpha', stream: 'next', retry_count: 2, output: { reason: serviceOffline } },
     { id: lastQueue, name: 'zulu', stream: 'last', retry_count: 3, output: null },
   ];
   const report = expect(details);

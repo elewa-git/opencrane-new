@@ -11,7 +11,7 @@ interruptions.
 ## Main files
 
 - [Dispatcher settings](dispatcher/README.md) select enabled reactions for startup and upgrades.
-- [Failed jobs](../../jobs/README.md) supplies the short report for subscription upgrades.
+- The [jobs package](../../jobs/README.md) supplies the short report for subscription upgrades.
 - [Read recovery](../../recovery/README.md) identifies interruptions that workers can retry.
 - [`dispatcher.ts`](dispatcher.ts) routes incoming events to registered work.
 - [`scan.ts`](dispatcher/scan.ts) defines the function a hosted image check calls.

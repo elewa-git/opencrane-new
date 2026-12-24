@@ -2,8 +2,8 @@
 
 ## What this is
 
-List jobs that have used up their retries. Let an operator cancel one failed
-job after checking why the worker could not finish it.
+List and cancel failed jobs without touching diagnostic copies. An operator
+can see why a worker stopped retrying before deciding whether to cancel a job.
 
 ## Where it fits
 
@@ -18,7 +18,7 @@ access the pg-boss queue in PostgreSQL.
 flowchart LR
   ops["Ops command"] -->|requests a report or cancellation| jobs["Failed jobs"]
   upgrade["Subscription upgrade"] -->|requests the short report| jobs
-  jobs -->|reads or cancels one original| postgres["PostgreSQL queue"]
+  jobs -->|lists originals or cancels one| postgres["PostgreSQL queue"]
 ```
 
 ## What it is responsible for
@@ -48,8 +48,22 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/handlers/main/test/upgrade.test.ts
 Run `npm run ops -- jobs` with the dispatcher's database settings to
 inspect failures without changing the queue.
 
+A service that already has a queue connection can count failed originals
+without opening another connection.
+
+```ts
+import { listFailedJobs } from '@opencrane/handlers-jobs';
+import type { Query } from '@opencrane/projections/db';
+
+async function countFailedJobs(db: Query)
+{
+  const jobs = await listFailedJobs(db);
+  return jobs.length;
+}
+```
+
 ## Where to read more
 
 - [Queue tests](test/README.md) check report ordering and cancellation in PostgreSQL.
-- [Queue operations](src/README.md) describes the queries and return types.
+- [Queue operations](src/README.md) describe the queries and return types.
 - [Operator contract](README.robot.md) gives the fields and cancellation rules.
