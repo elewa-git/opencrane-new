@@ -15,8 +15,6 @@ import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
 import { buildIntegrationFacts } from './facts/integration-facts-map';
 import { findIntegrationRow, needsReview } from '../register/integration-filters';
-import { publicationMessage, publicationHeading, publicationKind,
-  publicationStatusMessage } from './integration-status';
 import { PublicationChangeState, PublicationResult } from './integration-status.types';
 import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';
 import { ToolsReadState } from './facts/integration-facts.types';
@@ -24,9 +22,6 @@ import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
   toolChangeSummary } from '../comparison/tool-changes';
 import { ToolAccount, type AccountReviewChoice } from '../policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from '../publication/review-command';
-
-const oneTool = 'tool';
-const severalTools = 'tools';
 
 /** Read one server and follow its current review through publication or refusal. */
 export class IntegrationDetailStore
@@ -144,22 +139,6 @@ export class IntegrationDetailStore
     }
     const selectedPolicy = { ...policy, ...choice, identityTool: choice.identityTool };
     this.policyValue.set(selectedPolicy);
-  }
-
-  /** Explain the next step after a review or publication attempt. */
-  readonly changeMessage = publicationMessage;
-  /** Identify which publication result the member is viewing. */
-  readonly publicationHeading = publicationHeading;
-  /** Select the notice style for the publication result. */
-  readonly publicationKind = publicationKind;
-  /** Explain the current availability of the published tools. */
-  readonly publicationMessage = publicationStatusMessage;
-
-  /** Show the shorter status panel once the publication process has started. */
-  compactPublication(): boolean
-  {
-    const state = this.changeState();
-    return state !== PublicationChangeState.Loading && state !== PublicationChangeState.Disabled && state !== PublicationChangeState.Failed;
   }
 
   /** Bind the review to the current tools and wait for its receipt before publishing. */
@@ -375,56 +354,6 @@ export class IntegrationDetailStore
     removeStoredPublication(this.serverId());
   }
 
-  /** Announce the current read or publication result to assistive technology. */
-  announcementText(): string
-  {
-    if (this.refreshing())
-      return 'Refreshing integration…';
-    if (this.state() === DetailState.Loading)
-      return 'Loading integration…';
-    if (this.state() === DetailState.Failed && this.row()) {
-      return "Couldn't load this integration. The details below are from the last successful read.";
-    }
-    if (this.state() === DetailState.Failed)
-      return "Couldn't load this integration.";
-    if (this.toolsReadState() === ToolsReadState.Failed || this.toolsReadState() === ToolsReadState.ListFailed) {
-      return "Couldn't check the tool policy.";
-    }
-    if (this.state() === DetailState.Access)
-      return 'You no longer have access to Integrations.';
-    if (this.state() === DetailState.NotFound)
-      return 'Integration not found.';
-    if (this.toolsReadState() === ToolsReadState.Loaded)
-      return 'Integration details loaded.';
-    return '';
-  }
-
-  /** Count the reviewed tools for the summary shown to the administrator. */
-  toolsReviewedCount(): number
-  {
-    const policy = this.policy();
-    if (!policy)
-      return 0;
-    let count = 0;
-    for (const tool of policy.tools) {
-      if (tool.reviewed)
-        count += 1;
-    }
-    return count;
-  }
-
-  /** Explain which settings the administrator can review before publication. */
-  reviewDetail(): string
-  {
-    const policy = this.policy();
-    if (!policy)
-      return 'Nothing is available to an assistant yet.';
-    const count = this.toolsReviewedCount();
-    const total = policy.tools.length;
-    const noun = total === 1 ? oneTool : severalTools;
-    return `Nothing is available to an assistant yet. ${count} of ${total} ${noun} reviewed.`;
-  }
-
   /** Display the starting permission choice for each tool under review. */
   readonly initialMode = initialToolMode;
 
@@ -447,16 +376,6 @@ export class IntegrationDetailStore
     if (!policy?.catalogue)
       return false;
     return policy.expiresAt === null || Date.parse(policy.expiresAt) <= Date.now();
-  }
-
-  /** Use the catalogue check time when available to date the displayed details. */
-  checkedTime(): string
-  {
-    const checkedAt = this.policy()?.catalogue?.checkedAt ?? this.policy()?.checkedAt;
-    if (!checkedAt)
-      return 'unknown';
-    return new Date(checkedAt).toLocaleString('en-GB', { dateStyle: 'medium',
-      timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
   }
 
   /** Compare the relevant saved versions before showing what changed. */

@@ -19,7 +19,7 @@
   </nav>
 }
 <div class="status-region" role="status" aria-live="polite" aria-atomic="true">
-  <span class="sr-only">{{ store.announcementText() }}</span>
+  <span class="sr-only">{{ announcementText() }}</span>
 </div>
 @if (store.state() === DetailState.Failed && store.row() && !store.refreshing()) {
   <div class="detail-failure" aria-hidden="true">
@@ -61,10 +61,10 @@
   </section>
 } @else if (store.row(); as integration) {
   @if (view() === IntegrationView.Changes) {
-    @if (store.compactPublication()) {
+    @if (compactPublication()) {
       <header class="detail-heading">
         <div class="heading-copy">
-          <h1>{{ store.publicationHeading(store.changeState(), integration.name) }}</h1>
+          <h1>{{ publicationHeading(store.changeState(), integration.name) }}</h1>
           <p>{{ integration.name }}</p>
         </div>
       </header>
@@ -72,7 +72,7 @@
       @if (store.changeState() === PublicationChangeState.Conflict) {
         <section class="draft-notice publication-conflict" role="status">
           <h2>Access changed while you were editing</h2>
-          <p>{{ store.changeMessage(store.changeState(), !!initialPolicy()) }} Nothing has been overwritten.</p>
+          <p>{{ changeMessage(store.changeState(), !!initialPolicy()) }} Nothing has been overwritten.</p>
           <div class="actions">
             @if (initialPolicy()) {
               <a class="button primary" [href]="'/org/integrations/' + serverId() + '/tools'">
@@ -87,16 +87,16 @@
           </div>
         </section>
       } @else {
-        <section class="publication-notice" [class.publication-unknown]="store.publicationKind(store.changeState()) === PresentationState.Unknown"
+        <section class="publication-notice" [class.publication-unknown]="publicationKind(store.changeState()) === PresentationState.Unknown"
           role="status">
-          <oc-shared-state [kind]="store.publicationKind(store.changeState())" [message]="store.publicationMessage(store.changeState(), !!initialPolicy())"
-            [detail]="store.publicationKind(store.changeState()) === PresentationState.Unknown
+          <oc-shared-state [kind]="publicationKind(store.changeState())" [message]="publicationMessage(store.changeState(), !!initialPolicy())"
+            [detail]="publicationKind(store.changeState()) === PresentationState.Unknown
               ? uncertainPublication
               : undefined"
             [changeReference]="store.changeRef()"
-            [showAction]="store.publicationKind(store.changeState()) === PresentationState.Unknown && !!store.changeRef()"
+            [showAction]="publicationKind(store.changeState()) === PresentationState.Unknown && !!store.changeRef()"
             (action)="store.checkPublicationChange()" />
-          @if (store.publicationKind(store.changeState()) === PresentationState.Unknown && !store.changeRef()) {
+          @if (publicationKind(store.changeState()) === PresentationState.Unknown && !store.changeRef()) {
             <button class="button primary" type="button" (click)="store.refresh()">
               {{ store.changeState() === PublicationChangeState.ReviewUnconfirmed ? 'Review again' : 'Refresh' }}
             </button>
@@ -113,7 +113,7 @@
       <div class="heading-copy">
         <h1>{{ initialPolicy() ? 'Review before publishing' : 'Review tool publication' }}</h1>
         <p>{{ integration.name }} ·
-          {{ store.policy() ? 'Last successful check ' + store.checkedTime() : 'Tool policy not checked' }}</p>
+          {{ store.policy() ? 'Last successful check ' + checkedTime() : 'Tool policy not checked' }}</p>
       </div>
       <div class="actions">
         <a class="button secondary" [href]="'/org/integrations/' + integration.serverId">Back</a>
@@ -127,7 +127,7 @@
     @if (store.toolsReadState() === ToolsReadState.Failed && !store.refreshing()) {
       <div class="policy-failure" aria-hidden="true">
         <oc-shared-state [kind]="PresentationState.Failed" message="Couldn't check the tool policy."
-          [detail]="store.policy() ? 'Showing rows from the last successful read: ' + store.checkedTime()
+          [detail]="store.policy() ? 'Showing rows from the last successful read: ' + checkedTime()
             : missingComparison"
           [showAction]="false" />
       </div>
@@ -143,12 +143,12 @@
     }
     @if (store.checkExpired()) {
       <div class="draft-notice">
-        Last check expired: the last successful check was {{ store.checkedTime() }}.
+        Last check expired: the last successful check was {{ checkedTime() }}.
         Calls stay paused until a fresh check passes.
       </div>
     }
     @if (store.changeState() === PublicationChangeState.Failed) {
-      <p class="draft-notice" role="status">{{ store.changeMessage(store.changeState(), !!initialPolicy()) }}</p>
+      <p class="draft-notice" role="status">{{ changeMessage(store.changeState(), !!initialPolicy()) }}</p>
     }
     @if (store.comparison(); as changes) {
       <section class="changes-list" aria-label="Changed tools">
@@ -247,17 +247,17 @@
           {{ integration.name }} is paused{{ store.toolsChanged(store.policy()) ? ': its tools changed' : '' }}
         </h2>
       <p>{{ store.driftSummary(store.comparison()) }}</p>
-      <p>Last successful check {{ store.checkedTime() }}</p>
+      <p>Last successful check {{ checkedTime() }}</p>
     </div>
   } @else if (store.needsReview(integration)) {
     <div class="draft-notice">
       <oc-shared-state [kind]="PresentationState.Draft" message="Draft — review not finished"
-        [detail]="store.reviewDetail()" [showAction]="false" />
+        [detail]="reviewDetail()" [showAction]="false" />
     </div>
   }
   @if (store.checkExpired()) {
     <div class="draft-notice">
-      Last check expired: the last successful check was {{ store.checkedTime() }}.
+      Last check expired: the last successful check was {{ checkedTime() }}.
       Calls stay paused until a fresh check passes.
     </div>
   }

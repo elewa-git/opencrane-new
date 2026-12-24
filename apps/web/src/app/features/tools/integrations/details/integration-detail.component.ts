@@ -7,6 +7,8 @@ import type { ToolPolicy } from '@opencrane/protocol';
 import {
   DetailState, IntegrationView,
 } from '../../../../../../state/tools/details/integration-detail.types';
+import { publicationMessage, publicationHeading, publicationKind,
+  publicationStatusMessage } from '../../../../../../state/tools/details/integration-status';
 import { PublicationChangeState }
   from '../../../../../../state/tools/details/integration-status.types';
 import { ToolsReadState }
@@ -21,6 +23,9 @@ import { IntegrationsAccessLostComponent } from '../../elements/integrations-acc
 import { AccountReviewComponent } from '../review/account-review.component';
 import { InitialReviewConfirmationComponent } from '../review/initial-review-confirmation.component';
 import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-view';
+
+const oneTool = 'tool';
+const severalTools = 'tools';
 
 /** Keep the selected tool server in view while a saved publication is checked. */
 @Component({
@@ -61,6 +66,85 @@ export class IntegrationDetailComponent implements OnInit, OnDestroy
       focusHeaderRefresh: this.focusHeaderRefresh.bind(this),
     },
   );
+
+  /** Explain the next step after a review or publication attempt. */
+  protected readonly changeMessage = publicationMessage;
+  /** Identify which publication result the member is viewing. */
+  protected readonly publicationHeading = publicationHeading;
+  /** Select the notice style for the publication result. */
+  protected readonly publicationKind = publicationKind;
+  /** Explain the current availability of the published tools. */
+  protected readonly publicationMessage = publicationStatusMessage;
+
+  /** Show the shorter status panel once the publication process has started. */
+  protected compactPublication(): boolean
+  {
+    const state = this.store.changeState();
+    return state !== PublicationChangeState.Loading
+      && state !== PublicationChangeState.Disabled
+      && state !== PublicationChangeState.Failed;
+  }
+
+  /** Announce the current read or publication result to assistive technology. */
+  protected announcementText(): string
+  {
+    if (this.store.refreshing())
+      return 'Refreshing integration…';
+    if (this.store.state() === DetailState.Loading)
+      return 'Loading integration…';
+    if (this.store.state() === DetailState.Failed && this.store.row()) {
+      return "Couldn't load this integration. The details below are from the last successful read.";
+    }
+    if (this.store.state() === DetailState.Failed)
+      return "Couldn't load this integration.";
+    if (this.store.toolsReadState() === ToolsReadState.Failed || this.store.toolsReadState() === ToolsReadState.ListFailed) {
+      return "Couldn't check the tool policy.";
+    }
+    if (this.store.state() === DetailState.Access)
+      return 'You no longer have access to Integrations.';
+    if (this.store.state() === DetailState.NotFound)
+      return 'Integration not found.';
+    if (this.store.toolsReadState() === ToolsReadState.Loaded)
+      return 'Integration details loaded.';
+    return '';
+  }
+
+  /** Count the reviewed tools for the summary shown to the administrator. */
+  private toolsReviewedCount(): number
+  {
+    const policy = this.store.policy();
+    if (!policy)
+      return 0;
+    let count = 0;
+    for (const tool of policy.tools) {
+      if (tool.reviewed)
+        count += 1;
+    }
+    return count;
+  }
+
+  /** Explain which settings the administrator can review before publication. */
+  protected reviewDetail(): string
+  {
+    const policy = this.store.policy();
+    if (!policy)
+      return 'Nothing is available to an assistant yet.';
+    const count = this.toolsReviewedCount();
+    const total = policy.tools.length;
+    const noun = total === 1 ? oneTool : severalTools;
+    return `Nothing is available to an assistant yet. ${count} of ${total} ${noun} reviewed.`;
+  }
+
+  /** Use the catalogue check time when available to date the displayed details. */
+  protected checkedTime(): string
+  {
+    const policy = this.store.policy();
+    const checkedAt = policy?.catalogue?.checkedAt ?? policy?.checkedAt;
+    if (!checkedAt)
+      return 'unknown';
+    return new Date(checkedAt).toLocaleString('en-GB', { dateStyle: 'medium',
+      timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+  }
 
   /** Open the current server and recover any publication already in progress. */
   ngOnInit(): void
