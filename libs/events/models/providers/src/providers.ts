@@ -6,11 +6,9 @@ import { secretRefSchema } from '@opencrane/events-connections/secret-reference'
 import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 
-/** Use a record ID to identify the connection that supplies a model. */
-export const providerIdSchema = recordIdSchema;
 /** Allow dots in the model names selected on a provider connection. */
 export const providerModelIdSchema = z.string().regex(/^[\w.-]{1,200}$/u);
-const id = providerIdSchema;
+const id = recordIdSchema;
 const modelId = providerModelIdSchema;
 const revision = z.int().positive();
 const providerCreatedSchema = z.object({

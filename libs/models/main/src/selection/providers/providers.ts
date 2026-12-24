@@ -2,7 +2,8 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
-import { providerIdSchema, providerModelIdSchema } from '@opencrane/events-models-providers';
+import { providerModelIdSchema } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
@@ -12,7 +13,7 @@ import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
 import { models } from '@opencrane/models-pricing';
 
-const id = providerIdSchema;
+const id = recordIdSchema;
 const modelId = providerModelIdSchema;
 const providerReceiptData = z.object({ providerId: id, revision: z.int().positive() });
 const providerIdentity = z.object({ providerId: id });

@@ -7,7 +7,7 @@ to the budget stream. The other nine use the provider stream.
 
 ## Provider settings
 
-- `providerIdSchema` uses the [record identifier](../../fields/src/ids.ts).
+- Provider IDs use [recordIdSchema](../../fields/src/ids.ts) from `@opencrane/events-fields/ids`.
   `providerModelIdSchema` also accepts dots in model names.
 - `providerKeySchema` accepts the [secret reference](../../connections/main/README.robot.md)
   for a single positive revision. The credential stays in the secret store.

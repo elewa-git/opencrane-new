@@ -12,8 +12,8 @@ import {
   providerBindingSchema,
   providerDrainSchema,
   providerRetiredSchema,
-  providerIdSchema,
 } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
@@ -247,7 +247,7 @@ async function switchStateUnchanged(store: EventStore, silo: string,
 export async function providerSwitchOn(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: ProviderSwitchOnCommand)
 {
-  providerIdSchema.parse(providerId);
+  recordIdSchema.parse(providerId);
   // Keep the public Models operation strict for callers outside the HTTP route.
   const input = providerSwitchOnCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;

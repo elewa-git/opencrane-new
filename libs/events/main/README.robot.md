@@ -363,8 +363,8 @@ These checks validate records, not ancestry or access. Native execution stays di
 Use `@opencrane/events-fields/ids` for [record identifiers](../fields/src/ids.ts). Both the
 Computer and backend callers can check IDs without loading the registry.
 `recordIdPattern` accepts 1–200 ASCII letters, digits, underscores or hyphens.
-`recordIdSchema` checks a string against that pattern. `providerIdSchema`
-is the same schema. Model IDs and chat route IDs keep their separate patterns.
+`recordIdSchema` checks provider IDs and other record references against that
+pattern. Model IDs and chat route IDs keep their separate patterns.
 [Assistant grants](../agents/src/assistant-grant.ts) use the ID rule for each resource type.
 The root export [legacyIdentifierTextSchema](src/legacy-identifier.ts) preserves
 JavaScript's original `String` conversion for older grant and team receipt lookups.

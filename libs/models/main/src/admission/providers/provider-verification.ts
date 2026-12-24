@@ -1,6 +1,7 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { providerIdSchema, providerModelIdSchema,
+import { providerModelIdSchema,
   providerDispatchedSchema } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -40,7 +41,7 @@ const providerResponseSchema = z.object({
 const providerModelListSchema = z.object({
   data: z.array(z.object({ id: z.string().min(1) })),
 });
-const id = providerIdSchema;
+const id = recordIdSchema;
 const modelId = providerModelIdSchema;
 const common = { providerId: id, commandId: id, expectedRevision: z.int().positive() };
 export const providerVerificationSchema = z.discriminatedUnion('action', [

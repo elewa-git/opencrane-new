@@ -4,7 +4,6 @@ import { assert, it } from 'vitest';
 import {
   providerBindingSchema,
   providerEvents,
-  providerIdSchema,
   providerKeySchema,
   providerModelIdSchema,
   providerModelsSchema,
@@ -23,7 +22,7 @@ const task = 'chat_turn';
 function checksIdentifiers()
 {
   assert.isTrue(providerModelIdSchema.safeParse(model).success);
-  assert.isFalse(providerIdSchema.safeParse(model).success);
+  assert.isFalse(providerKeySchema.shape.providerId.safeParse(model).success);
   assert.isFalse(providerModelIdSchema.safeParse('model/one').success);
   const models = Array<string>(11);
   models.fill(model);

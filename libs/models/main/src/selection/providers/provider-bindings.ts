@@ -5,9 +5,9 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
   providerBindingSchema,
   providerRetiredSchema,
-  providerIdSchema,
   providerModelIdSchema,
 } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
@@ -25,7 +25,7 @@ import {
 const sequence = z.int().nonnegative();
 const automaticDefaultCommandId = 'system:seed-provider-default';
 const positions = {
-  commandId: providerIdSchema,
+  commandId: recordIdSchema,
   expectedProviderSequence: sequence,
   expectedRevision: z.int().positive(),
   expectedSourceRevision: z.int().positive().optional(),
@@ -33,7 +33,7 @@ const positions = {
 };
 const identity = {
   kind: z.enum(['assistant', 'silo_default']),
-  dependantId: providerIdSchema,
+  dependantId: recordIdSchema,
   task: z.literal('chat_turn'),
 };
 const common = { ...positions, ...identity };
@@ -124,7 +124,7 @@ function requireSelectable(target: ProviderState, model: string, needsAnswer: bo
 /** Bind a requested model change to the current installation. */
 export async function providerBindingCommand(store: EventStore, binding: Binding,
   memberId: string, providerId: string, raw: unknown) {
-  providerIdSchema.parse(providerId);
+  recordIdSchema.parse(providerId);
   const command = commandSchema.parse(raw);
   // Use this installation so the request cannot name a default in another one.
   const input = command.action === 'select_chat_default'
@@ -437,7 +437,7 @@ export function providerDefaultHandler(store: EventStore, binding: Binding) {
     if (target?.retired || !target?.enabledModels.includes(model)) {
       return;
     }
-    const actorSchema = z.object({ changedBy: providerIdSchema });
+    const actorSchema = z.object({ changedBy: recordIdSchema });
     const changedBy = actorSchema.parse(trigger.data).changedBy;
     // Reserve an id containing a colon, which user provider commands cannot supply.
     const command: BindingInput = {

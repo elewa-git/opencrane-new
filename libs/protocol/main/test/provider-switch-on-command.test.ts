@@ -1,5 +1,5 @@
 import { expect, expectTypeOf, it } from 'vitest';
-import { providerIdSchema } from '@opencrane/events-models-providers';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { providerSwitchOnCommandSchema, type ProviderSwitchOnCommand } from '../src/index.ts';
 
 const command = {
@@ -13,7 +13,7 @@ const command = {
 function checksFirstRevision()
 {
   const parsed = providerSwitchOnCommandSchema.parse(command);
-  expect(providerSwitchOnCommandSchema.shape.commandId).toBe(providerIdSchema);
+  expect(providerSwitchOnCommandSchema.shape.commandId).toBe(recordIdSchema);
   expect(parsed).toStrictEqual(command);
   expectTypeOf(parsed).toEqualTypeOf<ProviderSwitchOnCommand>();
   expectTypeOf(parsed).toEqualTypeOf<typeof command>();

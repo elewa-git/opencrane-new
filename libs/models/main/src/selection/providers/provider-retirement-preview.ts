@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
-  providerIdSchema,
   providerModelIdSchema,
 } from '@opencrane/events-models-providers';
+import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
