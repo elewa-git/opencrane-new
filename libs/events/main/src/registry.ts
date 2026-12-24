@@ -21,8 +21,7 @@ import { routineEvents, modernRoutineExamples } from './routine-events.ts';
 import * as routines from './routines.ts';
 import { egressEvents } from './egress.ts';
 
-import { takeoverEvents, takeoverStartedLeaseDataSchema,
-  takeoverEndedWithProofDataSchema } from './takeover.ts';
+import { takeoverEvents } from './takeover.ts';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from './conversation.ts';
 import {
@@ -55,7 +54,7 @@ import { budgetEvents } from './budget-events.ts';
 // - `example`: one valid `data` value, used by the generated tests in
 //   test/generated-examples.test.ts.
 import { event, type EventDefinition } from './definition.ts';
-import { bridgeEvents } from './bridge-events.ts';
+import { bridgeEvents, computerEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
 import {
   approvalDecidedDataSchema,
@@ -129,62 +128,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     data.assistantSettingsChangedDataSchema,
     { assistantId: 'asst_1', changedBy: 'mem_1', changedFields: ['model'] },
   ),
-  event(
-    'computer.claimed',
-    'computer',
-    'The server committed a computer claim and token id for reconciliation.',
-    data.computerClaimedDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1', sandboxUid: 'sandbox-uid-1', generation: 1, tokenId: 'token:1' },
-  ),
-  event(
-    'computer.ready',
-    'computer',
-    'The reconciler observed a ready Pod and delivered its committed credential.',
-    data.computerReadyDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1', generation: 1 },
-  ),
-  event(
-    'computer.suspended',
-    'computer',
-    'The server committed suspension intent for an idle computer.',
-    data.computerSuspendedDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1' },
-  ),
-  event(
-    'computer.resumed',
-    'computer',
-    'The server committed resume intent and a rotated computer token id.',
-    data.computerResumedDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, tokenId: 'token:2' },
-  ),
-  event(
-    'computer.lost',
-    'computer',
-    "The computer's Pod disappeared unexpectedly.",
-    data.computerLostDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1' },
-  ),
-  event(
-    'computer.retired',
-    'computer',
-    'The computer was retired and its snapshots are due for deletion.',
-    data.computerRetiredDataSchema,
-    { assistantId: 'asst_1', computerId: 'computer_1' },
-  ),
-  event(
-    'takeover.started',
-    'computer',
-    'A person started a live-view takeover of a computer.',
-    data.takeoverStartedDataSchema.or(takeoverStartedLeaseDataSchema),
-    { assistantId: 'asst_1', computerId: 'computer_1', requestedBy: 'mem_1' },
-  ),
-  event(
-    'takeover.ended',
-    'computer',
-    'A live-view takeover ended and control returned to the agent.',
-    data.takeoverEndedDataSchema.or(takeoverEndedWithProofDataSchema),
-    { assistantId: 'asst_1', computerId: 'computer_1', endedBy: 'mem_1' },
-  ),
+  ...computerEvents,
   event(
     'toolset.changed',
     'toolset',

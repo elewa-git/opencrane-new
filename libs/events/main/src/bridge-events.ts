@@ -1,7 +1,73 @@
+/** @file Register Computer lifecycle, desktop access and reports from running turns. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { event } from './definition.ts';
 import * as data from './data.ts';
+import {
+  takeoverStartedLeaseDataSchema,
+  takeoverEndedWithProofDataSchema,
+} from './takeover.ts';
 
+/** Keep Computer claims, restarts, retirement and changes of control in catalogue order. */
+export const computerEvents = [
+  event(
+    'computer.claimed',
+    'computer',
+    'The server committed a computer claim and token id for reconciliation.',
+    data.computerClaimedDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1', sandboxUid: 'sandbox-uid-1', generation: 1, tokenId: 'token:1' },
+  ),
+  event(
+    'computer.ready',
+    'computer',
+    'The reconciler observed a ready Pod and delivered its committed credential.',
+    data.computerReadyDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1', generation: 1 },
+  ),
+  event(
+    'computer.suspended',
+    'computer',
+    'The server committed suspension intent for an idle computer.',
+    data.computerSuspendedDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1' },
+  ),
+  event(
+    'computer.resumed',
+    'computer',
+    'The server committed resume intent and a rotated computer token id.',
+    data.computerResumedDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, tokenId: 'token:2' },
+  ),
+  event(
+    'computer.lost',
+    'computer',
+    "The computer's Pod disappeared unexpectedly.",
+    data.computerLostDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1' },
+  ),
+  event(
+    'computer.retired',
+    'computer',
+    'The computer was retired and its snapshots are due for deletion.',
+    data.computerRetiredDataSchema,
+    { assistantId: 'asst_1', computerId: 'computer_1' },
+  ),
+  event(
+    'takeover.started',
+    'computer',
+    'A person started a live-view takeover of a computer.',
+    data.takeoverStartedDataSchema.or(takeoverStartedLeaseDataSchema),
+    { assistantId: 'asst_1', computerId: 'computer_1', requestedBy: 'mem_1' },
+  ),
+  event(
+    'takeover.ended',
+    'computer',
+    'A live-view takeover ended and control returned to the agent.',
+    data.takeoverEndedDataSchema.or(takeoverEndedWithProofDataSchema),
+    { assistantId: 'asst_1', computerId: 'computer_1', endedBy: 'mem_1' },
+  ),
+];
+
+/** Keep desktop leases and reports from running turns in the conversation catalogue. */
 export const bridgeEvents = [
   event(
     'agent.turn_stop_requested',
