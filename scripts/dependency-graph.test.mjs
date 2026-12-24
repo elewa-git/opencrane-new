@@ -321,21 +321,22 @@ function refusesNewApplicationImports() {
 }
 test('protects app source from tests in new apps', refusesNewApplicationImports);
 
+/** Use a regular nested sibling for these examples. Turn readers can only import Events. */
 function conversations() {
   library('conversations/main', '@opencrane/conversations');
-  library('conversations/turns/history', '@opencrane/history', {
+  library('conversations/messages/history', '@opencrane/history', {
     './summary': './src/sub/summary.ts',
     './testing': './test/fixture.ts',
   });
-  write('libs/conversations/turns/history/src/sub/summary.ts', 'export type Summary = string;');
-  write('libs/conversations/turns/history/test/fixture.ts', 'export const fixture = {};');
+  write('libs/conversations/messages/history/src/sub/summary.ts', 'export type Summary = string;');
+  write('libs/conversations/messages/history/test/fixture.ts', 'export const fixture = {};');
 }
 
 function allowsSiblingImports() {
   conversations();
   write('libs/conversations/main/src/use.ts',
     "export type {Summary} from '@opencrane/history/summary';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/people';");
   write('libs/conversations/main/test/use.ts',
     "import '@opencrane/history/testing'; import '@opencrane/agents';");
@@ -345,10 +346,10 @@ test('allows public npm subpaths and earlier domains in a mixed layout', allowsS
 
 function refusesPrivateSiblingImports() {
   conversations();
-  write('libs/conversations/turns/history/src/sub/private.ts', 'export type Private = string;');
+  write('libs/conversations/messages/history/src/sub/private.ts', 'export type Private = string;');
   write('libs/conversations/main/src/use.ts',
-    "export type {Private} from '../../turns/history/src/sub/private.ts';");
-  expect(ruleNames(['libs'])).toEqual(['public-entry-only-libs-conversations-turns-history']);
+    "export type {Private} from '../../messages/history/src/sub/private.ts';");
+  expect(ruleNames(['libs'])).toEqual(['public-entry-only-libs-conversations-messages-history']);
 }
 test('keeps private types inside a workspace even within the same domain', refusesPrivateSiblingImports);
 
@@ -356,7 +357,7 @@ function refusesNestedProductionImports() {
   conversations();
   write('scripts/helper.ts', 'export const value = 1;');
   write('apps/server/src/main.ts', 'export const value = 1;');
-  write('libs/conversations/turns/history/src/use.ts', [
+  write('libs/conversations/messages/history/src/use.ts', [
     "import '@opencrane/history/testing';",
     "export type {Value} from '@opencrane/agents';",
     "import '../../../../../scripts/helper.ts';",
@@ -374,7 +375,7 @@ test('applies all production boundaries in a nested workspace', refusesNestedPro
 function refusesSiblingCycle() {
   conversations();
   write('libs/conversations/main/src/use.ts', "export type {Value} from '@opencrane/history';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/conversations';");
   expect(ruleNames(['libs'])).toEqual(['no-library-cycles', 'no-library-cycles']);
 }
@@ -422,7 +423,7 @@ function refusesSubpathCycle() {
   conversations();
   write('libs/conversations/main/src/use.ts',
     "export type {Summary} from '@opencrane/history/summary';");
-  write('libs/conversations/turns/history/src/use.ts',
+  write('libs/conversations/messages/history/src/use.ts',
     "import type {Value} from '@opencrane/conversations';");
   expect(ruleNames(['libs'])).toEqual(['no-library-cycles']);
 }
