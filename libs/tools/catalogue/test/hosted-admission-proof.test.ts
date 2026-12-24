@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { envelope } from '@opencrane/event-store/model-event';
@@ -49,7 +50,7 @@ async function refusesInventedEvidenceWithWriterStore() {
   const proof = { scanEvidence: inventedProof, validateEvidence: matchingEvidence };
   const outcome = await writeHostedAdmission(nats.store, silo, result, now, proof);
   expect(outcome.status).toBe('conflict');
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of nats.store.readStream(`mcp-${serverId}`)) rows.push(row);
   expect(rows).toHaveLength(1);
 }

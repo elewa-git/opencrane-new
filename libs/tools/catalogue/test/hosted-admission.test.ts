@@ -26,7 +26,7 @@ function mockScannerProof() {
 }
 vi.mock('@opencrane/tools-images-malware/walk', mockScannerProof);
 
-function testProof<T>(value: T): T {
+function testProof(value: AuthenticatedImageEvidence): AuthenticatedImageEvidence {
   return value;
 }
 
@@ -281,7 +281,8 @@ async function onlyOneSimultaneousCallerClaimsScan() {
   expect(readCount).toBe(2);
   expect(appendCount).toBe(2);
   expect(appendKinds).toContain('duplicate_saved');
-  function outcomeStatus(outcome: { status: string }) {
+  type ClaimOutcome = Awaited<ReturnType<typeof claimHostedImageScan>>;
+  function outcomeStatus(outcome: ClaimOutcome) {
     return outcome.status;
   }
   const statuses = outcomes.map(outcomeStatus);
@@ -348,7 +349,7 @@ const invalid = [
   { checks: { malware: { ...scanned, databaseDigest: undefined } } },
   { checks: { vulnerability: { ...scanned, databaseUpdatedAt: undefined } } },
 ];
-async function refusesResult(patch: Record<string, unknown>) {
+async function refusesResult(patch: (typeof invalid)[number]) {
   const serverId = await installed();
   const valid = result(serverId);
   const checkPatch = z.record(z.string(), z.unknown()).parse(patch['checks'] ?? {});
