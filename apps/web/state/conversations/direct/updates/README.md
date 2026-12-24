@@ -9,6 +9,10 @@ changes separate from messages and reject updates that belong to another chat.
 
 ## Main files
 
+The [chat listeners](chat-listeners.ts) attach to the socket for one visit.
+The page releases all three listeners before disconnecting, so closing the
+socket cannot trigger a new history request for a discarded visit.
+
 The [subscription and reader](direct-update.ts) check the incoming message.
 The [update types](direct-update.types.ts) describe what the page may receive.
 

@@ -1,7 +1,6 @@
 /** @file Coordinate one visit to direct chat and release protected data when access ends. */
 
 import { signal } from '@angular/core';
-import type { Subscription } from 'rxjs';
 import type { ChatConversation } from '@opencrane/protocol/chat';
 import type { ServerMessage } from '@opencrane/protocol/messages';
 
@@ -9,6 +8,7 @@ import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';
 import { CloseReviewStore } from '../controls/close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
+import { listenToDirectChat } from './updates/chat-listeners';
 import { ReadMarkerStore } from '../history/read-marker.store';
 import type { Colleague } from './recipients/recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';
@@ -108,12 +108,8 @@ export class DirectPageStore
   readonly connectionState: WebSocketStore['state'];
   /** Indicate when the current socket needs a new subscription. */
   private subscribed = false;
-  /** Stop receiving messages when the member leaves. */
-  private readonly subscription: Subscription;
-  /** Clear protected data after a session or policy refusal. */
-  private readonly accessLossSubscription: Subscription;
-  /** Resume from saved history after a temporary interruption. */
-  private readonly socketCloseSubscription: Subscription;
+  /** Release this visit's listeners before disconnecting its socket. */
+  private readonly stopListening: () => void;
   /** Require a fresh history read before subscribing again. */
   private historyNeedsCatchUp = false;
   /** Match incoming membership changes to the current member. */
@@ -145,9 +141,9 @@ export class DirectPageStore
     this.history = new DirectHistoryStore(controls);
     this.messages = this.history.messages;
     this.historyState = this.history.historyState;
-    this.subscription = socket.received.subscribe(this.receive.bind(this));
-    this.accessLossSubscription = socket.accessLost.subscribe(this.clearAfterAccessChange.bind(this));
-    this.socketCloseSubscription = socket.connectionClosed.subscribe(this.cancelSocketHistory.bind(this));
+    this.stopListening = listenToDirectChat(
+      socket, this.receive.bind(this), this.clearAfterAccessChange.bind(this),
+      this.cancelSocketHistory.bind(this));
   }
 
   /** Identify the current member when displaying a message. */
@@ -180,9 +176,7 @@ export class DirectPageStore
     this.archive.clear();
     this.childReview.reset();
     this.readMarker.purge();
-    this.subscription.unsubscribe();
-    this.accessLossSubscription.unsubscribe();
-    this.socketCloseSubscription.unsubscribe();
+    this.stopListening();
     this.socket.disconnect();
   }
 
