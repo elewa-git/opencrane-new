@@ -2,7 +2,7 @@ import {
   chatSubscribeSchema, chatUpdateKind,
   type ChatRow, type ServerMessage,
 } from '@opencrane/protocol';
-import { isPrivateFrame } from '../connection/private-frame';
+import { isPrivateFrame } from '../../../connection/private-frame';
 import {
   DirectUpdateKind, ParticipantEvent, type DirectUpdate, type ParticipantChange,
 } from './direct-update.types';

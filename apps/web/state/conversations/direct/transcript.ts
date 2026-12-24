@@ -5,7 +5,7 @@ import { ConversationMode } from '../conversation-list.types';
 import type { DirectMode, DirectHistory } from './requests/chat-api.types';
 import {
   ParticipantEvent, type ParticipantChange,
-} from '../direct-update.types';
+} from './updates/direct-update.types';
 
 /** Keep live rows only when they advanced beyond a snapshot of the same visible history. */
 export function hasNewerLiveMessages(feed: DirectHistory,

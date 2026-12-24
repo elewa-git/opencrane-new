@@ -9,7 +9,7 @@ import {
 } from '@opencrane/protocol';
 import { ConversationMode } from '../../conversation-list.types';
 import { DirectEvent } from '../requests/chat-api.types';
-import { ParticipantEvent } from '../../direct-update.types';
+import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
 import type { Colleague } from '../../recipient-picker.types';
 import {

@@ -3,7 +3,7 @@
 import { signal, type Signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 
-import type { ParticipantChange } from '../direct-update.types';
+import type { ParticipantChange } from './updates/direct-update.types';
 import { fetchDirectConversations, fetchDirectPageAndRequested } from './requests/chat-api';
 import { DirectResult, type ConversationPage, type DirectFailure } from './requests/chat-api.types';
 import {

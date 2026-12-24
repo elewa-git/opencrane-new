@@ -6,7 +6,7 @@ import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
 import { CloseReview } from '../close-review.store';
-import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from '../direct-update.types';
+import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
 import { ReadMarker } from '../read-marker.store';
 import type { Colleague } from '../recipient-picker.types';
 import { DirectChatArchiveStore } from './archive/archive.store';

@@ -106,7 +106,7 @@ and attachments. It retains partial text when the sender stops an answer.
 private provider details. The [transcript tests](chat-state.spec.ts) replay
 completed and interrupted turns.
 
-[Live updates](direct-update.ts) let the assistant workspace and direct chat
+[Live updates](direct/updates/direct-update.ts) let the assistant workspace and direct chat
 ask for messages from the last visible position. Each request names the
 conversation and the generation of saved rows the screen has already seen.
 Direct chat keeps messages for the selected conversation.
