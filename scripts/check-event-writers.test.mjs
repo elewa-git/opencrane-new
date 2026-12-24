@@ -281,3 +281,42 @@ function checkDecisionOwnership()
 }
 
 test('enforces decision ownership and still reports a shadowed writer', checkDecisionOwnership);
+
+const discoveryAgent = 'apps/agent-gateway/src/discovery/install-worker.ts';
+const discoveryChoices = [
+  "envelope(silo, subject, 'mcp.server_discovered', data);",
+  "envelope(silo, subject, 'mcp.server_rejected', data);",
+];
+const discoverySource = discoveryChoices.join('\n');
+
+/** Both successful and failed discovery belong to the catalogue worker in Agent Gateway. */
+function checkDiscoveryOwner()
+{
+  write(discoveryAgent, discoverySource);
+  const result = runCheck();
+  const status = expect(result.status, result.stderr);
+  status.toBe(0);
+}
+
+/** A specific worker cannot claim another domain or authorise an adjacent module. */
+function checkDiscoveryNeighbours()
+{
+  const sibling = 'apps/agent-gateway/src/discovery/main.ts';
+  const lookalike = discoveryAgent + '-copy.ts';
+  write(discoveryAgent, grant);
+  write(sibling, discoverySource);
+  write(lookalike, discoverySource);
+  const result = runCheck();
+  const status = expect(result.status);
+  status.toBe(1);
+  const failures = expect(result.stderr);
+  failures.toContain(discoveryAgent + ':1');
+  failures.toContain('grant.given');
+  for (const other of [sibling, lookalike]) {
+    failures.toContain(other + ':1');
+    failures.toContain(other + ':2');
+  }
+}
+
+test('accepts both discovery outcomes from the installation worker', checkDiscoveryOwner);
+test('keeps discovery with its own worker and domain', checkDiscoveryNeighbours);

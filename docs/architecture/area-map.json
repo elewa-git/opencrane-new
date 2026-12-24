@@ -195,7 +195,8 @@
         {
           "name": "Tool catalogue",
           "paths": [
-            "libs/tools/catalogue/src/"
+            "libs/tools/catalogue/src/",
+            "apps/agent-gateway/src/discovery/install-worker.ts"
           ]
         },
         {
