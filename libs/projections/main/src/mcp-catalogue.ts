@@ -20,7 +20,8 @@ const policyOnlyEvents = new Set([
   'mcp.oauth_configuration_recorded',
   'mcp.configuration_observed',
 ]);
-type ToolMode = 'allow' | 'ask' | 'block';
+type PolicyTool = ToolPolicy['tools'][number];
+type SavedToolMode = PolicyTool['mode'];
 
 interface McpCatalogueTables {
   catalogue: string;
@@ -148,7 +149,7 @@ export interface McpCatalogueRow extends Record<string, unknown> {
   tool_count: number | null;
   lifecycle: string;
   changed_at: string;
-  modes: ToolMode[] | null;
+  modes: SavedToolMode[] | null;
 }
 
 function words(serverId: string): string {
