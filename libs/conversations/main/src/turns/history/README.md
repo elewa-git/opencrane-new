@@ -18,6 +18,8 @@ uses the same list and search.
   It checks that both the reply and the turn fit before a pass can leave Server.
 - [Initial reply types](initial-reply.types.ts) describe the selected history,
   thread and model for a turn.
+- [Closure types](closure-history.types.ts) identify the computer that started
+  each turn and the endings already recorded.
 - [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
   turn and has one saved report without the text.
 - [private-reply.types.ts](private-reply.types.ts) identifies the turn, thread and computer

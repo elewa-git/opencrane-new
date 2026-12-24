@@ -2,25 +2,14 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store';
+import type { Assistant, ChatRows, SavedTurns } from '@opencrane/conversations/closure-history';
 import { history } from '@opencrane/computers';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
-type ChatRows = Awaited<ReturnType<typeof chatHistory>>;
 type Link = { socket: WebSocket; connectionId: number; sentStops: Map<string, number> };
-type Assistant = {
-  current: StoredEvent['event'] | undefined;
-  started: Set<string>;
-  privateStarted: Set<string>;
-  closed: Set<string>;
-  lostTurns: Set<string>;
-  turnComputers: Map<string, string>;
-  closedStatuses: Map<string, 'completed' | 'failed'>;
-};
 type Options = { silo: string; store: EventStore };
-type SavedTurns = { ended: Set<string>; cancelled: Set<string>; starts: Set<string>;
-  exited: Set<string> };
 type CleanupDecision = { pending: boolean; stop: boolean };
 type CleanupWriter = { rows: ChatRows; saved: SavedTurns; sequence: number;
   computerStarts?: { turnIds: Set<string>; sequence: number } };
