@@ -73,11 +73,6 @@ export {
 } from './shared-assistants.ts';
 export type { SessionAssistant } from './session-assistant.types.ts';
 
-export {
-  approvalReviewSchema, approvalCardsSchema, approvalPageSchema,
-  approvalDecisionSchema, approvalDecisionReceiptSchema,
-  type ApprovalCard, type ApprovalPage, type ApprovalDecision,
-} from './approvals.ts';
 export { accountResponseSchema, memberGroupLimit, type AccountResponse } from './members.ts';
 export { memberPageQuerySchema, memberHeaderSchema, memberDirectoryRowSchema,
   memberDetailSchema, memberDirectorySchema } from './members.ts';

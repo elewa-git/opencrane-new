@@ -1,6 +1,7 @@
 import { fixtureElement } from './fixture-element';
 import { afterEach, beforeEach, expect, vi } from 'vitest';
-import type { ApprovalCard, ChatRow, ServerMessage } from '@opencrane/protocol';
+import type { ChatRow, ServerMessage } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals';
 import { readWorkspacePost } from './workspace-command.validator';
 import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
 import { TestBed } from '@angular/core/testing';

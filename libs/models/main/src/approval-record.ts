@@ -6,7 +6,7 @@ import {
 } from '@opencrane/events-tools-approvals/decision';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals';
 
 type RecordFields = Pick<ApprovalCard,
   'state' | 'requestedAt' | 'decidedAt' | 'usedAt' | 'endedAt' | 'cancelReason'>;

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals';
 import { approvalGrantRevoked, approvalPolicyChange, approvalTakenOver }
   from './approval-cancellation.ts';
 

@@ -1,8 +1,8 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import type {
-  ApprovalPage, chatFeedSchema, chatGroupSnapshotSchema,
-  chatListSchema, ChatContext, ChatRow,
+  chatFeedSchema, chatGroupSnapshotSchema, chatListSchema, ChatContext, ChatRow,
 } from '@opencrane/protocol';
+import type { ApprovalPage } from '@opencrane/protocol-tools-approvals';
 import type { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { z } from 'zod';

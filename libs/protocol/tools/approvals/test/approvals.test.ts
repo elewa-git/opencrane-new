@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   approvalCardsSchema, approvalDecisionSchema, approvalDecisionReceiptSchema, approvalPageSchema,
-} from '../src/index.ts';
+} from '../src/approvals.ts';
 
 const card = {
   approvalId: 'approval', conversationId: 'conversation', requesterId: 'alice',

@@ -8,7 +8,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./approvals": "./src/approvals.ts",
     "./memory/save": "./src/memory/save.ts"
   },
   "scripts": {
@@ -20,7 +19,6 @@
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
-    "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-computers-inventory": "0.1.0",

@@ -17,7 +17,7 @@ examples separate from the schema.
 ## How it connects
 
 The tests check the [saved format](../src/approval-cancellation.ts) in memory.
-[Protocol tests](../../../../protocol/main/test/approvals.test.ts) cover the card.
+[Protocol tests](../../../../protocol/tools/approvals/test/approvals.test.ts) cover the card.
 
 ## How to run or test it
 

@@ -18,7 +18,7 @@ owns the decision to accept a change to a catalogue.
 
 The [event registry](../main/src/mcp-events.ts) and
 [website contract](../../protocol/main/src/integrations.ts) read the same fields.
-The [approval card](../../protocol/main/src/approvals.ts) uses the same cancellation reasons as the
+The [approval card](../../protocol/tools/approvals/src/approvals.ts) uses the same cancellation reasons as the
 [event registry](../main/src/registry.ts). [Models](../../models/main/README.md) checks a release against the approved request and account.
 
 ## How to run or test it

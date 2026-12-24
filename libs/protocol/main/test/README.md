@@ -45,7 +45,7 @@ optional fields appear.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
   how the reply labels a stop and which call amounts may appear.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
-- [`approvals.test.ts`](approvals.test.ts) covers approval messages.
+- [`approvals.test.ts`](../../tools/approvals/test/approvals.test.ts) covers approval messages.
 - [Call review examples](../../models/effects/test/README.md) check receipts and evidence.
 - [`conversation-list.test.ts`](conversation-list.test.ts) checks the reply for an expired list cursor.
 - [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names

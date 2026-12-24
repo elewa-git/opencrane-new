@@ -7,7 +7,7 @@ import type { EventStore } from '@opencrane/event-store';
 import { approvalCards } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { fixture } from '@opencrane/models/testing';
-import { approvalCardsSchema, type ApprovalCard } from '@opencrane/protocol';
+import { approvalCardsSchema, type ApprovalCard } from '@opencrane/protocol-tools-approvals';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 

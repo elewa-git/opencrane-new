@@ -26,7 +26,7 @@ the person reviewed.
 ## How it connects
 
 The [cards in chat](../../../src/app/features/tools/approvals/README.md) display
-[Protocol approval records](../../../../../libs/protocol/main/src/approvals.ts).
+[Protocol approval records](../../../../../libs/protocol/tools/approvals/src/approvals.ts).
 A personal choice goes through [Server](../../../../server/src/integrations/README.md)
 and is also visible under My tools. Server still checks each decision.
 

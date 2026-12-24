@@ -1,4 +1,4 @@
-import { approvalPageSchema } from '@opencrane/protocol';
+import { approvalPageSchema } from '@opencrane/protocol-tools-approvals';
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { SOCKET_FACTORY, type SocketLike } from '../../state/connection/socket-factory';

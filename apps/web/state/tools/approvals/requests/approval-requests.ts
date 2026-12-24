@@ -2,7 +2,7 @@
 
 import {
   approvalDecisionReceiptSchema, approvalDecisionSchema, type ApprovalDecision,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-tools-approvals';
 import { approvalReadSignal, approvalTimeoutMs } from './approval-read-signal';
 import type { ApprovalRead } from '../approval-cards.types';
 

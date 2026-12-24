@@ -2069,7 +2069,7 @@ qualification is NOT RUN; this change does not alter or operate a dev stack.
 
 The P3-2 approval endpoint is `GET|POST /api/conversations/:conversationId/approvals`.
 GET restores safe decrypted cards and a session/conversation-bound CSRF token.
-POST uses the [Protocol decision check](../../libs/protocol/main/src/approvals.ts).
+POST uses the [Protocol decision check](../../libs/protocol/tools/approvals/src/approvals.ts).
 It accepts only `approvalId` and `decision` (`approved`, `rejected` or `retry`).
 A retry also needs a fresh eligibility check on the original call. A successful
 decision returns `{status: 'appended'}` without a sequence. The route requires the

@@ -18,7 +18,7 @@ time. The two SQL queries have no separate deadline.
 
 ## Which attempts can still run
 
-Read the states from the [approval card contract](../../protocol/main/src/approvals.ts).
+Read the states from the [approval card contract](../../protocol/tools/approvals/src/approvals.ts).
 A denial, cancellation or expiry ends the call. When the outcome is uncertain,
 offer a retry only for a single attempt that can be proved unsent and is still
 held on the original computer. Recheck the deadline when its reply arrives.

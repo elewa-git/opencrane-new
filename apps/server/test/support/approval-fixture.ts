@@ -5,7 +5,7 @@ import { messagePostedDataSchema, type MessagePostedData } from '@opencrane/even
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { testAuthConfig } from '@opencrane/auth/testing';
 import { grantStream } from '@opencrane/authz';
-import { approvalPageSchema, type ApprovalPage } from '@opencrane/protocol';
+import { approvalPageSchema, type ApprovalPage } from '@opencrane/protocol-tools-approvals';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
