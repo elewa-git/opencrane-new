@@ -1,8 +1,8 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { MemoryPanelComponent } from './memory-panel.component';
-import { dialogFixture } from '../../../../test/support/dialog-fixture';
+import { MemoryPanelComponent } from '../memory-panel.component';
+import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { MemoryForgetComponent } from './memory-forget.component';
 import { memoryForgetCommandSchema } from '@opencrane/protocol';
 import { memoryForgetResultSchema } from '@opencrane/protocol-memory-receipts';
@@ -11,8 +11,8 @@ import type {
   MemoryFact,
   MemoryScope,
 } from '@opencrane/protocol-memory-reads/types';
-import { fixtureElement } from '../../../../test/support/fixture-element';
-import { ChangeStatus } from '../../../../state/memory/memory-change.types';
+import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { ChangeStatus } from '../../../../../state/memory/requests/memory-change.types';
 
 const privateText = 'A private fact that must disappear.';
 const savedFact: MemoryFact = { memoryId: 'fact-one', revision: 3, text: privateText,

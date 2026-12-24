@@ -127,7 +127,7 @@ Before the next call, Models checks the recorded revisions and the member's curr
 The nightly worker in Ops follows the same revisions without opening the fact text.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
-The [Web reader](apps/web/state/memory/memory-panel-reads.ts) checks the reply
+The [Web reader](apps/web/state/memory/requests/memory-panel-reads.ts) checks the reply
 with [Protocol](libs/protocol/memory/reads/README.md) and matches the scope
 and fact to the current request. A member can still read a fact after losing
 access to its source. Both the label and the link must then disappear.

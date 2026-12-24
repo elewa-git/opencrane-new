@@ -1165,7 +1165,7 @@ state and sends no request, including on initial render. Changing scope cancels
 pending reads and discards the draft, its source, the search and review targets.
 The component owns the native controls, dialog focus and session inputs.
 
-[The shared reader](state/memory/memory-panel-reads.ts) checks each successful
+[The shared reader](state/memory/requests/memory-panel-reads.ts) checks each successful
 response with the [Protocol validator](../../libs/protocol/memory/reads/src/reads.ts)
 for scopes, pages or details. Verify the scope id before accepting a page or
 cursor. Require the requested scope and fact ids on readable details, including
@@ -1174,7 +1174,7 @@ a label or link from a refused or unavailable source.
 
 [Protocol values](../../libs/protocol/memory/reads/src/read-values.ts)
 identify fact and scope kinds and whether the source is still readable.
-[ReadOutcome](state/memory/memory-panel-reads.types.ts) describes what
+[ReadOutcome](state/memory/requests/memory-panel-reads.types.ts) describes what
 happened to a local request. A checked removal notice means the fact is
 missing. A failed request leaves its existence unresolved. Only a checked
 reply can supply fact text or a link.
@@ -1209,7 +1209,7 @@ kind, revision, saved date and pin state. A rejected search is reported beside t
 field. A stale page cursor is discarded and the first page is read again. A requester
 change clears all store form state as well as read state before new scopes load.
 
-[MemoryForgetStore](state/memory/memory-forget.store.ts) retains the reviewed
+[MemoryForgetStore](state/memory/forget/memory-forget.store.ts) retains the reviewed
 scope, fact, revision and original command id. Require a matching acceptance
 for the next revision with `hidden: true` before removing text. Keep the
 focus target in the dialog. Ignore a late response after the dialog leaves

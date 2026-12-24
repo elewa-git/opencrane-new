@@ -26,7 +26,7 @@ unavailable message. Refused access and other errors appear straight away.
 | `memory-panel.component.*` | Pass the session to the [panel store](../../../../state/memory/memory-panel.store.ts), display the results and manage keyboard focus. |
 | [Memory state](../../../../state/memory/README.md) | Check read replies, label sources and distinguish a completed save from an uncertain one. |
 | `memory-edit.component.*` | Show the review form and the [editor store](../../../../state/memory/memory-edit.store.ts) result. |
-| `memory-forget.component.*`, [keyboard and focus controls](memory-controls.ts) | Show the removal review and restore focus after the [store](../../../../state/memory/memory-forget.store.ts) confirms removal. |
+| [Forget dialog](forget/README.md), [keyboard and focus controls](memory-controls.ts) | Show the removal review and restore focus after the [store](../../../../state/memory/forget/memory-forget.store.ts) confirms removal. |
 
 ## How it connects
 
@@ -47,5 +47,5 @@ Browse [all website pages and shared controls](../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts'
 ```

@@ -4,9 +4,9 @@ import { memorySaveResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemorySaveResult } from '@opencrane/protocol-memory-receipts/types';
 import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
 import { MemoryFactKind } from '@opencrane/protocol-memory-reads/values';
-import { changeUrl, requestChange } from './memory-change';
-import { ChangeStatus } from './memory-change.types';
-import { firstTrustedSource, waitForRetry } from './memory-panel-reads';
+import { changeUrl, requestChange } from './requests/memory-change';
+import { ChangeStatus } from './requests/memory-change.types';
+import { firstTrustedSource, waitForRetry } from './requests/memory-panel-reads';
 import {
   storeBytes,
   storePayload,

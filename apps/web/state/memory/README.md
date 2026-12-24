@@ -15,19 +15,22 @@ check the original command without creating another fact.
 
 ## Main files
 
+[Requests](requests/README.md) checks incoming replies. [Forget](forget/README.md)
+keeps each removal separate while the panel stays open.
+
 | File | What it does |
 | --- | --- |
 | [Panel store](memory-panel.store.ts) | Own the current scope, search, page, detail and removal reviews. Wait for access before loading anything. |
-| [Reads](memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
+| [Reads](requests/memory-panel-reads.ts) | Read scopes, lists and details and limit the time spent waiting for permissions. |
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
-| [Read results](memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
+| [Read results](requests/memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
 | [Text and access checks](memory-panel-data.ts) | Check which scopes to show and which characters a draft may contain. |
 | [Save input](memory-panel-store-input.ts) | Check UTF-8 length, preferences and references to source messages. |
 | [Save](memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
-[The Forget store](memory-forget.store.ts) tracks the exact revision being
+[The Forget store](forget/memory-forget.store.ts) tracks the exact revision being
 reviewed. A receipt for an earlier revision leaves the request unconfirmed.
-[The request helper](memory-change.ts) checks replies with the validator
+[The request helper](requests/memory-change.ts) checks replies with the validator
 from [Protocol](../../../../libs/protocol/memory/receipts/README.md) for
 that operation. It sends the command only on the first request and
 uses its id for later status checks.
@@ -53,5 +56,5 @@ No fact text goes into browser storage.
 Run the panel tests from the repository root.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/memory/**/*.spec.ts'
 ```

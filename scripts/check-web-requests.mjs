@@ -96,8 +96,8 @@ const requestModules = new Map([
   ['state/models/spending/spending-reads', ['readBudget', 'readEffects', 'readEffect']],
   ['state/tools/approvals/approval-requests', ['requestApprovalPage', 'submitApprovalDecision']],
   ['state/tools/approvals/approval-tool-choice', ['saveApprovalToolChoice']],
-  ['state/memory/memory-change', ['requestChange']],
-  ['state/memory/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
+  ['state/memory/requests/memory-change', ['requestChange']],
+  ['state/memory/requests/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
   ['state/files/upload', ['sendUpload']],
 ]);
 

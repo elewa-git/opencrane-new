@@ -20,8 +20,8 @@ import {
   scopeHasId,
   scopeUrl,
   selectedScopeAudience,
-} from './memory-panel-reads';
-import { ReadOutcome, type DetailRead, type JsonRead } from './memory-panel-reads.types';
+} from './requests/memory-panel-reads';
+import { ReadOutcome, type DetailRead, type JsonRead } from './requests/memory-panel-reads.types';
 import {
   DetailState,
   ListState,

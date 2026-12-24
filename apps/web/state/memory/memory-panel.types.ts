@@ -1,5 +1,5 @@
 /** @file Describe the active Memory visit and the independent results shown in the panel. */
-import type { MemoryRevision } from './memory-change.types';
+import type { MemoryRevision } from './requests/memory-change.types';
 
 /** Each review remembers its own return target, even for the same revision. */
 export interface ForgetReview<Opener> extends MemoryRevision

@@ -10,7 +10,7 @@ import {
   MemoryFactKind, MemoryReadStatus, MemoryScopeKind,
 } from '@opencrane/protocol-memory-reads/values';
 import { hasRefusedMemoryControl } from './memory-panel-data';
-import { sourceMatchesReference } from './memory-panel-reads';
+import { sourceMatchesReference } from './requests/memory-panel-reads';
 
 /** Measure the request in UTF-8 bytes to match the server limit. */
 export function storeBytes(text: string): number {

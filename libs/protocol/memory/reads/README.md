@@ -10,7 +10,7 @@ it. The panel must then hide the link to that conversation.
 
 This [Protocol](../../README.md) package runs inside the browser.
 [Server](../../../../apps/server/src/memory/README.md) checks access before
-replying. The [Web reader](../../../../apps/web/state/memory/memory-panel-reads.ts)
+replying. The [Web reader](../../../../apps/web/state/memory/requests/memory-panel-reads.ts)
 makes the HTTP request, supplies the validator and compares the checked
 reply with the request. The validators need no network or database.
 

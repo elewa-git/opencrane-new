@@ -3,10 +3,10 @@ import { computed, signal } from '@angular/core';
 import type { MemoryForgetCommand } from '@opencrane/protocol';
 import { memoryForgetResultSchema } from '@opencrane/protocol-memory-receipts';
 import type { MemoryForgetResult } from '@opencrane/protocol-memory-receipts/types';
-import { changeUrl, followsReview, requestChange } from './memory-change';
-import { ChangeStatus, type ChangeResponse, type MemoryRevision } from './memory-change.types';
+import { changeUrl, followsReview, requestChange } from '../requests/memory-change';
+import { ChangeStatus, type ChangeResponse, type MemoryRevision } from '../requests/memory-change.types';
 import { ForgetState, type ForgetActions, type ForgetReview } from './memory-forget.types';
-import { detailUrl } from './memory-panel-reads';
+import { detailUrl } from '../requests/memory-panel-reads';
 
 /** Keep each pending removal independent from the active detail and other removals. */
 export class MemoryForgetStore

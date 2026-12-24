@@ -13,7 +13,7 @@ import { fromEvent, map, of } from 'rxjs';
 import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { MemoryEditStore } from '../../../../state/memory/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../state/memory/memory-edit.types';
-import type { DetailRead } from '../../../../state/memory/memory-panel-reads.types';
+import type { DetailRead } from '../../../../state/memory/requests/memory-panel-reads.types';
 import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
 
 /** Keep the actions visible above a phone's on-screen keyboard. */

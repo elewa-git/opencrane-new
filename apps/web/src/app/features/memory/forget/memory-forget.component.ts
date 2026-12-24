@@ -1,8 +1,8 @@
 /** @file Show a removal review and announce the cleanup result without repeating fact text. */
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
-import { MemoryForgetStore } from '../../../../state/memory/memory-forget.store';
-import { ForgetState } from '../../../../state/memory/memory-forget.types';
-import { ModalSheetComponent } from '../../elements/dialogs/modal-sheet.component';
+import { MemoryForgetStore } from '../../../../../state/memory/forget/memory-forget.store';
+import { ForgetState } from '../../../../../state/memory/forget/memory-forget.types';
+import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import type { ForgetTarget } from './memory-forget.types';
 
 /** Present one review and return its own target with each action. */

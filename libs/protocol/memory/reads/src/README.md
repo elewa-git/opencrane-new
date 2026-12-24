@@ -15,7 +15,7 @@ derive the fields a caller can use after validation.
 
 ## How it connects
 
-[The Web reader](../../../../../apps/web/state/memory/memory-panel-reads.ts)
+[The Web reader](../../../../../apps/web/state/memory/requests/memory-panel-reads.ts)
 passes a validator to its request helper and handles refused reads.
 
 ## How to run or test it

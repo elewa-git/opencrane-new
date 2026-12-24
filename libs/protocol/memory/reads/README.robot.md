@@ -20,7 +20,7 @@ scopes, pages, missing references, removal notices and the retry condition.
 
 ## Request identity
 
-[The reader](../../../../apps/web/state/memory/memory-panel-reads.ts) compares
+[The reader](../../../../apps/web/state/memory/requests/memory-panel-reads.ts) compares
 the checked scope and fact ids with the request. A valid reply to an earlier
 request must never replace the active visit. The validators do not check
 the current user or obtain access on the caller's behalf.

@@ -1,5 +1,5 @@
 /** @file Describe the confirmation and cleanup of a single Memory removal. */
-import type { MemoryRevision } from './memory-change.types';
+import type { MemoryRevision } from '../requests/memory-change.types';
 
 /** The review is tied to a single fact, even when another fact opens in the panel. */
 export interface ForgetActions
