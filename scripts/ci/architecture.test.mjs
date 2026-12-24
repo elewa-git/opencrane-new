@@ -245,3 +245,30 @@ function acceptLibraryTooling()
 
 test('ignore tooling, test runners, metadata and arguments passed to a different executable',
   acceptLibraryTooling);
+
+function workerEntry()
+{
+  const source = [
+    "import { parentPort as channel, workerData } from 'node:worker_threads';",
+    'const parent = channel;',
+    'parent.postMessage(run(workerData));',
+  ].join('\n');
+  const helper = [
+    'export function inspect(parentPort, workerData) {',
+    '  parentPort.postMessage(run(workerData));',
+    '}',
+  ].join('\n');
+  const tree = new Map([
+    ['libs/files/submission/package.json', '{}'],
+    ['libs/files/submission/src/worker.ts', source],
+    ['libs/files/submission/src/helper.ts', helper],
+    ['libs/files/submission/test/worker.test.ts', source],
+    ['apps/server/src/inspection/worker.ts', source],
+  ]);
+  const findings = inspectArchitecture(tree);
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].path, 'libs/files/submission/src/worker.ts');
+  assert.equal(findings[0].rule, 'service-entry');
+}
+
+test('keep the worker entry point in an app even when another file starts the thread', workerEntry);

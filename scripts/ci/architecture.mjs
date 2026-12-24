@@ -145,11 +145,22 @@ function startsListener(expression, checker)
   return method === 'bind' && datagramSocket(call.expression, checker);
 }
 
+/** Follow worker replies and subscriptions back to Node's parent port, including local aliases. */
+function usesParentPort(expression, checker)
+{
+  const target = original(expression, checker);
+  const method = propertyName(target, checker);
+  if (!['postMessage', 'on', 'once', 'addEventListener', 'start'].includes(method))
+    return false;
+  const port = importedBinding(target.expression, checker);
+  return port?.name === 'parentPort' && ['node:worker_threads', 'worker_threads'].includes(port.path);
+}
+
 /** Match actual service constructors and globals, leaving unrelated local classes alone. */
 function launchesService(node, checker)
 {
   if (ts.isCallExpression(node))
-    return startsListener(node.expression, checker);
+    return startsListener(node.expression, checker) || usesParentPort(node.expression, checker);
   if (!ts.isNewExpression(node))
     return false;
   const binding = importedBinding(node.expression, checker);

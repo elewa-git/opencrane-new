@@ -347,8 +347,9 @@ do not contribute. A library over five goes to review. Split an app folder by
 responsibility. Removing files elsewhere gives neither group more room.
 
 The TypeScript parser checks named, wildcard, type and imported re-exports
-in product modules. It also checks library calls to `.listen()` and creation
-of workers or WebSocket servers. The manifest check follows common static
+in product modules. It also checks library calls to `.listen()`, creation
+of workers or WebSocket servers and replies or subscriptions on Node's
+`parentPort`. Keep both ends of a worker in its app. The manifest check follows common static
 npm launch commands and executable paths into library source. It never runs
 the commands. A reviewer still needs to trace wrappers,
 dynamic service startup and the actual domain boundary. A test may open a
