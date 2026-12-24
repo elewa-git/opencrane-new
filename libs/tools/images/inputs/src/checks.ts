@@ -6,7 +6,7 @@ import { HostedImageVerdict } from '@opencrane/events/hosted-image';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';
 import {
-  blobPrefix, HostedImageRefusal, maximumSignatureBytes, signatureResource,
+  blobPrefix, HostedImageRefusal, maximumSignatureBytes, signatureResource, syftVersion,
 } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
@@ -20,7 +20,7 @@ type FailedCheck = { reasonCode: string };
 
 const receiptLifetimeMs = 120_000;
 const publisherEngine = 'cosign-2.6.1';
-const licenceEngine = 'syft-1.54.0';
+const licenceEngine = `syft-${syftVersion}`;
 const notRun = { verdict: HostedImageVerdict.NotRun } as const;
 
 /** Record when the evidence was checked and when it expires. */

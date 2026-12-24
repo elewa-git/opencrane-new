@@ -14,6 +14,13 @@ supply signature, licence and vulnerability receipts. The worker decides
 whether to write a result using those receipts and its own malware verdict.
 `ScanResult.status` is `appended` or `unavailable`.
 
+## Scanner processes
+
+Use `scannerTimeoutMs` for the one-minute deadline of each Syft, licence
+policy and Grype process. Keep each output within `maximumScannerOutputBytes`
+(16 MiB), including the inventory passed to Grype. Both the inventory reader
+and the licence receipt use `syftVersion` to identify Syft 1.54.0.
+
 ## Input checks
 
 Import the validators from `@opencrane/tools-images-contracts/settings`.

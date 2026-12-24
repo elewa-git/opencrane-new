@@ -39,6 +39,18 @@ export const maximumImageBytes = 128 * 1024 * 1024;
 /** Keep the worker and the verifier within the same layer count. */
 export const maximumLayers = 64;
 
+/**
+ * Cap the output of a single scanner process.
+ * Grype accepts no more inventory bytes than Syft can return.
+ */
+export const maximumScannerOutputBytes = 16 * 1024 * 1024;
+
+/** Stop any one Syft, Grype or policy process after a minute. */
+export const scannerTimeoutMs = 60_000;
+
+/** Identify the Syft release whose inventory the licence receipt and Grype share. */
+export const syftVersion = '1.54.0';
+
 /** Require a manifest for one image when verifying it and when rebuilding the licence scan. */
 export const manifestFormat = 'application/vnd.oci.image.manifest.v1+json';
 

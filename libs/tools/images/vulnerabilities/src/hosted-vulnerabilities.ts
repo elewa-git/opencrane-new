@@ -14,12 +14,14 @@ import type { hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/ev
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
+import {
+  digest, maximumLayers, maximumScannerOutputBytes, scannerTimeoutMs, syftVersion,
+} from '@opencrane/tools-images-contracts/settings';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
 const execute = promisify(execFile);
 const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596';
 const day = 86_400_000;
-const sha = /^[a-f0-9]{64}$/u;
 const refused = { verdict: 'unavailable', reasonCode: 'vulnerability_scan_unavailable' } as const;
 
 type ImageChecks = z.output<typeof hostedImageCheckedSchema>['checks'];
@@ -60,7 +62,7 @@ const artifactSchema = z.object({ id: z.string().min(1), name: z.string().min(1)
 const sourceSchema = z.object({ type: z.literal('image'), metadata: z.object({
   manifestDigest: z.string(), os: z.literal('linux'),
   architecture: z.enum(['amd64', 'arm64']),
-  layers: z.array(z.object({ digest: z.string() })).min(1).max(64),
+  layers: z.array(z.object({ digest: z.string() })).min(1).max(maximumLayers),
 }) });
 const reportSourceSchema = z.object({ type: z.literal('image'),
   target: sourceSchema.shape.metadata });
@@ -94,7 +96,7 @@ function packagesIn(input: Input) {
   const { sbom, packageCount, imageDigest, platform } = input;
   const document = record(JSON.parse(sbom.toString('utf8')));
   const descriptor = record(document['descriptor']);
-  if (descriptor['name'] !== 'syft' || descriptor['version'] !== '1.54.0') throw new Error();
+  if (descriptor['name'] !== 'syft' || descriptor['version'] !== syftVersion) throw new Error();
   const source = sourceSchema.parse(document['source']);
   if (source.metadata.manifestDigest !== `sha256:${imageDigest}` ||
       `${source.metadata.os}/${source.metadata.architecture}` !== platform) throw new Error();
@@ -153,10 +155,10 @@ function inspectReport(bytes: string, status: Object,
 /** Check the supplied inventory and scanner settings before staging any files. */
 function validateInput(input: Input, settings: Settings)
 {
-  if (!sha.test(input.imageDigest) || !sha.test(input.sbomDigest) ||
-      hash(input.sbom) !== input.sbomDigest || !sha.test(settings.databaseDigest) ||
+  if (!digest.test(input.imageDigest) || !digest.test(input.sbomDigest) ||
+      hash(input.sbom) !== input.sbomDigest || !digest.test(settings.databaseDigest) ||
       !hostedImagePlatformSchema.options.includes(input.platform) ||
-      input.sbom.length > 16 * 1024 * 1024)
+      input.sbom.length > maximumScannerOutputBytes)
     throw new Error();
   return packagesIn(input);
 }
@@ -205,7 +207,7 @@ function scannerOptions(directory: string) {
     PATH: '/usr/bin:/bin', GRYPE_DB_CACHE_DIR: join(directory, 'db'),
     GRYPE_DB_AUTO_UPDATE: 'false', GRYPE_CHECK_FOR_APP_UPDATE: 'false',
     GRYPE_DB_VALIDATE_AGE: 'true', GRYPE_DB_MAX_ALLOWED_BUILT_AGE: '24h' };
-  return { cwd: directory, env, timeout: 60_000, maxBuffer: 16 * 1024 * 1024 };
+  return { cwd: directory, env, timeout: scannerTimeoutMs, maxBuffer: maximumScannerOutputBytes };
 }
 
 /** Check that the imported database is usable and recent enough. */

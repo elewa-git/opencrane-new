@@ -8,7 +8,9 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import { sha256Hex as digest } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
-import { blob, blobPrefix, HostedImageRefusal, manifestFormat } from '@opencrane/tools-images-contracts/settings';
+import {
+  blob, blobPrefix, HostedImageRefusal, manifestFormat, maximumScannerOutputBytes, scannerTimeoutMs,
+} from '@opencrane/tools-images-contracts/settings';
 import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
@@ -113,7 +115,7 @@ export async function inspectHostedLicences<Extra = never>(request: PublisherReq
     const environment = { HOME: directory, TMPDIR: directory, PATH: '/usr/bin:/bin',
       SYFT_CHECK_FOR_APP_UPDATE: 'false', SYFT_PARALLELISM: '1' };
     const processOptions = { cwd: directory, env: environment,
-      timeout: 60_000, maxBuffer: 16 * 1024 * 1024 };
+      timeout: scannerTimeoutMs, maxBuffer: maximumScannerOutputBytes };
     // Read notices without extracting or executing any candidate file before invoking Syft.
     const gateArguments = [gatePath, imageDirectory, reviewPath, options.osiPath];
     const preflight = await execute('python3', gateArguments, processOptions);
