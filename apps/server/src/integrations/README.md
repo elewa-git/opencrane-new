@@ -72,7 +72,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | --- | --- |
 | [Add-on requests](addon-requests.ts) and [types](addon-requests.types.ts) | Check membership, list requests and send checked changes to Tools. |
 | [routes.ts](routes.ts), [facts.ts](facts.ts), [Saved facts](../../../../libs/tools/catalogue/src/facts.ts), [Registration](../../../../libs/tools/catalogue/src/registration.ts) | Serve registration, tool policy, publication, image checks and spending settings. |
-| [Hosted registration review](../../../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
+| [Hosted registration review](../../../../libs/tools/credentials/startup/src/hosted-registration-review.ts) | Record a refusal when a hosted tool needs a lasting secret at startup. |
 | [Remote discovery](../../../../libs/tools/discovery/src/remote.ts), [inventory.ts](../../../../libs/tools/discovery/src/inventory.ts), [Gateway installer](../../../agent-gateway/src/discovery/install-worker.ts) | Check remote addresses and collect exact tool definitions. |
 | [Registry search](registry-search.ts) | Check one [search term](../../../../libs/protocol/tools/installation/src/registry-query.ts), ask the public registry for listings and let [Tools](../../../../libs/tools/catalogue/src/registry-search.ts) check its reply. |
 | [Remote checks](../../../agent-gateway/src/discovery/remote-catalogue-watch.ts) | Keeps the models process's remote checks current. |
@@ -85,7 +85,7 @@ only their own requests and outcomes. Requests and decisions grant no access.
 | [profile-request.ts](profile-request.ts) | Rejects unexpected request bodies for both individual and list reads. |
 | [profile-routes.ts](profile-routes.ts) | Asks [Tools](../../../../libs/tools/accounts/README.md) for profile status and the result of an earlier change. |
 | [Failure checks](integration-failure.ts) | Distinguish recognised errors from a failed lookup with no reliable reason. |
-| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/catalogue/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
+| [instance-routes.ts](instance-routes.ts), [instance-worker.ts](instance-worker.ts), [Worker passes](instance.types.ts), [Startup requirements](../../../../libs/tools/credentials/startup/src/startup-credentials.ts) | Check instance requests, worker reports and hosted startup requirements. |
 
 ## How it connects
 

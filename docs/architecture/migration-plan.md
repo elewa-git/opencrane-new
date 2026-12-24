@@ -433,10 +433,10 @@ the same first observation. Server keeps the socket, polling and shutdown.
 The [source inventory](backend-moves.csv) marks `integrations/startup-credentials.ts`
 as **Keep** in Server. That file only checks the declared credential contract
 and the image digest. Both [registration](../../libs/tools/catalogue/src/registration.ts)
-and the [startup review](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
-need the same answer. The [check](../../libs/tools/catalogue/src/startup-credentials.ts)
-therefore lives with registration in Tools. Server keeps the HTTP routes and
-[installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
+and the [startup review](../../libs/tools/credentials/startup/src/hosted-registration-review.ts)
+need the same answer. The [check](../../libs/tools/credentials/startup/src/startup-credentials.ts)
+therefore lives in Tools with the startup review. Server keeps the HTTP routes.
+Agent Gateway runs the [installation worker](../../apps/agent-gateway/src/discovery/install-worker.ts).
 The worker reads the original registration. Tools records any refusal against it.
 
 The [hosted image handler](../../libs/tools/catalogue/src/hosted/hosted-image-check.ts)

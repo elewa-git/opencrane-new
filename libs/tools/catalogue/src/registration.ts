@@ -18,7 +18,7 @@ import {
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode, StartupRefusal } from '@opencrane/events-tools-credentials/values';
 
-import { startupContractRejection, startupRegistrationSchema } from './startup-credentials.ts';
+import { startupContractRejection, startupRegistrationSchema } from '@opencrane/tools-credentials-startup/registration';
 
 const registrationSchema = startupRegistrationSchema.extend({ kind: z.string() });
 

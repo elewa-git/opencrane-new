@@ -11,7 +11,7 @@ import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
   from '../../../libs/projections/main/src/mcp-catalogue.ts';
 import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
-import { startupContractRejection } from '@opencrane/tools-catalogue/startup-credentials';
+import { startupContractRejection } from '@opencrane/tools-credentials-startup/registration';
 import { journeyIntegrationRegistration } from '../../../infra/dev-stack/journey-integration-fixture.ts';
 import { journeyTool } from '../../../infra/dev-stack/journey-tool-policy.ts';
 

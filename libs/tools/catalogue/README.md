@@ -30,7 +30,7 @@ installation and claims a scan before preparing the image.
 
 ```mermaid
 flowchart LR
-  gateway["Agent Gateway<br/>installation and refresh"] -.-> catalogue
+  gateway["Agent Gateway<br/>startup review and discovery"] -.-> catalogue
   server["apps/server<br/>registration and access"] -.-> catalogue["libs/tools/catalogue<br/>discovery and publication"]
   ops["apps/ops<br/>publication and image checks"] -.-> catalogue
   worker["Image worker<br/>scan results"] -.-> catalogue
@@ -59,8 +59,8 @@ flowchart LR
 - Save a member’s [tool choice](src/policy/tool-permissions.ts) within the admin’s rules.
 - Check the [grant recipient](src/policy/access-changes.ts) before recording a change.
 - Check the member, administrator or worker before accepting a change to a tool run.
-- [Refuse a hosted tool](src/hosted/hosted-registration-review.ts) that needs a lasting startup secret.
-  Check a [startup declaration](src/startup-credentials.ts) without loading the discovery worker.
+- Show the administrator why a hosted tool requires a different startup credential.
+  Use the same [declaration check](../credentials/startup/README.md) as the installer.
 - Register a hosted image and record the result for the same installation and scan.
 - Verify a hosted image and check its licence review and vulnerability report.
 - [Record add-on requests](src/addon-requests.ts) and check the selected tool before saving a decision.

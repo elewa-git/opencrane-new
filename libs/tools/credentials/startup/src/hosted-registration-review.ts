@@ -3,7 +3,7 @@ import { envelope } from '@opencrane/event-store/model-event';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
-import { startupContractRejection, startupRegistrationSchema } from '../startup-credentials.ts';
+import { startupContractRejection, startupRegistrationSchema } from './startup-credentials.ts';
 
 /** Record a startup refusal only if this registration is still current. */
 async function reviewHostedRegistration(store: EventStore, silo: string, serverId: string,

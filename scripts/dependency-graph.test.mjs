@@ -592,16 +592,17 @@ function _refusesCatalogueReaders()
 }
 test('refuses the catalogue readers outside their access checks', _refusesCatalogueReaders);
 
+const startupSource = 'libs/tools/credentials/startup/src/';
 const registrationReview =
-  "import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';";
+  "import { reviewHostedRegistration } from '@opencrane/tools-credentials-startup/review';";
 
 /** The installation worker reviews a registration it has already checked. */
 function _registrationReview()
 {
-  library('tools/catalogue', '@opencrane/tools-catalogue', {
-    './hosted-registration-review': './src/hosted/hosted-registration-review.ts',
+  library('tools/credentials/startup', '@opencrane/tools-credentials-startup', {
+    './review': './src/hosted-registration-review.ts',
   });
-  write(hostedFolder + 'hosted-registration-review.ts', 'export const reviewHostedRegistration = 1;');
+  write(startupSource + 'hosted-registration-review.ts', 'export const reviewHostedRegistration = 1;');
   write('apps/agent-gateway/src/discovery/install-worker.ts', registrationReview);
 }
 
@@ -619,9 +620,9 @@ function _refusesRegistrationReview()
   _registrationReview();
   write('apps/server/src/integrations/install-worker.ts', registrationReview);
   write('apps/agent-gateway/src/discovery/copy.ts', registrationReview);
-  write(hostedFolder + 'other.ts', "import './hosted-registration-review.ts';");
-  const publish = "export * from './hosted/hosted-registration-review.ts';";
-  write('libs/tools/catalogue/src/index.ts', publish);
+  write(startupSource + 'other.ts', "import './hosted-registration-review.ts';");
+  const publish = "export * from './hosted-registration-review.ts';";
+  write(startupSource + 'index.ts', publish);
   const rule = 'hosted-registration-review-only-in-install-worker';
   expect(ruleNames(['libs', 'apps'])).toEqual([rule, rule, rule, rule]);
 }

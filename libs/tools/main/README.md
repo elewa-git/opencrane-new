@@ -15,7 +15,7 @@ read the outcome of an approved call directly from [Approvals](../approvals/READ
 The [gateway](../../../apps/agent-gateway/src/discovery/install-worker.ts)
 requests descriptions from remote tool servers and uses the
 [catalogue parser](../discovery/README.md) directly to check the replies.
-[Hosted startup checks](../catalogue/src/startup-credentials.ts) also belong to Catalogue.
+The [startup credential reader](../credentials/startup/README.md) checks whether a hosted tool requires a lasting secret.
 The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
 [cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.

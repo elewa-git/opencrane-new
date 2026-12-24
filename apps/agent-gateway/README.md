@@ -22,7 +22,7 @@ flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
   gateway -->|Check permission| approver["Approver"]
   events["Silo event log"] -->|Registration| gateway
-  gateway -->|Discovery result or catalogue change| events
+  gateway -->|Startup refusal, discovery or catalogue change| events
   gateway -->|Present a tool permit| tools["Private tool listener"]
   gateway -->|Connect to the permitted port| listener["Local listener"]
   listener -->|Hand over the socket| relay["Models relay"]
@@ -43,7 +43,9 @@ request. It gives Approver the operations for issuing a permit. Only the
 gateway keeps the receiver that can consume it.
 
 The [installation agent](src/discovery/README.md) reads registrations from the
-silo event log. It checks the registered address and saves the list for review.
+silo event log. For a hosted tool it asks [Tools](../../libs/tools/credentials/startup/README.md)
+to check the declared credentials before proceeding. For a remote service
+it checks the registered address and saves the list for review.
 The [refresh worker](src/discovery/remote-catalogue-watch.ts) checks the list
 again while the budget leader holds its lease. A changed list puts calls on
 hold until the new description has been reviewed.

@@ -10,7 +10,7 @@ process. The [runtime diagram](../../ARCHITECTURE.md) shows network connections.
 ```mermaid
 flowchart LR
   admin-api["apps/admin-api"] -.-> admin-apiLibs["admin-permissions, admin-requests, auth<br/>event-store, observability, people<br/>projections"]
-  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-tools-catalogue, events-tools-registration, isolation<br/>models, models-lifecycle, observability<br/>projections, protocol-json, tools-catalogue<br/>tools-discovery"]
+  agent-gateway["apps/agent-gateway"] -.-> agent-gatewayLibs["event-store, events, events-fields<br/>events-tools-catalogue, events-tools-registration, isolation<br/>models, models-lifecycle, observability<br/>projections, protocol-json, tools-catalogue<br/>tools-credentials-startup, tools-discovery"]
   approver["apps/approver"] -.-> approverLibs["authz, models, models-pricing<br/>observability"]
   budget["apps/budget"] -.-> budgetLibs["models, projections"]
   computer["apps/computer"] -.-> computerLibs["events, events-agents, events-computers-viewing<br/>events-conversations-reports, events-conversations-turns, events-fields<br/>events-tools-catalogue, isolation, models<br/>protocol-json, protocol-tools-call-status"]
@@ -27,7 +27,7 @@ for the rules that apply when adding a dependency.
 | Workspace | Import name | Direct dependencies |
 | --- | --- | --- |
 | [`apps/admin-api`](../../apps/admin-api/README.md) | `admin-api` | `admin-permissions`, `admin-requests`, `auth`, `event-store`, `observability`, `people`, `projections` |
-| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `tools-catalogue`, `tools-discovery` |
+| [`apps/agent-gateway`](../../apps/agent-gateway/README.md) | `agent-gateway` | `event-store`, `events`, `events-fields`, `events-tools-catalogue`, `events-tools-registration`, `isolation`, `models`, `models-lifecycle`, `observability`, `projections`, `protocol-json`, `tools-catalogue`, `tools-credentials-startup`, `tools-discovery` |
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `models-pricing`, `observability` |
 | [`apps/budget`](../../apps/budget/README.md) | `budget` | `models`, `projections` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `events-agents`, `events-computers-viewing`, `events-conversations-reports`, `events-conversations-turns`, `events-fields`, `events-tools-catalogue`, `isolation`, `models`, `protocol-json`, `protocol-tools-call-status` |
@@ -152,7 +152,8 @@ for the rules that apply when adding a dependency.
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `events-envelope`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-envelope`, `events-fields`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `events-decisions`, `events-envelope`, `events-tools-approvals`, `models`, `projections`, `protocol-tools-approvals`, `protocol-tools-call-status` |
-| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `event-store-receipts`, `events`, `events-definitions`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-models-access`, `protocol-people-inventory`, `protocol-tools-permissions`, `tools-discovery`, `tools-images-contracts`, `tools-images-malware` |
+| [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `event-store-receipts`, `events`, `events-definitions`, `events-egress`, `events-envelope`, `events-fields`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-gateway`, `events-tools-permissions`, `events-tools-registration`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-models-access`, `protocol-people-inventory`, `protocol-tools-permissions`, `tools-credentials-startup`, `tools-discovery`, `tools-images-contracts`, `tools-images-malware` |
+| [`libs/tools/credentials/startup`](../../libs/tools/credentials/startup/README.md) | `tools-credentials-startup` | `event-store`, `events-tools-credentials` |
 | [`libs/tools/discovery`](../../libs/tools/discovery/README.md) | `tools-discovery` | `events`, `events-tools-catalogue`, `isolation`, `protocol-json`, `protocol-tools-requests` |
 | [`libs/tools/dispatch`](../../libs/tools/dispatch/README.md) | `tools-dispatch` | `events`, `events-fields` |
 | [`libs/tools/images/contracts`](../../libs/tools/images/contracts/README.md) | `tools-images-contracts` | `event-store`, `event-store-receipts`, `events`, `events-tools-registration` |

@@ -11,7 +11,7 @@ before asking Models to prepare gateway settings.
 
 - [The registry reader](registry-search.ts) checks listing size and removes duplicate addresses.
 - [Registration](registration.ts) records a remote service and checks its discovery status.
-- [Startup requirements](startup-credentials.ts) reject lasting credentials for a hosted tool.
+- [Startup requirements](../../credentials/startup/README.md) reject lasting credentials for a hosted tool.
 - [Discovery](../../discovery/README.md) checks remote replies and identifies unsuitable tools.
 - [Hosted images](hosted/README.md) covers image checks and the catalogue of an approved run.
 - [Chat offers](turns/README.md) selects the reviewed definitions a computer may receive.

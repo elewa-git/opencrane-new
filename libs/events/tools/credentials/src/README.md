@@ -16,7 +16,7 @@ a call. Neither schema loads a credential or contacts a tool.
 
 ## How it connects
 
-[Tools](../../../../tools/catalogue/src/startup-credentials.ts) checks the image before
+[Tools](../../../../tools/credentials/startup/src/startup-credentials.ts) checks the image before
 startup. [Models](../../../../models/main/src/credential-broker.ts) confirms access to
 the specific account and request. The [request reference](../../../fields/src/fields.ts)
 uses the same format as the event envelope.

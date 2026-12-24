@@ -24,21 +24,12 @@ An append conflict returns that reference.
 
 `discoveryStatus` ignores results older than the latest registration.
 A saved startup refusal still applies after a later discovery result.
+Read the saved declaration with `startupRegistrationSchema` and call
+`startupContractRejection` from `@opencrane/tools-credentials-startup/registration`.
 Only the [installation worker](../../../apps/agent-gateway/src/discovery/install-worker.ts)
-imports `@opencrane/tools-catalogue/hosted-registration-review`. It supplies
-one saved registration. The [review](src/hosted/hosted-registration-review.ts)
-leaves a new installation with no credential contract for the image check.
-Otherwise it uses the same [validator](src/startup-credentials.ts) as the status read.
-Import this check as `startupContractRejection` from `@opencrane/tools-catalogue/startup-credentials`.
-The worker and the status reader use `startupRegistrationSchema` to read the saved
-JSON. Keep absence distinct from malformed requirements. The latter still refuse
-startup. Both check the [declared requirements](../../events/tools/credentials/README.robot.md#hosted-installation).
-It leaves credentials supplied per call to their own checks. For startup it
-rejects a lasting secret, an unverified contract or a different image digest.
-
-Only a refusal can append `mcp.server_rejected`. Use the registration sequence
-as the expected position. An append conflict leaves the newer record untouched.
-An unavailable append fails the review without releasing any credential.
+asks [Startup credentials](../credentials/startup/README.robot.md) to save
+a refusal against the original event position. The status reader only
+explains that decision.
 
 Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
 [startup checks](../../../apps/server/test/startup-mcp.test.ts) with the test services.

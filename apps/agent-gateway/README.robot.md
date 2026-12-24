@@ -22,6 +22,11 @@ Shutdown drains the output before the budget leader releases its lease.
 
 ## Catalogue installation
 
+For a hosted tool only [install-worker.ts](src/discovery/install-worker.ts) may import
+`reviewHostedRegistration` from `@opencrane/tools-credentials-startup/review`.
+Supply the original saved event. [Startup checks](../../libs/tools/credentials/startup/README.robot.md)
+record any refusal against that position without asking the tool for a description.
+
 [Start discovery](src/discovery/main.ts) with the tool listener. Use its silo,
 event store and remote transport. The Fastify instance accepts requests only
 through injection. It never listens on a port. The installation agent can read

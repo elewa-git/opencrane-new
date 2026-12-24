@@ -2156,7 +2156,7 @@ beside a slow computer read. Losing chat access closes a view within two seconds
 [Server](src/integrations/routes.ts) checks the administrator and the origin of
 a registration request before calling [Tools](../../libs/tools/catalogue/README.robot.md#registration).
 The [gateway installer](../agent-gateway/src/discovery/install-worker.ts) asks
-[Tools](../../libs/tools/catalogue/src/hosted/hosted-registration-review.ts)
+[Tools](../../libs/tools/credentials/startup/src/hosted-registration-review.ts)
 to review hosted registrations before discovery.
 
 An owner or admin can use `GET /api/org/integrations/registry?search=...` with
@@ -3495,7 +3495,7 @@ Fresh-install qualification and browser canvas clearing remain NOT RUN.
 
 ## Hosted startup credential review
 
-Only the install worker calls `@opencrane/tools-catalogue/hosted-registration-review`.
+Only the install worker calls `@opencrane/tools-credentials-startup/review`.
 It supplies the single saved registration before creating any discovery identity.
 Tools checks the optional `credentialContract` and records `mcp.server_rejected` for lasting,
 environment-only or raw-bearer requirements (`lasting_startup_secret_required`),

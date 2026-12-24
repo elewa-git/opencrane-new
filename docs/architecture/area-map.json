@@ -196,6 +196,7 @@
           "name": "Tool catalogue",
           "paths": [
             "libs/tools/catalogue/src/",
+            "libs/tools/credentials/startup/src/hosted-registration-review.ts",
             "apps/agent-gateway/src/discovery/install-worker.ts"
           ]
         },
