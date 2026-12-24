@@ -23,8 +23,16 @@ as `__proto__` and rejects malformed JSON, arrays and scalars at the root.
 
 This emits a JSON log line. `LOG_LEVEL` defaults to `info`.
 Use `runWithContext` for safe request/entity identifiers, and `runHandler` to record
-handler start/completion/failure and duration. Handler failures are rethrown; callers
-own retry deadlines and duplicate-delivery behaviour. Never log personal content.
+handler start, completion or failure and duration. Handler failures are rethrown.
+Callers own retry deadlines and duplicate-delivery behaviour. Never log personal content.
+
+The handler passes `logCauseSchema` output to the logger and keeps the original
+failure for the caller. The span records the original Error. A plain rejected
+object may define its own conversion to text, so the span records `[Redacted]`
+for that cause. Structured fields remain available to the logger's redaction
+rules. The handler records fixed fields even without a collector and omits
+the all-zero trace id of an inactive tracer.
+
 Pass plain [log fields](src/sanitize.types.ts) to `sanitizeLogFields`. The copy
 keeps nested arrays and objects. The logger can omit undefined fields before
 writing JSON. Check the values at each level with Zod. An object at depth 12

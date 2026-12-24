@@ -1,143 +1,203 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { trace } from '@opentelemetry/api';
-import { BasicTracerProvider, InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
-import type { Logger } from 'pino';
+/** @file Check the fields and traces a worker produces on each handler attempt. */
+import { SpanStatusCode, trace } from '@opentelemetry/api';
+import {
+  BasicTracerProvider,
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
 import { runWithContext } from '../src/context.ts';
 import { runHandler } from '../src/handler-log.ts';
-import { createLogger } from '../src/logger.ts';
-import { memorySink } from './memory-sink.ts';
+import { recordingLogger } from './recording-logger.ts';
 
-/** Minimal stand-in for a pino Logger that records what it was called with, so a test can inspect the fields without parsing JSON. */
-function fakeLogger(): { logger: Logger; calls: { level: 'info' | 'error'; fields: Record<string, unknown>; msg: string }[] } {
-  const calls: { level: 'info' | 'error'; fields: Record<string, unknown>; msg: string }[] = [];
-  // This spy implements only the two pino methods runHandler calls; overloads require a full Logger.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion
-  const logger = {
-    info: (fields: Record<string, unknown>, msg: string) => {
-      calls.push({ level: 'info', fields, msg });
-    },
-    error: (fields: Record<string, unknown>, msg: string) => {
-      calls.push({ level: 'error', fields, msg });
-    },
-  } as unknown as Logger;
-  return { logger, calls };
+// OpenTelemetry keeps the first real tracer it resolves. Keep one provider and clear
+// its records between tests so each test sees only its own spans.
+const exporter = new InMemorySpanExporter();
+
+beforeAll(() => {
+  const spanProcessors = [new SimpleSpanProcessor(exporter)];
+  const provider = new BasicTracerProvider({ spanProcessors });
+  trace.setGlobalTracerProvider(provider);
+});
+
+beforeEach(() => {
+  exporter.reset();
+});
+
+afterAll(() => {
+  trace.disable();
+});
+
+const run = {
+  handler: 'settle-budget',
+  eventId: 'evt_1',
+  eventType: 'effect.observed',
+  stream: 'budget-acme',
+  attempt: 1,
+};
+
+const expectedFields = {
+  handler: 'settle-budget',
+  event_id: 'evt_1',
+  event_type: 'effect.observed',
+  stream: 'budget-acme',
+  attempt: 1,
+};
+
+async function recordSuccessfulRun()
+{
+  const { logger, lines } = recordingLogger();
+
+  const result = await runHandler(logger, run, () => Promise.resolve('ok'));
+
+  expect(result).toBe('ok');
+  const records = lines();
+  expect(records).toHaveLength(2);
+  expect(records[0]).toMatchObject({ level: 30, msg: 'handler.started' });
+  expect(records[1]).toMatchObject({ level: 30, msg: 'handler.completed' });
+  expect(records[1]?.['duration_ms']).toBeGreaterThanOrEqual(0);
+  for (const record of records)
+  {
+    expect(record).toMatchObject(expectedFields);
+    expect(record['trace_id']).toMatch(/^[a-f0-9]{32}$/u);
+  }
+  expect(records[0]?.['trace_id']).toBe(records[1]?.['trace_id']);
 }
 
-describe('runHandler', () => {
-  // The tracer inside handler-log.ts is created once, at module load, and
-  // (like any OpenTelemetry ProxyTracer) permanently caches the first real
-  // tracer it resolves. So the provider is registered once here, and each
-  // test clears the same exporter instead of installing a fresh provider,
-  // which a later test's spans would otherwise still be delegating past.
-  const exporter = new InMemorySpanExporter();
+async function recordOneSpan()
+{
+  const { logger } = recordingLogger();
+  await runHandler(logger, run, () => Promise.resolve('ok'));
 
-  beforeAll(() => {
-    const provider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(exporter)] });
-    trace.setGlobalTracerProvider(provider);
+  const spans = exporter.getFinishedSpans();
+  expect(spans).toHaveLength(1);
+  expect(spans[0]?.name).toBe('settle-budget');
+  expect(spans[0]?.status.code).toBe(SpanStatusCode.OK);
+  expect(spans[0]?.attributes).toMatchObject(expectedFields);
+  expect(spans[0]?.attributes['trace_id']).toMatch(/^[0-9a-f]{32}$/u);
+}
+
+async function recordFailedRun()
+{
+  const { logger, lines } = recordingLogger();
+  const errorCall = vi.spyOn(logger, 'error');
+  const boom = new Error('settlement failed');
+  function fail(): never
+  {
+    throw boom;
+  }
+
+  await expect(runHandler(logger, run, fail)).rejects.toBe(boom);
+
+  // Check both the original error before serialisation and the record the operator sees.
+  const failureFields = z.object({ err: z.instanceof(Error) });
+  const fields = failureFields.parse(errorCall.mock.calls[0]?.[0]);
+  expect(fields.err).toBe(boom);
+  const records = lines();
+  expect(records).toHaveLength(2);
+  expect(records[1]).toMatchObject({ level: 50, msg: 'handler.failed' });
+  expect(records[1]?.['duration_ms']).toBeGreaterThanOrEqual(0);
+  expect(records[1]?.['err']).toMatchObject({ type: 'Error', message: boom.message });
+
+  const spans = exporter.getFinishedSpans();
+  expect(spans).toHaveLength(1);
+  expect(spans[0]?.status.code).toBe(SpanStatusCode.ERROR);
+}
+
+async function separateTraces()
+{
+  const first = recordingLogger();
+  const second = recordingLogger();
+  const retry = { ...run, attempt: 2 };
+  await runHandler(first.logger, run, () => Promise.resolve());
+  await runHandler(second.logger, retry, () => Promise.resolve());
+
+  const [start] = first.lines();
+  const [retryStart] = second.lines();
+  expect(start?.['trace_id']).not.toBe(retryStart?.['trace_id']);
+}
+
+async function inheritOuterContext()
+{
+  const { logger, lines } = recordingLogger();
+  const context = { requestId: 'req_7', extra: { silo: 'acme' } };
+  function logInsideHandler(): Promise<void>
+  {
+    logger.info('inside the handler');
+    return Promise.resolve();
+  }
+
+  await runWithContext(context, () => runHandler(logger, run, logInsideHandler));
+
+  const [, inside] = lines();
+  expect(inside).toMatchObject({
+    ...expectedFields,
+    msg: 'inside the handler',
+    request_id: 'req_7',
+    silo: 'acme',
   });
+}
 
-  beforeEach(() => {
-    exporter.reset();
-  });
+async function protectCredentials()
+{
+  const { logger, text } = recordingLogger();
+  const credentials = {
+    config: { headers: { authorization: 'Bearer SECRET_RUNHANDLER' } },
+    apiKey: 'SECRET_RH_APIKEY',
+  };
+  const secretError = Object.assign(new Error('openfga write failed'), credentials);
 
-  afterAll(() => {
-    trace.disable();
-  });
+  await expect(runHandler(logger, run, () => Promise.reject(secretError))).rejects.toBe(secretError);
 
-  const run = { handler: 'settle-budget', eventId: 'evt_1', eventType: 'effect.observed', stream: 'budget-acme', attempt: 1 };
+  expect(text()).toContain('handler.failed');
+  expect(text()).not.toMatch(/SECRET_/u);
+}
 
-  it('logs handler, event_id, event_type, stream, attempt and trace_id on both the start and completion lines', async () => {
-    const { logger, calls } = fakeLogger();
+async function hideUnsupportedCause()
+{
+  const { logger, lines } = recordingLogger();
+  const failure = Symbol('PRIVATE_CAUSE');
 
-    const result = await runHandler(logger, run, () => Promise.resolve('ok'));
+  const reject = vi.fn<() => Promise<void>>();
+  reject.mockRejectedValueOnce(failure);
+  await expect(runHandler(logger, run, reject)).rejects.toBe(failure);
 
-    expect(result).toBe('ok');
-    expect(calls).toHaveLength(2);
-    expect(calls[0]?.msg).toBe('handler.started');
-    expect(calls[1]?.msg).toBe('handler.completed');
-    for (const call of calls) {
-      expect(call.fields['handler']).toBe('settle-budget');
-      expect(call.fields['event_id']).toBe('evt_1');
-      expect(call.fields['event_type']).toBe('effect.observed');
-      expect(call.fields['stream']).toBe('budget-acme');
-      expect(call.fields['attempt']).toBe(1);
-      expect(typeof call.fields['trace_id']).toBe('string');
-      expect(call.fields['trace_id']).toMatch(/^[a-f0-9]{32}$/u);
-    }
-  });
+  const [, failed] = lines();
+  expect(failed).toMatchObject({ msg: 'handler.failed', err: '[Redacted]' });
+  const [span] = exporter.getFinishedSpans();
+  expect(span?.status.message).toBe('[Redacted]');
+  expect(JSON.stringify(span?.events)).not.toContain('PRIVATE_CAUSE');
+}
 
-  it('runs the handler inside exactly one span, named after the handler, marked OK, carrying all five fixed fields and the trace id', async () => {
-    await runHandler(fakeLogger().logger, run, () => Promise.resolve('ok'));
+it('links the start and completion records with the same trace id', recordSuccessfulRun);
+it('records the handler fields on one successful span', recordOneSpan);
+it('logs the original failure, marks the span and rethrows the error', recordFailedRun);
+it('starts a different trace for each attempt', separateTraces);
+it('keeps the outer request id and extra fields on logs inside the handler', inheritOuterContext);
+it('removes credentials attached to a thrown error', protectCredentials);
+it('redacts unsupported causes in logs and traces and rethrows the cause', hideUnsupportedCause);
 
-    const spans = exporter.getFinishedSpans();
-    expect(spans).toHaveLength(1);
-    expect(spans[0]?.name).toBe('settle-budget');
-    expect(spans[0]?.status.code).toBe(1); // SpanStatusCode.OK
-    expect(spans[0]?.attributes).toMatchObject({ handler: 'settle-budget', event_id: 'evt_1', event_type: 'effect.observed', stream: 'budget-acme', attempt: 1 });
-    expect(spans[0]?.attributes['trace_id']).toMatch(/^[0-9a-f]{32}$/u);
-  });
+async function preserveObjectFailure()
+{
+  const { logger, lines } = recordingLogger();
+  const failure = {
+    operation: 'save',
+    toString(): string
+    {
+      throw new Error('The trace must not invoke a custom conversion');
+    },
+  };
+  const reject = vi.fn<() => Promise<void>>();
+  reject.mockRejectedValueOnce(failure);
 
-  it('logs handler.failed, marks the span as an error, and re-throws, when the handler throws', async () => {
-    const { logger, calls } = fakeLogger();
-    const boom = new Error('settlement failed');
+  await expect(runHandler(logger, run, reject)).rejects.toBe(failure);
 
-    await expect(
-      runHandler(logger, run, () => {
-        throw boom;
-      }),
-    ).rejects.toBe(boom);
+  const [, failed] = lines();
+  expect(failed?.['err']).toMatchObject({ operation: 'save' });
+  const [span] = exporter.getFinishedSpans();
+  expect(span?.status.message).toBe('[Redacted]');
+}
 
-    expect(calls).toHaveLength(2);
-    expect(calls[1]?.msg).toBe('handler.failed');
-    expect(calls[1]?.fields['err']).toBe(boom);
-
-    const spans = exporter.getFinishedSpans();
-    expect(spans).toHaveLength(1);
-    expect(spans[0]?.status.code).toBe(2); // SpanStatusCode.ERROR
-  });
-
-  it('gives two different runs two different trace ids', async () => {
-    const first = fakeLogger();
-    const second = fakeLogger();
-    await runHandler(first.logger, run, () => Promise.resolve(undefined));
-    await runHandler(second.logger, { ...run, attempt: 2 }, () => Promise.resolve(undefined));
-
-    expect(first.calls[0]?.fields['trace_id']).not.toBe(second.calls[0]?.fields['trace_id']);
-  });
-
-  it('gives any log line written inside the handler the handler fields, and keeps the request id and extra fields an outer scope set (checked with a real logger)', async () => {
-    const { stream, lines } = memorySink();
-    const logger = createLogger('test', { destination: stream, level: 'info' });
-
-    await runWithContext({ requestId: 'req_7', extra: { silo: 'acme' } }, () =>
-      runHandler(logger, run, () => {
-        logger.info('inside the handler');
-        return Promise.resolve();
-      }),
-    );
-
-    expect(lines().find((line) => line['msg'] === 'inside the handler')).toMatchObject({
-      handler: 'settle-budget',
-      event_id: 'evt_1',
-      event_type: 'effect.observed',
-      stream: 'budget-acme',
-      attempt: 1,
-      request_id: 'req_7',
-      silo: 'acme',
-    });
-  });
-
-  it('writes no secret from a thrown error into the handler.failed line (found leaking an Error property)', async () => {
-    const { stream, text } = memorySink();
-    const logger = createLogger('test', { destination: stream, level: 'info' });
-    const secretError = Object.assign(new Error('openfga write failed'), {
-      config: { headers: { authorization: 'Bearer SECRET_RUNHANDLER' } },
-      apiKey: 'SECRET_RH_APIKEY',
-    });
-
-    await expect(runHandler(logger, run, () => Promise.reject(secretError))).rejects.toBe(secretError);
-
-    expect(text()).toContain('handler.failed');
-    expect(text()).not.toMatch(/SECRET_/u);
-  });
-});
+it('keeps ordinary fields and avoids arbitrary conversion in a trace', preserveObjectFailure);

@@ -11,6 +11,8 @@ tracing.
 ## Main files
 
 - [`context.ts`](context.ts) keeps request details together while work is running.
+- [`handler-log.ts`](handler-log.ts) links a handler's log lines to its trace and rethrows
+  the original error so the worker can decide whether to try again.
 - [`logger.ts`](logger.ts) creates the shared logger.
 - [`sanitize.ts`](sanitize.ts) checks causes before logging and removes private
   fields from complete log lines.

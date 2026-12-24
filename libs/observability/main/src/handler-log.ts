@@ -1,16 +1,29 @@
-// Copied from OpenCrane 1 (10abd0ef6).
+/** @file Link a worker's logs and trace to one attempt to handle a saved event. */
 import { SpanStatusCode, isSpanContextValid, trace } from '@opentelemetry/api';
-import type { Attributes } from '@opentelemetry/api';
+import type { Attributes, Span } from '@opentelemetry/api';
 import type { Logger } from 'pino';
+import type { z } from 'zod';
 
 import { getContext, runWithContext } from './context.ts';
-
 import type { HandlerRun } from './handler-log.types.ts';
+import { REDACTED_VALUE } from './redact.ts';
+import { logCauseSchema } from './sanitize.ts';
 
 const tracer = trace.getTracer('@opencrane/observability');
 
-/** The fixed fields a handler run logs and puts on its span - see plan.md's "Logs and traces per handler". `traceId` is left out when no real span is active, rather than logging the all-zero id a no-op tracer returns. */
-function runFields(run: HandlerRun, traceId: string | undefined): Attributes {
+/** Distinguish the start of an attempt from the two possible outcomes in service logs. */
+const HandlerMessage = {
+  /** Record the attempt before the worker starts work. */
+  Started: 'handler.started',
+  /** Record the elapsed time once the handler returns. */
+  Completed: 'handler.completed',
+  /** Record the elapsed time and the checked cause before rethrowing. */
+  Failed: 'handler.failed',
+} as const;
+
+/** Share the handler fields with the span and omit the all-zero id of an inactive tracer. */
+function runFields(run: HandlerRun, span: Span): Attributes
+{
   const fields: Attributes = {
     handler: run.handler,
     event_id: run.eventId,
@@ -18,47 +31,89 @@ function runFields(run: HandlerRun, traceId: string | undefined): Attributes {
     stream: run.stream,
     attempt: run.attempt,
   };
-  if (traceId !== undefined) {
-    fields['trace_id'] = traceId;
-  }
+  const context = span.spanContext();
+  if (isSpanContextValid(context))
+    fields['trace_id'] = context.traceId;
   return fields;
 }
 
-/**
- * Run `fn` inside a span named after the handler. Log when it starts and
- * completes or fails, and add its fields to the async context so its logs inherit them.
- *
- * End the span and re-throw errors after recording them, so wrapping a handler
- * does not change how it handles errors.
- */
-export async function runHandler<T>(logger: Logger, run: HandlerRun, fn: () => Promise<T>): Promise<T> {
-  return tracer.startActiveSpan(run.handler, async (span) => {
-    const spanContext = span.spanContext();
-    const fields = runFields(run, isSpanContextValid(spanContext) ? spanContext.traceId : undefined);
-    span.setAttributes(fields);
+/** Measure complete attempts in whole milliseconds on both success and failure. */
+function timedFields(fields: Attributes, startedAt: number): Attributes
+{
+  const elapsed = performance.now() - startedAt;
+  return { ...fields, duration_ms: Math.round(elapsed) };
+}
 
-    // Keep a request id or extra fields an outer scope already set; the
-    // handler's own fields win where the names clash.
+/**
+ * Keep the original error for OpenTelemetry. Avoid calling arbitrary conversion
+ * methods on a rejected object, which can expose private data or replace the failure.
+ */
+function traceException(cause: z.output<typeof logCauseSchema>): Error
+{
+  if (cause instanceof Error)
+    return cause;
+  if (cause !== null && typeof cause === 'object')
+    return new Error(REDACTED_VALUE);
+  return new Error(String(cause));
+}
+
+/** Finish the span on every path and leave retry decisions to the caller. */
+async function recordAttempt<Result>(
+  logger: Logger,
+  fields: Attributes,
+  span: Span,
+  handle: () => Promise<Result>,
+): Promise<Result>
+{
+  const startedAt = performance.now();
+  logger.info(fields, HandlerMessage.Started);
+  try {
+    const result = await handle();
+    const completed = timedFields(fields, startedAt);
+    logger.info(completed, HandlerMessage.Completed);
+    span.setStatus({ code: SpanStatusCode.OK });
+    return result;
+  } catch (cause) {
+    const err = logCauseSchema.parse(cause);
+    const failed = { ...timedFields(fields, startedAt), err };
+    logger.error(failed, HandlerMessage.Failed);
+    const exception = traceException(err);
+    span.recordException(exception);
+    span.setStatus({ code: SpanStatusCode.ERROR, message: exception.message });
+    throw cause;
+  } finally {
+    span.end();
+  }
+}
+
+/**
+ * Record a handler attempt in its own span. Inherit the request id and extra fields
+ * from the outer scope. Prefer the current handler's fields when names overlap.
+ * Return the handler's result or rethrow its original failure.
+ */
+export async function runHandler<Result>(
+  logger: Logger,
+  run: HandlerRun,
+  handle: () => Promise<Result>,
+): Promise<Result>
+{
+  /** Attach this attempt to log lines produced by nested work. */
+  function withSpan(span: Span): Promise<Result>
+  {
+    const fields = runFields(run, span);
+    span.setAttributes(fields);
     const outer = getContext();
-    return runWithContext({ ...outer, extra: { ...outer?.extra, ...fields } }, async () => {
-      const startedAt = performance.now();
-      logger.info(fields, 'handler.started');
-      try {
-        const result = await fn();
-        logger.info({ ...fields, duration_ms: Math.round(performance.now() - startedAt) }, 'handler.completed');
-        span.setStatus({ code: SpanStatusCode.OK });
-        return result;
-      } catch (err) {
-        logger.error(
-          { ...fields, duration_ms: Math.round(performance.now() - startedAt), err },
-          'handler.failed',
-        );
-        span.recordException(err instanceof Error ? err : new Error(String(err)));
-        span.setStatus({ code: SpanStatusCode.ERROR, message: err instanceof Error ? err.message : String(err) });
-        throw err;
-      } finally {
-        span.end();
-      }
-    });
-  });
+    const extra = { ...outer?.extra, ...fields };
+    const context = { ...outer, extra };
+
+    /** Run after the handler's context is active so the first log line inherits it too. */
+    function withContext(): Promise<Result>
+    {
+      return recordAttempt(logger, fields, span, handle);
+    }
+
+    return runWithContext(context, withContext);
+  }
+
+  return tracer.startActiveSpan(run.handler, withSpan);
 }
