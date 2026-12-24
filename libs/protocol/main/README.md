@@ -7,6 +7,9 @@ Import the check for the message you receive. For example, use
 `@opencrane/protocol/messages` to check a WebSocket frame and
 `@opencrane/protocol/chat` to check chat history. The
 [public paths](README.robot.md#public-contract-and-usage) lead directly to each definition.
+
+## Where it fits
+
 [Tool approvals](../tools/approvals/src/approvals.ts) cover the card, a person's decision and the saved reply.
 A cancelled card can show a [reason](../../events/tools/approvals/README.md).
 [Call status](../tools/call-status/README.md) describes the saved attempts for one call.
@@ -15,8 +18,6 @@ A cancelled card can show a [reason](../../events/tools/approvals/README.md).
 [Memory receipts](../memory/receipts/README.md) check the result of each change.
 [Desktop viewing](../computers/viewing/README.md) defines the ticket that opens a view and
 the short period for which Web may keep showing the picture.
-
-## Where it fits
 
 [Status](../status/README.md) names the states a service can send for a checked result.
 [Register](../tools/register/README.md) checks the server list. The personal tools reply
