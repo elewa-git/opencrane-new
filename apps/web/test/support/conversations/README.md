@@ -11,10 +11,9 @@ colleague chats and assistant sessions send messages with these fields.
 
 - [Conversation changes](conversation-change.ts) checks read and archive commands.
 - [Messages and files](workspace-message.ts) checks outgoing text and attachments
-  and prepares saved message and upload receipts.
-
+  and prepares saved message and upload receipts. Its [input fixture](workspace-message.types.ts)
+  needs only the host element and a way to render the change.
 - [Colleague chats](direct/README.md) simulate people choosing and messaging a colleague.
-
 - [Assistant sessions](workspace/README.md) exercise chat controls and socket updates.
 
 ## How it connects
