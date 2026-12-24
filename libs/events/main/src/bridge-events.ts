@@ -4,12 +4,15 @@ import { event } from '@opencrane/events-definitions';
 import {
   computerClaimed,
   computerClaimedDataSchema,
+  computerLost,
   computerLostDataSchema,
   computerReady,
   computerReadyDataSchema,
+  computerResumed,
   computerResumedDataSchema,
   computerRetired,
   computerRetiredDataSchema,
+  computerSuspended,
   computerSuspendedDataSchema,
 } from '@opencrane/events-computers/lifecycle';
 import {
@@ -47,21 +50,21 @@ export const computerEvents = [
     { assistantId: 'asst_1', computerId: 'computer_1', generation: 1 },
   ),
   event(
-    'computer.suspended',
+    computerSuspended,
     'computer',
     'The server committed suspension intent for an idle computer.',
     computerSuspendedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'computer.resumed',
+    computerResumed,
     'computer',
     'The server committed resume intent and a rotated computer token id.',
     computerResumedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', generation: 1, tokenId: 'token:2' },
   ),
   event(
-    'computer.lost',
+    computerLost,
     'computer',
     "The computer's Pod disappeared unexpectedly.",
     computerLostDataSchema,

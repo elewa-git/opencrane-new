@@ -19,15 +19,24 @@ export const computerReady = 'computer.ready';
 /** Identify a ready Computer, accepting earlier reports without a generation. */
 export const computerReadyDataSchema = z.object({ assistantId: id, computerId: id, generation: z.int().positive().optional(), podUid: id.optional(), sandboxUid: id.optional() }).strict();
 
+/** Mark a Computer that is paused until its next wake request. */
+export const computerSuspended = 'computer.suspended';
+
 /** Keep the optional snapshot identifier with the suspension. */
 export const computerSuspendedDataSchema = z
   .object({ assistantId: id, computerId: id, snapshotId: id.optional() })
   .strict();
 
+/** Mark the return of a paused Computer to active work. */
+export const computerResumed = 'computer.resumed';
+
 /** Check the new token reference and the optional snapshot used to resume work. */
 export const computerResumedDataSchema = z
   .object({ assistantId: id, computerId: id, tokenId, generation: z.int().positive().optional(), snapshotId: id.optional() })
   .strict();
+
+/** Mark the loss of a Computer so outstanding calls can be checked. */
+export const computerLost = 'computer.lost';
 
 /** Identify the assistant and Computer whose Pod disappeared. */
 export const computerLostDataSchema = z.object({ assistantId: id, computerId: id }).strict();
@@ -38,11 +47,20 @@ export const computerRetired = 'computer.retired';
 /** Identify the Computer taken out of service and its assistant. */
 export const computerRetiredDataSchema = z.object({ assistantId: id, computerId: id }).strict();
 
-const lifecycleTypes = new Set([
-  'computer.claimed', 'computer.ready', 'computer.suspended', 'computer.resumed',
-  'computer.lost', 'computer.retired',
+const lifecycleTypes = new Set<string>([
+  computerClaimed, computerReady, computerSuspended, computerResumed, computerLost, computerRetired,
 ]);
+
 /** Tell control and viewing activity apart from changes to the Computer itself. */
-export function isComputerLifecycle(type: string) {
+export function isComputerLifecycle(type: string): boolean
+{
   return lifecycleTypes.has(type);
+}
+
+type ComputerRecord = { readonly event: { readonly type: string } };
+
+/** Select state transitions from stored records without depending on the event store. */
+export function containsLifecycleEvent(row: ComputerRecord): boolean
+{
+  return isComputerLifecycle(row.event.type);
 }

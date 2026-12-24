@@ -18,6 +18,7 @@ import {
   effectUncertainDataSchema,
   effectObservedDataSchema,
 } from '@opencrane/events';
+import { computerLost, containsLifecycleEvent } from '@opencrane/events-computers/lifecycle';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -564,15 +565,10 @@ export class BudgetActor {
         return row.event.id === eventId;
       }
       const loss = rows.find(matchesLoss);
-      if (loss?.event.type !== 'computer.lost') {
+      if (loss?.event.type !== computerLost) {
         throw new Error('Computer loss not recorded');
       }
-      /** Ignore activity that cannot replace the lost computer. */
-      function isLifecycle(row: typeof rows[number]) {
-        return ['computer.claimed', 'computer.ready', 'computer.suspended',
-          'computer.resumed', 'computer.lost', 'computer.retired'].includes(row.event.type);
-      }
-      const lifecycle = rows.filter(isLifecycle);
+      const lifecycle = rows.filter(containsLifecycleEvent);
       if (lifecycle.at(-1)?.event.id !== eventId) {
         return;
       }

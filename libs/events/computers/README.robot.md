@@ -13,7 +13,8 @@ only the assistant and Computer identifiers. Use `computerRetired` to
 recognise `computer.retired` when checking a Computer's history.
 
 Use `isComputerLifecycle` from the same module to select those six event
-names before rebuilding state. The [independent examples](test/lifecycle.test.ts)
+names before rebuilding state. Pass `containsLifecycleEvent` directly to
+`filter` or `findLast` for rows containing an event. The [independent examples](test/lifecycle.test.ts)
 include chat, viewing and control activity that must leave the selection alone.
 
 ## Desktop access

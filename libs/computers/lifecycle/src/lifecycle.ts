@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import {
+  containsLifecycleEvent, isComputerLifecycle,
+} from '@opencrane/events-computers/lifecycle';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
@@ -46,14 +49,6 @@ export async function history(store: Pick<EventStore, 'readStream'>, subject: st
 function changesMembership(row: StoredEvent): boolean {
   return ['member.joined', 'silo.owner_bootstrapped', 'member.role_changed',
     'member.removed'].includes(row.event.type);
-}
-/** Keep chat and viewing activity separate from computer state changes. */
-function isLifecycleEvent(event: EventEnvelope): boolean {
-  return ['computer.claimed', 'computer.ready', 'computer.suspended', 'computer.resumed', 'computer.lost', 'computer.retired'].includes(event.type);
-}
-/** Find the latest saved state change even when other events followed it. */
-function containsLifecycleEvent(row: StoredEvent): boolean {
-  return isLifecycleEvent(row.event);
 }
 /** Count each saved claim as a separate computer generation. */
 function containsClaim(row: StoredEvent): boolean {
@@ -184,7 +179,7 @@ async function updateComputers(store: EventStore, kube: SandboxClient,
         events.push(row);
         snapshot.histories.set(event.subject, events);
       }
-      if (isLifecycleEvent(event)) {
+      if (isComputerLifecycle(event.type)) {
         const assistantId = field(event.data, 'assistantId');
         const computerId = field(event.data, 'computerId');
         if (['computer.lost', 'computer.claimed'].includes(event.type)) {
@@ -220,7 +215,7 @@ function hasOpenComputerTurns(events: StoredEvent[]): boolean {
 export async function suspendComputer(store: Store, state: ComputerState): Promise<EventEnvelope> {
   const subject = `computer-${state.assistantId}`;
   const events = await history(store, subject);
-  const current = events.findLast(r => isLifecycleEvent(r.event))!.event;
+  const current = events.findLast(containsLifecycleEvent)!.event;
   if (current.id !== state.latest.id || current.type !== 'computer.ready'
     || hasOpenComputerTurns(events)) return current;
   return append(store, current, events, 'computer.suspended', subject,
@@ -278,7 +273,7 @@ export async function resumeComputer(store: Store, tokens: Tokens,
   requireResumeLive(control);
   let events = await history(store, subject, control?.deadline, control?.signal);
   requireResumeLive(control);
-  const current = events.findLast(r => isLifecycleEvent(r.event))?.event;
+  const current = events.findLast(containsLifecycleEvent)?.event;
   if (!current || current.silo !== silo) throw new Error('Computer not found');
   requireExpectedResume(current, events, expected);
   if (current.type === 'computer.suspended') {
@@ -290,7 +285,7 @@ export async function resumeComputer(store: Store, tokens: Tokens,
     events = await history(store, subject, control?.deadline, control?.signal);
     requireResumeLive(control);
   }
-  const latest = events.findLast(r => isLifecycleEvent(r.event))!.event;
+  const latest = events.findLast(containsLifecycleEvent)!.event;
   if (!['computer.resumed', 'computer.ready'].includes(latest.type)) throw new Error('Computer is not running');
   const grant = events.findLast(({ event }) => ['computer.claimed', 'computer.resumed'].includes(event.type))!.event;
   const currentComputerId = field(grant.data, 'computerId');
@@ -320,7 +315,9 @@ async function suspendSandbox(kube: SandboxClient, state: ComputerState,
 async function reconcileComputer(store: EventStore, kube: SandboxClient,
   state: ComputerState, events: StoredEvent[], tokens: Tokens, sink: CredentialSink,
   checkIdle: IdleCheck, checkSuspended: boolean) {
-  if (events.findLast(r => isLifecycleEvent(r.event))?.event.id !== state.latest.id) return true;
+  const latest = events.findLast(containsLifecycleEvent);
+  if (latest?.event.id !== state.latest.id)
+    return true;
   const allowUpgrade = !hasOpenComputerTurns(events);
   if (state.latest.type === 'computer.suspended') {
     return suspendSandbox(kube, state, allowUpgrade, checkSuspended);

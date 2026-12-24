@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'vitest';
-import { isComputerLifecycle } from '../src/lifecycle.ts';
+import { containsLifecycleEvent, isComputerLifecycle } from '../src/lifecycle.ts';
 
 const transitions = [
   'computer.claimed', 'computer.ready', 'computer.suspended',
@@ -15,9 +15,17 @@ const activity = [
 function recogniseTransitions()
 {
   for (const type of transitions)
+  {
+    const row = { event: { type } };
     assert.equal(isComputerLifecycle(type), true, type);
+    assert.equal(containsLifecycleEvent(row), true, type);
+  }
   for (const type of activity)
+  {
+    const row = { event: { type } };
     assert.equal(isComputerLifecycle(type), false, type);
+    assert.equal(containsLifecycleEvent(row), false, type);
+  }
 }
 
 it('recognises only changes that can replace the current Computer state', recogniseTransitions);
