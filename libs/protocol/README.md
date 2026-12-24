@@ -50,6 +50,7 @@ The [receipt package](record/receipts/README.md) checks the saved position retur
 details a member can see for a recorded action.
 [Tool approvals](tools/approvals/README.md) describe the review a member sees
 and the decision that returns to Server.
+[Tool permissions](tools/permissions/README.md) check the personal choice and saved settings.
 [Tool requests](tools/requests/README.md) tie a tool call to the signed turn.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)
 and the [saved definitions](tools/definitions/README.md) an admin reviews

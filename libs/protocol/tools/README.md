@@ -11,6 +11,7 @@ the decision to publish a tool or allow a call.
 ## Main files
 
 [Approval cards](approvals/README.md) show the review and the choices a member can make.
+[Permissions](permissions/README.md) checks personal choices and the resulting list in settings.
 [Requests](requests/README.md) checks the fields and thread of an actual call.
 
 [Installation](installation/README.md) checks registry searches, results,

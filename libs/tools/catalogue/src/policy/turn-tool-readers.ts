@@ -1,5 +1,5 @@
 import type { PreparePersonalOAuth } from '@opencrane/models';
-import { effectiveToolMode } from '@opencrane/events';
+import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import type { Binding } from '@opencrane/authz';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';

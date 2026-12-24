@@ -1,7 +1,8 @@
 import { toolDecision } from '@opencrane/models';
 import type { Binding } from '@opencrane/authz';
 import { serverEvent, type EventStore } from '@opencrane/event-store';
-import { personalToolChoiceSchema, type PersonalToolChoice } from '@opencrane/protocol';
+import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
+import type { PersonalToolChoice } from '@opencrane/protocol-tools-permissions/types';
 import { requirePersonalConnectionAccess } from '@opencrane/models';
 import { readToolPolicy } from '@opencrane/models';
 import { choiceSubject } from '@opencrane/models';

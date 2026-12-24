@@ -38,6 +38,7 @@
     "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-permissions": "0.1.0",
     "@opencrane/handlers": "0.1.0",
     "@opencrane/isolation": "0.1.0",
     "@opencrane/models": "0.1.0",
@@ -47,6 +48,7 @@
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-people-inventory": "0.1.0",
+    "@opencrane/protocol-tools-permissions": "0.1.0",
     "ajv": "8.20.0",
     "zod": "4.6.6"
   }

@@ -31,6 +31,7 @@ Use the [People guide](people/README.md) to find the
 [Ownership records](people/ownership/README.md) link requests to appoint an owner
 with the confirmation on the member stream.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
+Use [Personal tool choices](tools/permissions/README.md) to apply the stricter rule.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.

@@ -122,9 +122,6 @@ export type {
   AddonRequestRow, AddonRequests,
 } from './addon-requests.types.ts';
 
-export { personalToolPermissionsSchema, personalToolChoiceSchema,
-  type PersonalToolPermission } from './tool-permissions.ts';
-export type { PersonalToolChoice } from './tool-permissions.types.ts';
 export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }
   from '@opencrane/events';
 

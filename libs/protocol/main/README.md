@@ -100,7 +100,7 @@ The [socket check](src/messages.ts) keeps the original event for
 [Events](../../events/main/README.md) to validate. Chat and model lists can also
 carry [extra JSON fields](../json/README.md) from a newer server.
 
-A member can [choose](src/tool-permissions.ts) Allow, Ask or Block for a tool.
+A member can [choose](../tools/permissions/README.md) Allow, Ask or Block for a tool.
 Server gets the member from the session and the tool server from the request path.
 A member can also [request an add-on](src/addon-requests.ts). The reply says
 whether the change was saved and omits private failure details.

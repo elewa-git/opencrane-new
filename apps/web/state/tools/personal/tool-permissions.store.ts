@@ -1,7 +1,7 @@
 /** @file Keep personal tool choices with the server the member is reviewing. */
 
 import { signal, type Signal } from '@angular/core';
-import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
+import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol-tools-permissions';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
 import { ToolMode, modeWords } from '../policy/tool-policy-choices';

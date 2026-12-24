@@ -11,7 +11,7 @@ remain distinguishable from a confirmed missing grant.
 
 - [tool-permissions.ts](tool-permissions.ts) records Allow, Ask or Block for the
   [member signed in to Server](../../../../../apps/server/src/integrations/tool-permissions.ts).
-  The [choice](../../../../protocol/main/src/tool-permissions.types.ts) cannot
+  The [choice](../../../../protocol/tools/permissions/src/tool-permissions.types.ts) cannot
   name another member or server.
 - [turn-tool-readers.ts](turn-tool-readers.ts) checks tool choices and account consent
   for chat offers and missing account notices.

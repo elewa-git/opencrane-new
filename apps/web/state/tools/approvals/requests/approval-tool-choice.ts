@@ -1,6 +1,6 @@
 /** @file Save a reviewed personal tool rule only when this request permits it. */
 
-import { personalToolChoiceSchema } from '@opencrane/protocol';
+import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { approvalTimeoutMs } from './approval-read-signal';

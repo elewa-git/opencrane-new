@@ -1,7 +1,7 @@
 import { toolDecision, type mcpPolicy } from './mcp.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { readEventAt, type EventStore } from '@opencrane/event-store';
-import { personalToolChoiceDataSchema } from '@opencrane/events';
+import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readToolPolicy } from './tool-policy.ts';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events';

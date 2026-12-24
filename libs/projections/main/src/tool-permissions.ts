@@ -1,6 +1,6 @@
-import { personalToolChoiceDataSchema } from '@opencrane/events';
+import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { PersonalToolPermission } from '@opencrane/protocol';
+import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 

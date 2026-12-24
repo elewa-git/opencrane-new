@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ApprovalsComponent } from './approvals.component';
-import { personalToolChoiceSchema } from '@opencrane/protocol';
+import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import {
   approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';

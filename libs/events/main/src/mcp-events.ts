@@ -14,7 +14,7 @@ import {
   mcpServerPublishedDataSchema,
   mcpServerUnpublishedDataSchema,
 } from '@opencrane/events-tools-catalogue/publication';
-import { personalToolChoiceDataSchema } from './tool-permissions.ts';
+import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import * as connections from './connections.ts';

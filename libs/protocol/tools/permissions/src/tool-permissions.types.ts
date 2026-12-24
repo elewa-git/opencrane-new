@@ -1,3 +1,4 @@
+/** @file Describe the personal choice a member can submit for the current tool server. */
 import type { z } from 'zod';
 import type { personalToolChoiceSchema } from './tool-permissions.ts';
 

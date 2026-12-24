@@ -2,7 +2,7 @@
 import {
   callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod, toolProtocolVersion,
 } from '@opencrane/protocol-tools-requests/call';
-import { effectiveToolMode } from '@opencrane/events';
+import { effectiveToolMode } from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { gatewayAdmission } from './admission/gateway-admission.ts';
