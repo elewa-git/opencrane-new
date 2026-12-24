@@ -40,6 +40,14 @@ Use type-only imports from `@opencrane/events-tools-credentials/types`.
 release types from the three checked schemas. `StartupCredentialContract` describes
 the short-lived contract accepted for further review.
 
+## Stored values
+
+Import [the named choices](src/credential-values.ts) through
+`@opencrane/events-tools-credentials/values`. The recorded word `unknown` means a
+tool could not specify one requirement. It remains readable for refusal.
+The startup contract accepts only a short-lived, renewable credential delivered
+in memory. The two startup refusal reasons remain distinct during replay.
+
 ## Verification
 
 [Independent declarations](test/startup.test.ts) pin both lifetime limits and renewal methods.

@@ -11,6 +11,7 @@ a call. Neither schema loads a credential or contacts a tool.
 
 - [startup-credentials.ts](startup-credentials.ts) checks delivery and renewal.
 - [credential-release.ts](credential-release.ts) distinguishes personal and company calls.
+- [credential-values.ts](credential-values.ts) names the stored choices and refusal reasons.
 - [credentials.types.ts](credentials.types.ts) derives the checked records for callers.
 
 ## How it connects

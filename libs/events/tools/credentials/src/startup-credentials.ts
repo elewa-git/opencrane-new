@@ -1,32 +1,49 @@
 /** @file Check how a hosted tool expects to receive and renew credentials when it starts. */
 import { z } from 'zod';
 
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
-const evidenceRef = z.string().regex(/^evidence:[A-Za-z0-9_-]{1,160}$/u);
+import {
+  CredentialDelivery,
+  credentialDigestSchema as digest,
+  CredentialMaterial,
+  CredentialMode,
+  CredentialRenewal,
+  StartupRefusal,
+} from './credential-values.ts';
 
-// Record requirements without recording credential values. Unsupported requirements
-// remain readable so installation can save a useful refusal instead of requesting a secret.
+const maximumCapabilitySeconds = 30;
+const maximumOAuthSeconds = 600;
+const text = z.string();
+const evidenceRef = text.regex(/^evidence:[A-Za-z0-9_-]{1,160}$/u);
+const integer = z.int();
+const lifetime = integer.positive();
+const enforcement = z.boolean();
+const materials = z.enum(CredentialMaterial);
+const deliveries = z.enum(CredentialDelivery);
+const renewals = z.enum(CredentialRenewal);
+
+/** Recognise a saved startup refusal even when later discovery succeeds. */
+export const startupRefusalSchema = z.enum(StartupRefusal);
+
 /** Read the declared requirements, including ones the installer must refuse. */
-export const hostedCredentialContractSchema = z.object({
-  credentialMode: z.enum(['per_call', 'startup_short_lived', 'startup_lasting', 'unknown']),
-  materialKind: z.enum(['startup_capability', 'oauth_access', 'raw_bearer',
-    'per_call_lease', 'unknown']).optional(),
-  maxLifetimeSeconds: z.int().positive().optional(),
-  delivery: z.enum(['memory_ipc', 'environment', 'unknown']).optional(),
-  renewal: z.enum(['memory_provider', 'controlled_restart', 'none', 'unknown']).optional(),
-  upstreamEnforcesExpiry: z.boolean().optional(),
-  upstreamEnforcesBinding: z.boolean().optional(),
+export const hostedCredentialContractSchema = z.strictObject({
+  credentialMode: z.enum(CredentialMode),
+  materialKind: materials.optional(),
+  maxLifetimeSeconds: lifetime.optional(),
+  delivery: deliveries.optional(),
+  renewal: renewals.optional(),
+  upstreamEnforcesExpiry: enforcement.optional(),
+  upstreamEnforcesBinding: enforcement.optional(),
   imageDigest: digest.optional(),
   launcherDigest: digest.optional(),
   dependencyDigest: digest.optional(),
   configurationDigest: digest.optional(),
   upstreamBindingDigest: digest.optional(),
   evidenceRef: evidenceRef.optional(),
-}).strict();
+});
 
 const startupContractFields = {
-  credentialMode: z.literal('startup_short_lived'),
-  delivery: z.literal('memory_ipc'),
+  credentialMode: z.literal(CredentialMode.ShortLived),
+  delivery: z.literal(CredentialDelivery.InMemory),
   upstreamEnforcesExpiry: z.literal(true),
   upstreamEnforcesBinding: z.literal(true),
   imageDigest: digest,
@@ -37,14 +54,22 @@ const startupContractFields = {
   evidenceRef,
 };
 
-// Keep renewable startup capabilities separate from single-use per-call leases.
-// Checking this shape permits review only; it does not qualify a launcher or issue material.
-/** Check the lifetime, delivery method and binding evidence before startup review. */
+const capability = z.strictObject({
+  ...startupContractFields,
+  materialKind: z.literal(CredentialMaterial.Capability),
+  maxLifetimeSeconds: lifetime.max(maximumCapabilitySeconds),
+  renewal: z.literal(CredentialRenewal.Provider),
+});
+
+const oauth = z.strictObject({
+  ...startupContractFields,
+  materialKind: z.literal(CredentialMaterial.OAuth),
+  maxLifetimeSeconds: lifetime.max(maximumOAuthSeconds),
+  renewal: z.enum([CredentialRenewal.Provider, CredentialRenewal.Restart]),
+});
+
+/** Check lifetime and delivery for review. The installer must still verify the image binding. */
 export const startupCredentialContractSchema = z.discriminatedUnion('materialKind', [
-  z.object({ ...startupContractFields, materialKind: z.literal('startup_capability'),
-    maxLifetimeSeconds: z.int().positive().max(30),
-    renewal: z.literal('memory_provider') }).strict(),
-  z.object({ ...startupContractFields, materialKind: z.literal('oauth_access'),
-    maxLifetimeSeconds: z.int().positive().max(600),
-    renewal: z.enum(['memory_provider', 'controlled_restart']) }).strict(),
+  capability,
+  oauth,
 ]);
