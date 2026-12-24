@@ -18,6 +18,8 @@ conversation waiting until its saved start conditions match.
 - [child-access.ts](child-access.ts) verifies access inherited from the parent conversation.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.
+- [Computer messages](computer-frame.ts) expose only the [type](computer-frame.types.ts)
+  until Server checks the full report or receipt.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.
 - [tool-delivery.ts](tool-delivery.ts) keeps the same tool list when a message is sent again.
 - [turn-threads.ts](turn-threads.ts) keeps a thread with its original requester and conversation.

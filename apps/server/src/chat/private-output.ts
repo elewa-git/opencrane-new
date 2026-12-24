@@ -7,6 +7,7 @@ import { approvalActivity, changesDecisionActivity,
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';
+import { computerFrameSchema, type ComputerFrame } from '@opencrane/conversations';
 import type { TurnHistoryOptions } from '@opencrane/conversations/admission';
 import {
   requireAdmission, savedBinding, type ReplyIdentity,
@@ -20,7 +21,8 @@ type Subscriber = { store: ChatOptions['store']; silo: string; memberId: string;
 const subscribers = new Set<Subscriber>();
 let retained = 0;
 const identifier = recordIdSchema;
-const replySchema = z.strictObject({ type: z.literal('private_reply'),
+const privateReplyType = privateReplySchema.shape.type;
+const replySchema = z.strictObject({ type: privateReplyType,
   sequence: z.int().positive(), previousSequence: z.int().nonnegative(),
   conversationId: identifier, turnId: identifier, threadId: identifier,
   generation: z.int().positive(), inputGeneration: identifier, text: z.string().max(24 * 1024) });
@@ -47,6 +49,7 @@ function notifyClearance(entry: Delivered) {
   }
 }
 
+/** Remember which live recipients must clear a reply when the computer disconnects. */
 function deliveredReplies(socket: WebSocket) {
   const delivered = new Set<Delivered>();
   const removals = new Map<Subscriber, () => void>();
@@ -62,6 +65,7 @@ function deliveredReplies(socket: WebSocket) {
     for (const entry of delivered) notifyClearance(entry);
   }
   socket.once('close', clearAll);
+  /** Retain only the reply identity and its recipient after the one permitted delivery. */
   function remember(binding: ReplyIdentity, recipient: Subscriber) {
     if (delivered.size >= 64) {
       const entries = delivered.values();
@@ -69,7 +73,8 @@ function deliveredReplies(socket: WebSocket) {
       if (oldest) notifyClearance(oldest);
     }
     // Copy only identity fields. Never keep a delivery buffer or its text in this record.
-    const candidate = { version: 1, topic: 'conversation', type: 'private_output_cleared',
+    const candidate = { version: 1, topic: 'conversation',
+      type: privateOutputClearedSchema.shape.type.value,
       conversationId: binding.conversationId, turnId: binding.turnId, threadId: binding.threadId,
       generation: binding.generation, inputGeneration: binding.inputGeneration };
     const frame = privateOutputClearedSchema.parse(candidate);
@@ -116,7 +121,7 @@ export function subscribePrivateOutput(subscriber: Subscriber) {
   subscriber.socket.once('close', remove);
 }
 
-// Keep no reply bytes after the single release attempt. A fresh connection cannot recover them.
+/** Keep no reply bytes after the single release attempt. A fresh connection cannot recover them. */
 export function privateOutput(options: Options, computer: { computerId: string; assistantId: string },
   socket: WebSocket) {
   function unavailablePosition() {
@@ -137,11 +142,11 @@ export function privateOutput(options: Options, computer: { computerId: string; 
     }
     delivered.clear(binding);
   }
+  /** Keep the complete frame for strict checks but queue only a loss report for a private reply. */
   function capture(raw: RawData) {
     const rawBytes = messageBytes(raw);
-    const value: unknown = JSON.parse(rawBytes.toString());
-    const candidate = z.object({ type: z.string() }).parse(value);
-    if (candidate.type !== 'private_reply') {
+    const value = computerFrameSchema.parse(JSON.parse(rawBytes.toString()));
+    if (value.type !== privateReplyType.value) {
       discardInterrupted(value, pending);
       return { value, bytes: rawBytes };
     }
@@ -177,6 +182,7 @@ export function privateOutput(options: Options, computer: { computerId: string; 
       turnId: reply.turnId, assistantId: computer.assistantId };
     return { value: loss, bytes: rawBytes };
   }
+  /** Confirm the saved loss report and current reader before attempting delivery once. */
   async function release(sequence: number, recorded: boolean) {
     const candidate = pending.get(sequence);
     if (!candidate) return;
@@ -187,18 +193,18 @@ export function privateOutput(options: Options, computer: { computerId: string; 
       const binding = await savedBinding(options, computer, entry.reply, connectionPosition);
       for (const recipient of entry.recipients) {
         if (recipient.memberId !== binding.requesterId || !subscribers.has(recipient)) continue;
+        /** Consume the pending reply before sending so a second tab cannot claim it. */
         function send() {
           if (pending.get(sequence) !== entry || socket.readyState !== socket.OPEN) return false;
           if (recipient.socket.readyState !== recipient.socket.OPEN ||
               recipient.socket.bufferedAmount !== 0) return false;
           const data = { text: entry.bytes.toString(), turnId: binding.turnId };
-          const frame = { version: 1, topic: 'conversation', type: 'private_reply',
+          const frame = { version: 1, topic: 'conversation', type: privateReplyType.value,
             conversationId: binding.conversationId, turnId: binding.turnId,
             threadId: binding.threadId, generation: binding.generation,
             inputGeneration: binding.inputGeneration, data };
           const encoded = JSON.stringify(privateReplySchema.parse(frame));
           if (Buffer.byteLength(encoded) > 64 * 1024 || !recipient.current()) return false;
-          // Consume before sending. Neither a lost acknowledgement nor another tab can retry.
           entry.clear();
           delivered.remember(binding, recipient);
           recipient.socket.send(encoded);
@@ -338,7 +344,8 @@ async function scopeHistories(options: Options, references: Binding['additions']
   return scopes;
 }
 
-function discardInterrupted(value: unknown, pending: Map<number, Pending>) {
+/** Drop the pending reply when its turn fails or a new turn replaces it. */
+function discardInterrupted(value: ComputerFrame, pending: Map<number, Pending>) {
   const report = z.object({ type: z.enum(['agent.turn_failed', 'agent.turn_started']),
     conversationId: z.string(), turnId: z.string() }).safeParse(value);
   if (!report.success) return;

@@ -14,6 +14,8 @@ The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 [Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
 Server sends it to the [computer](../../../apps/computer/README.md).
+When a message comes back, [Conversations](src/turns/computer-frame.ts)
+checks its type. Server uses that type to choose the full check for the message.
 Before showing a private reply, Server asks Conversations to match the
 saved turn to this connection and computer. The reply text stays in Server.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,

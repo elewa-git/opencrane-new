@@ -1,4 +1,6 @@
 import type { Binding } from '@opencrane/authz';
+import type { ComputerFrame } from '@opencrane/conversations';
+import { privateOutputClearedSchema } from '@opencrane/protocol';
 import { readRecordedContext } from '@opencrane/events';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
@@ -19,7 +21,7 @@ type Options = { silo: string; store: EventStore; binding?: Binding };
 type Computer = { assistantId: string; computerId: string };
 type TrackedTurn = { turn: Admitted; generation: number; cleared: boolean;
   detect: ReturnType<typeof memoryChanges> };
-const clearedData = z.strictObject({ type: z.literal('private_output_cleared'),
+const clearedData = z.strictObject({ type: privateOutputClearedSchema.shape.type,
   conversationId: z.string(), turnId: z.string(), threadId: z.string() });
 const generationData = z.object({ computerId: z.string(), generation: z.int().positive() });
 
@@ -76,7 +78,8 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
     conversation.delete(active.turn.turnId);
     if (conversation?.size === 0) turns.delete(conversationId);
   }
-  function receive(value: unknown) {
+  /** Accept only a clearance receipt for the tracked turn and thread. */
+  function receive(value: ComputerFrame) {
     const receipt = clearedData.safeParse(value);
     if (!receipt.success) return false;
     const { conversationId, turnId, threadId } = receipt.data;

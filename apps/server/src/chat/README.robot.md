@@ -253,6 +253,10 @@ turn's memory does not change the second turn's access.
 The [private reply contract](../../../../docs/process/p4-15-pr3j/README.robot.md)
 defines one-use server RAM delivery beside the unchanged text-free report writer.
 
+Check the Computer message type before choosing a receipt or report validator.
+Pass the original message to that validator. For a private reply, keep the
+text in memory and queue only the loss report.
+
 [Conversations](../../../../libs/conversations/main/README.robot.md#private-replies)
 matches a private reply to the recorded start, computer generation and
 saved Memory input. Server retains the bytes until it checks the reader.

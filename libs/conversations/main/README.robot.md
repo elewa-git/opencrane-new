@@ -4,6 +4,12 @@ For people, read [README.md](README.md) first.
 
 ## Private replies
 
+Use [`computerFrameSchema`](src/turns/computer-frame.ts) on a decoded Computer
+message. It checks only the string `type` and returns the original object.
+Keep every field so the next validator can reject extra data. A type alone
+never authorises a write or a delivery. [The tests](../../../apps/server/test/computer-frame.test.ts)
+cover malformed headers, new message types and unexpected fields.
+
 Use `savedBinding` from `@opencrane/conversations/private-reply` before
 delivering a private reply. Read the original start, verify the computer
 generation and require one recorded `agent.output_lost` for this turn.

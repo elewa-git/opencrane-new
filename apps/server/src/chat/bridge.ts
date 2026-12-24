@@ -24,14 +24,14 @@ import type { WatchOptions, AgentSession } from './bridge-conversation.ts';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { assistantProcessor, groupSessions } from './bridge-poll.ts';
 import { listOpenConversations } from '@opencrane/projections';
-import { createLogger, type Logger } from '@opencrane/observability';
+import { createLogger, logCauseSchema, type Logger } from '@opencrane/observability';
 import { z } from 'zod';
 import { SandboxClient } from '@opencrane/isolation';
 import { bridgeControl } from './bridge-control.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordBridgeReports, canCombineReports, turnStatus } from './reports.ts';
-import { ReportRejected } from '@opencrane/conversations';
+import { ReportRejected, type ComputerFrame } from '@opencrane/conversations';
 import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations';
@@ -49,7 +49,7 @@ type ReportOptions = BridgeOptions & { routineStart: RoutineStart;
   output: ReturnType<typeof privateOutput>; memory: ReturnType<typeof memoryBridge>;
   routines: ReturnType<typeof routineBridge>;
   retained: ReturnType<typeof bridgeRetainedCalls> };
-type ReportBatch = { values: unknown[]; sequences: number[]; textLength: number;
+type ReportBatch = { values: ComputerFrame[]; sequences: number[]; textLength: number;
   bytes: number; started: boolean };
 type ReportQueue = { pending: Promise<void>; count: number; bytes: number;
   last?: ReportBatch };
@@ -70,7 +70,8 @@ type Upload = z.infer<typeof fileUploadedDataSchema>;
 
 type Tokens = Awaited<ReturnType<typeof tokenIssuer>>;
 
-function combineQueuedReport(batch: ReportBatch | undefined, value: unknown,
+/** Combine compatible reports only while their batch is waiting to be saved. */
+function combineQueuedReport(batch: ReportBatch | undefined, value: ComputerFrame,
   report: z.infer<typeof reportDetails>, bytes: number) {
   if (!batch || batch.started) return false;
   if (!canCombineReports(batch.values.at(-1), value, batch.textLength)) return false;
@@ -163,21 +164,14 @@ async function deliverFile(options: BridgeOptions, input: BridgeInput, socket: W
   delivered.add(file.fileId);
 }
 
+/** Deliver receipts immediately and save reports in order for each conversation. */
 function reportReceiver(options: ReportOptions, input: BridgeInput,
   tokens: Tokens | undefined, socket: WebSocket, refuse: (reason: string) => void,
   approvals: ReturnType<typeof bridgeApprovals>, control: ReturnType<typeof bridgeControl>) {
-  function reportFailure(error: unknown) {
-    if (error instanceof ReportRejected) {
-      refuse(error.message);
-    } else if (error instanceof z.ZodError) {
-      refuse('Invalid report');
-    } else {
-      socket.close(1011, 'Report persistence unavailable');
-    }
-  }
   let legacyPending = Promise.resolve();
   const queues = new Map<string, ReportQueue>();
-  function receiveReceipt(value: unknown) {
+  /** Let each operation check the complete message before accepting its receipt. */
+  function receiveReceipt(value: ComputerFrame) {
     if (options.retained.receive(value)) return true;
     if (options.recall.receive(value)) {
       return true;
@@ -189,6 +183,22 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
     if (receiptData.safeParse(value).success) return true;
     return approvals.receive(value);
   }
+  /** Close the connection on storage failure so the computer can replay unacknowledged reports. */
+  async function handleReport(persisting: Promise<void>)
+  {
+    try {
+      await persisting;
+    } catch (error) {
+      if (error instanceof ReportRejected)
+        refuse(error.message);
+      else if (error instanceof z.ZodError)
+        refuse('Invalid report');
+      else
+        socket.close(1011, 'Report persistence unavailable');
+    }
+  }
+
+  /** Keep the original byte count even when a private message becomes a loss report. */
   function receiveReport(raw: RawData) {
     try {
       const { value, bytes } = options.output.capture(raw);
@@ -221,7 +231,7 @@ function reportReceiver(options: ReportOptions, input: BridgeInput,
       }
       const waiting = Promise.all([queue.pending, previous]);
       const persisting = waiting.then(persistReport);
-      const handled = persisting.catch(reportFailure);
+      const handled = handleReport(persisting);
       queue.pending = handled.finally(finishReport);
       if (report.previousSequence === undefined) legacyPending = queue.pending;
     } catch {
@@ -318,7 +328,7 @@ export async function connectBridge(options: BridgeOptions, input: BridgeInput, 
   };
 }
 
-// Keep one socket per computer. Resume saved messages after a server restart.
+/** Keep one socket per computer and resume saved messages after a server restart. */
 export async function watchBridges(options: WatchOptions, tokens: Tokens,
   kube: SandboxClient, proxyUrl: string, signal: AbortSignal,
   logger: Logger = createLogger('bridge')) {
@@ -465,7 +475,7 @@ export async function watchBridges(options: WatchOptions, tokens: Tokens,
         }
       } catch (error) {
         if (signal.aborted) break;
-        const details = { err: error };
+        const details = { err: logCauseSchema.parse(error) };
         logger.error(details, 'Bridge poll failed; retrying next poll');
         pending = true;
         await delay(250, undefined, { signal });
