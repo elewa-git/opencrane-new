@@ -30,8 +30,10 @@ export type HostedImageProof = {
   validateEvidence: () => Promise<ValidatedMalwareEvidence>;
 };
 
+type ImageIdentity = Omit<Result, 'checks'>;
+
 /** Receive the requested image identity before validating its platform. */
-export type SubmittedImage = Omit<Result, 'checks' | 'platform'> & {
+export type SubmittedImage = Omit<ImageIdentity, 'platform'> & {
   /** The claim and receipt schemas check the supported Linux architecture. */
   platform: string;
 };
