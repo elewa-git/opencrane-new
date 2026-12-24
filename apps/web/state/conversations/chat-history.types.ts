@@ -1,8 +1,12 @@
 import type { Signal, WritableSignal } from '@angular/core';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, chatFeedSchema, ChatRow } from '@opencrane/protocol';
+import type { z } from 'zod';
 
 import type { ComputerMessageState } from './chat-session-status.types';
 import type { Turn } from './chat-state.types';
+
+/** Use the same visible row sequence that the server returns. */
+export type HistoryPage = z.infer<typeof chatFeedSchema>;
 
 /** Connect one chat's saved history to the session that checks access and owns the socket. */
 export interface ChatHistorySession extends ComputerMessageState

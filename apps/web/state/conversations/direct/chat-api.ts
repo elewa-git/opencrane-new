@@ -4,12 +4,13 @@ import {
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import { retryRead } from '../../connection/read-retry';
+import type { HistoryPage } from '../chat-history.types';
 import { findConversation } from '../conversation-list.store';
 import {
   ConversationLookup, DirectResult, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,
   type CreateConversation, type DirectCommand, type DirectHistory, type DirectOutcome, type DirectWrite,
-  type HistoryPage, type ParticipantCommand, type ReadCommand, type SendMessage,
+  type ParticipantCommand, type ReadCommand, type SendMessage,
 } from './chat-api.types';
 
 export type { DirectFailure, DirectHistory, DirectOutcome } from './chat-api.types';

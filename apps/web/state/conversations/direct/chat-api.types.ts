@@ -1,8 +1,9 @@
 import type {
-  ChatConversation, chatFeedSchema, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
+  ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
 import { ConversationReadFailure } from '../conversation-list.types';
+import type { HistoryPage } from '../chat-history.types';
 import type { PendingChatMessage } from '../pending-message.types';
 
 /** Report the outcome without exposing a rejected response to the screen. */
@@ -31,9 +32,6 @@ export type DirectFailure = Exclude<typeof DirectResult[keyof typeof DirectResul
 /** A failed request can have a status but never supplies data to display. */
 export type DirectOutcome<T> = { kind: typeof DirectResult.Ok; value: T }
   | { kind: DirectFailure; status?: number };
-
-/** Use the same visible row sequence that the server returns. */
-export type HistoryPage = z.infer<typeof chatFeedSchema>;
 
 /** Tell the reader when a new join has invalidated the previous rows. */
 export type DirectHistory = HistoryPage & { visibilityChanged: boolean };
