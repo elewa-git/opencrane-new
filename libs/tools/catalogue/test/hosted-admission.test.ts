@@ -9,6 +9,7 @@ import {
 } from '@opencrane/events/hosted-image';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
+import type { AuthenticatedImageEvidence } from '@opencrane/tools-images-contracts/scan';
 import type { SubmittedResult } from '../src/hosted/hosted-admission.types.ts';
 import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
   from '../src/hosted/hosted-image-reader.ts';
@@ -18,7 +19,7 @@ import { writeHostedAdmission as exportedWriter } from
   '@opencrane/tools-catalogue/image-admission-writer';
 
 function mockScannerProof() {
-  function hasTestProof(value: unknown) {
+  function hasTestProof(value: AuthenticatedImageEvidence | undefined) {
     return typeof value === 'object' && value !== null;
   }
   return { hasAuthenticatedImageEvidence: hasTestProof };

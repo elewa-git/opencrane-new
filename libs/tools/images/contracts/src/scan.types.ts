@@ -24,7 +24,7 @@ export type AuthenticatedImageEvidence = {
   /** Identify the Linux architecture of the checked image. */
   platform: string;
   /** Retain the exact malware receipt for comparison at the time of writing. */
-  malware: object;
+  malware: ImageChecks['malware'];
 };
 
 type ImageLayer = {
