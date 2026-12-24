@@ -6,8 +6,8 @@ import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/gateway/gateway-renderer.ts';
-import { publicationDigest } from '@opencrane/models/gateway-publication';
-import { gatewayConfig } from '@opencrane/models/gateway-publication';
+import { publicationDigest } from '@opencrane/models/publication';
+import { gatewayConfig } from '@opencrane/models/gateway';
 import { gatewayUsage } from '@opencrane/models';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;

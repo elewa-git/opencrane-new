@@ -613,9 +613,11 @@ intents prepare in order even when both were saved before either preparation.
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
 [delivery worker](../../tools/catalogue/src/gateway-configuration-worker.ts).
-`@opencrane/models/gateway-publication` supplies the route builders and checks
-the [generation and its members](src/admission/gateway-generation.ts) against
-the saved publication. [Admission](src/admission/gateway-admission.ts) checks
+Tools imports the route builders from `@opencrane/models/gateway` and checks
+the [generation and its members](src/admission/gateway-generation.ts) through
+`@opencrane/models/gateway-generation`. The [publication digest](src/publication.ts)
+and [tool policy](src/tool-policy.ts) come from `@opencrane/models/publication`
+and `@opencrane/models/tool-policy`. [Admission](src/admission/gateway-admission.ts) checks
 the live acknowledgement and stream position before dispatch.
 
 ## Hosted registration — first part of P3-6 PR 4

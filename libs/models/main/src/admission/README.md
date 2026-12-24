@@ -40,8 +40,8 @@ Check permission again before making the connection and while it stays open.
 - [decision-turn-token.ts](decision-turn-token.ts) checks turn claims and permitted routes.
 - [Gateway settings](gateway-generation.ts) keep the reviewed routes together.
 - [Gateway checks](gateway-admission.ts) reject a call when the live routes have changed.
-- [gateway-publication.ts](gateway-publication.ts) gives Tools the model routes and
-  checks needed to load a reviewed list without importing private files.
+- [Publication](../publication.ts) identifies the reviewed list. [Tool policy](../tool-policy.ts)
+  tells Tools which actions the administrator allowed.
 - [gateway.ts](gateway.ts) starts the gateway and records usage from its reports.
 - [model-request.ts](model-request.ts) checks the model, output limit and tool requests.
 - [egress-capability.ts](egress-capability.ts) issues a pass for the requested destination.
