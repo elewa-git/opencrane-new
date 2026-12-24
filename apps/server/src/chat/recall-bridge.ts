@@ -53,7 +53,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       ended(turnId);
       return false;
     }
-    if (type === 'recall_refused') {
+    if (type === RecallMessage.Refused) {
       ended(turnId);
       return true;
     }

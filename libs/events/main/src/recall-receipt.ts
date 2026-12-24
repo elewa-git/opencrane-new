@@ -11,6 +11,8 @@ export const RecallMessage = {
   Load: 'recall_load',
   /** Confirm that the authorised tools are ready for this thread. */
   Loaded: 'recall_loaded',
+  /** Report a failed request without disclosing the private thread or its tools. */
+  Refused: 'recall_refused',
 } as const;
 
 const receiptId = recordIdSchema;
