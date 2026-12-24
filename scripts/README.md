@@ -42,6 +42,9 @@ checks when moving a responsibility between packages.
   a direct move. Check the move against its immediate parent as well. Before and
   after the move, every revision must preserve the read expressions and the recorded
   count. When history is unavailable, the original comparison still applies.
+  The default payer migration can leave the budget actor's exports only when
+  its single reader moves to the ceiling commands. Check the actor's direct
+  import against that function and reject copies at either earlier path.
   The [event writer check](event-writers.mjs) recognises direct named imports
   of `DecisionEventType` from `@opencrane/events-decisions` and
   `ApprovalEventType` from `@opencrane/events-tools-approvals/decision`.

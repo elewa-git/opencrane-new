@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 import {
   sameImplementation, sameMovedModule, sameAfterListMove, sameAssistantReads, movedDeparture,
-  budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
+  budgetMigrationFile, ceilingMigration, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { consumesCommittedMove } from './whole-stream-history.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
@@ -297,11 +297,11 @@ function actorAfterExports(content) {
     "export { envelope, migrateBudgetDefault } from './budget-migration.ts';",
     "export { history } from './event-history.ts';",
   ].join('\n');
-  const current = [
-    "export { BudgetRefused } from './budgets/budget-refusal.ts';",
-    "export { migrateBudgetDefault } from './budget-migration.ts';",
-  ].join('\n');
-  if (content.includes(previous)) return content.replace(previous, current);
+  const retained = ["export { BudgetRefused } from './budgets/budget-refusal.ts';"];
+  if (budgetMigrationFile() !== ceilingMigration)
+    retained.push("export { migrateBudgetDefault } from './budget-migration.ts';");
+  if (content.includes(previous))
+    return content.replace(previous, retained.join('\n'));
 }
 
 /** Select only the original event builder from the budget migration. */
@@ -330,15 +330,12 @@ function migrationAfterExtraction(content, program) {
     remainingImports + content.slice(builder.end);
 }
 
-/** Follow the public imports to the exact Event Store functions used by both readers. */
-function importsEventStoreFunctions(source, checker) {
-  const required = new Map([
-    ['history', eventStore + 'event-history.ts'],
-    ['envelope', eventStore + 'model-event.ts'],
-  ]);
+/** Follow each public import to its exact function declaration, rejecting substitutes. */
+function importsFunctions(source, checker, owner, required)
+{
   for (const statement of source.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
-    if (statement.moduleSpecifier.text !== '@opencrane/event-store') continue;
+    if (statement.moduleSpecifier.text !== owner) continue;
     const bindings = statement.importClause?.namedBindings;
     if (!bindings || !ts.isNamedImports(bindings)) continue;
     for (const binding of bindings.elements) {
@@ -355,6 +352,21 @@ function importsEventStoreFunctions(source, checker) {
   return required.size === 0;
 }
 
+/** Require a direct payer import when the budget actor no longer forwards the migration. */
+function importsBudgetReaders(source, checker)
+{
+  const readers = new Map([
+    ['history', eventStore + 'event-history.ts'],
+    ['envelope', eventStore + 'model-event.ts'],
+  ]);
+  if (!importsFunctions(source, checker, '@opencrane/event-store', readers))
+    return false;
+  if (source.fileName === ceilingMigration || budgetMigrationFile() !== ceilingMigration)
+    return true;
+  const payer = new Map([['migrateBudgetDefault', ceilingMigration]]);
+  return importsFunctions(source, checker, '@opencrane/budgets-ceilings/migration', payer);
+}
+
 /** Compare only the two recorded transfers across the earlier Event Store extraction. */
 function sameAfterModelsMove(previous, old, program, file) {
   let expected;
@@ -369,7 +381,7 @@ function sameAfterModelsMove(previous, old, program, file) {
   if (!expected) return false;
   const current = program.getSourceFile(file);
   return current && sameMovedModule(mainFile, expected, file, current.text) &&
-    importsEventStoreFunctions(current, program.getTypeChecker());
+    importsBudgetReaders(current, program.getTypeChecker());
 }
 
 /** Match the unchanged implementation at a fresh path and consume each allowance at most once. */

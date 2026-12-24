@@ -114,8 +114,17 @@ export function sameImplementation(before, after) {
 const originalMigration = 'libs/models/main/src/budget-migration.ts';
 const groupedMigration = 'libs/models/main/src/budgets/budget-migration.ts';
 
-/** Move the actor's export and the single recorded read together. Reject a second copy. */
+/** Keep the only default payer reader beside the commands that save spending limits. */
+export const ceilingMigration = 'libs/budgets/ceilings/src/budget-migration.ts';
+
+/** Accept one recorded payer reader. Reject a duplicate at either earlier location. */
 export function budgetMigrationFile() {
+  if (existsSync(ceilingMigration))
+  {
+    if (existsSync(originalMigration) || existsSync(groupedMigration))
+      return;
+    return ceilingMigration;
+  }
   if (!existsSync(groupedMigration)) return originalMigration;
   if (!existsSync(originalMigration)) return groupedMigration;
 }

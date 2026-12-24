@@ -670,6 +670,67 @@ function acceptsBudgetGrouping() {
 }
 test('keeps the single default payer read beside the nine actor reads', acceptsBudgetGrouping);
 
+const payerMigration = 'libs/budgets/ceilings/src/budget-migration.ts';
+const payerModule = '@opencrane/budgets-ceilings/migration';
+
+/** Move the only payer reader to its declared package and remove the actor's forwarding export. */
+function movePayerReader()
+{
+  const base = groupMigration();
+  const reader = readFileSync(join(repository, budgetMigration), 'utf8');
+  rmSync(join(repository, budgetMigration));
+  writeFile(payerMigration, reader);
+  const manifest = {
+    name: '@opencrane/budgets-ceilings',
+    exports: { './migration': './src/budget-migration.ts' },
+  };
+  writeFile('libs/budgets/ceilings/package.json', JSON.stringify(manifest));
+  const actor = readFileSync(join(repository, budgetActor), 'utf8');
+  const forwarding = "\nexport { migrateBudgetDefault } from './budget-migration.ts';";
+  const direct = actor.replace(forwarding, '');
+  writeFile(budgetActor, direct.replace('./budget-migration.ts', payerModule));
+  writeBaseline({ [budgetActor]: 9, [payerMigration]: 1 });
+  return base;
+}
+
+/** Accept the direct dependency only if all original reads still belong to the same callers. */
+function acceptsDirectPayer()
+{
+  const result = runCheck(movePayerReader());
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('known: 10; rebuild: 0');
+}
+test('recognises a single direct default payer import in the budget actor', acceptsDirectPayer);
+
+/** Reject a second reader or an import that points at a different destination. */
+function rejectsFalsePayerMove(issue)
+{
+  const base = movePayerReader();
+  const actor = readFileSync(join(repository, budgetActor), 'utf8');
+  const reader = readFileSync(join(repository, payerMigration), 'utf8');
+  if (issue === 'duplicate')
+    writeFile(budgetMigration, reader);
+  if (issue === 'changed read')
+    writeFile(payerMigration, reader.replace("'budget'", "'member'"));
+  if (issue === 'private import')
+    writeFile(budgetActor, actor.replace(payerModule, './budget-migration.ts'));
+  if (issue === 'wrong export')
+  {
+    const manifest = {
+      name: '@opencrane/budgets-ceilings',
+      exports: { './migration': './src/other.ts' },
+    };
+    writeFile('libs/budgets/ceilings/package.json', JSON.stringify(manifest));
+    writeFile('libs/budgets/ceilings/src/other.ts', 'export function migrateBudgetDefault() {}');
+  }
+  const result = runCheck(base);
+  expect(result.status).toBe(1);
+  const path = issue === 'changed read' ? payerMigration : budgetActor;
+  expect(result.stderr).toContain(path + ': new baseline entry');
+}
+const invalidPayerMoves = ['duplicate', 'changed read', 'private import', 'wrong export'];
+test.each(invalidPayerMoves)('refuses a false default payer move with %s', rejectsFalsePayerMove);
+
 function rejectsSecondDefaultReader() {
   const base = groupMigration();
   writeFile(movedMigration, readFileSync(join(repository, budgetMigration), 'utf8'));
