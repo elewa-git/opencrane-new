@@ -17,6 +17,9 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 
+/** Expect a saved observation both for initial usage and for a later correction. */
+const effectObserved = 'effect.observed';
+
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;
 let clock: Date;
@@ -77,8 +80,8 @@ async function keepsDistinctReports()
   distinctReports.toHaveLength(2);
   const saved = reports[0]?.event;
   const revised = reports[1]?.event;
-  const first = { type: 'effect.observed', data: { usage: original } };
-  const second = { type: 'effect.observed', data: { usage: correction } };
+  const first = { type: effectObserved, data: { usage: original } };
+  const second = { type: effectObserved, data: { usage: correction } };
   const firstRecord = expect(saved);
   const correctionRecord = expect(revised);
   const differentIdentifiers = expect(saved?.id !== revised?.id);
@@ -533,7 +536,7 @@ async function settlesExpiredLegacyHoldAfterReplay() {
   await actor.effect(reservationId, { inputTokens: 1000, outputTokens: 10 });
   const effects = await history(nats.store, `effect-${reservationId}`, 'test');
   function observed(row: (typeof effects)[number]) {
-    return row.event.type === 'effect.observed';
+    return row.event.type === effectObserved;
   }
   const usage = effects.find(observed)!;
   await actor.settleRecorded(reservationId, usage.event.id);
