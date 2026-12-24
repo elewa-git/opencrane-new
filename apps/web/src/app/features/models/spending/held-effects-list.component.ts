@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { EffectStatus } from '@opencrane/protocol';
+import type { EffectStatus } from '@opencrane/protocol-models-effects';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../state/models/spending/effect-rules';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 

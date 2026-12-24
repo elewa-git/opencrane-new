@@ -9,6 +9,10 @@ The browser checks each `survey.steps[].answers` value in the response to
 
 ## Entry
 
+Import `onboardingEntrySchema` directly from
+`@opencrane/protocol-agents-onboarding/progress`. The [account response](../../main/src/members.ts)
+can name a pending survey or persona review from the same list of steps.
+
 `onboardingEntrySchema` checks the `next` field in `GET /api/onboarding/entry`.
 Only `survey`, `persona`, `welcome` and `workspace` are valid. The browser
 maps those names to local addresses. It handles 204, 401 and 403 before

@@ -1,15 +1,15 @@
+/** @file Check that a demo tool call used the approved request and produced one saved effect. */
 import { z } from 'zod';
 import { isToolPolicyAvailable } from '@opencrane/projections';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
-import {
-  gatewayObservationSchema,
-  toolApprovalRequestedDataSchema,
-  approvalUsedDataSchema,
-  decisionRecordedDataSchema,
-  toolDispatchRecordedDataSchema,
-} from '@opencrane/events';
+import { gatewayObservationSchema, toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { eventEnvelopeSchema } from '@opencrane/events/envelope';
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+import {
+  approvalDecidedDataSchema,
+  approvalUsedDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { modelAccessChangeSchema, modelAccessCommandSchema, toolPolicySchema }
   from '@opencrane/protocol';

@@ -3,19 +3,16 @@ import { signal, type Signal } from '@angular/core';
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
-import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
+import { ViewCloseCode, ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import { LeaseChannel } from './lease-channel';
 import { ViewerState, type ViewerConstructor, type ViewerLoader } from './live-view.types';
-
-const accessChangedCode = 4003;
-const accessCheckFailedCode = 4503;
 
 /** Distinguish a change in access from a temporary connection failure. */
 function stateForCloseCode(code: number): ViewerState
 {
-  if (code === accessChangedCode)
+  if (code === ViewCloseCode.AccessChanged)
     return ViewerState.AccessChanged;
-  if (code === accessCheckFailedCode)
+  if (code === ViewCloseCode.AccessCheckFailed)
     return ViewerState.Failed;
   return ViewerState.Disconnected;
 }

@@ -2,7 +2,9 @@
 import { z } from 'zod';
 
 import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import { computerTurnStartedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
+import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
@@ -14,13 +16,27 @@ import {
   invalidatesApproval,
   readApproval,
   utcInstant,
-  type ActivityReadOptions,
 } from '@opencrane/models';
-import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
+import { approvalCardsSchema } from '@opencrane/protocol/approvals';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
+import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
-import type { RetainedCall } from './requests.types.ts';
+import type { ApprovalHistory, ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
-const permitIdSchema = z.uuid();
+const cardStates = approvalCardsSchema.element.shape.state.enum;
+const finalStates: ReadonlySet<Approval['state']> = new Set([
+  cardStates.denied, cardStates.expired, cardStates.cancelled,
+]);
+const permitIdSchema = toolDispatchRecordedDataSchema.shape.requestId;
+const integer = z.int();
+const readyComputer = z.object({
+  computerId: z.string(),
+  generation: integer.positive(),
+});
+const maximumReceiptAgeMs = 5_000;
+const approvalReadTimeoutMs = 10_000;
+
+type Approval = Awaited<ReturnType<typeof readApproval>>;
 
 type RequestBinding = {
   approvalId: string;
@@ -32,10 +48,13 @@ type RequestBinding = {
 };
 
 /** Require a saved permission for this exact request before trusting a dispatch result. */
-function matchingDecision(row: StoredEvent, request: RequestBinding, permitId: string) {
-  if (row.event.type !== 'decision.recorded' || row.event.source !== 'models') return false;
+function matchingDecision(row: StoredEvent, request: RequestBinding, permitId: string)
+{
+  if (row.event.type !== DecisionEventType.Recorded || row.event.source !== 'models')
+    return false;
   const parsed = decisionRecordedDataSchema.safeParse(row.event.data);
-  if (!parsed.success) return false;
+  if (!parsed.success)
+    return false;
   const decision = parsed.data;
   return decision.requestId === permitId &&
     decision.logicalRequestId === request.approvalId &&
@@ -43,16 +62,19 @@ function matchingDecision(row: StoredEvent, request: RequestBinding, permitId: s
     decision.turnId === request.turnId && decision.serverId === request.serverId &&
     decision.requesterId === request.requesterId &&
     decision.assistantId === request.assistantId &&
-    decision.route === 'mcp' && decision.outcome === 'allow' &&
+    decision.route === DecisionRoute.Mcp && decision.outcome === DecisionOutcome.Allow &&
     row.event.correlation.approval === request.approvalId;
 }
 
 /** Match the recorded dispatch to its original permit, turn and tool server. */
-function matchingObservation(row: StoredEvent, request: RequestBinding, permitId: string) {
-  if (row.event.type !== 'tool.dispatch_recorded' || row.event.source !== 'models' ||
-      row.event.subject !== `decision-${permitId}`) return false;
+function matchingObservation(row: StoredEvent, request: RequestBinding, permitId: string)
+{
+  if (row.event.type !== DecisionEventType.ToolDispatchRecorded || row.event.source !== 'models' ||
+      row.event.subject !== `decision-${permitId}`)
+    return false;
   const parsed = toolDispatchRecordedDataSchema.safeParse(row.event.data);
-  if (!parsed.success) return false;
+  if (!parsed.success)
+    return false;
   const observed = parsed.data;
   return observed.approvalId === request.approvalId &&
     observed.logicalRequestId === request.approvalId && observed.requestId === permitId &&
@@ -63,16 +85,20 @@ function matchingObservation(row: StoredEvent, request: RequestBinding, permitId
 /** Keep the attempt visible even when its outcome cannot be verified. */
 async function savedAttempt(store: EventStore, silo: string,
   request: RequestBinding,
-  use: { permitId: string; usedAt: string }, deadline: number) {
+  use: Approval['uses'][number], deadline: number)
+{
   const attempt: OriginalCallStatus['attempts'][number] = {
     requestId: use.permitId, usedAt: use.usedAt,
   };
-  if (!permitIdSchema.safeParse(use.permitId).success) return { attempt };
+  if (!permitIdSchema.safeParse(use.permitId).success)
+    return { attempt };
   const rows = await history(store, `decision-${use.permitId}`, silo, deadline);
   const decision = rows[0];
   /** Ignore any dispatch record that predates the matching decision. */
-  function isObservation(row: StoredEvent) {
-    if (!decision || row.sequence <= decision.sequence) return false;
+  function isObservation(row: StoredEvent)
+  {
+    if (!decision || row.sequence <= decision.sequence)
+      return false;
     return matchingObservation(row, request, use.permitId);
   }
   const validDecision = decision && matchingDecision(decision, request, use.permitId);
@@ -103,74 +129,71 @@ export function provedUnsent(attempt: OriginalCallStatus['attempts'][number] | u
 }
 
 /** Match the chat turn to the computer that started it. */
-function originalComputer(activity: Awaited<ReturnType<typeof approvalActivity>>) {
+function originalComputer(activity: Awaited<ReturnType<typeof approvalActivity>>)
+{
   const started = computerTurnStartedDataSchema.safeParse(
     activity.computer.firstStart?.event.data);
-  const ready = z.object({ computerId: z.string(), generation: z.int().positive() })
-    .safeParse(activity.computer.lifecycle?.event.data);
+  const ready = readyComputer.safeParse(activity.computer.lifecycle?.event.data);
   if (!started.success || !ready.success || started.data.task !== 'chat_turn' ||
-      started.data.computerId !== ready.data.computerId) return undefined;
+      started.data.computerId !== ready.data.computerId)
+    return undefined;
   return ready.data;
 }
 
 /** Treat a replacement computer, closed turn or later invalidation as final. */
 function liveOriginalCall(current: Awaited<ReturnType<typeof readApproval>>,
-  activity: Awaited<ReturnType<typeof approvalActivity>>, now: Date) {
+  activity: Awaited<ReturnType<typeof approvalActivity>>, now: Date)
+{
   if (current.invalidation ||
-      ['denied', 'expired', 'cancelled'].includes(current.state) ||
-      Date.parse(current.request.expiresAt) <= now.getTime()) return false;
+      finalStates.has(current.state) ||
+      Date.parse(current.request.expiresAt) <= now.getTime())
+    return false;
   if (!activity.computer.firstStart || activity.computer.firstClose ||
-      activity.computer.lifecycle?.event.type !== 'computer.ready') return false;
+      activity.computer.lifecycle?.event.type !== 'computer.ready')
+    return false;
   // Treat a ready record after the original start as a replacement computer run.
-  if (activity.computer.lifecycle.sequence > activity.computer.firstStart.sequence) return false;
+  if (activity.computer.lifecycle.sequence > activity.computer.firstStart.sequence)
+    return false;
   /** Ignore conversation events recorded before the approval request. */
-  function endsOriginalCall(row: StoredEvent) {
+  function endsOriginalCall(row: StoredEvent)
+  {
     return row.sequence > current.requestPosition &&
       invalidatesApproval(row.event, current.request.turnId);
   }
-  if (activity.conversation.some(endsOriginalCall)) return false;
+  if (activity.conversation.some(endsOriginalCall))
+    return false;
   return true;
 }
 
 /** Require a current reply from the same computer holding the exact call. */
 function matchingRetainedCall(retained: RetainedCall | undefined,
-  request: Awaited<ReturnType<typeof readApproval>>['request'],
-  callId: string | undefined, computer: { computerId: string; generation: number } | undefined,
-  now: Date) {
-  if (!retained || !computer || !callId) return false;
+  request: Approval['request'],
+  callId: string | undefined, computer: ReturnType<typeof originalComputer>,
+  now: Date)
+{
+  if (!retained || !computer || !callId)
+    return false;
   if (retained.approvalId !== request.approvalId || retained.turnId !== request.turnId ||
       retained.callId !== callId || retained.conversationId !== request.conversationId ||
       retained.serverId !== request.serverId ||
       retained.connectionId !== request.connectionId ||
       retained.toolName !== request.tool || retained.computerId !== computer.computerId ||
-      retained.generation !== computer.generation) return false;
+      retained.generation !== computer.generation)
+    return false;
   const expiresAt = Date.parse(retained.expiresAt);
-  return expiresAt > now.getTime() && expiresAt <= now.getTime() + 5_000;
-}
-
-/** Offer a retry only for a single unsent call still held by its original computer. */
-function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
-  attempts: OriginalCallStatus['attempts'], activity: Awaited<ReturnType<typeof approvalActivity>>,
-  retained: RetainedCall | undefined, callId: string | undefined,
-  now: Date): OriginalCallStatus['retry'] {
-  if (!liveOriginalCall(current, activity, now))
-    return CallRetry.Ended;
-
-  const last = attempts.at(-1);
-  if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
-    return CallRetry.Unknown;
-
-  const computer = originalComputer(activity);
-  if (!matchingRetainedCall(retained, current.request, callId, computer, now))
-    return CallRetry.Unknown;
-
-  return CallRetry.Eligible;
+  return expiresAt > now.getTime() && expiresAt <= now.getTime() + maximumReceiptAgeMs;
 }
 
 /** Read saved attempts and turn activity before Server checks current access. */
-export async function readOriginalCallStatus(store: EventStore, silo: string,
-  logicalRequestId: string, retained: RetainedCall | undefined,
-  value: number | ActivityReadOptions = performance.now() + 10_000, now?: Date) {
+export async function readOriginalCallStatus(
+  source: ApprovalHistory,
+  logicalRequestId: string,
+  retained: RetainedCall | undefined,
+  value: ApprovalReadOptions = performance.now() + approvalReadTimeoutMs,
+  now?: Date,
+)
+{
+  const { store, silo } = source;
   const options = activityReadOptions(value);
   const deadline = options.deadline;
   // Read saved work before the caller's final access check. This read never writes.
@@ -178,8 +201,10 @@ export async function readOriginalCallStatus(store: EventStore, silo: string,
   const current = await readApproval(store, silo, logicalRequestId,
     readOptions);
   const request = current.request;
-  if (request.approvalId !== logicalRequestId) throw new Error('Call unavailable');
-  if (!current.requestedAt) throw new Error('Call date unavailable');
+  if (request.approvalId !== logicalRequestId)
+    throw new Error('Call unavailable');
+  if (!current.requestedAt)
+    throw new Error('Call date unavailable');
   const attempts: OriginalCallStatus['attempts'] = [];
   let lastCallId: string | undefined;
   for (const use of current.uses) {
@@ -194,8 +219,23 @@ export async function readOriginalCallStatus(store: EventStore, silo: string,
   const retainedComputerId = firstStart.success ? firstStart.data.computerId : undefined;
   const checkedAt = now ?? new Date();
   /** Recheck eligibility at the time Server receives the live computer reply. */
-  function retryWithRetained(signal: RetainedCall | undefined, checkedAt: Date) {
-    return retryResult(current, attempts, activity, signal, lastCallId, checkedAt);
+  function retryWithRetained(
+    signal: RetainedCall | undefined,
+    verifiedAt: Date,
+  ): OriginalCallStatus['retry']
+  {
+    if (!liveOriginalCall(current, activity, verifiedAt))
+      return CallRetry.Ended;
+
+    const last = attempts.at(-1);
+    if (current.state !== cardStates.outcome_unknown || attempts.length !== 1 || !provedUnsent(last))
+      return CallRetry.Unknown;
+
+    const computer = originalComputer(activity);
+    if (!matchingRetainedCall(signal, current.request, lastCallId, computer, verifiedAt))
+      return CallRetry.Unknown;
+
+    return CallRetry.Eligible;
   }
   const status: OriginalCallStatus = {
     logicalRequestId, approvalId: request.approvalId, turnId: request.turnId,
@@ -203,8 +243,10 @@ export async function readOriginalCallStatus(store: EventStore, silo: string,
     expiresAt: utcInstant(request.expiresAt), attempts,
     retry: retryWithRetained(retained, checkedAt),
   };
-  if (current.decidedAt) status.decidedAt = current.decidedAt;
-  if (current.endedAt) status.endedAt = current.endedAt;
+  if (current.decidedAt)
+    status.decidedAt = current.decidedAt;
+  if (current.endedAt)
+    status.endedAt = current.endedAt;
   return { status, requestPosition: current.requestPosition,
     conversationId: request.conversationId, assistantId: request.assistantId,
     retainedComputerId, retryWithRetained };

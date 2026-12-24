@@ -1,3 +1,5 @@
+/** @file Rebuild the tool register and show each server's latest policy and availability. */
+import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol';
@@ -20,7 +22,8 @@ const policyOnlyEvents = new Set([
   'mcp.oauth_configuration_recorded',
   'mcp.configuration_observed',
 ]);
-type ToolMode = 'allow' | 'ask' | 'block';
+type PolicyTool = ToolPolicy['tools'][number];
+type SavedToolMode = PolicyTool['mode'];
 
 interface McpCatalogueTables {
   catalogue: string;
@@ -148,7 +151,7 @@ export interface McpCatalogueRow extends Record<string, unknown> {
   tool_count: number | null;
   lifecycle: string;
   changed_at: string;
-  modes: ToolMode[] | null;
+  modes: SavedToolMode[] | null;
 }
 
 function words(serverId: string): string {
@@ -207,25 +210,70 @@ function catalogueRowStatus(row: McpCatalogueRow): IntegrationRow['status'] {
   return status(row.lifecycle, row.changed_at);
 }
 
-export function mapMcpCatalogueRows(rows: McpCatalogueRow[]): IntegrationRow[] {
-  return rows.map((row) => {
-    const total = row.tool_count === null ? null : Number(row.tool_count);
-    const policy = toolPolicySchema.safeParse(row['policy']);
-    const modes = policy.success && policy.data.tools.length ? policy.data.tools.map(t => t.mode) : row.modes ?? [];
-    const allowed = modes.filter((mode) => mode === 'allow' || mode === 'ask').length;
-    return {
-      serverId: row.server_id,
-      name: row.server_name ?? words(row.server_id),
-      source: source(row),
-      version: row.server_version ?? (row.source_kind === 'hosted' ? `Digest ${row.locator.slice(-64, -52)}` : 'Version not provided'),
-      accountModel: 'Not provided',
-      toolsAllowed: total === null ? allowed : Math.min(allowed, total),
-      toolsTotal: total,
-      status: catalogueStatus(row, policy.success ? policy.data : null),
-    };
-  });
+/** Use the recorded mode, even when it differs from the review suggestion. */
+function savedMode(tool: PolicyTool): SavedToolMode
+{
+  return tool.mode;
 }
 
+/** Include calls that need approval when counting tools a member can request. */
+function permitsRequest(mode: SavedToolMode): boolean
+{
+  return mode === ToolMode.Allow || mode === ToolMode.Ask;
+}
+
+/** Fall back to saved mode rows when the server has no complete list of policy tools. */
+function recordedModes(row: McpCatalogueRow, policy: ToolPolicy | null): SavedToolMode[]
+{
+  if (policy && policy.tools.length > 0) {
+    return policy.tools.map(savedMode);
+  }
+  return row.modes ?? [];
+}
+
+const imageDigestLength = 64;
+const visibleDigestLength = 12;
+
+/** Show a hosted image digest when the server has supplied no version. */
+function serverVersion(row: McpCatalogueRow): string
+{
+  if (row.server_version !== null && row.server_version !== undefined) {
+    return row.server_version;
+  }
+  if (row.source_kind === 'hosted') {
+    const start = -imageDigestLength;
+    const prefix = row.locator.slice(start, start + visibleDigestLength);
+    return `Digest ${prefix}`;
+  }
+  return 'Version not provided';
+}
+
+/** Limit the count of available tools to the total reported by the server. */
+function registerEntry(row: McpCatalogueRow): IntegrationRow
+{
+  const total = row.tool_count === null ? null : Number(row.tool_count);
+  const checked = toolPolicySchema.safeParse(row['policy']);
+  const policy = checked.success ? checked.data : null;
+  const modes = recordedModes(row, policy);
+  const available = modes.filter(permitsRequest);
+  const allowed = available.length;
+  return {
+    serverId: row.server_id,
+    name: row.server_name ?? words(row.server_id),
+    source: source(row),
+    version: serverVersion(row),
+    accountModel: 'Not provided',
+    toolsAllowed: total === null ? allowed : Math.min(allowed, total),
+    toolsTotal: total,
+    status: catalogueStatus(row, policy),
+  };
+}
+
+/** Return entries in register order with the saved access choices applied. */
+export function mapMcpCatalogueRows(rows: McpCatalogueRow[]): IntegrationRow[]
+{
+  return rows.map(registerEntry);
+}
 
 function catalogueStatus(row: McpCatalogueRow, policy: ToolPolicy | null): IntegrationRow['status'] {
   // Keep the saved startup result visible when tool discovery is blocked.

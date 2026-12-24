@@ -1,3 +1,5 @@
+/** @file Coordinate one visit to direct chat and release protected data when access ends. */
+
 import { signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
@@ -7,17 +9,18 @@ import { CloseReview } from '../close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from '../direct-update.types';
 import { ReadMarker } from '../read-marker.store';
 import type { Colleague } from '../recipient-picker.types';
-import { DirectChatArchive } from './archive.store';
-import { fetchChatContext, fetchDirectPageAndRequested } from './chat-api';
-import { ConversationLookup, DirectResult, type DirectFailure } from './chat-api.types';
-import { ChildReview } from './child-review.store';
-import { DirectChatColleagues } from './colleagues.store';
-import { DirectDraftStore } from './draft.store';
+import { DirectChatArchiveStore } from './archive/archive.store';
+import { fetchChatContext, fetchDirectPageAndRequested } from './requests/chat-api';
+import { ConversationMode } from '../conversation-list.types';
+import { ConversationLookup, DirectResult, type DirectFailure } from './requests/chat-api.types';
+import { ChildReviewStore } from './review/child-review.store';
+import { DirectChatColleaguesStore } from './participants/colleagues.store';
+import { DirectDraftStore } from './sending/draft.store';
 import { DirectHistoryStore } from './history.store';
 import { ReadState } from '../read-state.types';
 import { PageState, type DirectHistoryControls, type DirectPageView } from './page.types';
-import { DirectChatParticipants } from './participants.store';
-import { DirectConversationRows } from './rows.store';
+import { DirectChatParticipantsStore } from './participants/participants.store';
+import { DirectConversationRowsStore } from './rows.store';
 import { directConversationById } from './transcript';
 
 /** Keep access, selection and incoming messages together for one visit to direct chat. */
@@ -62,10 +65,10 @@ export class DirectPageStore
   readonly pageError = this.pageErrorValue.asReadonly();
 
   /** Keep directory requests inside this visit. */
-  readonly people = new DirectChatColleagues(
+  readonly people = new DirectChatColleaguesStore(
     this.canReadPage.bind(this), this.clearAfterAccessChange.bind(this));
   /** Reconcile pending refreshes with live membership changes. */
-  readonly list = new DirectConversationRows(
+  readonly list = new DirectConversationRowsStore(
     this.selectedConversationId, this.canReadPage.bind(this),
     this.handleReadFailure.bind(this), this.markRow.bind(this));
   /** Retain unsent text for each recipient during the visit. */
@@ -73,14 +76,14 @@ export class DirectPageStore
   /** Share the sender used by the current draft. */
   readonly sending = this.drafts.sending;
   /** Start work only after the member reviews the group and payer. */
-  readonly childReview: ChildReview;
+  readonly childReview: ChildReviewStore;
   /** Use the current selection for each group change. */
-  readonly participantManager = new DirectChatParticipants(
+  readonly participantManager = new DirectChatParticipantsStore(
     this.selectedConversationId, this.people.rows,
     this.canReadPage.bind(this), this.refreshParticipantColleagues.bind(this),
     this.clearAfterAccessChange.bind(this));
   /** Confirm archive choices against the selected chat. */
-  readonly archive = new DirectChatArchive(
+  readonly archive = new DirectChatArchiveStore(
     this.selectedConversationId, this.canReadPage.bind(this),
     this.list.reloadArchiveRow.bind(this.list), this.clearAfterAccessChange.bind(this));
   /** Recheck the original command when a close reply goes missing. */
@@ -126,10 +129,11 @@ export class DirectPageStore
     this.view = view;
     this.socket = socket;
     this.connectionState = socket.state;
-    this.childReview = new ChildReview(this.clearAfterAccessChange.bind(this), view.clearChildOpener);
+    this.childReview = new ChildReviewStore(this.clearAfterAccessChange.bind(this), view.clearChildOpener);
     const controls: DirectHistoryControls = {
       selectedConversationId: this.selectedConversationId,
       recordedMessage: this.sending.recordedMessage,
+      clearRecordedMessage: this.sending.clearRecordedMessage.bind(this.sending),
       canReadPage: this.canReadPage.bind(this),
       accessChanged: this.clearAfterAccessChange.bind(this),
       announceRead: this.announceRead.bind(this),
@@ -250,7 +254,7 @@ export class DirectPageStore
     requestedId: string, requestedConversation: ChatConversation | undefined,
   ): Promise<void>
   {
-    if (!requestedConversation || requestedConversation.mode === 'agent_session')
+    if (!requestedConversation || requestedConversation.mode === ConversationMode.Assistant)
     {
       this.pageStateValue.set(PageState.NotFound);
       this.selectedConversationIdValue.set('');
@@ -326,10 +330,10 @@ export class DirectPageStore
     if (this.pendingNavigationBlocked())
       return;
     const conversation = directConversationById(this.list.conversations(), conversationId);
-    if (!conversation || (conversation.mode !== 'direct' && conversation.mode !== 'group'))
+    if (!conversation || (conversation.mode !== ConversationMode.Colleague && conversation.mode !== ConversationMode.Group))
       return;
     const selectedColleague = this.people.forConversation(conversation, this.currentMemberId);
-    if (conversation.mode === 'direct' && !selectedColleague)
+    if (conversation.mode === ConversationMode.Colleague && !selectedColleague)
       return;
     const changed = this.selectedConversationId() !== conversationId;
     if (changed)
@@ -444,7 +448,7 @@ export class DirectPageStore
     this.socketConversationId = '';
     this.socket.disconnect();
     this.view.resetFollowing();
-    this.sending.recordedMessage.set('');
+    this.sending.clearRecordedMessage();
   }
 
   /** Bind the sender to this visit so a late reply cannot update another page. */

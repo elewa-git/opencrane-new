@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { fileRefusalWords, malwareRefusal } from '../file-refusal-words.ts';
-import { fetchConversationRead } from '../../conversations/direct/chat-api';
+import { fetchConversationRead } from '../../conversations/direct/requests/chat-api';
 import type { UploadReceipt } from '../../conversations/chat-state';
 
 const uploadDeadlineMs = 120_000;

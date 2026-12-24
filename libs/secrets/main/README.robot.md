@@ -10,6 +10,10 @@ The storage library neither
 authorises the caller nor writes business events. The database dependency
 supplies the lock type used by `withConnectionStage`.
 
+Import [credential checks](src/custody/credential-patterns.ts) directly from
+`@opencrane/secrets/credential-patterns`. These helpers check whether text contains
+a credential or a fragment of one. They can run without loading a key store.
+
 ## Personal ChatGPT grants
 
 `@opencrane/secrets/chatgpt-schema` exports `CredentialClient`, `Credential`, `credential` and

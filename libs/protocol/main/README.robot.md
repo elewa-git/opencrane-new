@@ -24,7 +24,11 @@ It rejects member ids, group ids and grants. `assistant` uses the welcome assign
 `memberHeaderSchema` requires literal false role and removal flags.
 `memberDetailSchema` accepts booleans for those flags. The directory accepts a
 boolean `permissions.invite`; it does not give a Member directory access.
-`memberRoleCommandSchema` checks the Member/Admin choice and member position.
+The role command and invitation share the Member and Admin choices from
+[People events](../../events/people/membership/README.md). Ownership changes
+separately. An invitation receipt uses the [append status](src/append-receipt.ts)
+with the saved sequence. Its directory progress can still be pending.
+`memberRoleCommandSchema` also checks the member position.
 `memberRoleReceiptSchema` checks the saved event reply. `memberRoleStatusSchema`
 also checks the effect and separate content and IAM progress from the status GET.
 
@@ -186,7 +190,9 @@ The [approval API](../../../docs/api/approvals.md) describes the two separate co
 
 ## Decisions for a single tool call
 
-[Approval pages](src/approvals.ts) pair the checked cards with the current
+Import the [approval checks](src/approvals.ts) from `@opencrane/protocol/approvals`.
+The computer connection uses the card states and retry command from these
+checks when a waiting call can continue. A page pairs the cards with the current
 conversation's CSRF token. `approvalDecisionSchema` accepts just the reviewed
 digest and a decision of `approved`, `rejected` or `retry`. Server checks
 the requester and whether a retry is available. The [contract tests](test/approvals.test.ts)
@@ -290,17 +296,8 @@ does not name an internal process or maintenance command.
 [Group contracts](../people/groups/README.robot.md) cover directory reads, group
 changes and confirmation that both the directory and permission updates have finished.
 
-Spending reads use `effectListResponseSchema` and
-`effectDetailResponseSchema`. Price table names can include version punctuation.
-Detail accepts optional nullable `resolutionReceipt` with only `changeRef`, `eventId`,
-`position`, `time`, `resolvedBy`, `outcome` and non-negative safe integer `settledCents`.
-The field is optional for older replies; the current server always sends it, using null
-when no resolution was saved. Unknown receipt fields are rejected. It confirms only
-the saved resolution, separately from current money. The existing detail schema and
-export are reused, so strict browser reads continue to accept the server's response.
-For a 409 reply to a resolution request, `resolutionConflictSchema` requires a
-string status. The browser reports insufficient evidence for `held`. Other
-statuses trigger a fresh read for that call.
+See the [call review contracts](../models/effects/README.robot.md) for spending
+list, detail, evidence, receipt and conflict replies.
 The browser sends one checked evidence entry when it settles or releases a hold;
 the server contract still accepts one to ten entries.
 
@@ -336,6 +333,9 @@ Running tool lines and attempt lists are not rendered yet. Tests are in
 `test/chat-mode.test.ts`.
 
 ## Member reads
+
+[Membership events](../../events/people/membership/README.robot.md) supply
+the role, membership source and personal assistant choices for member replies.
 
 Strict header, detail, directory and query schemas follow the
 [member API](../../../docs/api/members.md), including separate pages and silo counts.
@@ -466,6 +466,9 @@ check command and revision matching and late replies.
 
 `ToolModeCommand` identifies the command, connection, selected tool and
 revision, requested mode and expected sequence.
+[Catalogue modes](../../events/tools/catalogue/src/modes.ts) define the account
+choice and the saved mode. A review can suggest only Allow or Ask, even when
+the saved mode is Block.
 `toolPolicyReplySchema` checks the outer reply. It does not confirm a save.
 [`readSavedToolPolicy`](src/integrations.ts) requires an `appended` reply
 and checks the saved policy with `toolPolicySchema` before returning it.
@@ -672,6 +675,11 @@ stage, reason, attempt 1–3 and failureEventId. The server checks access before
 
 ## Account links and spending
 
+[Report queries and rows](../models/spending/README.robot.md) have a separate
+contract for each spending report. The
+[page reader](../../models/main/README.robot.md#spending-page-continuations)
+decides whether a saved position can still be used.
+
 `chatGptCommandSchema` binds each private status, start, callback or disconnect
 command to a session digest and site origin. `chatGptResultSchema` permits only
 OpenAI's registered authorisation endpoint as a redirect. The browser reads
@@ -685,6 +693,8 @@ window at its own reset time. The provider may send up to two windows with
 When any listed date passes, hide the count until a new reading arrives.
 Never infer entitlement to send a message from this display.
 
+Import the [budget and charge choices](../models/spending/README.robot.md#budget-and-charge-choices)
+from `@opencrane/protocol-models-spending/values`.
 `BudgetScope` names the organisation, group and assistant limits.
 `EffectState` distinguishes a call with a missing outcome from a recorded
 decision awaiting application. Only `settled` or `released` is valid on a
@@ -692,6 +702,7 @@ resolution or its receipt. `EffectEvidenceKind` selects the fields of each
 proof. `ObservationOutcome` records each attempt independently of its charge.
 `EffectReason` names the reasons a call needs review.
 
+Import the saved limits through `@opencrane/protocol/budgets`.
 `budgetResponseSchema` reads the `budget` field in a response to GET or POST
 `/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
 `spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set
@@ -719,15 +730,9 @@ for filtering, loading and access checks.
 
 ## Call spending pages
 
-`spendingCallsQuerySchema` and `spendingCallsResponseSchema` define the strict
-calls-only [spending API](../../../apps/server/README.robot.md#bounded-call-spending).
-Only bounded limit, continuation, payer/assistant filters and optional `month` are accepted.
-`month` is strict `YYYY-MM` (01–12), meaning the original UTC reservation month.
-It combines with both other filters and is bound into the signed continuation.
-Rows contain safe references, original UTC dates, integer euro cents and accounting
-evidence. Settled cents may be null; recorded zero remains zero. Replies carry
-checkpoint, generation and continuation, without page totals or private work fields.
-The server tests check these schemas alongside the current finance access rules.
+See the [spending contracts](../models/spending/README.robot.md) for
+the exact filters and rows. [Server](../../../apps/server/README.robot.md#bounded-call-spending)
+checks the caller's current access on each page.
 
 ## Saved integration facts
 

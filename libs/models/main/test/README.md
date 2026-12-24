@@ -12,7 +12,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
 
 - [Listener shutdown](../../../../apps/approver/test/decision-listener.test.ts) checks that an unfinished request
   cannot hold the private service open.
-- [Spending positions](spending-position.test.ts) reject saved pages from a different report and invalid positions.
+- [Spending positions](../../spending/cursors/test/spending-position.test.ts) reject saved pages from a different report and invalid positions.
 - [`current-admission.test.ts`](current-admission.test.ts) compares roles across long and short histories.
 - [`post-event.test.ts`](post-event.test.ts) checks late usage, retries, concurrent calls and period resets.
 - [`chatgpt-link.test.ts`](chatgpt-link.test.ts) checks account linking and keeps usage private to the linked member.
@@ -44,8 +44,8 @@ concurrent calls can finish and that the next paid call stops at the limit.
   and usage reporting at startup and after a catalogue change.
 - [Failed decisions](decision-error.test.ts) check private reasons against safe gateway replies.
 - [Internal routes](decision-internal.test.ts) check saved event references and safe refusals.
-- [Private requests](decision-request-body.test.ts) check the byte limit, encoding and ambiguous keys.
-- [Dispatch evidence](mcp-dispatch-evidence.test.ts) distinguishes an unsent request from an uncertain reply.
+- [Private requests](../../decision-request/test/README.md) check the byte limit, encoding and ambiguous keys.
+- [Dispatch evidence](../../../tools/dispatch/test/observation.test.ts) distinguishes an unsent request from an uncertain reply.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.

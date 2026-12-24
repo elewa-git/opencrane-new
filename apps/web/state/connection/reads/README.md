@@ -15,7 +15,7 @@ The same file provides a cancellable wait for features that manage their own rea
 
 ## How it connects
 
-[Conversation reads](../../conversations/direct/chat-api.ts) and
+[Conversation reads](../../conversations/direct/requests/chat-api.ts) and
 [member search](../../people/members/search/member-search-api.ts) decide whether
 to retry. [Group changes](../../people/groups/requests/groups-api.ts) wait
 between their own checks. The [connection service](../websocket.service.ts)

@@ -1,6 +1,5 @@
 import type { AppendCommand, EventStore } from '@opencrane/event-store';
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
-import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
+import { revisionContract, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store';
 import { readToolPolicy } from '@opencrane/models';
@@ -371,24 +370,4 @@ function refreshAt(state: ReturnType<typeof newWatch>) {
   // Keep the existing margin for longer TTLs.
   const marginMs = Math.min(30_000, ttlMs * 3 / 4);
   return Math.max(Date.now() + 1, state.expiresAt - marginMs);
-}
-
-/** Read the exact revision requirement declared by the remote server. */
-function revisionContract(discovery: string | undefined) {
-  if (discovery === undefined) {
-    return undefined;
-  }
-  const parsed = losslessJson(discovery);
-  const capabilities = objectField(parsed, 'capabilities');
-  const experimental = objectField(capabilities, 'experimental');
-  const contract = objectField(experimental, 'io.opencrane/expectedRevision');
-  return contract?.canonical;
-}
-
-/** Read a nested field without changing its original JSON representation. */
-function objectField(value: JsonValue | undefined, name: string) {
-  if (value?.value instanceof Map) {
-    return value.value.get(name);
-  }
-  return undefined;
 }

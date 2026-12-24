@@ -1,9 +1,7 @@
 /** @file Describe the capture request and evidence shown beside a screenshot. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
-
 import { TurnAuthor } from '../../conversations/chat-state.types';
-import type { PresentationState } from '../../presentation';
+import { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Track the browser's request separately from the saved screenshot in the transcript. */
 export const CapturePhase = {
@@ -16,21 +14,21 @@ export const CapturePhase = {
   /** A scan refusal may also appear as a saved conversation entry. */
   Rejected: 'rejected',
   /** Server reported a failure. Only a marked retry can use the same command. */
-  Failed: sharedStateKindSchema.enum.failed,
+  Failed: PresentationState.Failed,
   /** Check access before trying to read files in the conversation again. */
-  AccessChanged: sharedStateKindSchema.enum.access_changed,
+  AccessChanged: PresentationState.AccessChanged,
   /** Check history before the member can submit another screenshot. */
-  Unknown: sharedStateKindSchema.enum.unknown,
+  Unknown: PresentationState.Unknown,
 } as const;
 
 /** Map capture progress to the status banner shown in the chat. */
 export const CaptureNotice = {
   /** The computer is still saving the screenshot. */
-  Applying: 'applying',
+  Applying: PresentationState.Applying,
   /** A saved capture can now be opened from Files. */
-  Confirmed: 'confirmed',
+  Confirmed: PresentationState.Confirmed,
   /** The scan rejected this screenshot. */
-  Refused: 'refused',
+  Refused: PresentationState.Refused,
 } as const satisfies Record<string, PresentationState>;
 
 /** Keep the displayed author separate from the identity that grants access to the file. */

@@ -13,8 +13,14 @@ import { EventStore, envelope, history } from '@opencrane/event-store';
 import { decodeJwt } from 'jose';
 import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
-import { catalogueEvidence, fixture, reviewCatalogue,
-  toolEvidence } from '@opencrane/models/testing';
+import { catalogueEvidence, fixture, reviewCatalogue } from '@opencrane/models/testing';
+import {
+  correctTool,
+  forgetTool,
+  memoryCatalogue,
+  recallTool,
+  rememberTool,
+} from './support/memory/catalogue.ts';
 import { memoryRights, parseMemoryRequest, readToolPolicy } from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { verifyMemoryContext } from '@opencrane/memory/tool-context';
@@ -65,25 +71,6 @@ let capability = '';
 let keys: ReturnType<typeof memoryKeys>;
 const scopeId = memoryScopeId('test', 'person', 'alice');
 const route = '/mcp/memory/server';
-const recallReview = { action: 'Read saved memory', consequence: 'Saved facts are returned.',
-  targetArgument: 'scopeId', fields: ['scopeId', 'query'], stepUp: false };
-const rememberReview = { action: 'Save memory', consequence: 'A new personal fact is saved.',
-  targetArgument: 'scopeId', fields: ['scopeId', 'text', 'dependsOn'], stepUp: false };
-const recallDeclaration = { name: 'recall', reviewed: true, costCents: 0,
-  review: recallReview };
-const rememberDeclaration = { name: 'remember', reviewed: true, costCents: 0,
-  review: rememberReview };
-const recallTool = toolEvidence(recallDeclaration);
-const rememberTool = toolEvidence(rememberDeclaration);
-const changeReview = { action: 'Change saved memory', consequence: 'A fact is replaced or forgotten.',
-  targetArgument: 'memoryId', fields: ['memoryId', 'expectedRevision'], stepUp: false };
-const forgetDeclaration = { name: 'forget', reviewed: true, costCents: 0,
-  review: changeReview };
-const correctDeclaration = { name: 'correct', reviewed: true, costCents: 0,
-  review: changeReview };
-const forgetTool = toolEvidence(forgetDeclaration);
-const correctTool = toolEvidence(correctDeclaration);
-const memoryCatalogue = catalogueEvidence([recallTool, rememberTool, forgetTool, correctTool]);
 const metadata = { threadId: 'thread', callId: 'memory-call',
   'io.modelcontextprotocol/protocolVersion': '2026-07-28',
   'io.modelcontextprotocol/clientCapabilities': {} };

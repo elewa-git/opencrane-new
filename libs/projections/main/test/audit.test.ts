@@ -9,7 +9,7 @@ import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history/t
 import type { Query } from '../src/db.ts';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, readAudit, readAuditDetail, rebuildAuditProjection, ProjectionRunner } from '../src/index.ts';
-import { isAuditEventType } from '../src/audit.ts';
+import { isAuditEventType } from '../src/audit-filters.ts';
 import { database } from './database.ts';
 
 const canary = 'private-approval-bearer-arguments-canary';

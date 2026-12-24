@@ -1,4 +1,4 @@
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 import { importSPKI, jwtVerify } from 'jose';
 import { z } from 'zod';
 import type { oauthConfigurationSchema } from '@opencrane/models';

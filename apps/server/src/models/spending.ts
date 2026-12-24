@@ -2,10 +2,11 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { readSpendingCallsPage as loadPage, SpendingCallsRestart as SpendingRestart }
-  from '@opencrane/models';
+import { loadPage } from '@opencrane/models/spending-calls-page';
+import { SpendingRestart } from '@opencrane/models-spending-cursors/calls';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { spendingCallsQuerySchema, spendingCallsResponseSchema } from '@opencrane/protocol';
+import { spendingCallsQuerySchema } from '@opencrane/protocol-models-spending/queries';
+import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 

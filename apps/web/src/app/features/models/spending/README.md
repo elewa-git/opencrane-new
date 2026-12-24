@@ -19,13 +19,15 @@ Owners and admins use the Spending page to review the organisation’s costs. Th
 | --- | --- |
 | [Budget stop notice](budget-stop-notice.component.ts) | Explain which limit stopped a reply. Show only the amounts the [stop store](../../../../../state/models/spending/budget-stop.store.ts) receives for this reader. |
 | `spending.component.*`, [spending reads](../../../../../state/models/spending/spending-reads.ts), [page status](../../../../../state/models/spending/spending-view.ts) | Load budgets and calls and coordinate page status. |
-| `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../elements/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
+| `budget-limit-editor.component.*`, `money-card.component.*`, [money formatter](../../../../../state/models/spending-money.ts) | Display amounts and edit a [budget draft](../../../../../state/models/spending/budget-limit.store.ts). |
 | `held-effects-list.component.*`, `effect-evidence-list.component.*` | List unresolved calls and their recorded evidence. |
 | `effect-resolution-drawer.component.*`, [call review](../../../../../state/models/spending/effect-rules.ts) | Review a final charge or proof a call was not sent using a [private draft](../../../../../state/models/spending/effect-resolution.store.ts). |
 
 ## How it connects
 
 [Organisation](../../organisation/README.md) supplies navigation.
+The page displays [budget and charge choices](../../../../../../../libs/protocol/models/spending/src/spending.types.ts).
+The stores check the replies before the page shows them.
 The [page store](../../../../../state/models/spending/README.md)
 keeps a pending review tied to its call when another drawer opens. The page
 refreshes the two connection controls alongside the budget and call list.

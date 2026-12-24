@@ -38,6 +38,9 @@ The server checks that requester's access again after reading the computer. A cl
 
 ## How it connects
 
+[Desktop event checks](../../../../libs/events/computers/src/views.ts) define
+the reasons the proxy records when it refuses a view or closes a session.
+
 The [server](../../README.md) registers these requests. [Chat](../chat/README.md)
 delivers pause requests. The
 [assistant computer](../../../computer/README.md) supplies desktop pictures over

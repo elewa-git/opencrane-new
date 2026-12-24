@@ -6,7 +6,8 @@ const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node
 const libraries = [
   'events', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
-  'isolation', 'people', 'secrets', 'memory/main', 'models',
+  'isolation', 'people', 'secrets', 'memory/main',
+  'tools/dispatch', 'tools/remote', 'models',
   'conversations', 'agents', 'computers', 'files', 'tools', 'admin',
   'memory', 'routines',
 ];

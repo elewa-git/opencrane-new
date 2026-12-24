@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { GranteeKind, type TaskRouting } from '../../../../../state/models/providers/provider.types';
 import { isGranted } from '../../../../../state/models/providers/model-usage';
 import { ModelAccessStore } from '../../../../../state/models/providers/model-access.store';
@@ -9,7 +9,7 @@ import {
 } from '../../../../../state/models/providers/model-access.types';
 
 @Component({
-  selector: 'oc-model-access-editor', imports: [HingeDrawerComponent, NgTemplateOutlet],
+  selector: 'oc-model-access-editor', imports: [OverlayPanelComponent, NgTemplateOutlet],
   templateUrl: './model-access-editor.component.html', styleUrl: '../../../elements/access-editor.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -2,7 +2,7 @@ import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
 import { CommandAccessRefused } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import { budgetCeilingSetDataSchema } from '@opencrane/events';
+import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { budgetCommandSchema } from '@opencrane/protocol';
 import { history } from '@opencrane/event-store';
 import { readBudgetResource } from './budget-resource.ts';

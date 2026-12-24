@@ -28,16 +28,17 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
-import { mcpServerReviewedDataSchema, mcpPublicationIntentDataSchema } from '@opencrane/events';
+import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
+import { integrationsResponseSchema, toolPolicySchema } from '@opencrane/protocol';
 import {
-  effectDetailResponseSchema, effectListResponseSchema, integrationsResponseSchema,
-  toolPolicySchema,
-} from '@opencrane/protocol';
+  effectDetailResponseSchema, effectListResponseSchema,
+} from '@opencrane/protocol-models-effects';
 import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';

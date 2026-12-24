@@ -10,10 +10,13 @@ rebuilds the chat list must agree on all three.
 ## Where it fits
 
 Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
+Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
+Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
 Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
-Use [People](people/README.md) to check membership and team records.
+Use the [People guide](people/README.md) to find the
+[membership checks](people/membership/README.md) for members and teams.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.

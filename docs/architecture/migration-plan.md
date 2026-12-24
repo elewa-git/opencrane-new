@@ -344,9 +344,9 @@ share a process until a permit can be checked safely across replicas.
    charges. [Projections](../../libs/projections/main/src/budgets/README.md)
    rebuilds the spending views. Neither replay nor settlement can enable a send.
 
-The [request reader](../../libs/models/main/src/admission/decision-request-body.ts)
-stays in Models while the private listener and personal provider responses share
-its size limit. The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
+The [private request reader](../../libs/models/decision-request/README.md)
+applies the same size limit to the Approver, the gateway tool listener and
+personal provider requests. The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
 also serve the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts).
 Only the checks for a public reply decide which reasons a caller may see.
 

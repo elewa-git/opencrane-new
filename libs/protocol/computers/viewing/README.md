@@ -26,6 +26,7 @@ flowchart LR
 
 - Require both a ticket and a viewing session before Web opens the socket.
 - Share the [notice values](src/lease-values.ts) that pause and resume the picture.
+- Tell Web whether access changed or Server could not check access when it closed the socket.
 - Check each time limit against the [maximum](src/lease-values.ts) Server uses.
 
 ## Processes it handles

@@ -35,5 +35,3 @@ export type {
 export { childOrigin } from './turns/children/origin.ts';
 export { requireThreadOwner, requireFreshPrivateThread } from './turns/turn-threads.ts';
 export { isRoutineStartReport, needsPrivateExit } from './turns/bridge-report-kind.ts';
-export { computerFrameSchema } from './turns/computer-frame.ts';
-export type { ComputerFrame } from './turns/computer-frame.types.ts';

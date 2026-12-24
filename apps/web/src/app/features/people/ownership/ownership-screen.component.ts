@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit 
   from '@angular/core';
 import type { OwnershipChange } from '@opencrane/protocol-people-ownership/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { OwnershipStore } from '../../../../../state/people/ownership/ownership.store';
 import { ScreenState } from '../../../../../state/people/members/members.types';
@@ -17,7 +17,7 @@ import { ownershipOwnerSummary, ownershipRecordedAt,
 /** Connect the ownership store to the review dialog and keyboard controls. */
 @Component({
   selector: 'oc-ownership-screen',
-  imports: [SharedStateComponent, ModalSheetComponent],
+  imports: [SharedStateComponent, OverlayPanelComponent],
   templateUrl: './ownership-screen.component.html',
   styleUrl: './ownership-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

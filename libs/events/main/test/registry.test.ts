@@ -1,4 +1,9 @@
-import { describe, expect, it } from 'vitest';
+/** @file Keep the registered event names, streams, example records and validators aligned. */
+import { assert, describe, expect, it } from 'vitest';
+import {
+  computerViewRefusedDataSchema,
+  computerViewStoppedDataSchema,
+} from '@opencrane/events-computers/views';
 import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,
@@ -76,3 +81,21 @@ describe('eventRegistry', () => {
     }
   });
 });
+
+function checksViewReasons()
+{
+  const stopped = getEventDefinition('computer.view_stopped');
+  const refused = getEventDefinition('computer.view_refused');
+  assert.strictEqual(stopped?.dataSchema, computerViewStoppedDataSchema);
+  assert.strictEqual(refused?.dataSchema, computerViewRefusedDataSchema);
+
+  const stops = [
+    'disconnected', 'access_changed', 'expired', 'protocol', 'slow_viewer',
+    'upstream', 'shutdown', 'unavailable',
+  ];
+  const refusals = ['admission', 'upgrade', 'capacity', 'unavailable'];
+  assert.deepEqual(computerViewStoppedDataSchema.shape.reason.options, stops);
+  assert.deepEqual(computerViewRefusedDataSchema.shape.reason.options, refusals);
+}
+
+it('keeps desktop session stops distinct from refused views', checksViewReasons);

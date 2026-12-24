@@ -56,9 +56,9 @@ readers uses its own signing prefix and restart error.
 
 | Report | Signed prefix | Fields bound to the silo |
 | --- | --- | --- |
-| [readSpendingCallsPage](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
-| [readSpendingEffectsPage](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
-| [readCurrentEffectsPage](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
+| [Calls](src/budgets/accounting/spending-calls-page.ts) | `spending-calls:` | Paying group, assistant and UTC month |
+| [Recorded changes](src/budgets/accounting/spending-effects-page.ts) | `spending-effects:` | Permit |
+| [Current charges](src/budgets/accounting/current-effects-page.ts) | `spending-current-effects:` | Page size |
 
 Each page shares a two-second deadline across the log position and SQL
 queries. Call pages check the budget stream. Both effect reports check the
@@ -66,9 +66,9 @@ whole log because evidence can arrive outside that stream. An unrelated
 event may therefore leave calls available while both effect reports return 503.
 
 All three sign the projection generation and last position. Verify the
-signature before using the saved fields. The [shared reader](src/budgets/accounting/spending-position.validator.ts)
+signature before using the saved fields. The [shared reader](../spending/cursors/src/spending-position.validator.ts)
 accepts exactly the expected report, a non-negative generation and a positive
-position. The [tests](test/spending-position.test.ts) cover malformed JSON
+position. The [tests](../spending/cursors/test/spending-position.test.ts) cover malformed JSON
 and invalid positions. Server checks current access after
 the read settles, including on a failed continuation. An authorised reader
 receives 409 to restart on an invalid continuation. A missing projection
@@ -313,12 +313,22 @@ The gateway sends installed tool calls to the models process at `/dispatch/mcp/.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery
 and descriptions cannot declare a transport safe. The original JSON bytes stay intact.
 
-`mcpDispatchRouteSchema` accepts `serverId`, `connectionId`, `upstream` (host:port),
+Import `mcpDispatchRouteSchema` from [Tools](../../tools/dispatch/README.robot.md).
+It accepts `serverId`, `connectionId`, `upstream` (host:port),
 `generation` and `revisionHeader: 'x-opencrane-mcp-revision'`. Missing generation or
 revision contract denies calls. The operator must qualify that backend: it must compare
 both `x-opencrane-mcp-revision` (catalogue digest) and `x-opencrane-mcp-generation`
 (exact running instance identity) atomically before tool execution. HTTP 409 never retries.
 A declaration in an untrusted tool description is not a qualification.
+
+[Protocol](../../protocol/tools/requests/README.robot.md) checks the call and signed
+thread before Models reads the policy or decides who may approve it.
+
+[Dispatch observations](../../tools/dispatch/README.robot.md#observations) distinguish
+a gateway response from the remote adapter’s own evidence.
+
+[Remote tool checks](../../tools/remote/README.robot.md) validate revision support and
+match the HTTPS response to the original request before returning its bytes.
 
 The final send consumes a signed, process-bound permit. Its request id links to the saved
 allow decision and its requester, assistant, conversation, turn and call id. It also binds
@@ -896,6 +906,8 @@ each corresponding guard makes its test fail.
 
 ## Declared tool evidence for mode changes
 
+[Catalogue modes](../../events/tools/catalogue/src/modes.ts) check the tool name
+and selected mode on both administrator and member commands.
 `setToolPolicy` requires both explicit zero cost and saved approval details for Allow
 and Ask. It cannot fill missing declarations. Exact review uses the same requirement
 in `reviewedToolChoices`; the projection checks it again when applying mode events.

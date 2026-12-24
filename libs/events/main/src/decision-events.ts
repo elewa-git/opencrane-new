@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { digestSchema } from '@opencrane/events-fields';
 
-import { decisionRecordedDataSchema } from './data.ts';
+import { decisionRecordedDataSchema } from './decision-recorded.ts';
 import { event } from './definition.ts';
 import { recordIdSchema } from './ids.ts';
 import { toolDispatchStartedDataSchema } from './tool-dispatch.ts';

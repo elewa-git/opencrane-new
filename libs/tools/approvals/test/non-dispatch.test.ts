@@ -1,10 +1,12 @@
+/** @file Prove which combinations of recorded outcome and evidence allow a retry. */
 import { expect, it } from 'vitest';
 
 import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
 import { provedUnsent } from '../src/original-call-status.ts';
 
-const outcomes = ['not_dispatched', 'responded', 'outcome_unknown', undefined] as const;
+const unsent = 'not_dispatched';
+const outcomes = [unsent, 'responded', 'outcome_unknown', undefined] as const;
 const evidenceKinds = [
   'connection_refused', 'adapter_dispatch_refused', 'dispatch_refused',
   'response_received', 'adapter_response_received', 'transport_uncertain',
@@ -24,8 +26,8 @@ function checksProof()
   }
   const proof = expect(accepted);
   proof.toEqual([
-    { ...permit, outcome: 'not_dispatched', evidence: 'connection_refused' },
-    { ...permit, outcome: 'not_dispatched', evidence: 'adapter_dispatch_refused' },
+    { ...permit, outcome: unsent, evidence: 'connection_refused' },
+    { ...permit, outcome: unsent, evidence: 'adapter_dispatch_refused' },
   ]);
 }
 

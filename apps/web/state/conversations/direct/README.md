@@ -12,6 +12,9 @@ command id when a reply goes missing so the screen can check the result.
 
 ## Main files
 
+[Keyboard focus and scrolling](view/README.md) keep pending browser actions
+with the current conversation.
+
 - [Transcript decisions](transcript.ts) keep a newer live row only if the
   same history remains visible. They also update the selected conversation
   after a membership change and match drafts to their recipients.
@@ -28,25 +31,25 @@ command id when a reply goes missing so the screen can check the result.
 - [History](history.store.ts) holds the messages, last position and generation
   for one chat. It drops late replies after a switch and tells the page when
   the socket can resume.
-- [Child review](child-review.store.ts) checks a group message and excludes
+- [Child review](review/child-review.store.ts) checks a group message and excludes
   people who joined after it. The member can change the assistant or audience
-  before confirming. A [pending request](child-review.types.ts) keeps the
+  before confirming. A [pending request](review/child-review.types.ts) keeps the
   original id so a status check never starts the work again.
-- [Command ids](command-id.ts) distinguish a new request from a later
+- [Command ids](requests/command-id.ts) distinguish a new request from a later
   check of the same request.
-- [Colleague lookup](colleague-lookup.ts) matches names to member ids and
+- [Colleague lookup](participants/colleague-lookup.ts) matches names to member ids and
   keeps the latest names when a search returns a different page.
-- [Colleague search](colleagues.store.ts) keeps known names and ignores late results.
-- [Participants](participants.store.ts) checks the current group and changes its membership.
-- [Archive choices](archive.store.ts) track the original join and the saved list position.
-- [Drafts](draft.store.ts) remember the unsent text for each colleague or
+- [Colleague search](participants/colleagues.store.ts) keeps known names and ignores late results.
+- [Participants](participants/participants.store.ts) checks the current group and changes its membership.
+- [Archive choices](archive/archive.store.ts) track the original join and the saved list position.
+- [Drafts](sending/draft.store.ts) remember the unsent text for each colleague or
   conversation. Changing the people in a group requires a new audience review.
-- [Sending](sending.store.ts) keeps creation and the first message together
-  until confirmed. Its [command types](sending.types.ts) keep the original
+- [Sending](sending/sending.store.ts) keeps creation and the first message together
+  until confirmed. Its [command types](sending/sending.types.ts) keep the original
   text and recipients alongside the command id.
-- [Chat requests](chat-api.ts) load conversations, messages, colleagues and
+- [Chat requests](requests/chat-api.ts) load conversations, messages, colleagues and
   participants. They also send changes and check saved receipts.
-- [Command and result types](chat-api.types.ts) describe what each request
+- [Command and result types](requests/chat-api.types.ts) describe what each request
   can send and when the screen should clear access or offer another check.
 
 ## How it connects
@@ -63,12 +66,12 @@ original id. A lost reply calls for a status check before another send.
 
 ## How to run or test it
 
-Run the [child review tests](child-review.store.spec.ts),
-[request tests](chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/direct-chat-lifetime.spec.ts)
+Run the [child review tests](review/child-review.store.spec.ts),
+[request tests](requests/chat-api.spec.ts), [leaving and signing out](../../../src/app/features/conversations/direct/checks/direct-chat-lifetime.spec.ts)
 and [screen tests](../../../src/app/features/conversations/direct/direct-chat.component.spec.ts)
 from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/features/conversations/direct/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/direct/**/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/direct/**/*.spec.ts'
 ```

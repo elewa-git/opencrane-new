@@ -1,7 +1,8 @@
 /** @file Configure Agent Gateway and record accepted usage for the budget writer. */
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events/ids';
-import { toolObservation, toolObservationSchema, recordToolObservation } from '../tool-dispatch.ts';
+import { toolObservation, toolObservationSchema } from '@opencrane/tools-dispatch/observation';
+import { recordToolObservation } from '../tool-dispatch.ts';
 import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';

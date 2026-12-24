@@ -3,8 +3,12 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { isDeepStrictEqual } from 'node:util';
 import type { StoredEvent } from '@opencrane/event-store';
-import { budgetExhaustedDataSchema, budgetRootAllowanceSetDataSchema,
-  budgetRootStoppedDataSchema, routineActivationSchema } from '@opencrane/events';
+import { budgetExhaustedDataSchema } from '@opencrane/events-budgets/limits';
+import {
+  budgetRootAllowanceSetDataSchema,
+  budgetRootStoppedDataSchema,
+} from '@opencrane/events-budgets/roots';
+import { routineActivationSchema } from '@opencrane/events';
 import { rootStartBudget } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { verifySaved } from '@opencrane/conversations/children';

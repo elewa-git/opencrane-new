@@ -1,8 +1,6 @@
 /** @file Describe which content and recovery actions the preview dialog can show. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
-
-import type { PresentationState } from '../../presentation';
+import { PresentationState } from '../../../src/app/core/presentation.types';
 
 /** Tell the dialog which viewer can safely display a checked response. */
 export const PreviewKind = {
@@ -27,15 +25,15 @@ export const PreviewAction = {
 /** Keep statuses in sync with the states understood by the shared notice. */
 export const PreviewStatus = {
   /** Wait for Server to check access and return the file. */
-  Checking: sharedStateKindSchema.enum.checking,
+  Checking: PresentationState.Checking,
   /** Show the checked file or its available download action. */
-  Ready: sharedStateKindSchema.enum.ready,
+  Ready: PresentationState.Ready,
   /** Recheck access in the workspace before another read. */
-  AccessChanged: sharedStateKindSchema.enum.access_changed,
+  AccessChanged: PresentationState.AccessChanged,
   /** Offer another read after a temporary failure. */
-  Failed: sharedStateKindSchema.enum.failed,
+  Failed: PresentationState.Failed,
   /** Explain why the preview is unavailable. */
-  Refused: 'refused',
+  Refused: PresentationState.Refused,
 } as const satisfies Record<string, PresentationState>;
 
 /** Keep the recovery action with its explanation when Server cannot show a file. */

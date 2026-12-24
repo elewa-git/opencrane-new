@@ -1,6 +1,10 @@
 /** @file Define the settings and live computer reply used to check saved approvals. */
+import type { z } from 'zod';
+
 import type { EventStore } from '@opencrane/event-store';
+import type { ActivityReadOptions } from '@opencrane/models';
 import type { Query } from '@opencrane/projections';
+import type { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 
 /** Describe a call the original computer confirms it still holds. */
 export interface RetainedCall {
@@ -30,14 +34,59 @@ export interface RetainedCall {
 export type ReadRetainedCall = (approvalId: string, assistantId: string,
     computerId: string) => Promise<RetainedCall | undefined>;
 
-/** Read requests and check for a waiting call without taking the rest of the chat settings. */
-export type ApprovalRequestOptions = {
+/** Scope every history read to one installation and its event store. */
+export type ApprovalHistory = {
   /** Restrict approval records to this installation. */
   silo: string;
   /** Read the events that establish whether the approval is still valid. */
   store: EventStore;
+};
+
+/** Read requests and check for a waiting call without taking the rest of the chat settings. */
+export type ApprovalRequestOptions = ApprovalHistory & {
   /** Find the saved requests in the audit index. */
   db: Query;
   /** Ask the computer for fresh evidence before offering a retry. */
   retainedCall?: ReadRetainedCall;
+};
+
+/** Allow a deadline alone or the chat reader that shares that deadline. */
+export type ApprovalReadOptions = number | ActivityReadOptions;
+
+/** Compare positions before reading a request, when the tool service may still be unknown. */
+export type ApprovalPositions = {
+  /** Remember which approval event the bridge has checked. */
+  approvalHead: number;
+  /** Detect a stop or a replacement of the original computer. */
+  computerHead: number;
+  /** Notice a later change in the turn or conversation. */
+  conversationHead: number;
+  /** Notice when the original participant loses access. */
+  participationHead: number;
+  /** Check the selected tool's policy once the service is known. */
+  policyHead: number | undefined;
+};
+
+/** Require a policy position once the request has identified the tool service. */
+export type CheckedApprovalPositions = ApprovalPositions & {
+  /** Keep the event position from before the policy check. */
+  policyHead: number;
+};
+
+/** Track saved event positions and pending checks for one waiting call. */
+export type Waiting = z.infer<typeof waitingSchema> & Partial<CheckedApprovalPositions> & {
+  /** Select the service whose policy the bridge should watch. */
+  serverId?: string;
+  /** Avoid reading individual streams until some event has arrived. */
+  overallHead?: number;
+  /** Wait until this time in milliseconds before another read. */
+  retryAt?: number;
+  /** Space failed reads apart by this many milliseconds. */
+  retryDelay?: number;
+  /** Check expiry at this time even if no event has arrived. */
+  expiresAt?: number;
+  /** Keep at most one active check for each waiting call. */
+  pending?: Promise<void> | undefined;
+  /** Avoid sending the same outcome twice on this connection. */
+  outcomeSent?: boolean;
 };

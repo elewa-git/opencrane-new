@@ -11,6 +11,9 @@ Import common money, digest, reason, text and identifier checks from
 - Look up one definition or list registered names with
   [`@opencrane/events/event-lookup`](src/event-lookup.ts). Import
   [`@opencrane/events/registry`](src/registry.ts) to iterate over every definition.
+- Check Computer lifecycle records, desktop views and tool profiles using the
+  [Computer event modules](../computers/README.robot.md). The registry accepts
+  both earlier and current takeover records.
 - Find triggers and handler names in [`@opencrane/events/handlers`](src/handlers.ts).
   Importing subscriptions does not start a worker.
 
@@ -77,6 +80,8 @@ constants, so their limits agree. No event type or field changes.
 `permission.tool_mode_set` saves a member id, server id, tool name, Allow, Ask or Block,
 and expected event position. The event actor and time identify who saved it and when.
 It grants no access. `effectiveToolMode` keeps admin Ask and Block above personal Allow.
+[Catalogue modes](../tools/catalogue/src/modes.ts) define the three choices and
+check the tool name on a change.
 
 Import `memoryTextSchema` from `@opencrane/events/memory-text`. The Computer,
 onboarding, Memory, Protocol and projection readers all use this module directly.
@@ -261,8 +266,10 @@ or provider request reference, optional reservation and the trusted model-call
 binding. Optional `rootId` equals the hold's root for paid calls and the verified
 turn's root for zero-cost calls. The actor checks it after refreshing access and
 refuses stopped roots. Old records without this field still replay.
-The public `budgetReservedDataSchema` and `budgetSettledDataSchema` check the
-same reservation ids and recorded outcomes used by the event catalogue.
+Import `budgetReservedDataSchema` and `budgetCallDispatchAdmittedDataSchema` from
+`@opencrane/events/budget-reservations`. Both use the optional provider binding.
+Import `budgetSettledDataSchema` from `@opencrane/events-budgets/settlements`.
+[Budget events](../budgets/README.robot.md) lists the limits, root and stop checks.
 New reservations carry `dispatchGate: 1`; older records remain readable.
 Rooted model holds add optional SHA-256 `retryDigest` and `bodyDigest` fields.
 Native holds also save `accessExpiresAt`, a nonnegative safe integer of Unix milliseconds.
@@ -384,7 +391,7 @@ its full configuration, including the two shared-assistant modes and payer misma
 
 ## Verification and dependencies
 
-Read organisation, invitation, acceptance, role, removal and team payloads directly from
+Read organisation, first owner, invitation, membership and team payloads directly from
 [`@opencrane/events-people-membership`](../people/membership/README.robot.md).
 [Identity events](src/identity-events.ts) connects those checks to the registry.
 
@@ -627,7 +634,7 @@ text and grants no spending authority. Run and dirty-scope contracts remain defe
 reasons. A later refusal uses the strict `{ stopId, work }` shape, with a non-empty
 stop id and conversation/turn ids. It cannot mix that reference with reasons or a
 legacy scope. The fold checks that the referenced stop already exists.
-`test/budget-refusal.test.ts` checks the reference shape and rejects incomplete,
+[Budget refusal tests](../budgets/test/budget-refusal.test.ts) check the reference shape and reject incomplete,
 mixed and undeclared fields. The [catalogue](../../../docs/architecture/events.md) owns the contract;
 the [accepted design](../../../docs/specs/phase-3/p3-14-p3-15-budget-stop.md) records later work.
 
@@ -1080,6 +1087,13 @@ and outcome (declined, unsupported). It contains no callId, command, path, reaso
 Elicitation uses the unchanged `agent.native_consent_refused` contract. The new record
 grants no access and is excluded from chat display. The bridge reports it only for a
 matching running memory-free turn while the takeover gate remains open.
+
+## Recorded access decisions
+
+Read `decisionRecordedDataSchema` from `@opencrane/events/decision-recorded`.
+`decision.recorded` stores the permission result, reason and context digest.
+It cannot establish whether the gateway sent the request. Read the separate
+dispatch evidence to determine what happened after a request was approved.
 
 ## Remote tool outcomes
 

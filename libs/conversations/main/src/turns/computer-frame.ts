@@ -1,3 +1,4 @@
+/** @file Check the message type before Server chooses the operation that checks the other fields. */
 import { z } from 'zod';
 import type { ComputerFrame } from './computer-frame.types.ts';
 

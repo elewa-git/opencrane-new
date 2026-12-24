@@ -2,14 +2,15 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readEvents } from '@opencrane/projections';
-import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 
 import { readOriginalCallStatus } from './original-call-status.ts';
-import type { ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
+import type { ApprovalReadOptions, ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
 
 /** Check that the computer still holds the call and that neither record has expired. */
 async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
-  options: ApprovalRequestOptions, logicalRequestId: string) {
+  options: ApprovalRequestOptions, logicalRequestId: string)
+{
   let retained: RetainedCall | undefined;
   if (result.status.retry === CallRetry.Unknown && result.retainedComputerId) {
     try {
@@ -32,7 +33,8 @@ async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCa
 
 /** Find requests from the member’s first visible position up to the current end of the log. */
 async function approvalRequestEvents(options: ApprovalRequestOptions, conversationId: string,
-  historyPosition: number, deadline: number) {
+  historyPosition: number, deadline: number)
+{
   const head = await options.store.head(undefined, deadline);
   const checkpoint = await options.db.query<{ sequence: string }>(
     `SELECT sequence FROM projection_checkpoints WHERE name = 'audit'`);
@@ -50,7 +52,8 @@ async function approvalRequestEvents(options: ApprovalRequestOptions, conversati
 
 /** Use the audit index to find requests and verify each one against its saved event. */
 async function indexedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
-  historyPosition: number, projectedHead: number, deadline: number) {
+  historyPosition: number, projectedHead: number, deadline: number)
+{
   const indexed = await options.db.query<{ position: string; event_id: string }>(
     `SELECT position, event_id FROM audit_entries
       WHERE silo = $1 AND conversation_id = $2 AND metadata->>'type' = $3
@@ -68,7 +71,8 @@ async function indexedApprovalEvents(options: ApprovalRequestOptions, conversati
 
 /** Include recent requests even when the audit index has fallen behind. */
 async function unprojectedApprovalEvents(options: ApprovalRequestOptions, conversationId: string,
-  tailStart: number, head: number, deadline: number) {
+  tailStart: number, head: number, deadline: number)
+{
   const remaining = Math.max(0, Math.ceil(deadline - performance.now()));
   const signal = AbortSignal.timeout(remaining);
   const events: StoredEvent[] = [];
@@ -82,7 +86,8 @@ async function unprojectedApprovalEvents(options: ApprovalRequestOptions, conver
 }
 
 /** Keep only requests for this silo and conversation with a matching approval id. */
-function isApprovalRequestFor(event: StoredEvent, silo: string, conversationId: string) {
+function isApprovalRequestFor(event: StoredEvent, silo: string, conversationId: string)
+{
   if (event.event.silo !== silo || event.event.type !== 'tool.approval_requested') {
     return false;
   }
@@ -93,7 +98,8 @@ function isApprovalRequestFor(event: StoredEvent, silo: string, conversationId: 
 
 /** Stop the listing if an index entry points to a different request. */
 function requireApprovalRequestEvent(event: StoredEvent, silo: string,
-  conversationId: string, eventId: string) {
+  conversationId: string, eventId: string)
+{
   const request = toolApprovalRequestedDataSchema.parse(event.event.data);
   if (event.event.id !== eventId || event.event.silo !== silo ||
       event.event.subject !== `approval-${request.approvalId}` ||
@@ -106,9 +112,9 @@ function requireApprovalRequestEvent(event: StoredEvent, silo: string,
 /** Check the original requester and conversation before asking about a waiting call. */
 async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: string,
   memberId: string, conversationId: string,
-  readOptions: NonNullable<Parameters<typeof readOriginalCallStatus>[4]>) {
-  const original = await readOriginalCallStatus(options.store, options.silo,
-    approvalId, undefined, readOptions);
+  readOptions: ApprovalReadOptions)
+{
+  const original = await readOriginalCallStatus(options, approvalId, undefined, readOptions);
   if (original.conversationId !== conversationId ||
       original.status.requesterId !== memberId) {
     return 'refused';

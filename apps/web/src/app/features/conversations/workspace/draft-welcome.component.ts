@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { BrandMarkComponent } from '../../../elements/brand-mark.component';
+import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 
 @Component({

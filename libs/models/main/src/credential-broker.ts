@@ -3,7 +3,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
-import { decisionRecordedDataSchema } from '@opencrane/events';
+import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs }

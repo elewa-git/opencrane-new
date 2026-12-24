@@ -8,6 +8,22 @@ import {
   toolDispatchStartedDataSchema,
 } from '../src/tool-dispatch.ts';
 
+// Keep the saved wire values independent of the production choices under test.
+const outcomes = {
+  NotDispatched: 'not_dispatched',
+  Responded: 'responded',
+  OutcomeUnknown: 'outcome_unknown',
+};
+const evidence = {
+  ConnectionRefused: 'connection_refused',
+  DispatchRefused: 'dispatch_refused',
+  ResponseReceived: 'response_received',
+  TransportUncertain: 'transport_uncertain',
+  AdapterResponseReceived: 'adapter_response_received',
+  AdapterTransportUncertain: 'adapter_transport_uncertain',
+  AdapterDispatchRefused: 'adapter_dispatch_refused',
+};
+
 const definition = getEventDefinition('tool.dispatch_recorded')!;
 const example = toolDispatchRecordedDataSchema.parse(definition.example);
 const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
@@ -16,14 +32,22 @@ const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
 
 function checksAdapterEvidence()
 {
-  const response = { ...example, outcome: 'responded', evidence: 'adapter_response_received',
-    adapter };
+  const response = {
+    ...example,
+    outcome: outcomes.Responded,
+    evidence: evidence.AdapterResponseReceived,
+    adapter,
+  };
   assert.isTrue(toolDispatchRecordedDataSchema.safeParse(response).success);
-  const uncertain = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
+  const uncertain = {
+    ...response,
+    outcome: outcomes.OutcomeUnknown,
+    evidence: evidence.AdapterTransportUncertain,
+  };
   assert.isTrue(toolDispatchRecordedDataSchema.safeParse(uncertain).success);
   const invalid = [
-    { ...response, adapter: undefined }, { ...response, outcome: 'not_dispatched' },
-    { ...uncertain, outcome: 'responded' }, { ...example, adapter },
+    { ...response, adapter: undefined }, { ...response, outcome: outcomes.NotDispatched },
+    { ...uncertain, outcome: outcomes.Responded }, { ...example, adapter },
     { ...response, adapter: { ...adapter, generation: 0 } },
     { ...response, adapter: { ...adapter, startId: 'unrelated' } },
     { ...response, requestId: '00000000-0000-4000-8000-000000000002' },
@@ -37,13 +61,17 @@ it('requires strict adapter bindings and matching remote outcomes', checksAdapte
 
 function checksUnsentAdapterEvidence()
 {
-  const refused = { ...example, outcome: 'not_dispatched',
-    evidence: 'adapter_dispatch_refused', adapter };
+  const refused = {
+    ...example,
+    outcome: outcomes.NotDispatched,
+    evidence: evidence.AdapterDispatchRefused,
+    adapter,
+  };
   assert.isTrue(toolDispatchRecordedDataSchema.safeParse(refused).success);
   const invalid = [
     { ...refused, adapter: undefined },
-    { ...refused, outcome: 'responded' },
-    { ...refused, outcome: 'outcome_unknown' },
+    { ...refused, outcome: outcomes.Responded },
+    { ...refused, outcome: outcomes.OutcomeUnknown },
     { ...refused, requestId: '00000000-0000-4000-8000-000000000002' },
   ];
   for (const value of invalid) {
@@ -54,20 +82,6 @@ it('binds proved remote non-dispatch to the original start', checksUnsentAdapter
 
 function checksWireValues()
 {
-  const outcomes = {
-    NotDispatched: 'not_dispatched',
-    Responded: 'responded',
-    OutcomeUnknown: 'outcome_unknown',
-  };
-  const evidence = {
-    ConnectionRefused: 'connection_refused',
-    DispatchRefused: 'dispatch_refused',
-    ResponseReceived: 'response_received',
-    TransportUncertain: 'transport_uncertain',
-    AdapterResponseReceived: 'adapter_response_received',
-    AdapterTransportUncertain: 'adapter_transport_uncertain',
-    AdapterDispatchRefused: 'adapter_dispatch_refused',
-  };
   const fields = toolDispatchRecordedDataSchema.shape;
   assert.deepEqual(ToolDispatchOutcome, outcomes);
   assert.deepEqual(ToolDispatchEvidence, evidence);

@@ -675,7 +675,7 @@ command ids with a GET after a lost reply. Only a matching
 pending request. The workspace and direct chat each own their review.
 
 A group member can ask a shared assistant to work on their own message.
-The [child review](state/conversations/direct/child-review.store.ts) checks
+The [child review](state/conversations/direct/review/child-review.store.ts) checks
 the assistant list, signed review, payer group and status with Protocol.
 It withholds a payer name when the group reply is incomplete. The browser
 stores only the member, conversation, source message and request ids in
@@ -882,7 +882,7 @@ their pending-message navigation check also applies to internal message links.
 HTTP, JavaScript, data and unknown schemes stay text. Code spans and code blocks
 never produce links. HTML stays text. Links have visible keyboard focus and wrap.
 Closed Mermaid code blocks load the MIT-licensed Mermaid package only when needed.
-[The diagram renderer](src/app/features/conversations/markdown/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
+[The diagram renderer](src/app/features/conversations/markdown/diagrams/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
 iframe sits off-screen so SVG labels still have measurable sizes. It loads the bundled library and its fixed local script, then applies a second
 Content-Security-Policy that blocks all network loads before accepting source. The
 first policy already blocks images, connections, fonts and external stylesheets.
@@ -1365,7 +1365,7 @@ A newer request cancels the previous search and ignores its late reply. Refresh
 uses the typed query. Search returns at most 20 people; the screen asks for a narrower
 query. Names already read are kept separately from the current search choices.
 
-The [sending store](state/conversations/direct/sending.store.ts) owns one pending
+The [sending store](state/conversations/direct/sending/sending.store.ts) owns one pending
 record for creation, permission checks and
 sending. The record keeps the conversation, colleague, original text and stable
 create/message references. The composer and chat changes stay locked until a receipt
@@ -1373,7 +1373,7 @@ confirms the message. Only that submitted text clears; a later edit stays in the
 The screen keeps separate in-memory drafts for each conversation or new recipient.
 Reload discards them. No message is called recorded without a 200 receipt.
 
-[Direct chat requests](state/conversations/direct/chat-api.ts) check the HTTP status
+[Direct chat requests](state/conversations/direct/requests/chat-api.ts) check the HTTP status
 before reading a response body. A 401 or 403 means access changed. Other
 failures keep the original status. Successful reads use each operation's
 Protocol schema. Creation, messaging, closing, archiving, marking a message

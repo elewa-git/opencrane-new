@@ -1,9 +1,11 @@
+/** @file Keep the messages and read position for one visit to a human conversation. */
+
 import { signal } from '@angular/core';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 
 import { conversationSubscription, readDirectUpdate } from '../direct-update';
-import { fetchDirectHistory } from './chat-api';
-import { DirectResult, type DirectHistory } from './chat-api.types';
+import { fetchDirectHistory } from './requests/chat-api';
+import { DirectResult, type DirectHistory } from './requests/chat-api.types';
 import { ReadState } from '../read-state.types';
 import type { DirectHistoryControls } from './page.types';
 import { appendDirectMessage, hasDirectMessage, hasNewerLiveMessages } from './transcript';
@@ -123,6 +125,6 @@ export class DirectHistoryStore
   {
     this.controls.followMessages();
     if (hasDirectMessage(this.messages(), this.controls.recordedMessage()))
-      this.controls.recordedMessage.set('');
+      this.controls.clearRecordedMessage();
   }
 }

@@ -16,7 +16,7 @@ import { MemoryFocusStore } from '../../../../../state/memory/focus/memory-focus
 import { MemoryEditStore } from '../../../../../state/memory/edit/memory-edit.store';
 import { EditState, type EditorContext } from '../../../../../state/memory/edit/memory-edit.types';
 import type { DetailRead } from '../../../../../state/memory/requests/memory-panel-reads.types';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 
 /** Keep the actions visible above a phone's on-screen keyboard. */
 function visibleHeight(): string
@@ -40,7 +40,7 @@ function observeHeight(): Signal<string>
 /** Show correction controls for the selected fact and keep them above the keyboard. */
 @Component({
   selector: 'oc-memory-edit',
-  imports: [ModalSheetComponent, DatePipe],
+  imports: [OverlayPanelComponent, DatePipe],
   templateUrl: './memory-edit.component.html',
   styleUrl: './memory-edit.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

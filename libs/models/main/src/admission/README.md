@@ -27,7 +27,7 @@ Check permission again before making the connection and while it stays open.
 - [Nightly preparation](decision-maintenance.ts) accepts only the saved scope and night.
 - [Signed commands](signed-value.validator.ts) keep the original fields until the
   budget or provider service has checked the signature.
-- [decision-request-body.ts](decision-request-body.ts) rejects an oversized or unreadable request.
+- [Request checks](../../../decision-request/README.md) reject oversized or unreadable input.
 - [private-callers.ts](private-callers.ts) keeps a private turn tied to its computer thread.
 - [Grant lists](access-projection.ts) show where each permission came from and
   whether the tables include the latest changes.

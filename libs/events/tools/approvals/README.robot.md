@@ -1,5 +1,12 @@
 # Saved tool approval records
 
+## Expiry, retry and use
+
+Import `approvalExpiredDataSchema` and `approvalUsedDataSchema` from
+`@opencrane/events-tools-approvals/decision`. Both `approval.expired` and
+`approval.retry_requested` carry only the approval ID. For `approval.used`,
+the record must also identify the permit.
+
 ## Member decisions
 
 Use [`@opencrane/events-tools-approvals/decision`](src/approval-decision.ts) for

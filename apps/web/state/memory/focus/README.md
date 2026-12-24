@@ -17,7 +17,7 @@ a second removal and access loss.
 ## How it connects
 
 The [panel and editor](../../../src/app/features/memory/README.md) pass buttons
-to the store. The [shared overlay](../../../src/app/elements/dialogs/overlay.ts)
+to the store. The [shared overlay](../../../src/app/elements/dialogs/overlay/overlay.ts)
 checks that the button is still visible before returning focus.
 
 ## How to run or test it

@@ -1,14 +1,16 @@
+/** @file Track pending tool decisions and check saved approval cards for one conversation. */
+
 import { computed, effect, signal, untracked, type EffectCleanupRegisterFn } from '@angular/core';
 import { approvalPageSchema, type ApprovalCard, type ApprovalPage } from '@opencrane/protocol';
 import {
-  ApprovalStatus, Decision, ReadPurpose,
+  ApprovalStatus, CardState, Decision, ReadPurpose,
   type ApprovalConversation, type ApprovalMessages, type ApprovalRead, type ApprovalReadPurpose,
   type CardFocus, type LastingChoice, type LocalState,
 } from './approval-cards.types';
-import { startApprovalPolling } from './approval-read-signal';
+import { startApprovalPolling } from './requests/approval-read-signal';
 import type { ApprovalDrawerStore } from './approval-drawer.store';
-import { approvalResponse, requestApprovalPage, submitApprovalDecision } from './approval-requests';
-import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './approval-tool-choice';
+import { approvalResponse, requestApprovalPage, submitApprovalDecision } from './requests/approval-requests';
+import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './requests/approval-tool-choice';
 import {
   canDenyCard, checkedState, findApprovalCard, hasApprovalWaitingOnViewer, isCurrentConversation,
   localStatesAfterRead, missingFieldReason, newRequestAnnouncement,
@@ -33,12 +35,19 @@ export class ApprovalCardsStore
   private readonly states = signal<Record<string, LocalState>>({});
   private readonly announcedValue = signal('');
 
+  /** Wait for the first list before offering a decision. */
   readonly loading = this.loadingValue.asReadonly();
+  /** Distinguish a confirmed empty list from a missing response. */
   readonly loaded = this.loadedValue.asReadonly();
+  /** Report a failed read without discarding earlier evidence. */
   readonly readFailed = this.readFailedValue.asReadonly();
+  /** Pause decisions until the server confirms the current viewer. */
   readonly checkingAccess = this.checkingAccessValue.asReadonly();
+  /** Prevent a second refresh while a failed read is being checked. */
   readonly checkingReadFailure = this.checkingReadFailureValue.asReadonly();
+  /** Notify assistive technology about changes to the pending requests. */
   readonly announced = this.announcedValue.asReadonly();
+  /** Keep open requests closest to the conversation composer. */
   readonly orderedCards = computed(this.orderCards.bind(this));
 
   /** Keep pending cards together next to the composer. */
@@ -157,6 +166,7 @@ export class ApprovalCardsStore
     return !this.canDeny(card) || this.isBlocked(card);
   }
 
+  /** Explain which details still prevent the reviewer from approving this tool use. */
   readonly missingFieldReason = missingFieldReason;
 
   /** Recheck the latest card before sending the choice once. */
@@ -171,8 +181,7 @@ export class ApprovalCardsStore
     const conversationId = this.conversation.conversationId();
     const submitting: LocalState = { kind: ApprovalStatus.Submitting, decision };
     this.setState(card.approvalId, submitting);
-    const sending = decision === Decision.approved ? 'Sending your approval…' : 'Sending your denial…';
-    this.announcedValue.set(sending);
+    this.announcedValue.set(this.presentation.statusMessage(card));
     const version = this.conversationVersion;
     try {
       if (mode) {
@@ -216,7 +225,7 @@ export class ApprovalCardsStore
       return false;
     }
     const state = this.localState(card);
-    if (this.isBlocked(card) || card.state !== 'requested') {
+    if (this.isBlocked(card) || card.state !== CardState.requested) {
       return false;
     }
     if (!state) {
@@ -285,7 +294,7 @@ export class ApprovalCardsStore
     if (visit !== this.conversationVersion)
       return;
     const current = this.findCard(card.approvalId);
-    if (current?.state === 'requested' && this.canDeny(current)) {
+    if (current?.state === CardState.requested && this.canDeny(current)) {
       this.setState(card.approvalId, { kind: ApprovalStatus.ConflictStillOpen, decision });
     }
     this.announceDecision(current);
@@ -305,7 +314,7 @@ export class ApprovalCardsStore
     if (visit !== this.conversationVersion)
       return;
     const current = this.findCard(card.approvalId);
-    if (current?.state !== 'requested')
+    if (current?.state !== CardState.requested)
       return;
     if (this.canDeny(current)) {
       this.setState(card.approvalId, { kind: ApprovalStatus.NotRecorded, decision });
@@ -318,7 +327,7 @@ export class ApprovalCardsStore
   /** Keep an unconfirmed choice locked until its status is checked. */
   private applyUnknownDecision(card: ApprovalCard, decision: Decision): void
   {
-    if (this.findCard(card.approvalId)?.state !== 'requested')
+    if (this.findCard(card.approvalId)?.state !== CardState.requested)
       return;
     // Keep the decision locked until someone checks whether the server saved it.
     this.setState(card.approvalId, { kind: ApprovalStatus.Unconfirmed, decision });
@@ -334,7 +343,8 @@ export class ApprovalCardsStore
   ): void
   {
     if (!isCurrentConversation(conversationId, this.conversation.conversationId(), version,
-      this.conversationVersion)) return;
+      this.conversationVersion))
+      return;
     this.applyUnknownDecision(card, decision);
   }
 
@@ -349,16 +359,14 @@ export class ApprovalCardsStore
     try {
       await this.read(conversationId, undefined, ReadPurpose.Check, card.approvalId);
       if (!isCurrentConversation(conversationId, this.conversation.conversationId(), conversationVersion,
-        this.conversationVersion)) return;
+        this.conversationVersion))
+        return;
       const updatedCard = this.findCard(card.approvalId);
       const updatedState = this.localStateById(card.approvalId);
-      if (updatedCard?.state === 'outcome_unknown') {
+      if (updatedCard?.state === CardState.outcome_unknown) {
         this.announcedValue.set(this.presentation.resultMessage(updatedCard));
       }
-      if (updatedCard?.state === 'approved')
-        this.announcedValue.set('Approved');
-      if (updatedCard?.state === 'denied')
-        this.announcedValue.set('Denied');
+      this.announceDecision(updatedCard);
       if (updatedState?.kind === ApprovalStatus.StillOpen) {
         this.announcedValue.set(this.presentation.statusMessage(updatedCard ?? card));
       }
@@ -540,7 +548,10 @@ export class ApprovalCardsStore
   /** Disable decisions for an approval whose turn has stopped. */
   isStopped(card: ApprovalCard): boolean
   {
-    return Boolean(card.turnId && this.conversation.stoppedTurnIds().includes(card.turnId));
+    if (!card.turnId)
+      return false;
+    const stopped = this.conversation.stoppedTurnIds();
+    return stopped.includes(card.turnId);
   }
 
   /** Clear the workspace indicator when the current conversation is no longer active. */

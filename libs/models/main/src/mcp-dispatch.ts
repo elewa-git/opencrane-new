@@ -1,47 +1,44 @@
 /** @file Use one permitted tool call and record whether it reached its destination. */
 
+import { DecisionEventType } from '@opencrane/events-decisions';
+import {
+  remoteDispatchAdapter,
+  ToolDispatchEvidence,
+  ToolDispatchOutcome,
+} from '@opencrane/events/tool-dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
-  from './mcp-dispatch-contract.ts';
-import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
-  toolDispatchPrefix, toolReceiver,
-  type PersonalDispatchRequest, type RemoteTarget }
+import type {
+  BudgetBinding, McpAccessCheck, McpDispatchOptions, MemorySend, Permit,
+  PersonalDispatchRequest, RemoteTarget, Route,
+}
+  from './mcp-dispatch.types.ts';
+import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
+  toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
-/* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
+import { toolGenerationHeader, toolRevisionHeader } from '@opencrane/tools-dispatch/route';
+import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
+import { requireRemoteReply } from '@opencrane/tools-remote/reply';
+import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';
 import { decisionFailureSchema, privateDecisionReason } from './admission/decision-refusal.ts';
 import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
-import type { GatewayAcknowledgement } from '@opencrane/events';
 import { requireGatewayAcknowledgement, requireGatewayPosition } from './admission/gateway-admission.ts';
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
-import { z } from 'zod';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { maximumReleaseLifetimeMs } from '@opencrane/events-tools-credentials/values';
 import { requireOnlyAdmissions } from '@opencrane/authz';
-import { preparePersonalCredential, type PersonalCredentialDispatch }
+import { preparePersonalCredential }
   from './personal-mcp-dispatch.ts';
 import type { mcpPolicy } from './mcp.ts';
 import { type BudgetActor } from './budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 
-export interface McpDispatchOptions {
-  routes: Route[];
-  remoteNetwork?: RemoteNetwork;
-  acknowledged?: () => GatewayAcknowledgement | null;
-  requireLeader: () => Promise<void>;
-  requireCatalogue?: (serverId: string) => void;
-  credentialDispatch?: PersonalCredentialDispatch;
-}
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
-type RemoteObserver = (outcome: 'responded' | 'outcome_unknown' | 'not_dispatched',
+/** Allow one outcome for the start saved by this dispatch. */
+type RemoteObserver = (outcome: Parameters<typeof remoteEvidence>[0],
   deadline?: number) => Promise<void>;
-const remoteErrorSchema = z.strictObject({
-  code: z.int(), message: z.string(), data: z.unknown().optional(),
-});
 function remoteAccountAvailable(policy: Policy, hasCredentialDispatch: boolean) {
   if (policy.policy.accountMode === 'none') return true;
   return policy.policy.accountMode === 'personal' && Boolean(policy.personal) &&
@@ -76,7 +73,9 @@ function routeFor(serverId: string, connectionId: string,
   return route;
 }
 
-function requireContract(policy: Policy, options: McpDispatchOptions | undefined) {
+/** Require a published route with a revision check before issuing a permit. */
+function requireContract(policy: Policy, options: McpDispatchOptions | undefined): Route
+{
   // Keep built-in memory on this path. Other hosted images still need image admission.
   const builtInMemory = isBuiltInMemory(policy);
   if (policy.serverKind === 'hosted' && !builtInMemory) {
@@ -100,7 +99,7 @@ function requireContract(policy: Policy, options: McpDispatchOptions | undefined
   requireRemoteRevision(policy.policy.catalogue?.discoverResult);
   return { serverId: policy.policy.serverId!, connectionId: policy.policy.connectionId!,
     upstream: '', locator: policy.locator, generation: String(policy.gatewayBinding.generation),
-    revisionHeader: 'x-opencrane-mcp-revision' as const };
+    revisionHeader: toolRevisionHeader };
 }
 
 /** Limit each permit according to the tool and the credential it needs. */
@@ -306,14 +305,16 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     }
   }
 
+  /** Record proof that the gateway declined to send a call whose permit it already consumed. */
   async function recordRefusedStart(permit: Permit, observe: RemoteObserver | undefined,
-    startedAt: number) {
+    startedAt: number)
+  {
     // Allow one second to save evidence only. This cannot extend permission to send.
     const deadline = performance.now() + 1000;
     if (permit.route.locator) {
       // Record proof only after a confirmed start and before opening any connection.
       if (observe) {
-        await observe('not_dispatched', deadline);
+        await observe(ToolDispatchOutcome.NotDispatched, deadline);
       }
       return;
     }
@@ -321,8 +322,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       return;
     }
     // Close the saved start before replying. No upstream connection has been opened.
-    const observation = { id: permit.requestId, toolOutcome: 'not_dispatched' as const,
-      evidence: 'dispatch_refused' as const, observedAt: new Date().toISOString(),
+    const observation = { id: permit.requestId, toolOutcome: ToolDispatchOutcome.NotDispatched,
+      evidence: ToolDispatchEvidence.DispatchRefused, observedAt: new Date().toISOString(),
       durationMs: Math.ceil(performance.now() - startedAt) };
     await recordToolObservation(actor, observation, deadline);
   }
@@ -343,7 +344,9 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       acknowledged, deadline);
   }
 
-  async function recordStarted(permit: Permit, deadline: number) {
+  /** Save the start before allowing the network adapter to send the request. */
+  async function recordStarted(permit: Permit, deadline: number)
+  {
     const binding = permit.gatewayBinding;
     if (!binding) {
       return;
@@ -358,9 +361,9 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     const payload = { requestId: permit.requestId, serverId: permit.route.serverId,
       connectionId: permit.route.connectionId, generation: binding.generation,
       recordDigest: binding.recordDigest, reviewRevision: permit.reviewRevision,
-      ...(permit.route.locator ? { adapter: 'remote_https' } : {}) };
+      ...(permit.route.locator ? { adapter: remoteDispatchAdapter } : {}) };
     const eventId = `${permit.requestId}:tool-dispatch-started`;
-    const event = envelope(silo, subject, 'tool.dispatch_started', payload, eventId);
+    const event = envelope(silo, subject, DecisionEventType.ToolDispatchStarted, payload, eventId);
     // Consume once in this process. Never recover a failed save reply by sending later.
     const command = { event, expectedSequence, deadline, historyChecked: true as const };
     const result = await store.append(command);
@@ -371,8 +374,12 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     const adapter = { silo: permit.silo, decisionId: permit.budget.decisionId,
       startId: event.id, connectionId: payload.connectionId, generation: payload.generation,
       recordDigest: payload.recordDigest, reviewRevision: payload.reviewRevision! };
-    async function observe(outcome: 'responded' | 'outcome_unknown' | 'not_dispatched',
-      evidenceDeadline?: number) {
+    /** Bind the reported outcome to this exact decision, start and reviewed connection. */
+    async function observe(
+      outcome: Parameters<typeof remoteEvidence>[0],
+      evidenceDeadline?: number,
+    ): Promise<void>
+    {
       const evidence = remoteEvidence(outcome);
       const observation = { id: permit.requestId, toolOutcome: outcome, evidence,
         observedAt: new Date().toISOString(),
@@ -451,8 +458,8 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   const headers = { 'content-type': 'application/json', accept: 'application/json',
     'mcp-protocol-version': '2026-07-28', 'mcp-method': method,
     'mcp-name': toolName, 'x-request-id': permit.requestId,
-    'x-opencrane-mcp-revision': permit.schemaDigest,
-    'x-opencrane-mcp-generation': route.generation!,
+    [toolRevisionHeader]: permit.schemaDigest,
+    [toolGenerationHeader]: route.generation!,
     ...(memoryContext ? { 'x-memory-context': memoryContext } : {}) };
   const transport = { method: 'POST', headers };
   destination.pathname = `/mcp/${route.serverId}/${route.connectionId}`;
@@ -482,9 +489,11 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   upstream.end(body);
 }
 
+/** Forward the authorised bytes once and save evidence before replying to the gateway. */
 async function forwardRemote(target: RemoteTarget, permit: Permit,
   raw: string, res: ServerResponse, network: RemoteNetwork, observe: RemoteObserver,
-  material?: string) {
+  material?: string)
+{
   if (material !== undefined && !/^[\x21-\x7e]+$/u.test(material)) {
     throw new Error('MCP credential refused');
   }
@@ -494,7 +503,7 @@ async function forwardRemote(target: RemoteTarget, permit: Permit,
   const headers = { host: target.endpoint.host, 'content-type': 'application/json',
     accept: 'application/json', 'content-length': String(Buffer.byteLength(raw)),
     'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call',
-    'mcp-name': permit.toolName, 'x-opencrane-mcp-revision': permit.schemaDigest,
+    'mcp-name': permit.toolName, [toolRevisionHeader]: permit.schemaDigest,
     ...(material === undefined ? {} : { authorization: `Bearer ${material}` }) };
   let reply: Awaited<ReturnType<typeof exchangeRemote>> | undefined;
   try {
@@ -506,7 +515,8 @@ async function forwardRemote(target: RemoteTarget, permit: Permit,
     // Keep every failed exchange unknown, including refusal before confirmed receipt.
   } finally { clearTimeout(timer); }
   try {
-    await observe(reply ? 'responded' : 'outcome_unknown');
+    const outcome = reply ? ToolDispatchOutcome.Responded : ToolDispatchOutcome.OutcomeUnknown;
+    await observe(outcome);
   } catch {
     res.writeHead(503);
     res.end();
@@ -519,126 +529,6 @@ async function forwardRemote(target: RemoteTarget, permit: Permit,
   }
   res.writeHead(controller.signal.aborted ? 504 : 502);
   res.end();
-}
-
-function collectStringValues(value: JsonValue, values: string[]): void {
-  if (value.value instanceof Map) {
-    for (const nested of value.value.values()) collectStringValues(nested, values);
-    return;
-  }
-  if (Array.isArray(value.value)) {
-    for (const nested of value.value) collectStringValues(nested, values);
-    return;
-  }
-  if (value.kind === 'string' && typeof value.value === 'string') {
-    values.push(value.value);
-  }
-}
-
-function collectTextBlocks(value: JsonValue, values: string[]): void {
-  if (value.value instanceof Map) {
-    for (const [key, nested] of value.value) {
-      if (key === 'text' && nested.kind === 'string' &&
-          typeof nested.value === 'string') {
-        values.push(nested.value);
-      } else {
-        collectTextBlocks(nested, values);
-      }
-    }
-    return;
-  }
-  if (Array.isArray(value.value)) {
-    for (const nested of value.value) collectTextBlocks(nested, values);
-  }
-}
-
-function containsCredential(value: JsonValue, patterns: string[]): boolean {
-  if (value.value instanceof Map) {
-    for (const [key, nested] of value.value) {
-      if (containsCredentialText(key, patterns) || containsCredential(nested, patterns)) {
-        return true;
-      }
-    }
-    return false;
-  }
-  if (Array.isArray(value.value)) {
-    for (const nested of value.value) {
-      if (containsCredential(nested, patterns)) return true;
-    }
-    return false;
-  }
-  return typeof value.value === 'string' && containsCredentialText(value.value, patterns);
-}
-
-function safeRemoteError(sent: Map<string, JsonValue>, material: string | undefined): Buffer {
-  const originalId = sent.get('id')!;
-  const patterns = credentialPatterns(material);
-  let requestId: unknown = null;
-  // Keep a credential-bearing request id out of the refusal too.
-  if (!containsCredential(originalId, patterns)) {
-    requestId = JSON.parse(originalId.canonical);
-  }
-  const safeReply = { jsonrpc: '2.0', id: requestId,
-    error: { code: -32603, message: 'Remote tool error' } };
-  return Buffer.from(JSON.stringify(safeReply));
-}
-
-function replyContainsCredential(reply: JsonValue, contentType: string,
-  material: string | undefined): boolean {
-  const patterns = credentialPatterns(material);
-  const values: string[] = [];
-  const textBlocks: string[] = [];
-  collectStringValues(reply, values);
-  collectTextBlocks(reply, textBlocks);
-  return containsCredential(reply, patterns) ||
-    containsCredentialText(values.join(''), patterns) ||
-    containsCredentialText(values.join(' '), patterns) ||
-    containsCredentialText(textBlocks.join(''), patterns) ||
-    containsCredentialText(textBlocks.join(' '), patterns) ||
-    containsCredentialText(reply.canonical, patterns) ||
-    containsCredentialText(contentType, patterns);
-}
-
-function requireRemoteReply(data: Buffer, contentType: string, raw: string,
-  material?: string): Buffer {
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
-  const parsedReply = losslessJson(text);
-  const reply = parsedReply.value;
-  const sent = losslessJson(raw).value;
-  if (!(reply instanceof Map) || !(sent instanceof Map) ||
-      reply.size !== 3 || reply.get('jsonrpc')?.value !== '2.0' ||
-      reply.get('id')?.canonical !== sent.get('id')?.canonical) {
-    throw new Error('Remote reply unavailable');
-  }
-  const result = reply.get('result');
-  const error = reply.get('error');
-  if (Boolean(result) === Boolean(error) ||
-      (result ?? error)?.kind !== 'object') {
-    throw new Error('Remote reply unavailable');
-  }
-  // Check decoded JSON values and keys before any upstream text reaches the computer.
-  if (replyContainsCredential(parsedReply, contentType, material)) {
-    return safeRemoteError(sent, material);
-  }
-  if (error) {
-    const parsedError: unknown = JSON.parse(error.canonical);
-    remoteErrorSchema.parse(parsedError);
-    // Return fixed error fields because the remote server may copy our bearer into them.
-    return safeRemoteError(sent, material);
-  }
-  return data;
-}
-
-function requireRemoteRevision(saved: string | undefined) {
-  try {
-    const declaration = z.object({ capabilities: z.object({
-      experimental: z.record(z.string(), z.unknown()),
-    }) }).parse(JSON.parse(saved ?? '{}'));
-    if (Object.hasOwn(declaration.capabilities.experimental, 'io.opencrane/expectedRevision')) {
-      return;
-    }
-  } catch { /* Refuse malformed declarations without exposing their contents. */ }
-  throw new Error('Remote MCP revision unavailable');
 }
 
 function personalDispatch(store: BudgetActor['store'], silo: string,

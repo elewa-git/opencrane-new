@@ -1,7 +1,7 @@
 # Viewing tickets and notices
 
 Import `@opencrane/protocol-computers-viewing` to check notices and
-admission replies. Read `viewLeaseMs` and `ViewLeaseStatus` from
+admission replies. Read `viewLeaseMs`, `ViewLeaseStatus` and `ViewCloseCode` from
 `@opencrane/protocol-computers-viewing/values`. Import `LeaseNotice` and
 `LiveViewAdmission` from `@opencrane/protocol-computers-viewing/types`.
 
@@ -13,6 +13,12 @@ A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'vali
 and two safe integer times, `at` and `until`. Both refer to Server's clock.
 The [lease checks](test/live-view.test.ts) require a non-negative start and
 one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
+
+## WebSocket close codes
+
+Server sends `4003` when access changes or viewing permission expires.
+It sends `4503` if it cannot check access. Web uses these
+[close codes](src/lease-values.ts) to explain why the picture disappeared.
 
 ## Timing
 

@@ -3,10 +3,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { sha256Hex } from '@opencrane/events/digest';
 import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { readBody } from '@opencrane/models-decision-request';
 
-import { readBody } from './admission/decision-request-body.ts';
-import type { Permit, Route } from './mcp-dispatch-contract.ts';
-import type { PersonalCredentialDispatch } from './personal-mcp-dispatch.ts';
+import type { PermitConsumer, Route } from './mcp-dispatch.types.ts';
 
 /** Only a gateway request carrying an issued permit can use this private path. */
 export const toolDispatchPrefix = '/dispatch/mcp/';
@@ -49,9 +48,6 @@ async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
   }
 }
 
-/** Use the destination checked by Isolation for this specific request. */
-export type RemoteTarget = Awaited<ReturnType<typeof prepareRemote>>;
-
 const callerCredentialHeaders = ['authorization', 'proxy-authorization', 'cookie',
   'x-api-key', 'x-opencrane-profile-id'];
 
@@ -70,14 +66,6 @@ function hasCallerCredentialHeaders(req: IncomingMessage)
 export function dispatchDigest(body: string)
 {
   return sha256Hex(body);
-}
-
-/** Keep the outstanding permits for one silo together. */
-export interface PermitConsumer {
-  /** Remove the permit on the first attempt, including a refused attempt. */
-  pending: Map<string, Permit>;
-  /** Require a permit from this installation. */
-  silo: string;
 }
 
 /** Remove the permit before checking expiry, ownership, body and request headers. */
@@ -101,24 +89,6 @@ export function consumePermit(req: IncomingMessage, body: string, state: PermitC
   return permit;
 }
 
-/** Carry the approved request through the final personal credential check. */
-export interface PersonalDispatchRequest {
-  /** Identify the single call whose permit has already been consumed. */
-  permit: Permit;
-  /** Use the checked remote address if the tool runs outside this silo. */
-  target: RemoteTarget | undefined;
-  /** Send the same bytes that the permit covered. */
-  body: string;
-  /** Return the result to the waiting gateway. */
-  res: ServerResponse;
-  /** Stop work at this monotonic deadline in milliseconds. */
-  deadline: number;
-  /** Release a credential only if the silo has configured personal accounts. */
-  dispatch: PersonalCredentialDispatch | undefined;
-  /** Apply the installed network checks when contacting the server. */
-  network: RemoteNetwork;
-}
-
 /** Resolve a remote tool before the access deadline. Local tools need no lookup. */
 export async function dispatchRemoteTarget(route: Route, deadline: number, network: RemoteNetwork)
 {
@@ -127,19 +97,4 @@ export async function dispatchRemoteTarget(route: Route, deadline: number, netwo
   const duration = Math.max(0, Math.floor(Math.min(1000, deadline - performance.now())));
   const signal = AbortSignal.timeout(duration);
   return prepareRemote(route.locator, network, signal);
-}
-
-// Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
-/** Match the transport result to the evidence Models saves for this request. */
-export function remoteEvidence(outcome: 'responded' | 'outcome_unknown' | 'not_dispatched')
-{
-  if (outcome === 'not_dispatched')
-  {
-    return 'adapter_dispatch_refused' as const;
-  }
-  if (outcome === 'responded')
-  {
-    return 'adapter_response_received' as const;
-  }
-  return 'adapter_transport_uncertain' as const;
 }

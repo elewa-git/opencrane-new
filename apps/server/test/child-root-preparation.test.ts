@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { failingPublishStore } from '@opencrane/event-store/testing';
-import { budgetRootAllowanceSetDataSchema, childRequestedDataSchema,
-  childStartFailedEventSchema } from '@opencrane/events';
+import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
+import { childRequestedDataSchema, childStartFailedEventSchema } from '@opencrane/events';
 import { BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { allocateChildRoot, type ChildBudget, type ChildRequestInput }

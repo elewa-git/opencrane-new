@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseMcpCall } from '../src/mcp.ts';
+import { parseMcpCall } from '@opencrane/protocol-tools-requests/call';
 import { readApproval, decideApproval } from '../src/approvals.ts';
 import { randomUUID } from 'node:crypto';
 import { expect, it, onTestFinished } from 'vitest';

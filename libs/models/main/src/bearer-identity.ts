@@ -1,10 +1,15 @@
-import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
+/** @file Check a personal tool credential against the identity lookup reviewed by an administrator. */
 import { randomUUID } from 'node:crypto';
+
 import { z } from 'zod';
+
 import type { StoredEvent } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { toolPolicyFromRows } from './tool-policy.ts';
 import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
+import { toolRevisionHeader } from '@opencrane/tools-dispatch/route';
+
+import { toolPolicyFromRows } from './tool-policy.ts';
 
 export interface BearerIdentityInput {
   rows: StoredEvent[];
@@ -102,7 +107,7 @@ function identityRequest(toolName: string, revision: string | undefined, materia
     'mcp-protocol-version': version,
     'mcp-method': 'tools/call',
     'mcp-name': toolName,
-    'x-opencrane-mcp-revision': revision,
+    [toolRevisionHeader]: revision,
   };
   return { id, raw, headers };
 }

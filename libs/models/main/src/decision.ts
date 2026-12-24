@@ -27,7 +27,7 @@ import type {
 } from './admission/decision-listener.types.ts';
 import { decisionFailureSchema, privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable }
   from './admission/decision-refusal.ts';
-import { readBody, requireConnectedClient } from './admission/decision-request-body.ts';
+import { readBody, requireConnectedClient } from '@opencrane/models-decision-request';
 import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute, DecisionPath, DecisionDestination }
   from './admission/decision-turn-token.ts';
 import { egressRequests } from './admission/egress-capability.ts';
@@ -44,7 +44,8 @@ import { confirmDecisionAccess, decisionActivity, decisionHistoryDeadline,
 import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity }
   from './decision-context.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
-import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
+import { parseMcpCall, requireMcpThread } from '@opencrane/protocol-tools-requests/call';
+import { mcpPolicy } from './mcp.ts';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import { checkNativeCall } from './native-call-check.ts';

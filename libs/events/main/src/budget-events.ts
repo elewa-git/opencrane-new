@@ -1,7 +1,21 @@
+/** @file Register the silo's budget events and provide the examples checked during replay. */
 import { event } from './definition.ts';
-import * as data from './data.ts';
-import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from './budget-root.ts';
+import {
+  budgetCallDispatchAdmittedDataSchema,
+  budgetReservedDataSchema,
+} from './budget-reservations.ts';
+import {
+  budgetCeilingSetDataSchema,
+  budgetExhaustedDataSchema,
+  budgetPeriodStartedDataSchema,
+} from '@opencrane/events-budgets/limits';
+import {
+  budgetReservationExpiredDataSchema,
+  budgetSettledDataSchema,
+} from '@opencrane/events-budgets/settlements';
+import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from '@opencrane/events-budgets/roots';
 
+/** Keep the allowance, spending and stop records in catalogue order. */
 export const budgetEvents = [
   event('budget.root_allowance_set', 'budget', 'The actor fixed a turn spending allowance.',
     budgetRootAllowanceSetDataSchema, { rootId: 'root_1', requesterId: 'member_1',
@@ -15,14 +29,14 @@ export const budgetEvents = [
     'budget.ceiling_set',
     'budget',
     'An admin set a EUR ceiling in cents (global, paying group, or assistant).',
-    data.budgetCeilingSetDataSchema,
+    budgetCeilingSetDataSchema,
     { scope: 'global', ceilingCents: 500000, setBy: 'mem_1' },
   ),
   event(
     'budget.reserved',
     'budget',
     'The budget actor reserved a call cost and optionally bound a rooted retry.',
-    data.budgetReservedDataSchema,
+    budgetReservedDataSchema,
     {
       reservationId: 'res_1',
       rootId: 'root_1',
@@ -38,14 +52,14 @@ export const budgetEvents = [
     'budget.reservation_expired',
     'budget',
     'The budget actor closed an expired reservation to new sends without releasing money.',
-    data.budgetReservationExpiredDataSchema,
+    budgetReservationExpiredDataSchema,
     { reservationId: 'res_1' },
   ),
   event(
     'budget.call_dispatch_admitted',
     'budget',
     'The budget actor admitted one call for a single gateway send.',
-    data.budgetCallDispatchAdmittedDataSchema,
+    budgetCallDispatchAdmittedDataSchema,
     {
       rootId: 'root_1',
       callId: 'call_1',
@@ -70,21 +84,21 @@ export const budgetEvents = [
     'budget.settled',
     'budget',
     'The budget actor settled a reservation against its observed effect.',
-    data.budgetSettledDataSchema,
+    budgetSettledDataSchema,
     { reservationId: 'res_1', permitId: 'permit_1', settledCents: 180 },
   ),
   event(
     'budget.period_started',
     'budget',
     'A new monthly budget period started.',
-    data.budgetPeriodStartedDataSchema,
+    budgetPeriodStartedDataSchema,
     { periodStart: '2026-10-01T00:00:00.000Z' },
   ),
   event(
     'budget.exhausted',
     'budget',
     'A budget ceiling was reached; affected work stops.',
-    data.budgetExhaustedDataSchema,
+    budgetExhaustedDataSchema,
     { scope: 'assistant', scopeId: 'asst_1' },
   ),
 ];

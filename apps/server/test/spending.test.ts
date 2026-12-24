@@ -9,7 +9,8 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
   rebuildBudgetProjection, type SpendingCall } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import * as protocol from '@opencrane/protocol';
+import { spendingCallsResponseSchema } from '@opencrane/protocol-models-spending/responses';
+import { budgetSummarySchema } from '@opencrane/protocol/budgets';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { loadSource } from '../src/overview/routes.ts';
@@ -113,7 +114,7 @@ async function page(query = '', sub = 'owner') {
   const response = await request(query, sub);
   expect(response.statusCode).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
-  return protocol.spendingCallsResponseSchema.parse(response.json());
+  return spendingCallsResponseSchema.parse(response.json());
 }
 beforeAll(initialise, 120_000);
 afterAll(close);
@@ -476,7 +477,7 @@ async function boundedReadOnly() {
       }
     }
     expect(await nats.store.head()).toBe(before);
-    const schema = protocol.spendingCallsResponseSchema;
+    const schema = spendingCallsResponseSchema;
     expect(schema.safeParse({ ...result, totalCents: 0 }).success).toBe(false);
     for (const amount of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
       const rows = [{ ...result.rows[0], heldCents: amount }];
@@ -587,7 +588,7 @@ async function modelTotals(sub = 'owner') {
 }
 
 async function readsNewCallWithoutProjectionWorker() {
-  const summaryResponse = z.object({ budget: protocol.budgetSummarySchema });
+  const summaryResponse = z.object({ budget: budgetSummarySchema });
   const before = await modelTotals();
   expect(before.statusCode).toBe(200);
   const starting = summaryResponse.parse(before.json()).budget;

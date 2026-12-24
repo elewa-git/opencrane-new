@@ -26,7 +26,7 @@
         <p class="empty-rail">No direct conversations yet.</p>
       } @else {
         @for (conversation of page.list.conversations(); track conversation.conversationId) {
-          @if (conversation.mode === 'direct' || conversation.mode === 'group') {
+          @if (conversation.mode === mode.Colleague || conversation.mode === mode.Group) {
             <button class="conversation-row" type="button"
               [attr.aria-disabled]="page.pendingNavigationBlocked()"
               [attr.title]="pendingNavigationTitle(
@@ -67,7 +67,7 @@
         <span class="header-status">Group · {{ snapshot.members.length }} people</span>
       } @else if (page.drafts.selectedPeople().length > 1) {
         <span class="header-status">Group · {{ page.drafts.selectedPeople().length + 1 }} people</span>
-      } @else if (page.list.selectedConversation()?.mode === 'group') {
+      } @else if (page.list.selectedConversation()?.mode === mode.Group) {
         <span class="header-status">Group</span>
       } @else if (page.drafts.colleague()) { <span class="header-status">Direct · 2 people</span> }
       @if (page.pageState() === visitState.Ready) {
@@ -79,11 +79,11 @@
           [closed]="page.closeReview.isClosed(page.list.selectedConversation(), page.messages())"
           [title]="headerTitle(page.list.selectedConversation(), page.currentMemberId, page.people.known(), page.drafts.colleague())"
           [review]="page.closeReview" />
-        @if (page.list.selectedConversation()?.mode === 'group') {
+        @if (page.list.selectedConversation()?.mode === mode.Group) {
           <button #participantOpener class="participant-open" type="button"
             (click)="openParticipants()">Participants</button>
         }
-        @if (page.participantManager.state() === 'closed') {
+        @if (page.participantManager.state() === participantState.Closed) {
           <button class="refresh-button" type="button"
             [attr.aria-disabled]="page.sending.busy() || page.refreshing()" (click)="page.refresh()">Refresh</button>
         }
@@ -93,7 +93,7 @@
     <span class="sr-only" role="status" aria-live="polite">{{ page.statusText() }}</span>
     <section #transcript class="transcript" (scroll)="transcriptScrolled()" aria-label="Direct conversation" [attr.aria-busy]="page.pageState() === visitState.Loading">
       <div class="transcript-inner">
-        @if (page.participantManager.state() !== 'closed') {
+        @if (page.participantManager.state() !== participantState.Closed) {
           <section #participantPanel class="participant-panel" role="dialog"
             aria-labelledby="participantHeading"
             [attr.aria-modal]="phoneParticipantPicker() ? 'true' : null"
@@ -119,9 +119,9 @@
                 <span>The colleague is no longer in the company. The stale choice was removed.</span>
               </div>
             }
-            @if (page.participantManager.state() === 'loading') {
+            @if (page.participantManager.state() === participantState.Loading) {
               <p role="status">Loading participants…</p>
-            } @else if (page.participantManager.state() === 'failed') {
+            } @else if (page.participantManager.state() === participantState.Failed) {
               <button class="button secondary participant-action" type="button"
                 (click)="page.participantManager.open()">Try again</button>
             } @else {
@@ -137,7 +137,7 @@
                         && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())
                         && person.memberId !== page.list.selectedConversation()?.createdBy) {
                       <button class="participant-action" type="button"
-                        [disabled]="page.participantManager.state() !== 'ready'"
+                        [disabled]="page.participantManager.state() !== participantState.Ready"
                         (click)="page.participantManager.remove(person.memberId)">Remove</button>
                     }
                   </li>
@@ -159,7 +159,7 @@
                   @for (person of page.participantManager.eligible(); track person.memberId) {
                     <li><span>{{ person.displayName || 'Former colleague' }}</span>
                       <button class="participant-action" type="button"
-                        [disabled]="page.participantManager.state() !== 'ready'"
+                        [disabled]="page.participantManager.state() !== participantState.Ready"
                         (click)="page.participantManager.add(person.memberId)">Add</button>
                     </li>
                   } @empty {
@@ -179,13 +179,13 @@
               } @else if (page.participantManager.canLeave()
                 && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
                 <button class="participant-leave" type="button"
-                  [disabled]="page.participantManager.state() !== 'ready'"
+                  [disabled]="page.participantManager.state() !== participantState.Ready"
                   (click)="page.participantManager.leave()">Leave conversation</button>
               }
-              @if (page.participantManager.state() === 'unknown'
-                  || page.participantManager.state() === 'applying') {
+              @if (page.participantManager.state() === participantState.Unconfirmed
+                  || page.participantManager.state() === participantState.Applying) {
                 <div class="participant-status">
-                  <p>{{ page.participantManager.state() === 'applying'
+                  <p>{{ page.participantManager.state() === participantState.Applying
                     ? 'Change is applying.' : 'The result is unknown.' }}</p>
                   <button class="participant-action" type="button"
                     [disabled]="page.participantManager.checking()"
@@ -241,7 +241,7 @@
           <button class="button secondary retry-page" type="button"
             [attr.aria-disabled]="page.refreshing()" (click)="page.load()">Try again</button>
         } @else {
-          @if (page.list.selectedConversation()?.mode !== 'group') {
+          @if (page.list.selectedConversation()?.mode !== mode.Group) {
           <oc-recipient-picker [colleagues]="page.people.rows()" [query]="page.colleagueQuery()"
             [searchState]="page.people.state()"
             [selected]="page.drafts.colleague()" [draft]="!page.selectedConversationId()"
@@ -253,7 +253,7 @@
             (recipientChanged)="page.clearColleague()"
             (selectionChanged)="page.drafts.selectionChanged($event)" />
           }
-          @if (page.drafts.colleague() || page.list.selectedConversation()?.mode === 'group') {
+          @if (page.drafts.colleague() || page.list.selectedConversation()?.mode === mode.Group) {
           @if (page.archive.row()?.archived) {
             <p class="archive-transcript-note" role="status">
               You archived this conversation. Only your list changed.
@@ -276,19 +276,19 @@
             <p class="empty-transcript">No messages yet.</p>
           }
           @for (row of page.messages(); track row.id) {
-            @if (row.type === 'message.posted' && directDisplayText(row).length > 0) {
+            @if (row.type === events.Posted && directDisplayText(row).length > 0) {
               <article class="message" [class.own]="ownMessage(row, page.currentMemberId)">
                 @if (!ownMessage(row, page.currentMemberId)) {
                   <span class="avatar" aria-hidden="true">
-                    {{ directAvatar(page.list.selectedConversation()?.mode === 'group'
+                    {{ directAvatar(page.list.selectedConversation()?.mode === mode.Group
                       ? groupAuthor(row, page.currentMemberId, page.people.known())
                       : recipientDisplayName(page.drafts.colleague())) }}
                   </span>
                 }
                 <div class="message-content">
-                  @if (!ownMessage(row, page.currentMemberId) || page.list.selectedConversation()?.mode === 'group') {
+                  @if (!ownMessage(row, page.currentMemberId) || page.list.selectedConversation()?.mode === mode.Group) {
                     <header><strong>
-                      @if (page.list.selectedConversation()?.mode === 'group') {
+                      @if (page.list.selectedConversation()?.mode === mode.Group) {
                         {{ groupAuthor(row, page.currentMemberId, page.people.known()) }}
                       }
                       @else { {{ messageAuthor(row, page.currentMemberId,
@@ -306,7 +306,7 @@
                   }
                   @if (ownMessage(row, page.currentMemberId)) {
                     <span class="message-receipt">
-                      @if (page.list.selectedConversation()?.mode === 'group') { Saved · }
+                      @if (page.list.selectedConversation()?.mode === mode.Group) { Saved · }
                       {{ directTime(row.time) }}
                     </span>
                   }
@@ -330,7 +330,7 @@
     <oc-modal-sheet [open]="!!page.childReview.source()" backLabel="Cancel"
       [title]="'Ask ' + page.childReview.assistantName(page.childReview.selectedAssistant()) +
         ' to work on this?'"
-      [returnFocusTo]="childOpener"
+      [returnFocusTo]="childOpener()"
       [dismissDisabled]="page.childReview.busy() && !!page.childReview.pending()"
       (closed)="page.childReview.close()">
       @if (page.childReview.source(); as source) {
@@ -388,18 +388,18 @@
       </div>
     </oc-modal-sheet>
 
-    @if (page.pageState() === visitState.Ready && page.participantManager.state() === 'closed'
-      && (page.drafts.colleague() || page.list.selectedConversation()?.mode === 'group'
+    @if (page.pageState() === visitState.Ready && page.participantManager.state() === participantState.Closed
+      && (page.drafts.colleague() || page.list.selectedConversation()?.mode === mode.Group
       || page.drafts.selectedPeople().length > 1
       || page.drafts.groupSnapshot() || page.sending.pending())
       && !page.closeReview.isClosed(page.list.selectedConversation(), page.messages())) {
       <footer class="composer-dock">
         <div class="send-feedback">
-          @if (page.sending.state() === 'applying') {
+          @if (page.sending.state() === sendState.Applying) {
             <oc-shared-state kind="applying" [message]="page.sending.applyingMessage()"
               detail="Wait until this message is confirmed before changing chats."
               [showAction]="false" />
-          } @else if (page.sending.state() === 'unknown') {
+          } @else if (page.sending.state() === sendState.Unconfirmed) {
             <oc-shared-state kind="unknown" [message]="page.sending.unknownMessage()"
               detail="Check or finish this message before changing chats. Keep this page open."
               [changeReference]="page.sending.pending()?.commandId"
@@ -407,9 +407,9 @@
             <button type="button" class="button secondary"
               [attr.aria-disabled]="page.sending.checking()" (click)="page.sending.checkStatus()">
               {{ page.sending.checking() ? 'Checking status…' : 'Check status' }}</button>
-            @if (page.sending.pending()?.state === 'not_found') {
+            @if (page.sending.pending()?.state === changeState.Missing) {
               <button type="button" class="button secondary" (click)="page.sending.retryPending()">
-                {{ page.sending.pending()?.phase === 'creating' ? 'Try again' : 'Send again' }}
+                {{ page.sending.pending()?.phase === sendPhase.Creating ? 'Try again' : 'Send again' }}
               </button>
             }
           } @else if (page.sending.failure()) {
@@ -425,7 +425,7 @@
               page.drafts.selectedPeople(), page.drafts.groupSnapshot())"
             (draftChange)="page.drafts.changeDraft($event)" (submitted)="page.submitMessage($event)" />
         </div>
-        @if (page.list.selectedConversation()?.mode === 'group' && page.drafts.draft().includes('@agent')) {
+        @if (page.list.selectedConversation()?.mode === mode.Group && page.drafts.draft().includes('@agent')) {
           <div class="child-mention-guidance" role="status">
             @if (page.childReview.assistantState() === assistantListState.Loading) {
               Checking available assistants…
@@ -464,7 +464,7 @@
     [attr.aria-disabled]="page.pendingNavigationBlocked()"
     (click)="protectPendingNavigation($event)">Archived</a>
   @for (conversation of page.list.conversations(); track conversation.conversationId) {
-    @if (conversation.mode === 'direct' || conversation.mode === 'group') {
+    @if (conversation.mode === mode.Colleague || conversation.mode === mode.Group) {
       <button class="conversation-row" type="button"
               [attr.aria-disabled]="page.pendingNavigationBlocked()"
               [attr.title]="pendingNavigationTitle(

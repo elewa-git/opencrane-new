@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { appendedChatResponse } from '../../test/support/workspace-message';
 import { failedChatChangeResponse, savedChatChangeResponse } from '../../test/support/conversation-change';
-import type { CloseConversation } from './direct/chat-api.types';
+import type { CloseConversation } from './direct/requests/chat-api.types';
 import type { ChatConversation } from '@opencrane/protocol';
 import { signal } from '@angular/core';
 import { CloseDialog, CloseReview, closedByName } from './close-review.store';

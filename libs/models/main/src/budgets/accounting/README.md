@@ -14,10 +14,10 @@ distinct from a confirmed release, even when both have a recorded amount of zero
 - [accounting.ts](accounting.ts) updates the spending tables from the silo event log.
 - [current-effects.ts](current-effects.ts) checks how reports affect each charge.
 - [spending-page.ts](spending-page.ts) checks that a rebuild has not replaced the rows.
-- [Page checks](spending-position.validator.ts) verify the report, generation and last position.
-- [Call pages](spending-calls-page.ts) preserve the [payer, assistant and month](spending-calls-cursor.ts).
-- [Recorded changes](spending-effects-page.ts) preserve the [permit filter](spending-effects-cursor.ts).
-- [Current charges](current-effects-page.ts) preserve the [page size](current-effects-cursor.ts).
+- [Page checks](../../../../spending/cursors/src/spending-position.validator.ts) verify the report, generation and last position.
+- [Call pages](spending-calls-page.ts) preserve the [payer, assistant and month](../../../../spending/cursors/src/spending-calls-cursor.ts).
+- [Recorded changes](spending-effects-page.ts) preserve the [permit filter](../../../../spending/cursors/src/spending-effects-cursor.ts).
+- [Current charges](current-effects-page.ts) preserve the [page size](../../../../spending/cursors/src/current-effects-cursor.ts).
 - [rebuild.ts](rebuild.ts) compares a fresh replay with the live tables before replacement.
 - [accounting-progress.ts](accounting-progress.ts) checks the saved decision and its reservation.
 

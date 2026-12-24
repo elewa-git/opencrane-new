@@ -1,17 +1,19 @@
+/** @file Match checked approval cards to the last choice made during this visit. */
+
 import type { ApprovalCard } from '@opencrane/protocol';
 
-import { ApprovalStatus, type Decision, type LocalState } from './approval-cards.types';
+import { ApprovalStatus, CardState, type Decision, type LocalState } from './approval-cards.types';
 
 /** Separate cards that no longer request a decision. */
 function isTerminal(card: ApprovalCard): boolean
 {
-  return card.state !== 'requested';
+  return card.state !== CardState.requested;
 }
 
 /** Identify the cards that still need a decision. */
 function isRequested(card: ApprovalCard): boolean
 {
-  return card.state === 'requested';
+  return card.state === CardState.requested;
 }
 
 /** Keep open requests closest to the composer without reordering either group. */
@@ -56,7 +58,7 @@ export function localStatesAfterRead(
   const nextStates: Record<string, LocalState> = {};
   for (const card of cards) {
     const state = currentStates[card.approvalId];
-    if (card.state !== 'requested' || !state)
+    if (card.state !== CardState.requested || !state)
       continue;
     if (state.kind === ApprovalStatus.Conflict) {
       nextStates[card.approvalId] = conflictStateAfterRead(
@@ -85,7 +87,7 @@ export function newRequestAnnouncement(
     return undefined;
   }
   for (const card of cards) {
-    if (card.state !== 'requested' || !canDenyCard(card, viewerId))
+    if (card.state !== CardState.requested || !canDenyCard(card, viewerId))
       continue;
     if (announcedIds.has(card.approvalId))
       continue;
@@ -104,13 +106,14 @@ export function hasApprovalWaitingOnViewer(
 ): boolean
 {
   for (const card of cards) {
-    if (card.state !== 'requested' || !canDenyCard(card, viewerId))
+    if (card.state !== CardState.requested || !canDenyCard(card, viewerId))
       continue;
     if (card.turnId && stoppedTurnIds.includes(card.turnId))
       continue;
     const state = states[card.approvalId];
     if (state?.kind === ApprovalStatus.Submitting || state?.kind === ApprovalStatus.Recorded
-      || state?.kind === ApprovalStatus.Unconfirmed || state?.kind === ApprovalStatus.Conflict) continue;
+      || state?.kind === ApprovalStatus.Unconfirmed || state?.kind === ApprovalStatus.Conflict)
+      continue;
     return true;
   }
   return false;
@@ -135,7 +138,7 @@ export function checkedState(
 {
   if (current?.kind !== ApprovalStatus.Unconfirmed)
     return undefined;
-  if (card?.state === 'requested') {
+  if (card?.state === CardState.requested) {
     return { kind: ApprovalStatus.StillOpen, decision: current.decision };
   }
   return undefined;

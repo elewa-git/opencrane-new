@@ -28,7 +28,9 @@ For a permitted connection to an outside site, the process supplies the
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
+[Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
 NATS JetStream holds the events that decide what was allowed and charged.
@@ -46,7 +48,7 @@ request when Server receives a Memory tool call. Models checks current access.
 flowchart LR
   gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
   approver -.-> models["libs/models/main<br/>permissions and spending"]
-  owner["apps/server<br/>current budget writer"] -.-> models
+  owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
   models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]

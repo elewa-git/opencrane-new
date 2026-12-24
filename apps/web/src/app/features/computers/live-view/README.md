@@ -21,6 +21,8 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 ## How it connects
 
 [Chat](../../conversations/workspace/README.md) opens the viewer and handles screenshot saving.
+The [capture state](../../../../../state/files/screenshots/README.md) tells both
+the chat and the viewer when a retry is safe.
 [Shared dialogs](../../../elements/dialogs/README.md) provide its window and focus behaviour.
 [The server](../../../../../../server/README.md) forwards desktop images to current chat
 participants with read access. Losing chat access closes the view within two seconds.

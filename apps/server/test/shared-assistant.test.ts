@@ -13,7 +13,7 @@ import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
-import { computerFrameSchema } from '@opencrane/conversations';
+import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import { assistantReply, type AssistantReply, conversationList,
   threadRequest } from './support/shared-assistant-messages.ts';
 import { socketInbox } from './support/socket-inbox.ts';

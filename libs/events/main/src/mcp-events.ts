@@ -2,7 +2,17 @@ import {
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
   mcpCatalogueCheckedDataSchema,
+  mcpToolsChangedDataSchema,
 } from '@opencrane/events-tools-catalogue';
+import {
+  mcpServerRejectedDataSchema,
+  mcpServerReviewedDataSchema,
+  mcpToolModeSetDataSchema,
+} from '@opencrane/events-tools-catalogue/review';
+import {
+  mcpServerPublishedDataSchema,
+  mcpServerUnpublishedDataSchema,
+} from '@opencrane/events-tools-catalogue/publication';
 import { personalToolChoiceDataSchema } from './tool-permissions.ts';
 import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
@@ -86,7 +96,7 @@ export const mcpEvents = [
   event(
     'mcp.server_reviewed', 'mcp',
     'An owner or admin reviewed exact saved tools and chose their modes.',
-    data.mcpServerReviewedDataSchema,
+    mcpServerReviewedDataSchema,
     { serverId: 'mcp_1', catalogueDigest: DIGEST_EXAMPLE, connectionId: 'installed',
       accountMode: 'none', policyRevision: 1, reviewedBy: 'mem_1', tools: [] },
   ),
@@ -94,14 +104,14 @@ export const mcpEvents = [
     'mcp.server_rejected',
     'mcp',
     'Validation (SSRF guard or image scan) failed, so the server was rejected.',
-    data.mcpServerRejectedDataSchema,
+    mcpServerRejectedDataSchema,
     { serverId: 'mcp_1', reason: 'ssrf_guard_failed' },
   ),
   event(
     'mcp.tool_mode_set',
     'mcp',
     'An admin set a tool to Allow automatically, Ask, or Block.',
-    data.mcpToolModeSetDataSchema,
+    mcpToolModeSetDataSchema,
     { serverId: 'mcp_1', toolName: 'odoo.write', mode: 'ask', setBy: 'mem_1' },
   ),
   event(
@@ -116,21 +126,21 @@ export const mcpEvents = [
     'mcp.server_published',
     'mcp',
     'An admin saved publication intent; older records retain their legacy meaning.',
-    data.mcpServerPublishedDataSchema,
+    mcpServerPublishedDataSchema,
     { serverId: 'mcp_1', publishedBy: 'mem_1' },
   ),
   event(
     'mcp.server_unpublished',
     'mcp',
     'An admin unpublished an MCP server, removing its gateway route.',
-    data.mcpServerUnpublishedDataSchema,
+    mcpServerUnpublishedDataSchema,
     { serverId: 'mcp_1', unpublishedBy: 'mem_1' },
   ),
   event(
     'mcp.tools_changed',
     'mcp',
     "A drift check found a registered MCP server's tool list or schemas changed.",
-    data.mcpToolsChangedDataSchema,
+    mcpToolsChangedDataSchema,
     { serverId: 'mcp_1', previousSchemaDigest: DIGEST_EXAMPLE, newSchemaDigest: DIGEST_EXAMPLE.split('').reverse().join('') },
   ),
   event(

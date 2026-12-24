@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { computerFrameSchema } from '@opencrane/conversations';
+import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 
 // Keep all returned fields so a privacy check can detect an unexpected disclosure.
 const replyFields = z.object({

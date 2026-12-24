@@ -4,7 +4,7 @@ import { readProvider, readProviderChange, readProviders, readRegistry,
 import { matchesProvider, replaceProvider, unfinishedCheck } from './provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './provider-display';
 
-import type { PresentationState } from '../../presentation';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { ProviderKind } from './provider.types';
 import { CheckAction } from './provider-command.types';
 import { ProviderResult, type ProviderFailure } from './provider-api.types';

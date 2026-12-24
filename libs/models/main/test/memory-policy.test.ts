@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
-import { mcpServerReviewedDataSchema } from '@opencrane/events';
+import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { memoryPolicyLocator, memoryRecallCatalogue } from '@opencrane/events/memory-recall';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';

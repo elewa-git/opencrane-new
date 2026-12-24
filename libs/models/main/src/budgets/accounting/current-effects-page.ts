@@ -1,9 +1,10 @@
 /** @file Show the latest amount for each charge and flag disagreements in the saved reports. */
 
-import type { CurrentEffectsQuery, CurrentEffectsResponse } from '@opencrane/protocol';
+import { continuation, SpendingRestart } from '@opencrane/models-spending-cursors/current';
+import type { CurrentEffectsQuery, CurrentEffectsResponse }
+  from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readCurrentEffects } from './accounting.ts';
-import { continuation, SpendingRestart } from './current-effects-cursor.ts';
 import { pageReplaced, spendingPageTimeoutMs } from './spending-page.ts';
 
 type CurrentEffect = Awaited<ReturnType<typeof readCurrentEffects>>['rows'][number];

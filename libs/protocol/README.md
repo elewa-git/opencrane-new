@@ -28,6 +28,8 @@ checks the position and contents of live directory messages. [Desktop viewing](c
 checks a viewing ticket and how long Web may keep showing the picture.
 [Groups](people/groups/README.md) checks who belongs to a group and how to
 recognise a saved change before all permissions have updated.
+[Model reports](models/README.md) use [spending contracts](models/spending/README.md)
+to separate public charges from the private work behind each call.
 [Member access](people/inventory/README.md) checks tool explanations and
 the information an administrator sees before removing someone.
 [Computer inventory](computers/inventory/README.md) describes the list
@@ -35,6 +37,7 @@ an owner or admin can request without opening a desktop.
 [Record identifiers](record/ids/README.md) checks references from links, forms and storage.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
+[Tool requests](tools/requests/README.md) tie a tool call to the signed turn.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)
 and the [saved definitions](tools/definitions/README.md) an admin reviews
 before approving a tool. [Call status](tools/call-status/README.md)

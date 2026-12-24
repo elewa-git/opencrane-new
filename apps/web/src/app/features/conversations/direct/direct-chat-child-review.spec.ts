@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
-import { ChildReview } from '../../../../../state/conversations/direct/child-review.store';
+import { ChildReviewStore } from '../../../../../state/conversations/direct/review/child-review.store';
 import { reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';
 import {
@@ -33,11 +33,13 @@ const reviewAssistant = { assistantId: 'team-sales', ownerId: 'sales', kind: 'te
   changedAt: '2026-10-06T09:00:00Z', name: 'Sales assistant',
   payingGroupId: 'sales', canStartSession: true, busy: false };
 
-it('never uses assistant or participant identifiers as display names', () => {
-  const review = new ChildReview(vi.fn<() => void>(), vi.fn<() => void>());
-  expect(review.assistantName('opaque-assistant')).toBe('Shared assistant');
-  expect(review.audienceNames(['opaque-member'], 'alice', [])).toBe('Participant');
-});
+function usesNeutralNames()
+{
+  const review = new ChildReviewStore(vi.fn<() => void>(), vi.fn<() => void>());
+  assert.strictEqual(review.assistantName('opaque-assistant'), 'Shared assistant');
+  assert.strictEqual(review.audienceNames(['opaque-member'], 'alice', []), 'Participant');
+}
+it('never uses assistant or participant identifiers as display names', usesNeutralNames);
 
 function reviewFixture() {
   const api = createFetchFixture();

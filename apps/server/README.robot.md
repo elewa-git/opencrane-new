@@ -9,7 +9,8 @@ The group routes call `groupCommand` in People. Keep session selection and HTTP 
 ## Built-in Memory delivery
 
 The models process reads `MEMORY_MCP_UPSTREAM` and `MEMORY_MCP_GENERATION` together.
-It keeps that fixed Memory route both at startup and when reviewed remote routes
+The [route validator](../../libs/tools/dispatch/README.robot.md) checks the destination.
+The process keeps that fixed Memory route both at startup and when reviewed remote routes
 change. The server uses the same generation to refuse passes for another backend.
 The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
 Memory pass. Missing destination or generation refuses startup when either is set.
@@ -5393,7 +5394,7 @@ It selects the reservation’s original UTC month. A November settlement of an O
 call stays in October. Omitting the filter keeps calls from all months. Unresolved calls never reduce the budget.
 This read grants no spending authority.
 It uses the existing `integrations.modelDb` projection connection and
-[`readSpendingCallsPage`](../../libs/models/main/src/budgets/accounting/spending-calls-page.ts).
+[`loadPage` from `@opencrane/models/spending-calls-page`](../../libs/models/main/src/budgets/accounting/spending-calls-page.ts).
 The data read shares a two-second deadline, selects at most
 `limit + 1` call rows, and reads no budget JSON or event history. The budget
 stream's latest position must be covered by the projection checkpoint.
@@ -5412,7 +5413,7 @@ settlement. The legacy `heldCents` field stays at zero. A disputed charge keeps 
 There are no page totals, private titles, ancestry or resource links. Opening a
 referenced resource still requires its own access check.
 
-Pass `next` as `continuation`. The [Models reader](../../libs/models/main/src/budgets/accounting/spending-calls-cursor.ts)
+Pass `next` as `continuation`. The [Models reader](../../libs/models/spending/cursors/src/spending-calls-cursor.ts)
 checks the signature that binds the silo, filters, projection
 generation and last position. A changed filter, invalid continuation or replaced
 generation returns 409 `{status: "restart"}`; restart without the continuation.
@@ -6288,7 +6289,7 @@ Fresh-install execution qualification: NOT RUN.
 ## Bounded saved effect spending
 
 `GET /api/org/spending/effects` uses `integrations.modelDb` and
-[`readSpendingEffectsPage`](../../libs/models/main/src/budgets/accounting/spending-effects-page.ts).
+[`loadPage` from `@opencrane/models/spending-effects-page`](../../libs/models/main/src/budgets/accounting/spending-effects-page.ts).
 The strict query accepts `limit` (default 20, range 1–50), optional `permitId` and
 `continuation`. It returns `rows`, checkpoint `sequence`, `generation` and nullable
 `next`. Each row selects `eventId`, `permitId`, original `position`, `time`, `type`,
@@ -6304,7 +6305,7 @@ indexed rows, without budget JSON, full histories or per-effect stream scans.
 Current Owner/Admin membership and OpenFGA access are checked once after successful
 or failed loading. Status codes and no-store replies follow the call spending route.
 
-The [Models reader](../../libs/models/main/src/budgets/accounting/spending-effects-cursor.ts)
+The [Models reader](../../libs/models/spending/cursors/src/spending-effects-cursor.ts)
 checks the signature for this route, silo, permit filter, generation and last position. Call-page continuations, changed filters, altered signatures and replaced
 generations return 409 `{status: "restart"}`. Generation is checked again after rows.
 Missing, old, lagging or blocked projections return 503 `{status: "unavailable"}`.
@@ -6589,7 +6590,7 @@ screens remain later work. Fresh-install qualification: NOT RUN.
 ## Bounded current effect pages
 
 `GET /api/org/spending/current-effects` uses `integrations.modelDb` and
-[`readCurrentEffectsPage`](../../libs/models/main/src/budgets/accounting/current-effects-page.ts).
+[`loadPage` from `@opencrane/models/current-effects-page`](../../libs/models/main/src/budgets/accounting/current-effects-page.ts).
 The strict query accepts only `limit` (default 20, range 1–50)
 and opaque `continuation`. Replies are no-store. Rows explicitly select `permitId`,
 original `position`, `payingGroupId`, `assistantId`, `reservedAt`, `heldCents`, nullable
@@ -6608,7 +6609,7 @@ failure. Reads use no write access check and load no conversation or effect hist
 Missing, old, lagging, malformed, replaced-during-read or locked projections return
 503 unavailable. No fallback loads budget JSON or calls `listEffects`.
 
-The [Models reader](../../libs/models/main/src/budgets/accounting/current-effects-cursor.ts)
+The [Models reader](../../libs/models/spending/cursors/src/current-effects-cursor.ts)
 checks the signature for this route, silo, limit, generation and last position.
 Altered, cross-route, cross-silo and rebuilt continuations return 409 restart.
 Restart without a continuation. Pages describe current rows, not a frozen snapshot.

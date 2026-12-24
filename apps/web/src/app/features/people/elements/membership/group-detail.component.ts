@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
-import { DogEar } from '../../../../elements/paper';
+import { DogEar } from '../../../../elements/appearance/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,
   sharedAssistantIds, sourceLabel, useGrants } from '../../../../../../state/people/group-wording';
 import {

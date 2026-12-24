@@ -60,7 +60,7 @@ model and tool routes.
 
 ## Private request bodies
 
-[Request checks](decision-request-body.ts) accept only buffers and reject a body
+[Request checks](../../../decision-request/README.robot.md) accept only buffers and reject a body
 above 1,048,576 bytes before decoding UTF-8 and checking for duplicate JSON keys.
 Return the original text so signed requests keep their key order and number
 spelling. Only the empty string may skip the JSON check when the caller allows

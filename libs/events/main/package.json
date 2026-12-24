@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./budget-reservations": "./src/budget-reservations.ts",
     "./chat-event-type": "./src/chat-event-type.ts",
     "./envelope": "./src/envelope.ts",
     "./event-lookup": "./src/event-lookup.ts",
@@ -21,9 +22,11 @@
     "./memory-context": "./src/memory-context.ts",
     "./memory-text": "./src/memory-text.ts",
     "./memory-recall": "./src/memory-recall.ts",
+    "./decision-recorded": "./src/decision-recorded.ts",
     "./tool-dispatch": "./src/tool-dispatch.ts",
     "./tool-call": "./src/tool-call.ts",
     "./command-activity-label": "./src/command-activity-label.ts",
+    "./lossless-json.types": "./src/lossless-json.types.ts",
     "./lossless-json": "./src/lossless-json.ts",
     "./mcp-catalogue": "./src/mcp-catalogue.ts",
     "./routine-schedule": "./src/routine-schedule.ts",
@@ -35,6 +38,8 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
+    "@opencrane/events-budgets": "0.1.0",
+    "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",

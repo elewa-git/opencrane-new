@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 
+import { accountModeSchema } from './modes.ts';
+
 // Reviewed, credential-free tools declare every safe argument; unknown fields cannot be hidden.
 const reviewText = z.string().trim().min(1).max(500);
 const toolReviewSchema = z.object({
@@ -40,22 +42,61 @@ export const mcpHostedStartObservedSchema = mcpHostedRunSchema.extend({
   serverId: id, admissionExpiresAt: z.iso.datetime(),
 });
 
+const maxReportedTools = 1_000;
+const maxDefinitionLength = 32_768;
+const maxDiscoveryLength = 65_536;
+const maxToolCostCents = 0;
+const integer = z.int();
+const text = z.string();
+const serverInfo = z.strictObject({ name: id, version: id });
+const discoveryResult = text.max(maxDiscoveryLength);
+const rejectedName = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
+const rejectedTool = z.strictObject({
+  name: rejectedName.optional(),
+  revision: digestSchema,
+  reason: reasonCodeSchema,
+});
+const rejectedTools = z.array(rejectedTool);
+const rejectedList = rejectedTools.max(maxReportedTools);
+
+const toolCost = centsSchema.max(maxToolCostCents);
+const definition = text.max(maxDefinitionLength);
+const flag = z.boolean();
+const entry = z.strictObject({
+  name: id,
+  revision: digestSchema,
+  reviewed: z.boolean(),
+  readOnly: flag.optional(),
+  destructive: flag.optional(),
+  costCents: toolCost.optional(),
+  review: toolReviewSchema.optional(),
+  definition: definition.optional(),
+});
+const entries = z.array(entry);
+const toolList = entries.max(maxReportedTools);
+
+const discoveredCatalogue = z.strictObject({
+  serverId: id,
+  toolCount: integer.nonnegative(),
+  schemaDigest: digestSchema,
+  serverInfo: serverInfo.optional(),
+  checkedAt: catalogueDates.checkedAt.optional(),
+  expiresAt: catalogueDates.expiresAt.optional(),
+  discoverResult: discoveryResult.optional(),
+  rejectedTools: rejectedList.optional(),
+  connectionId: id.optional(),
+  accountMode: accountModeSchema.optional(),
+  hostedRun: mcpHostedRunSchema.optional(),
+  tools: toolList.optional(),
+});
+
 /** Validate the reported tools and rejected entries before a caller checks their revisions. */
-export const mcpServerDiscoveredDataSchema = z
-  .object({
-    serverId: id,
-    toolCount: z.int().nonnegative(),
-    schemaDigest: digestSchema,
-    serverInfo: z.object({ name: id, version: id }).strict().optional(),
-    checkedAt: catalogueDates.checkedAt.optional(),
-    expiresAt: catalogueDates.expiresAt.optional(),
-    discoverResult: z.string().max(65536).optional(),
-    rejectedTools: z.array(z.object({ name: z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/u).optional(),
-      revision: digestSchema, reason: reasonCodeSchema }).strict()).max(1000).optional(),
-    connectionId: id.optional(),
-    accountMode: z.enum(['none', 'personal', 'company']).optional(),
-    hostedRun: mcpHostedRunSchema.optional(),
-    tools: z.array(z.object({ name: id, revision: digestSchema, reviewed: z.boolean(),
-      readOnly: z.boolean().optional(), destructive: z.boolean().optional(), costCents: centsSchema.max(0).optional(), review: toolReviewSchema.optional(), definition: z.string().max(32768).optional() }).strict()).max(1000).optional(),
-  })
-  .strict().refine(validCatalogueDates);
+export const mcpServerDiscoveredDataSchema = discoveredCatalogue.refine(validCatalogueDates);
+
+// A registered MCP server's tool list or schemas changed (found by a drift
+// check). The computer's own tools are a different event: toolset.changed.
+/** Compare the previous and new catalogue digests without requiring a copy of the tools. */
+export const mcpToolsChangedDataSchema = z
+  .object({ serverId: id, previousSchemaDigest: digestSchema, newSchemaDigest: digestSchema,
+    catalogue: mcpServerDiscoveredDataSchema.optional() })
+  .strict();

@@ -1,6 +1,12 @@
+/** @file Check integration settings and saved tool policies before the browser displays them. */
 import { recordIdSchema } from '@opencrane/events/ids';
-import { hostedImageCheckedSchema, mcpConfigurationObservationSchema,
-  mcpPublicationIntentDataSchema } from '@opencrane/events';
+import { hostedImageCheckedSchema, mcpConfigurationObservationSchema } from '@opencrane/events';
+import {
+  ToolMode,
+  accountModeSchema,
+  toolModeSchema,
+} from '@opencrane/events-tools-catalogue/modes';
+import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { z } from 'zod';
 import { appendReceiptSchema } from './append-receipt.ts';
@@ -45,9 +51,22 @@ export type SharedStateKind = z.infer<typeof sharedStateKindSchema>;
 export type IntegrationRow = z.infer<typeof integrationRowSchema>;
 export type IntegrationsResponse = z.infer<typeof integrationsResponseSchema>;
 
+const freeOfCharge = z.literal(0);
+const suggestedMode = z.enum([ToolMode.Allow, ToolMode.Ask]);
+const policyTool = z.object({
+  name: z.string(),
+  revision: z.string(),
+  reviewed: z.boolean(),
+  readOnly: z.boolean(),
+  costCents: freeOfCharge.optional(),
+  mode: toolModeSchema,
+  suggestion: suggestedMode,
+});
+
+/** Read a server policy with its saved choices and the narrower suggestions shown at review. */
 export const toolPolicySchema = z.object({
   silo: z.string().nullable().default(null), serverId: z.string().nullable().default(null),
-  connectionId: z.string().nullable(), accountMode: z.enum(['none', 'personal', 'company']).nullable(),
+  connectionId: z.string().nullable(), accountMode: accountModeSchema.nullable(),
   identityTool: z.string().min(1).max(128).optional(),
   startupReviewRequired: z.boolean().optional(), rejected: z.boolean().optional(),
   published: z.boolean(),
@@ -63,8 +82,7 @@ export const toolPolicySchema = z.object({
   previousCatalogue: mcpServerDiscoveredDataSchema.nullable().default(null),
   checkedAt: z.iso.datetime().nullable().default(null),
   expiresAt: z.iso.datetime().nullable().default(null),
-  tools: z.array(z.object({ name: z.string(), revision: z.string(), reviewed: z.boolean(),
-    readOnly: z.boolean(), costCents: z.literal(0).optional(), mode: z.enum(['allow', 'ask', 'block']), suggestion: z.enum(['allow', 'ask']) })),
+  tools: z.array(policyTool),
 });
 export type ToolPolicy = z.infer<typeof toolPolicySchema>;
 
@@ -117,6 +135,7 @@ const savedPublicationFact = z.strictObject({
   stage: z.enum(['read', 'preparation', 'observation', 'receipt']).optional(),
   reason: z.enum(['unavailable', 'not_prepared', 'not_current', 'deadline', 'not_observed']).optional(),
 });
+/** Check the installation and account facts shown with an integration's access settings. */
 export const integrationFactsSchema = z.strictObject({
   serverId: factId, loadedAt: factDate,
   installed: z.strictObject({
@@ -125,7 +144,7 @@ export const integrationFactsSchema = z.strictObject({
   }),
   connected: z.strictObject({
     status: z.enum(['unknown', 'no_account_required', 'verification_unavailable']),
-    accountMode: z.enum(['none', 'personal', 'company']).nullable(),
+    accountMode: accountModeSchema.nullable(),
     connectionId: factId.nullable(), checkedAt: factDate.nullable(),
   }),
   allowedFor: z.strictObject({

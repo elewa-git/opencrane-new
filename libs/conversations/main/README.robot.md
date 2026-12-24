@@ -4,6 +4,8 @@ For people, read [README.md](README.md) first.
 
 ## Private replies
 
+Import `computerFrameSchema` from `@opencrane/conversations/computer-frame`
+and `ComputerFrame` from `@opencrane/conversations/computer-frame/types`.
 Use [`computerFrameSchema`](src/turns/computer-frame.ts) on a decoded Computer
 message. It checks only the string `type` and returns the original object.
 Keep every field so the next validator can reject extra data. A type alone

@@ -3,9 +3,12 @@ import {
   agentTurnFailedDataSchema,
   conversationCreatedDataSchema,
   messagePostedDataSchema,
-  siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events';
-import { memberRemovedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import {
+  memberRemovedDataSchema,
+  memberJoinedDataSchema,
+  siloOwnerBootstrappedDataSchema,
+} from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 

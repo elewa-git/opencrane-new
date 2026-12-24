@@ -11,10 +11,12 @@ with the arrow keys. The calling page decides when to open or close each panel.
 
 ## Main files
 
-[Side drawer](hinge-drawer.component.ts) and [modal sheet](modal-sheet.component.ts)
-share a [panel template](overlay-panel.html) and [layout](overlay.css).
-The [navigation menu](navigation-menu.component.ts) has its own template.
-All three use the [overlay directive](overlay.ts) to manage keyboard focus.
+The [panel component](overlay-panel.component.ts) serves both the side drawer
+and modal sheet. Its [template](overlay-panel.component.html) places the body
+and footer in the same order for each. [Panel styles](overlay-panel.component.css)
+use the host element to choose between the two layouts.
+The [navigation menu](menu/README.md) has its own template.
+All three use the [overlay directive](overlay/README.md) to manage keyboard focus.
 
 ## How it connects
 
@@ -25,8 +27,8 @@ Panels share [control styles](../controls.css) with chat attachments.
 
 ## How to run or test it
 
-Run the [dialog tests](overlay.spec.ts) from the repository root.
+Run the [dialog tests](overlay/overlay.spec.ts) from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='app/elements/dialogs/overlay.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/elements/dialogs/overlay/overlay.spec.ts'
 ```

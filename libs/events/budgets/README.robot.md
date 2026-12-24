@@ -1,0 +1,34 @@
+# Budget record contracts
+
+## Limits and periods
+
+Use `@opencrane/events-budgets/limits`. A global ceiling omits `scopeId`.
+A paying group or assistant ceiling requires it. The period start includes
+a time zone. Only global stops support a daily limit.
+
+`budgetExhaustedDataSchema` reads the original scope alone, one to four
+reasons with optional work, or an existing `stopId` with the affected work.
+Work always names both a conversation and a turn. Each detailed reason records
+the period, configuration, ceiling, amount settled, amount reserved and
+attempted cost in cents.
+
+## Allowances and stops
+
+Use `@opencrane/events-budgets/roots`. A root allowance is an integer from
+1 to 1,000 cents. A stop caused by an earlier event names its subject, positive
+position and event id. Other stop records identify a failed allowance check,
+a ceiling stop or an exceeded reservation. `budgetCallRetrySchema` accepts
+older reservations without a dispatch marker, expiry or retry hashes.
+
+## Reservations and settlements
+
+Use `@opencrane/events/budget-reservations` for `budgetReservedDataSchema`
+and `budgetCallDispatchAdmittedDataSchema`. Both need the
+[provider binding](../main/src/turn-binding.ts) from Events. A model request
+can omit that binding or carry both the provider and its positive sequence.
+
+Use `@opencrane/events-budgets/settlements` for `budgetReservationExpiredDataSchema`
+and `budgetSettledDataSchema`. Expiry closes the reservation to new sends.
+A settlement with `not_dispatched` has zero cost. Usage evidence is allowed
+only for a positive charge and follows the [model usage](../models/usage/README.md)
+contract. The writer validates costs against the price table.

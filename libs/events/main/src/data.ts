@@ -1,14 +1,9 @@
-import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
-import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
-import { budgetCallRetrySchema } from './budget-root.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
@@ -30,8 +25,6 @@ import { routineApprovalBindingSchema } from './routine-approval.ts';
 // - tool arguments and commands travel only as a sha-256 digest, and
 //   credentials only as a `secretRef`, never a token or password value.
 import { z } from 'zod';
-
-const tokenId = z.string().regex(/^token:[A-Za-z0-9_-]+$/, 'tokenId must be a reference, never a token value');
 
 // Encrypted text is standard base64 (RFC 4648, "=" padded), never plaintext.
 // A sentence fails outright (spaces, commas), base64url is refused so a
@@ -115,78 +108,6 @@ export const assistantSettingsChangedDataSchema = z
     changedBy: id,
     active: z.boolean().optional(),
     changedFields: z.array(z.enum(['model', 'persona', 'tools', 'active'])).min(1),
-  })
-  .strict();
-
-export const computerClaimedDataSchema = z
-  .object({ assistantId: id, computerId: id, sandboxUid: id.optional(), generation: z.int().positive(), tokenId })
-  .strict();
-
-export const computerReadyDataSchema = z.object({ assistantId: id, computerId: id, generation: z.int().positive().optional(), podUid: id.optional(), sandboxUid: id.optional() }).strict();
-
-export const computerSuspendedDataSchema = z
-  .object({ assistantId: id, computerId: id, snapshotId: id.optional() })
-  .strict();
-
-export const computerResumedDataSchema = z
-  .object({ assistantId: id, computerId: id, tokenId, generation: z.int().positive().optional(), snapshotId: id.optional() })
-  .strict();
-
-export const computerLostDataSchema = z.object({ assistantId: id, computerId: id }).strict();
-
-export const computerRetiredDataSchema = z.object({ assistantId: id, computerId: id }).strict();
-
-export const takeoverStartedDataSchema = z
-  .object({ assistantId: id, computerId: id, requestedBy: id })
-  .strict();
-
-export const takeoverEndedDataSchema = z
-  .object({ assistantId: id, computerId: id, endedBy: id })
-  .strict();
-
-// A computer profile is one computer image plus the Codex built-in tool
-// settings that go with it. Publishing a profile whose tools
-// differ is `toolset.changed`; it is about the computer's own tools, not about a
-// registered MCP server (that is mcp.tools_changed). It goes on the profile's own
-// stream, `toolset-<profile>`, not on a computer's stream: one admin command
-// changes every computer that uses the profile, and a command appends to one
-// stream only. The event holds the whole profile as it now stands, not a
-// difference, so replay rebuilds the `toolsets` projection from events alone.
-// Nothing free-form travels in it: the image is named by its digest, the
-// programs and runtimes inside it (CLI programs, local stdio MCP such as
-// Playwright) by one digest of their inventory, and each built-in tool by a
-// fixed name.
-const imageDigestSchema = z
-  .string()
-  .regex(/^sha256:[0-9a-f]{64}$/, 'expected an image digest such as "sha256:<64 hex>", not a tag');
-
-// A plain version number such as "0.46.0", with an optional pre-release part.
-const codexVersionSchema = z
-  .string()
-  .max(64)
-  .regex(/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/, 'expected a version such as "0.46.0"');
-
-// The Codex built-in tools an admin can switch on or off. A tool not named here
-// is refused until someone has decided how the gateway treats it (a hosted tool
-// such as web_search is allowed or stripped by the gateway on the model request).
-const builtInToolSchema = z.enum(['shell', 'apply_patch', 'web_search', 'view_image', 'spawn_agent']);
-const builtInToolSettingSchema = z.object({ tool: builtInToolSchema, enabled: z.boolean() }).strict();
-
-export const toolsetChangedDataSchema = z
-  .object({
-    profileId: id,
-    imageDigest: imageDigestSchema,
-    codexVersion: codexVersionSchema,
-    // One entry per tool at most, so the same tool cannot be both on and off.
-    builtInTools: z
-      .array(builtInToolSettingSchema)
-      .min(1)
-      .refine(
-        (settings) => new Set(settings.map((setting) => setting.tool)).size === settings.length,
-        'each built-in tool may be listed once',
-      ),
-    inventoryDigest: digestSchema,
-    publishedBy: id,
   })
   .strict();
 
@@ -315,10 +236,6 @@ export const toolApprovalRequestedDataSchema = z.object({
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
 
-export const approvalExpiredDataSchema = z.object({ approvalId: id }).strict();
-
-export const approvalUsedDataSchema = z.object({ approvalId: id, permitId: id }).strict();
-
 export const effectUncertainDataSchema = z
   .object({ permitId: id, computerId: id, reason: z.enum(['settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure']) })
   .strict();
@@ -355,44 +272,6 @@ export const mcpDispatchAdmittedDataSchema = z.strictObject({
   schemaDigest: digestSchema, generation: recordIdSchema,
 });
 
-export const mcpServerReviewedDataSchema = z.object({
-  serverId: id, catalogueDigest: digestSchema, connectionId: id,
-  accountMode: z.enum(['none', 'personal', 'company']),
-  identityTool: z.string().min(1).max(128).optional(),
-  policyRevision: z.int().nonnegative(), reviewedBy: id,
-  tools: z.array(z.object({ name: id, revision: digestSchema, reviewDigest: digestSchema,
-    mode: z.enum(['allow', 'ask', 'block']) }).strict()).max(1000),
-}).strict();
-
-export const mcpServerRejectedDataSchema = z
-  .object({ serverId: id, reason: reasonCodeSchema })
-  .strict();
-
-export const mcpToolModeSetDataSchema = z
-  .object({ serverId: id, toolName: id, connectionId: id.optional(), toolRevision: digestSchema.optional(), mode: z.enum(['allow', 'ask', 'block']), setBy: id })
-  .strict();
-
-export const mcpPublicationIntentDataSchema = z.strictObject({
-  serverId: id, publishedBy: id, commandId: id,
-  expectedSequence: z.int().nonnegative(), reviewRevision: z.int().positive(),
-  fragmentDigest: digestSchema,
-});
-export const mcpServerPublishedDataSchema = z.union([
-  mcpPublicationIntentDataSchema,
-  z.strictObject({ serverId: id, publishedBy: id }),
-]);
-
-export const mcpServerUnpublishedDataSchema = z
-  .object({ serverId: id, unpublishedBy: id })
-  .strict();
-
-// A registered MCP server's tool list or schemas changed (found by a drift
-// check). The computer's own tools are a different event: toolset.changed.
-export const mcpToolsChangedDataSchema = z
-  .object({ serverId: id, previousSchemaDigest: digestSchema, newSchemaDigest: digestSchema,
-    catalogue: mcpServerDiscoveredDataSchema.optional() })
-  .strict();
-
 export const grantGivenDataSchema = z
   .object({
     resourceType: id,
@@ -408,79 +287,6 @@ export const grantRevokedDataSchema = z
     granteeKind: z.enum(['member', 'team', 'assistant']).optional(), revokedBy: id })
   .strict();
 
-
-// --- Budgets (single-writer actor per silo) -----------------------------
-
-// A ceiling or exhaustion applies to one scope: the whole silo ("global",
-// no scopeId), one paying group, or one assistant (those two must name
-// which one). Three strict shapes keyed on `scope` make "assistant with no
-// scopeId" and "global with a scopeId" invalid instead of silently legal.
-const ceilingFields = { ceilingCents: centsSchema, dailyCeilingCents: centsSchema.optional(), setBy: id };
-export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global'), ...ceilingFields, defaultPayingGroupId: id.optional() }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id, ...ceilingFields }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id, ...ceilingFields }).strict(),
-]);
-
-// A single call identity binds later usage to the original paying group and assistant.
-// Earlier events carried a hold in amountCents. New calls always record zero.
-const reservedModelCallDataSchema = optionalProviderTurnBindingSchema.safeExtend({
-  requestId: id.optional(), model: id, priceTableId: id,
-  computerId: id, assistantId: id, requesterId: id, conversationId: id,
-  generation: z.int().nonnegative().optional(),
-  turnId: id, threadId: id, payingGroupId: id.optional(), contextDigest: digestSchema,
-});
-export const budgetReservedDataSchema = budgetCallRetrySchema.extend({
-  reservationId: id, permitId: id, amountCents: centsSchema, rootId: id.optional(),
-  payingGroupId: id, assistantId: id, modelCall: reservedModelCallDataSchema.optional(),
-}).strict();
-
-export const budgetReservationExpiredDataSchema = z.object({ reservationId: id }).strict();
-
-export const budgetCallDispatchAdmittedDataSchema = z.object({
-  callId: id, decisionId: id, bodyDigest: digestSchema, reservationId: id.optional(),
-  rootId: id.optional(),
-  modelCall: reservedModelCallDataSchema.safeExtend({ payingGroupId: id }),
-}).strict();
-
-export const budgetSettledDataSchema = z
-  .object({ reservationId: id, permitId: id, settledCents: centsSchema,
-    usage: modelUsageSchema.optional(),
-    outcome: z.enum(['not_dispatched', 'unknown']).optional() })
-  .strict()
-  .refine(data => data.settledCents > 0 || !data.usage, 'Only charged calls carry pricing evidence')
-  .refine(data => data.outcome !== 'not_dispatched' || data.settledCents === 0, 'Undispatched calls have no cost');
-
-export const budgetPeriodStartedDataSchema = z
-  .object({ periodStart: z.iso.datetime({ offset: true }) })
-  .strict();
-
-const stopFields = {
-  kind: z.enum(['daily', 'monthly']),
-  reason: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
-  periodStart: z.iso.datetime({ offset: true }), resetAt: z.iso.datetime({ offset: true }),
-  ceilingCents: centsSchema, settledCents: centsSchema, reservedCents: centsSchema,
-  attemptedBoundCents: centsSchema, configurationId: id,
-};
-export const budgetStopReasonSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global'), ...stopFields }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id, ...stopFields,
-    kind: z.literal('monthly') }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id, ...stopFields,
-    kind: z.literal('monthly') }).strict(),
-]);
-const legacyBudgetExhaustedSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global') }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id }).strict(),
-]);
-const budgetStoppedWorkSchema = z.object({ conversationId: id, turnId: id }).strict();
-export const budgetExhaustedDataSchema = z.union([
-  legacyBudgetExhaustedSchema,
-  z.object({ reasons: z.array(budgetStopReasonSchema).min(1).max(4),
-    work: budgetStoppedWorkSchema.optional() }).strict(),
-  z.object({ stopId: id, work: budgetStoppedWorkSchema }).strict(),
-]);
 
 // --- Company brain -------------------------------------------------------
 
@@ -549,28 +355,3 @@ const nativeTurnClosed = nativeTurnStarted.safeExtend({
   status: z.enum(['completed', 'failed', 'cancelled']),
 });
 export const computerTurnClosedDataSchema = z.union([chatTurnClosed, nativeTurnClosed]);
-
-// Admission is separate from the later observed outcome. Unverified callers have no asserted identity.
-export const decisionRecordedDataSchema = z.object({
-  callId: z.string().refine(isToolCallText).optional(),
-  logicalRequestId: digestSchema.optional(), serverId: id.optional(), toolName: id.optional(),
-  requestId: id, requesterId: id.optional(), assistantId: id.optional(),
-  conversationId: id.optional(), turnId: id.optional(), permitId: id.optional(),
-  route: z.enum(DecisionRoute),
-  outcome: z.enum(DecisionOutcome),
-  reason: reasonCodeSchema, contextDigest: digestSchema,
-  release: credentialReleaseSchema.optional(),
-}).strict();
-
-// A view is a lease, never permission to control the desktop.
-export const computerViewDataSchema = z.object({ sessionId: id, conversationId: id, computerId: id,
-  assistantId: id, memberId: id, generation: z.int().positive(), expiresAt: z.iso.datetime({ offset: true }) }).strict();
-export const computerViewStoppedDataSchema = computerViewDataSchema.extend({ reason: z.enum([
-  'disconnected', 'access_changed', 'expired', 'protocol', 'slow_viewer', 'upstream', 'shutdown', 'unavailable',
-]) });
-
-export const computerViewRefusedDataSchema = z.object({
-  attemptId: id,
-  reason: z.enum(['admission', 'upgrade', 'capacity', 'unavailable']),
-  conversationId: id.optional(),
-}).strict();

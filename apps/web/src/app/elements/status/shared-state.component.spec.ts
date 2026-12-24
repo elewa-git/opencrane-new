@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { fixtureElement as rootOf } from '../../../../test/support/fixture-element';
-import { SharedStateComponent, type PresentationState } from './shared-state.component';
+import { SharedStateComponent } from './shared-state.component';
+import type { PresentationState } from '../../core/presentation.types';
 
 function create(kind: PresentationState): ComponentFixture<SharedStateComponent> {
   const fixture = TestBed.createComponent(SharedStateComponent);

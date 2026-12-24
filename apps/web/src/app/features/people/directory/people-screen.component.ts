@@ -5,8 +5,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { PeopleStore } from '../../../../../state/people/people.store';
 import { Tab } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
@@ -17,7 +17,7 @@ import { InvitePanelComponent } from '../elements/invite/invite-panel.component'
 /** Connect the selected tab and open drawers to the directory store. */
 @Component({
   selector: 'oc-people-screen',
-  imports: [SharedStateComponent, HingeDrawerComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
+  imports: [SharedStateComponent, OverlayPanelComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
   templateUrl: './people-screen.component.html', styleUrl: './people-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

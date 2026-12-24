@@ -1,3 +1,7 @@
+/** @file Match the tool request and current turn to the silo's saved tool policy. */
+import {
+  callSchema, decodedJson, metadataSchema, parseMcpCall, toolCallMethod, toolProtocolVersion,
+} from '@opencrane/protocol-tools-requests/call';
 import { effectiveToolMode } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
@@ -6,59 +10,23 @@ import type { GatewayAcknowledgement } from '@opencrane/events';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { isToolCallText } from '@opencrane/events/tool-call';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store';
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import type { PersonalToolContext } from './personal-account.ts';
 
-const version = '2026-07-28';
-const boundedText = z.string().max(200);
-const clientInfoSchema = z.object({
-  name: boundedText, version: boundedText, title: boundedText.optional(),
-}).strict();
-function boundedMetadataEntries(value: Record<string, unknown>) {
-  return Object.keys(value).length <= 32;
-}
-function boundedCapabilities(value: Record<string, unknown>) {
-  return boundedMetadataEntries(value) && JSON.stringify(value).length <= 16_384;
-}
-const metadataSchema = z.object({
-  'io.modelcontextprotocol/protocolVersion': z.literal(version),
-  'io.modelcontextprotocol/clientCapabilities':
-    z.record(z.string(), z.unknown()).refine(boundedCapabilities),
-  'io.modelcontextprotocol/clientInfo': clientInfoSchema.optional(),
-  threadId: boundedText.min(1),
-  callId: z.string().refine(isToolCallText),
-  sessionId: boundedText.min(1).optional(),
-  windowId: z.string().min(1).max(402).optional(),
-  itemId: boundedText.min(1).optional(),
-  progressToken: z.union([z.int(), boundedText]).optional(),
-  'x-codex-turn-metadata': z.record(z.string().max(200),
-    z.union([z.string().max(2000), z.number(), z.boolean()])).refine(boundedMetadataEntries).optional(),
-}).strict();
-const callSchema = z.object({
-  jsonrpc: z.literal('2.0'),
-  id: z.union([boundedText, z.int()]),
-  method: z.literal('tools/call'),
-  params: z.object({
-    name: boundedText.min(1),
-    arguments: z.record(z.string(), z.unknown()),
-    _meta: metadataSchema,
-  }).strict(),
-}).strict();
 export async function mcpPolicy(store: EventStore, silo: string, server: string,
   connection: string, parsed: ReturnType<typeof parseMcpCall>,
   headers: IncomingHttpHeaders, deadline = Infinity,
   acknowledged?: () => GatewayAcknowledgement | null,
   personal?: PersonalToolContext) {
   const { call, args } = parsed;
-  if (headers['mcp-protocol-version'] !== version ||
+  if (headers['mcp-protocol-version'] !== toolProtocolVersion ||
       headers['mcp-method'] !== call.method || headers['mcp-name'] !== call.params.name) {
     throw new Error('MCP protocol refused');
   }
@@ -155,43 +123,6 @@ function reviewMetadata(rows: StoredEvent[], name: string,
     ...(kind === 'remote' ? { locator } : {}) };
 }
 
-function plain(node: JsonValue): unknown {
-  if (node.kind === 'number') {
-    return Number(node.canonical);
-  }
-  if (node.value instanceof Map) {
-    const entries = [...node.value];
-    const values = entries.map(plainEntry);
-    return Object.fromEntries(values);
-  }
-  if (Array.isArray(node.value)) {
-    return node.value.map(plain);
-  }
-  return node.value;
-}
-
-function plainEntry([name, node]: [string, JsonValue]): [string, unknown] {
-  return [name, plain(node)];
-}
-
-export function parseMcpCall(body: string) {
-  const parsed = losslessJson(body);
-  if (!(parsed.value instanceof Map) || parsed.value.get('jsonrpc')?.kind !== 'string') {
-    throw new Error('JSON-RPC object required');
-  }
-  // Convert numbers for schema checks while keeping argument number text for approval binding.
-  const call = callSchema.parse(plain(parsed));
-  const params = parsed.value.get('params');
-  const args = params?.value instanceof Map ? params.value.get('arguments') : undefined;
-  if (!(params?.value instanceof Map) || params.value.get('name')?.kind !== 'string') {
-    throw new Error('Tool name must be a string');
-  }
-  if (!args || !(args.value instanceof Map)) {
-    throw new Error('Object arguments required');
-  }
-  return { call, args };
-}
-
 const memoryDiscovery = callSchema.extend({
   method: z.enum(['server/discover', 'tools/list']),
   params: z.strictObject({ _meta: metadataSchema }),
@@ -217,7 +148,7 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
     throw new Error('Memory request refused');
   }
   const parsed = losslessJson(raw);
-  const discovery = memoryDiscovery.safeParse(plain(parsed));
+  const discovery = memoryDiscovery.safeParse(decodedJson(parsed));
   let request;
   let input;
   if (discovery.success) {
@@ -236,15 +167,15 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
       throw new Error('Memory tool refused');
     }
   }
-  const name = request.method === 'tools/call' ? request.params.name : '';
-  if (headers['mcp-protocol-version'] !== version ||
+  const name = request.method === toolCallMethod ? request.params.name : '';
+  if (headers['mcp-protocol-version'] !== toolProtocolVersion ||
       headers['mcp-method'] !== request.method || (headers['mcp-name'] ?? '') !== name) {
     throw new Error('Memory protocol refused');
   }
   return { request, input, bodyDigest: parsed.digest, headers };
 }
 
-function requireOfferedMode(mode: unknown) {
+function requireOfferedMode(mode: IncomingHttpHeaders['x-opencrane-tool-mode']) {
   if (mode !== undefined && mode !== '' && mode !== 'allow' && mode !== 'ask') {
     throw new Error('MCP turn mode refused');
   }
@@ -256,16 +187,4 @@ function expectedApprovalId(headers: IncomingHttpHeaders) {
     throw new Error('MCP approval id refused');
   }
   return value;
-}
-
-export function requireMcpThread(call: ReturnType<typeof parseMcpCall>['call'], thread: string) {
-  // Check both request thread references against the signed turn before reading tool policy.
-  const metadata = call.params._meta;
-  const metadataThread = metadata['x-codex-turn-metadata']?.['thread_id'];
-  if (metadata.threadId !== thread) {
-    throw new Error('MCP thread refused');
-  }
-  if (metadataThread !== undefined && metadataThread !== thread) {
-    throw new Error('MCP metadata thread refused');
-  }
 }

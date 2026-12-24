@@ -70,6 +70,14 @@ export const memberJoinedDataSchema = z.strictObject({
   identity: identity.optional(),
 });
 
+/** Require a verified identity for the first owner without accepting an invitation. */
+export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
+  invitationId: true, personalAssistant: true,
+}).extend({
+  memberId: z.literal('bootstrap-owner'), role: z.literal('owner'),
+  identity: z.object({ issuer: z.url(), sub: z.string().min(1) }).strict(),
+}).strict();
+
 /** Record both roles and the person who made the change. */
 export const memberRoleChangedDataSchema = z.strictObject({
   memberId: id,

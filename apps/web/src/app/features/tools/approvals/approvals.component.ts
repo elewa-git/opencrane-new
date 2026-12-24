@@ -1,25 +1,28 @@
+/** @file Show tool requests in a conversation and pass the viewer’s choices to approval state. */
+
 import {
   ChangeDetectionStrategy, Component, ElementRef, afterEveryRender, inject,
   input, output, type OnDestroy,
 } from '@angular/core';
-import { personalToolChoiceSchema, type ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalCard } from '@opencrane/protocol';
 import { ApprovalCardsStore } from '../../../../../state/tools/approvals/approval-cards.store';
 import {
-  ApprovalStatus, Decision,
+  ApprovalStatus, CardState, Decision, LastingChoice,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ApprovalLedgerComponent } from './approval-ledger.component';
-import { ApprovalTerminalLineComponent } from './approval-terminal-line.component';
-import { ApprovalPresentation } from './approval-presentation';
-import { ApprovalDecisionStatusComponent } from './approval-decision-status.component';
-import { ApprovalFocus } from './approval-focus';
+import { ApprovalLedgerComponent } from './elements/ledger/approval-ledger.component';
+import { ApprovalTerminalLineComponent } from './elements/outcome/approval-terminal-line.component';
+import { ApprovalPresentation } from './elements/approval-presentation';
+import { ApprovalDecisionStatusComponent } from './elements/approval-decision-status.component';
+import { ApprovalFocus } from './elements/approval-focus';
 
+/** Keep each conversation’s review drawer and focus together with its approval cards. */
 @Component({
   selector: 'oc-approval-cards',
   imports: [
-    HingeDrawerComponent, SharedStateComponent, ApprovalLedgerComponent, ApprovalTerminalLineComponent,
+    OverlayPanelComponent, SharedStateComponent, ApprovalLedgerComponent, ApprovalTerminalLineComponent,
     ApprovalDecisionStatusComponent,
   ],
   templateUrl: './approvals.component.html',
@@ -29,14 +32,20 @@ import { ApprovalFocus } from './approval-focus';
 })
 export class ApprovalsComponent implements OnDestroy
 {
+  /** Open the request list for this conversation. */
   readonly conversationId = input.required<string>();
+  /** Offer actions only to the viewer entitled to decide. */
   readonly viewerId = input.required<string>();
+  /** Hide decisions for requests whose turns have stopped. */
   readonly stoppedTurnIds = input<string[]>([]);
+  /** Notify the workspace when a request needs this viewer’s attention. */
   readonly waitingOnViewer = output<boolean>();
 
+  /** Use the saved approval state for the card and its detail drawer. */
+  protected readonly saved = CardState;
   protected readonly status = ApprovalStatus;
   protected readonly decision = Decision;
-  protected readonly mode = personalToolChoiceSchema.shape.mode.enum;
+  protected readonly mode = LastingChoice;
   private readonly details = new ApprovalDrawerStore();
   protected readonly drawer = this.details.current;
 
@@ -108,8 +117,9 @@ export class ApprovalsComponent implements OnDestroy
       drawer.opener.focus();
       return;
     }
-    if (drawer && this.focus.terminalButton(drawer.approvalId)) {
-      this.focus.terminalButton(drawer.approvalId)?.focus();
+    const result = drawer && this.focus.terminalButton(drawer.approvalId);
+    if (result) {
+      result.focus();
       return;
     }
     this.focus.requestTranscriptFocus();

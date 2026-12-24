@@ -2,31 +2,31 @@
   [attr.role]="announce() ? 'status' : null" [attr.aria-live]="announce() ? 'polite' : null">
   <span class="glyph" data-glyph aria-hidden="true">
     @switch (glyph()) {
-      @case ('not_configured') { <span class="empty"></span> }
-      @case ('dot') { <span class="dot"></span> }
-      @case ('spinner') { <span class="spinner"></span> }
-      @case ('check') {
+      @case (symbols.NotConfigured) { <span class="empty"></span> }
+      @case (symbols.Dot) { <span class="dot"></span> }
+      @case (symbols.Spinner) { <span class="spinner"></span> }
+      @case (symbols.Check) {
         <svg viewBox="0 0 16 16"><path d="m3.2 8.4 3 3 6.6-6.8" /></svg>
       }
-      @case ('failed') {
+      @case (symbols.Failed) {
         <svg viewBox="0 0 16 16"><path d="m4.3 4.3 7.4 7.4m0-7.4-7.4 7.4" /></svg>
       }
-      @case ('unknown') { <span class="question">?</span> }
-      @case ('access_changed') {
+      @case (symbols.Unknown) { <span class="question">?</span> }
+      @case (symbols.AccessChanged) {
         <svg viewBox="0 0 16 16">
           <rect x="3.5" y="7" width="9" height="6.5" rx="1.4" />
           <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
         </svg>
       }
-      @case ('paused') {
+      @case (symbols.Paused) {
         <svg viewBox="0 0 16 16"><path d="M5.5 3.5v9m5-9v9" /></svg>
       }
-      @case ('block') {
+      @case (symbols.Block) {
         <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" />
           <path d="m4.1 11.9 7.8-7.8" /></svg>
       }
-      @case ('dash') { <span class="dash"></span> }
-      @case ('clock') {
+      @case (symbols.Dash) { <span class="dash"></span> }
+      @case (symbols.Clock) {
         <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6" />
           <path d="M8 5v3.2l2 1.4" /></svg>
       }

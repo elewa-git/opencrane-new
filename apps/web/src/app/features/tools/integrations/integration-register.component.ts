@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import type { IntegrationRow } from '@opencrane/protocol';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import {
   IntegrationRegisterStore, type Tab,

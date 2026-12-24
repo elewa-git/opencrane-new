@@ -1,4 +1,8 @@
+/** @file Issue short-lived view tickets and close open sessions when Server stops. */
 import { randomBytes } from 'node:crypto';
+
+import { ViewStop } from '@opencrane/events-computers/views';
+import type { ViewStopReason } from '@opencrane/events-computers/views.types';
 
 // Allow time to connect without keeping unused tickets indefinitely.
 const TICKET_TTL_MS = 15_000;
@@ -15,8 +19,6 @@ export type ViewTicket = {
   expires: number;
   redeemBy: number;
 };
-export type ViewStopReason = 'disconnected' | 'access_changed' | 'expired' | 'protocol'
-  | 'slow_viewer' | 'upstream' | 'shutdown' | 'unavailable';
 type StopSession = (reason: ViewStopReason) => void;
 
 export class ViewSessions {
@@ -83,7 +85,9 @@ export class ViewSessions {
   }
 
   async shutdown() {
-    for (const stop of this.stops) stop('shutdown');
+    for (const stop of this.stops) {
+      stop(ViewStop.Shutdown);
+    }
     this.tickets.clear();
     await Promise.all(this.audits);
   }

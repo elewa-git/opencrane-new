@@ -1,9 +1,10 @@
 /** @file Page through calls by reservation date, even when payment arrives in a later month. */
 
-import type { SpendingCallsQuery, SpendingCallsResponse } from '@opencrane/protocol';
+import { continuation, SpendingRestart } from '@opencrane/models-spending-cursors/calls';
+import type { SpendingCallsQuery, SpendingCallsResponse }
+  from '@opencrane/protocol-models-spending/types';
 import type { BudgetPageOptions } from '../budget-page.types.ts';
 import { readSpendingCalls, type SpendingCall } from './accounting.ts';
-import { continuation, SpendingRestart } from './spending-calls-cursor.ts';
 import { pageReplaced, spendingGeneration, spendingPageTimeoutMs } from './spending-page.ts';
 
 /** Show the reservation and recorded cost without including private call details. */

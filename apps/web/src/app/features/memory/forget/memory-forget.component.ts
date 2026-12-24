@@ -2,13 +2,13 @@
 import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } from '@angular/core';
 import { MemoryForgetStore } from '../../../../../state/memory/forget/memory-forget.store';
 import { ForgetState } from '../../../../../state/memory/forget/memory-forget.types';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import type { ForgetTarget } from './memory-forget.types';
 
 /** Present one review and return its own target with each action. */
 @Component({
   selector: 'oc-memory-forget',
-  imports: [ModalSheetComponent],
+  imports: [OverlayPanelComponent],
   templateUrl: './memory-forget.component.html',
   styleUrl: './memory-forget.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

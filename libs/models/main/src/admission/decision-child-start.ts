@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
-import { readBody } from './decision-request-body.ts';
+import { readBody } from '@opencrane/models-decision-request';
 import type { ChildStartHandler, DecisionRouteContext } from './decision-operations.types.ts';
 
 const requestSchema = z.strictObject({

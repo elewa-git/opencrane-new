@@ -28,7 +28,7 @@ the first problem. Closing the drawer leaves a submitted decision with the page.
 
 The [read and review states](spending.types.ts) distinguish a missing
 call, a temporary failure and a change of access. They reuse the final
-call outcomes in [Protocol](../../../../../libs/protocol/main/src/spending.types.ts).
+call outcomes in [Protocol](../../../../../libs/protocol/models/spending/src/spending.types.ts).
 A saved decision can still be waiting for the budget to apply it.
 
 The [page store](spending.store.ts) follows pending decisions by call ID.
@@ -51,9 +51,10 @@ only whole cents when entering a charge.
 
 The [page](../../../src/app/features/models/spending/README.md) asks for the
 budget separately from the list of calls. Only opening one call fetches its
-detailed evidence. [Protocol](../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
-checks the reply from [Server](../../../../server/README.md).
-The [euro formatter](../../../src/app/elements/spending-money.ts) also formats the
+detailed evidence. [Budget checks](../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
+and [call reviews](../../../../../libs/protocol/models/effects/README.md)
+check each reply from [Server](../../../../server/README.md).
+The [euro formatter](../spending-money.ts) also formats the
 amount in a review message.
 
 ## How to run or test it

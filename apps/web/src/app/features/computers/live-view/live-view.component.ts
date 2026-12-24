@@ -1,6 +1,5 @@
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
-import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
-import { CaptureStatusComponent } from '../capture-status.component';
+/** @file Display an authorised desktop and pass screenshot actions to the chat workspace. */
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,16 +13,22 @@ import {
   type OnChanges,
   type SimpleChanges,
 } from '@angular/core';
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import {
+  SharedStateComponent,
+} from '../../../elements/status/shared-state.component';
+import type { PresentationState } from '../../../core/presentation.types';
+import { CaptureStatusComponent } from '../capture-status.component';
 import { LiveViewStore } from '../../../../../state/computers/live-view/live-view.store';
 import {
+  ViewerNotice,
   ViewerState,
   type ViewerConstructor,
   type ViewerLoader,
 } from '../../../../../state/computers/live-view/live-view.types';
-import type { CaptureViewModel } from '../../../../../state/files/screenshots/screenshot-capture.types';
-
-const captureState = sharedStateKindSchema.enum;
+import {
+  CapturePhase, type CaptureViewModel,
+} from '../../../../../state/files/screenshots/screenshot-capture.types';
 
 /** Load noVNC only when someone has permission to watch the desktop. */
 async function loadViewer(): Promise<ViewerConstructor>
@@ -38,26 +43,36 @@ function viewerFactory()
   return loadViewer;
 }
 const viewerProvider = { factory: viewerFactory };
+/** Supply the desktop viewer when the store has permission to attach it. */
 export const LIVE_VIEWER = new InjectionToken<ViewerLoader>(
   'live viewer', viewerProvider,
 );
 
+/** Open a read-only desktop and return capture actions to the conversation. */
 @Component({
   selector: 'oc-live-view',
-  imports: [SharedStateComponent, CaptureStatusComponent, ModalSheetComponent],
+  imports: [SharedStateComponent, CaptureStatusComponent, OverlayPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-view.component.html',
   styleUrl: './live-view.component.css',
 })
 export class LiveViewComponent implements OnDestroy, OnChanges
 {
+  /** Ask for the desktop associated with this conversation. */
   readonly conversationId = input.required<string>();
+  /** Show the latest screenshot result for the selected conversation. */
   readonly capture = input<CaptureViewModel | undefined>();
+  /** Block concurrent screenshot actions while a request is in progress. */
   readonly captureBusy = input(false);
+  /** Show that the workspace is checking an uncertain save. */
   readonly captureChecking = input(false);
+  /** Offer a new request only when the previous one permits it. */
   readonly captureCanStart = input(true);
+  /** Ask the workspace to take a new screenshot. */
   readonly captureRequested = output<void>();
+  /** Ask the workspace to reuse the original request reference. */
   readonly captureRepeated = output<void>();
+  /** Ask the workspace to check Files before repeating an uncertain request. */
   readonly captureStatusChecked = output<void>();
   private readonly display = viewChild.required<ElementRef<HTMLElement>>('display');
   protected readonly ViewerState = ViewerState;
@@ -84,19 +99,7 @@ export class LiveViewComponent implements OnDestroy, OnChanges
   /** Choose the shared status message for the current connection. */
   protected viewState(): PresentationState
   {
-    const state = this.store.state();
-    if (state === ViewerState.Connecting)
-      return 'checking';
-    if (state === ViewerState.Viewing)
-      return 'ready';
-    if (state === ViewerState.Failed)
-      return 'failed';
-    if (state === ViewerState.Unavailable)
-      return 'refused';
-    if (state === ViewerState.AccessChanged) {
-      return 'access_changed';
-    }
-    return 'paused';
+    return ViewerNotice[this.store.state()];
   }
 
   /** Keep a previous conversation's desktop out of the next conversation. */
@@ -126,11 +129,12 @@ export class LiveViewComponent implements OnDestroy, OnChanges
   {
     if (this.captureBusy())
       return;
-    if (this.capture()?.kind === captureState.unknown) {
+    const capture = this.capture();
+    if (capture?.kind === CapturePhase.Unknown) {
       this.captureStatusChecked.emit();
       return;
     }
-    if (this.capture()?.kind === captureState.failed && this.capture()?.safeToRetry) {
+    if (capture?.kind === CapturePhase.Failed && capture.safeToRetry) {
       this.captureRepeated.emit();
     }
   }

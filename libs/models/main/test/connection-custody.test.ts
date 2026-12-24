@@ -7,6 +7,7 @@ import { OpenFgaClient } from '@openfga/sdk';
 import { MemberAccessRefused } from '@opencrane/people';
 import * as memberAuthority from '@opencrane/people';
 import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent';
+import { consentConfigurationWaits, consentWaits } from './support/consent-waits.ts';
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools';
@@ -861,15 +862,6 @@ async function checksAfterConsentWait(point: 'prepare' | 'read' | 'append' | 're
   }
   expect(JSON.stringify(rows)).not.toContain(material);
 }
-const consentWaits = [
-  ['prepare', 'removed'], ['prepare', 'rejoined'], ['prepare', 'disabled'],
-  ['prepare', 'policy'], ['prepare', 'configuration'], ['prepare', 'expiry'],
-  ['prepare', 'failure'], ['append', 'disabled'], ['append', 'failure'],
-  ['append', 'removed'], ['append', 'policy'],
-  ['readback', 'failure'], ['read', 'failure'], ['read', 'expiry'], ['read', 'removed'],
-  ['read', 'rejoined'], ['read', 'disabled'], ['read', 'configuration'],
-  ['read', 'policy'], ['read', 'profile'],
-] as const;
 it.each(consentWaits)('refuses private consent after %s waits across %s', checksAfterConsentWait);
 
 async function accessChangesDuringConfiguration(readNumber: number, change: string) {
@@ -887,10 +879,6 @@ async function accessChangesDuringConfiguration(readNumber: number, change: stri
   const rows = await history(events.store, test.subject, 'test');
   expect(rows).toHaveLength(readNumber === 2 ? 0 : 1);
 }
-const consentConfigurationWaits = [
-  [2, 'policy'], [3, 'policy'], [2, 'removed'], [3, 'removed'],
-  [2, 'disabled'], [3, 'disabled'],
-] as const;
 it.each(consentConfigurationWaits)(
   'rechecks private consent after configuration read %s across %s',
   accessChangesDuringConfiguration);

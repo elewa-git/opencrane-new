@@ -3,10 +3,10 @@ import { chatChangeSchema, type ChatConversation, type ChatRow } from '@opencran
 import { z } from 'zod';
 import type { Colleague } from './recipient-picker.types';
 import type { PendingClose } from './close-review.types';
-import { checkDirectChange, closeConversation } from './direct/chat-api';
-import { DirectResult } from './direct/chat-api.types';
-import { directColleagueById } from './direct/colleague-lookup';
-import { newDirectCommandId } from './direct/command-id';
+import { checkDirectChange, closeConversation } from './direct/requests/chat-api';
+import { DirectResult } from './direct/requests/chat-api.types';
+import { directColleagueById } from './direct/participants/colleague-lookup';
+import { newDirectCommandId } from './direct/requests/command-id';
 import { utcDateTime } from '../presentation';
 
 /** Keep a pending close in this tab across a page reload. */

@@ -59,7 +59,11 @@ connected yet.
 - Handles a person stopping a reply and manages tool approvals.
 - Sends [spending stops](../../../../libs/models/main/src/budgets/pending-budget-stops.ts)
   for unfinished turns before sending more work to the computer.
-- Uses [Tools](../../../../libs/tools/approvals/README.md) to check whether a call can be retried.
+- Checks [waiting calls](bridge-approvals.ts) independently. A slow approval cannot hold up
+  the others. A saved stop reaches the computer before the decision.
+- Uses [Tools](../../../../libs/tools/approvals/README.md) and a
+  [live reply](bridge-retained-call.ts) from the original computer to check whether a
+  call can be retried.
 - Shows saved Ask call status only to its requester. It checks saved non-dispatch
   proof against a private signal from the original computer before showing whether
   that call is still waiting.

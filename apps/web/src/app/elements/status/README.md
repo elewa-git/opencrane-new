@@ -13,20 +13,21 @@ Keep loading indicators decorative and respect the browser’s reduced motion se
 ## Main files
 
 [Status message](shared-state.component.ts) pairs each result with its symbol and
-actions. The [example page](state-specimen.component.ts) at `/org/states` shows
+actions. The [example page](../../features/organisation/states/README.md) at `/org/states` shows
 messages and animations outside the normal menus.
 
-[Flutter](flutter-loader.component.ts) and [grain](grain-loader.component.ts) show
-activity while work starts. The [folding indicator](fold-loader.component.ts)
+[Loading indicators](loaders/README.md) are decorative.
+[Flutter](loaders/flutter-loader.component.ts) and [grain](loaders/grain-loader.component.ts) show
+activity while work starts. The [folding indicator](loaders/fold-loader.component.ts)
 animates three coloured paper wings around a triangle. Its
-[styles](fold-loader.component.css) show a still fold for reduced motion.
+[styles](loaders/fold-loader.component.css) show a still fold for reduced motion.
 
 ## How it connects
 
 [Chat](../../features/conversations/workspace/README.md) supplies text while waiting for a reply.
 [Integrations](../../features/tools/integrations/README.md) and
 [Spending](../../features/models/spending/README.md) supply results and handle actions.
-The [presentation states](../../../../state/presentation.ts) give stores and the
+The [presentation states](../../core/presentation.types.ts) give stores and the
 component the same names for each outcome. These controls make no server requests.
 
 ## How to run or test it

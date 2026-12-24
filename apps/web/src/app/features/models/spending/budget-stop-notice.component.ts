@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import {
   BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-spending/values';
 
 import { BudgetStopStore } from '../../../../../state/models/spending/budget-stop.store';
 import type {
   StopReason, StoppedCall, StoppedExecution,
 } from '../../../../../state/models/spending/budget-stop.types';
-import { money } from '../../../elements/spending-money';
+import { money } from '../../../../../state/models/spending-money';
 
 @Component({
   selector: 'oc-budget-stop-notice',

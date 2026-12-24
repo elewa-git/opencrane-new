@@ -3,9 +3,9 @@ import {
 } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import { IntegrationDetailStore } from '../../../../../state/tools/integration-detail.store';
-import { IntegrationFactsComponent } from '../../../elements/integration-facts.component';
+import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { AddFlowStepsComponent } from '../elements/add-flow-steps.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import { AccountReviewComponent } from './account-review.component';

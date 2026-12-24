@@ -16,14 +16,25 @@ the events after the checkpoint up to the captured position, starting no
 earlier than the member’s history allows. The event reads use the remaining
 time. The two SQL queries have no separate deadline.
 
+## Which attempts can still run
+
+Read the states from the [approval card contract](../../protocol/main/src/approvals.ts).
+A denial, cancellation or expiry ends the call. When the outcome is uncertain,
+offer a retry only for a single attempt that can be proved unsent and is still
+held on the original computer. Recheck the deadline when its reply arrives.
+
 ## Read order
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
 The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
-The [reader](src/original-call-status.ts) accepts a deadline or
-`ActivityReadOptions`, with a ten-second default. It reads the approval,
+The [reader](src/original-call-status.ts) needs `ApprovalHistory` with the
+event store and silo, the request id and any live computer reply. Pass a
+deadline or `ActivityReadOptions` to share the caller’s time limit.
+Without either the reader uses ten seconds. It reads the approval,
 then the decision stream for each valid permit id, then the turn activity.
-A missing or mismatched observation leaves that attempt without a proven outcome.
+[Decision events](../../events/decisions/README.md) identify the saved permission
+and dispatch. Only an allowed MCP request can establish the outcome of a
+tool call. A missing or mismatched observation leaves the outcome unconfirmed.
 Use [the participant contract](../../protocol/tools/call-status/README.robot.md)
 for the fields in `OriginalCallStatus`.
 [Models](../../models/main/src/index.ts) supplies the approval and activity reads,
@@ -57,9 +68,15 @@ future and no more than five seconds away. Missing proof leaves retry `unknown`.
 ## Waiting calls
 
 The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
-`@opencrane/tools-approvals/waiting`. The [checks](src/waiting.ts) match
+`@opencrane/protocol-tools-call-status/waiting` to check the message and
+`@opencrane/tools-approvals/waiting` to check the recorded call.
+Import `Waiting`, `ApprovalPositions` and
+`CheckedApprovalPositions` from `@opencrane/tools-approvals/types`. A policy
+position is required once the service is known. The [checks](src/waiting.ts) match
 the approval, assistant, conversation and turn before the bridge reads
-the decision. A change in the approval, computer, conversation, participation
+the decision. The signal uses the participant's approval id and limits each
+saved chat and turn id to 200 characters. It cannot supply an outcome.
+A change in the approval, computer, conversation, participation
 or policy stream makes the bridge check again. Expiry also forces a check.
 Use the positions from before the read to notice a change during it.
 

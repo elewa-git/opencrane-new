@@ -2,7 +2,7 @@ export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
-import type { McpDispatchOptions } from '../src/mcp-dispatch.ts';
+import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -382,8 +382,9 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
         catch { return false; }
       });
     },
-    // Replay checks drain completed requests; crash checks explicitly request SIGKILL.
-    async restartActor() {
+    /** Replay the budget and reconnect the fixture to both replacement listeners. */
+    async restartActor()
+    {
       await gateway.stop();
       const decisionPort = Number(new URL(decision.url).port);
       await decision.close();
@@ -392,7 +393,9 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
       decision = await startTestDecision(actor, { jwks: { keys: [jwk] }, issuer, memory: tokens, conversationHistory },
         binding,
         { port: decisionPort, dispatchOptions });
-      options = { ...options, decisionUrl: decision.url, dispatchUrl: decision.dispatchUrl };
+      // Callers retain the options object when they send the old permit after a restart.
+      options.decisionUrl = decision.url;
+      options.dispatchUrl = decision.dispatchUrl;
       gateway = await startTestGateway(options);
     },
     async restart(signal: NodeJS.Signals = 'SIGTERM') { await gateway.stop(signal); gateway = await startTestGateway(options); },

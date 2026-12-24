@@ -1,9 +1,9 @@
 /** @file Prepare spending decisions and check the evidence an administrator enters. */
 
-import { EffectReason, EffectState } from '@opencrane/protocol';
+import { EffectReason, EffectState } from '@opencrane/protocol-models-spending/values';
 import { isRecordId } from '@opencrane/protocol-record-ids';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
-import { money } from '../../../src/app/elements/spending-money';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
+import { money } from '../spending-money';
 import {
   ResolutionViewState, type PendingResolution, type ResolutionCommand, type ResolutionView,
   type SentResolution,

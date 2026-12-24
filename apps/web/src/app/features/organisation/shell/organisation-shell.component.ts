@@ -4,9 +4,9 @@ import {
 } from '../../../../../state/navigation/organisation/organisation-pages';
 import type { OrganisationPage } from '../../../../../state/navigation/organisation/organisation-pages.types';
 import { OrganisationShellStore } from '../../../../../state/organisation/organisation-shell.store';
-import { BrandMarkComponent } from '../../../elements/brand-mark.component';
-import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { PaperSurface } from '../../../elements/paper';
+import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
+import { PaperSurface } from '../../../elements/appearance/paper';
 
 /** Frame the active organisation page with desktop and phone navigation. */
 @Component({

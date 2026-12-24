@@ -119,10 +119,11 @@ the attempts and their dates without disclosing tool arguments or results.
 
 ### Spending and saved outcomes
 
-[Budget replies](src/budgets.ts) tell Spending which limits were saved. A specific
-refusal lets an admin choose a different group or assistant without losing a draft.
-[The reply checks](README.robot.md#account-links-and-spending) distinguish it from
-a lost reply.
+[Spending pages](../models/spending/README.md) list charges and their history.
+[Call reviews](../models/effects/README.md) check evidence and saved decisions.
+[Budget replies](src/budgets.ts) confirm saved limits. After a
+[refused choice](README.robot.md#account-links-and-spending), an admin can pick another
+group or assistant without losing the draft. A lost reply leaves the result uncertain.
 
 [History](../record/history/README.md) can show who resolved a charge,
 when they decided and what amount they recorded.
@@ -147,5 +148,3 @@ const message = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
 - [Implementation](src/README.md), [tests](test/README.md) and [other libraries](../../README.md).
 - [Package contracts](README.robot.md) lists message fields and supported values.
 - [The domain map](../../../docs/architecture/areas.md) explains which code makes each decision.
-- [Server](../../../apps/server/README.md): the HTTP service.
-- [Why NATS holds the event log](../../../docs/adr/0001-event-store-nats-jetstream.md).

@@ -7,7 +7,8 @@ import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainData
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
+import { losslessJson } from '@opencrane/events/lossless-json';
+import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { authorityFence } from '@opencrane/authz';
 import { applyBudget, emptyBudget, type BudgetState } from '../state.ts';
 
@@ -217,9 +218,19 @@ function resolutionInput(raw: unknown): unknown {
   } catch { throw new Error('Invalid resolution JSON'); }
 }
 /** Reject fractional or unsafe numbers even inside nested evidence. */
-function integerNumbers(node: JsonValue): boolean {
-  if (node.kind === 'number') return /^(?:0|[1-9]\d*)$/u.test(node.canonical) && Number.isSafeInteger(Number(node.canonical));
-  if (node.value instanceof Map) return [...node.value.values()].every(integerNumbers);
-  if (Array.isArray(node.value)) return node.value.every(integerNumbers);
+function integerNumbers(node: JsonValue): boolean
+{
+  if (node.kind === JsonKind.Number)
+  {
+    const integer = /^(?:0|[1-9]\d*)$/u.test(node.canonical);
+    return integer && Number.isSafeInteger(Number(node.canonical));
+  }
+  if (node.value instanceof Map)
+  {
+    const fields = [...node.value.values()];
+    return fields.every(integerNumbers);
+  }
+  if (Array.isArray(node.value))
+    return node.value.every(integerNumbers);
   return true;
 }

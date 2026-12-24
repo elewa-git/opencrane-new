@@ -8,7 +8,7 @@ If a role later changes, the record carries both the old and new role.
 
 ## Where it fits
 
-This package belongs to the [Record domain](../../../../docs/architecture/areas.md#record).
+These [People events](../README.md) belong to the [Record domain](../../../../docs/architecture/areas.md#record).
 [People](../../../people/main/README.md) uses the checks when handling membership
 requests. The [event registry](../../main/src/identity-events.ts) uses them during
 replay. They run in memory, without a database or a network connection.
@@ -24,7 +24,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check the organisation name recorded when a silo is created.
+- Check the organisation name and the identity of the first owner when a silo is created.
 - Check an invitation, its acceptance, a role change or a removal.
 - Distinguish adding a member to a team from removing one.
 - Keep records from before identity checks and expiry dates readable.

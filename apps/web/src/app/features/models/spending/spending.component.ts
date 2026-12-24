@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
-import { BudgetScope } from '@opencrane/protocol';
+import { BudgetScope } from '@opencrane/protocol-models-spending/values';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 import { SpendingStore } from '../../../../../state/models/spending/spending.store';
 import {
@@ -10,7 +10,7 @@ import {
 import { OrgOpenAiConnectionComponent } from '../providers/org-openai-connection.component';
 import { ChatGptConnectionComponent } from '../../account/elements/connection/chatgpt-connection.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { BudgetLimitEditorComponent } from './budget-limit-editor.component';
 import { EffectResolutionDrawerComponent } from './effect-resolution-drawer.component';
 import { HeldEffectsListComponent } from './held-effects-list.component';

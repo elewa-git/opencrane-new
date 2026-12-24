@@ -1,3 +1,5 @@
+@import './transcript.css';
+
 :host { display: block; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 p, blockquote, ul, ol, .code-block, .a2ui { margin: 0 0 12px; }
 p, blockquote { white-space: pre-wrap; }

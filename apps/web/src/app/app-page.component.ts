@@ -16,7 +16,7 @@ import { DirectChatComponent } from './features/conversations/direct/direct-chat
 import { ConversationsComponent } from './features/conversations/conversations.component';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedStateComponent } from './elements/status/shared-state.component';
-import { StateSpecimenComponent } from './elements/status/state-specimen.component';
+import { StateSpecimenComponent } from './features/organisation/states/state-specimen.component';
 import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
 import { OverviewComponent } from './features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage,

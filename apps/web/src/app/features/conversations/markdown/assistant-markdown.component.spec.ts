@@ -1,7 +1,8 @@
+import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { AssistantMarkdownComponent } from './assistant-markdown.component';
-import { MERMAID_RENDERER } from './mermaid-diagram.component';
+import { MERMAID_RENDERER } from './diagrams/mermaid-diagram.component';
 
 function render(code: string) {
   if (code === 'this is not a diagram') {
@@ -577,3 +578,49 @@ async function closePrivateDiagramDuringCopy(): Promise<void>
 }
 
 it('discards a delayed copy result when the private diagram leaves', closePrivateDiagramDuringCopy);
+
+function focusPrivateReply()
+{
+  const { fixture, root } = mount('[Guide](https://example.test)');
+  fixture.componentRef.setInput('volatile', true);
+  fixture.detectChanges();
+  const transcript = document.createElement('section');
+  transcript.className = 'transcript';
+  transcript.tabIndex = -1;
+  transcript.append(root);
+  document.body.append(transcript);
+  const link = root.querySelector('a');
+  assert.isNotNull(link);
+  link.focus();
+  assert.strictEqual(document.activeElement, link);
+  return { fixture, transcript };
+}
+
+function restoreTranscriptFocus()
+{
+  const { fixture, transcript } = focusPrivateReply();
+  try {
+    fixture.destroy();
+    assert.strictEqual(document.activeElement, transcript);
+  } finally {
+    transcript.remove();
+  }
+}
+
+async function leaveFocusOnTheNextControl()
+{
+  const { fixture, transcript } = focusPrivateReply();
+  const next = document.createElement('button');
+  transcript.append(next);
+  try {
+    next.focus();
+    await Promise.resolve();
+    fixture.destroy();
+    assert.strictEqual(document.activeElement, next);
+  } finally {
+    transcript.remove();
+  }
+}
+
+it('returns focus to the transcript when a focused private reply closes', restoreTranscriptFocus);
+it('keeps focus on a control outside the closing reply', leaveFocusOnTheNextControl);

@@ -1,0 +1,19 @@
+{
+  "name": "@opencrane/protocol-models-effects",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check model call evidence and the receipts for reviewed charges.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/effects.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "^0.1.0",
+    "@opencrane/protocol-models-spending": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

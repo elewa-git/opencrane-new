@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/original-call.ts",
-    "./types": "./src/original-call.types.ts"
+    "./retry": "./src/call-retry.ts",
+    "./types": "./src/original-call.types.ts",
+    "./waiting": "./src/waiting.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

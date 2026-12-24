@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import type { ToolListener } from '@opencrane/models/decision-types';
-import { mcpDispatch, type McpDispatchOptions } from '@opencrane/models/mcp-dispatch';
+import { mcpDispatch } from '@opencrane/models/mcp-dispatch';
+import type { McpDispatchOptions } from '@opencrane/models/mcp-dispatch.types';
 
 const loopback = '127.0.0.1';
 const automaticPort = 0;

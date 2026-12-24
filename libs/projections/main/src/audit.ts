@@ -1,9 +1,9 @@
+/** @file Build the audit view from permitted fields and serve entries with their evidence. */
 import { recordIdSchema } from '@opencrane/events/ids';
-/* Keep audit field selection beside its readers. */
-/* eslint max-lines: ["error", { max: 545, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
@@ -19,70 +19,9 @@ import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
 import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
   routineReference } from './audit-routines.ts';
-import { familyCondition, prefixCondition } from './audit-filters.ts';
+import { familyCondition, isAuditEventType, prefixCondition } from './audit-filters.ts';
 export { readAuditOwnershipConfirmation } from './audit-outcomes.ts';
 
-// Free text never enters this projection, including approval reasons and tool arguments.
-const auditPrefixes = [
-  // Record decisions and effects with fields chosen for the audit view.
-  'decision.',
-  'effect.',
-  // Record approval and connection changes without private review text.
-  'approval.',
-  'mcp.',
-  'connection.',
-  'egress.',
-  'takeover.',
-  // These event families expose safe lifecycle summaries.
-  'team.',
-  'ownership.',
-  'assistant.',
-  'grant.',
-  'delegation.',
-  // Keep only the reviewed metadata from these events, never their schedules or keys.
-  'budget.',
-  'provider.',
-  'model.',
-  'routine.',
-];
-const auditTypes = new Set([
-  // Security and gateway records explain refused or observed work.
-  'tool.approval_requested',
-  'tool.dispatch_started',
-  'tool.dispatch_recorded',
-  'credential.released',
-  'security.alert_raised',
-  'gateway.observation_recorded',
-  // These exact types are the safe computer and membership summaries.
-  'agent.command_ran',
-  'agent.file_changed',
-  'member.invited',
-  'member.command_refused',
-  'member.joined',
-  'member.role_changed',
-  'member.ownership_confirmed',
-  'member.removed',
-  'computer.claimed',
-  'silo.owner_bootstrapped',
-  'computer.ready',
-  'computer.suspended',
-  'computer.resumed',
-  'computer.lost',
-  'computer.retired',
-  'conversation.child_result_published',
-  'memory.maintenance_recorded',
-]);
-export function isAuditEventType(type: string): boolean {
-  if (auditTypes.has(type)) {
-    return true;
-  }
-  for (const prefix of auditPrefixes) {
-    if (type.startsWith(prefix)) {
-      return true;
-    }
-  }
-  return false;
-}
 function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
   const dataSchema = z.record(z.string(), z.unknown());
   if (event.type === 'agent.command_ran') {
@@ -172,41 +111,47 @@ function publicAuditId(event: EventEnvelope, data: Record<string, unknown>,
   if (routineIsAnchor(event.type) && anchor) return routineReference(event.id);
   return null;
 }
+/** Include the invitation operation without copying the address or submitted details. */
 function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>) {
   if (!['member.invited', 'member.command_refused'].includes(event.type)) {
     return {};
   }
   const operation = z.enum(['invite', 'join']).safeParse(data['operation']).data;
-  const role = z.enum(['owner', 'admin', 'member']).safeParse(data['role']).data;
+  const role = memberRoleSchema.safeParse(data['role']).data;
   return {
     memberId: safeId(data['memberId']), invitationId: safeId(data['invitationId']),
     operation, role,
   };
 }
+/** Select the member and role changes an administrator may see in history. */
 function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>): Partial<AuditRecord> {
   const memberId = safeId(data['memberId']);
-  const role = z.enum(['owner', 'admin', 'member']);
   switch (event.type) {
     case 'member.joined':
-      return { operation: 'join', memberId, role: role.safeParse(data['role']).data,
+      return { operation: 'join', memberId, role: memberRoleSchema.safeParse(data['role']).data,
         invitationId: safeId(data['invitationId']) };
     case 'member.removed':
       return { operation: 'remove', memberId };
     case 'member.role_changed':
       return { operation: 'role_change', memberId,
-        previousRole: role.safeParse(data['previousRole']).data,
-        newRole: role.safeParse(data['newRole']).data };
+        previousRole: memberRoleSchema.safeParse(data['previousRole']).data,
+        newRole: memberRoleSchema.safeParse(data['newRole']).data };
     case 'ownership.transferred': {
       if (data['awaitingConfirmation'] === true) {
         return { operation: 'transfer_intent', memberId };
       }
-      return { operation: 'appointment', memberId, newRole: 'owner' };
+      return { operation: 'appointment', memberId, newRole: MemberRole.Owner };
     }
     case 'member.ownership_confirmed':
-      return { operation: 'ownership_confirmation', memberId, newRole: 'owner',
+      return { operation: 'ownership_confirmation', memberId, newRole: MemberRole.Owner,
         appointmentId: safeId(data['appointmentId']) };
     case 'ownership.stepped_down':
-      return { operation: 'step_down', memberId, previousRole: 'owner', newRole: 'admin' };
+      return {
+        operation: 'step_down',
+        memberId,
+        previousRole: MemberRole.Owner,
+        newRole: MemberRole.Admin,
+      };
     default:
       return {};
   }

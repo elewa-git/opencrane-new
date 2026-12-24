@@ -7,8 +7,8 @@ import { CeilingReceiptRecovery } from './ceiling-receipt-recovery.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import {
-  budgetCallDispatchAdmittedDataSchema,
   effectResolvedDataSchema,
   effectUncertainDataSchema,
   effectObservedDataSchema,

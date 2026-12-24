@@ -1,13 +1,13 @@
 import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal-connection-notice.component';
 // Workspace grid and messages follow OpenCrane 1, commit 10abd0ef6 (AGPL-3.0-or-later).
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
-import { SignOutComponent } from '../../../elements/sign-out.component';
+import { SignOutComponent } from '../../identity/elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../core/organisation-menu';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { PaperSurface, DogEar } from '../../../elements/paper';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
-import { FlutterLoaderComponent } from '../../../elements/status/flutter-loader.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
+import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
+import { FlutterLoaderComponent } from '../../../elements/status/loaders/flutter-loader.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
@@ -29,7 +29,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
-import { BrandMarkComponent } from '../../../elements/brand-mark.component';
+import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
 import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/ai-usage';
@@ -49,13 +49,13 @@ import {
 } from '../../../../../state/conversations/chat-state';
 import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
-import { ChatSetupComponent } from '../../../elements/chat-setup.component';
+import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './draft-welcome.component';
 import { CloseReview } from '../../../../../state/conversations/close-review.store';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
-import { FoldLoaderComponent } from '../../../elements/status/fold-loader.component';
+import { FoldLoaderComponent } from '../../../elements/status/loaders/fold-loader.component';
 import { FilePreviewComponent } from '../../files/preview/file-preview.component';
 import { LiveViewComponent } from '../../computers/live-view/live-view.component';
 import { organisationName } from '../../../core/organisation-name';
@@ -80,7 +80,7 @@ const sessionStatusLabels = {
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNoticeComponent, HingeDrawerComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
+    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
     SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
     ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,

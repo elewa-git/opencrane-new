@@ -7,7 +7,7 @@ import type { JSONWebKeySet } from 'jose';
 import { z } from 'zod';
 import type { ChatGptGrants, ChatGptLink } from '../admission/chatgpt/link.ts';
 import { chatGptPlanCommandSchema } from '../admission/chatgpt/plan.ts';
-import { readBody } from '../admission/decision-request-body.ts';
+import { readBody } from '@opencrane/models-decision-request';
 import { reportFailure } from '../admission/chatgpt/diagnostics.ts';
 import { activeMember, MemberAccessRefused, readActiveMember } from '@opencrane/people';
 

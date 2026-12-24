@@ -2,6 +2,14 @@ import { assert, expect, it } from 'vitest';
 
 import { originalCallStatusSchema } from '../src/original-call.ts';
 
+// Include one invalid example alongside the outcomes a participant can receive.
+const outcomeExample = {
+  Unsent: 'not_dispatched',
+  Replied: 'responded',
+  Uncertain: 'outcome_unknown',
+  Invalid: 'failed',
+} as const;
+
 const requestedAt = '2026-11-19T14:03:00Z';
 const usedAt = '2026-11-19T14:03:05Z';
 const status = {
@@ -26,13 +34,13 @@ function acceptsSavedStatus()
 function readsObservations()
 {
   const observations = [
-    { outcome: 'not_dispatched', evidence: 'connection_refused' },
-    { outcome: 'not_dispatched', evidence: 'dispatch_refused' },
-    { outcome: 'responded', evidence: 'response_received' },
-    { outcome: 'outcome_unknown', evidence: 'transport_uncertain' },
-    { outcome: 'not_dispatched', evidence: 'adapter_dispatch_refused' },
-    { outcome: 'responded', evidence: 'adapter_response_received' },
-    { outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' },
+    { outcome: outcomeExample.Unsent, evidence: 'connection_refused' },
+    { outcome: outcomeExample.Unsent, evidence: 'dispatch_refused' },
+    { outcome: outcomeExample.Replied, evidence: 'response_received' },
+    { outcome: outcomeExample.Uncertain, evidence: 'transport_uncertain' },
+    { outcome: outcomeExample.Unsent, evidence: 'adapter_dispatch_refused' },
+    { outcome: outcomeExample.Replied, evidence: 'adapter_response_received' },
+    { outcome: outcomeExample.Uncertain, evidence: 'adapter_transport_uncertain' },
   ];
   for (const observation of observations) {
     const dates = { startedAt: usedAt, observedAt: '2026-11-19T14:03:06Z' };
@@ -50,7 +58,7 @@ function rejectsPrivateFields()
     { ...reply, arguments: {} }, { ...reply, credential: 'private' },
     { ...reply, attempts: [{ ...permit, result: {} }] },
     { ...reply, attempts: [{ ...permit, evidence: 'not_checked' }] },
-    { ...reply, attempts: [{ ...permit, outcome: 'failed' }] },
+    { ...reply, attempts: [{ ...permit, outcome: outcomeExample.Invalid }] },
     { ...reply, retry: 'retry' }, { ...reply, approvalId: 'short' },
     { ...reply, logicalRequestId: 'A'.repeat(64) },
   ];

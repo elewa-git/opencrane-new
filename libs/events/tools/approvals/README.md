@@ -10,7 +10,7 @@ member decides, the approval card can show why the call can no longer run.
 ## Where it fits
 
 [Events](../../README.md) owns the saved format. [Models](../../../models/main/src/approval-record.ts)
-reads both kinds of record while rebuilding a card. [Protocol](../../../protocol/main/src/approvals.ts)
+reads the records while rebuilding a card. [Protocol](../../../protocol/main/src/approvals.ts)
 checks the reason the website can show. These checks run
 in memory. The package opens no connection and writes no events.
 
@@ -27,7 +27,8 @@ flowchart LR
 
 - Check the approval identifier and the member who made the decision.
 - Preserve an optional explanation from the member.
-- Require the identifier of the cancelled approval.
+- Require the identifier of the cancelled or expired approval.
+- Identify the permit that used an approval.
 - Recognise a saved reason when one exists.
 - Reject extra fields and keep expiry separate from cancellation.
 

@@ -18,6 +18,7 @@ change history.
 - [`conversations.ts`](conversations.ts) builds the conversation view.
 - [`decision-conversation-index.ts`](decision-conversation-index.ts) finds saved facts for call checks.
 - [`audit.ts`](audit.ts) builds the change history.
+- [`audit-filters.ts`](audit-filters.ts) selects recorded event types and filters the history.
 
 ## How it connects
 

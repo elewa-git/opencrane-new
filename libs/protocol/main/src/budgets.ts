@@ -3,7 +3,7 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {
   BudgetScope, BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
-} from './spending.types.ts';
+} from '@opencrane/protocol-models-spending/values';
 
 const id = recordIdSchema;
 const cents = z.int().nonnegative();

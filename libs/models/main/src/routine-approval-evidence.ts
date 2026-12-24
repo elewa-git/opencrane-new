@@ -1,9 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
+  approvalDecidedDataSchema,
   approvalUsedDataSchema,
-  budgetRootAllowanceSetDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
+import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
+import {
   conversationCreatedDataSchema,
   toolApprovalRequestedDataSchema,
   type RoutineState,

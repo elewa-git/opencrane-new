@@ -5,8 +5,8 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { GroupDetailStore } from '../../../../../state/people/groups/group-detail.store';
 import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
@@ -16,7 +16,7 @@ import { grantResourceLabel } from '../../../../../state/people/group-wording';
 
 /** Pass additions and reviewed removals to one store for the visit. */
 @Component({ selector: 'oc-group-detail-screen',
-  imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, ModalSheetComponent, GrainLoaderComponent],
+  imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, OverlayPanelComponent, GrainLoaderComponent],
   templateUrl: './group-detail-screen.component.html',
   styleUrl: './group-detail-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
