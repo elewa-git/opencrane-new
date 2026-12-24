@@ -1,6 +1,6 @@
 /** @file Keep the pending publication request in the browser tab that started it. */
 
-import { isPublicationIdentifier } from '@opencrane/protocol-record-ids';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 
 const publicationStoragePrefix = 'integration-publication:';
 
@@ -8,7 +8,7 @@ const publicationStoragePrefix = 'integration-publication:';
 export function readStoredPublication(serverId: string): string {
   try {
     const stored = sessionStorage.getItem(publicationStoragePrefix + serverId);
-    if (isPublicationIdentifier(stored)) return stored;
+    if (isRecordId(stored)) return stored;
     if (stored !== null) removeStoredPublication(serverId);
   } catch {
     // Keep the page usable when browser storage is blocked.

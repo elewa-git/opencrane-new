@@ -1,4 +1,6 @@
-import { recordIdPattern } from '@opencrane/protocol';
+/** @file Explain spending status and recognise links to a specific effect. */
+
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { isRecordedNotApplied, needsReview, waitingForUsage } from './effect-rules';
 import type { BudgetEditorLoadState } from './budget-limit.types';
 import type { EffectStatus } from '@opencrane/protocol';
@@ -37,7 +39,7 @@ export function staleRead(
 export function linkedEffectId(): string | null
 {
   const effect = new URLSearchParams(globalThis.location.search).get('effect');
-  if (!effect || !recordIdPattern.test(effect))
+  if (!effect || !isRecordId(effect))
     return null;
   return effect;
 }

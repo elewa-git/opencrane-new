@@ -1,4 +1,6 @@
-import { recordIdSchema } from '@opencrane/protocol';
+/** @file Recognise account pages and check links that return to a conversation. */
+
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { normalisePathname } from './organisation/organisation-pages';
 import { PersonalSettingsPage } from './personal-pages.types';
 
@@ -47,13 +49,16 @@ export function toolsConversation(serverId?: string): string | undefined
   const params = new URLSearchParams(location.search);
   const servers = params.getAll('serverId');
   const chats = params.getAll('conversation');
-  if (chats.length !== 1 || servers.length !== 1 || !recordIdSchema.safeParse(servers[0]).success)
+  if (chats.length !== 1 || servers.length !== 1 || !isRecordId(servers[0]))
   {
     return;
   }
   if (serverId !== undefined && servers[0] !== serverId)
     return;
-  return recordIdSchema.safeParse(chats[0]).data;
+  const conversation = chats[0];
+  if (isRecordId(conversation))
+    return conversation;
+  return undefined;
 }
 
 /** Send the member back to the originating conversation when one is available. */

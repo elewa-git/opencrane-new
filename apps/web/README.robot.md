@@ -148,6 +148,11 @@ under `docs/process/uploads-reasons/`. This does not qualify a fresh installatio
 
 ## Browser behaviour
 
+Use [the Protocol identifier check](../../libs/protocol/record/ids/README.robot.md)
+for record IDs read from invitation links, search parameters, form fields or the current
+tab. Validate a single ID after checking the expected path or number of parameters.
+An accepted ID says nothing about which records a member can read.
+
 The [organisation overview](src/app/features/organisation/overview/README.md)
 uses its [store](state/organisation/overview.store.ts) to read ordered tasks
 from `GET /api/org/overview`.

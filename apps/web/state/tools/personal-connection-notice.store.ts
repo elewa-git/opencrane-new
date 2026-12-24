@@ -1,8 +1,11 @@
+/** @file Show when a tool needs a personal connection for this conversation. */
+
 import { signal } from '@angular/core';
 
 import {
-  personalConnectionNeedsSchema, recordIdSchema, type PersonalConnectionNeed,
+  personalConnectionNeedsSchema, type PersonalConnectionNeed,
 } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 
 /** Keep each assistant's outstanding connection requests private to this chat. */
 export class PersonalConnectionNoticeStore
@@ -61,9 +64,8 @@ export class PersonalConnectionNoticeStore
   toolsLink(serverId: string, conversationId: string): string
   {
     const parameters = new URLSearchParams({ serverId });
-    const chat = recordIdSchema.safeParse(conversationId);
-    if (chat.success)
-      parameters.set('conversation', chat.data);
+    if (isRecordId(conversationId))
+      parameters.set('conversation', conversationId);
     return '/account/tools?' + parameters.toString();
   }
 

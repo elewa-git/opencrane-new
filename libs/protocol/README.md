@@ -28,7 +28,7 @@ checks the position and contents of live directory messages. [Desktop viewing](c
 checks a viewing ticket and how long Web may keep showing the picture.
 [Computer inventory](computers/inventory/README.md) describes the list
 an owner or admin can request without opening a desktop.
-[Record identifiers](record/ids/README.md) checks references from browser storage.
+[Record identifiers](record/ids/README.md) checks references from links, forms and storage.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
 [Tools](tools/README.md) covers [installation](tools/installation/README.md)

@@ -1,7 +1,10 @@
+/** @file Check generated group identifiers and the wording shown for group grants. */
+
 import { expect, it } from 'vitest';
 import { grantResourceLabel, isDuplicateName, newGroupId, useGrants }
   from './group-wording';
-import { recordIdPattern, type GroupRow } from '@opencrane/protocol';
+import type { GroupRow } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 
 const row: GroupRow = {
   groupId: 'team', name: 'Sales team', membershipSource: 'local', position: 0,
@@ -14,7 +17,7 @@ const row: GroupRow = {
 
 function makesValidGroupId() {
   for (const name of ['', '👋', 'X'.repeat(200)]) {
-    expect(newGroupId(name)).toMatch(recordIdPattern);
+    expect(isRecordId(newGroupId(name))).toBe(true);
   }
 }
 it('makes a readable, valid id for any group name', makesValidGroupId);

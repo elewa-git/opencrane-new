@@ -9,6 +9,7 @@ An invalid reference in that tab must never become a status request.
 ## Where it fits
 
 [Web](../../../../apps/web/state/tools/publication-reference.ts) owns browser storage.
+[Account navigation](../../../../apps/web/state/navigation/personal-pages.ts) reads query parameters.
 This package checks the identifier using the [Events rule](../../../events/main/src/ids.ts).
 Only Server can decide whether the member may read the record.
 
@@ -26,7 +27,8 @@ flowchart LR
 
 ## Processes it handles
 
-When the member returns, Web checks the saved reference. A valid reference lets
+When a member opens an invitation, Web checks both IDs in the link.
+When a member returns to a tool, Web checks the saved reference. A valid reference lets
 Web ask for the latest result. Web removes a malformed one from this tab.
 
 ## How to run or test it
@@ -41,9 +43,9 @@ nice -n 10 npx vitest run libs/protocol/record/ids/test
 The same check handles missing and malformed references.
 
 ```ts
-import { isPublicationIdentifier } from '@opencrane/protocol-record-ids';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 
-const valid = isPublicationIdentifier('review_42');
+const valid = isRecordId('review_42');
 ```
 
 ## Where to read more

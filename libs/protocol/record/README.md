@@ -10,8 +10,8 @@ Keep private event contents out of the reply.
 
 ## Main files
 
-[Identifiers](ids/README.md) checks references recovered by the browser
-before they reach a status request.
+[Identifiers](ids/README.md) checks references from links, form fields
+and browser storage before Web sends a request.
 
 [History](history/README.md) checks search filters, entries and pages of
 evidence for one entry.

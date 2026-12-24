@@ -1,6 +1,8 @@
+/** @file Show the invitation identified by the current link and let the member respond. */
+
 import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type OnInit }
   from '@angular/core';
-import { recordIdPattern } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { SignOutComponent } from '../../../elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
 import { InvitationJoinStore } from '../../../../../state/people/invitation-join.store';
@@ -13,7 +15,7 @@ export function invitationLink(pathname: string): InvitationLink | undefined
   const [, route, memberId, invitationId, extra] = pathname.split('/');
   if (route !== invitationRoute || extra !== undefined || !memberId || !invitationId)
     return undefined;
-  if (!recordIdPattern.test(memberId) || !recordIdPattern.test(invitationId))
+  if (!isRecordId(memberId) || !isRecordId(invitationId))
     return undefined;
   return { memberId, invitationId };
 }

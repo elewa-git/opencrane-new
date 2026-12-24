@@ -1,8 +1,11 @@
+/** @file Load organisation activity and offer links only to recognised destinations. */
+
 import { signal } from '@angular/core';
 import {
   overviewReplySchema, OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
-  recordIdPattern, type OverviewReply, type OverviewRow, type OverviewSource,
+  type OverviewReply, type OverviewRow, type OverviewSource,
 } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { peopleAddress, permittedOrganisationPages } from '../navigation/organisation/organisation-pages';
 import { OrganisationPage } from '../navigation/organisation/organisation-pages.types';
 import { OverviewState, type OverviewControls } from './overview.types';
@@ -13,6 +16,8 @@ const sessionRequiredStatus = 401;
 const accessRefusedStatus = 403;
 
 /** Accept evidence only from the expected API addresses. */
+const providerPrefix = '/org/providers/';
+const integrationPrefix = '/org/integrations/';
 const spendingPrefix = '/api/org/effects/';
 const historyPrefix = '/api/org/history/';
 
@@ -49,17 +54,15 @@ function _validDate(value: string | null | undefined): value is string
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
-/** Check the saved identifier before placing it in a spending link. */
-function _safeReference(value: string): boolean
+/** Keep a link only if everything after its expected prefix is one valid record ID. */
+function linkedRecordId(address: string, prefix: string): string | undefined
 {
-  return recordIdPattern.test(value);
-}
-
-/** Read the provider ID only from an expected provider address. */
-function _providerReference(row: OverviewRow): string | undefined
-{
-  const match = /^\/org\/providers\/([\w-]{1,200})$/u.exec(row.href);
-  return match?.[1];
+  if (!address.startsWith(prefix))
+    return undefined;
+  const identifier = address.slice(prefix.length);
+  if (isRecordId(identifier))
+    return identifier;
+  return undefined;
 }
 
 /** Offer only recognised browser destinations for evidence returned by the server. */
@@ -68,16 +71,16 @@ export function overviewDestination(row: OverviewRow): string | undefined
   if (row.source === OverviewSourceName.People && row.href === peopleAddress)
     return row.href;
   if (row.source === OverviewSourceName.Providers) {
-    const providerId = _providerReference(row);
+    const providerId = linkedRecordId(row.href, providerPrefix);
     if (providerId)
       return `/org/models?provider=${encodeURIComponent(providerId)}`;
   }
   if (row.source === OverviewSourceName.Integrations &&
-      /^\/org\/integrations\/[\w-]{1,200}$/u.test(row.href))
+      linkedRecordId(row.href, integrationPrefix))
     return row.href;
-  if (row.source === OverviewSourceName.Spending && row.href.startsWith(spendingPrefix)) {
-    const reference = row.href.slice(spendingPrefix.length);
-    if (_safeReference(reference))
+  if (row.source === OverviewSourceName.Spending) {
+    const reference = linkedRecordId(row.href, spendingPrefix);
+    if (reference)
       return `/org/spending?effect=${encodeURIComponent(reference)}`;
   }
   if ((row.source === OverviewSourceName.Memory || row.source === OverviewSourceName.Routines) &&
@@ -306,7 +309,7 @@ export class OverviewStore
     if (row.source === OverviewSourceName.People)
       return 'Invitation needs attention';
     if (row.source === OverviewSourceName.Providers) {
-      const providerId = _providerReference(row);
+      const providerId = linkedRecordId(row.href, providerPrefix);
       return providerId ? `Model provider ${providerId} check` : 'Model provider check';
     }
     if (row.source === OverviewSourceName.Integrations) {

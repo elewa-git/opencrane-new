@@ -1,6 +1,8 @@
+/** @file Guide an owner through a transfer or step down and confirm the result. */
+
 import { bothProjectionsCurrent } from '../projections';
 import { signal } from '@angular/core';
-import { recordIdPattern } from '@opencrane/protocol';
+import { isRecordId } from '@opencrane/protocol-record-ids';
 import { OwnershipAction } from '@opencrane/protocol-people-ownership';
 import type {
   OwnershipCommand, OwnershipChange, OwnershipOwner, OwnershipResponse,
@@ -236,9 +238,7 @@ export class OwnershipStore {
   }
 
   /** Accept only the record ID format used for member lookups. */
-  validMemberId(memberId: string): boolean {
-    return recordIdPattern.test(memberId);
-  }
+  readonly validMemberId = isRecordId;
 
   /** Show an ID error only after the person has entered a value. */
   showInvalidMemberId(): boolean {
