@@ -4,12 +4,14 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { z } from 'zod';
 
+import type { InventoryMethod } from './inventory.types.ts';
+
 /** Use the protocol version supported by the discovery client. */
 export const version = '2026-07-28';
 const rpcResult = z.object({ jsonrpc: z.literal('2.0'), id: z.string(), result: z.record(z.string(), z.unknown()) }).strict();
 
 /** Use the saved endpoint, without caller headers, credentials, sessions or redirects. */
-export async function remoteRequest(locator: string, method: 'server/discover' | 'tools/list', cursor: string | undefined,
+export async function remoteRequest(locator: string, method: InventoryMethod, cursor: string | undefined,
   network: RemoteNetwork, signal: AbortSignal) {
   const id = randomUUID();
   const body = JSON.stringify({ jsonrpc: '2.0', id, method, params: { ...(cursor ? { cursor } : {}),

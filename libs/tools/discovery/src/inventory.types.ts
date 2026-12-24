@@ -12,8 +12,11 @@ export const InventoryMethod = {
 } as const;
 
 /** Keep the method names that the remote server expects on the wire. */
+export type InventoryMethod = typeof InventoryMethod[keyof typeof InventoryMethod];
+
+/** Return one discovery result or page as JSON with its original numbers. */
 export type InventoryCall = (
-  method: typeof InventoryMethod[keyof typeof InventoryMethod],
+  method: InventoryMethod,
   cursor?: string,
 ) => Promise<string>;
 
