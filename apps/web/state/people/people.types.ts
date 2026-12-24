@@ -1,16 +1,17 @@
 /** @file Share the directory tabs, membership sources and notices across the People screens. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedAssistantListSchema } from '@opencrane/protocol-agents-shared';
 import { groupRowSchema } from '@opencrane/protocol-people-groups';
+import { PresentationState } from '../../src/app/core/presentation.types';
 
 /** Track a member or group read, including missing records and lost access. */
 export const ScreenState = {
   /** Wait for the first read before showing private details. */
   Loading: 'loading',
   /** The service supplied a checked record. */
-  Ready: 'ready',
+  Ready: PresentationState.Ready,
   /** Offer another read after a temporary failure. */
-  Failed: 'failed',
+  Failed: PresentationState.Failed,
   /** Clear details when the selected record is missing. */
   Missing: 'missing',
   /** Remove protected results when the session or permission changes. */
@@ -36,22 +37,44 @@ export type Tab = typeof Tab[keyof typeof Tab];
 /** Show which service controls a group's membership. */
 export const MembershipSource = groupRowSchema.shape.membershipSource.enum;
 
+/** Distinguish use of a resource from permission to act for a group. */
+export const GrantRelation = groupRowSchema.shape.access.shape.grants.element.shape.relation.enum;
+
+const assistantGrants = sharedAssistantListSchema.shape.rows.element.shape.grants.unwrap();
+const resources = assistantGrants.element.shape.resourceType.enum;
+
+/** Translate recognised resource types while retaining older grants in access reviews. */
+export const GrantResource = {
+  /** A group may use a model offered by a provider. */
+  Model: resources.model,
+  /** A tool server appears as an integration in the directory. */
+  ToolServer: resources.mcp_server,
+  /** An assistant may act for the group named on the grant. */
+  Assistant: 'assistant',
+} as const;
+
 /** Keep status messages consistent across the lists and invitation drawer. */
 export const PeopleNotice = {
   /** Check the current account's directory access. */
-  Checking: sharedStateKindSchema.enum.checking,
+  Checking: PresentationState.Checking,
   /** Explain why results disappeared when access ended. */
-  AccessChanged: sharedStateKindSchema.enum.access_changed,
+  AccessChanged: PresentationState.AccessChanged,
   /** Offer a retry after a temporary read failure. */
-  Failed: sharedStateKindSchema.enum.failed,
+  Failed: PresentationState.Failed,
   /** Explain an empty group or unavailable invitation list. */
-  NotConfigured: sharedStateKindSchema.enum.not_configured,
+  NotConfigured: PresentationState.NotConfigured,
   /** Offer a status read for an invitation without a confirmed result. */
-  Unconfirmed: sharedStateKindSchema.enum.unknown,
+  Unconfirmed: PresentationState.Unknown,
   /** Give the account time to receive access. */
-  Waiting: 'waiting',
+  Waiting: PresentationState.Waiting,
   /** Explain why Server did not issue a link. */
-  Refused: 'refused',
+  Refused: PresentationState.Refused,
+  /** Show a saved change that still needs directory or permission updates. */
+  Applying: PresentationState.Applying,
+  /** Both checks confirm the change. */
+  Confirmed: PresentationState.Confirmed,
+  /** The member or group is no longer available. */
+  Removed: PresentationState.Removed,
 } as const;
 
 /** Describe a directory row or candidate with no other group. */

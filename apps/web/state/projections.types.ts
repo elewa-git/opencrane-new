@@ -1,7 +1,15 @@
 /** @file Identify content and permission updates when checking a saved command. */
 
 import type { z } from 'zod';
-import type { projectionProgressSchema } from '@opencrane/protocol-record-receipts/progress';
+import {
+  projectionProgressSchema, projectionState,
+} from '@opencrane/protocol-record-receipts/progress';
+
+/** Read access and content progress separately when a change affects both. */
+export const ProjectionPart = projectionProgressSchema.keyof().enum;
+
+/** Distinguish an update still in progress from a confirmed change. */
+export const ProjectionState = projectionState.enum;
 
 /** Choose a single update from the two checked on a saved change. */
 export type ProjectionPart = keyof z.output<typeof projectionProgressSchema>;
