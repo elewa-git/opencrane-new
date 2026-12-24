@@ -1,0 +1,128 @@
+import { expect, it, onTestFinished, vi } from 'vitest';
+import { sha256HexOfJson } from '@opencrane/events/digest';
+import { fixture } from './fixture.ts';
+
+/** Refuse malformed event references before the budget actor sees them. */
+async function expectRecordedRefusal(response: Response)
+{
+  expect(response.status).toBe(403);
+  expect(response.headers.get('x-opencrane-decision')).toBe('refused');
+  const requestId = response.headers.get('x-request-id');
+  expect(requestId).toBeTruthy();
+  const expected = { requestId, error: 'Request refused or decision service unavailable' };
+  expect(await response.json()).toStrictEqual(expected);
+}
+
+/** Exercise the HTTP listener with the actor's two recorded-event calls held at their boundary. */
+async function forwardsRecordedEvents()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const lost = vi.spyOn(setup.actor, 'computerLostRecorded');
+  const settle = vi.spyOn(setup.actor, 'settleRecorded');
+  onTestFinished(lost.mockRestore.bind(lost));
+  onTestFinished(settle.mockRestore.bind(settle));
+  lost.mockResolvedValue(undefined);
+  settle.mockResolvedValue(undefined);
+  const method = 'POST';
+  const base = setup.options.decisionUrl;
+  const loss = base + '/computer-lost';
+  const payment = base + '/settle';
+  const eventId = 'event:'.padEnd(300, '0');
+  const permitId = 'permit'.padEnd(200, '-');
+  const subject = 'computer-'.padEnd(300, 'x');
+
+  const body = JSON.stringify({ permitId, eventId });
+  const wrong = JSON.stringify({ permitId: permitId + '-', eventId });
+  const extra = JSON.stringify({ eventId, subject, permitId });
+  await expectRecordedRefusal(await fetch(payment, { method, body: wrong }));
+  await expectRecordedRefusal(await fetch(payment, { method, body: extra }));
+  await expectRecordedRefusal(await fetch(loss, { method, body: extra }));
+  expect(lost).not.toHaveBeenCalled();
+  expect(settle).not.toHaveBeenCalled();
+
+  const computer = JSON.stringify({ subject, eventId });
+  const applied = await fetch(loss, { method, body: computer });
+  expect(applied.status).toBe(200);
+  expect(await applied.text()).toBe('{}');
+  expect(lost).toHaveBeenCalledExactlyOnceWith(subject, eventId);
+  expect(settle).not.toHaveBeenCalled();
+
+  const settled = await fetch(payment, { method, body });
+  expect(settled.status).toBe(200);
+  expect(await settled.text()).toBe('{}');
+  expect(settle).toHaveBeenCalledExactlyOnceWith(permitId, eventId);
+  expect(lost).toHaveBeenCalledTimes(1);
+  expect(setup.providerRequests()).toHaveLength(0);
+}
+
+/** Keep key discovery, unsigned budget refusals and failed tool dispatches distinct. */
+async function checksPrivateRoutes()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const base = setup.options.decisionUrl;
+  const keys = await fetch(base + '/jwks.json');
+  expect(keys.status).toBe(200);
+  expect(await keys.json()).toStrictEqual(setup.identity.jwks);
+
+  const method = 'POST';
+  const body = '{}';
+  const wrongMethod = await fetch(base + '/jwks.json', { method, body });
+  expect(wrongMethod.status).toBe(404);
+  expect(await wrongMethod.text()).toBe('');
+  const budget = await fetch(base + '/budgets', { method, body });
+  expect(budget.status).toBe(403);
+  expect(await budget.json()).toStrictEqual({ status: 'refused' });
+  const dispatch = await fetch(base + '/dispatch/mcp/fixture/installed', { method, body });
+  expect(dispatch.status).toBe(403);
+  expect(dispatch.headers.get('x-opencrane-decision')).toBe('refused');
+  expect(dispatch.headers.has('x-request-id')).toBe(false);
+  expect(await dispatch.text()).toBe('{}');
+  expect(setup.providerRequests()).toHaveLength(0);
+}
+
+it('passes exact recorded event references to the right actor operation', forwardsRecordedEvents);
+it('keeps key, budget and tool responses separate on private routes', checksPrivateRoutes);
+
+/** Authenticate the original command, including fields that the budget contract will reject. */
+async function checksBudgetSignature()
+{
+  const setup = await fixture();
+  onTestFinished(setup.close.bind(setup), 30_000);
+  const configure = vi.spyOn(setup.actor, 'configure');
+  onTestFinished(configure.mockRestore.bind(configure));
+  const command = {
+    commandId: 'budget-change', expectedSequence: 0, scope: 'global', ceilingCents: 200,
+  };
+  const extra = { unexpected: true, ...command };
+  const signed = { silo: 'test', memberId: 'alice', commandDigest: sha256HexOfJson(extra) };
+  const token = await setup.tokens.budget(signed);
+  const headers = { authorization: 'Bearer ' + token.value };
+  const url = setup.options.decisionUrl + '/budgets';
+
+  /** Return the public refusal without exposing the signature or the command. */
+  async function refused(body: string, status: number)
+  {
+    const response = await fetch(url, { method: 'POST', headers, body });
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ status: 'refused' });
+  }
+
+  await refused(JSON.stringify(extra), 400);
+  const reordered = { ...command, unexpected: true };
+  await refused(JSON.stringify(reordered), 403);
+  const changed = { ...extra, anotherField: true };
+  await refused(JSON.stringify(changed), 403);
+  // The request reader rejects reserved keys before the signature can be checked.
+  const reserved = { ...extra, ['__proto__']: 'untrusted' };
+  await refused(JSON.stringify(reserved), 503);
+  await refused('{"constructor":"reserved"}', 503);
+  await refused(JSON.stringify(command), 403);
+  await refused('1e400', 403);
+  await refused('[]', 403);
+  await refused('null', 403);
+  expect(configure).not.toHaveBeenCalled();
+}
+
+it('checks the budget signature before interpreting any fields', checksBudgetSignature);
