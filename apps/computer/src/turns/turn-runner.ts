@@ -340,8 +340,7 @@ class TurnRunner {
   /** Release the turn and its outstanding state. */
   private releaseTurn(turnId: string) {
     if (this.keepInstallingTurn(turnId)) return;
-    clearTimeout(this.stops.routineStopTimers.get(turnId));
-    this.stops.routineStopTimers.delete(turnId);
+    this.stops.release(turnId);
     const threadId = this.stops.findRunningThread(turnId);
     const turn = threadId && this.state.running.get(threadId);
     if (threadId) this.approvals?.endThread(threadId);
@@ -350,7 +349,6 @@ class TurnRunner {
     this.turnModels.delete(turnId);
     this.artifactStarts.delete(turnId);
     this.state.cancelled.delete(turnId);
-    this.stops.stoppedTurns.delete(turnId);
     this.state.refusedTools.delete(turnId);
     const session = this.state.sessions.get(turnId);
     this.state.sessions.delete(turnId);
@@ -373,7 +371,7 @@ class TurnRunner {
     // Keep a separate removal while Stop is pending, as the thread may be reused.
     // A completed private Stop has already removed that private grant.
     const configuration = computerSessionConfiguration(turn);
-    if (configuration.process === SessionProcess.Isolated && this.stops.stoppedAccessRemoved.has(turn))
+    if (configuration.process === SessionProcess.Isolated && this.stops.removedAccess(turn))
       return;
     void this.gate.track(this.dropAccess(threadId, turn));
   }
@@ -618,10 +616,9 @@ class TurnRunner {
   }
 
   /** Stop the selected turn and confirm private text removal to the bridge. */
-  interrupt<Message extends object>(value: Message, cleared?: () => void)
+  interrupt(value: JsonObject, cleared?: () => void)
   {
-    const request = jsonObject(value);
-    return this.stops.interrupt(request, cleared);
+    return this.stops.interrupt(value, cleared);
   }
 
   /** Withdraw work that cannot continue after a lost connection. */
