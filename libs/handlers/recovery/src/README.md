@@ -11,6 +11,7 @@ a time and stop when the caller cancels it.
 ## Main files
 
 - [Read failures](event-input.ts) recognises a store outage or read timeout.
+- [Retry contracts](jetstream-recovery.types.ts) describe the operation and progress reports.
 - [JetStream retries](jetstream-recovery.ts) waits between attempts and
   reports the outcome.
 

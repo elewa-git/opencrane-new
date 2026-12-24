@@ -13,8 +13,10 @@ import { decodeEvent, isEventStoreUnavailable, readBeforeDeadline } from "@openc
 import { checkHandlers } from "./registration.ts";
 import { HandlerRuntime } from "./queue.ts";
 import { subscriptionChanges, type DispatcherState } from "./upgrade.ts";
-import { recoverJetStreamOperation,
-  type JetStreamRecoveryOptions, type JetStreamRecoveryReporter } from '@opencrane/handlers-recovery';
+import { recoverJetStreamOperation } from '@opencrane/handlers-recovery';
+import type {
+  JetStreamRecoveryOptions, JetStreamRecoveryReporter,
+} from '@opencrane/handlers-recovery/types';
 import type { Db, Query } from "@opencrane/projections";
 
 const configuration = {

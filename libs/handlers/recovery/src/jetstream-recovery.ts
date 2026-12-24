@@ -1,24 +1,7 @@
 import timers from 'node:timers/promises';
-import type { Logger } from '@opencrane/observability';
+import type { JetStreamRecoveryOptions, JetStreamRecoveryStatus } from './jetstream-recovery.types.ts';
 
 const retryDelaysMs = [100, 200, 400, 800];
-
-export type JetStreamRecoveryStatus = {
-  operation: 'Dispatcher pull' | 'Dispatcher acknowledgement' | 'Computer watcher read'
-    | 'Projection head read' | 'Projection event read';
-  phase: 'retrying' | 'recovered' | 'exhausted';
-  attempts: number;
-};
-
-export type JetStreamRecoveryReporter = (status: JetStreamRecoveryStatus) => void;
-
-export type JetStreamRecoveryOptions = {
-  operation: JetStreamRecoveryStatus['operation'];
-  signal: AbortSignal;
-  logger: Logger;
-  isUnavailable: (error: Error) => boolean;
-  report?: JetStreamRecoveryReporter | undefined;
-};
 
 /** Retry JetStream work that can resume from its last saved position. */
 export async function recoverJetStreamOperation<Value>(

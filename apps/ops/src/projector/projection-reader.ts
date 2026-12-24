@@ -1,7 +1,8 @@
 /** @file Recover interrupted event reads for live projections and propagate table update failures. */
 import {
-  recoverJetStreamOperation, type JetStreamRecoveryStatus,
+  recoverJetStreamOperation,
 } from '@opencrane/handlers-recovery';
+import type { JetStreamRecoveryStatus } from '@opencrane/handlers-recovery/types';
 import type { Logger } from '@opencrane/observability';
 import type { Db } from '@opencrane/projections/db';
 import {
