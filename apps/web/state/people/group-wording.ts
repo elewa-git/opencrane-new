@@ -1,11 +1,10 @@
 /** @file Check proposed group names and format membership and access labels. */
 
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
-
-type Grant = GroupRow['access']['grants'][number];
+import type { Grant } from './groups/group-detail.types';
 
 /** Explain where an administrator can manage this membership. */
-export function sourceLabel(source: 'local' | 'identity_provider'): string {
+export function sourceLabel(source: GroupRow['membershipSource']): string {
   if (source === 'local') return 'Local · managed in OpenCrane';
   return 'Supplied by your identity provider';
 }

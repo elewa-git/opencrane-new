@@ -4,10 +4,10 @@ import { computed, signal } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
-import { Tab } from './people.types';
+import type { GroupFailure } from './groups/requests/groups.types';
+import { Tab, type PendingCreate } from './people.types';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
-type PendingCreate = { commandId: string; groupId: string; name: string; receiptSeen: boolean };
 
 /** Filter groups and follow one creation request for the directory visit. */
 export class PeopleStore {
@@ -273,8 +273,7 @@ export class PeopleStore {
     await this.load();
   }
   /** Keep uncertain commands for a status check and explain definite failures. */
-  private async handleCreateFailure(result: Exclude<Awaited<ReturnType<typeof sendCreateGroup>>,
-    { kind: 'ok' }>): Promise<void> {
+  private async handleCreateFailure(result: GroupFailure): Promise<void> {
     const kind = result.kind;
     if (kind === 'invalid') {
       this.pendingCreate = undefined;

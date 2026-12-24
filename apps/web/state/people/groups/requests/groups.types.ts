@@ -74,6 +74,12 @@ export type Outcome<T> =
     status?: number
   };
 
+/** Explain an unsuccessful group command without depending on one particular request. */
+export type GroupFailure = Exclude<Outcome<Receipt>, {
+  /** Leave a checked receipt to the successful command path. */
+  kind: typeof GroupReply.Ok
+}>;
+
 /** Confirm membership only when the group and access records are current. */
 export type ChangeCheck =
   {

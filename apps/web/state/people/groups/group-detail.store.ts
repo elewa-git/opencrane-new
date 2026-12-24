@@ -5,15 +5,16 @@ import type { SharedStateKind } from '@opencrane/protocol';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './requests/groups-api';
 import {
-  GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
+  GroupReply, MembershipAction, type GroupFailure, type MembershipChange, type Outcome,
+  type PendingChange,
 } from './requests/groups.types';
+import type { Member, RemovalDraft } from './group-detail.types';
 import type { MemberDirectory } from '../members/search/member-search.types';
 import type { ScreenState } from '../people.types';
 import { checkTimeLabel } from '../group-wording';
 
 type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';
 type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
-type Member = GroupRow['members'][number];
 const ACCEPTED_REMOVAL_DETAIL = 'The server accepted the change. Its records are not current yet.';
 const UNKNOWN_REMOVAL_DETAIL =
   'We could not tell whether the server recorded it. Check its status before retrying.';
@@ -84,7 +85,7 @@ export class GroupDetailStore {
   private readonly request = new AbortController();
   private readInFlight = false;
   private focusTimer: number | undefined;
-  private draftCommand: { commandId: string; memberId: string } | undefined;
+  private draftCommand: RemovalDraft | undefined;
   private receiptSeen = false;
 
   /** Limit reads and membership commands to the selected group for this visit. */
@@ -338,7 +339,7 @@ export class GroupDetailStore {
 
   /** Separate refusals from uncertain replies so a pending change can still be checked. */
   private async handleChangeFailure(
-    result: Exclude<Awaited<ReturnType<typeof sendRemoveMember>>, { kind: 'ok' }>,
+    result: GroupFailure,
   ): Promise<void> {
     if (result.kind === GroupReply.AccessChanged)
     {

@@ -2,6 +2,7 @@
 
 import { sharedAssistantListSchema } from '@opencrane/protocol-agents-shared';
 import { groupRowSchema } from '@opencrane/protocol-people-groups';
+import type { CreateGroup } from './groups/requests/groups.types';
 import { PresentationState } from '../../src/app/core/presentation.types';
 
 /** Track a member or group read, including missing records and lost access. */
@@ -20,6 +21,15 @@ export const ScreenState = {
 
 /** Select the current outcome for a directory detail page. */
 export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
+
+/**
+ * Keep the original identifiers and name on a retry. A saved request
+ * only needs a status read, even if its result cannot be shown yet.
+ */
+export type PendingCreate = CreateGroup & {
+  /** Prevent the directory from repeating a recorded command. */
+  receiptSeen: boolean
+};
 
 /** Choose the directory view for members, groups or invitations. */
 export const Tab = {
