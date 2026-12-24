@@ -1,3 +1,4 @@
+import { assert, it } from 'vitest';
 import type { TaskAnswers } from '@opencrane/protocol';
 import { sameTaskAnswers, SurveyChoicesStore } from './survey-choices.store';
 
@@ -6,18 +7,19 @@ function restoreRecognisedChoices()
 {
   const choices = new SurveyChoicesStore();
   const style = { step: 3, tone: 'warm', length: 'detailed', citations: false };
-  const tasks = { step: 4, tasks: ['summarise_meetings'], ownTask: 'Check notes' };
+  const tasks: TaskAnswers = { step: 4, tasks: ['summarise_meetings'], ownTask: 'Check notes' };
   const previous = [{ answers: { step: 1 } }, { answers: { step: 2 } }, { answers: style }];
   const saved = [...previous, { answers: tasks }];
   choices.restore(saved);
-  expect(choices.styleAnswers()).toEqual(style);
-  expect(choices.checkedTaskAnswers()).toEqual(tasks);
+  assert.deepEqual(choices.styleAnswers(), style);
+  assert.deepEqual(choices.checkedTaskAnswers(), tasks);
 
   const unsupported = { ...tasks, tasks: ['unsupported'] };
   const invalid = [...previous, { answers: unsupported }];
   choices.restore(invalid);
-  expect(choices.styleAnswers()).toEqual(style);
-  expect(choices.checkedTaskAnswers()).toEqual({ step: 4, tasks: [], ownTask: null });
+  assert.deepEqual(choices.styleAnswers(), style);
+  const empty: TaskAnswers = { step: 4, tasks: [], ownTask: null };
+  assert.deepEqual(choices.checkedTaskAnswers(), empty);
 }
 
 function compareTaskSelections()
@@ -26,8 +28,9 @@ function compareTaskSelections()
     step: 4, tasks: ['draft_documents', 'summarise_meetings'], ownTask: 'Check notes',
   };
   const reordered: TaskAnswers = { ...saved, tasks: ['summarise_meetings', 'draft_documents'] };
-  expect(sameTaskAnswers(saved, reordered)).toBe(true);
-  expect(sameTaskAnswers(saved, { ...reordered, ownTask: null })).toBe(false);
+  assert.strictEqual(sameTaskAnswers(saved, reordered), true);
+  const withoutTask = { ...reordered, ownTask: null };
+  assert.strictEqual(sameTaskAnswers(saved, withoutTask), false);
 }
 
 it('retains the saved style when a task is unfamiliar', restoreRecognisedChoices);
