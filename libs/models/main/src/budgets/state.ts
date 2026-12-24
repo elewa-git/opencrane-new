@@ -3,7 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { data, budgetExhaustedDataSchema, budgetStopReasonSchema,
   budgetCallDispatchAdmittedDataSchema, budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema, modelUsageSchema,
-  optionalProviderTurnBindingSchema, type EventEnvelope } from '@opencrane/events';
+  type EventEnvelope } from '@opencrane/events';
+import { callSchema, reservationSchema } from './reservation.ts';
 import { costUnits, roundedCents, unitsPerCent } from '../selection/pricing.ts';
 
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;
@@ -27,13 +28,6 @@ export function wholeCents(units: bigint) {
 }
 
 export class ModelRequestRefused extends Error {}
-const callSchema = optionalProviderTurnBindingSchema.safeExtend({
-  requestId: z.string().optional(), model: z.string(), priceTableId: z.string().min(1),
-  computerId: z.string(), assistantId: z.string(), requesterId: z.string(),
-  generation: z.int().nonnegative().optional(),
-  conversationId: z.string(), turnId: z.string(), threadId: z.string(),
-  payingGroupId: z.string().optional(), contextDigest: z.string(),
-});
 /** Distinguish a checked managed call from an older reservation during replay. */
 export function checkedManagedReservation(event: EventEnvelope) {
   const input = data(event);
@@ -43,13 +37,6 @@ export function checkedManagedReservation(event: EventEnvelope) {
     call.generation !== undefined;
 }
 export type ModelCall = z.infer<typeof callSchema>;
-const reservationSchema = z.object({ id: z.string(), amountCents: z.int().nonnegative(), time: z.string(),
-  rootId: z.string().optional(), call: callSchema, dispatchGate: z.literal(1).optional(),
-  retryDigest: z.string().optional(), bodyDigest: z.string().optional(),
-  accessExpiresAt: z.int().nonnegative().optional(),
-  expired: z.literal(true).optional(), outcome: z.enum(['unknown', 'not_dispatched']).optional(),
-  usage: modelUsageSchema.optional(),
-  settledCents: z.int().nonnegative().optional(), outcomeUnknown: z.boolean().optional() });
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
   reasons: z.array(budgetStopReasonSchema) });

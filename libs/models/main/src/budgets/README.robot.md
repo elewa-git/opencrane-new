@@ -386,7 +386,9 @@ refusals leave the effect stream without `effect.resolved`.
 
 ## Budget stop state (P3-14 PR 1, part of #55)
 
-The actor and projection share one fold. `limits` keep relevant configuration
+The actor and projection use the same [budget rules](state.ts). Both use
+[the reservation schemas](reservation.ts) to check the original call, its
+provider choice and the reported usage. `limits` keep relevant configuration
 ids when values are repeated; `stops` keep ids, positions and all reasons.
 `stoppedWork` keeps known conversation/turn ids and their first stop reference.
 
