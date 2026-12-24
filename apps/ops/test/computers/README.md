@@ -14,7 +14,7 @@ The tests start a disposable event log and use temporary signing keys.
 - [Idle checks](idle.test.ts) verify when a Computer may pause.
 - [Wake checks](wake.test.ts) cover replacement Pods, retries and restarts.
 - [Upgrades](upgrade.test.ts) check when Ops may replace the image.
-- [Read recovery](watcher-read-recovery.test.ts) checks interrupted event reads.
+- [Recovery tests](recovery/README.md) check repeated losses and interrupted event reads.
 
 ## How it connects
 

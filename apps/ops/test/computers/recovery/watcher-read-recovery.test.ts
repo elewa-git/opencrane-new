@@ -4,7 +4,7 @@ import { envelope } from '@opencrane/event-store';
 import { expect, it, vi } from 'vitest';
 import { SandboxClient } from '@opencrane/isolation';
 import { watchComputers } from '@opencrane/computers';
-import { computerFixture } from './computer-fixture.ts';
+import { computerFixture } from '../computer-fixture.ts';
 
 function lostComputer(sequence: number, computerId: string): StoredEvent {
   const assistantId = computerId;

@@ -87,9 +87,9 @@ ends on the first human post or removal and does not extend on survey changes.
 ## Tests
 
 Run the [worker tests](README.md#how-to-run-or-test-it) with the local NATS
-binary. [Recovery tests](../../../apps/ops/test/backfill-lifecycle.test.ts)
+binary. [Recovery tests](../../../apps/ops/test/computers/recovery/backfill-lifecycle.test.ts)
 cover delayed computer losses and a personal assistant whose owner has left.
 
 ```sh
-nice -n 10 npx vitest run apps/ops/test/backfill-lifecycle.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/recovery/backfill-lifecycle.test.ts
 ```
