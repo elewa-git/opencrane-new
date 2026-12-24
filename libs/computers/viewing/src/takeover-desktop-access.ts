@@ -1,4 +1,4 @@
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { grantStream, authorityFence } from '@opencrane/authz';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';

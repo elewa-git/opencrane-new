@@ -11,8 +11,8 @@ import {
   conversationParticipantIds,
   conversationCreatedDataSchema,
   conversationEventId,
-  grantRevokedDataSchema,
 } from "@opencrane/events";
+import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events/envelope";

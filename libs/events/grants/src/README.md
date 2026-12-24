@@ -1,0 +1,22 @@
+# Resource grant validators
+
+Check grants whether a member, a team or an assistant received access.
+
+## What it is responsible for
+
+Check the fields recorded when an admin or an automated process gives
+or withdraws access to a resource. Callers decide who can act.
+
+## Main files
+
+[Grant checks](grants.ts) keep a grant and its revocation distinct so that
+earlier revocations can omit the kind of recipient.
+
+## How it connects
+
+The [event registry](../../main/src/mcp-events.ts) and access readers use
+the same schemas. Their identifiers follow the [shared field rules](../../fields/README.md).
+
+## How to run or test it
+
+Run the [package checks](../README.md#how-to-run-or-test-it).

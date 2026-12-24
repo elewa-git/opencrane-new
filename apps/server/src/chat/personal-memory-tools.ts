@@ -5,7 +5,7 @@ import { readDeploymentQualification } from '../qualification/reader.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import {
   approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy,
 }

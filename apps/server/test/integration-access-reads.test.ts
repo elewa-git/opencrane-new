@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { grantRevokedDataSchema } from '@opencrane/events';
+import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';

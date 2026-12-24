@@ -5,11 +5,8 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
-import {
-  grantRevokedDataSchema,
-  legacyIdentifierTextSchema,
-  sessionAssistantSchema,
-} from '@opencrane/events';
+import { grantRevokedDataSchema } from '@opencrane/events-grants';
+import { legacyIdentifierTextSchema, sessionAssistantSchema } from '@opencrane/events';
 import { readEventFields } from '@opencrane/events/envelope';
 import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import { prepareMemoryActivity } from './memory-context.ts';

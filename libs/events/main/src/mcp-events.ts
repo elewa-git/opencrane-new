@@ -21,12 +21,8 @@ import * as connections from './connections.ts';
 import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema } from './hosted-image.ts';
 import { event } from './definition.ts';
-import {
-  grantGivenDataSchema,
-  grantRevokedDataSchema,
-  mcpDispatchAdmittedDataSchema,
-  mcpServerRegisteredDataSchema,
-} from './data.ts';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { mcpDispatchAdmittedDataSchema, mcpServerRegisteredDataSchema } from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
 const receipt = { verdict: 'pass' as const, checkedAt: '2026-10-15T00:00:00.000Z',

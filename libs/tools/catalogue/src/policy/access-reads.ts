@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventAt } from '@opencrane/event-store';
 import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
 import { modelAccessGrantSchema } from '@opencrane/protocol';

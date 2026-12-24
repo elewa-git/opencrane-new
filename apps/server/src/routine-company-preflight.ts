@@ -3,8 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { snapshotPositions, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { grantGivenDataSchema, grantRevokedDataSchema,
-  mcpOAuthConfigurationDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
 import type { RoutineState } from '@opencrane/events';
 import { readCurrentCompanyProfile } from '@opencrane/tools';
 import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,

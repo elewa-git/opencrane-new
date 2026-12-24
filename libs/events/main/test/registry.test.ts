@@ -10,7 +10,7 @@ import {
   messagePostedDataSchema,
 } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '../src/data.ts';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 

@@ -18,7 +18,7 @@ import { mcpPolicy, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
 import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
-import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
+import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventFields } from '@opencrane/events/envelope';
 import { groupMembership } from '@opencrane/people';
 import type { IncomingHttpHeaders } from 'node:http';

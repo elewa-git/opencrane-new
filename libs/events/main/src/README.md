@@ -10,6 +10,8 @@ producers and readers.
 
 ## Main files
 
+- [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
+  for models, integrations and other resources.
 - [Computer events](bridge-events.ts) register the Computer lifecycle, desktop
   views and changes of control. [Computer checks](../../computers/README.md)
   validate their fields and the profile of built-in tools.

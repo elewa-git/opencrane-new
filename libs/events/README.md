@@ -14,6 +14,7 @@ Use [Budget events](budgets/README.md) for limits, allowances, stops and final c
 Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
 Use [Computer reports](conversations/reports/README.md) for the names an agent sends during a turn.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
+Use [Grants](grants/README.md) for records that give or withdraw access to a resource.
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use the [People guide](people/README.md) to find the
 [membership checks](people/membership/README.md) for members and teams.

@@ -250,7 +250,7 @@ export const effectResolvedDataSchema = z.object({
   ])).min(1).max(10),
 }).strict().refine(d => d.outcome !== 'released' || d.settledCents === 0, 'Released calls have no cost');
 
-// --- MCP catalogue, grants and connections ------------------------------
+// --- MCP catalogue and connections --------------------------------------
 
 const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };
 export const mcpServerRegisteredDataSchema = z.discriminatedUnion('kind', [
@@ -271,22 +271,6 @@ export const mcpDispatchAdmittedDataSchema = z.strictObject({
   toolName: z.string().min(1).max(200), toolRevision: digestSchema,
   schemaDigest: digestSchema, generation: recordIdSchema,
 });
-
-export const grantGivenDataSchema = z
-  .object({
-    resourceType: id,
-    resourceId: id,
-    granteeId: id,
-    granteeKind: z.enum(['member', 'team', 'assistant']),
-    grantedBy: id,
-  })
-  .strict();
-
-export const grantRevokedDataSchema = z
-  .object({ resourceType: id, resourceId: id, granteeId: id,
-    granteeKind: z.enum(['member', 'team', 'assistant']).optional(), revokedBy: id })
-  .strict();
-
 
 // --- Company brain -------------------------------------------------------
 

@@ -5,6 +5,9 @@ Import common money, digest, reason, text and identifier checks from
 
 ## Choose the event reader
 
+- Import shared resource grant and revocation checks from
+  [`@opencrane/events-grants`](../grants/README.robot.md).
+
 - Import metadata types and payload field readers from
   [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
 - Validate an entire record with [`@opencrane/events/parse`](src/parse.ts).

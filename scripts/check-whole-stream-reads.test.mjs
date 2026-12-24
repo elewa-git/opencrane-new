@@ -1048,6 +1048,9 @@ const catalogueChanges = [
   ['original alias', factsExample, {
     previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
   }],
+  ['retired grant import', accessExample, {
+    readerImports: accessExample.readerImports.replace('@opencrane/events-grants', '@opencrane/events'),
+  }],
   ['different group type', accessExample, {
     readerImports: accessExample.readerImports.replace('type { GroupOptions }', '{ GroupOptions }'),
   }],

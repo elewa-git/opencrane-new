@@ -7,7 +7,6 @@ export {
   type MessagePostedData,
 } from './examples.ts';
 
-export { grantRevokedDataSchema } from './data.ts';
 
 
 export { toolApprovalRequestedDataSchema } from './data.ts';
@@ -39,7 +38,6 @@ export { conversationEventId, chatIdSchema, groupConversationCommandSchema } fro
 export { providerTurnBindingSchema, optionalProviderTurnBindingSchema } from './turn-binding.ts';
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
-export { grantGivenDataSchema } from './data.ts';
 export { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from './conversation.ts';
 export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
