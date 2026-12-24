@@ -247,7 +247,8 @@ export function validReference(text: string): boolean
 /** Produce a consistent lowercase SHA-256 fingerprint only for valid hexadecimal input. */
 export function normaliseDigest(text: string): string | undefined
 {
-  const digest = text.trim().toLowerCase();
+  const trimmed = text.trim();
+  const digest = trimmed.toLowerCase();
   if (!/^[0-9a-f]{64}$/u.test(digest))
     return undefined;
   return digest;

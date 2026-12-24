@@ -13,11 +13,18 @@ import {
 import { parseCents } from '../effects/effect-rules';
 import { SpendingReadState } from '../spending.types';
 
+/** Leave the field empty when no group or amount has been selected. */
+const emptyField = '';
+/** Express a euro amount as one or more whole digits followed by two cents digits. */
+const centsDigits = 2;
+const minimumDigits = 1 + centsDigits;
+
 /** Show both decimal places when bringing a saved limit into the euro amount field. */
 function euros(cents: number): string
 {
-  const digits = String(cents).padStart(3, '0');
-  return digits.slice(0, -2) + '.' + digits.slice(-2);
+  const amount = String(cents);
+  const digits = amount.padStart(minimumDigits, '0');
+  return digits.slice(0, -centsDigits) + '.' + digits.slice(-centsDigits);
 }
 
 /** Accept a comma or decimal point and reject amounts that would need rounding. */
@@ -27,7 +34,8 @@ function cents(value: string): number | undefined
   const match = /^(\d+)(?:[.,](\d{1,2}))?$/u.exec(value.trim());
   if (!match)
     return undefined;
-  const digits = match[1]! + (match[2] ?? '').padEnd(2, '0');
+  const fraction = match[2] ?? emptyField;
+  const digits = match[1]! + fraction.padEnd(centsDigits, '0');
   return parseCents(digits.replace(/^0+(?=\d)/u, ''));
 }
 
@@ -43,10 +51,10 @@ export class BudgetLimitStore
   private readonly expandedValue = signal(false);
   private readonly settingsOpenValue = signal(false);
   private readonly scopeValue = signal<BudgetScope>(BudgetScope.Organisation);
-  private readonly scopeIdValue = signal('');
-  private readonly monthlyValue = signal('');
-  private readonly dailyValue = signal('');
-  private readonly defaultGroupValue = signal('');
+  private readonly scopeIdValue = signal<string>(emptyField);
+  private readonly monthlyValue = signal<string>(emptyField);
+  private readonly dailyValue = signal<string>(emptyField);
+  private readonly defaultGroupValue = signal<string>(emptyField);
   private readonly choicesValue = signal<Choice[]>([]);
   private readonly choiceStateValue = signal<ChoiceState>(ChoiceState.Idle);
   private readonly nextValue = signal<string | null>(null);
@@ -94,7 +102,7 @@ export class BudgetLimitStore
   {
     // A usage receipt advances the sequence without changing the settings being edited.
     if (current.defaultPayingGroupId !== previous?.defaultPayingGroupId) {
-      this.defaultGroupValue.set(current.defaultPayingGroupId ?? '');
+      this.defaultGroupValue.set(current.defaultPayingGroupId ?? emptyField);
     }
     if (current.dailyCeilingCents !== previous?.dailyCeilingCents) {
       this.dailyValue.set(euros(current.dailyCeilingCents));
@@ -103,7 +111,7 @@ export class BudgetLimitStore
     }
     const monthly = this.monthlyLimit(current);
     if (!previous || monthly !== this.monthlyLimit(previous)) {
-      this.monthlyValue.set(monthly === undefined ? '' : euros(monthly));
+      this.monthlyValue.set(monthly === undefined ? emptyField : euros(monthly));
       if (this.invalid() === InvalidAmount.Monthly)
         this.invalidValue.set(InvalidAmount.None);
     }
@@ -169,14 +177,15 @@ export class BudgetLimitStore
   select(scope: string): void
   {
     this.scopeValue.set(budgetScopeSchema.parse(scope));
-    this.scopeIdValue.set('');
+    this.scopeIdValue.set(emptyField);
     this.invalidValue.set(InvalidAmount.None);
     this.clearChoices();
     this.settingsOpenValue.set(false);
-    this.defaultGroupValue.set(this.budget().defaultPayingGroupId ?? '');
-    this.dailyValue.set(euros(this.budget().dailyCeilingCents));
+    const budget = this.budget();
+    this.defaultGroupValue.set(budget.defaultPayingGroupId ?? emptyField);
+    this.dailyValue.set(euros(budget.dailyCeilingCents));
     const global = this.scope() === BudgetScope.Organisation;
-    this.monthlyValue.set(global ? euros(this.budget().ceilingCents) : '');
+    this.monthlyValue.set(global ? euros(budget.ceilingCents) : emptyField);
     if (!global)
       void this.loadChoices();
   }
@@ -191,14 +200,15 @@ export class BudgetLimitStore
     {
       return row.id === id;
     }
-    const choice = this.choices().find(selected);
+    const choices = this.choices();
+    const choice = choices.find(selected);
     const current = this.monthlyLimit(this.budget());
     if (current !== undefined)
       this.monthlyValue.set(euros(current));
     else if (choice?.cap.status === BudgetCapStatus.Set)
       this.monthlyValue.set(euros(choice.cap.ceilingCents));
     else
-      this.monthlyValue.set('');
+      this.monthlyValue.set(emptyField);
   }
 
   /** Fetch paying groups only when an admin opens the organisation’s payment settings. */
@@ -220,7 +230,8 @@ export class BudgetLimitStore
     {
       return row.id === defaultId;
     }
-    return this.choices().some(isDefault);
+    const choices = this.choices();
+    return choices.some(isDefault);
   }
 
   /**
@@ -310,11 +321,11 @@ export class BudgetLimitStore
       rows.set(row.id, row);
     this.choicesValue.set([...rows.values()]);
     if (this.scopeId() && !rows.has(this.scopeId()))
-      this.choose('');
+      this.choose(emptyField);
     if (this.scope() === BudgetScope.Organisation
       && this.defaultGroup() !== this.budget().defaultPayingGroupId
       && !rows.has(this.defaultGroup())) {
-      this.defaultGroupValue.set('');
+      this.defaultGroupValue.set(emptyField);
     }
   }
 
