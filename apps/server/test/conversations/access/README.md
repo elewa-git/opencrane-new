@@ -1,0 +1,32 @@
+# Conversation access tests
+
+Check which conversations, messages and personal assistant details a
+signed-in person may read.
+
+## What it is responsible for
+
+Verify both membership and access to the particular chat. Long histories
+and unrelated messages must not prevent an authorised person from
+reading a conversation.
+
+## Main files
+
+- [Membership](chat-membership.test.ts) checks the current state of a
+  member before allowing access.
+- [Direct chat](direct-chat.test.ts) checks the two participants and
+  repeated requests.
+- [Personal context](chat-context-live.test.ts) follows assignment and
+  revocation through a real identity check.
+- [Reading history](chat-read-regressions.test.ts) checks long chats,
+  concurrent messages and records written by earlier workers.
+
+## How it connects
+
+[Server chat handlers](../../../src/chat/README.md) combine membership
+and conversation history with permissions in OpenFGA. These tests follow
+the resulting HTTP requests and updates on an open connection.
+
+## How to run or test it
+
+With the [Server test services](../../README.md) available, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/access/`.

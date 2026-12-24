@@ -38,7 +38,7 @@ Fifteen further files are deferred at the size boundary:
 - `audit-membership.test.ts`
 - `audit-resolution.test.ts`
 - `budget-choices.test.ts`
-- `chat-read-regressions.test.ts`
+- `apps/server/test/conversations/access/chat-read-regressions.test.ts`
 - `apps/server/test/conversations/children/activation/child-first-input.test.ts`
 - `current-effects.test.ts`
 - `memory-delivery.test.ts`

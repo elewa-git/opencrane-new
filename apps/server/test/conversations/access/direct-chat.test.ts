@@ -13,7 +13,7 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
 
 async function retryDirectChat()
 {

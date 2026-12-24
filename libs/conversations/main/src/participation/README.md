@@ -53,9 +53,9 @@ startup stops until the worker catches up.
 
 ## How to run or test it
 
-Run [the chat membership test](../../../../../apps/server/test/chat-membership.test.ts)
+Run [the chat membership test](../../../../../apps/server/test/conversations/access/chat-membership.test.ts)
 from the repository root. This test supplies membership events in memory.
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/chat-membership.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/access/chat-membership.test.ts
 ```

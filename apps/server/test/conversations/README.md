@@ -15,6 +15,8 @@ message in a separate chat, from choosing participants to sharing an answer.
 
 [Sending messages](messages/README.md) checks new chat requests and the text that can be saved.
 
+[Access](access/README.md) checks what members may read and what their assistants receive.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the

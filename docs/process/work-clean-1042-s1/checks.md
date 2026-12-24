@@ -70,7 +70,7 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/audit-resolution.test.ts`
 - `apps/server/test/bridge-approvals.test.ts`
 - `apps/server/test/budget-choices.test.ts`
-- `apps/server/test/chat-read-regressions.test.ts`
+- `apps/server/test/conversations/access/chat-read-regressions.test.ts`
 - `apps/server/test/conversations/children/activation/child-first-input.test.ts`
 - `apps/server/test/current-effects.test.ts`
 - `apps/server/test/people/groups/group-ownership-reads.test.ts`

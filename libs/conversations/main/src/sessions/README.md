@@ -50,7 +50,7 @@ If the session type conflicts with the saved turn, Server refuses to prepare its
 
 ## How to run or test it
 
-Run [the assignment tests](../../../../../apps/server/test/chat-context-live.test.ts)
+Run [the assignment tests](../../../../../apps/server/test/conversations/access/chat-context-live.test.ts)
 to check when an assistant appears in chat and when access is lost.
 Run [the private context test](../../../../../apps/server/test/private-context.test.ts)
 from the repository root. This test uses in-memory exchanges.

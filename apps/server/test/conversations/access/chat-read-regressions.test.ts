@@ -1,10 +1,10 @@
-import { completeWelcome } from './support/completed-welcome.ts';
+import { completeWelcome } from '../../support/completed-welcome.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models';
 import { WebSocket } from 'ws';
 import { once } from 'node:events';
-import { attachWebSocketServer } from '../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { chatFeedSchema } from '@opencrane/protocol';
@@ -22,9 +22,9 @@ import {
   ProjectionRunner,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const socketMessageSchema = z.object({
