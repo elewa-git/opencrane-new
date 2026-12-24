@@ -1,10 +1,7 @@
 import { agentCommandRanDataSchema } from '@opencrane/events';
 import { z } from 'zod';
-import {
-  conversationCreatedDataSchema,
-  fileUploadedDataSchema,
-  childResultPublishedDataSchema,
-} from '@opencrane/events';
+import { conversationCreatedDataSchema, childResultPublishedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol';
 import { ChatRefused } from '../../participation/access.ts';

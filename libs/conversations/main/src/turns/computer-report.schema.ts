@@ -1,10 +1,13 @@
 import { z } from 'zod';
 
 import {
-  agentNativeConsentRefusedDataSchema, agentNativeRequestRefusedDataSchema,
-  agentToolCallFinishedDataSchema, agentToolCallStartedDataSchema, artifactListSchema,
+  agentNativeConsentRefusedDataSchema,
+  agentNativeRequestRefusedDataSchema,
+  agentToolCallFinishedDataSchema,
+  agentToolCallStartedDataSchema,
   commandActivityLabelSchema,
 } from '@opencrane/events';
+import { artifactListSchema } from '@opencrane/events/file-events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';

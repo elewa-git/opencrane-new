@@ -1,4 +1,4 @@
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { listFiles } from '@opencrane/projections';
 import { FileRefusal } from '@opencrane/files-submission';
 import { WrongSiloError } from '@opencrane/event-store';

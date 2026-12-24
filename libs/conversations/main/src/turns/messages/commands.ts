@@ -10,7 +10,7 @@ import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';
 import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
