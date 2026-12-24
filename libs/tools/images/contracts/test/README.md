@@ -10,6 +10,8 @@ Check the input accepted for a saved attempt, the publisher and the layer list.
 
 [settings.test.ts](settings.test.ts) covers both supported platforms, digest
 formats, required settings, byte counts and the number of layers.
+[receipts.test.ts](receipts.test.ts) checks event names, job triggers and saved
+results with examples independent of the public constants.
 
 ## How it connects
 
