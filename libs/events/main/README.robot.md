@@ -19,6 +19,15 @@ event from a Computer report. The [contract tests](../../../apps/server/test/rep
 pin all thirteen names and compare the saved data with the event registry.
 Only Server can write `computer.turn_started`.
 
+## Chat events
+
+Use [ConversationEventType and DecisionEventType](src/chat-event-type.ts) when
+matching the start of a conversation, a decision or the result of a tool call.
+The event registry owns the complete saved fields.
+[Conversations](../../conversations/main/src/turns/messages/display.ts) selects
+the fields a member may see. [Protocol](../../protocol/main/src/chat.ts)
+checks the row when the browser reads it.
+
 ## File uploads
 
 A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means

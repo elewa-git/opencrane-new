@@ -1,3 +1,5 @@
+import { ConversationEventType } from './chat-event-type.ts';
+
 // Named subscriptions from the event catalogue. An implementation is enabled
 // only when its host registers it; this does not enable the future reactions.
 export const handlerSubscriptions = {
@@ -28,7 +30,7 @@ export const handlerSubscriptions = {
     "team.member_added",
     "team.member_removed",
     "assistant.created",
-    "conversation.created",
+    ConversationEventType.Created,
     "participant.added",
     "participant.removed",
     "grant.given",

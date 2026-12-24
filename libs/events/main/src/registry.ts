@@ -1,4 +1,5 @@
 import { ComputerReportType } from './computer-report-type.ts';
+import { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
@@ -203,7 +204,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     conversationReadAdvancedDataSchema, { conversationId: 'conv_1', memberId: 'mem_1',
       joinEventId: 'join_1', throughPosition: 1, throughEventId: 'event_1' }),
   event(
-    'conversation.created',
+    ConversationEventType.Created,
     'conversation',
     'A private, human or shared child conversation was started.',
     data.conversationCreatedDataSchema,
@@ -318,7 +319,8 @@ export const eventRegistry: readonly EventDefinition[] = [
     }),
 
   // Tools, approvals and effects
-  event('tool.dispatch_recorded', 'decision', 'The gateway or models process recorded a tool outcome, with permit-bound remote evidence.',
+  event(DecisionEventType.ToolDispatchRecorded, 'decision',
+    'The gateway or models process recorded a tool outcome, with permit-bound remote evidence.',
     data.toolDispatchRecordedDataSchema, {
       conversationId: 'conv_1', turnId: 'turn_1', callId: 'call_1',
       serverId: 'mcp_1', toolName: 'write', requestId: '00000000-0000-4000-8000-000000000001',

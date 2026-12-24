@@ -17,6 +17,8 @@ producers and readers.
 - [`registry.ts`](registry.ts) associates each event type with its definition.
 - [Event lookup](event-lookup.ts) finds a definition by name and lists events in catalogue order.
 - [Computer report names](computer-report-type.ts) are shared by the registry and the bridge.
+- [Chat event names](chat-event-type.ts) identify conversation creation, decisions
+  and tool results in the registry and in the messages sent to a browser.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.

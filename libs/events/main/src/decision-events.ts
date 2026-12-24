@@ -1,4 +1,5 @@
 import { recordIdSchema } from './ids.ts';
+import { DecisionEventType } from './chat-event-type.ts';
 import { event } from './definition.ts';
 import { decisionRecordedDataSchema, digestSchema } from './data.ts';
 import { z } from 'zod';
@@ -33,6 +34,8 @@ export const decisionEvents = [
       requestId: '00000000-0000-4000-8000-000000000001', serverId: 'mcp_1',
       connectionId: 'installed', generation: 1, recordDigest: '0'.repeat(64), reviewRevision: 1,
     }),
-  event('decision.recorded', 'decision', 'The gateway or budget turn admission decision was recorded before dispatch.', decisionRecordedDataSchema,
+  event(DecisionEventType.Recorded, 'decision',
+    'The gateway or budget turn admission decision was recorded before dispatch.',
+    decisionRecordedDataSchema,
     { requestId: 'request_1', callId: 'call_1', requesterId: 'mem_1', assistantId: 'asst_1', route: 'mcp', outcome: 'ask', reason: 'approval_required', contextDigest: '0'.repeat(64) }),
 ];
