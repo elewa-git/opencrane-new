@@ -18,7 +18,7 @@ import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { FileUnavailable } from '@opencrane/files';
 import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
-import { uploadPdf } from './support/upload-pdf.ts';
+import { uploadPdf } from '../../../tests/fixtures/files/src/upload-pdf.ts';
 
 const notesName = 'notes.txt';
 

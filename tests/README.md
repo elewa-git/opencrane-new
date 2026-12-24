@@ -1,15 +1,15 @@
 # Shared tests
 
-Start here when several packages need to run against the same example service.
+Start here when several packages need to use the same example service or document.
 
 ## What it is responsible for
 
-Keep shared test services outside the applications shipped to customers.
+Keep shared test services and examples outside the applications shipped to customers.
 Tests for a single package live with the code they exercise.
 
 ## Main files
 
-See [shared fixtures](fixtures/README.md) for the available services and how to run them.
+See [shared fixtures](fixtures/README.md) for the available examples and how to test them.
 
 ## How it connects
 

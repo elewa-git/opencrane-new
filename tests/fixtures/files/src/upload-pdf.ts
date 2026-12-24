@@ -1,3 +1,5 @@
+/** @file Build a PDF with a known fact for Server and browser upload checks. */
+
 /** A valid PDF with a fact that the stub must learn from the delivered file. */
 export function uploadPdf(text = 'Project code: Willow-47.') {
   const stream = `BT /F1 18 Tf 20 80 Td (${text}) Tj ET`;

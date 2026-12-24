@@ -2,32 +2,37 @@
 
 ## What this is
 
-Run a local tool server with made-up data to check how OpenCrane handles
-a supplier's responses.
+Use the same example services and documents across test suites and the
+development stack.
 
 ## Where it fits
 
 The [development stack](../../infra/dev-stack/README.md) can start a fixture
-as a separate service. Tests can also send requests in memory. The fixture
-uses the same public library contracts as the caller.
+as a separate service. Tool tests can also send requests in memory.
+Server tests and browser checks share a document without starting a service.
 
 ```mermaid
 flowchart LR
   tests["Tool tests"] -->|in memory| demo["Demo tool server"]
   stack["Development stack"] -->|local requests| demo
   demo -->|read or change| quote["Synthetic quote"]
+  stack -->|build a document| pdf["Example PDF"]
+  server["Server tests"] -->|upload| pdf
 ```
 
 ## What it is responsible for
 
 The [demo MCP server](demo-mcp/README.md) supplies a quote, checks optional
 test credentials and counts accepted changes. Its data lasts for one process.
-No customer image includes these test services.
+
+The [file examples](files/README.md) build the same PDF for uploads and
+download comparisons. No customer image includes these fixtures.
 
 ## Processes it handles
 
 Discover available tools, read a quote, change the delivery slot and check
-what happens when a caller lacks permission.
+what happens when a caller lacks permission. Upload a file and compare the
+downloaded bytes with the original document.
 
 ## How to run or test it
 

@@ -10,7 +10,7 @@
     "apps/approver/src", "apps/approver/test",
     "apps/budget/src", "apps/budget/test",
     "apps/computer/src", "apps/computer/test",
-    "tests/fixtures/demo-mcp/src", "tests/fixtures/demo-mcp/test",
+    "tests/fixtures/*/src", "tests/fixtures/*/test",
     "apps/ops/src", "apps/ops/test",
     "apps/server/src", "apps/server/test",
     "libs/**/src", "libs/**/test"
