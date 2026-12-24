@@ -11,6 +11,8 @@ that thread. The bridge must keep both identifiers while a stop or grant is pend
 
 - [Active turns](active-turns.ts) finds work by conversation and removes finished turns.
 - [Grant reader](grant.ts) checks the model name before accepting a Server grant.
+- [Turn reports](turn-reports.ts) decides which turns already finished and which ones
+  the Computer must fail after a restart.
 - [Runner state](runner.types.ts) describes the pending grants, running turns and private
   processes that belong to one bridge.
 

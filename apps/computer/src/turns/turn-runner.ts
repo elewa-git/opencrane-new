@@ -13,6 +13,7 @@ import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
+import { TurnReports } from './active/turn-reports.ts';
 import { readAcknowledgedGrant } from './active/grant.ts';
 import type { Grant, TurnRunnerState } from './active/runner.types.ts';
 import { requiredString, type Turn } from './input/turn-frame.ts';
@@ -48,6 +49,7 @@ class TurnRunner {
     & Partial<Pick<ReturnType<typeof approvalHolds>, 'stop' | 'size'>> | undefined;
   private readonly loads: ReturnType<typeof threadLoads>;
   private readonly routines: ReturnType<typeof routineThreads>;
+  private readonly reports: TurnReports;
   private readonly journal: ReturnType<typeof reportJournal>;
   private readonly send: (report: BridgeReport) => void;
   private readonly closeCurrentSocket: (code: number, reason: string) => void;
@@ -80,7 +82,8 @@ class TurnRunner {
     this.journal = journal;
     this.send = send;
     this.closeCurrentSocket = closeCurrentSocket;
-    this.recover();
+    this.reports = new TurnReports(journal, send, driver);
+    this.reports.recover();
   }
 
 
@@ -108,7 +111,7 @@ class TurnRunner {
   /** Ask Server to renew access for a running turn. */
   private async renewGrant(thread: string) {
     const turn = this.state.running.get(thread);
-    const started = turn && this.lastStartedReport(turn.id);
+    const started = turn && this.reports.lastStartedReport(turn.id);
     if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error('Turn ended');
     const pending = this.waitForGrant(started.sequence, started);
     const expire = this.expireRenewal.bind(this, started.sequence);
@@ -136,74 +139,6 @@ class TurnRunner {
   /** Check whether a grant reply still has a waiting caller. */
   get waiting() {
     return this.state.waiting;
-  }
-
-  /** Record a report and arrange for delivery to Server. */
-  private appendReport(input: Turn | BridgeReport, type: string,
-    extra: Partial<BridgeReport> = {}) {
-    const report = this.journal.append(input, type, extra);
-    this.send(report);
-    if (type === ComputerReportType.TurnCompleted || type === ComputerReportType.TurnFailed) {
-      this.driver.terminalEnd?.(report.turnId);
-    }
-    return report;
-  }
-
-  /** Check whether this turn already has a terminal report. */
-  private isFinished(turnId: string) {
-    /** Match a report that ends the selected turn. */
-    function reportFinishesTurn(report: BridgeReport) {
-      return report.turnId === turnId
-        && (report.type === ComputerReportType.TurnCompleted || report.type === ComputerReportType.TurnFailed);
-    }
-    return this.journal.reports.some(reportFinishesTurn);
-  }
-
-  /** Check for evidence that prevents repeating an earlier execution. */
-  private mayHaveExecuted(report: BridgeReport) {
-    // A prepared turn has no execution marker and can safely wait for a fresh delivery.
-    // Older journals lack that marker, so their started turns are uncertain and must fail.
-    return this.journal.executions.has(report.turnId) || report.previousSequence === undefined;
-  }
-
-  /** Check whether this turn already reported its start. */
-  private isStarted(report: BridgeReport) {
-    return report.type === ComputerReportType.TurnStarted;
-  }
-
-  /** Find the most recent report that names a thread. */
-  private lastThreadReport(input: Turn) {
-    /** Select a report that identifies the requested thread. */
-    function reportHasThread(report: BridgeReport) {
-      return report.conversationId === input.conversationId
-        && report.requesterId === input.requesterId && Boolean(report.threadId)
-        && computerSessionConfiguration(report).process !== SessionProcess.Isolated;
-    }
-    return this.journal.findLast(reportHasThread);
-  }
-
-  /** Locate the start report for this turn. */
-  private lastStartedReport(turnId: string) {
-    /** Match the event that recorded this turn's start. */
-    function reportStartedTurn(report: BridgeReport) {
-      return report.turnId === turnId && report.type === ComputerReportType.TurnStarted;
-    }
-    return this.journal.findLast(reportStartedTurn);
-  }
-
-  /** Recover recorded work without running an attempted turn twice. */
-  private recover() {
-    for (const report of [...this.journal.reports]) {
-      const configuration = computerSessionConfiguration(report);
-      // Fail unfinished work because its old process died with the bridge.
-      // Re-running it would start new work without the member asking.
-      // Keep a saved but undelivered Stop from disguising a restart as a stopped reply.
-      if (this.isStarted(report)
-        && (configuration.process === SessionProcess.Isolated || this.mayHaveExecuted(report))
-        && !this.isFinished(report.turnId)) {
-        this.journal.append(report, ComputerReportType.TurnFailed, { reason: BridgeFailure.Restarted });
-      }
-    }
   }
 
   /** Check whether the conversation already has work in progress. */
@@ -255,7 +190,7 @@ class TurnRunner {
   /** Admit one turn for preparation and execution. */
   async start(input: Turn) {
     if (this.gate.closed) return;
-    if (this.isFinished(input.id) || this.isActiveTurn(input.id)) {
+    if (this.reports.isFinished(input.id) || this.isActiveTurn(input.id)) {
       return;
     }
     if (this.hasActiveConversation(input.conversationId)) {
@@ -266,9 +201,9 @@ class TurnRunner {
       && this.privateTurnCount() + this.routines.size >= MAX_PRIVATE_TURNS) {
       return;
     }
-    const previousStart = this.lastStartedReport(input.id);
+    const previousStart = this.reports.lastStartedReport(input.id);
     if (previousStart && (previousStart.executionMode ?? 'memory_free') !== input.executionMode) {
-      this.appendReport(input, ComputerReportType.TurnFailed, { reason: BridgeFailure.Model });
+      this.reports.appendReport(input, ComputerReportType.TurnFailed, { reason: BridgeFailure.Model });
       return;
     }
     // Reserve the conversation before thread/start so concurrent delivery cannot start it twice.
@@ -281,7 +216,7 @@ class TurnRunner {
         && !this.state.cancelled.has(input.id)) {
         const text = 'The tools for this conversation could not be reloaded. '
           + 'Send your message again.';
-        this.appendReport(input, ComputerReportType.MessageCompleted, { messageId: input.id, text });
+        this.reports.appendReport(input, ComputerReportType.MessageCompleted, { messageId: input.id, text });
       }
       this.failTurn(input);
     } finally {
@@ -468,7 +403,7 @@ class TurnRunner {
     nativeTermination?: 'turn_completed') {
     if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
       this.cancelTurn(input);
-    if (!this.isFinished(input.id)) {
+    if (!this.reports.isFinished(input.id)) {
       // Keep Stop when removing its connection makes Codex report a failure.
       if (this.stoppedTurns.has(input.id)) {
         reason = BridgeFailure.Stopped;
@@ -479,7 +414,7 @@ class TurnRunner {
       }
       if (this.state.refusedTools.has(input.id)) extra.reason = BridgeFailure.RestrictedTool;
       logTurnFailure(input.id, extra.reason ?? reason);
-      this.appendReport(input, ComputerReportType.TurnFailed, extra);
+      this.reports.appendReport(input, ComputerReportType.TurnFailed, extra);
     }
     this.releaseTurn(input.id);
   }
@@ -539,10 +474,10 @@ class TurnRunner {
 
   /** Record private process termination before confirming cleanup. */
   private privateProcessExited(input: Turn) {
-    const started = this.lastStartedReport(input.id);
+    const started = this.reports.lastStartedReport(input.id);
     if (started && computerSessionConfiguration(started).process === SessionProcess.Isolated) {
       try {
-        this.appendReport(input, ComputerReportType.PrivateExited);
+        this.reports.appendReport(input, ComputerReportType.PrivateExited);
       } catch {
         // Leave closure pending if the exit proof cannot be saved.
       }
@@ -592,7 +527,7 @@ class TurnRunner {
 
   /** Choose or load a thread for an ordinary turn. */
   private async prepareMemoryFreeThread(input: Turn) {
-    const previousReport = this.lastThreadReport(input);
+    const previousReport = this.reports.lastThreadReport(input);
     const previousThread = previousReport?.threadId;
     const params = { cwd: '/workspace', model: modelForTask(input.taskKind),
       approvalPolicy: 'never', sandbox: 'danger-full-access' };
@@ -601,12 +536,12 @@ class TurnRunner {
 
   /** Send the approved input to Codex after recording execution. */
   private async runThread(input: Turn, threadId: string) {
-    const previousStart = this.lastStartedReport(input.id);
+    const previousStart = this.reports.lastStartedReport(input.id);
     let sequence: number;
     if (previousStart) {
       sequence = previousStart.sequence;
     } else {
-      const startedReport = this.appendReport(input, ComputerReportType.TurnStarted, { threadId });
+      const startedReport = this.reports.appendReport(input, ComputerReportType.TurnStarted, { threadId });
       sequence = startedReport.sequence;
     }
 
@@ -709,7 +644,7 @@ class TurnRunner {
     // Ignore delayed withdrawal for a thread that has already been replaced.
     const expectedThread = value['threadId'];
     if (expectedThread !== undefined) {
-      const started = this.lastStartedReport(turnId);
+      const started = this.reports.lastStartedReport(turnId);
       const threadId = this.findRunningThread(turnId) ?? started?.threadId;
       if (expectedThread !== threadId || started?.conversationId !== conversationId) return;
     }
@@ -787,7 +722,7 @@ class TurnRunner {
 
   /** Confirm private cleanup before acknowledging withdrawal. */
   private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
-    const started = this.lastStartedReport(turnId);
+    const started = this.reports.lastStartedReport(turnId);
     if (!started) {
       return;
     }
@@ -930,10 +865,10 @@ class TurnRunner {
       itemId = params['itemId'];
     }
     if (event['method'] === 'item/agentMessage/delta' && typeof params['delta'] === 'string') {
-      this.appendReport(input, ComputerReportType.MessageDelta, { messageId: itemId, text: params['delta'] });
+      this.reports.appendReport(input, ComputerReportType.MessageDelta, { messageId: itemId, text: params['delta'] });
     }
     if (event['method'] === 'item/reasoning/summaryTextDelta' && typeof params['delta'] === 'string') {
-      this.appendReport(input, ComputerReportType.ReasoningSummarised, { text: params['delta'] });
+      this.reports.appendReport(input, ComputerReportType.ReasoningSummarised, { text: params['delta'] });
     }
     this.reportItem(input, params, event);
     if (event['method'] !== 'turn/completed') {
@@ -995,7 +930,7 @@ class TurnRunner {
         if (!this.isUnfinishedTurn(input)) return;
         const report = itemReport(input, params, event['method'], event['id'],
           this.state.codexTurns.get(input.id), preview ?? undefined);
-        if (report) this.appendReport(input, report.type, report.data);
+        if (report) this.reports.appendReport(input, report.type, report.data);
       }
       const clear = this.pendingCommandReports.delete.bind(this.pendingCommandReports, threadId);
       const pending = saveReport.call(this).finally(clear);
@@ -1005,7 +940,7 @@ class TurnRunner {
     }
     const report = itemReport(input, params, event['method'], event['id'],
       this.state.codexTurns.get(input.id));
-    if (report) this.appendReport(input, report.type, report.data);
+    if (report) this.reports.appendReport(input, report.type, report.data);
   }
 
   /** Check that no final report has superseded this work. */
@@ -1067,7 +1002,7 @@ class TurnRunner {
       if (nativeTermination) {
         completion.nativeTermination = nativeTermination;
       }
-      this.appendReport(input, ComputerReportType.TurnCompleted, completion);
+      this.reports.appendReport(input, ComputerReportType.TurnCompleted, completion);
       this.releaseTurn(input.id);
     } catch {
       this.failTurn(input);
@@ -1098,7 +1033,7 @@ class TurnRunner {
       if (nativeTermination) {
         completion.nativeTermination = nativeTermination;
       }
-      this.appendReport(input, ComputerReportType.TurnCompleted, completion);
+      this.reports.appendReport(input, ComputerReportType.TurnCompleted, completion);
       this.releaseTurn(input.id);
       return;
     }
