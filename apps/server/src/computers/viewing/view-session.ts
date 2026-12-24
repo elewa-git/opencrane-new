@@ -13,8 +13,11 @@ interface SessionSteps<Computer> {
   stop(reason: ViewStopReason): void;
 }
 
+/** Keep one desktop connection subject to renewed access and a fixed expiry. */
 export class LiveViewSession<Computer> {
+  /** Track the last successful access check and when it expires. */
   readonly lease: ViewLease<Computer>;
+  /** Allow pictures to pass only while the viewing lease is valid. */
   readonly delivery: ViewDelivery;
   private readonly startedAt = monotonicClock.now();
   private readonly timing: ReturnType<typeof viewTiming>;
@@ -24,6 +27,7 @@ export class LiveViewSession<Computer> {
   private desktopOpening = false;
   private stopped = false;
 
+  /** Arm the expiry timer immediately and leave the first check to the caller. */
   constructor(
     computer: Computer, expiresAt: number,
     timing: ReturnType<typeof viewTiming>, steps: SessionSteps<Computer>,
@@ -44,15 +48,18 @@ export class LiveViewSession<Computer> {
     this.expiryTimer = setTimeout(expired, remainingMs);
   }
 
+  /** Begin access checks after Server records the viewing attempt. */
   start() {
     // Start after the audit append; only a later access check may open the desktop.
     this.lease.start();
   }
 
+  /** Let pending connection work detect when it must discard a late reply. */
   isStopped() {
     return this.stopped;
   }
 
+  /** Stop delivery and timers once. Return false for a repeated stop. */
   stop(reason: ViewStopReason) {
     if (this.stopped) return false;
     this.stopped = true;
@@ -64,6 +71,7 @@ export class LiveViewSession<Computer> {
     return true;
   }
 
+  /** Distinguish the first check after audit from later lease renewals. */
   private check() {
     let phase: CheckPhase = 'renewal';
     if (this.firstCheck) {
@@ -74,6 +82,7 @@ export class LiveViewSession<Computer> {
     return this.steps.check(phase, this.startedAt, validUntil);
   }
 
+  /** Open the desktop once and resume delivery when access returns. */
   private resumed() {
     this.timing('lease_resume', 'ok');
     if (!this.desktopOpening) {
@@ -83,10 +92,12 @@ export class LiveViewSession<Computer> {
     this.delivery.leaseResumed();
   }
 
+  /** Tell delivery that the current permission now lasts longer. */
   private renewed() {
     this.delivery.leaseRenewed();
   }
 
+  /** Suspend desktop traffic but keep the connection for a fresh check. */
   private paused() {
     this.timing('lease_pause', 'unavailable');
     // Keep transports open to save a reconnect; ViewDelivery still refuses bytes.
