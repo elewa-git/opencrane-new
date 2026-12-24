@@ -22,6 +22,7 @@
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
     "@opencrane/observability": "0.1.0",
     "@opencrane/protocol": "0.1.0",
     "@opencrane/protocol-computers-inventory": "0.1.0",

@@ -1,6 +1,6 @@
 /** @file Rebuild the tool register and show each server's latest policy and availability. */
 import { ToolMode } from '@opencrane/events-tools-catalogue/modes';
-import { ToolServerSource } from '@opencrane/events-tools-catalogue/source';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { createPublicationRecords, applyPublicationRecord } from './publication-status.ts';
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol';

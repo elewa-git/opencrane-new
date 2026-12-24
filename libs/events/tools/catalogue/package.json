@@ -9,7 +9,6 @@
     ".": "./src/discovery.ts",
     "./modes": "./src/modes.ts",
     "./review": "./src/review.ts",
-    "./source": "./src/source.types.ts",
     "./publication": "./src/publication.ts"
   },
   "scripts": {

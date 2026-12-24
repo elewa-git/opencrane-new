@@ -49,6 +49,7 @@
     "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
+    "@opencrane/events-tools-registration": "0.1.0",
     "zod": "4.6.6"
   }
 }

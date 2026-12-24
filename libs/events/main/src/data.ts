@@ -1,6 +1,6 @@
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { ToolServerSource } from '@opencrane/events-tools-catalogue/source';
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema } from './conversation-prose.ts';

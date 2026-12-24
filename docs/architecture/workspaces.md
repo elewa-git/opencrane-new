@@ -52,12 +52,13 @@ for the rules that apply when adding a dependency.
 | [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
 | [`libs/events/grants`](../../libs/events/grants/README.md) | `events-grants` | `events-fields` |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-computers`, `events-conversations-reports`, `events-decisions`, `events-fields`, `events-grants`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-budgets`, `events-computers`, `events-conversations-reports`, `events-decisions`, `events-fields`, `events-grants`, `events-models-usage`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration` |
 | [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
 | [`libs/events/people/membership`](../../libs/events/people/membership/README.md) | `events-people-membership` | `events-fields` |
 | [`libs/events/tools/approvals`](../../libs/events/tools/approvals/README.md) | `events-tools-approvals` | `events-fields` |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
+| [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | None |
 | [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events` |
@@ -73,7 +74,7 @@ for the rules that apply when adding a dependency.
 | [`libs/models/spending/cursors`](../../libs/models/spending/cursors/README.md) | `models-spending-cursors` | `events`, `protocol-models-spending` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `events-grants`, `events-people-membership`, `handlers`, `projections`, `protocol`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-record-history` |
-| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `observability`, `protocol`, `protocol-computers-inventory`, `protocol-people-updates`, `protocol-record-history` |
+| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration`, `observability`, `protocol`, `protocol-computers-inventory`, `protocol-people-updates`, `protocol-record-history` |
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events` |
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |

@@ -8,7 +8,6 @@ Check the tool list, dates, review and publication without connecting to a serve
 
 ## Main files
 
-[Source](source.types.ts) identifies a remote service or hosted image.
 [Discovery](discovery.ts) checks the reported tools and the inspection window.
 [Modes](modes.ts) defines the account choices and when a tool needs approval.
 [Review](review.ts) checks the account and access mode recorded for a tool.

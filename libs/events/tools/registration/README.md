@@ -1,0 +1,53 @@
+# Tool server registration
+
+## What this is
+
+Identify a tool server by a remote address or a pinned image.
+When an administrator registers a server, its source determines what its
+address means and what the organisation will have to check before using it.
+
+## Where it fits
+
+The [Events registry](../../main/src/mcp-events.ts) checks the saved source
+before accepting a registration. The [catalogue projection](../../../projections/main/src/mcp-catalogue.ts)
+uses it when showing the server to an administrator. Both use this small
+[Events](../../README.md) package in memory.
+
+```mermaid
+flowchart LR
+  events["Events registry"] -.-> registration["Tool server registration"]
+  view["Catalogue projection"] -.-> registration
+  view -->|Show address or image| settings["Organisation settings"]
+```
+
+## What it is responsible for
+
+Distinguish a remote service from an image that runs in the installation.
+Leave contact with the service and image inspection to [Tools](../../../tools/catalogue/README.md).
+The [catalogue contracts](../catalogue/README.md) describe the tools found later.
+
+## Processes it handles
+
+When a server reports no version, the catalogue can still identify a hosted
+installation by part of its image digest. For a remote service, the settings
+page shows the host without disclosing the full address.
+
+## How to run or test it
+
+Run from the repository root. The registry tests include both forms of registration.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/events-tools-registration
+nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts
+```
+
+```ts
+import { ToolServerSource } from '@opencrane/events-tools-registration/source';
+
+const requiresImage = registration.kind === ToolServerSource.Hosted;
+```
+
+## Where to read more
+
+See the [source guide](src/README.md), [registration contract](README.robot.md)
+and [event catalogue](../../../../docs/architecture/events.md).
