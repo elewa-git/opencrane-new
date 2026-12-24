@@ -153,7 +153,8 @@ async function rebuildScannedUploads()
         return true;
       }
       const applyingAccessCheck = expect(response.json());
-      applyingAccessCheck.toEqual({ status: 'applying' });
+      const applying = 'applying';
+      applyingAccessCheck.toEqual({ status: applying });
       // Run the worker here because this fixture has no background projection loop.
       await runner.run(files);
       response = await app.inject(request);
@@ -273,7 +274,8 @@ async function rebuildScannedUploads()
     const list = await readFiles();
     assert.strictEqual(list.statusCode, 200);
     const listedFileCheck = expect(list.json());
-    listedFileCheck.toMatchObject({ rows: [{ name: 'notes.txt', status: 'uploaded', size: 15 }] });
+    const uploaded = 'uploaded';
+    listedFileCheck.toMatchObject({ rows: [{ name: 'notes.txt', status: uploaded, size: 15 }] });
     const path = (list.json<{ rows: { path: string }[] }>().rows[0]!).path;
     const previewUrl = `${url}/view?path=${encodeURIComponent(path)}&preview=true`;
     const preview = await app.inject({ url: previewUrl, headers });
@@ -310,13 +312,16 @@ async function rebuildScannedUploads()
     const malformed = await app.inject(malformedRequest);
     assert.strictEqual(malformed.statusCode, 400);
     const malformedUploadCheck = expect(malformed.json());
+    const refused = 'refused';
+    const unsafeName = 'unsafe_name';
     malformedUploadCheck.toEqual({
-      status: 'refused', error: 'Invalid request', reason: 'unsafe_name',
+      status: refused, error: 'Invalid request', reason: unsafeName,
     });
     assert.strictEqual((await app.inject({ method: 'POST', url, headers, payload: Buffer.alloc(20 * 1024 * 1024 + 1) })).statusCode, 413);
     const oversizedBytes = Buffer.alloc(20 * 1024 * 1024 + 1);
+    const tooLarge = 'file_too_large';
     const expectedSizeRefusal = {
-      kind: 'file_too_large',
+      kind: tooLarge,
       statusCode: 413,
       message: 'File too large. Maximum size is 20 MiB.',
     };
@@ -362,7 +367,8 @@ async function rebuildScannedUploads()
     const unexpected = await app.inject(unexpectedRequest);
     assert.strictEqual(unexpected.statusCode, 500);
     const unexpectedFailureCheck = expect(unexpected.json());
-    unexpectedFailureCheck.toEqual({ status: 'failed', error: 'Unexpected failure' });
+    const failed = 'failed';
+    unexpectedFailureCheck.toEqual({ status: failed, error: 'Unexpected failure' });
     function unavailableScanner()
     {
       return Promise.reject(new FileUnavailable('scanner'));
@@ -372,7 +378,8 @@ async function rebuildScannedUploads()
     const unavailable = await app.inject(unavailableRequest);
     assert.strictEqual(unavailable.statusCode, 503);
     const failedScanCheck = expect(unavailable.json());
-    failedScanCheck.toEqual({ status: 'unavailable', error: 'Dependency unavailable' });
+    const dependencyUnavailable = 'unavailable';
+    failedScanCheck.toEqual({ status: dependencyUnavailable, error: 'Dependency unavailable' });
     assert.strictEqual(await storedObjectCount('quarantine'), 0);
     options.scan = services.scan;
     function uploadConcurrently(text: string)
@@ -572,11 +579,14 @@ async function rebuildScannedUploads()
       assert.strictEqual(await computer.read(path + '.md'), editedText);
       await runner.run(files);
       await runner.rebuild(files);
+      const delivered = 'delivered';
+      const preserved = 'kept_existing';
+      const saved = 'saved';
       const expectedFiles = { rows: [
-        { status: 'delivered', deliveryOutcome: 'kept_existing' },
+        { status: delivered, deliveryOutcome: preserved },
         {},
         {},
-        { status: 'delivered', name: 'project.pdf', deliveryOutcome: 'saved' },
+        { status: delivered, name: 'project.pdf', deliveryOutcome: saved },
       ] };
       const deliveredFiles = await readFiles();
       const deliveredListCheck = expect(deliveredFiles.json());
