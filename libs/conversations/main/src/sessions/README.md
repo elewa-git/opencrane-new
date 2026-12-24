@@ -14,6 +14,8 @@ was lost appears as incomplete.
 
 ## Main files
 
+- [Personal chat settings](personal-chat.types.ts) describe the options Server supplies
+  when checking which models a member may use.
 - [context.ts](context.ts) looks up a member and checks their assigned assistant.
 - [memory-admission.ts](memory-admission.ts) explains why private Memory is disabled in chat.
 - [session-creation.ts](session-creation.ts) checks permission to use the assistant

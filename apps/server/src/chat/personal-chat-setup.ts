@@ -6,10 +6,10 @@ import { surveyHistory } from '@opencrane/agents';
 import { admissionChoice } from '@opencrane/agents';
 import { availableChatGptPlan } from '@opencrane/models';
 import type { ChatOptions } from './options.ts';
+import type { PersonalChatSetup as Setup, PersonalModelUse as ModelUse,
+  PersonalModelOptions, PersonalPlanAccess } from '@opencrane/conversations';
 
 type SetupOptions = Pick<ChatOptions, 'store' | 'silo' | 'managedOnly' | 'readOnly' | 'planVerification'>;
-type Setup = Pick<ChatContext, 'personalChatIssue' | 'chatGptPlan' | 'chatGptTrial'>;
-type ModelUse = ReturnType<typeof memberAuthorisation>['use'];
 
 /** A grant for the organisation's model cannot authorise a different personal model. */
 async function modelIssue(use: ModelUse, memberId: string, assistantId: string, model: string) {
@@ -22,7 +22,7 @@ async function modelIssue(use: ModelUse, memberId: string, assistantId: string, 
 }
 
 /** Check model readiness during welcome without looking up the member's plan. */
-async function chatModel(options: SetupOptions, assistantId: string, deadline: number) {
+async function chatModel(options: PersonalModelOptions, assistantId: string, deadline: number) {
   const { enabled, model } = await chatModelPolicy(options.store, options.silo, assistantId, deadline);
   if (options.managedOnly && !enabled) return undefined;
   return model;
@@ -38,7 +38,7 @@ async function modelAccess(use: ModelUse, memberId: string, assistantId: string,
 }
 
 /** Check the saved assistant's current model access before confirming the member's choice. */
-export async function canChoosePersonalPlan(options: ChatOptions, memberId: string, assistantId: string) {
+export async function canChoosePersonalPlan(options: PersonalPlanAccess, memberId: string, assistantId: string) {
   const model = await chatModel(options, assistantId, performance.now() + 10_000);
   if (!model) return false;
   const auth = memberAuthorisation(options.binding);
@@ -47,7 +47,7 @@ export async function canChoosePersonalPlan(options: ChatOptions, memberId: stri
 }
 
 /** Only a completed test makes a linked account a payer. An administrative stop blocks both. */
-async function payerChoices(options: SetupOptions, memberId: string, assistantId: string,
+async function payerChoices(options: PersonalModelOptions, memberId: string, assistantId: string,
   access: { planAllowed: boolean; organisationModel: string }, deadline: number): Promise<Setup> {
   const { store, silo } = options;
   const status = await personalBudgetStatus(store, silo, assistantId, deadline);
