@@ -1,7 +1,6 @@
 import { signal } from '@angular/core';
 
-/** Use the same breakpoint as the settings frame stylesheet. */
-const phoneMaxWidth = 700;
+import { phoneMaxWidth } from '../viewport';
 
 /** Keep each visit’s phone menu private to the page which opened it. */
 export class PhoneMenuStore

@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+The [phone width](viewport.ts) keeps menu navigation, the participant picker
+and file drops in step when the layout changes.
+
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.
 The short time on a file card, a recovery message or a live announcement

@@ -4,6 +4,7 @@ import {
   directColleagueById, otherParticipant,
 } from '../../../../../state/conversations/direct/colleague-lookup';
 import type { Colleague } from '../../../../../state/conversations/recipient-picker.types';
+import { phoneMaxWidth } from '../../../../../state/viewport';
 
 /** Find the currently focused control before wrapping keyboard navigation. */
 function isFocusedControl(activeElement: Element | null, control: HTMLElement): boolean {
@@ -108,7 +109,7 @@ export function isDirectTranscriptNearNewest(transcript: HTMLElement): boolean {
 /** Match the mobile participants panel when deciding whether to keep focus inside it. */
 export function phoneParticipantPicker(): boolean
 {
-  return window.innerWidth <= 700;
+  return window.innerWidth <= phoneMaxWidth;
 }
 
 /** Focus the participant heading on entry and the opener on return after the next render. */

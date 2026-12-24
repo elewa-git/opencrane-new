@@ -16,6 +16,9 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+The [drop store](file-drop.store.ts) follows a file drag across the transcript
+and composer. It clears the highlight on resize or loss of focus.
+
 The [workspace file store](workspace/README.md) matches assistant files and
 screenshots to the current [session](workspace/workspace-files.types.ts). It opens Files
 after a successful status check. An ordinary upload is for its sender. A

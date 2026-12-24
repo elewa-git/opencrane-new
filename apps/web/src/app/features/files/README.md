@@ -11,7 +11,8 @@ preview needs a fresh access check or the file cannot be displayed.
 
 The [file card](card/conversation-file-card.component.ts) shows a thumbnail and
 offers a [retry](../../../../state/files/preview/thumbnail.store.ts) when a preview fails. [File drops](file-drop.directive.ts)
-send selected files to the composer when uploads are available.
+send selected files to the composer when the [drop store](../../../../state/files/file-drop.store.ts)
+confirms that the chat and layout allow them.
 
 [Preview](preview/README.md) opens the file in a dialog and releases local file data on close.
 

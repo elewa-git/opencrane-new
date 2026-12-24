@@ -1617,7 +1617,8 @@ supports one member or assistant at a time. Group and bulk changes remain outsid
 ## Upload readiness
 
 [The drop target](src/app/features/files/file-drop.directive.ts) accepts desktop file drops over the transcript and composer.
-Text and link drops do nothing. Document handlers prevent file drops elsewhere from
+The [drop store](state/files/file-drop.store.ts) counts nested targets and clears the
+highlight on blur or resize. Text and link drops do nothing. Document handlers prevent file drops elsewhere from
 opening a browser page. Layouts up to 700 px keep Attach without a drop state.
 Disabled, queued and shared-assistant sessions do not accept drops.
 Direct and group chats have no Attach button, drop label or drop highlight.
