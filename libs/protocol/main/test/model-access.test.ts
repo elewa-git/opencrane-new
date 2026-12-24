@@ -70,3 +70,18 @@ function checkRecipientChoices()
 }
 
 it('keeps the recipient choices stable for models and tools', checkRecipientChoices);
+
+/** Preserve the recorded grant operations and the resulting states shown in Web. */
+function checkGrantChanges()
+{
+  const operations = ['grant.given', 'grant.revoked'];
+  const states = ['granted', 'revoked'];
+  const names = { granted: 'granted', revoked: 'revoked' };
+  const allowedFor = integrationFactsSchema.shape.allowedFor;
+  const grant = allowedFor.shape.grants.element;
+  assert.deepEqual(modelAccessReceiptSchema.shape.operation.options, operations);
+  assert.deepEqual(grant.shape.state.options, states);
+  assert.deepEqual(modelAccessGrantSchema.shape.state.enum, names);
+}
+
+it('distinguishes recorded operations from displayed grant states', checkGrantChanges);
