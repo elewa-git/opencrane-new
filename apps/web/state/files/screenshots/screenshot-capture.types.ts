@@ -23,6 +23,16 @@ export const CapturePhase = {
   Unknown: sharedStateKindSchema.enum.unknown,
 } as const;
 
+/** Map capture progress to the status banner shown in the chat. */
+export const CaptureNotice = {
+  /** The computer is still saving the screenshot. */
+  Applying: 'applying',
+  /** A saved capture can now be opened from Files. */
+  Confirmed: 'confirmed',
+  /** The scan rejected this screenshot. */
+  Refused: 'refused',
+} as const satisfies Record<string, PresentationState>;
+
 /** Keep the displayed author separate from the identity that grants access to the file. */
 export const FileCreator = {
   /** The person using this page. */

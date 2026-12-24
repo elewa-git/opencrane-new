@@ -4,13 +4,29 @@ import { Injectable, signal, type OnDestroy } from '@angular/core';
 import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { ChatAttachment } from '../../conversations/chat-state';
 import { utcDateTime, type PresentationState } from '../../presentation';
-import { CapturePhase, type CaptureState, type CaptureViewModel } from './screenshot-capture.types';
+import {
+  CaptureNotice, CapturePhase, type CaptureState, type CaptureViewModel,
+} from './screenshot-capture.types';
 
+const noRejectionReference = '';
 const createdStatus = 201;
 const captureDeadlineMs = 90_000;
 // A rejected screenshot may still have an id for its refusal in the timeline.
 const rejectedFileSchema = fileUploadReceiptSchema.pick({ fileId: true });
 
+/** Explain why a repeat can point to a file that is already in the conversation. */
+const repeatedCapture = {
+  message: 'Screenshot already saved',
+  detail: 'The repeated request returned the same file.',
+};
+const newCapture = {
+  message: 'Screenshot saved',
+  detail: 'It is in this conversation and in Files.',
+};
+const newAttempt = 'Take a new screenshot to try again.';
+const signInAgain = 'Sign in again to take screenshots.';
+const checkFiles = 'If you can still open this chat, check Files for the screenshot.';
+const uncertainCapture = 'Screenshot outcome unknown';
 const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the screenshot. '
   + 'Trying again repeats the same request, so it cannot make a second copy.';
 const UNKNOWN_SCREENSHOT_DETAIL = "We couldn't tell whether it was recorded. "
@@ -148,7 +164,7 @@ export class ScreenshotCaptureStore implements OnDestroy
     }
     if (status === 422)
     {
-      this.current.set({ phase: CapturePhase.Rejected, fileId: fileId ?? '', answeredAt });
+      this.current.set({ phase: CapturePhase.Rejected, fileId: fileId ?? noRejectionReference, answeredAt });
       return;
     }
     if (status === 401 || status === 403) {
@@ -189,36 +205,29 @@ export function captureView(
   if (state.phase === CapturePhase.Idle)
     return undefined;
   if (state.phase === CapturePhase.Saving) {
-    return view('applying', 'Capturing and saving screenshot…', '', false, false);
+    return view(CaptureNotice.Applying, 'Capturing and saving screenshot…', '', false, false);
   }
   if (state.phase === CapturePhase.Saved) {
     const attachment = attachments.find(findAttachmentById.bind(undefined, state.fileId));
-    const message = state.repeated ? 'Screenshot already saved' : 'Screenshot saved';
-    const detail = state.repeated
-      ? 'The repeated request returned the same file.'
-      : 'It is in this conversation and in Files.';
-    const result = view('confirmed', message, detail, false, false);
+    const notice = state.repeated ? repeatedCapture : newCapture;
+    const result = view(CaptureNotice.Confirmed, notice.message, notice.detail, false, false);
     const evidenceAt = attachment?.screenshot?.capturedAt;
     if (evidenceAt)
       result.evidenceAt = evidenceAt;
     return result;
   }
   if (state.phase === CapturePhase.Rejected) {
-    return { ...view('refused', 'Screenshot rejected',
+    return { ...view(CaptureNotice.Refused, 'Screenshot rejected',
       'The security scan refused this image. Nothing was saved.', false, false),
     timestamp: state.answeredAt };
   }
   if (state.phase === CapturePhase.Failed) {
-    const detail = state.sameKeyRetry
-      ? FAILED_SCREENSHOT_DETAIL
-      : 'Take a new screenshot to try again.';
+    const detail = state.sameKeyRetry ? FAILED_SCREENSHOT_DETAIL : newAttempt;
     return { ...view(CapturePhase.Failed, "Screenshot wasn't saved", detail,
       state.sameKeyRetry, false), timestamp: state.answeredAt };
   }
   if (state.phase === CapturePhase.AccessChanged) {
-    const detail = state.signIn
-      ? 'Sign in again to take screenshots.'
-      : 'If you can still open this chat, check Files for the screenshot.';
+    const detail = state.signIn ? signInAgain : checkFiles;
     return { ...view(CapturePhase.AccessChanged, 'Screenshot access changed', detail, false, false),
       timestamp: state.answeredAt };
   }
@@ -231,7 +240,7 @@ function unknownCaptureView(
 ): CaptureViewModel
 {
   if (state.checkedAt) {
-    return view(CapturePhase.Unknown, 'Screenshot outcome unknown',
+    return view(CapturePhase.Unknown, uncertainCapture,
       checkedUnknownDetail(state.checkedAt, state.commandId), false, true);
   }
   if (state.checkFailedAt) {
@@ -240,7 +249,7 @@ function unknownCaptureView(
       `Check status again when the connection returns. Reference: ${state.commandId}.`,
       false, false);
   }
-  return view(CapturePhase.Unknown, 'Screenshot outcome unknown',
+  return view(CapturePhase.Unknown, uncertainCapture,
     `${UNKNOWN_SCREENSHOT_DETAIL} ${state.commandId}.`, false, false);
 }
 

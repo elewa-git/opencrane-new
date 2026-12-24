@@ -42,24 +42,25 @@ function makeFile(name: string): File
 async function skipsAFileRemovedWhileEarlierFileUploads()
 {
   const started: string[] = [];
+  const firstName = 'first.txt';
   const first = pendingUpload();
   async function upload(file?: File): Promise<void>
   {
     if (!file)
       return;
     started.push(file.name);
-    if (file.name === 'first.txt')
+    if (file.name === firstName)
       await first.completed;
   }
   const batch = new UploadBatchStore(upload, noRevision, noMessages);
-  const sending = batch.send([makeFile('first.txt'), makeFile('removed.txt')]);
+  const sending = batch.send([makeFile(firstName), makeFile('removed.txt')]);
   const removed = batch.chips()[1];
   if (!removed)
     throw new Error('Missing queued file');
   batch.remove(removed.key);
   first.finish();
   await sending;
-  assert.deepEqual(started, ['first.txt']);
+  assert.deepEqual(started, [firstName]);
 }
 it('skips a queued file removed while an earlier file uploads',
   skipsAFileRemovedWhileEarlierFileUploads);
@@ -144,12 +145,13 @@ it('aborts an active transfer when its file is removed', abortsAnActiveRemovedFi
 
 function waitsForDeliveryInEitherOrder()
 {
+  const deliveryEvent = 'file.delivered';
   for (const deliveryFirst of [false, true]) {
     const rows = signal<ChatRow[]>([]);
     const batch = new UploadBatchStore(noTransfer, noRevision, rows);
     batch.start(makeFile('ready.txt'), 'chat', 'request-key');
     const delivery: ChatRow = { id: 'delivered', position: 1,
-      type: 'file.delivered', time: '2026-11-13T09:00:00Z', data: { fileId: 'file' } };
+      type: deliveryEvent, time: '2026-11-13T09:00:00Z', data: { fileId: 'file' } };
     if (deliveryFirst)
       rows.set([delivery]);
     batch.confirmed('file');
