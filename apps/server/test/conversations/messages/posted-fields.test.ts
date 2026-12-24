@@ -2,7 +2,7 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 import { postedInputs } from '@opencrane/conversations/closure-history';
-import { chatInput } from '@opencrane/conversations/commands';
+import { chatInput, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
 import { serverEvent } from '@opencrane/event-store';
 
 const request = { id: 'post_1', conversationId: 'chat_1', text: 'Hello' };
@@ -67,3 +67,54 @@ function checkInvalidAuthor()
 it('accepts an omitted list or one to 100 attachments on a post', checkAttachments);
 it('selects only human posts and keeps their order during cleanup', checkRequests);
 it('refuses a damaged post with an invalid author during cleanup', checkInvalidAuthor);
+
+const memberId = 'member_1';
+const chatId = 'chat_1';
+const textPost = { id: 'request_1', text: ' Hello ' };
+const offerId = 'a'.repeat(64);
+
+/** Read a plan offer from the request without copying it into the saved message. */
+function checkPlanChoice()
+{
+  const planned = { ...textPost, useChatGptPlan: true, chatGptPlanOfferId: offerId };
+  const parsed = readChatCommand(planned, memberId, chatId);
+  assert.isTrue(parsed.useChatGptPlan);
+  assert.strictEqual(parsed.offerId, offerId);
+  assert.deepEqual(parsed.input, { id: textPost.id, conversationId: chatId, text: 'Hello' });
+}
+
+function readOfferWithoutChoice()
+{
+  const unconfirmed = { ...textPost, chatGptPlanOfferId: offerId };
+  readChatCommand(unconfirmed, memberId, chatId);
+}
+
+function choosePlanOnStop()
+{
+  const stop = { id: 'stop_1', stopTurnId: 'turn_1', useChatGptPlan: true };
+  readChatCommand(stop, memberId, chatId);
+}
+
+function readInvalidOffer()
+{
+  const invalid = { ...textPost, useChatGptPlan: true, chatGptPlanOfferId: 'raw' };
+  readChatCommand(invalid, memberId, chatId);
+}
+
+function repeatConversationId()
+{
+  const duplicate = { ...textPost, conversationId: chatId };
+  readChatCommand(duplicate, memberId, chatId);
+}
+
+function checkInvalidChoices()
+{
+  const missingChoice = 'Personal plan offer requires an explicit choice';
+  assert.throws(readOfferWithoutChoice, InvalidChatRequest, missingChoice);
+  assert.throws(choosePlanOnStop, InvalidChatRequest, 'Invalid personal plan choice');
+  assert.throws(readInvalidOffer, z.ZodError);
+  assert.throws(repeatConversationId, InvalidChatRequest, 'Conversation id belongs in the path');
+}
+
+it('uses a chosen plan only for a message and keeps its offer separate', checkPlanChoice);
+it('rejects malformed plan choices and repeated conversation ids', checkInvalidChoices);
