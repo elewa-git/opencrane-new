@@ -18,6 +18,17 @@ assert helper.samefile(protection / 'runner-protection.node')
 assert Path('/app/libs/events/src/memory-text.ts').is_file()
 assert Path('/app/libs/models/src/selection/routing.ts').read_bytes() == Path('/expected/routing.ts').read_bytes()
 assert Path('/app/libs/events/src/tool-call.ts').read_bytes() == Path('/expected/tool-call.ts').read_bytes()
+# Check the individual files reached through the exact workspace links Node follows.
+for package, module in [
+    ('events-agents', 'kinds.ts'),
+    ('events-conversations-turns', 'fields.ts'),
+    ('events-tools-catalogue', 'modes.ts'),
+    ('protocol-tools-call-status', 'frames.ts'),
+    ('events-fields', 'fields.ts'),
+]:
+    installed = Path('/app/node_modules/@opencrane', package, 'src', module)
+    expected = Path('/expected', package, module)
+    assert installed.read_bytes() == expected.read_bytes(), installed
 report_names = Path('/app/node_modules/@opencrane/events-conversations-reports/src/computer-report-type.ts')
 json_reader = Path('/app/node_modules/@opencrane/protocol-json/src/message-json.ts')
 assert report_names.read_bytes() == Path('/expected/computer-report-type.ts').read_bytes()

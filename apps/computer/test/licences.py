@@ -87,6 +87,19 @@ assert result(json_package, json_evidence) == 'PASS', 'the JSON reader uses the 
 json_evidence['notices'][json_notice] = 'changed licence'
 assert result(json_package, json_evidence) == 'FAIL', 'a changed JSON reader licence requires review'
 
+for workspace in [
+    'events-agents',
+    'events-conversations-turns',
+    'events-tools-catalogue',
+    'protocol-tools-call-status',
+]:
+    dependency = dict(tool_package, name=f'@opencrane/{workspace}')
+    notice = f'/app/libs/{workspace}/LICENSE'
+    notices = {'notices': {notice: repository_notice}}
+    assert result(dependency, notices) == 'PASS', workspace
+    notices['notices'][notice] = 'changed licence'
+    assert result(dependency, notices) == 'FAIL', workspace
+
 report_package = dict(tool_package, name='@opencrane/events-conversations-reports')
 report_notice = '/app/libs/events-conversations-reports/LICENSE'
 report_evidence = {'notices': {report_notice: repository_notice}}

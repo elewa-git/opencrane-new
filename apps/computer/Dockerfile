@@ -101,6 +101,20 @@ COPY --from=project libs/models/main/package.json /app/libs/models/package.json
 COPY --from=project LICENSE /app/libs/models/LICENSE
 COPY --from=project libs/models/main/src/selection/routing.ts /app/libs/models/src/selection/routing.ts
 COPY --from=project libs/models/main/src/admission/private-callers.ts /app/libs/models/src/admission/private-callers.ts
+# Share only the entry points for assistant kinds, turns, tool modes and approval messages.
+COPY --from=project libs/events/agents/package.json /app/libs/events-agents/package.json
+COPY --from=project LICENSE /app/libs/events-agents/LICENSE
+COPY --from=project libs/events/agents/src/kinds.ts /app/libs/events-agents/src/kinds.ts
+COPY --from=project libs/events/conversations/turns/package.json /app/libs/events-conversations-turns/package.json
+COPY --from=project LICENSE /app/libs/events-conversations-turns/LICENSE
+COPY --from=project libs/events/conversations/turns/src/fields.ts /app/libs/events-conversations-turns/src/fields.ts
+COPY --from=project libs/events/tools/catalogue/package.json /app/libs/events-tools-catalogue/package.json
+COPY --from=project LICENSE /app/libs/events-tools-catalogue/LICENSE
+COPY --from=project libs/events/tools/catalogue/src/modes.ts /app/libs/events-tools-catalogue/src/modes.ts
+COPY --from=project libs/protocol/tools/call-status/package.json /app/libs/protocol-tools-call-status/package.json
+COPY --from=project LICENSE /app/libs/protocol-tools-call-status/LICENSE
+COPY --from=project libs/protocol/tools/call-status/src/frames.ts /app/libs/protocol-tools-call-status/src/frames.ts
+COPY --from=project libs/events/fields/src/fields.ts /app/libs/events-fields/src/fields.ts
 # Validate deeply nested messages with the same reader used by Protocol.
 COPY --from=project libs/events/conversations/reports/package.json /app/libs/events-conversations-reports/package.json
 COPY --from=project libs/protocol/json/package.json /app/libs/protocol-json/package.json
@@ -127,6 +141,10 @@ COPY --from=project libs/events/main/src/command-activity-label.ts /app/libs/eve
 # Node 22 strips TypeScript outside node_modules; use the same link as a workspace install.
 RUN mkdir -p /app/node_modules/@opencrane && ln -s ../../libs/models /app/node_modules/@opencrane/models && \
     ln -s ../../libs/isolation /app/node_modules/@opencrane/isolation && \
+    ln -s ../../libs/events-agents /app/node_modules/@opencrane/events-agents && \
+    ln -s ../../libs/events-conversations-turns /app/node_modules/@opencrane/events-conversations-turns && \
+    ln -s ../../libs/events-tools-catalogue /app/node_modules/@opencrane/events-tools-catalogue && \
+    ln -s ../../libs/protocol-tools-call-status /app/node_modules/@opencrane/protocol-tools-call-status && \
     ln -s ../../libs/events-conversations-reports /app/node_modules/@opencrane/events-conversations-reports && \
     ln -s ../../libs/protocol-json /app/node_modules/@opencrane/protocol-json && \
     ln -s ../../libs/events-fields /app/node_modules/@opencrane/events-fields && \
