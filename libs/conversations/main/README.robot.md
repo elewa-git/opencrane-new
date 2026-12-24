@@ -82,8 +82,9 @@ lookup from People to `ParticipationOptions`. Server supplies the feed.
 `MemberChecks` says whether a request writes, names an optional conversation
 and states whether the caller can handle a permission update in progress.
 
-The public types `ParticipationOptions` and `ChatOptions` both refer to the
-[settings in People](../../people/main/src/membership/groups/options.ts).
+Import `ParticipationOptions` directly from `@opencrane/people/group-options`.
+Some callers name these [settings](../../people/main/src/membership/groups/options.ts)
+`ChatOptions` locally.
 Supply the silo ID, event store, database query and permission binding.
 Server adds its provider settings and member feed only for routes that need them.
 Desktop control and participation checks use the smaller contract.

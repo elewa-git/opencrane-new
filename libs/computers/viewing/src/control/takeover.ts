@@ -9,7 +9,7 @@ import { takeoverRequestedDataSchema } from '@opencrane/events-computers-viewing
 import { envelope } from '@opencrane/event-store';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { ChatRefused, chatAccess, writeChatAccess } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, writePrivateSession } from '@opencrane/conversations/private-session';
 import { controlDesktopAccess } from '../takeover-desktop-access.ts';
 import { viewAccess } from '../view-access.ts';

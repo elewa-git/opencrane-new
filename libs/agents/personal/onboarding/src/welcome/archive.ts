@@ -5,7 +5,7 @@ import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencran
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
-import type { ParticipationOptions } from '@opencrane/conversations';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { welcomeArchiveCommandSchema as archiveInput }
   from '@opencrane/protocol-agents-welcome';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';

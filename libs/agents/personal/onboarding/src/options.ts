@@ -1,4 +1,4 @@
-import type { ParticipationOptions } from '@opencrane/conversations';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import type { conversationKeys } from '@opencrane/projections';
 
 /** Protect a member’s answers with the keys for the same silo as the access check. */

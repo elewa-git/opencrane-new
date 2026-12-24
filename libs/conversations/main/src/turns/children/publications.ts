@@ -7,7 +7,7 @@ import { childResultPublishedDataSchema } from '@opencrane/events';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { authorityFence } from '@opencrane/authz';
 import { chatAccess, conversationParticipation, ChatRefused } from '../../participation/access.ts';
-import type { ParticipationOptions } from '../../participation/options.ts';
+import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '../child-access.ts';
 import { chatHistory } from '../messages/commands.ts';
 import { participationClosed } from '../../participation/participation.ts';

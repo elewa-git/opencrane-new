@@ -3,7 +3,7 @@ import { takeoverRefusedDataSchema } from '@opencrane/events-computers-viewing/c
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { envelope } from '@opencrane/event-store';
 import { ChatRefused } from '@opencrane/conversations/access';
-import type { ChatOptions } from '@opencrane/conversations';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { refusalDigest } from '@opencrane/people';
 
 export class RequesterOnly extends ChatRefused {}

@@ -30,8 +30,9 @@ list, the creator must review it again.
 [administrator](../turns/group-close-access.ts) can close a group after its
 creator has left the installation. This gives them no right to read the chat.
 
-[Options](options.ts) uses the silo, event store, database reader and access binding
-from [People](../../../../people/main/src/membership/groups/options.ts).
+[Participation settings](../../../../people/main/src/membership/groups/options.ts)
+in `@opencrane/people/group-options` supply the silo, event store, database
+reader and access binding.
 
 [participation.ts](participation.ts) reads membership, joins, removals and closures.
 It starts with [the original participants](../../../../people/main/src/effective-access/initial-joins.ts)

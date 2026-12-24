@@ -20,7 +20,8 @@ requested file. Participants other than the creator can list only screenshots.
 
 The [file route](../../../../../apps/server/src/files/README.md) checks membership
 and verifies screenshot access before sending bytes. [Projections](../../../../projections/README.md)
-provides the file list.
+provides the file list. Use the silo, event store and database reader from
+[People](../../../../people/main/src/membership/groups/options.ts).
 This check uses the saved rows in PostgreSQL and the conversation stream in
 [NATS JetStream](../../../../event-store/README.md).
 

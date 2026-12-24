@@ -84,7 +84,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/tools/gateway`](../../libs/events/tools/gateway/README.md) | `events-tools-gateway` | `events-definitions`, `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/permissions`](../../libs/events/tools/permissions/README.md) | `events-tools-permissions` | `events-fields`, `events-tools-catalogue` |
 | [`libs/events/tools/registration`](../../libs/events/tools/registration/README.md) | `events-tools-registration` | `events-egress`, `events-envelope`, `events-fields`, `events-tools-credentials` |
-| [`libs/files/main`](../../libs/files/main/README.md) | `files` | `conversations`, `event-store`, `events`, `files-storage`, `files-submission`, `projections` |
+| [`libs/files/main`](../../libs/files/main/README.md) | `files` | `event-store`, `events`, `files-storage`, `files-submission`, `people`, `projections` |
 | [`libs/files/storage`](../../libs/files/storage/README.md) | `files-storage` | `auth`, `files-submission` |
 | [`libs/files/submission`](../../libs/files/submission/README.md) | `files-submission` | `auth`, `conversations`, `event-store`, `events`, `events-agents` |
 | [`libs/handlers/main`](../../libs/handlers/main/README.md) | `handlers` | `event-store`, `events`, `events-envelope`, `handlers-recovery`, `observability`, `projections` |

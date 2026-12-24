@@ -14,7 +14,7 @@ import { conversationAccessFence } from '@opencrane/authz';
 import { chatStateCommandSchema } from '@opencrane/protocol/chat';
 import { isHiddenConversationRow } from '@opencrane/projections';
 import { activeChatMember, conversationParticipation } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { privateSessionCreation, requirePrivateReader } from '../../sessions/private-session.ts';
 import { ChatConflict } from '../messages/commands.ts';
 

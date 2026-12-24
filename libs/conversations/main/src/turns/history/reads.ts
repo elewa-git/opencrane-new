@@ -3,7 +3,7 @@ import { readEventAt } from '@opencrane/event-store';
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import { activeChatMember, isChatRefused } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { readChatCommandFacts } from './chat-summary.ts';
 import { savedCloseMatches } from '../../participation/close.ts';
 import { matchesHumanChatCommand } from '../messages/commands.ts';

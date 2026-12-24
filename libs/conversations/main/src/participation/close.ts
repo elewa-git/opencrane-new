@@ -6,7 +6,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { readEventAt } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { ChatRefused, writeChatAccess } from './access.ts';
-import type { ChatOptions } from './options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { ChatConflict, matchesHumanChatCommand } from '../turns/messages/commands.ts';
 import { readChatCommandFacts } from '../turns/history/chat-summary.ts';
 import { privateSessionCreation, requirePrivateReader } from '../sessions/private-session.ts';

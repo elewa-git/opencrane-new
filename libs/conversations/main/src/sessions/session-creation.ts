@@ -4,7 +4,7 @@ import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { memberAuthorisation } from '@opencrane/authz';
 import { PayingGroupRefused } from '@opencrane/people';
 import { ChatRefused } from '../participation/access.ts';
-import type { ChatOptions } from '../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent } from './private-session.ts';
 
 const assistantFields = { kind: true, payingGroupId: true } as const;

@@ -3,7 +3,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events';
 import { readEventAt } from '@opencrane/event-store';
 import { chatOriginSchema } from '@opencrane/protocol/chat';
 import { ChatRefused, ChatAccessApplying, isChatRefused, conversationParticipation } from '../../participation/access.ts';
-import type { ChatOptions } from '../../participation/options.ts';
+import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { summary } from '../history/list-summary.ts';
 
 const sourceIdentity = z.object({ conversationId: z.string() });
