@@ -1,3 +1,4 @@
+/** @file Check the tool inventory against the pinned local vulnerability database. */
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
@@ -9,6 +10,7 @@ import {
   type HostedImagePlatform,
   hostedImagePlatformSchema,
 } from '@opencrane/events-tools-registration/platform';
+import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { inspectHostedLicences } from './hosted-licences.ts';
 
 const execute = promisify(execFile);
@@ -16,6 +18,9 @@ const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171
 const day = 86_400_000;
 const sha = /^[a-f0-9]{64}$/u;
 const refused = { verdict: 'unavailable', reasonCode: 'vulnerability_scan_unavailable' } as const;
+
+type ImageChecks = z.output<typeof hostedImageCheckedSchema>['checks'];
+type VulnerabilityReceipt = ImageChecks['vulnerability'];
 
 type Input = {
   sbom: Buffer;
@@ -200,7 +205,7 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
   let checkedInput: Input | undefined;
   let checkedSettings: Settings | undefined;
   let outcome: { verdict: string; reasonCode?: string; evidence?: Object;
-    receipt?: Object };
+    receipt?: VulnerabilityReceipt };
   try {
     const startedAt = clock();
     // Keep the bytes and names that are checked separate from caller-owned objects.
@@ -235,11 +240,11 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
       engineVersion: evidence.engineVersion, databaseDigest: evidence.databaseDigest,
       databaseUpdatedAt: evidence.databaseUpdatedAt, reportDigest: evidence.reportDigest };
     if (result.blocked) {
-      const receipt = { ...receiptFields, verdict: 'fail',
+      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: 'fail',
         reasonCodes: ['vulnerability_refused'] };
       outcome = { verdict: 'fail', reasonCode: 'vulnerability_refused', evidence, receipt };
     } else {
-      const receipt = { ...receiptFields, verdict: 'pass' };
+      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: 'pass' };
       outcome = { verdict: 'pass', evidence, receipt };
     }
   } catch {
