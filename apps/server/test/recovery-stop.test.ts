@@ -10,7 +10,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { chatDisplayData, hasDisplayText } from '@opencrane/conversations';
 
 import { recordReport } from '../src/chat/reports.ts';
-import { transcript } from '../../web/test/chat-state.ts';
+import { replayConversation } from '../../web/test/conversations/replay-conversation.ts';
 
 interface StopOrderCase {
   order: 'restart' | 'stop_then_failure' | 'failure_then_stop';
@@ -106,8 +106,8 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     await chatCommand(nats.store, person, stop);
     const beforeRestart = await chatHistory(nats.store, 'test', 'chat');
     const liveRows = beforeRestart.map(displayRow);
-    const stoppingTranscript = transcript(liveRows, 'alice', 'message');
-    expect(stoppingTranscript.at(-1)?.state).toBe('stopping');
+    const stoppingTranscript = replayConversation(liveRows, 'alice', 'message');
+    expect(stoppingTranscript.latest.state).toBe('stopping');
 
     if (testCase.order === 'restart') {
       // Keep a crash separate when the computer never received Stop.
@@ -142,22 +142,22 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const afterRestart = await chatHistory(nats.store, 'test', 'chat');
     const terminalRow = displayRow(afterRestart.at(-1)!);
     liveRows.push(terminalRow);
-    const live = transcript(liveRows, 'alice', 'message');
+    const live = replayConversation(liveRows, 'alice', 'message');
     const reloadRows = afterRestart.map(displayRow);
-    const reloadedTranscript = transcript(reloadRows, 'alice');
-    expect(reloadedTranscript).toEqual(live);
+    const reloadedTranscript = replayConversation(reloadRows, 'alice');
+    expect(reloadedTranscript.turns).toEqual(live.turns);
     const expectedTurn = { state: testCase.state,
       text: 'Partial reply before Stop', reason: testCase.reason };
     const label = testCase.reason === 'model_error' ? 'Reply incomplete' : 'Reply failed';
     const failedTools = [
       { label, detail: 'Run interrupted', failed: true },
     ];
-    for (const turns of [live, reloadedTranscript]) {
-      expect.soft(turns.at(-1)).toMatchObject(expectedTurn);
+    for (const { latest } of [live, reloadedTranscript]) {
+      expect.soft(latest).toMatchObject(expectedTurn);
       if (testCase.state === 'stopped') {
-        expect.soft(turns.at(-1)?.tools).toEqual([]);
+        expect.soft(latest.tools).toEqual([]);
       } else {
-        expect.soft(turns.at(-1)?.tools).toMatchObject(failedTools);
+        expect.soft(latest.tools).toMatchObject(failedTools);
       }
     }
     expect(failure.reason).toBe(testCase.reason);

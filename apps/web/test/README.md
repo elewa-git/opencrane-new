@@ -15,7 +15,8 @@ Individual Angular components keep their specs alongside the component.
   out of Vite’s dependency cache when a developer edits their source.
 - [Conversation tests](conversations/README.md) check transcript replay, workspace
   commands, chat in Chromium and who can read a private reply.
-  Server recovery tests use the same [transcript](chat-state.ts).
+  Server recovery tests [replay the conversation](conversations/replay-conversation.ts)
+  through the same code that builds the transcript for Web.
 - [Diagram frame checks](mermaid-renderer.test.ts) run the public script with a test
   parent window. They check who can request a drawing and what it sends back on refusal.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol';
-import { transcript } from '../../web/test/chat-state.ts';
+import { replayConversation } from '../../web/test/conversations/replay-conversation.ts';
 import { chatDisplayData } from '@opencrane/conversations';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
@@ -95,8 +95,8 @@ function displaysSavedAdapterResponse() {
 
   const feed = chatFeedSchema.parse(feedWithDispatch());
   expect(feed.rows).toContainEqual(row);
-  const turns = transcript(feed.rows, 'alice');
-  expect(turns.at(-1)).toMatchObject({
+  const replay = replayConversation(feed.rows, 'alice');
+  expect(replay.latest).toMatchObject({
     state: 'done',
     text: 'Quote DEMO-001: 12500 euro cents, morning delivery. Recorded effects: 0.',
     tools: [{ callId: callFields.callId, label: callFields.toolName, status: 'completed' }],
