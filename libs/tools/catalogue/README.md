@@ -9,8 +9,8 @@ reviewed, even if several workers receive the same notification.
 
 ## Where it fits
 
-Within [Tools and accounts](../README.md), this package handles discovery
-and publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
+Within [Tools and accounts](../README.md), this package uses
+[Discovery](../discovery/README.md) to check a catalogue before publication. [Server](../../../apps/server/src/integrations/install-worker.ts)
 asks for descriptions using the HTTPS client from [Isolation](../../isolation/main/src/network/remote-https.ts).
 [Ops](../../../apps/ops/src/worker.ts) checks publications against the event log in
 NATS JetStream. The [models process](../../../apps/server/src/models-main.ts)
@@ -122,16 +122,15 @@ nice -n 10 npm run typecheck -w @opencrane/tools-catalogue
 nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/ops/test/gateway-configuration.test.ts
 ```
 
-Use the saved address, the network client and a cancellation signal.
-Leaving out the cursor requests the first page of tool definitions.
+Identify a remote server consistently within the same silo before registration.
 
 ```ts
-import type { RemoteNetwork } from '@opencrane/isolation';
-import { remoteRequest } from '@opencrane/tools-catalogue/remote';
+import { remoteReference } from '@opencrane/tools-catalogue';
 
-export function firstPage(locator: string, network: RemoteNetwork, signal: AbortSignal)
+export function locateServer(silo: string, address: string)
 {
-  return remoteRequest(locator, 'tools/list', undefined, network, signal);
+  const reference = remoteReference(silo, address);
+  return reference.serverId;
 }
 ```
 

@@ -15,6 +15,6 @@
     "zod": "4.6.6"
   },
   "devDependencies": {
-    "@opencrane/tools-catalogue": "0.1.0"
+    "@opencrane/tools-discovery": "0.1.0"
   }
 }

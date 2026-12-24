@@ -1,0 +1,35 @@
+# Discovery contracts
+
+## Requests
+
+Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
+`RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
+and `tools/list`. Pass an undefined cursor for the first page.
+[Isolation](../../isolation/main/README.robot.md#remote-https-requests)
+checks the destination and the reply. A request is at most 1 MiB and a reply
+at most 4 MiB. Require UTF-8, the JSON-RPC version, the original string
+identifier and an object result. Keep the exact number tokens in `resultJson`.
+
+## Reviewing a catalogue
+
+Import `discoverInventory` from `@opencrane/tools-discovery/inventory`.
+The caller supplies a reader that returns the JSON for the requested result.
+The reader checks the supported versions and server identity before requesting
+up to ten pages of at most 100 definitions each. Count the lifetime from the
+initial request and cap it at five minutes. Repeated cursors, duplicate
+accepted names and incomplete pages refuse the entire request.
+
+The discovery reply is limited to 64 KiB. Count accepted and rejected
+definitions towards the 512 KiB total and limit each to 32 KiB. The full
+snapshot must fit within 900 KiB. Keep the exact definition and its digest
+for each accepted tool. A refusal carries the revision, the reason and a
+name only if the name itself passed validation. A supplied cost must be
+exactly zero, even when decoding a small exponent would round it to zero.
+
+## Verification
+
+Run the [client tests](../../../apps/server/test/mcp-discovery.test.ts),
+[declaration checks](../../../apps/server/test/tool-declarations.test.ts)
+and [inventory tests](../../../apps/server/test/inventory.test.ts). The
+[fixture](../../../tests/fixtures/demo-mcp/README.md) also calls the reader
+against a locally served catalogue.

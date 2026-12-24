@@ -1,3 +1,4 @@
+/** @file Collect every page and retain the exact definitions an administrator will review. */
 import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { z } from 'zod';

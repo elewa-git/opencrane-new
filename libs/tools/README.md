@@ -12,14 +12,15 @@ particular action on their behalf.
 [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts)
 connects the organisation's catalogue to the tools available in each chat.
 The [server](../../apps/server/src/integrations/install-worker.ts) asks
-what a remote service offers. It uses the [main package](main/README.md)
-to request a page and the [catalogue parser](catalogue/src/inventory.ts)
-to check the complete list. Chat uses the
+what a remote service offers. It uses [Discovery](discovery/README.md)
+to request each page and check the complete list. Chat uses the
 [turn readers](catalogue/README.robot.md#turn-access) directly to check
 access before showing an account notice or offering a tool.
 
 | Package | When to use it |
 | --- | --- |
+| [Tools](main/README.md) | Find shared account and registration operations used by Server and Ops. |
+| [Discovery](discovery/README.md) | Request descriptions and lists, then check the complete catalogue. |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |

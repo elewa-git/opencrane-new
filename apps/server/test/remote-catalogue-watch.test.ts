@@ -4,7 +4,7 @@ import { databases } from '@opencrane/authz/testing';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { installMemoryPolicy } from '@opencrane/tools';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

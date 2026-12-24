@@ -1,3 +1,4 @@
+/** @file Describe discovery requests, rejected tools and the evidence accepted for review. */
 import type { z } from 'zod';
 
 import type { reviewDeclaration } from './inventory.validator.ts';

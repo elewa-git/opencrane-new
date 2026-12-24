@@ -14,7 +14,7 @@ This package exposes [Catalogue](../catalogue/README.md) and
 read the outcome of an approved call directly from [Approvals](../approvals/README.md).
 The [server](../../../apps/server/src/integrations/install-worker.ts)
 requests descriptions from remote tool servers and uses the
-[catalogue parser](../catalogue/src/inventory.ts) directly to check the replies.
+[catalogue parser](../discovery/README.md) directly to check the replies.
 [Hosted startup checks](../catalogue/src/startup-credentials.ts) also belong to Catalogue.
 The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
@@ -44,7 +44,6 @@ flowchart LR
 
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Record a remote service once per silo and show its discovery result.
-- Request tool descriptions without forwarding a member’s credentials.
 - Refresh the current silo’s remote tool lists while the models process holds leadership.
 - Register a hosted tool and show the decision for its current image.
 - Check hosted images against the operator’s trust and package review.
@@ -90,13 +89,16 @@ nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/server/test/br
 nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts
 ```
 
-Given a saved server address, a network client and a cancellation signal,
-request the first page of tool definitions.
+Check the saved details before continuing a member's OAuth sign-in.
 
 ```ts
-import { remoteRequest } from '@opencrane/tools';
+import { personalOAuthHandoffSchema } from '@opencrane/tools';
 
-const page = await remoteRequest(locator, 'tools/list', undefined, network, signal);
+export function canResumeSignIn(fields: object)
+{
+  const handoff = personalOAuthHandoffSchema.safeParse(fields);
+  return handoff.success && !handoff.data.cancelled;
+}
 ```
 
 ## Where to read more

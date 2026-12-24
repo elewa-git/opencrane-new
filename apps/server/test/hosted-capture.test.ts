@@ -8,7 +8,7 @@ import { history } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { captureHostedStart, type HostedCaptureTransport } from '@opencrane/tools';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
 const serverId = 'hosted-fixture';
 const imageDigest = 'a'.repeat(64);

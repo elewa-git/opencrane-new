@@ -12,10 +12,7 @@ before asking Models to prepare gateway settings.
 - [The registry reader](registry-search.ts) checks listing size and removes duplicate addresses.
 - [Registration](registration.ts) records a remote service and checks its discovery status.
 - [Startup requirements](startup-credentials.ts) reject lasting credentials for a hosted tool.
-- [remote.ts](remote.ts) requests descriptions and tool lists. A mismatched reply is refused.
-- [inventory.ts](inventory.ts) checks every page and reports unsuitable tools separately.
-- [Discovery replies](inventory.validator.ts) define what the tool server must return.
-- [Inventory types](inventory.types.ts) distinguish a refused tool from an incomplete catalogue.
+- [Discovery](../../discovery/README.md) checks remote replies and identifies unsuitable tools.
 - [Hosted images](hosted/README.md) covers image checks and the catalogue of an approved run.
 - [Chat offers](turns/README.md) selects the reviewed definitions a computer may receive.
 - [Tool access](policy/README.md) covers grants, who can see an explanation and the saved policy.

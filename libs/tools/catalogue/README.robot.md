@@ -45,9 +45,9 @@ Run `nice -n 10 npx vitest run apps/server/test/mcp-discovery.test.ts` and the
 
 ## Remote catalogue
 
-Import `remoteRequest` from `@opencrane/tools-catalogue/remote` and the
+Import `remoteRequest` from `@opencrane/tools-discovery/remote` and the
 `RemoteNetwork` type from `@opencrane/isolation`.
-[remote.ts](src/remote.ts) accepts `server/discover` and `tools/list`.
+[remote.ts](../discovery/src/remote.ts) accepts `server/discover` and `tools/list`.
 It supplies the protocol version and a new request id. Discovery passes no caller
 headers or credentials. Requests have a 1 MiB limit. Replies have a 4 MiB limit.
 The reply must decode as UTF-8 and pass the strict JSON checks, including the
@@ -275,13 +275,13 @@ qualification is NOT RUN. The approval journey prints SKIP until rows 4, 5 and 1
 
 ## Reviewing a catalogue
 
-Import [discoverInventory](src/inventory.ts) from `@opencrane/tools-catalogue/inventory`
-and [remoteRequest](src/remote.ts) from `@opencrane/tools-catalogue/remote` for
+Import [discoverInventory](../discovery/src/inventory.ts) from `@opencrane/tools-discovery/inventory`
+and [remoteRequest](../discovery/src/remote.ts) from `@opencrane/tools-discovery/remote` for
 a remote catalogue. The reader checks at most ten pages. The first request
 sets the start for every expiry, capped at five minutes. Repeated cursors,
 duplicate accepted names or an oversized inventory fail the request.
-[Reply checks](src/inventory.validator.ts) use the saved cost and review rules.
-[Refusal reasons](src/inventory.types.ts) distinguish unusable definitions from
+[Reply checks](../discovery/src/inventory.validator.ts) use the saved cost and review rules.
+[Refusal reasons](../discovery/src/inventory.types.ts) distinguish unusable definitions from
 failures of the complete request. The [declaration tests](../../../apps/server/test/tool-declarations.test.ts)
 cover exact zero costs, permission details and omitted fields.
 [Hosted capture](src/hosted/hosted-capture.ts) uses the supplied trusted transport

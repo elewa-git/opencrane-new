@@ -5,7 +5,7 @@ import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencr
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
 const review = { action: 'Read a record', consequence: 'Show the record',
   targetArgument: 'id', fields: ['id'], stepUp: false };

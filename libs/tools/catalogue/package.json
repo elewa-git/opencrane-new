@@ -17,8 +17,6 @@
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
     "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
     "./startup-credentials": "./src/startup-credentials.ts",
-    "./inventory": "./src/inventory.ts",
-    "./remote": "./src/remote.ts",
     "./registry-search": "./src/registry-search.ts",
     "./recall-qualification": "./src/turns/recall-qualification.ts",
     "./tool-permissions": "./src/policy/tool-permissions.ts",
@@ -54,7 +52,7 @@
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-people-inventory": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
-    "ajv": "8.20.0",
+    "@opencrane/tools-discovery": "0.1.0",
     "zod": "4.6.6"
   }
 }

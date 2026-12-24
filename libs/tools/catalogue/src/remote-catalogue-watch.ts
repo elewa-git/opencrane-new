@@ -4,9 +4,9 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
-import { discoverInventory } from './inventory.ts';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import type { RemoteNetwork } from '@opencrane/isolation';
-import { remoteRequest } from './remote.ts';
+import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import { readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 

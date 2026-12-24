@@ -12,7 +12,7 @@ import { toolPolicyFromRows } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
-import { discoverInventory } from '../inventory.ts';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 
 type HostedRun = z.infer<typeof mcpHostedRunSchema>;
 type Method = 'server/discover' | 'tools/list';

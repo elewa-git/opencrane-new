@@ -1,5 +1,5 @@
 /**
- * Check each reply from the untrusted tool server before recording a catalogue.
+ * @file Check each reply from the untrusted tool server before recording a catalogue.
  * Keep the accepted fields in step with the saved tool declaration.
  */
 import { z } from 'zod';

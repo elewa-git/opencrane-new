@@ -379,7 +379,7 @@ through known private URL names outside it. Outside the gateway and agent
 computer, it flags construction of `tools/call`, `tools/list` and
 `server/discover` messages. Receiving or validating a method is allowed.
 The separate `mcp-discovery-client` rule tracks calls to the
-[remote catalogue client](../../libs/tools/catalogue/src/remote.ts) outside
+[remote catalogue client](../../libs/tools/discovery/src/remote.ts) outside
 Agent Gateway, even when a saved command supplies the method.
 These checks cannot prove a network destination, a caller's identity
 or independent deployment. Test the actual Pod routes and refusals separately.

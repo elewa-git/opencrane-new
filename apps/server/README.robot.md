@@ -568,7 +568,7 @@ already prepares its NATS stream before creating the fixture.
 `test/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
 report writer and browser transcript. Other integration tests use the computer and
 operator test helpers. The demo tool and development stack tests read the
-[public catalogue](../../libs/tools/catalogue/src/inventory.ts) directly.
+[public catalogue](../../libs/tools/discovery/src/inventory.ts) directly.
 Tests cannot import another application’s source directly.
 
 `test/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
@@ -4163,8 +4163,8 @@ The shared policy summary keeps the latest saved registration and credential-fre
 connection. Renewal and capture read only events after its saved position. The
 registration still identifies the server and checks the bundled Memory installation.
 `remoteRequest` checks public DNS, pins addresses and verifies the TLS hostname.
-[`discoverInventory`](../../libs/tools/catalogue/src/inventory.ts) checks each page and
-the complete tool list. The install worker imports it from `@opencrane/tools-catalogue/inventory`.
+[`discoverInventory`](../../libs/tools/discovery/src/inventory.ts) checks each page and
+the complete tool list. The install worker imports it from `@opencrane/tools-discovery/inventory`.
 Production injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
 one capture per server and shortest discovery/page TTL, capped at 300000 ms.
 Checks start after one quarter of short TTLs, with the existing 30-second margin for longer TTLs.
@@ -4874,7 +4874,7 @@ Screens, accounting indexes and fresh-install qualification remain outside this 
 
 ## Shared remote transport
 
-The server imports `remoteRequest` from `@opencrane/tools-catalogue/remote` for discovery and listing.
+The server imports `remoteRequest` from `@opencrane/tools-discovery/remote` for discovery and listing.
 It uses [Isolation](../../libs/isolation/main/src/network/remote-https.ts) for DNS checks and
 TLS to the checked address, with the same
 4 MiB discovery reply bound. Published tool calls use the same exchange with the

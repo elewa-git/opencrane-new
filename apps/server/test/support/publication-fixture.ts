@@ -13,7 +13,7 @@ import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/p
 import { expect, onTestFinished } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../../src/server.ts';
-import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
+import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { connectBridge } from '../../src/chat/bridge.ts';
 import { assistantSnapshot, processConversation, type AgentSession }
   from '../../src/chat/bridge-conversation.ts';
