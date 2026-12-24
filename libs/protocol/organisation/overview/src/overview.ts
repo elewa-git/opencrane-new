@@ -6,15 +6,19 @@ import {
   OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
 } from './overview-values.types.ts';
 
+const text = z.string();
+const flag = z.boolean();
+const optionalFlag = flag.optional();
+
 /** Validate the fields Web displays or uses to select a destination. */
 const taskSchema = z.object({
   id: z.string(),
   source: z.enum(OverviewSourceName),
   priority: z.enum(OverviewPriority),
-  eventAt: z.string().nullable(),
+  eventAt: text.nullable(),
   action: z.enum(OverviewAction),
   href: z.string(),
-  affectedPeople: z.string().optional(),
+  affectedPeople: text.optional(),
 });
 
 /** Leave date interpretation to the page so an invalid time cannot confirm a result. */
@@ -25,9 +29,13 @@ const sourceSchema = z.object({
 });
 
 /** Treat a missing or malformed permission as unavailable without losing other valid flags. */
-const readFlag = z.boolean().optional().catch(false);
-const pageRead = z.object({ read: readFlag }).optional().catch(undefined);
-const routineRead = z.object({ readOwn: readFlag }).optional().catch(undefined);
+const readFlag = optionalFlag.catch(false);
+const page = z.object({ read: readFlag });
+const optionalPage = page.optional();
+const pageRead = optionalPage.catch(undefined);
+const routine = z.object({ readOwn: readFlag });
+const optionalRoutine = routine.optional();
+const routineRead = optionalRoutine.catch(undefined);
 
 /** Check only the permissions used by the menu. Management rights never imply read access. */
 const menuPermissions = z.object({
@@ -47,8 +55,8 @@ const viewer = z.object({ role: recognisedRole });
 /** Require both menu fields, even when a reply carries no permitted destinations. */
 export const overviewReplySchema = z.object({
   rows: z.array(taskSchema),
-  next: z.string().nullable(),
-  allClear: z.boolean().optional(),
+  next: text.nullable(),
+  allClear: optionalFlag,
   sources: z.array(sourceSchema),
   viewer: viewer.nullable(),
   capabilities: menuPermissions.nullable(),
