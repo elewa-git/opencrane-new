@@ -17,7 +17,7 @@ export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
 export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema } from './file-events.ts';
 
 export { effectResolvedDataSchema, effectUncertainDataSchema } from './data.ts';
-export { legacyMemberRole, siloOwnerBootstrappedDataSchema, memberCommandRefusedSchema } from './identity-events.ts';
+export { legacyMemberRole, memberCommandRefusedSchema } from './identity-events.ts';
 
 export { ownershipSeededSchema, ownershipTransferredSchema,
   ownershipConfirmedSchema, ownershipSteppedDownSchema } from './ownership-events.ts';

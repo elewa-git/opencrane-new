@@ -384,7 +384,7 @@ its full configuration, including the two shared-assistant modes and payer misma
 
 ## Verification and dependencies
 
-Read organisation, invitation, acceptance, role, removal and team payloads directly from
+Read organisation, first owner, invitation, membership and team payloads directly from
 [`@opencrane/events-people-membership`](../people/membership/README.robot.md).
 [Identity events](src/identity-events.ts) connects those checks to the registry.
 

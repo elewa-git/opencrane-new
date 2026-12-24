@@ -24,7 +24,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Check the organisation name recorded when a silo is created.
+- Check the organisation name and the identity of the first owner when a silo is created.
 - Check an invitation, its acceptance, a role change or a removal.
 - Distinguish adding a member to a team from removing one.
 - Keep records from before identity checks and expiry dates readable.

@@ -4,12 +4,14 @@ import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import {
-  siloOwnerBootstrappedDataSchema,
   assistantCreatedDataSchema,
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
 } from '@opencrane/events';
-import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
+import {
+  memberJoinedDataSchema,
+  siloOwnerBootstrappedDataSchema,
+} from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { StoredEvent } from '@opencrane/event-store';

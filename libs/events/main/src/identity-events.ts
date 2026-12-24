@@ -7,6 +7,7 @@ import {
   memberRemovedDataSchema,
   memberRoleChangedDataSchema,
   orgCreatedDataSchema,
+  siloOwnerBootstrappedDataSchema,
   teamCreatedDataSchema,
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
@@ -15,14 +16,6 @@ import {
 import { event } from './definition.ts';
 import type { EventEnvelope } from './envelope.ts';
 import { recordIdSchema } from './ids.ts';
-
-/** Require a verified identity for the first owner without accepting an invitation. */
-export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
-  invitationId: true, personalAssistant: true,
-}).extend({
-  memberId: z.literal('bootstrap-owner'), role: z.literal('owner'),
-  identity: z.object({ issuer: z.url(), sub: z.string().min(1) }).strict(),
-}).strict();
 
 const safeReference = recordIdSchema;
 /** Check a refused invitation or join request without saving the original input. */
@@ -69,6 +62,7 @@ export const identityEvents = [
     'org',
     'A new silo (customer organisation) was installed.',
     orgCreatedDataSchema,
+  siloOwnerBootstrappedDataSchema,
     { orgName: 'Acme Ltd' },
   ),
   event(

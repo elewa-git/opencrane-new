@@ -1,6 +1,8 @@
 import type { EventStore } from '@opencrane/event-store';
-import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
-import { siloOwnerBootstrappedDataSchema } from '@opencrane/events';
+import {
+  memberJoinedDataSchema,
+  siloOwnerBootstrappedDataSchema,
+} from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler } from '@opencrane/handlers';

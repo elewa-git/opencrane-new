@@ -16,6 +16,8 @@ Their validators are `memberRoleSchema`, `membershipSourceSchema` and
 ## Organisation and members
 
 `org.created` requires a non-empty organisation name.
+`silo.owner_bootstrapped` requires a verified identity for `bootstrap-owner`.
+The record fixes the role to `owner` and rejects invitation IDs and assistant choices.
 `member.invited` carries the invitation ID, member ID, email, role and inviter.
 Older invitations may omit the external identity and expiry time.
 [People](../../../people/main/src/membership/invitations/join.ts) checks both before acceptance.
