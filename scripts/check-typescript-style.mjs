@@ -105,13 +105,18 @@ function _sourceFiles(paths)
   return [...pathsInGit].filter(_isSource);
 }
 
-/** Recognise runtime schema choices without reporting every string in an array or a call. */
-function _isSchemaLiteral(parent)
+/** Inspect the value argument of a schema, leaving its optional error message alone. */
+function _isSchemaLiteral(expression, checker)
 {
-  const call = ts.isArrayLiteralExpression(parent) ? parent.parent : parent;
-  if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression))
+  const parent = expression.parent;
+  const argument = ts.isArrayLiteralExpression(parent) ? _expression(parent) : expression;
+  const call = argument.parent;
+  if (!ts.isCallExpression(call) || call.arguments[0] !== argument)
     return false;
-  const method = call.expression.name.text;
+  const target = ts.skipOuterExpressions(call.expression);
+  let method = _method(target)?.text;
+  if (checker && ts.isIdentifier(target))
+    method = _zodExport(original(target, checker), checker);
   return method === 'literal' || method === 'enum';
 }
 
@@ -141,8 +146,8 @@ export function decisionField(name)
 function _expression(node)
 {
   let current = node;
-  while (ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent) ||
-         ts.isSatisfiesExpression(current.parent))
+  while (ts.isParenthesizedExpression(current.parent) || ts.isAssertionExpression(current.parent) ||
+         ts.isSatisfiesExpression(current.parent) || ts.isNonNullExpression(current.parent))
     current = current.parent;
   return current;
 }
@@ -249,8 +254,14 @@ function _callLiteral(expression, checker)
   if (checker && ts.isCallExpression(parent) && parent.arguments[0] === expression &&
       _signalChoice(parent, checker))
     return 'signal';
-  if (ts.isArrayLiteralExpression(parent) && _method(parent.parent)?.text === 'includes' &&
-      ts.isCallExpression(parent.parent.parent))
+  if (!ts.isArrayLiteralExpression(parent))
+    return;
+  const array = _expression(parent);
+  const access = array.parent;
+  if (_method(access)?.text !== 'includes' || access.expression !== array)
+    return;
+  const target = _expression(access);
+  if (ts.isCallExpression(target.parent) && target.parent.expression === target)
     return 'comparison';
 }
 
@@ -270,6 +281,28 @@ function _assignedLiteral(expression)
   }
 }
 
+/** Find values used to distinguish replies, including branches selected by Extract or Exclude. */
+function _literalType(literal)
+{
+  let type = literal;
+  while (ts.isParenthesizedTypeNode(type.parent))
+    type = type.parent;
+  const parent = type.parent;
+  if (ts.isUnionTypeNode(parent))
+    return 'union';
+  if (!ts.isPropertySignature(parent) || parent.type !== type)
+    return;
+  let name = parent.name;
+  if (ts.isComputedPropertyName(name))
+  {
+    name = _withoutParentheses(name.expression);
+    if (!ts.isStringLiteralLike(name))
+      return;
+  }
+  if (decisionField(name.text))
+    return 'discriminant';
+}
+
 /** Classify the use of a string, including choices inside template substitutions. */
 export function decisionLiteral(node, checker)
 {
@@ -277,9 +310,9 @@ export function decisionLiteral(node, checker)
   const parent = expression.parent;
   if (ts.isCaseClause(parent) && parent.expression === expression)
     return 'case';
-  if (ts.isLiteralTypeNode(parent) && ts.isUnionTypeNode(parent.parent))
-    return 'union';
-  if (_isSchemaLiteral(parent))
+  if (ts.isLiteralTypeNode(parent))
+    return _literalType(parent);
+  if (_isSchemaLiteral(expression, checker))
     return 'schema';
   if (ts.isBinaryExpression(parent))
     return _binaryLiteral(node.text, expression);
@@ -299,7 +332,8 @@ function _location(source, node)
 /** Share the same checks between the full inventory and the comparison with Git. */
 export function inspectStyle(source, checker, audit, report)
 {
-  const signalChecker = audit && source.text.includes('@angular/core') ? checker : undefined;
+  const usesFactories = source.text.includes('@angular/core') || source.text.includes('zod');
+  const literalChecker = audit && usesFactories ? checker : undefined;
 
   /** Visit nested type arguments, casts and defaults as well as direct annotations. */
   function _visit(node)
@@ -318,7 +352,7 @@ export function inspectStyle(source, checker, audit, report)
     {
       if (ts.isPropertyAssignment(node.parent) && node.parent.name.text === 'template')
         report(node, 'template', 'inline');
-      const use = decisionLiteral(node, signalChecker);
+      const use = decisionLiteral(node, literalChecker);
       if (use)
         report(node, 'literal', use);
     }

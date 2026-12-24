@@ -426,7 +426,15 @@ unvalidated data. Parse it there with the domain validator. A cast cannot
 replace that check.
 
 The literal checks include comparisons, cases, assignments, defaults, schemas
-and Angular bindings. They follow Angular signal imports, aliases and typed
+and Angular bindings. They flag decision fields such as `status` in separate
+reply types and in `Extract` and `Exclude` filters. A shared value referenced
+through `typeof` keeps the type and the runtime check together.
+
+The checks recognise arrays wrapped in `as const` or `satisfies` at a schema
+or membership check. They follow named Zod imports and local constant aliases.
+They ignore a schema's optional error message.
+
+They follow Angular signal imports, aliases and typed
 store fields to check both initial values and writes. In templates they check
 direct values given to actions such as `chooseTone` and `start`. Inspect
 custom action names, computed values and wrapper functions during review.

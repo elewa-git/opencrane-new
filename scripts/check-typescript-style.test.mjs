@@ -87,6 +87,60 @@ function _auditBranches()
   expect(result.stdout).not.toMatch(/outside|Tell the user|'string'/);
 }
 
+function _auditWrappedArrays()
+{
+  _write('states.ts', [
+    "import { z as schema } from 'zod';",
+    "schema.enum(['open', 'closed'] as const);",
+    "schema['enum']((['saved' as const, 'draft']));",
+    "(schema['literal'])('allowed' as const);",
+    "(['active', 'suspended'] as const).includes(value);",
+    "(['invited'] satisfies string[])['includes'](value);",
+    "const labels = ['Name', 'Owner'] as const;",
+    "(['Members'] as const).join(', ');",
+    "schema.literal(Status.Active, 'Invalid status');",
+    "schema[factory]('dynamic');",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("states.ts:2 schema 'open'");
+  expect(result.stdout).toContain("states.ts:2 schema 'closed'");
+  expect(result.stdout).toContain("states.ts:3 schema 'saved'");
+  expect(result.stdout).toContain("states.ts:3 schema 'draft'");
+  expect(result.stdout).toContain("states.ts:4 schema 'allowed'");
+  expect(result.stdout).toContain("states.ts:5 comparison 'active'");
+  expect(result.stdout).toContain("states.ts:5 comparison 'suspended'");
+  expect(result.stdout).toContain("states.ts:6 comparison 'invited'");
+  expect(result.stdout).not.toMatch(/states\.ts:(7|8|9|10)\b|'enum'|'literal'|'includes'/u);
+}
+
+function _auditSchemaAliases()
+{
+  _write('aliases.ts', [
+    "import { enum as choices, literal as exactly } from 'zod/v4';",
+    "import { z as check } from 'zod';",
+    "import { literal as text } from './labels';",
+    "const oneOf = choices;",
+    "const fixed = check['literal'];",
+    "oneOf(['open', 'closed'] as const);",
+    "exactly('saved');",
+    "fixed('draft');",
+    "text('Member');",
+    "function other(exactly) { return exactly('local'); }",
+    "let mutable = choices; mutable(['unrelated']);",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("aliases.ts:6 schema 'closed'");
+  expect(result.stdout).toContain("aliases.ts:7 schema 'saved'");
+  expect(result.stdout).toContain("aliases.ts:8 schema 'draft'");
+  expect(result.stdout).not.toMatch(/aliases\.ts:(9|10|11)\b/u);
+}
+
+test('audits wrapped arrays and bracketed choices without treating labels as decisions',
+  _auditWrappedArrays);
+test('follows imported and local Zod aliases without confusing shadowed names', _auditSchemaAliases);
+
 function _rejectUnknownContracts()
 {
   _write('store.ts', [
@@ -108,6 +162,30 @@ function _rejectUnknownContracts()
   expect(result.stdout).toContain('4 explicit unknown types');
 }
 
+function _auditDiscriminants()
+{
+  _write('reply.ts', [
+    "type Reply = { status: 'open' } | { status: 'closed' };",
+    "type Ready = Extract<Reply, { 'status': ('open') }>;",
+    "interface ErrorDetail { readonly failureReason?: 'refused' }",
+    "type ByStatus = Reply['status'];",
+    "type Message = { label: 'Ready' };",
+    "type Scope = { [key: string]: 'status' };",
+    "type Closed = { status: typeof Status.Closed };",
+    "type Keys = { ['status']: string };",
+    "type Held = { ['status']: 'held' };",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("reply.ts:1 discriminant 'open'");
+  expect(result.stdout).toContain("reply.ts:1 discriminant 'closed'");
+  expect(result.stdout).toContain("reply.ts:2 discriminant 'open'");
+  expect(result.stdout).toContain("reply.ts:3 discriminant 'refused'");
+  expect(result.stdout).toContain("reply.ts:9 discriminant 'held'");
+  expect(result.stdout).not.toMatch(/reply\.ts:[4-8]\b/u);
+}
+
+test('flags decision fields in separate union branches and type filters', _auditDiscriminants);
 test('rejects explicit any in tracked and new files, including tests', _rejectExplicitAny);
 test('allows the word any in data, comments and names', _distinguishData);
 test('locates decision strings in a selected file for review', _auditBranches);
