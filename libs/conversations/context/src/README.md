@@ -9,6 +9,8 @@ conversation when an agent retries a turn.
 
 ## Main files
 
+- [context.types.ts](context.types.ts) describes the saved turn and the
+  exchanges selected for the next request.
 - [private-context.ts](private-context.ts) matches requests by member and excludes
   replies to turns that used Memory.
 - [shared-context.ts](shared-context.ts) selects the earlier shared discussion

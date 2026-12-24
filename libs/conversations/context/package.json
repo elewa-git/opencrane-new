@@ -6,6 +6,7 @@
   "description": "Choose the earlier exchanges an assistant may receive when a new turn starts.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./types": "./src/context.types.ts",
     "./private": "./src/private-context.ts",
     "./shared": "./src/shared-context.ts"
   },

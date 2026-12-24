@@ -2,11 +2,9 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { Exchange, Turn } from './context.types.ts';
 
 const maximumBytes = 24 * 1024;
-type Exchange = { at: string; member: string; assistant: string[] }
-  | { at: string; outcome: 'not_completed' };
-type Turn = { message: StoredEvent; replies: StoredEvent[]; completed: boolean; lost: boolean };
 
 /** Select earlier shared exchanges as they stood when this turn first started. */
 export function sharedContext(rows: StoredEvent[], message: StoredEvent) {

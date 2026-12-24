@@ -2,13 +2,8 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';
+import type { ConversationContext } from './context.types.ts';
 
-type CompletedExchange = { at: string; member: string; assistant: string[] };
-type UnfinishedExchange = { at: string; outcome: 'not_completed' };
-export type PrivateContext = {
-  exchanges: (CompletedExchange | UnfinishedExchange)[];
-  omittedExchanges: number;
-};
 export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
 
 /** Read event fields only from an object with named values. */
@@ -35,7 +30,7 @@ function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
 // Read replies across the stream. An earlier turn can finish after the next message is posted.
 /** Collect earlier exchanges for this requester within the private context limit. */
 export function privateContext(rows: StoredEvent[], message: StoredEvent,
-  requesterId: string): PrivateContext | undefined {
+  requesterId: string): ConversationContext | undefined {
   const messages: StoredEvent[] = [];
   const completed = new Set<string>();
   const lost = new Set<string>();
@@ -76,7 +71,7 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
   if (!messages.length) {
     return undefined;
   }
-  const result: PrivateContext = { exchanges: [], omittedExchanges: messages.length };
+  const result: ConversationContext = { exchanges: [], omittedExchanges: messages.length };
   const newestFirst = messages.reverse();
   for (const earlier of newestFirst) {
     const exchange = exchangeFor(earlier, completed, lost, replies);
