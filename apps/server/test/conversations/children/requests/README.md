@@ -10,6 +10,8 @@ source link against the conversations each reader can still see.
 
 ## Main files
 
+- [Request cases](request-cases.ts) and the [shared wire examples](../wire-examples.ts)
+  describe the audience changes and the replies readers should receive.
 - [Request checks](child-requests.test.ts) cover the author, participants
   and paying group.
 - [Starting the chat](child-summon.test.ts) repeats a reviewed request
