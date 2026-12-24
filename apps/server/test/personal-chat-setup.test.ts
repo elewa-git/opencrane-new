@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { providerSecretRef } from '@opencrane/models';
@@ -12,7 +13,7 @@ const enabled = { ...provider, expectedProviderSequence: 0 };
 const limit = { scope: 'global', dailyCeilingCents: 500, ceilingCents: 2000,
   setBy: 'alice', defaultPayingGroupId: 'personal' };
 
-async function save(subject: string, type: string, data: unknown) {
+async function save(subject: string, type: string, data: EventPayload) {
   const item = { ...event(`setup-${++counter}`, subject), type, data };
   await nats.seed([item]);
 }

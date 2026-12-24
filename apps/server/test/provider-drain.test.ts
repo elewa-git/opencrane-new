@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { encodeSession } from '@opencrane/auth';
@@ -23,7 +24,7 @@ let counter = 0;
 export interface FixtureAppendOptions {
   subject: string;
   type: string;
-  data: unknown;
+  data: EventPayload;
   apply?: boolean;
 }
 

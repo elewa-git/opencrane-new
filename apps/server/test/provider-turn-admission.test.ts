@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { event, natsFixture, countReads, expectNoWholeReads } from '@opencrane/event-store/testing';
 import { applyProvider } from '@opencrane/projections';
@@ -19,7 +20,7 @@ async function close() {
 }
 afterEach(close);
 
-async function save(subject: string, type: string, data: unknown) {
+async function save(subject: string, type: string, data: EventPayload) {
   const record = { ...event(`admission-${++counter}`, subject), type, data };
   await nats.seed([record]);
   return nats.store.head(subject);
