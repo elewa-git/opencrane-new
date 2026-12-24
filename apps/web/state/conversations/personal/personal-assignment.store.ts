@@ -58,9 +58,9 @@ export class PersonalAssignmentStore {
     for (const turn of this.state.turns()) {
       if (turn.author !== 'agent' || turn.id !== pending.id) continue;
       if (drafts.payment() === 'test_sent' && this.plan()?.trial && turn.state === 'done') {
-        drafts.planTurn.set(undefined);
+        drafts.clearPlanTurn();
       } else if (this.checkFailure(turn)) {
-        drafts.planTurn.set({ ...pending, state: 'failed' });
+        drafts.updatePlanTurn({ ...pending, state: 'failed' });
       } else {
         return;
       }
@@ -89,7 +89,7 @@ export class PersonalAssignmentStore {
     const failed = drafts.planTurn();
     // A temporary setup failure leaves the original turn pending for Check again.
     if (failed?.state !== 'failed' || this.issue() === 'unavailable') return;
-    drafts.planTurn.set({ ...failed, state: 'checked' });
+    drafts.updatePlanTurn({ ...failed, state: 'checked' });
     // A failed test needs a fresh choice even if another session later qualifies the plan.
     if (failed.trial || !this.plan() || this.plan()?.trial) {
       drafts.choosePayment({ payment: 'refused' });
@@ -97,7 +97,7 @@ export class PersonalAssignmentStore {
     if (!this.planRefusal() || drafts.text()) return;
     for (const turn of this.state.turns()) {
       if (turn.id === failed.id && turn.author === 'you') {
-        drafts.text.set(turn.text);
+        drafts.edit(turn.text);
         return;
       }
     }
@@ -246,7 +246,7 @@ export class PersonalAssignmentStore {
     for (const window of usage.windows) {
       if (window.usedPercent >= 100) return;
     }
-    this.state.drafts.planTurn.set(undefined);
+    this.state.drafts.clearPlanTurn();
   }
 
   /** Apply one server response to the member’s assistant, access and memory settings together. */

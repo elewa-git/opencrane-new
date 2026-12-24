@@ -380,7 +380,7 @@ async function clearsAfterIdentityChange(): Promise<void>
 {
   const { fixture, root, chat, sent, receive, setup, end, eligible, waitForSetup } = await sendPlanTrial();
   try {
-    chat.drafts.text.set('Private follow-up');
+    chat.drafts.edit('Private follow-up');
     setup.mockResolvedValueOnce(Response.json({ ...eligible, memberId: 'someone-else' }));
     receive(end);
     await waitForSetup();
@@ -625,7 +625,7 @@ async function requiresPlanChoice(): Promise<void>
     assert.isOk(screen.root.querySelector('a[href="https://chatgpt.com/settings/usage"]'));
     assert.isOk(screen.root.querySelector('#message'));
     assert.lengthOf(screen.sent, 0);
-    chat.drafts.text.set('Hello');
+    chat.drafts.edit('Hello');
     chat.newSession();
     screen.fixture.detectChanges();
     assert.strictEqual(chat.canSend('A different draft'), false);
@@ -786,7 +786,7 @@ async function retriesOriginalCommand(): Promise<void>
     chooseModel(screen.root, 'plan');
     screen.completeWelcome();
     screen.interruptPlan();
-    chat.drafts.text.set('My question');
+    chat.drafts.edit('My question');
     assert.strictEqual(await chat.send('My question'), false);
     screen.fixture.detectChanges();
     assert.lengthOf(screen.sent, 1);

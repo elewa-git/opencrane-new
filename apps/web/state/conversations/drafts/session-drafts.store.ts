@@ -1,21 +1,30 @@
+/** @file Retain the draft and payment choice for each conversation during a visit. */
+
 import { computed, signal } from '@angular/core';
 import { createPendingMessage } from '../conversations-data';
 import type { PaymentChoice, PlanTurn } from './session-drafts.types';
 
-export class SessionDrafts {
-  readonly text = signal('');
-  readonly submitted = signal('');
+/** Keep a pending send separate from edits made while waiting for a reply. */
+export class SessionDraftsStore {
+  private readonly textValue = signal('');
+  /** Show the current editable draft without exposing a writable signal. */
+  readonly text = this.textValue.asReadonly();
+  private readonly submittedValue = signal('');
+  /** Retain the original text while a pending message might be retried. */
+  readonly submitted = this.submittedValue.asReadonly();
   private readonly choice = signal<PaymentChoice>({ payment: 'organisation' });
   readonly payment = computed(() => this.choice().payment);
   readonly offerId = computed(this.chosenOfferId.bind(this));
-  readonly planTurn = signal<PlanTurn | undefined>(undefined);
+  private readonly planTurnValue = signal<PlanTurn | undefined>(undefined);
+  /** Follow the checked reply for the personal plan offer. */
+  readonly planTurn = this.planTurnValue.asReadonly();
   private readonly saved = new Map<string, { text: string; choice: PaymentChoice }>();
   private creationId = '';
 
   /** Keep an edit or a suggested prompt in the current draft without sending it. */
   edit(text: string): void
   {
-    this.text.set(text);
+    this.textValue.set(text);
   }
 
   // Only explicit navigation switches drafts. The first send or upload gives
@@ -28,12 +37,12 @@ export class SessionDrafts {
       this.saved.set(previous, { text, choice });
     }
     const draft = this.saved.get(next);
-    this.text.set(draft?.text ?? '');
+    this.textValue.set(draft?.text ?? '');
     this.choice.set(draft?.choice ?? { payment: 'organisation' });
     this.saved.delete(next);
-    this.planTurn.set(undefined);
+    this.planTurnValue.set(undefined);
     this.creationId = '';
-    this.submitted.set('');
+    this.submittedValue.set('');
   }
 
   /** Give uploads made before the first message a stable reference for the new conversation. */
@@ -41,6 +50,18 @@ export class SessionDrafts {
     if (selected) return selected;
     if (!this.creationId) this.creationId = crypto.randomUUID();
     return this.creationId;
+  }
+
+  /** Stop following a plan reply once its offer is no longer active. */
+  clearPlanTurn(): void
+  {
+    this.planTurnValue.set(undefined);
+  }
+
+  /** Update the result of a checked personal plan reply. */
+  updatePlanTurn(turn: PlanTurn): void
+  {
+    this.planTurnValue.set(turn);
   }
 
   /** Keep the offer shown when the member chose the payer for this draft. */
@@ -67,7 +88,7 @@ export class SessionDrafts {
       created.pending.chatGptPlanOfferId = offerId;
     }
     this.creationId = created.creationId;
-    this.submitted.set(text);
+    this.submittedValue.set(text);
     return created.pending;
   }
 
@@ -75,23 +96,23 @@ export class SessionDrafts {
   confirmed(turnId: string): void {
     const trial = this.payment() === 'test';
     const turn: PlanTurn = { id: turnId, trial, state: 'waiting' };
-    this.planTurn.set(this.offerId() ? turn : undefined);
+    this.planTurnValue.set(this.offerId() ? turn : undefined);
     // A receipt confirms the message. Only Models can confirm that the test succeeded.
     if (trial) {
       this.choosePayment({ payment: 'test_sent' });
     }
     // Keep edits typed while the original request or a retry was in flight.
-    if (this.text() === this.submitted()) this.text.set('');
-    this.submitted.set('');
+    if (this.text() === this.submitted()) this.textValue.set('');
+    this.submittedValue.set('');
   }
 
   /** Forget saved drafts and submission references when the workspace loses its private state. */
   clear(): void {
-    this.text.set('');
-    this.planTurn.set(undefined);
+    this.textValue.set('');
+    this.planTurnValue.set(undefined);
     this.choosePayment({ payment: 'organisation' });
     this.saved.clear();
     this.creationId = '';
-    this.submitted.set('');
+    this.submittedValue.set('');
   }
 }

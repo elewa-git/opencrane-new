@@ -1,4 +1,4 @@
-import { SessionDrafts } from './drafts/session-drafts.store';
+import { SessionDraftsStore } from './drafts/session-drafts.store';
 import { PersonalAssignmentStore } from './personal/personal-assignment.store';
 import { PrivateReplyStore } from './personal/private-reply.store';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
@@ -92,7 +92,7 @@ export class ChatSession implements OnDestroy {
       this.uploadBatch.awaitingDelivery()));
   readonly assignment = new PersonalAssignmentStore(this.socket, this);
   readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
-  readonly drafts = new SessionDrafts();
+  readonly drafts = new SessionDraftsStore();
   /** Change on session switch or destroy so old async work can be ignored. */
   private revision = 0;
   private loadAttempt = 0;

@@ -20,6 +20,6 @@ export async function requestFileShare(
   const quotedPath = JSON.stringify(path);
   const request = `Please share a fresh copy of ${quotedPath} in this chat.`;
   // Keep the request in the composer if sending fails, so its normal Retry remains usable.
-  chat.drafts.text.set(request);
+  chat.drafts.edit(request);
   await chat.send(request);
 }

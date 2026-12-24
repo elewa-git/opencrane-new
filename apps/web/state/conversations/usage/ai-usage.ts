@@ -58,6 +58,6 @@ export class AiUsage {
       if (value !== payment) return;
       drafts.choosePayment({ payment, offerId: plan.offerId });
     }
-    if (drafts.planTurn()?.state === 'checked') drafts.planTurn.set(undefined);
+    if (drafts.planTurn()?.state === 'checked') drafts.clearPlanTurn();
   }
 }

@@ -111,7 +111,7 @@ export class WorkspaceComponent implements OnInit
   protected readonly closeReview = new CloseReviewStore(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly capture = inject(ScreenshotCaptureStore);
-  protected readonly draft = this.chat.drafts.text.asReadonly();
+  protected readonly draft = this.chat.drafts.text;
   protected readonly view = new WorkspacePanelStore(this.chat, globalThis.innerWidth);
   protected readonly tabs = WorkspaceTab;
   protected readonly organisation = organisationName() || 'Your organisation';
