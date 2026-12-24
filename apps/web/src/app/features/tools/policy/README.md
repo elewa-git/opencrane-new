@@ -33,7 +33,7 @@ The screen and [policy store](../../../../../state/tools/tool-policy.store.ts)
 share the [tool and mode types](../../../../../state/tools/tool-policy.types.ts)
 from the checked policy reply. The store keeps a draft with its current tool version.
 A saved mode needs a reply that includes the updated policy. The
-[audience store](../../../../../state/tools/tool-audience.store.ts) keeps
+[audience store](../../../../../state/tools/access/tool-audience.store.ts) keeps
 the original permission reference until it has checked the resulting audience.
 Group audience choices are unavailable in this editor.
 

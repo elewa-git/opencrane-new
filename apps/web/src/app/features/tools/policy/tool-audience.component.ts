@@ -2,7 +2,7 @@ import {
   ChangeDetectionStrategy, Component, effect, ElementRef, inject, input, output,
   type OnDestroy, type OnInit,
 } from '@angular/core';
-import { ToolAudienceStore } from '../../../../../state/tools/tool-audience.store';
+import { ToolAudienceStore } from '../../../../../state/tools/access/tool-audience.store';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 
 @Component({

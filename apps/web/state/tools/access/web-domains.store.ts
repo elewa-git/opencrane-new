@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { z } from 'zod';
 import { egressDomainsSchema, egressDomainsStateSchema } from '@opencrane/protocol';
 
-import { RequestProblem } from '../connection/reads/request-problem.types';
+import { RequestProblem } from '../../connection/reads/request-problem.types';
 
 class WebSettingsFailure extends Error {
   readonly status: number;

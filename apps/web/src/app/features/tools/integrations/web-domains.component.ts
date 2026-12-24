@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, type OnInit, type OnDestroy } from '@angular/core';
-import { WebDomainsStore } from '../../../../../state/tools/web-domains.store';
+import { WebDomainsStore } from '../../../../../state/tools/access/web-domains.store';
 
 @Component({
   selector: 'oc-web-domains',

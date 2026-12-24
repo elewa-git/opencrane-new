@@ -1,0 +1,25 @@
+# Who can use an integration
+
+Check who may use a tool and which web domains the organisation permits.
+
+## What it is responsible for
+
+Read people and assistants before proposing a grant. Check the original request after an
+uncertain save and keep private names out of stored retry details.
+
+## Main files
+
+The [audience store](tool-audience.store.ts) tracks grants and refusals. The [access
+explanation](tool-access-explanation.store.ts) checks a person and assistant together. The
+[domain store](web-domains.store.ts) saves the exact list the administrator reviewed.
+
+## How it connects
+
+The [policy page](../../../src/app/features/tools/policy/README.md) chooses the audience.
+[Integration details](../../../src/app/features/tools/integrations/README.md) display access
+checks and allowed domains.
+
+## How to run or test it
+
+Run the [access tests](access.store.spec.ts) for an incomplete list or expired access. The
+[register tests](../register/register.store.spec.ts) also cover web domain changes.

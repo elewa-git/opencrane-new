@@ -1,6 +1,6 @@
 /** @file Review who may use a tool and explain a particular member or assistant’s access. */
 
-import { bothProjectionsCurrent } from '../projections';
+import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -10,7 +10,7 @@ import {
   type ToolAudienceReference,
 } from '@opencrane/protocol';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
-import type { PresentationState } from '../../src/app/core/presentation.types';
+import type { PresentationState } from '../../../src/app/core/presentation.types';
 
 type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';
   granteeId: string; displayName: string };

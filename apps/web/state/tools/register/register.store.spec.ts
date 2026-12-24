@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { AddonRequestsStore } from './addon-requests.store';
 import { IntegrationRegisterStore } from './integration-register.store';
-import { WebDomainsStore } from '../web-domains.store';
+import { WebDomainsStore } from '../access/web-domains.store';
 
 function restore() {
   vi.unstubAllGlobals();

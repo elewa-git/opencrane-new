@@ -3,7 +3,7 @@
 For people, read [README.md](README.md) first.
 
 Organisation settings → Integrations includes Web access.
-The [domain list store](state/tools/web-domains.store.ts) uses the
+The [domain list store](state/tools/access/web-domains.store.ts) uses the
 shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).
 The blank list allows every domain; entries name exact domains. An uncertain save
 requires reloading the saved list before another edit. Refused admin access clears
@@ -295,7 +295,7 @@ transcript and any open details. `npm run visual:screen-p3-5-facts` captures des
 screens with example server replies.
 `/org/integrations/:serverId/access/explanation?requester=&assistant=&tool=` sends
 the strict API query names `requesterId`, `assistantId` and `toolName` after checking
-the address. The [explanation store](state/tools/tool-access-explanation.store.ts)
+the address. The [explanation store](state/tools/access/tool-access-explanation.store.ts)
 parses the server reply with `toolAccessExplanationSchema`. A missing
 grant reply has no sources, profile or policy details. A failed refresh keeps dated
 rows dimmed. Any 401 or 403 clears them and cancels other reads. Name lookups are
@@ -384,7 +384,7 @@ content. Assistant-session read markers remain for the next part.
 `npm run visual:screen-p4-6-read` captures the two lock screens and an open
 group chat with a checked read body at two widths using intercepted API replies. The
 phone check measures each header action's full box and the lock notice after rendering.
-The [audience store](state/tools/tool-audience.store.ts) checks the original
+The [audience store](state/tools/access/tool-audience.store.ts) checks the original
 permission change by ID after a lost reply. The
 [confirmation store](state/tools/initial-review-confirmation.store.ts)
 checks the complete audience separately. Both use the

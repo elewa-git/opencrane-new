@@ -20,11 +20,11 @@ looks for tools and checks who can use them.
 | [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
 | [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
 | [Register](register/integration-register.store.ts) | [Filters](register/integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
-| [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
+| [Web access](access/web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](register/addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
-| [Audience](tool-audience.store.ts) | Checks membership and follows the original permission change. |
+| [Audience](access/tool-audience.store.ts) | Checks membership and follows the original permission change. |
 | [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
-| [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
+| [Explanation](access/tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
 | [Details and changes](integration-detail.store.ts) | Loads a server before its tools and checks review before publication. |
 | [Tool rules](tool-policy.store.ts) | Keeps each edit with its revision and checks uncertain saves without resending them. |
 | [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
@@ -83,7 +83,7 @@ a person or assistant permission to use the tools.
 ## How to run or test it
 
 Run the [installation](installation/installation.store.spec.ts),
-[register](register/register.store.spec.ts), [access](access.store.spec.ts),
+[register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
 and [policy tests](tool-policy.store.spec.ts)

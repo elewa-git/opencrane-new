@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { toolPolicySchema } from '@opencrane/protocol';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
-import { InitialReviewConfirmationStore } from './initial-review-confirmation.store';
+import { deferredReply } from '../../../test/support/deferred-reply';
+import { InitialReviewConfirmationStore } from '../initial-review-confirmation.store';
 import { ToolAccessExplanationStore } from './tool-access-explanation.store';
 import { ToolAudienceStore } from './tool-audience.store';
 
