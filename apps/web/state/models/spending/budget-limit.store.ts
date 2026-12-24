@@ -1,19 +1,16 @@
 import { signal, type Signal } from '@angular/core';
-import { budgetChoicesResponseSchema } from '@opencrane/protocol-models-budgets';
-import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
+
 import { BudgetScope } from '@opencrane/events-fields/budget';
-import { z } from 'zod';
+import { budgetChoicesResponseSchema, budgetScopeSchema } from '@opencrane/protocol-models-budgets';
+import { BudgetCapStatus, BudgetChoicesStatus } from '@opencrane/protocol-models-budgets/choices';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
+
 import {
   BudgetEditorSaveState, ChoiceState, InvalidAmount,
   type BudgetCommand, type BudgetEditorLoadState, type Choice,
 } from './budget-limit.types';
 import { parseCents } from './effect-rules';
 import { SpendingReadState } from './spending.types';
-
-/** Accept only the scope values offered in the selector. */
-const scopeSchema = z.enum(Object.values(BudgetScope));
-/** A configured limit can be zero. Read the setting only for this reply status. */
-const configuredCap = 'set' satisfies Choice['cap']['status'];
 
 /** Show both decimal places when bringing a saved limit into the euro amount field. */
 function euros(cents: number): string
@@ -170,7 +167,7 @@ export class BudgetLimitStore
   /** Start with the saved limits for the new scope and discard choices from the previous one. */
   select(scope: string): void
   {
-    this.scopeValue.set(scopeSchema.parse(scope));
+    this.scopeValue.set(budgetScopeSchema.parse(scope));
     this.scopeIdValue.set('');
     this.invalidValue.set(InvalidAmount.None);
     this.clearChoices();
@@ -197,7 +194,7 @@ export class BudgetLimitStore
     const current = this.monthlyLimit(this.budget());
     if (current !== undefined)
       this.monthlyValue.set(euros(current));
-    else if (choice?.cap.status === configuredCap)
+    else if (choice?.cap.status === BudgetCapStatus.Set)
       this.monthlyValue.set(euros(choice.cap.ceilingCents));
     else
       this.monthlyValue.set('');
@@ -258,7 +255,7 @@ export class BudgetLimitStore
         return;
       this.mergeChoices(page.rows, after !== null);
       this.nextValue.set(page.next);
-      const applying = page.status === ChoiceState.Applying;
+      const applying = page.status === BudgetChoicesStatus.Applying;
       this.choiceStateValue.set(applying ? ChoiceState.Applying : ChoiceState.Ready);
     } catch {
       if (!request.signal.aborted)

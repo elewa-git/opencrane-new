@@ -9,7 +9,8 @@ Keep the examples independent of the writer so a renamed state breaks a check.
 ## Main files
 
 [Budget stop tests](budget-stop.test.ts) cover limits with and without a payer,
-partial call details and amounts that belong to the wrong call state.
+partial call details and amounts that belong to the wrong call state. They also
+check older payer IDs, page size and the exact refusal for a stale choice.
 
 ## How it connects
 

@@ -8,6 +8,7 @@ Import the validators from `@opencrane/protocol-models-budgets`.
 `budgetCommandSchema` requires `commandId`, `expectedSequence` and a non-negative
 safe integer `ceilingCents`. A global change may set `dailyCeilingCents` and
 `defaultPayingGroupId`. Group and assistant changes require a `scopeId`.
+Use `budgetScopeSchema` to check the scope selected by the editor.
 Use the [same payer names](../../../events/fields/README.robot.md#budget-scope)
 when selecting a scope and validating a change.
 
@@ -22,10 +23,17 @@ An omitted limit defaults to 20. Page sizes run from 1 to 50.
 `next`. Older stored identifiers can include a colon. The command still
 requires a valid record identifier. See [Server's access checks](../../../../apps/server/README.robot.md#named-spending-choices).
 
+Import `BudgetCapStatus`, `BudgetChoicesStatus` and `BudgetChoiceRefusal` from
+`@opencrane/protocol-models-budgets/choices`. The directory can still be
+applying changes even when an individual payer has a saved limit.
+The reply can distinguish an unreadable limit from an unconfigured one.
+
 ## Stopped turns
 
 `budgetStopStatusSchema` accepts a bare `not_stopped` reply or a `stopped`
-reply with reasons, affected work, calls and stream positions. A charged
+reply with reasons, affected work, calls and stream positions. The period and
+cause use the same [fields](../../../events/budgets/README.robot.md#limits-and-periods)
+as the recorded stop. A charged
 call can carry `chargedCents`. A held or possibly sent call can carry
 `heldCents`. A released call carries neither. The route checks the caller
 before deciding which amounts may appear.

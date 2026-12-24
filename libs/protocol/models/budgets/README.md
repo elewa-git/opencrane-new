@@ -19,7 +19,7 @@ flowchart LR
   web["Web<br/>spending and account stores"] -.-> budgets["Budget checks<br/>limits and stops"]
   server["Server<br/>limits and chat routes"] -.-> budgets
   models["Models<br/>budget readers"] -.-> budgets
-  budgets -.-> fields["Events<br/>payers and identifiers"]
+  budgets -.-> fields["Events<br/>payers, amounts and causes"]
   budgets -.-> spending["Spending<br/>stop and call states"]
 ```
 

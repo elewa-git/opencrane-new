@@ -31,7 +31,8 @@ call, a temporary failure and a change of access. They reuse the final
 call outcomes in [Protocol](../../../../../libs/protocol/models/spending/src/spending.types.ts).
 A saved decision can still be waiting for the budget to apply it.
 The [budget scope](../../../../../libs/events/fields/src/budget.types.ts) identifies
-whose limit the editor changes.
+whose limit the editor changes. [Choice replies](../../../../../libs/protocol/models/budgets/src/choices.ts)
+keep a saved zero distinct from an unavailable amount.
 
 The [page store](spending.store.ts) follows pending decisions by call ID.
 The page sees the call ID and reminder text. Its copy contains no submitted

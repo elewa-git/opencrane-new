@@ -1,7 +1,8 @@
 import { assert, it } from 'vitest';
 
 import {
-  budgetChoicesQuerySchema, budgetCommandSchema, budgetStopStatusSchema,
+  budgetChoicesQuerySchema, budgetChoicesResponseSchema, budgetCommandSchema,
+  budgetStopStatusSchema, spendingChoiceRefusalSchema,
 } from '../src/budgets.ts';
 
 // Spell out the wire values here so renaming a label cannot change the contract unnoticed.
@@ -119,3 +120,54 @@ function checkBudgetScopes()
 }
 
 it('distinguishes organisation limits from named payers', checkBudgetScopes);
+
+const choiceExample = {
+  Current: 'current',
+  Applying: 'applying',
+  Set: 'set',
+  Missing: 'not_configured',
+  Hidden: 'unavailable',
+  Refused: 'refused',
+  Stale: 'spending_choice_unavailable',
+} as const;
+
+function checksChoicePages()
+{
+  const kind = limitScope.Group;
+  const after = 'older:group';
+  const request = { kind, after };
+  assert.strictEqual(budgetChoicesQuerySchema.parse(request).limit, 20);
+  const maximum = { ...request, limit: '50' };
+  assert.strictEqual(budgetChoicesQuerySchema.parse(maximum).limit, 50);
+  assert.isFalse(budgetChoicesQuerySchema.safeParse({ kind, limit: 51 }).success);
+  assert.isFalse(budgetChoicesQuerySchema.safeParse({ kind, after: 'group.*' }).success);
+
+  const payer = { id: after, displayName: 'Design', sequence: 1 };
+  const cap = { status: choiceExample.Set, ceilingCents: 0 };
+  const rows = [
+    { ...payer, cap },
+    { ...payer, cap: { status: choiceExample.Missing } },
+    { ...payer, cap: { status: choiceExample.Hidden } },
+  ];
+  for (const status of [choiceExample.Current, choiceExample.Applying])
+  {
+    const page = { status, rows, next: after };
+    assert.deepEqual(budgetChoicesResponseSchema.parse(page), page);
+    assert.isFalse(budgetChoicesResponseSchema.safeParse({ ...page, total: 3 }).success);
+  }
+  const oldId = {
+    commandId: 'change', expectedSequence: 1, scope: kind, scopeId: after, ceilingCents: 0,
+  };
+  assert.isFalse(budgetCommandSchema.safeParse(oldId).success);
+}
+
+function checksStaleChoiceReply()
+{
+  const refusal = { status: choiceExample.Refused, reason: choiceExample.Stale };
+  assert.deepEqual(spendingChoiceRefusalSchema.parse(refusal), refusal);
+  assert.isFalse(spendingChoiceRefusalSchema.safeParse({ status: choiceExample.Refused }).success);
+  assert.isFalse(spendingChoiceRefusalSchema.safeParse({ ...refusal, id: 'group' }).success);
+}
+
+it('keeps older payer IDs readable and checks each page independently', checksChoicePages);
+it('requires an exact refusal before offering a replacement payer', checksStaleChoiceReply);

@@ -1,96 +1,162 @@
 /** @file Check limit changes, payer choices and the explanation for a stopped turn. */
 
+import { z } from 'zod';
+
+import { recordIdSchema } from '@opencrane/events/ids';
+import { budgetStopCauseSchema, budgetStopPeriodSchema } from '@opencrane/events-budgets/limits';
+import { centsSchema } from '@opencrane/events-fields';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
-import { recordIdSchema } from '@opencrane/events/ids';
-import { z } from 'zod';
 import {
   BudgetStopCallState, BudgetStopExecution, BudgetStopRemedy, BudgetStopState,
 } from '@opencrane/protocol-models-spending/values';
 
-const id = recordIdSchema;
-const cents = z.int().nonnegative();
-const fields = { commandId: id, expectedSequence: z.int().nonnegative(), ceilingCents: cents };
-// Only named budgets require a second identifier.
+import { BudgetCapStatus, BudgetChoiceRefusal, BudgetChoicesStatus } from './choices.ts';
+
+const integer = z.int();
+const position = integer.nonnegative();
+const nullablePosition = position.nullable();
+const text = z.string();
+const flag = z.boolean();
+
+/** Recognise the three spending limits in both an editor selection and a stopped turn. */
+export const budgetScopeSchema = z.enum(Object.values(BudgetScope));
+
 const namedScope = z.enum([BudgetScope.PayingGroup, BudgetScope.Assistant]);
+const fields = {
+  commandId: recordIdSchema,
+  expectedSequence: position,
+  ceilingCents: centsSchema,
+};
+const organisation = z.strictObject({
+  ...fields,
+  scope: z.literal(BudgetScope.Organisation),
+  dailyCeilingCents: centsSchema.optional(),
+  defaultPayingGroupId: recordIdSchema.optional(),
+});
+const group = z.strictObject({
+  ...fields,
+  scope: z.literal(BudgetScope.PayingGroup),
+  scopeId: recordIdSchema,
+});
+const assistant = z.strictObject({
+  ...fields,
+  scope: z.literal(BudgetScope.Assistant),
+  scopeId: recordIdSchema,
+});
+
 /** Check a requested limit and require an identifier for a named payer. */
-export const budgetCommandSchema = z.discriminatedUnion('scope', [
-  z.object({
-    ...fields,
-    scope: z.literal(BudgetScope.Organisation),
-    dailyCeilingCents: cents.optional(),
-    defaultPayingGroupId: id.optional(),
-  }).strict(),
-  z.object({ ...fields, scope: z.literal(BudgetScope.PayingGroup), scopeId: id }).strict(),
-  z.object({ ...fields, scope: z.literal(BudgetScope.Assistant), scopeId: id }).strict(),
-]);
-const totals = { monthlyLimitReached: z.boolean().optional(), todayCents: cents, monthCents: cents, reservedCents: cents, ceilingCents: cents };
+export const budgetCommandSchema = z.discriminatedUnion('scope', [organisation, group, assistant]);
+
+const totals = {
+  monthlyLimitReached: flag.optional(),
+  todayCents: centsSchema,
+  monthCents: centsSchema,
+  reservedCents: centsSchema,
+  ceilingCents: centsSchema,
+};
+const ceiling = z.object({ scope: namedScope, scopeId: recordIdSchema, ...totals });
+
 /** Read saved limits and current charges for the organisation and its payers. */
 export const budgetSummarySchema = z.object({
-  sequence: z.int().nonnegative(), defaultPayingGroupId: id.nullable(), periodStart: z.string().nullable(),
-  ...totals, dailyCeilingCents: cents, dailyLimitReached: z.boolean().optional(),
-  ceilings: z.array(z.object({ scope: namedScope, scopeId: id, ...totals })),
+  sequence: position,
+  defaultPayingGroupId: recordIdSchema.nullable(),
+  periodStart: text.nullable(),
+  ...totals,
+  dailyCeilingCents: centsSchema,
+  dailyLimitReached: flag.optional(),
+  ceilings: z.array(ceiling),
 });
 
 /** Read the saved limits and usage without trusting other account settings in this reply. */
 export const budgetResponseSchema = z.object({ budget: budgetSummarySchema });
 
 /** Let the editor offer a different choice only after this precise refusal. */
-export const spendingChoiceRefusalSchema = z.object({
-  status: z.literal('refused'),
-  reason: z.literal('spending_choice_unavailable'),
-}).strict();
+export const spendingChoiceRefusalSchema = z.strictObject({
+  status: z.literal(BudgetChoiceRefusal.Refused),
+  reason: z.literal(BudgetChoiceRefusal.PayerUnavailable),
+});
 
-// Accept saved resource ids, including older ids outside the command API's format.
+// Accept saved resource IDs, including older IDs outside the command API's format.
 const storedChoiceId = teamCreatedDataSchema.shape.teamId.regex(/^[^.*>\s]+$/u);
-const storedChoiceName = teamCreatedDataSchema.shape.name;
+const defaultChoices = 20;
+const maximumChoices = 50;
+const number = z.coerce.number();
+const requested = number.int();
+const positive = requested.min(1);
+const limit = positive.max(maximumChoices);
+
 /** Check which groups or assistants to offer and where to resume the list. */
-export const budgetChoicesQuerySchema = z.object({
+export const budgetChoicesQuerySchema = z.strictObject({
   kind: namedScope,
   after: storedChoiceId.optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
-}).strict();
-const budgetChoiceCap = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('set'), ceilingCents: cents }).strict(),
-  z.object({ status: z.literal('not_configured') }).strict(),
-  z.object({ status: z.literal('unavailable') }).strict(),
-]);
-/** Show each possible payer and whether the current limit is available. */
-export const budgetChoicesResponseSchema = z.object({
-  status: z.enum(['current', 'applying']),
-  rows: z.array(z.object({
-    id: storedChoiceId, displayName: storedChoiceName,
-    sequence: z.int().positive(), cap: budgetChoiceCap,
-  }).strict()).max(50),
-  next: storedChoiceId.nullable(),
-}).strict();
+  limit: limit.default(defaultChoices),
+});
 
-const stopReason = z.object({
-  scope: z.enum(Object.values(BudgetScope)),
-  period: z.enum(['daily', 'monthly']),
-  cause: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
+const cap = z.discriminatedUnion('status', [
+  z.strictObject({ status: z.literal(BudgetCapStatus.Set), ceilingCents: centsSchema }),
+  z.strictObject({ status: z.literal(BudgetCapStatus.NotConfigured) }),
+  z.strictObject({ status: z.literal(BudgetCapStatus.Unavailable) }),
+]);
+const choice = z.strictObject({
+  id: storedChoiceId,
+  displayName: teamCreatedDataSchema.shape.name,
+  sequence: integer.positive(),
+  cap,
+});
+const choices = z.array(choice);
+
+/** Show each possible payer and whether the current limit is available. */
+export const budgetChoicesResponseSchema = z.strictObject({
+  status: z.enum(Object.values(BudgetChoicesStatus)),
+  rows: choices.max(maximumChoices),
+  next: storedChoiceId.nullable(),
+});
+
+const stopReason = z.strictObject({
+  scope: budgetScopeSchema,
+  period: budgetStopPeriodSchema,
+  cause: budgetStopCauseSchema,
   resetAt: z.iso.datetime({ offset: true }),
   remedy: z.enum(Object.values(BudgetStopRemedy)),
-  limitCents: cents.optional(),
-}).strict();
-const stoppedWork = z.object({
-  turnId: id, execution: z.enum(Object.values(BudgetStopExecution)),
-}).strict();
-const stoppedCall = z.discriminatedUnion('status', [
-  z.object({ reference: id,
-    status: z.enum([BudgetStopCallState.Held, BudgetStopCallState.PossiblySent]),
-    heldCents: cents.optional() }).strict(),
-  z.object({ reference: id, status: z.literal(BudgetStopCallState.Charged),
-    chargedCents: cents.optional() }).strict(),
-  z.object({ reference: id, status: z.literal(BudgetStopCallState.Released) }).strict(),
-]);
-const position = z.int().nonnegative();
+  limitCents: centsSchema.optional(),
+});
+const reasons = z.array(stopReason);
+const stoppedWork = z.strictObject({
+  turnId: recordIdSchema,
+  execution: z.enum(Object.values(BudgetStopExecution)),
+});
+const held = z.strictObject({
+  reference: recordIdSchema,
+  status: z.enum([BudgetStopCallState.Held, BudgetStopCallState.PossiblySent]),
+  heldCents: centsSchema.optional(),
+});
+const charged = z.strictObject({
+  reference: recordIdSchema,
+  status: z.literal(BudgetStopCallState.Charged),
+  chargedCents: centsSchema.optional(),
+});
+const released = z.strictObject({
+  reference: recordIdSchema,
+  status: z.literal(BudgetStopCallState.Released),
+});
+const stoppedCall = z.discriminatedUnion('status', [held, charged, released]);
+const positions = z.strictObject({
+  stop: position,
+  turn: nullablePosition,
+  conversation: position,
+  computer: position,
+  budget: position,
+});
+const stopped = z.strictObject({
+  status: z.literal(BudgetStopState.Stopped),
+  stopId: recordIdSchema,
+  reasons: reasons.min(1),
+  work: z.array(stoppedWork),
+  calls: z.array(stoppedCall),
+  positions,
+});
+const notStopped = z.strictObject({ status: z.literal(BudgetStopState.NotStopped) });
+
 /** Explain a stopped turn without requiring amounts a reader may not see. */
-export const budgetStopStatusSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal(BudgetStopState.NotStopped) }).strict(),
-  z.object({ status: z.literal(BudgetStopState.Stopped), stopId: id,
-    reasons: z.array(stopReason).min(1), work: z.array(stoppedWork), calls: z.array(stoppedCall),
-    positions: z.object({ stop: position, turn: position.nullable(), conversation: position,
-      computer: position, budget: position }).strict(),
-  }).strict(),
-]);
+export const budgetStopStatusSchema = z.discriminatedUnion('status', [notStopped, stopped]);

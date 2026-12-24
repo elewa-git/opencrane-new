@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/budgets.ts",
+    "./choices": "./src/choices.ts",
     "./member": "./src/member-budget.ts",
     "./types": "./src/budgets.types.ts"
   },
@@ -15,6 +16,7 @@
   },
   "dependencies": {
     "@opencrane/events": "^0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/protocol-models-spending": "0.1.0",
