@@ -158,7 +158,7 @@ function reviewMetadata(rows: StoredEvent[], name: string,
     ...(kind === 'remote' ? { locator } : {}) };
 }
 
-function plain(node: JsonValue): unknown {
+function plain(node: JsonValue): z.core.util.JSONType {
   if (node.kind === JsonKind.Number) {
     return Number(node.canonical);
   }
@@ -173,7 +173,7 @@ function plain(node: JsonValue): unknown {
   return node.value;
 }
 
-function plainEntry([name, node]: [string, JsonValue]): [string, unknown] {
+function plainEntry([name, node]: [string, JsonValue]): [string, z.core.util.JSONType] {
   return [name, plain(node)];
 }
 
@@ -247,7 +247,7 @@ export function parseMemoryRequest(raw: string, headers: IncomingHttpHeaders) {
   return { request, input, bodyDigest: parsed.digest, headers };
 }
 
-function requireOfferedMode(mode: unknown) {
+function requireOfferedMode(mode: IncomingHttpHeaders['x-opencrane-tool-mode']) {
   if (mode !== undefined && mode !== '' && mode !== 'allow' && mode !== 'ask') {
     throw new Error('MCP turn mode refused');
   }
