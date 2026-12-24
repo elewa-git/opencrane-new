@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -17,7 +18,7 @@ const emptyDigest = createHash('sha256').update('[]').digest('hex');
 const discovery = { serverId: 'fixture', toolCount: 1, schemaDigest,
   checkedAt, expiresAt, tools: [{ name: 'read', revision,
     reviewed: true, definition }] };
-function record(type: string, data: unknown, id = type) {
+function record(type: string, data: EventPayload, id = type) {
   return { ...event(id), type, subject: 'mcp-fixture', data };
 }
 function discovered() {
