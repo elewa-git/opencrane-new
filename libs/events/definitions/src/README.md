@@ -10,7 +10,8 @@ Keep the example for each event tied to its data check.
 
 [definition.ts](definition.ts) pairs the stream and event names with their
 description, schema and example. [definition.types.ts](definition.types.ts)
-describes the fields shared by every entry.
+describes the fields shared by every entry. Its `EventPayload` type limits a
+writer to plain fields before the catalogue checks the named event.
 
 ## How it connects
 

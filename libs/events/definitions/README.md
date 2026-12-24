@@ -23,6 +23,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Limit event inputs to records of plain values, nested records and lists.
 - Give each event a name, a stream and a description.
 - Keep the data check and the example together so TypeScript can compare their shapes.
 - Let a domain define a record without loading every other domain's examples.
@@ -40,6 +41,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-definitions
+nice -n 10 npx vitest run libs/events/definitions/test
 nice -n 10 npx vitest run libs/events/main/test/generated-examples.test.ts
 ```
 

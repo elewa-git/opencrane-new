@@ -4,6 +4,12 @@
 
 Import `event` from `@opencrane/events-definitions`. Import the
 [`EventDefinition` type](src/definition.types.ts) from `@opencrane/events-definitions/types`.
+Writers that handle more than one event can take `EventPayload` from the same
+module. The outer value must be a record. It can contain strings, numbers,
+booleans, null, lists or nested records. Optional fields may be undefined.
+Keep the event-specific parser at the write boundary. It checks required
+names, limits and the meaning of each field.
+
 Pass the event type, stream prefix, description, Zod data schema and example in order.
 The [builder](src/definition.ts) returns those five values under `type`, `stream`,
 `description`, `dataSchema` and `example`. The example has the schema's output type.
