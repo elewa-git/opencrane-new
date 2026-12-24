@@ -2,7 +2,7 @@
 
 import { computed, signal, type Signal } from '@angular/core';
 import {
-  readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
+  toolPolicySchema, type ToolPolicy, type ToolModeCommand,
 } from '@opencrane/protocol';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 import { readStoredPublication } from '../publication/publication-reference';
@@ -15,6 +15,10 @@ import {
 import {
   ToolPolicyState, type PolicyTool, type ToolChoice, type ToolPolicyFocus, type ToolPolicyMode,
 } from './tool-policy.types';
+
+import {
+  policyReadOptions, policySaveOptions, policyToolsUrl, readSavedPolicy, toolModeCommand,
+} from './tool-policy-http';
 
 const noConfirmation = '';
 const reviewAfterReload = 'Your earlier change may still appear. Check the modes before saving again.';
@@ -237,7 +241,7 @@ export class ToolPolicyStore
     const policy = this.policy();
     if (!policy || this.saveDisabled(tool))
       return;
-    const command = this.createCommand(tool, policy);
+    const command = toolModeCommand(tool, policy, this.selected(tool));
     this.pendingCommandValue.set(command);
     this.changeReferenceValue.set(command.commandId);
     this.stateValue.set(ToolPolicyState.Saving);
@@ -248,7 +252,9 @@ export class ToolPolicyStore
 
     const version = this.beginRequest();
     try {
-      const response = await fetch(this.toolsUrl(), this.postOptions(command));
+      const url = policyToolsUrl(this.serverId());
+      const options = policySaveOptions(command, this.abortController?.signal);
+      const response = await fetch(url, options);
       if (this.clearOnAccessLoss(response))
         return;
       if (!this.isCurrent(version))
@@ -275,7 +281,7 @@ export class ToolPolicyStore
         this.showUnknown(command);
         return;
       }
-      const reply = await this.readSavedPolicy(response);
+      const reply = await readSavedPolicy(response);
       if (!this.isCurrent(version))
         return;
       this.applySavedPolicy(reply, command);
@@ -307,7 +313,9 @@ export class ToolPolicyStore
 
     const version = this.beginRequest();
     try {
-      const response = await fetch(this.toolsUrl(), this.getOptions());
+      const url = policyToolsUrl(this.serverId());
+      const options = policyReadOptions(this.abortController?.signal);
+      const response = await fetch(url, options);
       if (this.clearOnAccessLoss(response))
         return;
       if (!this.isCurrent(version))
@@ -363,7 +371,9 @@ export class ToolPolicyStore
     this.focusStatusRegion();
     const version = this.beginRequest();
     try {
-      const response = await fetch(this.toolsUrl(), this.getOptions());
+      const url = policyToolsUrl(this.serverId());
+      const options = policyReadOptions(this.abortController?.signal);
+      const response = await fetch(url, options);
       if (this.clearOnAccessLoss(response))
         return;
       if (!this.isCurrent(version))
@@ -504,45 +514,6 @@ export class ToolPolicyStore
     this.detailValue.set('');
   }
 
-  /** Bind the requested mode to the current tool and connection. */
-  private createCommand(tool: PolicyTool, policy: ToolPolicy): ToolModeCommand
-  {
-    return {
-      commandId: crypto.randomUUID(),
-      connectionId: policy.connectionId,
-      toolName: tool.name,
-      toolRevision: tool.revision,
-      mode: this.selected(tool),
-      expectedSequence: policy.sequence,
-    };
-  }
-
-  /** Send the complete command with the active request’s cancellation signal. */
-  private postOptions(command: ToolModeCommand): RequestInit
-  {
-    return {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(command),
-      signal: this.abortController?.signal ?? null,
-    };
-  }
-
-  /** Let the current tool read end when the page closes. */
-  private getOptions(): RequestInit
-  {
-    return { method: 'GET', signal: this.abortController?.signal ?? null };
-  }
-
-  /** Require a successful response and a valid saved policy before confirming. */
-  private async readSavedPolicy(response: Response): Promise<ToolPolicy>
-  {
-    if (response.status !== 200)
-      throw new Error('The save was not confirmed');
-    const reply = toolPolicyReplySchema.parse(await response.json());
-    return readSavedToolPolicy(reply);
-  }
-
   /** Wait for the pressed button to disappear before moving focus. */
   private focusStatusRegion(moveFocus = true): void
   {
@@ -595,12 +566,6 @@ export class ToolPolicyStore
       hourCycle: 'h23',
     });
     return `${time} UTC`;
-  }
-
-  /** Use the selected server ID as one escaped path segment. */
-  private toolsUrl(): string
-  {
-    return `/api/org/integrations/${encodeURIComponent(this.serverId())}/tools`;
   }
 
   /** Cancel any previous request before starting a new one. */

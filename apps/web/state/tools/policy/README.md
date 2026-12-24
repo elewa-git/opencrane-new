@@ -13,6 +13,9 @@ The [policy store](tool-policy.store.ts) holds the current [edit and save
 state](tool-policy.types.ts). The [choices](tool-policy-choices.ts) explain which modes can
 be selected.
 
+The [policy requests](tool-policy-http.ts) give the editor and integration details the same
+address for the selected tool server and check the saved reply before confirming a change.
+
 ## How it connects
 
 The [policy editor](../../../src/app/features/tools/policy/README.md) displays these

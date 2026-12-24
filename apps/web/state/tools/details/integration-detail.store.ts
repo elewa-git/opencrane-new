@@ -8,6 +8,7 @@ import {
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
+import { policyToolsUrl } from '../policy/tool-policy-http';
 import { canReviewUnpublished } from '../policy/tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from '../publication/publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
@@ -309,7 +310,7 @@ export class IntegrationDetailStore
   private async readPublicationPolicy(checkSequence: number): Promise<boolean>
   {
     const options = { signal: this.request.signal };
-    const response = await fetch(this.toolsUrl(), options);
+    const response = await fetch(policyToolsUrl(this.serverId()), options);
     if (this.shouldIgnoreResult() || this.isAccessRefusal(response)) {
       return false;
     }
@@ -518,7 +519,7 @@ export class IntegrationDetailStore
   private async loadToolPolicy(): Promise<void>
   {
     try {
-      const toolsResponse = await fetch(this.toolsUrl(), {
+      const toolsResponse = await fetch(policyToolsUrl(this.serverId()), {
         headers: { accept: 'application/json' }, signal: this.request.signal,
       });
       if (this.shouldIgnoreResult() || this.isAccessRefusal(toolsResponse))
@@ -618,12 +619,6 @@ export class IntegrationDetailStore
       return;
     }
     this.changeStateValue.set(PublicationChangeState.Failed);
-  }
-
-  /** Use the selected server ID as one escaped path segment. */
-  private toolsUrl(): string
-  {
-    return `/api/org/integrations/${encodeURIComponent(this.serverId())}/tools`;
   }
 
   /** Keep a late reply from reopening a closed or refused page. */
