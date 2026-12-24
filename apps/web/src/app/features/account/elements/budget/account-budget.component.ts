@@ -7,7 +7,7 @@ import { AccountNotice } from '../../../../../../state/account/account.types';
 import { AccountBudgetStore } from '../../../../../../state/account/account-budget.store';
 import { ConnectionState, WebSocketService } from '../../../../../../state/connection/websocket.service';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
-import { money } from '../../../../elements/spending-money';
+import { money } from '../../../../../../state/models/spending-money';
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',

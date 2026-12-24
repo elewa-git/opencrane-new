@@ -15,6 +15,9 @@ Use this folder for the data behind the organisation's model settings and spendi
 [Spending](spending/README.md) checks the budget, the list of calls and
 the evidence for the one call an admin selects.
 
+[The euro formatter](spending-money.ts) displays whole cents with two decimal
+places. Account balances, chat limits and spending reviews use the same format.
+
 ## How it connects
 
 The [screens](../../src/app/features/models/README.md) choose when to read this data.

@@ -7,7 +7,7 @@ import { BudgetStopStore } from '../../../../../state/models/spending/budget-sto
 import type {
   StopReason, StoppedCall, StoppedExecution,
 } from '../../../../../state/models/spending/budget-stop.types';
-import { money } from '../../../elements/spending-money';
+import { money } from '../../../../../state/models/spending-money';
 
 @Component({
   selector: 'oc-budget-stop-notice',

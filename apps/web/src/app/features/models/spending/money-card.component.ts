@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { money } from '../../../elements/spending-money';
+import { money } from '../../../../../state/models/spending-money';
 
 @Component({
   selector: 'oc-money-card',

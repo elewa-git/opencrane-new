@@ -53,7 +53,7 @@ The [page](../../../src/app/features/models/spending/README.md) asks for the
 budget separately from the list of calls. Only opening one call fetches its
 detailed evidence. [Protocol](../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
 checks the reply from [Server](../../../../server/README.md).
-The [euro formatter](../../../src/app/elements/spending-money.ts) also formats the
+The [euro formatter](../spending-money.ts) also formats the
 amount in a review message.
 
 ## How to run or test it

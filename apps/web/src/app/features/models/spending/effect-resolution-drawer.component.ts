@@ -10,7 +10,7 @@ import {
 import { EffectResolutionStore } from '../../../../../state/models/spending/effect-resolution.store';
 import { EffectEvidenceListComponent } from './effect-evidence-list.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { money } from '../../../elements/spending-money';
+import { money } from '../../../../../state/models/spending-money';
 import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
   from '../../../../../state/models/spending/spending.types';
 

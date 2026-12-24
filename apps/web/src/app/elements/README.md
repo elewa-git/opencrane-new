@@ -6,7 +6,6 @@ the same action or form layout.
 ## What it is responsible for
 
 - Show separate facts about installation, connection, permission and availability.
-- Show euros from whole cents in Account, Chat and Spending.
 - Use one layout for choosing who can use a model or a tool.
 - Give first-owner setup and invitation acceptance the same form layout.
 
@@ -29,8 +28,6 @@ They make no requests of their own.
 [Access editor styles](access-editor.css) keep the controls for
 [model permissions](../features/models/providers/README.md) and
 [tool permissions](../features/tools/policy/README.md) consistent.
-
-[Money formatter](spending-money.ts) gives all three pages the same two decimal places.
 
 [Entry form styles](entry-form.css) apply to both pages that let people join.
 
