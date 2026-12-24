@@ -5,6 +5,12 @@ import { it } from 'vitest';
 import {
   takeoverClosureUnknownDataSchema,
   takeoverEndedWithProofDataSchema,
+  takeoverEndReasonSchema,
+  takeoverEvents,
+  takeoverFailedDataSchema,
+  takeoverPausedDataSchema,
+  takeoverPausingDataSchema,
+  takeoverRequestedDataSchema,
   takeoverRenewedDataSchema,
   takeoverStartedLeaseDataSchema,
 } from '../src/control.ts';
@@ -87,3 +93,82 @@ function separatesConfirmedClosure()
 it('requires proof of a quiet Computer to start a writer lease', requiresProofToStart);
 it('checks the owner and original expiry on renewal', checksRenewal);
 it('keeps an unconfirmed return separate from proof of closure', separatesConfirmedClosure);
+
+const eventNames = [
+  'takeover.refused',
+  'takeover.requested',
+  'takeover.pausing',
+  'takeover.paused',
+  'takeover.failed',
+  'takeover.renewed',
+  'takeover.return_requested',
+  'takeover.closure_unknown',
+];
+const reasons = ['returned', disconnected, 'expired', 'revoked', 'proxy_failure', 'generation_lost'];
+
+function keepsWireChoices()
+{
+  const names: string[] = [];
+  for (const definition of takeoverEvents)
+    names.push(definition.type);
+
+  assert.deepEqual(names, eventNames);
+  assert.deepEqual(takeoverEndReasonSchema.options, reasons);
+  assert.deepEqual(Object.keys(takeoverEndReasonSchema.enum), reasons);
+}
+
+const binding = {
+  ...identity,
+  generation: owner.generation,
+  podUid: owner.podUid,
+  takeoverId: owner.takeoverId,
+};
+const stopped = {
+  ...binding,
+  bridgeEpoch: 'bridge_1',
+  supervisorEpoch: 'supervisor_2',
+  affectedTurnIds: lease.affectedTurnIds,
+};
+const exited = 'exited';
+const pending = 'unavailable';
+const complete = 'complete';
+
+function checksPauseProof()
+{
+  const pausing = { ...stopped, executionProof: exited, quietProof: pending };
+  const paused = { ...stopped, quietProof: complete };
+  assert.deepEqual(takeoverPausingDataSchema.parse(pausing), pausing);
+  assert.deepEqual(takeoverPausedDataSchema.parse(paused), paused);
+  const premature = takeoverPausedDataSchema.safeParse(pausing);
+  const late = takeoverPausingDataSchema.safeParse(paused);
+  assert.equal(premature.success, false);
+  assert.equal(late.success, false);
+}
+
+const requested = 'requester_requested';
+const timeout = 'pause_timeout';
+
+function recordsRequestsBeyondTheBridgeLimit()
+{
+  const affectedTurnIds = Array<string>(65);
+  affectedTurnIds.fill('turn_3');
+  const request = {
+    ...binding,
+    requesterId: owner.requesterId,
+    requesterEventId: owner.requesterEventId,
+    conversationId: owner.conversationId,
+    leaseId: owner.leaseId,
+    reason: requested,
+    affectedTurnIds,
+  };
+  const failed = { ...binding, reason: timeout, affectedTurnIds };
+  const oversized = { ...stopped, affectedTurnIds, quietProof: complete };
+  const result = takeoverPausedDataSchema.safeParse(oversized);
+  assert.equal(result.success, false);
+  assert.deepEqual(takeoverRequestedDataSchema.parse(request), request);
+  assert.deepEqual(takeoverFailedDataSchema.parse(failed), failed);
+}
+
+it('preserves saved control event names and reasons for ending a lease', keepsWireChoices);
+it('distinguishes executor exit from proof of a quiet desktop', checksPauseProof);
+it('records a timeout for a request above the bridge limit', recordsRequestsBeyondTheBridgeLimit);
