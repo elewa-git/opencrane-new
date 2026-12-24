@@ -20,6 +20,9 @@ changes, uncertain results and the effect of losing access.
 
 ## How it connects
 
+The [focus store](../../../../../state/people/dialogs/README.md) remembers the selected
+member's button. If a refresh removes the button, the screen can focus the group heading.
+
 [People elements](../elements/README.md) show the members and send the selected
 person to the screen. [Group requests](../../../../../state/people/groups/requests/groups-api.ts) check when
 both membership and permissions are current. A failed refresh after confirmation

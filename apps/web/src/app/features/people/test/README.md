@@ -10,8 +10,8 @@ that cancelling with Escape returns to that exact button.
 ## Main files
 
 [Dialog focus](dialog-focus.ts) supplies a visible button rectangle because the test
-browser does no layout. The [member tests](member-focus.spec.ts) cover the role and departure actions and
-the invitation drawer. Group and owner screens use the same keyboard check.
+browser does no layout. The [member tests](member-focus.spec.ts) cover role and
+departure reviews and the invitation drawer. Group and owner screens use the same keyboard check.
 
 ## How it connects
 

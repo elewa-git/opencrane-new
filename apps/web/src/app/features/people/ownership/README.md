@@ -19,6 +19,10 @@ a separate decision and the organisation must keep at least one owner.
 
 ## How it connects
 
+The [focus store](../../../../../state/people/dialogs/README.md) keeps the button for
+the current review. Cancelling returns there. If a step-down removes the controls,
+the screen focuses the owner list heading.
+
 The [directory](../directory/README.md) links to this page. The
 [ownership requests](../../../../../state/people/ownership/ownership-api.ts) check
 replies using [Protocol](../../../../../../../libs/protocol/people/ownership/README.md).

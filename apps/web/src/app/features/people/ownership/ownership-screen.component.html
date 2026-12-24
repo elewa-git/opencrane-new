@@ -154,7 +154,8 @@
 
 <oc-modal-sheet [open]="store.review() !== undefined" [title]="reviewTitle()"
   [description]="reviewDescription()" backLabel="Cancel" [dismissDisabled]="store.sending()"
-  [returnFocusTo]="focusTarget" (closed)="closeReview()">
+  [returnFocusTo]="reviewFocus.opener()"
+  (closed)="closeReview()">
   @if (store.review() === reviews.EnterSuccessor) {
     <div>
       <label for="successor-id">Successor member ID</label>

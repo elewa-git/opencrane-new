@@ -19,8 +19,9 @@ and the information this account can read.
 
 `member-detail-screen.component.ts` displays one person's details. It passes
 actions to the [member store](../../../../../state/people/members/member-detail.store.ts)
-and manages focus when a dialog closes or access is lost. The matching template
-and stylesheet present the results.
+and focuses the notice if access ends. Each dialog has its own
+[return button](../../../../../state/people/dialogs/README.md) so closing a departure
+review cannot move focus to the role action.
 The [screen tests](test/README.md) cover reads and the two changes.
 
 ## How it connects

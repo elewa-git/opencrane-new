@@ -184,7 +184,8 @@
 
 <oc-hinge-drawer [open]="details.drawerOpen()"
   [title]="'Remove ' + details.name() + ' from ' + organisationName() + '?'"
-  backLabel="Cancel" [returnFocusTo]="reviewOpener" (closed)="details.closeDeparture()">
+  backLabel="Cancel" [returnFocusTo]="departureFocus.opener()"
+  (closed)="details.closeDeparture()">
   @if (details.removalState() === 'sending') {
     <p role="status">Removing {{ details.name() }}…</p>
   } @else if (details.removalState() === 'unknown') {
@@ -262,7 +263,8 @@
   </div>
 </oc-hinge-drawer>
 <oc-modal-sheet [open]="details.roleOpen()" [title]="'Change ' + details.name() + '’s role'"
-  backLabel="Cancel" [returnFocusTo]="roleOpener" (closed)="details.closeRole()">
+  backLabel="Cancel" [returnFocusTo]="roleFocus.opener()"
+  (closed)="details.closeRole()">
   <fieldset class="member-role-options">
     <legend>Choose a role for {{ details.name() }}</legend>
     <label><input type="radio" name="member-role" value="member"
