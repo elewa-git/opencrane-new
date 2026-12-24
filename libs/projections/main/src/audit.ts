@@ -4,6 +4,7 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
@@ -177,7 +178,7 @@ function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>)
     return {};
   }
   const operation = z.enum(['invite', 'join']).safeParse(data['operation']).data;
-  const role = z.enum(['owner', 'admin', 'member']).safeParse(data['role']).data;
+  const role = memberRoleSchema.safeParse(data['role']).data;
   return {
     memberId: safeId(data['memberId']), invitationId: safeId(data['invitationId']),
     operation, role,
@@ -185,28 +186,32 @@ function invitationMetadata(event: EventEnvelope, data: Record<string, unknown>)
 }
 function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>): Partial<AuditRecord> {
   const memberId = safeId(data['memberId']);
-  const role = z.enum(['owner', 'admin', 'member']);
   switch (event.type) {
     case 'member.joined':
-      return { operation: 'join', memberId, role: role.safeParse(data['role']).data,
+      return { operation: 'join', memberId, role: memberRoleSchema.safeParse(data['role']).data,
         invitationId: safeId(data['invitationId']) };
     case 'member.removed':
       return { operation: 'remove', memberId };
     case 'member.role_changed':
       return { operation: 'role_change', memberId,
-        previousRole: role.safeParse(data['previousRole']).data,
-        newRole: role.safeParse(data['newRole']).data };
+        previousRole: memberRoleSchema.safeParse(data['previousRole']).data,
+        newRole: memberRoleSchema.safeParse(data['newRole']).data };
     case 'ownership.transferred': {
       if (data['awaitingConfirmation'] === true) {
         return { operation: 'transfer_intent', memberId };
       }
-      return { operation: 'appointment', memberId, newRole: 'owner' };
+      return { operation: 'appointment', memberId, newRole: MemberRole.Owner };
     }
     case 'member.ownership_confirmed':
-      return { operation: 'ownership_confirmation', memberId, newRole: 'owner',
+      return { operation: 'ownership_confirmation', memberId, newRole: MemberRole.Owner,
         appointmentId: safeId(data['appointmentId']) };
     case 'ownership.stepped_down':
-      return { operation: 'step_down', memberId, previousRole: 'owner', newRole: 'admin' };
+      return {
+        operation: 'step_down',
+        memberId,
+        previousRole: MemberRole.Owner,
+        newRole: MemberRole.Admin,
+      };
     default:
       return {};
   }
