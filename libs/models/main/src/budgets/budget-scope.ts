@@ -1,80 +1,116 @@
+/** @file Check the selected payer before a signed budget change and return safe refusals. */
+
 import type { ServerResponse } from 'node:http';
 import { z } from 'zod';
+
 import { CommandAccessRefused } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
-import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
+import { history, type EventStore } from '@opencrane/event-store';
+import { budgetCeilingSet, budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
+import { BudgetScope } from '@opencrane/events-fields/budget';
+import { MemberAccessRefused } from '@opencrane/people';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
-import { history } from '@opencrane/event-store';
+import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
+
 import type { UnverifiedCommand } from '../admission/decision-operations.types.ts';
 import { readBudgetResource } from './budget-resource.ts';
-import { MemberAccessRefused } from '@opencrane/people';
 
-export class BudgetChoiceRefused extends Error {}
+const installationDefaultPayer = 'installation-default';
+const spendingChoiceUnavailable = 'Spending choice unavailable';
+const payerHistoryTimeoutMs = 10_000;
+
+/** Let an authorised administrator pick another payer when the original choice is unavailable. */
+export class BudgetChoiceRefused extends Error
+{}
 
 /** Distinguish a stale spending choice from a command that has lost access. */
-function budgetRefusal(error: Error) {
-  if (error instanceof BudgetChoiceRefused) {
-    return { statusCode: 422,
-      body: { status: 'refused', reason: 'spending_choice_unavailable' } };
+function budgetRefusal(error: Error)
+{
+  if (error instanceof BudgetChoiceRefused)
+  {
+    const body = {
+      status: BudgetChoiceRefusal.Refused,
+      reason: BudgetChoiceRefusal.PayerUnavailable,
+    };
+    return { statusCode: 422, body };
   }
   let statusCode = 503;
-  if (error instanceof CommandAccessRefused) {
+  if (error instanceof CommandAccessRefused)
+  {
     statusCode = 403;
-  } else if (error instanceof z.ZodError) {
+  }
+  else if (error instanceof z.ZodError)
+  {
     statusCode = 400;
   }
-  return { statusCode, body: { status: 'refused' } };
+  return { statusCode, body: { status: BudgetChoiceRefusal.Refused } };
 }
 
 /** Send a refusal without exposing signed claims or internal validation errors. */
-export function respondBudgetRefusal(response: ServerResponse, error: Error) {
+export function respondBudgetRefusal(response: ServerResponse, error: Error)
+{
   const refusal = budgetRefusal(error);
   response.writeHead(refusal.statusCode);
   response.end(JSON.stringify(refusal.body));
 }
 
 /** Collect the resource revisions that must remain current until the budget is saved. */
-export async function budgetScope(store: EventStore, silo: string, raw: UnverifiedCommand) {
+export async function budgetScope(store: EventStore, silo: string, raw: UnverifiedCommand)
+{
   const command = budgetCommandSchema.parse(raw);
-  const deadline = performance.now() + 10_000;
+  const deadline = performance.now() + payerHistoryTimeoutMs;
   const positions = new Map<string, number>();
   /** Require the selected assistant or group to exist in the same silo. */
-  async function checkResource(kind: Parameters<typeof readBudgetResource>[2], id: string) {
+  async function checkResource(kind: Parameters<typeof readBudgetResource>[2], id: string)
+  {
     const choice = await readBudgetResource(store, silo, kind, id, deadline, positions);
-    if (!choice) throw new MemberAccessRefused('Spending choice unavailable');
+    if (!choice)
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
   }
   /** Skip the group lookup only for the installation payer already saved as default. */
-  async function checkPayer(groupId: string) {
-    if (groupId === 'installation-default') {
+  async function checkPayer(groupId: string)
+  {
+    if (groupId === installationDefaultPayer)
+    {
       const savedDefault = await savedDefaultPayer(store, silo, deadline);
-      if (savedDefault === groupId) return;
+      if (savedDefault === groupId)
+        return;
     }
-    await checkResource('paying_group', groupId);
+    await checkResource(BudgetScope.PayingGroup, groupId);
   }
-  if (command.scope === 'paying_group') {
+  if (command.scope === BudgetScope.PayingGroup)
+  {
     await checkPayer(command.scopeId);
   }
-  if (command.scope === 'assistant') {
-    await checkResource('assistant', command.scopeId);
+  if (command.scope === BudgetScope.Assistant)
+  {
+    await checkResource(BudgetScope.Assistant, command.scopeId);
   }
-  if (command.scope === 'global' && command.defaultPayingGroupId !== undefined) {
+  const isOrganisation = command.scope === BudgetScope.Organisation;
+  if (isOrganisation && command.defaultPayingGroupId !== undefined)
+  {
     await checkPayer(command.defaultPayingGroupId);
   }
   return positions;
 }
 
 /** Find the last explicit default because later ceiling changes may omit that field. */
-async function savedDefaultPayer(store: EventStore, silo: string, deadline: number) {
+async function savedDefaultPayer(store: EventStore, silo: string, deadline: number)
+{
   const subject = `budget-${silo}`;
   const rows = await history(store, subject, silo, deadline);
   let defaultPayer: string | undefined;
-  for (const { event } of rows) {
-    if (event.subject !== subject) {
-      throw new MemberAccessRefused('Spending choice unavailable');
+  for (const { event } of rows)
+  {
+    if (event.subject !== subject)
+    {
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
     }
-    if (event.type !== 'budget.ceiling_set') continue;
+    if (event.type !== budgetCeilingSet)
+      continue;
     const ceiling = budgetCeilingSetDataSchema.parse(event.data);
-    if (ceiling.scope === 'global' && ceiling.defaultPayingGroupId !== undefined) {
+    const isOrganisation = ceiling.scope === BudgetScope.Organisation;
+    if (isOrganisation && ceiling.defaultPayingGroupId !== undefined)
+    {
       defaultPayer = ceiling.defaultPayingGroupId;
     }
   }

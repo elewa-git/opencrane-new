@@ -673,7 +673,7 @@ It checks refusal positions, exact retries, no substitution and identical replay
 The existing server budget tests now use real groups and a shared assistant.
 
 The [scope choices route](../../../../../apps/server/src/models/budget-choices.ts)
-calls [readBudgetChoices](budget-choices.ts) with a silo, store and database.
+calls [loadPage](budget-choices.ts) with a silo, store and database.
 Read group and model access checkpoints as needed, candidate ids, limits and
 resource summaries within one ten-second deadline. A missing checkpoint means
 the page may still change. Advance from the last examined id even when a page
@@ -695,8 +695,11 @@ the admin choosing it.
 Choice refusals return HTTP 422 with exactly
 `{"status":"refused","reason":"spending_choice_unavailable"}`.
 Caller membership and OpenFGA permissions are checked before this reply. Lost
-Owner/Admin access still returns 403. The reply mapping lives in [budget-scope.ts](budget-scope.ts);
-`decision.ts` only forwards its status and fixed body.
+Owner/Admin access still returns 403. A malformed command returns 400. An
+unexpected failure returns 503 even if the actor throws a value that is not
+an Error. [The private route](../admission/decision-internal.ts) preserves a
+Zod validation failure and passes the error to [budget-scope.ts](budget-scope.ts).
+Only a stale choice can add a reason to the refusal body.
 
 ## Native request cost and dispatch (P4-11 PR 2g; Part of #93)
 

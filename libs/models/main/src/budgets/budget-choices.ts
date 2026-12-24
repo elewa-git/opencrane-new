@@ -1,13 +1,21 @@
 /** @file Find eligible groups and assistants and look up their saved spending limits. */
 
-import type { BudgetPageOptions as ReadOptions } from './budget-page.types.ts';
-import { readBudget } from './budget-read.ts';
-import { readBudgetResource } from './budget-resource.ts';
+import type { z } from 'zod';
+
+import { BudgetScope } from '@opencrane/events-fields/budget';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
+import { readModelAccessCandidates } from '@opencrane/projections';
+import { QueryDeadlineExceeded, type Query } from '@opencrane/projections/db';
 import type {
   budgetChoicesQuerySchema, budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';
-import { readModelAccessCandidates, QueryDeadlineExceeded, type Query } from '@opencrane/projections';
-import type { z } from 'zod';
+import {
+  BudgetCapStatus, BudgetChoicesStatus,
+} from '@opencrane/protocol-models-budgets/choices';
+
+import type { BudgetPageOptions as ReadOptions } from './budget-page.types.ts';
+import { readBudget } from './budget-read.ts';
+import { readBudgetResource } from './budget-resource.ts';
 
 type ChoiceQuery = z.infer<typeof budgetChoicesQuerySchema>;
 type Page = z.infer<typeof budgetChoicesResponseSchema>;
@@ -38,7 +46,9 @@ function queryBeforeDeadline(database: Query, deadline: number): Query {
 
 /** Report a complete page only when all the required tables have caught up. */
 async function loadStatus(database: Query, kind: ChoiceQuery['kind'], position: number) {
-  const required = kind === 'paying_group' ? ['groups'] : ['groups', 'model-access'];
+  const required = kind === BudgetScope.PayingGroup
+    ? ['groups']
+    : ['groups', 'model-access'];
   const checkpoints = await database.query<{ name: string; sequence: string }>(
     'SELECT name, sequence FROM projection_checkpoints WHERE name = ANY($1::text[])',
     [required]);
@@ -50,12 +60,16 @@ async function loadStatus(database: Query, kind: ChoiceQuery['kind'], position: 
     }
     return checkpoints.rows.some(matches);
   }
-  return required.every(caughtUp) ? 'current' : 'applying';
+  if (required.every(caughtUp))
+    return BudgetChoicesStatus.Current;
+  return BudgetChoicesStatus.Applying;
 }
 
 /** Continue from the last candidate examined, even if some choices are later excluded. */
 async function selectCandidates(options: ReadOptions, query: ChoiceQuery) {
-  const kind = query.kind === 'paying_group' ? 'team' : 'assistant';
+  const kind = query.kind === BudgetScope.PayingGroup
+    ? GranteeKind.Team
+    : GranteeKind.Assistant;
   const candidates = await readModelAccessCandidates(options.modelDb, options.silo,
     kind, query.after, query.limit);
   const selected = candidates.slice(0, query.limit);
@@ -67,14 +81,16 @@ async function selectCandidates(options: ReadOptions, query: ChoiceQuery) {
 type Caps = Awaited<ReturnType<typeof loadCaps>>;
 /** Keep an unavailable limit distinct from an absent limit or a limit of zero. */
 function capFor(caps: Caps, kind: ChoiceQuery['kind'], id: string): Page['rows'][number]['cap'] {
-  if (!caps) return { status: 'unavailable' };
+  if (!caps)
+    return { status: BudgetCapStatus.Unavailable };
   /** Match a limit by both the kind of resource and its id. */
   function matches(cap: NonNullable<Caps>[number]) {
     return cap.scope === kind && cap.scopeId === id;
   }
   const saved = caps.find(matches);
-  if (!saved) return { status: 'not_configured' };
-  return { status: 'set', ceilingCents: saved.ceilingCents };
+  if (!saved)
+    return { status: BudgetCapStatus.NotConfigured };
+  return { status: BudgetCapStatus.Set, ceilingCents: saved.ceilingCents };
 }
 
 /** Check each resource against its saved history before including it on the page. */

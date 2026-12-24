@@ -38,8 +38,11 @@ The [decision service](../decision.ts) asks it to reserve money. The
 [event store](../../../../event-store/README.md) keeps the saved changes for replay.
 
 [Server](../../../../../apps/server/src/models/budget-choices.ts) asks for one page of
-choices and checks administrator access before showing it. A signed request may arrive
-after a change to the group or assistant. Check the choice again before saving it.
+choices and checks administrator access before showing it. [Budget scopes](../../../../events/fields/src/budget.types.ts)
+identify the organisation, paying group or assistant. The list and the editor use
+[the same replies](../../../../protocol/models/budgets/src/choices.ts) to distinguish
+a zero limit from a missing limit or a failed read. A signed request may arrive
+after a group or assistant changes. Check the choice again before saving it.
 
 See the [detailed guide](README.robot.md) for reservations, limits, accounting and recovery.
 
