@@ -16,7 +16,7 @@ import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { Duplex } from 'node:stream';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, readSessionCookie, type AuthConfig } from '@opencrane/auth';
 import type { LiveViewOptions } from '@opencrane/computers';
 import { envelope } from '@opencrane/event-store';
@@ -111,9 +111,19 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     handleProtocols: () => 'binary' });
   const origin = new URL(config.redirectUri).origin;
   const refusal = createViewRefusal(app, options);
-  app.post('/api/conversations/:conversationId/view', { bodyLimit: 1024 }, async (request, reply) => {
+  const ticketBodyLimitBytes = 1_024;
+  const millisecondsPerSecond = 1_000;
+  const ticketUnavailable = 'unavailable';
+  const ticketRefused = 'refused';
+
+  /** Issue one short-lived ticket after checking the session, origin and conversation access. */
+  async function issueViewTicket(request: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
-    if (!options) return reply.code(503).send({ status: 'unavailable' });
+    if (!options) {
+      const response = reply.code(503);
+      return response.send({ status: ticketUnavailable });
+    }
     let memberId: string | undefined;
     const sessionIdentity = readViewSession(app, config, request.headers);
     const authenticated = sessionIdentity !== undefined;
@@ -123,33 +133,44 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     const admissionAt = performance.now();
     timing('ticket_issue', 'started');
     try {
-      if (!sessionIdentity) throw new Error('No session');
+      if (!sessionIdentity)
+        throw new Error('No session');
       const { session, cookie } = sessionIdentity;
-      if (request.headers.origin !== origin) throw new Error('Wrong origin');
-      if (!conversationId || request.headers['x-opencrane-view'] !== '1') throw new Error('CSRF check failed');
+      if (request.headers.origin !== origin)
+        throw new Error('Wrong origin');
+      if (!conversationId || request.headers['x-opencrane-view'] !== '1')
+        throw new Error('CSRF check failed');
       memberId = (await deadline(options.feed.memberId(options.silo, config.issuerUrl, session.sub))) ?? undefined;
-      if (!memberId) throw new Error('Member required');
+      if (!memberId)
+        throw new Error('Member required');
       const admittedMemberId = memberId;
       const admittedConversationId = conversationId;
-      function checkMemberAccess() {
+      /** Recheck the same member and conversation if the first lookup is unavailable. */
+      function checkMemberAccess()
+      {
         return checkAccess(admittedMemberId, admittedConversationId, timing, 'admission');
       }
       await confirmAccess(checkMemberAccess);
       const identity = { cookie, memberId, conversationId, sessionId };
-      const ticket = sessions.issueTicket(identity, session.exp * 1000);
+      const ticket = sessions.issueTicket(identity, session.exp * millisecondsPerSecond);
       timing('ticket_issue', 'ok', performance.now() - admissionAt);
       return { ticket, sessionId };
     } catch (error) {
       if (isUnconfirmed(error)) {
         timing('ticket_issue', 'unavailable', performance.now() - admissionAt);
         const attemptId = await refusal(authenticated, 'unavailable', conversationId, memberId);
-        return reply.code(503).send({ status: 'unavailable', attemptId });
+        const response = reply.code(503);
+        return response.send({ status: ticketUnavailable, attemptId });
       }
       timing('ticket_issue', 'denied', performance.now() - admissionAt);
       const attemptId = await refusal(authenticated, 'admission', conversationId, memberId);
-      return reply.code(403).send({ status: 'refused', attemptId });
+      const response = reply.code(403);
+      return response.send({ status: ticketRefused, attemptId });
     }
-  });
+  }
+
+  const ticketOptions = { bodyLimit: ticketBodyLimitBytes };
+  app.post('/api/conversations/:conversationId/view', ticketOptions, issueViewTicket);
   if (!options) { wss.close(); return; }
   const accessOptions = options;
   async function checkAccess(
