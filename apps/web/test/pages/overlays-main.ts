@@ -1,9 +1,14 @@
+/** @file Render the shared panel in isolation for browser checks at desktop sizes. */
+
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { _WatchStartup } from '../../src/bootstrap/startup-error';
 import { OverlayPanelComponent } from '../../src/app/elements/dialogs/overlay-panel.component';
 
-// Standalone shared-panel captures qualify the desktop frames that chat opens only on phones.
+/** Request the drawer instead of the default modal sheet. */
+const drawerQuery = '?drawer';
+
+/** Let the same test page exercise both layouts used by conversations. */
 @Component({
   selector: 'app-root',
   imports: [OverlayPanelComponent],
@@ -22,7 +27,8 @@ import { OverlayPanelComponent } from '../../src/app/elements/dialogs/overlay-pa
 })
 class OverlayVisualHost
 {
-  protected readonly drawer = location.search === '?drawer';
+  /** Choose the surface requested by the browser fixture. */
+  protected readonly drawer = location.search === drawerQuery;
 }
 
 const startup = bootstrapApplication(OverlayVisualHost);

@@ -2,6 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
+import { PresentationState } from '../core/presentation.types';
 import { ClaimComponent } from '../features/identity/claim/claim.component';
 import { AuditComponent } from '../features/record/history/audit.component';
 import { McpInstallComponent } from '../features/tools/installation/setup/mcp-install.component';
@@ -84,6 +85,8 @@ export class AppPageComponent implements OnInit, OnDestroy
     || this.pathname.startsWith(WorkspaceAddress.Assistant + '/');
   protected readonly claimPage = this.pathname === claimAddress;
   protected readonly invitation = invitationLink(this.pathname);
+  /** Present loading, failed and unavailable pages with the shared state labels. */
+  protected readonly pageStatus = PresentationState;
   /** Let the template follow the entry check without writing to it. */
   protected readonly workspaceEntry = WorkspaceEntry;
   protected readonly workspacePage = this.pathname === entryPaths.workspace;

@@ -1,11 +1,11 @@
 @if (store.workspaceEntry() === workspaceEntry.Checking) {
   <main>
-    <oc-shared-state kind="checking" message="Checking your welcome progress…"
+    <oc-shared-state [kind]="pageStatus.Checking" message="Checking your welcome progress…"
       [announce]="true" [showAction]="false" />
   </main>
 } @else if (store.workspaceEntry() === workspaceEntry.Failed) {
   <main>
-    <oc-shared-state kind="failed" message="We could not check your welcome progress."
+    <oc-shared-state [kind]="pageStatus.Failed" message="We could not check your welcome progress."
       [announce]="true" [safeToRetry]="true" (action)="store.checkWorkspaceEntry()" />
   </main>
 } @else if (claimPage) {
@@ -39,15 +39,15 @@
       } @else {
         <h1>{{ personalSettingsPageLabel(settingsPage) }}</h1>
         @if (settingsPage === personalPage.Preferences) {
-          <oc-shared-state kind="not_configured" message="Not available yet"
+          <oc-shared-state [kind]="pageStatus.NotConfigured" message="Not available yet"
             detail="Personal preferences are not available yet." [showAction]="false" />
         } @else if (settingsPage === personalPage.Assistant) {
-          <oc-shared-state kind="not_configured" message="Not available yet"
+          <oc-shared-state [kind]="pageStatus.NotConfigured" message="Not available yet"
             detail="Assistant settings are not available yet."
             [showAction]="false" />
           <p><a href="/welcome/persona">Review your saved persona</a></p>
         } @else {
-          <oc-shared-state kind="not_configured" message="Not available yet"
+          <oc-shared-state [kind]="pageStatus.NotConfigured" message="Not available yet"
             detail="Your personal tool connections are not available yet." [showAction]="false" />
         }
       }
@@ -106,7 +106,7 @@
       <p>This address does not match an organisation page.</p>
     } @else {
       <h1>{{ unavailableTitle() }}</h1>
-      <oc-shared-state kind="not_configured" message="Not available yet"
+      <oc-shared-state [kind]="pageStatus.NotConfigured" message="Not available yet"
         detail="This organisation page has not been built yet." [showAction]="false" />
     }
   </oc-organisation-shell>
