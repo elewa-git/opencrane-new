@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendCommand } from '@opencrane/event-store';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
@@ -39,7 +40,7 @@ const computerSubject = `computer-${root.assistantId}`;
 const turn = { ...root, task: 'chat_turn', messageId: run.messageId, executionMode: 'restricted' };
 const { generation: _generation, allowanceCents: _allowance, ...started } = turn;
 const { executionMode: _mode, ...closedIdentity } = started;
-function record(subject: string, type: string, data: unknown): EventEnvelope {
+function record(subject: string, type: string, data: EventPayload): EventEnvelope {
   const id = `fixture-${++serial}`;
   let actor = 'opencrane-server';
   let kind: 'human' | 'system' = 'system';
@@ -52,7 +53,7 @@ function record(subject: string, type: string, data: unknown): EventEnvelope {
   return { ...event(id, subject, type), commandId: id, source: 'opencrane-server',
     principal: { kind, id: actor }, data };
 }
-async function save(subject: string, type: string, data: unknown) {
+async function save(subject: string, type: string, data: EventPayload) {
   const saved = record(subject, type, data);
   await nats.seed([saved]);
   return { eventId: saved.id, position: await nats.store.head(subject) };

@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { generateKeyPairSync, type ECKeyPairOptions } from 'node:crypto';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { tokenIssuer } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
@@ -66,7 +67,7 @@ function clock() {
   return now;
 }
 
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 function forbidden(): never {

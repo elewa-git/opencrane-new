@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { routineDueSchema } from '../../../libs/events/main/src/routines.ts';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { routineControlSchema } from '@opencrane/events';
@@ -22,7 +23,7 @@ const binding = { requesterId: 'alice', conversationId: 'chat', turnId: 'turn',
   payingGroupId: 'sales', allowanceCents: 1000 };
 const { allowanceCents: _allowance, ...callBinding } = binding;
 const call = { ...callBinding, model: 'gpt-6-luna', priceTableId, contextDigest: '0'.repeat(64) };
-async function save(type: string, subject: string, data: unknown, silo = 'test') {
+async function save(type: string, subject: string, data: EventPayload, silo = 'test') {
   const saved: EventEnvelope = { ...event(randomUUID(), subject, type), silo, data,
     source: 'opencrane-server', principal: { kind: 'system' as const, id: 'opencrane-server' }
   };
@@ -51,7 +52,7 @@ async function settings(active = false, assistantId = 'sales-assistant', silo = 
   return save('assistant.settings_changed', `assistant-${assistantId}`,
     { assistantId, changedBy: 'admin', changedFields: ['active'], active }, silo);
 }
-async function pause(cause: unknown, changes: Record<string, unknown> = {}) {
+async function pause(cause: typeof earlier | undefined, changes: EventPayload = {}) {
   const original = routineControlSchema.parse(getEventDefinition('routine.paused')!.example);
   const data = { ...original, controlRevision: 2, source: 'access',
     actorId: 'opencrane-server', reason: 'assistant_inactive', affectedRun: 'occurrence',
@@ -108,8 +109,8 @@ it('keeps the frozen root stopped after reactivation and restart, with full late
 
 async function forgedEvidence(kind: string) {
   rootId = (await actor.setRootAllowance(binding)).rootId;
-  let cause: unknown = await settings();
-  const changes: Record<string, unknown> = {};
+  let cause: typeof earlier | undefined = await settings();
+  const changes: Record<string, string | number> = {};
   if (kind === 'assistant') cause = await settings(false, 'another');
   if (kind === 'silo') cause = await settings(false, 'sales-assistant', 'foreign');
   if (kind === 'active') cause = await settings(true);

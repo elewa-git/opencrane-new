@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -204,7 +205,7 @@ async function racing(kind: string, failure = '') {
         await rebuildRoutineProjection(db, nats.reader, logger, { verify: true });
       } else if (kind === 'removed' || kind === 'demoted') {
         let type = 'member.removed';
-        let data: unknown = { memberId: 'admin', removedBy: 'admin' };
+        let data: EventPayload = { memberId: 'admin', removedBy: 'admin' };
         if (kind === 'demoted') {
           type = 'member.role_changed';
           data = { memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'admin' };

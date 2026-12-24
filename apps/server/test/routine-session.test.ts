@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
 import { routineEvent as record } from './support/routine-event.ts';
 import { expectRoutineInputAuthorityCycles } from './support/routine-input-authority.ts';
@@ -360,7 +361,7 @@ it.each(lostAccess)('withholds saved identifiers after losing %s', losesReceiptA
 async function control(type: string) {
   const example = getEventDefinition(type)!.example;
   const base = typeof example === 'object' && example !== null ? example : {};
-  let data: Record<string, unknown> = { ...base, conversationId, messageId: 'routine-input-occurrence',
+  let data: EventPayload = { ...base, conversationId, messageId: 'routine-input-occurrence',
     turnId: 'routine-turn-occurrence', rootId: 'routine-root-occurrence' };
   if (type === 'routine.updated') {
     data = { ...definition(), status: 'active', definitionRevision: 2 };

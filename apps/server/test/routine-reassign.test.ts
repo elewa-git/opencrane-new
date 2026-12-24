@@ -1,5 +1,6 @@
 /** @file Check who may reassign saved routines after a membership change. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import type { AppendCommand } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
@@ -27,7 +28,7 @@ function noSql(): never {
   throw new Error('Unexpected SQL write');
 }
 const db = { query: noSql };
-function record(id: string, subject: string, type: string, data: unknown): EventEnvelope {
+function record(id: string, subject: string, type: string, data: EventPayload): EventEnvelope {
   return { ...event(id, subject, type), source: 'opencrane-server', commandId: id, data };
 }
 async function apply(records: EventEnvelope[]) {
@@ -87,7 +88,7 @@ async function saveRoutine(type: string) {
   input.expectedControlRevision = state.definition!.controlRevision;
 }
 async function changeMember(memberId = 'admin', type = 'member.role_changed') {
-  let data: unknown = { memberId, previousRole: 'admin', newRole: 'member', changedBy: 'alice' };
+  let data: EventPayload = { memberId, previousRole: 'admin', newRole: 'member', changedBy: 'alice' };
   if (type === 'member.removed') data = { memberId, removedBy: 'alice' };
   const changed = record(`${memberId}-${type}`, `member-${memberId}`, type, data);
   await nats.seed([changed]);

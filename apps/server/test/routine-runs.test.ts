@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -31,8 +32,8 @@ function objectData(value: unknown) {
   if (!value || typeof value !== 'object') throw new Error('Missing fixture data');
   return value;
 }
-function record(type: string, overrides: Record<string, unknown> = {}): EventEnvelope {
-  const example: unknown = getEventDefinition(type)?.example;
+function record(type: string, overrides: EventPayload = {}): EventEnvelope {
+  const example = getEventDefinition(type)?.example;
   if (!example || typeof example !== 'object') throw new Error('Missing example');
   const data = { ...example, ...overrides };
   const candidate: unknown = Reflect.get(data, 'actorId');

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendCommand } from '@opencrane/event-store';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
@@ -53,7 +54,7 @@ let reservationId: string;
 let serial: number;
 let terminalEvidence: { eventId: string; position: number };
 let resultReference: { eventId: string; position: number };
-function record(subject: string, type: string, data: unknown): EventEnvelope {
+function record(subject: string, type: string, data: EventPayload): EventEnvelope {
   const id = `success-${++serial}`;
   let source = 'opencrane-server';
   let principal: EventEnvelope['principal'] = { kind: 'system', id: 'opencrane-server' };
@@ -69,7 +70,7 @@ function record(subject: string, type: string, data: unknown): EventEnvelope {
   }
   return { ...event(id, subject, type), commandId: id, source, principal, data };
 }
-async function save(subject: string, type: string, data: unknown,
+async function save(subject: string, type: string, data: EventPayload,
   correlation: EventEnvelope['correlation'] = {}) {
   const saved = record(subject, type, data);
   saved.correlation = correlation;
