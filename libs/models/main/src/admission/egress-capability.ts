@@ -11,7 +11,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { decisionIdentity } from '../decision-context.ts';
-import { readBody } from './decision-request-body.ts';
+import { readBody } from '@opencrane/models-decision-request';
 import { readEgressDomains } from '@opencrane/isolation';
 
 type EgressSigner = Pick<Awaited<ReturnType<typeof tokenIssuer>>, 'egress'>;

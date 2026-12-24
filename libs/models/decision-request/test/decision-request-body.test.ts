@@ -2,7 +2,7 @@ import { IncomingMessage, ServerResponse } from 'node:http';
 import { Socket } from 'node:net';
 import { assert, expect, it } from 'vitest';
 import { maxRequestBodyBytes, readBody, requireConnectedClient }
-  from '../src/admission/decision-request-body.ts';
+  from '../src/decision-request-body.ts';
 
 /** Feed the same bytes that Node supplies to the private listener without opening a port. */
 function request(...chunks: Buffer[]): IncomingMessage

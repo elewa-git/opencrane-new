@@ -267,6 +267,7 @@
           "name": "Call admission",
           "paths": [
             "libs/models/decision-audit/src/",
+            "libs/models/decision-request/src/",
             "libs/models/main/src/admission/"
           ]
         },

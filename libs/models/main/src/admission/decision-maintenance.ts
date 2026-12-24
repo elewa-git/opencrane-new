@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { childStartRoute } from './decision-child-start.ts';
 import type { ChildStartHandler, DecisionRouteContext, MaintenancePrepare }
   from './decision-operations.types.ts';
-import { readBody } from './decision-request-body.ts';
+import { readBody } from '@opencrane/models-decision-request';
 
 const preparation = z.strictObject({ scopeId: recordIdSchema, nightId: recordIdSchema });
 

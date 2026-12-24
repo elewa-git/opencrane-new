@@ -6,7 +6,7 @@ import { configureBudget } from '../budgets/budget-config.ts';
 import { respondBudgetRefusal } from '../budgets/budget-scope.ts';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
-import { readBody } from './decision-request-body.ts';
+import { readBody } from '@opencrane/models-decision-request';
 import { signedValue } from './signed-value.validator.ts';
 import { legacyTurnSchema } from './decision-turn-token.ts';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';

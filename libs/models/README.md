@@ -11,6 +11,7 @@ enough money left in the budget.
 
 [Models and spending](../../docs/architecture/areas.md#models-and-spending)
 connects a chat to a provider.
+[Private requests](decision-request/README.md) check the incoming bytes before a route uses them.
 [Decision audit](decision-audit/README.md) saves each permission outcome before a permit is released.
 [Spending reports](spending/README.md) use [signed cursors](spending/cursors/README.md)
 to keep each page tied to the same filters.

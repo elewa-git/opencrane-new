@@ -28,6 +28,7 @@ For a permitted connection to an outside site, the process supplies the
 forwarding traffic if the assistant loses access.
 [Ops workers](../../../apps/ops/src/worker.ts) send saved usage reports back for
 the writer to settle, meaning it replaces the amount held with the final charge.
+[Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
 [Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.

@@ -4,8 +4,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { sha256Hex } from '@opencrane/events/digest';
 import { ToolDispatchEvidence, ToolDispatchOutcome } from '@opencrane/events/tool-dispatch';
 import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
+import { readBody } from '@opencrane/models-decision-request';
 
-import { readBody } from './admission/decision-request-body.ts';
 import type { PermitConsumer, Route } from './mcp-dispatch.types.ts';
 
 /** Only a gateway request carrying an issued permit can use this private path. */

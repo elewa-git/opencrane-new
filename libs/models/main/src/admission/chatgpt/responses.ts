@@ -3,7 +3,7 @@ import type { ChatGptPlanRefusal } from '@opencrane/protocol';
 import { z } from 'zod';
 import { readResponse, readResponseText } from '@opencrane/secrets';
 import { containsCredentialText, credentialPatterns } from '@opencrane/secrets/credential-patterns';
-import { maxRequestBodyBytes } from '../decision-request-body.ts';
+import { maxRequestBodyBytes } from '@opencrane/models-decision-request';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptRequestBody, localCall, requestSchema, type LocalCall, type ModelRequest }
   from '../model-request.ts';
