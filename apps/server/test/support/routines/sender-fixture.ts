@@ -8,6 +8,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { generateKeyPairSync } from 'node:crypto';
 import { tokenIssuer } from '@opencrane/auth';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { until } from '@opencrane/authz/testing';
 import { bridgeChannel } from '../../../../computer/test/server.ts';
 import { connectBridge } from '../../../src/chat/bridge.ts';
@@ -41,7 +42,7 @@ export let preparedComputer: Awaited<ReturnType<typeof startComputer>>;
 
 let advanceFixtureClock: ((milliseconds: number) => void) | undefined;
 
-export const frameSchema = z.record(z.string(), z.unknown());
+export const frameSchema = z.record(z.string(), messageJsonSchema);
 
 /** Restart the budget actor against the same saved history. */
 export function restartBudgetActor()
