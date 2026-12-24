@@ -3,10 +3,11 @@ import { once } from 'node:events';
 import { mock } from 'node:test';
 
 import * as lifecycle from '@opencrane/computers';
-import * as eventStore from '@opencrane/event-store';
+import * as eventStore from '@opencrane/event-store/jetstream';
+import * as nats from '@opencrane/event-store/nats-connection';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { gatewayConfigurationEvent, gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
-import * as handlers from '@opencrane/handlers';
+import * as handlers from '@opencrane/handlers/queue';
 import * as models from '@opencrane/tools';
 
 import { WorkerFault, WorkerSignal } from './worker-controls.ts';
@@ -52,7 +53,7 @@ class ObservedRuntime extends handlers.HandlerRuntime
 }
 
 const handlerExports = { ...handlers, HandlerRuntime: ObservedRuntime };
-mock.module('@opencrane/handlers', { namedExports: handlerExports });
+mock.module('@opencrane/handlers/queue', { namedExports: handlerExports });
 
 /** Watch the event store without changing how it opens or saves events. */
 async function observedConnection(...args: Parameters<typeof eventStore.connectEventStore>)
@@ -68,9 +69,9 @@ async function observedConnection(...args: Parameters<typeof eventStore.connectE
 }
 
 /** Observe only the dispatcher connection requested by the test. */
-async function observedPullConnection(...args: Parameters<typeof eventStore.connectNats>)
+async function observedPullConnection(...args: Parameters<typeof nats.connectNats>)
 {
-  const connection = await eventStore.connectNats(...args);
+  const connection = await nats.connectNats(...args);
   if (process.env['WORKER_TEST_FAULT'] !== WorkerFault.Pull) {
     return connection;
   }
@@ -88,11 +89,11 @@ async function observedPullConnection(...args: Parameters<typeof eventStore.conn
   return connection;
 }
 
-const storeExports = {
-  ...eventStore, connectEventStore: observedConnection, connectNats: observedPullConnection,
-};
+const storeExports = { ...eventStore, connectEventStore: observedConnection };
+const transportExports = { ...nats, connectNats: observedPullConnection };
 if (process.env['WORKER_TEST_FAULT'] !== WorkerFault.Preparation) {
-  mock.module('@opencrane/event-store', { namedExports: storeExports });
+  mock.module('@opencrane/event-store/jetstream', { namedExports: storeExports });
+  mock.module('@opencrane/event-store/nats-connection', { namedExports: transportExports });
 }
 
 if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Preparation) {
@@ -118,5 +119,5 @@ if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Preparation) {
     return connected;
   }
   const pausedExports = { ...eventStore, connectEventStore: pausedConnection };
-  mock.module('@opencrane/event-store', { namedExports: pausedExports });
+  mock.module('@opencrane/event-store/jetstream', { namedExports: pausedExports });
 }

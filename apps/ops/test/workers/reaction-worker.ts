@@ -5,11 +5,10 @@ import { onTestFinished, vi } from 'vitest';
 
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import * as handlers from '@opencrane/handlers';
+import * as handlers from '@opencrane/handlers/queue';
 import * as dispatcher from '@opencrane/handlers/dispatcher';
-import { scheduleNightly } from '@opencrane/handlers/queue';
 import { createLogger } from '@opencrane/observability';
-import * as projections from '@opencrane/projections';
+import * as projections from '@opencrane/projections/postgres';
 import { connectionCustody } from '@opencrane/secrets';
 import * as models from '@opencrane/secrets';
 
@@ -121,7 +120,7 @@ export async function reactionWorker(pauseHandlers = false)
         clock, schedule: false };
       boss = new PgBoss(options);
       await boss.start();
-      await scheduleNightly(boss, 'test', callback);
+      await handlers.scheduleNightly(boss, 'test', callback);
       ready.resolve();
     }
     /** Stop the runtime and record when it releases the job queue. */
@@ -195,8 +194,8 @@ export async function reactionWorker(pauseHandlers = false)
     const original = await vi.importActual<typeof import('@opencrane/auth')>('@opencrane/auth');
     return { ...original, tokenIssuer: issuer };
   }
-  vi.doMock('@opencrane/projections', projectionModule);
-  vi.doMock('@opencrane/handlers', handlerModule);
+  vi.doMock('@opencrane/projections/postgres', projectionModule);
+  vi.doMock('@opencrane/handlers/queue', handlerModule);
   vi.doMock('@opencrane/secrets', modelModule);
   vi.doMock('../../src/nightly-memory.ts', nightlyModule);
   vi.doMock('@opencrane/computers', lifecycleModule);
@@ -253,8 +252,8 @@ export async function reactionWorker(pauseHandlers = false)
   async function close()
   {
     await stop();
-    vi.doUnmock('@opencrane/projections');
-    vi.doUnmock('@opencrane/handlers');
+    vi.doUnmock('@opencrane/projections/postgres');
+    vi.doUnmock('@opencrane/handlers/queue');
     vi.doUnmock('@opencrane/secrets');
     vi.doUnmock('../../src/nightly-memory.ts');
     vi.doUnmock('@opencrane/computers');

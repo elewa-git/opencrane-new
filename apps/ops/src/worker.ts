@@ -9,16 +9,18 @@ import { connectionCustodyFromFile } from '@opencrane/secrets';
 import { setTimeout as delay } from 'node:timers/promises';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
-import { connectNats, createEventStore } from '@opencrane/event-store';
-import { connectEventStore, type EventStore } from '@opencrane/event-store';
-import { connectProjectionDb, ProjectionRunner, auditTrail, groups, providers, members,
+import { connectNats } from '@opencrane/event-store/nats-connection';
+import { connectEventStore, createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { ProjectionRunner, type Projection } from '@opencrane/projections/runner';
+import type { Db } from '@opencrane/projections/db';
+import { auditTrail, groups, providers, members,
   mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
   modelAccess, egressPolicy, delegations, routines,
   conversations, childRequests, files, personalSettings, conversationKeys, memoryKeys,
   memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
-  type Projection, type Db,
 } from '@opencrane/projections';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz';
 import { tokenIssuer } from '@opencrane/auth';
@@ -35,7 +37,7 @@ import {
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-recovery';
 import { McpKubernetes } from '@opencrane/isolation';
 import { prepareGatewayConfigurationHandler, stopMcpInstanceHandler } from '@opencrane/tools';
-import { dispatcherHandlerNames } from '@opencrane/handlers';
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
@@ -43,7 +45,8 @@ import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
 import { createLiveProjectionRunner } from './projector/projection-reader.ts';
-import type { Handler, JetStreamRecoveryStatus } from '@opencrane/handlers';
+import type { Handler } from '@opencrane/handlers/registration';
+import type { JetStreamRecoveryStatus } from '@opencrane/handlers/jetstream-recovery';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { HandlerName } from '@opencrane/events/handlers';
 

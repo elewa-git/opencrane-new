@@ -1,11 +1,13 @@
 /** @file Preview or apply changes to the saved dispatcher subscriptions from the Ops command. */
 import { parseArgs } from "node:util";
-import { connectEventStore } from "@opencrane/event-store";
+import { connectEventStore } from "@opencrane/event-store/jetstream";
 import type { HandlerName } from "@opencrane/events/handlers";
-import { HandlerRuntime, registerHandler, upgradeHandlers } from "@opencrane/handlers";
+import { HandlerRuntime } from "@opencrane/handlers/queue";
+import { registerHandler } from "@opencrane/handlers/registration";
+import { upgradeHandlers } from "@opencrane/handlers/upgrade";
 import { createLogger } from "@opencrane/observability";
-import { connectProjectionDb } from "@opencrane/projections";
-import { dispatcherHandlerNames } from "@opencrane/handlers";
+import { connectProjectionDb } from "@opencrane/projections/postgres";
+import { dispatcherHandlerNames } from "@opencrane/handlers/dispatcher/handlers";
 
 /** Require a preview or explicit confirmation that writers have stopped. */
 const options = {
