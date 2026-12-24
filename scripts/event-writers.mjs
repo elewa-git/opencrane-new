@@ -1,6 +1,7 @@
 /** @file Identify the operation choosing each saved event name for the ownership check. */
 import ts from 'typescript';
 
+import { ConversationEventType } from '../libs/events/main/src/chat-event-type.ts';
 import { DecisionEventType } from '../libs/events/decisions/src/decision-event.ts';
 import { EffectEventType } from '../libs/events/effects/src/effects.ts';
 import { ApprovalEventType } from '../libs/events/tools/approvals/src/approval-decision.ts';
@@ -9,6 +10,10 @@ import { ToolRegistrationEventType } from '../libs/events/tools/registration/src
 import { declaration, sourceProgram } from './ci/bindings.mjs';
 
 const eventOwners = new Map([
+  ['@opencrane/events/chat-event-type', {
+    symbol: 'ConversationEventType',
+    names: ConversationEventType,
+  }],
   ['@opencrane/events-decisions', { symbol: 'DecisionEventType', names: DecisionEventType }],
   ['@opencrane/events-effects', { symbol: 'EffectEventType', names: EffectEventType }],
   ['@opencrane/events-tools-approvals/decision', {

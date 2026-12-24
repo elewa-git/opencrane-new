@@ -305,3 +305,52 @@ function otherRegistrationNames()
 
 test('recognises remote and hosted registrations from their contract', namedRegistrationEvents);
 test('leaves unrelated and shadowed registration names unresolved', otherRegistrationNames);
+
+const conversationImport =
+  "import { ConversationEventType } from '@opencrane/events/chat-event-type';";
+const conversationAlias =
+  "import { ConversationEventType as Chat } from '@opencrane/events/chat-event-type';";
+
+/** Follow a local helper that chooses the change before Server creates its envelope. */
+function checkChatChoices()
+{
+  const body = `
+    function commandType(input) {
+      if (input.mode) return ConversationEventType.Created;
+      if (input.stopTurnId) return ConversationEventType.TurnStopRequested;
+      return ConversationEventType.MessagePosted;
+    }
+    function append(input) {
+      const type = commandType(input);
+      return serverEvent({ type, data });
+    }`;
+  const results = eventWriters('commands.ts', conversationImport + body);
+  const checks = expect(results);
+  checks.toMatchObject([
+    { type: 'conversation.created' },
+    { type: 'agent.turn_stop_requested' },
+    { type: 'message.posted' },
+  ]);
+  const writer = 'serverEvent({ type: Chat.Closed, data });';
+  const recorded = expect(recordedType(conversationAlias + writer));
+  recorded.toBe('conversation.closed');
+}
+
+test('checks conversation creation, Stop, posting and named aliases', checkChatChoices);
+
+/** Reject lookalikes even if they use the same key or come from another Events export. */
+function checkChatLookalikes()
+{
+  const writer = 'serverEvent({ type: Chat.Closed, data });';
+  const wrongOwner = "import { ConversationEventType as Chat } from '@opencrane/events';";
+  const shadow = conversationAlias + 'function append(Chat) { return ' + writer + ' }';
+  for (const sample of [wrongOwner + writer, shadow]) {
+    const recorded = expect(recordedType(sample));
+    recorded.toBe('unresolved Chat.Closed');
+  }
+  const missing = 'serverEvent({ type: Chat.Missing, data });';
+  const recorded = expect(recordedType(conversationAlias + missing));
+  recorded.toBe('unresolved Chat.Missing');
+}
+
+test('rejects shadowed or missing conversation event names', checkChatLookalikes);
