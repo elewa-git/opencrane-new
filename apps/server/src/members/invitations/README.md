@@ -20,6 +20,8 @@ visible. Status reads skip this wait.
 
 ## How it connects
 
+[Member replies](../shared/README.md) send refusal and availability statuses to the browser.
+
 [Server](../../server.ts) registers the routes. [People](../../../../../libs/people/main/src/membership/invitations/README.md)
 identifies the inviter and records the outcome in the event store.
 [Protocol](../../../../../libs/protocol/people/members/README.md) checks

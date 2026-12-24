@@ -47,6 +47,9 @@ before loading facts, then checks membership before sending them. It does not re
 | [Ownership commands](../../../../libs/people/main/src/membership/ownership/commands.ts), [ownership-routes.ts](ownership-routes.ts), [roles.ts](../../../../libs/people/main/src/membership/roles.ts), [role-routes.ts](directory/role-routes.ts) | Handle ownership, Member/Admin roles and removal requests. |
 | [Member inventory](../../../../libs/people/main/src/membership/inventory/README.md), [inventory-routes.ts](directory/inventory-routes.ts), [removal.ts](../../../../libs/people/main/src/membership/removal.ts) | Review access, retained history and departure cleanup. |
 
+[Member requests and replies](shared/README.md) limit request sizes and send
+consistent replies when a request fails.
+
 ## How it connects
 
 ```mermaid

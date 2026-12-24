@@ -21,6 +21,8 @@ a recent join is still being applied, tell the browser when it can try again.
 
 ## How it connects
 
+[Member replies](../shared/README.md) send refusal and availability statuses to the browser.
+
 [Server](../../server.ts) registers the routes. [People](../../../../../libs/people/main/src/membership/README.md)
 checks the recorded membership and owns changes. The directory uses the
 PostgreSQL read tables and asks [Authz](../../../../../libs/authz/main/README.md)
