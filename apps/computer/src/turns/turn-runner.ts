@@ -5,7 +5,6 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
 import { logTurnFailure } from './turn-outcome.ts';
-/* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { privateRecall } from '../private/private-recall.ts';
 import { jsonObject } from '../json/message.ts';
@@ -17,12 +16,11 @@ import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { carriesMemoryTools, containsTurn, deleteTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
-import type { Grant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
+import type { TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
 import { TurnNotifications } from './completion/turn-notifications.ts';
-import type { GrantInstallation } from './completion/completion.types.ts';
+import { TurnAccess } from './access/turn-access.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
-import { grantedTurnInput } from './input/turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './threads/thread-loads.ts';
 import { TurnStops } from './stop/turn-stops.ts';
 import { routineThreads, startPrivateThread } from './threads/routine-threads.ts';
@@ -30,21 +28,18 @@ import type { PrivateSession } from './threads/routine-threads.types.ts';
 
 import type { TurnDriver } from './driver/turn-driver.types.ts';
 
-const renewalDeadlineMs = 10_000;
 const MAX_PRIVATE_TURNS = 2;
 class TurnRunner {
   readonly gate = new BridgeGate();
   private readonly recalls = new Map<string, ReturnType<typeof privateRecall>>();
   private readonly artifactStarts = new Map<string, Record<string, string>>();
   private preparingCount = 0;
-  private readonly turnModels = new Map<string, string>();
-  private readonly renewals = new Map<string, Promise<void>>();
-  private readonly grantInstalls = new Map<string, GrantInstallation>();
   private readonly driver: TurnDriver;
   private readonly approvals: TurnControls['approvals'];
   private readonly loads: ReturnType<typeof threadLoads>;
   private readonly routines: ReturnType<typeof routineThreads>;
   private readonly reports: TurnReports;
+  private readonly access: TurnAccess;
   private readonly stops: TurnStops;
   private readonly notifications: TurnNotifications;
   private readonly journal: ReturnType<typeof reportJournal>;
@@ -91,12 +86,22 @@ class TurnRunner {
       rpcFor: this.rpcFor.bind(this),
     };
     this.stops = new TurnStops(control);
+    const access = {
+      ...control,
+      driver,
+      stops: this.stops,
+      recalls: this.recalls,
+      grantRequests: this.grantRequests,
+      isActiveTurn: this.isActiveTurn.bind(this),
+      releaseTurn: this.releaseTurn.bind(this),
+    };
+    this.access = new TurnAccess(access);
     const progress = {
       state: this.state,
       recalls: this.recalls,
       artifactStarts: this.artifactStarts,
       stoppedTurns: this.stops.stoppedTurns,
-      grantInstalls: this.grantInstalls,
+      grantInstalls: this.access.grantInstalls,
     };
     const outcomes = {
       closeCurrentSocket: this.closeCurrentSocket.bind(this),
@@ -125,38 +130,10 @@ class TurnRunner {
     return true;
   }
 
-  /** Share a pending grant renewal for the same thread. */
-  renew(thread: string) {
-    const existing = this.renewals.get(thread);
-    if (existing) return existing;
-    const pending = this.renewGrant(thread);
-    const clear = this.renewals.delete.bind(this.renewals, thread);
-    const renewal = pending.finally(clear);
-    this.renewals.set(thread, renewal);
-    return renewal;
-  }
-
-  /** Ask Server to renew access for a running turn. */
-  private async renewGrant(thread: string) {
-    const turn = this.state.running.get(thread);
-    const started = turn && this.reports.lastStartedReport(turn.id);
-    if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error('Turn ended');
-    const pending = this.grantRequests.waitForGrant(started.sequence, started);
-    const expire = this.grantRequests.expireRenewal.bind(this.grantRequests, started.sequence);
-    const timer = setTimeout(expire, renewalDeadlineMs);
-    try {
-      const grant = await pending;
-      if (this.state.running.get(thread) !== turn || this.state.cancelled.has(turn.id)) {
-        throw new Error('Turn ended');
-      }
-      const model = grant.model ?? modelForTask(turn.taskKind);
-      if (model !== this.turnModels.get(turn.id)) {
-        throw new Error('Turn model changed');
-      }
-      await this.installGrant(thread, turn, grant);
-    } finally {
-      clearTimeout(timer);
-    }
+  /** Renew the active turn without changing its assigned model. */
+  renew(thread: string)
+  {
+    return this.access.renew(thread);
   }
 
   /** Check whether a grant reply still has a waiting caller. */
@@ -245,51 +222,6 @@ class TurnRunner {
     return this.gate.receipt(this.bridgeQuiet.bind(this));
   }
 
-  /** Install the approved grant for the prepared thread. */
-  private async installGrant(thread: string, turn: Turn, grant: Grant) {
-    if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
-      throw new Error('Turn ended');
-    }
-    const installation = this.grantInstalls.get(turn.id) ?? { pending: 0, terminal: false };
-    installation.pending++;
-    this.grantInstalls.set(turn.id, installation);
-    try {
-      await this.driver.grant(thread, turn.conversationId, grant.token, grant.expiresAt, turn.id);
-    } catch (error) {
-      if (this.state.cancelled.has(turn.id)) {
-        // Keep the signed gate's outcome when the proxy refuses a cancelled installation.
-        if (this.gate.closed) return;
-        throw new Error('Turn ended', { cause: error });
-      }
-      throw error;
-    } finally {
-      try {
-        // Remove a late installation before another turn can reuse this thread.
-        if (this.gate.closed) await this.gate.track(this.dropAccess(thread, turn));
-        else if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
-          await this.dropAccess(thread, turn);
-        }
-      } finally {
-        this.finishGrantInstall(turn.id);
-      }
-    }
-    // Keep the signed gate's renewal outcome after its own revocation finishes.
-    if (this.gate.closed) return;
-    if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
-      throw new Error('Turn ended');
-    }
-  }
-
-  /** Finish installing the grant only if the original turn still owns it. */
-  private finishGrantInstall(turnId: string) {
-    const installation = this.grantInstalls.get(turnId);
-    if (!installation) return;
-    installation.pending--;
-    if (installation.pending) return;
-    this.grantInstalls.delete(turnId);
-    if (installation.terminal) this.releaseTurn(turnId);
-  }
-
   /** Withdraw the thread's permission to use the gateway. */
   private async dropAccess(threadId: string, input: Turn) {
     await releaseLoad(this.loads, this.driver, threadId, input.conversationId, input.id);
@@ -307,7 +239,7 @@ class TurnRunner {
   /** Check whether the bridge has finished all outstanding work. */
   private async bridgeQuiet() {
     if (this.gate.failed || this.gate.pending || this.gate.awaitingTerminal.size
-      || this.preparingCount || this.renewals.size || this.state.preparing.size
+      || this.preparingCount || this.access.renewals.size || this.state.preparing.size
       || this.state.running.size || this.approvals?.size) return false;
     await this.loads.quiet();
     return true;
@@ -339,14 +271,14 @@ class TurnRunner {
 
   /** Release the turn and its outstanding state. */
   private releaseTurn(turnId: string) {
-    if (this.keepInstallingTurn(turnId)) return;
+    if (this.access.keepInstallingTurn(turnId)) return;
     this.stops.release(turnId);
     const threadId = this.stops.findRunningThread(turnId);
     const turn = threadId && this.state.running.get(threadId);
     if (threadId) this.approvals?.endThread(threadId);
     deleteTurn(this.state, turnId);
     this.state.codexTurns.delete(turnId);
-    this.turnModels.delete(turnId);
+    this.access.turnModels.delete(turnId);
     this.artifactStarts.delete(turnId);
     this.state.cancelled.delete(turnId);
     this.state.refusedTools.delete(turnId);
@@ -374,22 +306,6 @@ class TurnRunner {
     if (configuration.process === SessionProcess.Isolated && this.stops.removedAccess(turn))
       return;
     void this.gate.track(this.dropAccess(threadId, turn));
-  }
-
-  /** Retain the original turn until its grant installation finishes. */
-  private keepInstallingTurn(turnId: string) {
-    const installation = this.grantInstalls.get(turnId);
-    if (!installation) return false;
-    installation.terminal = true;
-    // Keep an old installation from replacing or revoking the next turn's pass.
-    this.state.cancelled.add(turnId);
-    const threadId = this.stops.findRunningThread(turnId);
-    const turn = threadId && this.state.running.get(threadId);
-    if (threadId && turn) {
-      this.approvals?.endThread(threadId);
-      void this.gate.track(this.dropAccess(threadId, turn));
-    }
-    return true;
   }
 
   /** Record a safe failure without overwriting an accepted stop. */
@@ -542,8 +458,8 @@ class TurnRunner {
     const grant = await this.grantRequests.waitForGrant(sequence, previousStart);
     if (!this.isActiveTurn(input.id) || this.gate.closed
       || this.state.cancelled.has(input.id)) throw new Error('Turn ended');
-    const { model, inputText } = await this.prepareGrantedInput(input, grant);
-    await this.installGrant(threadId, input, grant);
+    const { model, inputText } = await this.access.prepareGrantedInput(input, grant);
+    await this.access.installGrant(threadId, input, grant);
     if (!this.isActiveTurn(input.id)) return;
     if (this.gate.closed || this.state.cancelled.has(input.id)) {
       this.failTurn(input);
@@ -563,26 +479,6 @@ class TurnRunner {
     if (this.recalls.get(input.id)?.ready) turnParams['approvalPolicy'] = 'on-request';
     const turnResponse = record(await this.rpcFor(input)('turn/start', turnParams));
     await this.rememberTurn(input, threadId, turnResponse);
-  }
-
-  /** Build the authorised input and retain the model chosen by Server. */
-  private async prepareGrantedInput(input: Turn, grant: Grant) {
-    if (carriesMemoryTools(input)
-      && computerSessionConfiguration(input).process === SessionProcess.Isolated
-      && !this.recalls.get(input.id)?.ready)
-      throw new Error('Private recall unavailable');
-    // Keep the server's admitted model for every call and renewal in this turn.
-    const model = grant.model ?? modelForTask(input.taskKind);
-    const inputText = await grantedTurnInput(input, grant.context, grant.initialInput);
-    const frame = { ...input, text: inputText, token: grant.token,
-      expiresAt: grant.expiresAt, model };
-    if (Buffer.byteLength(JSON.stringify(frame)) > 120 * 1024) {
-      throw new Error('Turn input too large');
-    }
-    if (!this.isActiveTurn(input.id) || this.gate.closed
-      || this.state.cancelled.has(input.id)) throw new Error('Turn ended');
-    this.turnModels.set(input.id, model);
-    return { model, inputText };
   }
 
   /** Remember the native turn identity so later interruptions reach it. */

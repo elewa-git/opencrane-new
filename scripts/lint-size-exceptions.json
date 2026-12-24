@@ -1,10 +1,5 @@
 [
   {
-    "file": "apps/computer/src/turns/turn-runner.ts",
-    "rule": "max-lines",
-    "max": 1001
-  },
-  {
     "file": "apps/server/test/approvals.test.ts",
     "rule": "max-lines",
     "max": 1686

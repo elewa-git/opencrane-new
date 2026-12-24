@@ -10,6 +10,8 @@ remove that permission before the next turn can reuse its thread.
 
 ## Main files
 
+[Turn access](turn-access.ts) checks the admitted input, shares pending renewals
+on a thread and revokes grants that arrive after a stop.
 [Access controls](access.types.ts) describe which parts of the running session
 can check ownership and withdraw a grant.
 
