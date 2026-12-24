@@ -21,7 +21,7 @@ export interface DecisionListener
   /** Supply the model prices used by the decision handler. */
   models: typeof models;
   /** Disconnect active requests and wait for the listener to stop. */
-  close(): Promise<void>;
+  close: () => Promise<void>;
 }
 
 /** Use the same installation credentials and history reader throughout the decision. */
