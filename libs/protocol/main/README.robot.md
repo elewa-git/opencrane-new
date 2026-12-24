@@ -152,14 +152,27 @@ is described in the [approval API](../../../docs/api/approvals.md).
 
 ## Public contract and usage
 
-Import `@opencrane/protocol` through [src/index.ts](src/index.ts).
+Choose a path under `@opencrane/protocol` from the message being checked.
+
+- [`/messages`](src/messages.ts) checks WebSocket frames. [`/chat`](src/chat.ts) covers
+  chat history and live changes. [`/chat-context`](src/chat-context.ts) checks subscriptions.
+- [`/integrations`](src/integrations.ts) checks the tool policy and facts about a server.
+  [`/tool-publication`](src/tool-publication.ts) checks which tools are ready to publish.
+- [`/child-requests`](src/child-requests.ts) checks requests to start or review work.
+  [`/addon-requests`](src/addon-requests.ts) checks add-on requests and their decisions.
+  Import row and result types from [`/addon-requests/types`](src/addon-requests.types.ts).
+- [`/personal-connections`](src/personal-connections.ts) checks account settings and consent.
+  Import profile and connection types from
+  [`/personal-connections/types`](src/personal-connections.types.ts).
+  [`/chatgpt`](src/chatgpt.ts) checks ChatGPT account replies and usage readings.
+
 Browser callers import `isRecordId` from
 [the identifier package](../record/ids/README.robot.md). Backend validators import
 `recordIdSchema` from `@opencrane/events-fields/ids`. Other ID formats keep their own schemas.
 From the repository root:
 
 ```sh
-node --experimental-strip-types --input-type=module -e "import { clientMessageSchema } from '@opencrane/protocol'; console.log(clientMessageSchema.parse({type: 'hello', text: 'Hello'}))"
+node --experimental-strip-types --input-type=module -e "import { clientMessageSchema } from '@opencrane/protocol/messages'; console.log(clientMessageSchema.parse({type: 'hello', text: 'Hello'}))"
 ```
 
 Client messages are `hello`, `validateEvent` or `subscribe`; resumed subscriptions

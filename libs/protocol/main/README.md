@@ -3,7 +3,10 @@
 ## What this is
 
 Shared message shapes for the OpenCrane browser app and back end.
-Use the checks from `@opencrane/protocol` before relying on a reply.
+Import the check for the message you receive. For example, use
+`@opencrane/protocol/messages` to check a WebSocket frame and
+`@opencrane/protocol/chat` to check chat history. The
+[public paths](README.robot.md#public-contract-and-usage) lead directly to each definition.
 [Tool approvals](../tools/approvals/src/approvals.ts) cover the card, a person's decision and the saved reply.
 A cancelled card can show a [reason](../../events/tools/approvals/README.md).
 [Call status](../tools/call-status/README.md) describes the saved attempts for one call.
@@ -119,7 +122,7 @@ Run `nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts` for the
 [socket tests](test/messages.test.ts). The first greeting needs some text.
 
 ```ts
-import { clientMessageSchema } from '@opencrane/protocol';
+import { clientMessageSchema } from '@opencrane/protocol/messages';
 
 const message = clientMessageSchema.parse({ type: 'hello', text: 'Hello' });
 ```
