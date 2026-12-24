@@ -39,6 +39,7 @@ import { hostedImageCheckHandler, recoverHostedImageChecks }
 import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
+import { workerMode, WorkerMode } from './worker/modes.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
 import { runProjectionWorker } from './projector/startup.ts';
 import type { Handler } from '@opencrane/handlers/registration';
@@ -51,17 +52,10 @@ function required(name: string): string {
   if (!value) throw new Error(`Missing ${name}`);
   return value;
 }
-const mode = process.argv[2];
-const modes = ['members', 'mcp-catalogue', 'computers', 'dispatcher', 'budgets',
-  'conversations', 'audit', 'files', 'memory', 'delegations', 'routines'];
-if (!modes.includes(mode ?? '')) {
-  throw new Error(
-    `Expected one of: ${modes.join(', ')}`,
-  );
-}
+const mode = workerMode(process.argv[2]);
 const logger = createLogger(`worker-${mode}`);
 function workerProjection() {
-  if (mode === 'memory') {
+  if (mode === WorkerMode.Memory) {
     const directory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
     if (!directory) {
       logger.warn('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
@@ -72,12 +66,16 @@ function workerProjection() {
     return memoryProjection(custody);
   }
   const projections: Record<string, Projection> = {
-    files, audit: auditTrail, conversations, members, budgets, delegations, routines,
-    computers, 'mcp-catalogue': mcpCatalogue,
+    [WorkerMode.Files]: files,
+    [WorkerMode.Audit]: auditTrail,
+    [WorkerMode.Conversations]: conversations,
+    [WorkerMode.Members]: members,
+    [WorkerMode.Budgets]: budgets,
+    [WorkerMode.Delegations]: delegations,
+    [WorkerMode.Routines]: routines,
+    [WorkerMode.Computers]: computers,
+    [WorkerMode.Catalogue]: mcpCatalogue,
   };
-  if (!mode) {
-    return undefined;
-  }
   return projections[mode];
 }
 const stop = new AbortController();
@@ -117,8 +115,9 @@ function readinessRemovalFailed() {
 stop.signal.addEventListener('abort', withdrawReadiness, { once: true });
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => stop.abort());
 const databaseUrl = required('DATABASE_URL');
-const memoryDatabaseUrl = mode === 'memory' ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
-const db = mode === 'dispatcher'
+const memoryDatabaseUrl = mode === WorkerMode.Memory
+  ? memoryProjectionDatabaseUrl(databaseUrl) : undefined;
+const db = mode === WorkerMode.Dispatcher
   ? connectDispatcherDb(databaseUrl, workerDatabaseFailed, process.env)
   : connectProjectionDb(memoryDatabaseUrl ?? databaseUrl, workerDatabaseFailed);
 function workerDatabaseFailed(error: Error) {
@@ -153,7 +152,7 @@ function contentFailed() {
   stop.abort();
 }
 try {
-  if (mode === 'dispatcher') {
+  if (mode === WorkerMode.Dispatcher) {
     content = connectProjectionDb(contentDatabaseUrl(), contentFailed);
     try {
       await content.db.query('SELECT 1');
@@ -163,7 +162,7 @@ try {
   }
   connection = await connectNats();
   const store = await createEventStore(connection);
-  if (mode === 'routines') {
+  if (mode === WorkerMode.Routines) {
     const setting = process.env['ROUTINE_EXECUTION_ENABLED'];
     if (setting !== undefined && setting !== 'true' && setting !== 'false') {
       throw new Error('ROUTINE_EXECUTION_ENABLED must be true or false');
@@ -173,7 +172,7 @@ try {
     }
     await runRoutineScheduler({ enabled: setting === 'true' });
   }
-  if (mode === 'dispatcher') {
+  if (mode === WorkerMode.Dispatcher) {
     const silo = required('SILO_ID');
     const commandEnv = Object.fromEntries(Object.entries(process.env)
       .filter(([name]) => name.startsWith('COMMAND_')).map(([name, value]) => [name.slice(8), value]));

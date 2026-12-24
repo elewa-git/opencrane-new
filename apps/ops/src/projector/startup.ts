@@ -14,6 +14,7 @@ import { providers } from '@opencrane/projections/providers';
 import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
 import { personalToolPermissions } from '@opencrane/projections/tool-permissions';
 
+import { WorkerMode } from '../worker/modes.ts';
 import { createLiveProjectionRunner } from './projection-reader.ts';
 import type { ProjectionStartup } from './startup.types.ts';
 
@@ -40,7 +41,7 @@ async function runProjectionWorker(
     await groupRunner.initialise(modelAccess);
     await groupRunner.initialise(egressPolicy);
   }
-  if (mode === 'members') {
+  if (mode === WorkerMode.Members) {
     await database.lock!('initialise', initialiseGroups);
   }
   async function initialiseConnectionProfiles(locked: Db) {
@@ -49,10 +50,10 @@ async function runProjectionWorker(
     await profileRunner.initialise(addonRequests);
     await profileRunner.initialise(personalToolPermissions);
   }
-  if (mode === 'mcp-catalogue') {
+  if (mode === WorkerMode.Catalogue) {
     await database.lock!('initialise', initialiseConnectionProfiles);
   }
-  if (mode === 'conversations') {
+  if (mode === WorkerMode.Conversations) {
     // Build this table with the writer account; the server can only read projections.
     async function initialiseChildRequests(locked: Db) {
       const childRunner = new ProjectionRunner(locked, store, logger);
@@ -60,20 +61,20 @@ async function runProjectionWorker(
     }
     await database.lock!('initialise', initialiseChildRequests);
   }
-  if (mode === 'budgets') {
+  if (mode === WorkerMode.Budgets) {
     await prepareBudgets(database, store, logger);
   }
   while (!signal.aborted) {
     await run(projection);
-    if (mode === 'mcp-catalogue') {
+    if (mode === WorkerMode.Catalogue) {
       await run(connectionProfiles);
       await run(addonRequests);
       await run(personalToolPermissions);
     }
-    if (mode === 'conversations') {
+    if (mode === WorkerMode.Conversations) {
       await run(childRequests);
     }
-    if (mode === 'members') {
+    if (mode === WorkerMode.Members) {
       await run(personalSettings);
       await run(groups);
       await run(providers);
