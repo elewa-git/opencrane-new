@@ -245,11 +245,6 @@
       "count": 3
     }
   },
-  "apps/server/src/members/invitations/invitation-routes.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/people/main/src/membership/invitations/invitations.ts": {
     "max-params": {
       "count": 2
