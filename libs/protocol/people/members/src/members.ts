@@ -224,7 +224,7 @@ export const InvitationJoinStatus = {
 /** Keep the browser's entry decision independent of private membership details. */
 export const invitationJoinReplySchema = z.object({
   status: z.enum(Object.values(InvitationJoinStatus)),
-  reason: z.string().optional(),
+  reason: text.optional(),
 });
 
 /** Require a member ID when a caller must verify who joined. Discard unrelated reply fields. */
