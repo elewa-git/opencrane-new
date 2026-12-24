@@ -4,8 +4,9 @@ import { computed, signal } from '@angular/core';
 import {
   chatListChangedSchema, chatListWithWelcomeSchema, type ChatConversation,
 } from '@opencrane/protocol';
+import { ConversationSection } from './conversation-section.types';
 import {
-  ConversationReadFailure, type ConversationListRow, ConversationSection, type Fetcher,
+  ConversationReadFailure, type ConversationListRow, type Fetcher,
 } from './conversation-list.types';
 
 const welcomeEntry = 'welcome';

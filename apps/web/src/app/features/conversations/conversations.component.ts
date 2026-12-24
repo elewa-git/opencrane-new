@@ -8,8 +8,9 @@ import { WorkspaceAddress } from '../../../../state/navigation/workspace/workspa
 import { entryPaths } from '../../../../state/onboarding/entry';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { ConversationListStore } from '../../../../state/conversations/list/conversation-list.store';
+import { ConversationSection } from '../../../../state/conversations/list/conversation-section.types';
 import {
-  AssistantKind, ConversationMode, ConversationSection, welcomeRowKind, type ConversationListRow,
+  AssistantKind, ConversationMode, welcomeRowKind, type ConversationListRow,
 } from '../../../../state/conversations/list/conversation-list.types';
 
 const archivedWelcome = entryPaths.welcome + '?section=' + ConversationSection.Archived;
