@@ -1,4 +1,4 @@
-import { computerSummary, type ComputerSummary } from '@opencrane/auth';
+import { computerSummary, type ComputerSummary } from '@opencrane/auth/computer-summary';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { StoredEvent } from '@opencrane/event-store/contract';

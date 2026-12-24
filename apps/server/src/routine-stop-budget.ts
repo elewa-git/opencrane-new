@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { computerSummary } from '@opencrane/auth';
+import { computerSummary } from '@opencrane/auth/computer-summary';
 import { computerTurnClosedDataSchema } from '@opencrane/events/data';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
