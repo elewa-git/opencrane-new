@@ -137,7 +137,7 @@ whole-stream read checks the publication. Preparation shares the
 The handler uses the job deadline or a 60-second default and observes cancellation.
 Acquiring the lock has a one-second limit. A withdrawn publication can make
 preparation unavailable. Other failures return a fixed error for retry.
-The [gateway tests](../../../apps/ops/test/gateway-configuration.test.ts) need
+The [gateway tests](../../../apps/ops/test/gateway/gateway-configuration.test.ts) need
 a disposable NATS server and a PostgreSQL admin URL in `PG_TEST_URL`.
 
 ## Saved gateway configuration renderer (P3-4 PR 2b; Part of #45)

@@ -983,7 +983,7 @@ The handler passes the job attempt's cancellation signal and deadline into prepa
 Waiting for a content connection and acquiring the lock together have a one-second limit.
 Attempt expiry cancels that wait or stops preparation's history reads. A late read cannot
 reach an append. The conditional append receives the same signal and deadline; the lock
-is released only after preparation stops. `test/gateway-configuration.test.ts` checks
+is released only after preparation stops. `test/gateway/gateway-configuration.test.ts` checks
 expiry while waiting and while holding the lock, with no saved generation after either.
 
 `DATABASE_URL` still owns HandlerRuntime, its manifest, checkpoint, queue and receipts.

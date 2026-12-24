@@ -86,7 +86,7 @@ Run these commands from the repository root. The gateway test needs
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/main
 nice -n 10 npx vitest run apps/server/test/inventory.test.ts apps/server/test/bridge-turn-tools.test.ts
-nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts
+nice -n 10 npx vitest run apps/ops/test/gateway/gateway-configuration.test.ts
 ```
 
 Check the saved details before continuing a member's OAuth sign-in.

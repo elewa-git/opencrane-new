@@ -13,6 +13,7 @@ have additional prerequisites in the [operations guide](../README.md).
 
 [Computer tests](computers/README.md) cover idle time, wake-up, upgrades and recovery.
 
+- [Gateway checks](gateway/README.md) cover Computer credentials and tool catalogue updates.
 - [Onboarding](onboarding/README.md) checks how joining starts an assistant and saves welcome answers.
 - [Replay](replay/README.md) checks the read boundary, interrupted workers and rebuilt projections.
 - [routine-leadership.test.ts](routine-leadership.test.ts) checks who runs the routine scan.

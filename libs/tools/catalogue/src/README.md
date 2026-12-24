@@ -38,5 +38,5 @@ and takes the PostgreSQL lock before [preparing settings](../../../models/main/s
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run apps/ops/test/gateway-configuration.test.ts` from
+Run `nice -n 10 npx vitest run apps/ops/test/gateway/gateway-configuration.test.ts` from
 the repository root with [the test services](../README.robot.md#gateway-preparation).
