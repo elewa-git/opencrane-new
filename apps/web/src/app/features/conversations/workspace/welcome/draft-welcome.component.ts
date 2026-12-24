@@ -1,7 +1,10 @@
+/** @file Offer draft suggestions and recipient choices in a new assistant chat. */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { BrandMarkComponent } from '../../../../elements/appearance/brand-mark.component';
 import { ChatIconComponent } from '../../../../elements/chat-icon.component';
 
+/** Let a member choose a suggestion without sending it. */
 @Component({
   selector: 'oc-draft-welcome',
   imports: [BrandMarkComponent, ChatIconComponent],
@@ -9,11 +12,17 @@ import { ChatIconComponent } from '../../../../elements/chat-icon.component';
   styleUrl: './draft-welcome.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DraftWelcomeComponent {
+export class DraftWelcomeComponent
+{
+  /** Show whether the member has an assigned personal assistant. */
   readonly assigned = input.required<boolean>();
+  /** Show whether the recipient list is open. */
   readonly recipient = input.required<boolean>();
+  /** Offer starter messages only when the draft is ready. */
   readonly canSuggest = input.required<boolean>();
+  /** Ask the workspace to show or hide the recipient list. */
   readonly recipientChange = output<boolean>();
+  /** Place the selected suggestion in the draft. */
   readonly starter = output<string>();
 
   protected readonly starters = [
