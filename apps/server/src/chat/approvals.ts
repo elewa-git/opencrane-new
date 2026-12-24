@@ -1,25 +1,42 @@
-import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
-import { approvalDecisionSchema } from '@opencrane/protocol';
-import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
-import { readStoredApprovalReview, decisionConversationReader } from '@opencrane/models';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+/** @file Serve approval requests and saved call results only after checking chat access. */
 import { createHmac } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AuthConfig, SessionData } from '@opencrane/auth';
-import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
-  approvalActivity }
-  from '@opencrane/models';
-import { readOriginalCallStatus } from '@opencrane/tools-approvals';
-import { currentAuthority } from '@opencrane/authz';
-import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
-import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
-import { sessionFor } from '@opencrane/auth/request-session';
-import type { ChatOptions } from './routes.ts';
-import { updateLiveStatus, approvalRequestEvents, approvalRetryStatus }
-  from '@opencrane/tools-approvals/requests';
 
+import type { AuthConfig, SessionData } from '@opencrane/auth';
+import { sessionFor } from '@opencrane/auth/request-session';
+import { currentAuthority } from '@opencrane/authz';
+import {
+  ChatAccessApplying,
+  conversationParticipation,
+  isChatRefused,
+  writeChatAccess,
+} from '@opencrane/conversations/access';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { sha256Hex } from '@opencrane/events/digest';
+import { recordIdSchema } from '@opencrane/events/ids';
+import {
+  approvalActivity,
+  approvalCards,
+  ApprovalNotFound,
+  decideApproval,
+  decisionConversationReader,
+  readApproval,
+  readStoredApprovalReview,
+} from '@opencrane/models';
+import { approvalDecisionSchema } from '@opencrane/protocol';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
+import { readOriginalCallStatus } from '@opencrane/tools-approvals';
+import {
+  approvalRequestEvents,
+  approvalRetryStatus,
+  updateLiveStatus,
+} from '@opencrane/tools-approvals/requests';
+
+import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
+import type { ChatOptions } from './options.ts';
+
+const approvalReadTimeoutMs = 10_000;
 const conversationFields = { conversationId: recordIdSchema };
 const conversationParameters = z.object(conversationFields);
 const digestSchema = toolApprovalRequestedDataSchema.shape.reviewDigest;
@@ -30,7 +47,20 @@ const refusedStatus = { status: 'refused' };
 const conflictStatus = { status: 'conflict' };
 const accessApplyingStatus = { status: 'access_applying' };
 
-function originalCallFailure(reply: FastifyReply, error: unknown) {
+/** Report a failed dependency without recording the request, credentials or tool arguments. */
+function unavailableApproval(reply: FastifyReply, cause: string)
+{
+  const diagnostic = { operation: reply.request.routeOptions.url, cause };
+  reply.request.log.error(diagnostic, 'Approval unavailable');
+  reply.code(503);
+  return reply.send(unavailableStatus);
+}
+
+/** Keep the same access refusals for the approval list, decisions and saved calls. */
+function approvalFailure(reply: FastifyReply, error: Error, invalidStatus: 400 | 503)
+{
+  const cause = error.constructor.name;
+  const invalidRequest = invalidStatus === 400 && error instanceof z.ZodError;
   if (error instanceof MemberRefusal) {
     const status = { status: error.status };
     reply.code(error.statusCode);
@@ -44,15 +74,23 @@ function originalCallFailure(reply: FastifyReply, error: unknown) {
     reply.code(403);
     return reply.send(refusedStatus);
   }
-  reply.code(503);
-  return reply.send(unavailableStatus);
+  if (invalidRequest) {
+    reply.code(400);
+    return reply.send(unavailableStatus);
+  }
+  return unavailableApproval(reply, cause);
 }
 
+/** Keep saved call reads separate from requests to approve or retry a tool. */
 function registerOriginalCallStatusRoute(app: FastifyInstance,
-  config: AuthConfig, options?: ChatOptions) {
+  config: AuthConfig, options?: ChatOptions)
+{
   app.get('/api/conversations/:conversationId/tool-requests/:logicalRequestId',
     originalCallStatus);
-  async function originalCallStatus(req: FastifyRequest, reply: FastifyReply) {
+
+  /** Check access after reading history even if the requested call does not exist. */
+  async function originalCallStatus(req: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     const parameters = statusParameters.safeParse(req.params);
     if (!parameters.success) {
@@ -69,24 +107,23 @@ function registerOriginalCallStatusRoute(app: FastifyInstance,
         throw new Error('Chat unavailable');
       }
       const conversationHistory = decisionConversationReader(options.store, options.db, options.silo);
-      const readOptions = { deadline: performance.now() + 10_000, conversationHistory };
+      const readOptions = { deadline: performance.now() + approvalReadTimeoutMs, conversationHistory };
       let result: Awaited<ReturnType<typeof readOriginalCallStatus>> | undefined;
-      let readFailure: unknown;
+      let access: ApprovalMember;
       try {
         result = await readOriginalCallStatus(options.store, options.silo,
           logicalRequestId, undefined, readOptions);
       } catch (error) {
-        readFailure = error;
-      }
-      // Check access even when history is missing, so callers cannot probe for saved calls.
-      const checks = { write: false, conversationId };
-      const access = await requireMember(req, reply, config, options, checks);
-      if (readFailure instanceof ApprovalNotFound) {
-        reply.code(403);
-        return reply.send(refusedStatus);
+        if (!(error instanceof ApprovalNotFound))
+          throw error;
+      } finally {
+        // Access must still be checked after a failed read so callers cannot probe saved calls.
+        const checks = { write: false, conversationId };
+        access = await requireMember(req, reply, config, options, checks);
       }
       if (!result) {
-        throw readFailure;
+        reply.code(403);
+        return reply.send(refusedStatus);
       }
       const outsideParticipation = result.requestPosition < access.access.historyPosition;
       const otherRequester = result.status.requesterId !== access.memberId;
@@ -98,18 +135,25 @@ function registerOriginalCallStatusRoute(app: FastifyInstance,
       await updateLiveStatus(result, options, logicalRequestId);
       return reply.send(result.status);
     } catch (error) {
-      return originalCallFailure(reply, error);
+      if (error instanceof Error)
+        return approvalFailure(reply, error, 503);
+      return unavailableApproval(reply, typeof error);
     }
   }
 }
 
+/** Let members inspect and decide tool requests within the history they may read. */
 export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
-  options?: ChatOptions, readOnly = false) {
+  options?: ChatOptions, readOnly = false)
+{
   registerOriginalCallStatusRoute(app, config, options);
   const route = { method: ['GET', 'POST'] as ('GET' | 'POST')[],
     url: '/api/conversations/:conversationId/approvals', handler };
   app.route(route);
-  async function handler(req: FastifyRequest, reply: FastifyReply) {
+
+  /** Check membership before listing requests or checking the submitted decision. */
+  async function handler(req: FastifyRequest, reply: FastifyReply)
+  {
     reply.header('cache-control', 'no-store');
     try {
       const { conversationId } = conversationParameters.parse(req.params);
@@ -124,7 +168,7 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
       }
       const csrf = approvalCsrfToken(config, req.headers.cookie, conversationId);
       if (req.method === 'GET') {
-        const deadline = performance.now() + 10_000;
+        const deadline = performance.now() + approvalReadTimeoutMs;
         const approvalRows = await approvalRequestEvents(configured, conversationId,
           access.historyPosition, deadline);
         const conversationHistory = decisionConversationReader(
@@ -143,21 +187,9 @@ export function registerApprovalRoutes(app: FastifyInstance, config: AuthConfig,
       return await decide(req, reply, context, conversationId);
 
     } catch (error) {
-      if (error instanceof MemberRefusal) {
-        reply.code(error.statusCode);
-        const response = { status: error.status };
-        return reply.send(response);
-      }
-      if (error instanceof ChatAccessApplying) {
-        reply.code(425);
-        return reply.send(accessApplyingStatus);
-      }
-      if (isChatRefused(error)) {
-        reply.code(403);
-        return reply.send(refusedStatus);
-      }
-      reply.code(error instanceof z.ZodError ? 400 : 503);
-      return reply.send(unavailableStatus);
+      if (error instanceof Error)
+        return approvalFailure(reply, error, 400);
+      return unavailableApproval(reply, typeof error);
     }
   }
 }
@@ -183,7 +215,7 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
     throw new Error('Review unavailable');
   }
   const conversationHistory = decisionConversationReader(options.store, options.db, options.silo);
-  const activityOptions = { deadline: performance.now() + 10_000, conversationHistory };
+  const activityOptions = { deadline: performance.now() + approvalReadTimeoutMs, conversationHistory };
   const activity = await approvalActivity(options.store, options.silo, request.assistantId,
     conversationId, request.turnId, activityOptions);
   if (input.decision !== 'rejected' && activity.computer.control) {
@@ -207,7 +239,9 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
     reply.code(403);
     return reply.send(refusedStatus);
   }
-  async function confirm() {
+  /** Recheck access and any required live activity just before saving a decision. */
+  async function confirm()
+  {
     await fresh();
     if (input.decision !== 'rejected') {
       await activity.confirm(fresh.deadline, true);
@@ -226,10 +260,12 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   return reply.send(response);
 }
 
+/** Refuse a different requester or chat before reading the rest of the approval. */
 async function readDecisionApproval(options: ChatOptions, approvalId: string,
-  memberId: string, conversationId: string) {
+  memberId: string, conversationId: string)
+{
   const conversationHistory = decisionConversationReader(options.store, options.db, options.silo);
-  const readOptions = { deadline: performance.now() + 10_000, deferInvalidation: true,
+  const readOptions = { deadline: performance.now() + approvalReadTimeoutMs, deferInvalidation: true,
     conversationHistory };
   try {
     const subject = `approval-${approvalId}`;
@@ -255,7 +291,9 @@ async function readDecisionApproval(options: ChatOptions, approvalId: string,
   }
 }
 
-function approvalDecisionStatus(status: Awaited<ReturnType<typeof decideApproval>>['status']) {
+/** Distinguish a saved decision, a required sign-in and a conflict for the browser. */
+function approvalDecisionStatus(status: Awaited<ReturnType<typeof decideApproval>>['status'])
+{
   if (status === 'appended') {
     return 200;
   }
@@ -271,7 +309,9 @@ function approvalDecisionStatus(status: Awaited<ReturnType<typeof decideApproval
 // Require the identity provider to have verified the session within five minutes.
 const APPROVAL_STEP_UP_MAX_AGE_SECONDS = 300;
 
-function isRecentStepUp(session: SessionData, approvalId: string): boolean {
+/** Accept a recent sign-in only for the approval named in that session. */
+function isRecentStepUp(session: SessionData, approvalId: string): boolean
+{
   if (session.stepUpApproval !== approvalId) {
     return false;
   }
@@ -284,7 +324,9 @@ function isRecentStepUp(session: SessionData, approvalId: string): boolean {
   return Date.now() / 1000 - session.authTime <= APPROVAL_STEP_UP_MAX_AGE_SECONDS;
 }
 
-function approvalCsrfToken(config: AuthConfig, cookie: string | undefined, conversationId: string) {
+/** Bind a decision to the session and chat that received the approval list. */
+function approvalCsrfToken(config: AuthConfig, cookie: string | undefined, conversationId: string)
+{
   // Cover the whole Cookie header and conversation to prevent reuse across either.
   const identity = ['approval', cookie, conversationId];
   const encodedIdentity = JSON.stringify(identity);
@@ -293,9 +335,9 @@ function approvalCsrfToken(config: AuthConfig, cookie: string | undefined, conve
   return digest.digest('hex');
 }
 
-// Bind the token to this session and conversation after the guard checks Origin.
-// Replays within the same session and conversation remain valid.
-function isApprovalCsrfValid(req: FastifyRequest, expectedToken: string): boolean {
+/** Allow a repeated submission in the same session and conversation after the origin check. */
+function isApprovalCsrfValid(req: FastifyRequest, expectedToken: string): boolean
+{
   const submittedToken = req.headers['x-csrf-token'];
   return submittedToken === expectedToken;
 }
