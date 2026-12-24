@@ -1,3 +1,5 @@
+/** @file Share add-on request paths and the checks for member and administrator messages. */
+
 import { z } from 'zod';
 import {
   addonRequestInputSchema,
@@ -6,13 +8,49 @@ import {
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
-export { addonRequestInputSchema, addonDecisionInputSchema };
+const reviewQueue = '/api/org/addon-requests';
+
+/** Use the same route for a Server parameter and the encoded ID supplied by Web. */
+function decisionRoute(segment: string): string
+{
+  return `${reviewQueue}/${segment}/decision`;
+}
+
+/** Keep the request ID within one path segment when submitting a decision. */
+function decisionPath(requestId: string): string
+{
+  const segment = encodeURIComponent(requestId);
+  return decisionRoute(segment);
+}
+
+/** Let a member list their own requests and submit a new one. */
+export const addonSubmission = {
+  /** Server identifies the member from the signed-in session. */
+  path: '/api/my/addon-requests',
+  /** Check the request before Server adds the member ID. */
+  input: addonRequestInputSchema,
+} as const;
+
+/** Give Web and Server one contract for reviewing the organisation's add-on requests. */
+export const addonReview = {
+  /** List requests visible to an administrator. */
+  queue: reviewQueue,
+  /** Register the route that binds a decision to a request ID. */
+  route: decisionRoute(':requestId'),
+  /** Address a single request from the browser. */
+  path: decisionPath,
+  /** Check the reviewed tool selection or the reason for declining. */
+  input: addonDecisionInputSchema,
+} as const;
+
 const addonRequestRowSchema = addonRequestInputSchema.extend({
   requestedBy: recordIdSchema,
   requesterName: z.string(),
   requestedAt: z.iso.datetime(),
   decision: addonDecisionInputSchema.nullable(),
 });
+
+/** Check the visible requests and the tool choices available to this caller. */
 export const addonRequestsSchema = z.strictObject({
   rows: z.array(addonRequestRowSchema),
   tools: z.array(z.strictObject({ serverId: recordIdSchema, name: z.string() })),

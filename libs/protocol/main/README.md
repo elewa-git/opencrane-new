@@ -87,7 +87,8 @@ carry [extra JSON fields](../json/README.md) from a newer server.
 
 A member can [choose](../tools/permissions/README.md) Allow, Ask or Block for a tool.
 Server gets the member from the session and the tool server from the request path.
-A member can also [request an add-on](src/addon-requests.ts). The reply says
+A member can also [request an add-on](src/addon-requests.ts). Web and Server share the paths
+for a member’s requests and the administrator’s review queue. The reply says
 whether the change was saved and omits private failure details.
 Chat context can include a personal assistant and the member’s own monthly budget.
 Replies identify missing setup, permitted assistants, available tool choices and account

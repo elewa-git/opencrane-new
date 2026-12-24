@@ -1,8 +1,8 @@
 /** @file Describe the outcomes Server accepts when an administrator reviews a request. */
 
-import { addonDecisionInputSchema } from '@opencrane/protocol/addon-requests';
+import { addonReview } from '@opencrane/protocol/addon-requests';
 
-const [added, declined] = addonDecisionInputSchema.options;
+const [added, declined] = addonReview.input.options;
 
 /** Keep each control tied to the decision it submits for the selected request. */
 export const AddonOutcome = {

@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import type { z } from 'zod';
 import {
-  addonRequestInputSchema,
-  addonDecisionInputSchema,
+  addonSubmission,
+  addonReview,
   addonRequestsSchema,
 } from '@opencrane/protocol/addon-requests';
 import type { AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
@@ -49,7 +49,7 @@ function field(element: HTMLElement, selector: string, value: string) {
 function decisionBody(request: MockInstance<typeof fetch>) {
   const raw = request.mock.calls.at(-1)?.[1]?.body;
   if (typeof raw !== 'string') throw new Error('Missing decision body');
-  return addonDecisionInputSchema.parse(JSON.parse(raw));
+  return addonReview.input.parse(JSON.parse(raw));
 }
 function restore() {
   vi.restoreAllMocks();
@@ -78,7 +78,7 @@ async function submitRequest() {
   expect(call?.[0]).toBe('/api/my/addon-requests');
   const raw = call?.[1]?.body;
   if (typeof raw !== 'string') throw new Error('Missing request body');
-  const body = addonRequestInputSchema.parse(JSON.parse(raw));
+  const body = addonSubmission.input.parse(JSON.parse(raw));
   expect(body.requestId).toMatch(/^[a-f0-9-]{36}$/u);
   expect(body).toEqual({ requestId: body.requestId, name: 'Calendar',
     purpose: 'Plan my week', link: 'https://example.test/calendar' });

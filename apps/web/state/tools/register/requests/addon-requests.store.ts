@@ -2,8 +2,8 @@
 
 import { signal, type Signal } from '@angular/core';
 import {
-  addonRequestInputSchema,
-  addonDecisionInputSchema,
+  addonSubmission,
+  addonReview,
   addonRequestsSchema,
 } from '@opencrane/protocol/addon-requests';
 import type {
@@ -14,8 +14,6 @@ import type {
 } from '@opencrane/protocol/addon-requests/types';
 import { AddonOutcome } from './addon-decision.types';
 
-const queueUrl = '/api/org/addon-requests';
-const memberUrl = '/api/my/addon-requests';
 const adminRefusal = 'Access refused. An owner or admin must decide add-on requests.';
 const memberRefusal = 'Access refused.';
 const missingCause = 'Unknown';
@@ -123,12 +121,12 @@ export class AddonRequestsStore
     const link = fields.get('link');
     const raw = { requestId: crypto.randomUUID(), name: fields.get('name'),
       purpose: fields.get('purpose'), ...(link ? { link } : {}) };
-    const parsed = addonRequestInputSchema.safeParse(raw);
+    const parsed = addonSubmission.input.safeParse(raw);
     if (!parsed.success) {
       this.messageValue.set('Enter a name, what you need it for, and an optional web link.');
       return;
     }
-    if (await this.save(memberUrl, parsed.data)) {
+    if (await this.save(addonSubmission.path, parsed.data)) {
       this.closeForm();
     }
   }
@@ -137,12 +135,12 @@ export class AddonRequestsStore
   async decide(row: AddonRequestRow, outcome: AddonOutcome, value: string)
   {
     const raw = outcome === AddonOutcome.Added ? { outcome, serverId: value } : { outcome, reason: value };
-    const parsed = addonDecisionInputSchema.safeParse(raw);
+    const parsed = addonReview.input.safeParse(raw);
     if (!parsed.success) {
       this.messageValue.set('Choose a reviewed tool to mark Added, or give a short reason to decline.');
       return;
     }
-    const path = `${queueUrl}/${encodeURIComponent(row.requestId)}/decision`;
+    const path = addonReview.path(row.requestId);
     if (await this.save(path, parsed.data)) {
       const remaining: AddonRequestRow[] = [];
       for (const existing of this.rows()) {
@@ -157,7 +155,7 @@ export class AddonRequestsStore
   /** Choose the personal list or the organisation queue for this panel. */
   private url(): string
   {
-    return this.admin() ? queueUrl : memberUrl;
+    return this.admin() ? addonReview.queue : addonSubmission.path;
   }
 
   /** Read the current list without reusing a cached response. */

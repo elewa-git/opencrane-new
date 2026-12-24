@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { addonRequestInputSchema } from '@opencrane/protocol/addon-requests';
+import { addonSubmission } from '@opencrane/protocol/addon-requests';
 import {
   connectionSelectionBodySchema,
   personalKeyCommandSchema,
@@ -571,7 +571,7 @@ function highlightedApps() {
     expect(options?.method).toBe('POST');
     if (typeof options?.body !== 'string')
       throw new Error('Expected an add-on request');
-    const submitted = addonRequestInputSchema.parse(JSON.parse(options.body));
+    const submitted = addonSubmission.input.parse(JSON.parse(options.body));
     expect(submitted).toMatchObject({ name: 'Outlook', purpose: 'Prepare a meeting' });
     pick('Request Slack');
     expect(element.querySelector<HTMLInputElement>('#addon-name')?.value).toBe('Slack');
