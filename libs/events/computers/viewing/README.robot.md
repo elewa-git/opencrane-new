@@ -21,7 +21,11 @@ Import the lease checks and `takeoverEvents` from
 the view stream. `TakeoverEvent` names the records. `TakeoverRefusal` and
 `TakeoverEndReason` distinguish a refused request from an ended lease.
 `TakeoverPreparation` identifies the request or a timeout while pausing.
-`QuietProof` records whether the supervisor confirmed that work stopped.
+
+Import `QuietProof`, `executorExited` and `maxBridgeTurns` from
+`@opencrane/events-computers-viewing/stop-proof`. The supervisor checks at most 64 turns
+in one stop request. Confirmation that the executor exited still requires a separate
+check of the desktop before control can begin.
 
 A request on the Computer stream identifies the requester,
 the Computer generation and the turns to pause. A start requires the receipt

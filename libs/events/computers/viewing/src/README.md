@@ -9,6 +9,7 @@ Check the saved fields of each desktop view and name the allowed reasons.
 ## Main files
 
 - [Control](control.ts) checks the request, pause, lease and proof of closure.
+- [Stop proof](stop-proof.ts) names the evidence required before control can start.
 - [Views](views.ts) checks sessions, stops and refusals.
 - [View reason types](views.types.ts) give Server the allowed choices.
 

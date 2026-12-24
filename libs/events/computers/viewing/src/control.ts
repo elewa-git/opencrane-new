@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 import { id as nonEmptyId } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { QuietProof, executorExited, maxBridgeTurns } from './stop-proof.ts';
 
 /** Identify each saved change from the request for control to the last input. */
 export const TakeoverEvent = {
@@ -45,17 +46,6 @@ export const TakeoverPreparation = {
   PauseTimeout: 'pause_timeout',
 } as const;
 
-/** Record that the executor exited before the bridge checked the desktop. */
-export const executorExited = 'exited';
-
-/** State whether the supervisor has proved that the Computer stopped work. */
-export const QuietProof = {
-  /** The executor exited but proof for the whole desktop is still missing. */
-  Unavailable: 'unavailable',
-  /** The supervisor confirmed that no work remains active. */
-  Complete: 'complete',
-} as const;
-
 /** Explain why the proxy stopped accepting input for this lease. */
 export const TakeoverEndReason = {
   /** The member returned control to the assistant. */
@@ -74,7 +64,6 @@ export const TakeoverEndReason = {
 
 const maxIdLength = 200;
 const maxRequestedTurns = 10_000;
-const maxBridgeTurns = 64;
 const id = nonEmptyId.max(maxIdLength);
 const integer = z.int();
 const text = z.string();

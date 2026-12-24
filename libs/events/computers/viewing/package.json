@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./control": "./src/control.ts",
+    "./stop-proof": "./src/stop-proof.ts",
     "./views": "./src/views.ts",
     "./views.types": "./src/views.types.ts"
   },

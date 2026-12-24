@@ -5,7 +5,8 @@
 Check records of desktop views, requests for control and time-limited control leases.
 A member may need to see an assistant's screen without taking control of its
 keyboard or mouse. A separate request lets the member send input for a limited
-time. The Computer must first stop work and confirm that the desktop is ready.
+time. The Computer must first stop work and provide
+[proof that the desktop is ready](src/stop-proof.ts).
 
 ## Where it fits
 
