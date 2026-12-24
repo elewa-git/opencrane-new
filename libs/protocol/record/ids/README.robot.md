@@ -13,3 +13,9 @@ The caller supplies the exact string. There is no trimming or decoding.
 
 A positive result does not establish the record's existence or the caller's
 permission to read it. Web decides how to handle a missing or invalid reference.
+
+## Verification
+
+[Independent examples](test/record-id.test.ts) cover 1 and 200 characters,
+reject 201 characters, and include missing and malformed values. Run
+`nice -n 10 npx vitest run libs/protocol/record/ids/test` from the root.
