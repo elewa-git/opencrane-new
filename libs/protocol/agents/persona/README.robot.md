@@ -22,7 +22,7 @@ the whole read. Web does not show the validator’s diagnostic.
 and survey generation before Web offers approval.
 
 `personaApprovalReceiptSchema`, `personaRevisionReceiptSchema` and
-`surveyRestartReceiptSchema` require a confirmed status, command ID and
+`surveyRestartReceiptSchema` use the [survey confirmation](../survey/src/choices.ts), command ID and
 matching operation. Only approval requires the server time. Web compares the
 command ID with the one it sent before accepting any receipt.
 
