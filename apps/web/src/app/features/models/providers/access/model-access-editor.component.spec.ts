@@ -2,8 +2,8 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { modelAccessCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { findButton, fixtureElement } from '../../../../../test/support/model-controls';
+import { deferredReply } from '../../../../../../test/support/deferred-reply';
+import { findButton, fixtureElement } from '../../../../../../test/support/model-controls';
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 
 function openDialog(this: HTMLDialogElement): void {

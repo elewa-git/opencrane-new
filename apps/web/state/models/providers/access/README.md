@@ -16,12 +16,12 @@ another change.
 ## How it connects
 
 The [access
-editor](../../../../src/app/features/models/providers/model-access-editor.component.ts)
+editor](../../../../src/app/features/models/providers/access/model-access-editor.component.ts)
 controls focus. The [setup store](setup/README.md) keeps checks separate for each enabled
 model.
 
 ## How to run or test it
 
 Run the [access
-tests](../../../../src/app/features/models/providers/model-access-editor.component.spec.ts)
+tests](../../../../src/app/features/models/providers/access/model-access-editor.component.spec.ts)
 with the [provider suite](../README.md#how-to-run-or-test-it).

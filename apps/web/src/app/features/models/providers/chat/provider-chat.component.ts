@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, type OnDestroy } from '@angular/core';
-import { ProviderChatStore } from '../../../../../state/models/providers/chat/provider-chat.store';
-import type { ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
+import { ProviderChatStore } from '../../../../../../state/models/providers/chat/provider-chat.store';
+import type { ProviderRow } from '../../../../../../state/models/providers/requests/provider.types';
 
 @Component({
   selector: 'oc-provider-chat',

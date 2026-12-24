@@ -1,10 +1,10 @@
 /** @file Show available model providers and the controls for changing keys and access. */
 
-import { ProviderChatComponent } from './provider-chat.component';
+import { ProviderChatComponent } from './chat/provider-chat.component';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { IntegrationFactsComponent } from '../../../elements/integrations/integration-facts.component';
-import { ModelAccessEditorComponent } from './model-access-editor.component';
-import { ProviderSetupAccessComponent } from './provider-setup-access.component';
+import { ModelAccessEditorComponent } from './access/model-access-editor.component';
+import { ProviderSetupAccessComponent } from './access/setup/provider-setup-access.component';
 import { ModelTableComponent } from './table/model-table.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';

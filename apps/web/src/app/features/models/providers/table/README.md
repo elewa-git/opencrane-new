@@ -16,7 +16,7 @@ The [model table](model-table.component.ts) supplies the checked rows and action
 ## How it connects
 
 The [table store](../../../../../../state/models/providers/table/README.md) reads
-assignments and grants. The [access editor](../model-access-editor.component.ts) returns to
+assignments and grants. The [access editor](../access/model-access-editor.component.ts) returns to
 the selected row.
 
 ## How to run or test it

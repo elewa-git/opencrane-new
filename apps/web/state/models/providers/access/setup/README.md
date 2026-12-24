@@ -14,7 +14,7 @@ The [setup store](provider-setup-access.store.ts) keeps a separate check for eac
 ## How it connects
 
 The [setup
-panel](../../../../../src/app/features/models/providers/provider-setup-access.component.ts)
+panel](../../../../../src/app/features/models/providers/access/setup/provider-setup-access.component.ts)
 reports changes from the [access editor](../README.md). A successful paid check cannot grant
 access.
 

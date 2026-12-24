@@ -15,12 +15,12 @@ distinguish changing the default from pausing new calls.
 ## How it connects
 
 The [provider
-controls](../../../../src/app/features/models/providers/provider-chat.component.ts) show
+controls](../../../../src/app/features/models/providers/chat/provider-chat.component.ts) show
 these choices. The [request functions](../requests/README.md) submit the command for the
 selected provider.
 
 ## How to run or test it
 
 Run the [chat
-tests](../../../../src/app/features/models/providers/provider-chat.component.spec.ts) with
+tests](../../../../src/app/features/models/providers/chat/provider-chat.component.spec.ts) with
 the [provider suite](../README.md#how-to-run-or-test-it).

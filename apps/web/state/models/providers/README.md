@@ -85,9 +85,9 @@ check leaves the assistant warning unavailable. The grant list can still load.
 
 The [request tests](requests/provider-api.spec.ts) check refusals, missing prices and
 lost replies. They check that a change goes to the server only once.
-The [access tests](../../../src/app/features/models/providers/model-access-editor.component.spec.ts)
+The [access tests](../../../src/app/features/models/providers/access/model-access-editor.component.spec.ts)
 check paging, lost replies, stale requests and recovery after a reload.
-The [setup tests](../../../src/app/features/models/providers/provider-setup-access.component.spec.ts)
+The [setup tests](../../../src/app/features/models/providers/access/setup/provider-setup-access.component.spec.ts)
 check independent changes to two models and clearing details on access loss.
 The [table tests](../../../src/app/features/models/providers/table/model-table.component.spec.ts) check
 incomplete results, refusals during refresh and the return to the selected row.

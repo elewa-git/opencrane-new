@@ -2,11 +2,11 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { modelAccessCommandSchema } from '@opencrane/protocol';
 import { z } from 'zod';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { deferredReply } from '../../../../../test/support/deferred-reply';
-import { ModelAccessEditorComponent } from './model-access-editor.component';
+import { fixtureElement } from '../../../../../../../test/support/fixture-element';
+import { deferredReply } from '../../../../../../../test/support/deferred-reply';
+import { ModelAccessEditorComponent } from '../model-access-editor.component';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ModelRegistryComponent } from './model-registry.component';
+import { ModelRegistryComponent } from '../../model-registry.component';
 import { ProviderSetupAccessComponent } from './provider-setup-access.component';
 
 const time = '2026-10-14T09:00:00Z';

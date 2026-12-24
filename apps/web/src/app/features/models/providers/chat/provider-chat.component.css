@@ -1,4 +1,4 @@
-@import './elements/registry-controls.css';
+@import '../elements/registry-controls.css';
 
 :host { display: block; min-width: 0; }
 section { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px;

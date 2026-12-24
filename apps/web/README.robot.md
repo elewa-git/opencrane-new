@@ -1495,7 +1495,7 @@ the closed connection.
 
 ## Model access editor
 
-The [editor](src/app/features/models/providers/model-access-editor.component.ts)
+The [editor](src/app/features/models/providers/access/model-access-editor.component.ts)
 uses one [store](state/models/providers/access/model-access.store.ts) per instance.
 Opening Access on the model table opens a drawer. Provider setup keeps one
 editor per selected model while the person changes steps. Each editor uses the
