@@ -3,17 +3,28 @@ import { once } from 'node:events';
 import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
+import { turnFrameType } from '@opencrane/conversations/bridge-input';
 import type { StoredEvent } from '@opencrane/event-store';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { principalSchema } from '@opencrane/events/envelope';
+import { AssistantEventType } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { computerClaimed, computerReady } from '@opencrane/events-computers/lifecycle';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import { MemberRole, teamCreated } from '@opencrane/events-people-membership';
 import { FileUnavailable } from '@opencrane/files';
 import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
 import { uploadPdf } from './support/upload-pdf.ts';
 
+const notesName = 'notes.txt';
+
 it('accepts document content and refuses a disguised executable or archive', async () => {
-  expect(await inspectFile('notes.txt', Buffer.from('Meeting at ten.'))).toBe('text/plain');
-  await expect(inspectFile('notes.txt', Buffer.from('MZ\u0000\u0000binary'))).rejects.toThrow('Unsupported file type');
-  await expect(inspectFile('notes.txt', Buffer.from('PK\u0003\u0004archive'))).rejects.toThrow();
+  expect(await inspectFile(notesName, Buffer.from('Meeting at ten.'))).toBe('text/plain');
+  await expect(inspectFile(notesName, Buffer.from('MZ\u0000\u0000binary'))).rejects.toThrow('Unsupported file type');
+  await expect(inspectFile(notesName, Buffer.from('PK\u0003\u0004archive'))).rejects.toThrow();
 });
 
 async function checkCyclicWorkbook()
@@ -92,11 +103,12 @@ async function rebuildScannedUploads()
   await new BudgetActor(nats.store, 'test').start(2000, 20000, 'personal-default');
   const runner = new ProjectionRunner(db, nats.store, createLogger('files', { level: 'silent' }));
   const app = buildServer(config, { files: options });
-  const headers = { origin: new URL(config.redirectUri).origin, 'content-type': 'application/octet-stream', 'x-file-name': 'notes.txt', 'idempotency-key': 'upload',
+  const headers = { origin: new URL(config.redirectUri).origin, 'content-type': 'application/octet-stream', 'x-file-name': notesName, 'idempotency-key': 'upload',
     cookie: `${config.cookieName}=${encodeSession(config, { sub: 'alice', orgId: 'org', roles: [], authTime: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000)+300 })}` };
   const url = '/api/conversations/conversation/files';
   const closedConversation = 'closed';
   const invitation = 'member.invited';
+  const otherCreator = 'bob';
   const computerStream = 'computer-assistant';
   const conversationStream = 'conversation-conversation';
   const uploadSaved = 'file.uploaded';
@@ -158,7 +170,7 @@ async function rebuildScannedUploads()
     return listBody.parse(response.json());
   }
 
-  function uploadRequest(key: string, payload: Buffer, name = 'notes.txt')
+  function uploadRequest(key: string, payload: Buffer, name = notesName)
   {
     const requestHeaders = {
       ...headers,
@@ -169,29 +181,43 @@ async function rebuildScannedUploads()
   }
   try {
     for (const [subject, type, data] of [
-      ['member-alice', invitation, { memberId: 'alice', invitationId: 'invite', email: 'a@example.test', role: 'member', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' } }],
-      ['member-alice', 'member.joined', { memberId: 'alice', invitationId: 'invite', email: 'a@example.test', role: 'member', displayName: 'Alice' }],
-      ['assistant-assistant', 'assistant.created', { assistantId: 'assistant', ownerId: 'alice', kind: 'personal' }],
-      ['conversation-conversation', 'conversation.created', { conversationId: 'conversation', assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session' }],
+      ['member-alice', invitation, {
+        memberId: 'alice', invitationId: 'invite', email: 'a@example.test',
+        role: MemberRole.Member, invitedBy: 'owner',
+        invitedIdentity: { issuer: config.issuerUrl, sub: 'alice' },
+      }],
+      ['member-alice', 'member.joined', {
+        memberId: 'alice', invitationId: 'invite', email: 'a@example.test',
+        role: MemberRole.Member, displayName: 'Alice',
+      }],
+      ['assistant-assistant', AssistantEventType.Created, {
+        assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal,
+      }],
+      [conversationStream, ConversationEventType.Created, {
+        conversationId: 'conversation', assistantId: 'assistant', createdBy: 'alice',
+        mode: ConversationMode.Assistant,
+      }],
     ] as const) {
       const event = envelope('test', subject, type, data);
-      event.principal = { id: 'alice', kind: 'human' };
+      event.principal = { id: 'alice', kind: principalSchema.shape.kind.enum.human };
       await nats.store.append({ event, expectedSequence: await lastSequence(subject) });
       if (type !== invitation) {
         await auth.handler.handle(event, db);
       }
     }
     const refusedConversations = [
-      ['other', 'bob', 'agent_session'],
-      ['direct', 'alice', 'direct'],
-      [closedConversation, 'alice', 'agent_session'],
+      ['other', otherCreator, ConversationMode.Assistant],
+      ['direct', 'alice', ConversationMode.Colleague],
+      [closedConversation, 'alice', ConversationMode.Assistant],
     ] as const;
     for (const [conversationId, createdBy, mode] of refusedConversations) {
       const data = creationData(conversationId, createdBy, mode);
-      const created = envelope('test', `conversation-${conversationId}`, 'conversation.created', data);
+      const stream = `conversation-${conversationId}`;
+      const created = envelope('test', stream, ConversationEventType.Created, data);
       await nats.store.append({ event: created, expectedSequence: 0 }); await auth.handler.handle(created, db);
-      if (createdBy === 'bob') {
-        const joined = envelope('test', `conversation-${conversationId}`, 'participant.added', { conversationId, participantId: 'alice', addedBy: 'bob' });
+      if (createdBy === otherCreator) {
+        const join = { conversationId, participantId: 'alice', addedBy: otherCreator };
+        const joined = envelope('test', stream, ConversationEventType.ParticipantAdded, join);
         const historicalEvents = [joined];
         await nats.seed(historicalEvents);
         await auth.handler.handle(joined, db);
@@ -199,7 +225,7 @@ async function rebuildScannedUploads()
       if (conversationId === closedConversation) {
         const subject = `participation-${conversationId}`;
         const details = { conversationId, closedBy: 'alice' };
-        const event = envelope('test', subject, 'conversation.closed', details);
+        const event = envelope('test', subject, ConversationEventType.Closed, details);
         await nats.store.append({ expectedSequence: 0, event });
       }
     }
@@ -216,16 +242,16 @@ async function rebuildScannedUploads()
       assert.strictEqual(savedFiles.statusCode, expectedReadStatus);
     }
     for (const [subject, type, data] of [
-      ['team-sales', 'team.created', { teamId: 'sales', name: 'Sales', createdBy: 'alice' }],
+      ['team-sales', teamCreated, { teamId: 'sales', name: 'Sales', createdBy: 'alice' }],
       ['team-sales', 'team.member_added', {
         teamId: 'sales', memberId: 'alice', addedBy: 'alice',
       }],
-      ['assistant-team-sales', 'assistant.created', {
-        assistantId: 'team-sales', ownerId: 'sales', kind: 'team', payingGroupId: 'sales',
+      ['assistant-team-sales', AssistantEventType.Created, {
+        assistantId: 'team-sales', ownerId: 'sales', kind: AssistantKind.Team, payingGroupId: 'sales',
       }],
-      ['conversation-team-session', 'conversation.created', {
+      ['conversation-team-session', ConversationEventType.Created, {
         conversationId: 'team-session', assistantId: 'team-sales', createdBy: 'alice',
-        mode: 'agent_session', payingGroupId: 'sales',
+        mode: ConversationMode.Assistant, payingGroupId: 'sales',
       }],
     ] as const) {
       const event = envelope('test', subject, type, data);
@@ -378,13 +404,25 @@ async function rebuildScannedUploads()
     const { tmpdir } = await import('node:os');
     const { until } = await import('@opencrane/authz/testing');
     const directory = await mkdtemp(`${tmpdir()}/upload-codex-`), computer = await uploadComputer();
-    const key = generateKeyPairSync('ec', { namedCurve: 'P-256', privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
+    const pkcs8 = 'pkcs8';
+    const spki = 'spki';
+    const keyOptions = {
+      namedCurve: 'P-256',
+      privateKeyEncoding: { type: pkcs8, format: 'pem' },
+      publicKeyEncoding: { type: spki, format: 'pem' },
+    } as const;
+    const key = generateKeyPairSync('ec', keyOptions);
     await writeFile(`${directory}/key`, key.privateKey, { mode: 0o600 });
     const tokens = await tokenIssuer({ privateKeyPath: `${directory}/key`, issuer: 'https://upload.test/' });
-    for (const type of ['computer.claimed', 'computer.ready']) {
-      await nats.store.append({ expectedSequence: await lastSequence(computerStream),
-        event: envelope('test', 'computer-assistant', type, { computerId: 'computer', assistantId: 'assistant', generation: 1,
-          ...(type === 'computer.claimed' ? { tokenId: 'token:test' } : { podUid: 'pod' }) }) });
+    const assigned = { computerId: 'computer', assistantId: 'assistant', generation: 1 };
+    const claim = { ...assigned, tokenId: 'token:test' };
+    const ready = { ...assigned, podUid: 'pod' };
+    const changes = [[computerClaimed, claim], [computerReady, ready]] as const;
+    for (const [type, data] of changes)
+    {
+      const expectedSequence = await lastSequence(computerStream);
+      const event = envelope('test', computerStream, type, data);
+      await nats.store.append({ expectedSequence, event });
     }
     const connection = { url: `${computer.url.replace('http:', 'ws:')}/bridge`, computerId: 'computer', assistantId: 'assistant', bearer: computer.credential.value };
     let link = await connectBridge({ ...options }, connection, tokens);
@@ -428,10 +466,10 @@ async function rebuildScannedUploads()
       assert.strictEqual(await computer.read(path), editedPdf);
       assert.strictEqual(await computer.read(path + '.md'), editedText);
       await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'read-pdf', conversationId: 'conversation', text: 'Read the uploaded PDF.' });
-      link.socket.send(JSON.stringify({ type: 'turn', id: 'read-pdf', conversationId: 'conversation', assistantId: 'assistant',
+      link.socket.send(JSON.stringify({ type: turnFrameType, id: 'read-pdf', conversationId: 'conversation', assistantId: 'assistant',
         text: `UPLOAD_PDF_PROOF Read ${path}.md and tell me the project code.`, token: 'preparing', expiresAt: Date.now()+120_000 }));
-      const completedReport = 'agent.turn_completed';
-      const messageReport = 'agent.message_completed';
+      const completedReport = ComputerReportType.TurnCompleted;
+      const messageReport = ComputerReportType.MessageCompleted;
       const inlineTurn = 'read-inline';
       const turnDetails = z.object({ turnId: z.string() });
 
@@ -519,7 +557,7 @@ async function rebuildScannedUploads()
       check.include(JSON.stringify(output), 'Project code: Willow-47.');
       const question = 'What is the project code in the attached PDF?';
       await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: inlineTurn, conversationId: 'conversation', text: question });
-      link.socket.send(JSON.stringify({ type: 'turn', id: inlineTurn, conversationId: 'conversation', assistantId: 'assistant',
+      link.socket.send(JSON.stringify({ type: turnFrameType, id: inlineTurn, conversationId: 'conversation', assistantId: 'assistant',
         text: question, attachments: [{ fileId: file.fileId, name: file.name, mime: file.mime }], token: 'preparing', expiresAt: Date.now()+120_000 }));
       await until(inlineCompleted, 60_000);
       const inlineAnswer = await latestReply();
@@ -563,13 +601,13 @@ it('does not resend acknowledged uploads after reconnect even when workspace byt
   const { envelope } = await import('@opencrane/event-store');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`), server = createServer(), nats = await natsFixture();
 
-  const assistant = envelope('test', 'assistant-assistant', 'assistant.created', {
-    assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+  const assistant = envelope('test', 'assistant-assistant', AssistantEventType.Created, {
+    assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal,
   });
   await nats.store.append({ event: assistant, expectedSequence: 0 });
   const joined = envelope('test', 'member-alice', 'member.joined', {
     memberId: 'alice', email: 'alice@example.test', displayName: 'Alice',
-    role: 'member', invitationId: 'invite-alice',
+    role: MemberRole.Member, invitationId: 'invite-alice',
   });
   await nats.seed([joined]);
   await chatCommand(nats.store, { silo: 'test', memberId: 'alice' }, { id: 'create', conversationId: 'conversation', assistantId: 'assistant' });
@@ -641,7 +679,7 @@ it('refuses encoded macro declarations and encrypted or macro legacy workbooks',
 
 function creationData(conversationId: string, createdBy: string, mode: string) {
   const data = { conversationId, createdBy, mode };
-  if (mode === 'direct') {
+  if (mode === ConversationMode.Colleague) {
     return { ...data, participantIds: [createdBy, 'colleague'] };
   }
   return { ...data, assistantId: 'assistant' };
