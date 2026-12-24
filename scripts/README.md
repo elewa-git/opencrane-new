@@ -49,6 +49,7 @@ Run this from the repository root.
 nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
 nice -n 10 npm run lint:style
+nice -n 10 npm run lint:web-types
 nice -n 10 npm run lint:web-requests
 nice -n 10 npm run lint:contracts -- apps/web/state/tools/tool-changes.ts
 nice -n 10 npm run audit:style -- libs/protocol/main/src
@@ -70,6 +71,11 @@ Use `lint:contracts` to reject both `any` and `unknown` type annotations,
 including casts and nested type arguments. The string literal `'unknown'` is a
 value. It can name an unconfirmed outcome without weakening the type. During
 migration, `lint:style` reports the outstanding count across the repository.
+
+Root lint runs `lint:web-types` for the Web app, state and tests. It checks
+explicit types first, then runs the compiler check in each of the four projects.
+For example, returning `new Map()` can lose the key and value types even when
+the function declares a typed result. Preserve both in the constructor.
 
 Give `audit:types` the TSConfig that compiles the files and optional paths to
 review within it. Run Web tests with `apps/web/tsconfig.spec.json`. Run the

@@ -722,11 +722,17 @@ current socket; the shell does not explicitly disconnect it first. The server ch
 the session and Origin on every WebSocket upgrade.
 
 ```sh
-npm run typecheck -w apps/web
-npm run build -w apps/web
-npm run test -w apps/web
-npm test -- apps/web/test
+nice -n 10 npm run lint:web-types
+nice -n 10 npm run typecheck -w apps/web
+nice -n 10 npm run build -w apps/web
+nice -n 10 npm run test -w apps/web
+nice -n 10 npm test -- apps/web/test
 ```
+
+Root lint checks both explicit and inferred `any` and `unknown` in Web. It loads
+the Web compiler for the app, Angular tests, Node tests and live view fixtures.
+At a network boundary, pass the operation's validator to the reader and return
+its checked output. See the [onboarding reader](state/onboarding/onboarding-reply.ts).
 
 The Angular suite covers components, messages and reconnect timing; the root suite
 checks theme contracts and drives Chromium through the dev proxy into the real server,

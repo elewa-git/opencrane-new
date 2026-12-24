@@ -12,7 +12,7 @@
     "libs/*/*/*"
   ],
   "scripts": {
-    "lint": "npm run lint:code && npm run lint:debt && npm run lint:style && npm run lint:deps && npm run lint:unused && npm run lint:docs && npm run lint:reads && npm run lint:web-requests && npm run lint:event-writers && npm run lint:readmes && npm run lint:jsdoc && npm run lint:links && npm run lint:fixtures && npm run check:package-licences && npm run lint:changelog",
+    "lint": "npm run lint:code && npm run lint:debt && npm run lint:style && npm run lint:web-types && npm run lint:deps && npm run lint:unused && npm run lint:docs && npm run lint:reads && npm run lint:web-requests && npm run lint:event-writers && npm run lint:readmes && npm run lint:jsdoc && npm run lint:links && npm run lint:fixtures && npm run check:package-licences && npm run lint:changelog",
     "typecheck": "npm run typecheck --workspaces && npm run typecheck:package && npm run typecheck:dev-stack",
     "typecheck:package": "tsc --noEmit -p infra/package/tsconfig.json",
     "typecheck:dev-stack": "tsc --noEmit -p infra/dev-stack/tsconfig.json",
@@ -36,6 +36,7 @@
     "lint:docs": "node scripts/check-process-evidence.mjs && node scripts/check-ledger.mjs && npm run check:qualification && markdownlint-cli2 && node scripts/check-public-privacy.mjs",
     "lint:jsdoc": "node scripts/check-jsdoc.mjs",
     "lint:style": "node scripts/check-typescript-style.mjs",
+    "lint:web-types": "npm run lint:contracts -- apps/web && node scripts/audit-inferred-types.mjs --check apps/web/tsconfig.app.json && node scripts/audit-inferred-types.mjs --check apps/web/tsconfig.spec.json && node scripts/audit-inferred-types.mjs --check apps/web/test/tsconfig.json && node scripts/audit-inferred-types.mjs --check apps/web/test/tsconfig.live-view.json",
     "lint:contracts": "node scripts/check-typescript-style.mjs --contracts",
     "audit:style": "node scripts/check-typescript-style.mjs --audit",
     "audit:types": "node scripts/audit-inferred-types.mjs",
