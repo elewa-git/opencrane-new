@@ -106,7 +106,7 @@
     "libs/models/main/src/credential-broker.ts": 1,
     "libs/models/main/src/credential-release.ts": 2,
     "libs/models/main/src/admission/descendant-admission.ts": 2,
-    "libs/tools/catalogue/src/gateway-configuration-worker.ts": 1,
+    "libs/tools/catalogue/src/gateway/configuration-worker.ts": 1,
     "libs/tools/catalogue/src/gateway/gateway-delivery.ts": 2,
     "libs/models/main/src/admission/gateway-generation.ts": 3,
     "libs/models/main/src/grants.ts": 3,

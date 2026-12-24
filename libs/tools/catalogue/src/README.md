@@ -19,7 +19,7 @@ before asking Models to prepare gateway settings.
 - [The facts reader](facts.ts) combines registration and grant records with the publication result.
 - [Tool instances](instances/README.md) covers status, worker reports and stop requests.
 - [gateway-configuration.ts](gateway-configuration.ts) handles the saved publication.
-- [gateway-configuration-worker.ts](gateway-configuration-worker.ts) delivers current settings.
+- [The gateway worker](gateway/configuration-worker.ts) delivers current settings.
 - [mcp-catalogue-watch.ts](mcp-catalogue-watch.ts) checks for changed or expired definitions.
 - [remote-catalogue-watch.ts](remote-catalogue-watch.ts) finds the servers due for another check.
 - [addon-append.ts](addon-append.ts) ties the change to the tool revision the admin reviewed.

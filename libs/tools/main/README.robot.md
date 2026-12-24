@@ -25,6 +25,10 @@ To check the returned tool list, import `discoverInventory` directly from
 workload client to `stopMcpInstanceHandler`.
 
 Import `remoteCatalogueWatch` from `@opencrane/tools-catalogue/remote-watch`.
+Use the [worker](../catalogue/src/gateway/configuration-worker.ts),
+[delivery](../catalogue/src/gateway/gateway-delivery.ts) and
+[renderer](../catalogue/src/gateway/gateway-renderer.ts) directly from
+`@opencrane/tools-catalogue/gateway/worker`, `/delivery` and `/renderer`.
 The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
 `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
 `GatewayRenderSettings`, instance commands and observations, add-on requests

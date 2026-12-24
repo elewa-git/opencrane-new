@@ -1,7 +1,8 @@
+/** @file Deliver the latest saved tool settings while the worker holds the gateway lease. */
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import { history } from '@opencrane/event-store';
 import { gatewayConfigurationCurrent } from '@opencrane/models';
-import { gatewayDelivery } from './gateway/gateway-delivery.ts';
+import { gatewayDelivery } from './gateway-delivery.ts';
 
 type Options = Parameters<typeof gatewayDelivery>[0] & { requireLeader: () => Promise<void> };
 

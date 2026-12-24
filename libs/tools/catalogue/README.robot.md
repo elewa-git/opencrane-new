@@ -236,7 +236,10 @@ rebuilt policy with the live projection; it writes no events or gateway configur
 
 Preparation drops carried members whose source policy or publication is no longer
 current. Delivery refuses any record except the latest saved current one before
-replacing the file. The [Tools worker](src/gateway-configuration-worker.ts) keeps one delivery object and allows no overlapping
+replacing the file. Import the worker, delivery and renderer from
+`@opencrane/tools-catalogue/gateway/worker`, `@opencrane/tools-catalogue/gateway/delivery`
+and `@opencrane/tools-catalogue/gateway/renderer` respectively.
+The [Tools worker](src/gateway/configuration-worker.ts) keeps one delivery object and allows no overlapping
 ticks. Lost observation or receipt replies recover fixed ids on a later probe.
 Leadership is checked before file replacement, probes and receipt appends.
 Delivery requires the root PostgreSQL `Db`, not the connection already holding the
@@ -357,7 +360,7 @@ uses local definitions. Other supported installations use remote discovery.
 The [watch](src/mcp-catalogue-watch.ts) checks each current server.
 It compares the [declared revision](../../events/main/src/mcp-catalogue.ts) without rounding numbers.
 It keeps a new server unavailable until its first successful check.
-The [gateway worker](src/gateway-configuration-worker.ts) checks leadership and
+The [gateway worker](src/gateway/configuration-worker.ts) checks leadership and
 the latest saved request before [delivering the file](src/gateway/gateway-delivery.ts). See the [catalogue timing rules](../../models/main/README.robot.md#catalogue-watch-and-dispatch-holds-48-pr-3b-first-split).
 
 ## Requesting a tool

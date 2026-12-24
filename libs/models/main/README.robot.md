@@ -637,7 +637,7 @@ intents prepare in order even when both were saved before either preparation.
 
 [Tools](../../tools/catalogue/README.robot.md#gateway-preparation) owns the
 [renderer](../../tools/catalogue/src/gateway/gateway-renderer.ts) and the
-[delivery worker](../../tools/catalogue/src/gateway-configuration-worker.ts).
+[delivery worker](../../tools/catalogue/src/gateway/configuration-worker.ts).
 Tools imports the route builders from `@opencrane/models/gateway` and checks
 the [generation and its members](src/admission/gateway-generation.ts) through
 `@opencrane/models/gateway-generation`. The [publication digest](src/publication.ts)

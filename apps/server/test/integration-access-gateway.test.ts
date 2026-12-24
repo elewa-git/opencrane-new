@@ -5,7 +5,7 @@ import { grantStream } from '@opencrane/authz';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { gatewayConfigurationWorker } from '@opencrane/tools';
+import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy, reviewToolPolicy,
   readApproval, decideApproval } from '@opencrane/models';

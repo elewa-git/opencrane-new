@@ -24,7 +24,7 @@ import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';
 import { toolObservation } from '@opencrane/tools-dispatch/observation';
 import { recordAdapterObservation, recordToolObservation } from '../src/tool-dispatch.ts';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';

@@ -1,7 +1,4 @@
 /** @file Expose the tool registration and account operations used by Server and Ops. */
-export { gatewayDelivery } from '@opencrane/tools-catalogue';
-export { renderGatewayConfiguration, type GatewayRenderSettings }
-  from '@opencrane/tools-catalogue';
 export { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue';
 export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { stopMcpInstanceHandler } from '@opencrane/tools-catalogue';
@@ -13,7 +10,6 @@ export { mcpAdminInstanceStop, mcpAdminInstanceChange } from '@opencrane/tools-c
 export { mcpInstanceWorkerRegistration, mcpInstanceObservation }
   from '@opencrane/tools-catalogue';
 export { mcpCatalogueWatch } from '@opencrane/tools-catalogue';
-export { gatewayConfigurationWorker } from '@opencrane/tools-catalogue';
 export { requestAddon, decideAddon } from '@opencrane/tools-catalogue';
 export { installMemoryPolicy } from '@opencrane/tools-catalogue';
 export { readCurrentCompanyProfile } from '@opencrane/tools-accounts';

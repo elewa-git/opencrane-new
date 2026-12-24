@@ -21,7 +21,8 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { connectEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
 import { connectProjectionDb, type Db } from '@opencrane/projections';
-import { gatewayConfigurationWorker, oauthConfigurationFromFile } from '@opencrane/tools';
+import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
+import { oauthConfigurationFromFile } from '@opencrane/tools';
 import { personalOAuthRefresh } from '@opencrane/tools';
 import type { BudgetActor } from '@opencrane/models/budget-actor';
 import { ingestUsage,

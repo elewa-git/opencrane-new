@@ -9,6 +9,9 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./gateway/worker": "./src/gateway/configuration-worker.ts",
+    "./gateway/delivery": "./src/gateway/gateway-delivery.ts",
+    "./gateway/renderer": "./src/gateway/gateway-renderer.ts",
     "./access-changes": "./src/policy/access-changes.ts",
     "./access-reads": "./src/policy/access-reads.ts",
     "./explanation": "./src/policy/tool-explanation.ts",

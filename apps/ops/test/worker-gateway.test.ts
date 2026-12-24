@@ -9,7 +9,7 @@ import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { connectProjectionDb } from '@opencrane/projections';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { publicationEntry, readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

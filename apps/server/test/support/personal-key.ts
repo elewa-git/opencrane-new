@@ -15,7 +15,7 @@ import { publishToolPolicy, readToolPolicy, reviewToolPolicy }
   from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { gatewayDelivery } from '@opencrane/tools';
+import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { prepareGatewayConfiguration } from '@opencrane/models';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
