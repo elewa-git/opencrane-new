@@ -31,6 +31,10 @@ conditions, keeping each expected result with its scenario.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
+- [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
+  available to tests that look for private details in another member's chat.
+- [socket-inbox.ts](socket-inbox.ts) checks each message with the validator
+  for that connection. Tests inspect the checked fields in arrival order.
 - [socket-close.ts](socket-close.ts) checks the code and reason when a WebSocket closes.
 - [process.ts](process.ts) starts Server and reads its output. Pass a validator to
   `parseJsonLines` to collect only the checked fields needed by a test.

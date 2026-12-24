@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events';
+import { computerTurnStartedDataSchema, readConversationProse } from '@opencrane/events';
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
@@ -6,13 +6,17 @@ import { writeFile } from 'node:fs/promises';
 import { tokenIssuer } from '@opencrane/auth';
 import { bridgeChannel } from '../../computer/test/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
-import { WebSocket, WebSocketServer } from 'ws';
+import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
 import { watchBridges } from '../src/chat/bridge.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
+import { computerFrameSchema } from '@opencrane/conversations';
+import { assistantReply, type AssistantReply, conversationList,
+  threadRequest } from './support/shared-assistant-messages.ts';
+import { socketInbox } from './support/socket-inbox.ts';
 import { socketClose } from './support/socket-close.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -57,7 +61,7 @@ const grants = [{ resourceType: 'model', resourceId: 'gpt-6.1-sol' }];
 const creation = { commandId: 'create-shared', assistantId: 'team-shared', groupId: 'sales', payingGroupId: 'sales',
   name: 'Sales assistant', grants };
 
-async function append(subject: string, type: string, data: unknown, apply = true) {
+async function append(subject: string, type: string, data: z.core.util.JSONType, apply = true) {
   const record = envelope('test', subject, type, data, `shared-fixture-${++counter}`);
   record.source = 'opencrane-server';
   if (type === 'silo.owner_bootstrapped') {
@@ -78,7 +82,7 @@ async function memberId(_silo: string, _issuer: string, sub: string) {
   await delayIdentity?.();
   return sub;
 }
-function request(method: 'GET' | 'POST', url: string, payload?: unknown, sub = 'owner') {
+function request(method: 'GET' | 'POST', url: string, payload?: z.core.util.JSONType, sub = 'owner') {
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: sessionCookie(config, { sub, orgId: 'org-test',
@@ -103,7 +107,7 @@ async function initialise() {
     memberId: 'bootstrap-owner', role: 'owner', email: 'first@example.test',
     displayName: 'First owner', identity: { issuer: config.issuerUrl, sub: 'bootstrap-owner' },
   });
-  for (const [id, role] of [['owner', 'owner'], ['alice', 'member'], ['bob', 'member']]) {
+  for (const [id, role] of [['owner', 'owner'], ['alice', 'member'], ['bob', 'member']] as const) {
     await append(`member-${id}`, 'member.invited', { memberId: id, role,
       email: `${id}@example.test`, invitedBy: 'owner', invitationId: `invite-${id}`,
       invitedIdentity: { issuer: config.issuerUrl, sub: id } });
@@ -258,9 +262,7 @@ it('refuses cross-member reads and resumption even with a conversation participa
 async function listsSharedAssistantKindWithoutConfiguration() {
   const response = await request('GET', '/api/conversations', undefined, 'bob');
   expect(response.statusCode).toBe(200);
-  const listResponse = z.object({
-    rows: z.array(z.record(z.string(), z.unknown())),
-  }).parse(response.json());
+  const listResponse = conversationList.parse(response.json());
   const row = listResponse.rows[0];
   expect(row).toMatchObject({ conversationId: 'bob', assistantKind: 'team' });
   expect(row).not.toHaveProperty('sessionConfiguration');
@@ -282,7 +284,7 @@ async function refusesPrivateWebSocketRead() {
     cookie: sessionCookie(config, session).cookie };
   const socket = new WebSocket(`${address.replace('http:', 'ws:')}/ws`, { headers });
   const messages: string[] = [];
-  function collect(raw: unknown) {
+  function collect(raw: RawData) {
     messages.push(z.instanceof(Buffer).parse(raw).toString());
   }
   function closed(resolve: () => void) {
@@ -298,7 +300,7 @@ async function refusesPrivateWebSocketRead() {
     const [code] = await closure;
     expect(code).toBe(1008);
     expect(messages).toHaveLength(1);
-    expect(JSON.parse(messages[0]!)).toMatchObject({ type: 'refused' });
+    expect(computerFrameSchema.parse(JSON.parse(messages[0]!))).toMatchObject({ type: 'refused' });
     expect(messages.join(' ')).not.toContain('Private request from alice');
   } finally {
     socket.terminate();
@@ -517,15 +519,18 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
     });
   }
   const server = createServer();
-  const executedThreads: unknown[] = [];
+  const executedThreads: string[] = [];
   let threadCount = 0;
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc<Params>(method: string, params: Params) {
     if (method === 'thread/start') {
       threadCount++;
       return Promise.resolve({ thread: { id: `${prefix}-thread-${threadCount}`,
         ephemeral: true, path: null, environments: [] } });
     }
-    if (method === 'turn/start') executedThreads.push(params['threadId']);
+    if (method === 'turn/start') {
+      const input = threadRequest.parse(params);
+      executedThreads.push(input.threadId);
+    }
     return Promise.resolve({});
   }
   async function grant() {}
@@ -552,11 +557,12 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
   const link = await connectBridge(chat, connection, tokens);
   const sent = vi.spyOn(link.socket, 'send');
   function acknowledgements() {
-    const frames: Record<string, unknown>[] = [];
-    for (const call of sent.mock.calls) {
-      if (typeof call[0] !== 'string') continue;
-      const frame = z.record(z.string(), z.unknown()).parse(JSON.parse(call[0]));
-      if (frame['type'] === 'ack') frames.push(frame);
+    const frames: AssistantReply[] = [];
+    for (let index = 0; index < sent.mock.calls.length; index++) {
+      const message = z.string().safeParse(sent.mock.calls[index]![0]);
+      if (!message.success) continue;
+      const frame = assistantReply.parse(JSON.parse(message.data));
+      if (frame.type === 'ack') frames.push(frame);
     }
     return frames;
   }
@@ -622,9 +628,9 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
       const failures = lifecycle.filter(failedAlice);
       expect(failures).toHaveLength(1);
       function startedAlice(row: typeof lifecycle[number]) {
-        const data = z.record(z.string(), z.unknown()).parse(row.event.data);
-        return row.event.type === 'computer.turn_started'
-          && data['turnId'] === `message-${prefix}-alice`;
+        if (row.event.type !== 'computer.turn_started') return false;
+        const data = computerTurnStartedDataSchema.parse(row.event.data);
+        return data.turnId === `message-${prefix}-alice`;
       }
       expect(lifecycle.some(startedAlice)).toBe(false);
     }
@@ -853,13 +859,10 @@ async function privateServerFixture(name: string, personal = false) {
   const server = createServer();
   const websocketServer = new WebSocketServer({ server });
   let computerSocket!: WebSocket;
-  const frames: Record<string, unknown>[] = [];
-  function collect(raw: Buffer) {
-    frames.push(z.record(z.string(), z.unknown()).parse(JSON.parse(raw.toString())));
-  }
+  const { frames, receive } = socketInbox(assistantReply);
   function connected(socket: WebSocket) {
     computerSocket = socket;
-    socket.on('message', collect);
+    socket.on('message', receive);
   }
   websocketServer.on('connection', connected);
   server.listen(0, '127.0.0.1');
@@ -870,7 +873,8 @@ async function privateServerFixture(name: string, personal = false) {
     url: `ws://127.0.0.1:${address.port}/bridge` }, tokens);
   let sequence = 0;
   const previous = new Map<string, number>();
-  async function report(member: string, turnId: string, type: string, extra: Record<string, unknown> = {}) {
+  async function report(member: string, turnId: string, type: string,
+    extra: Record<string, z.core.util.JSONType> = {}) {
     const conversationId = z.string().parse(extra['conversationId'] ?? `${name}-${member}`);
     const value = { sequence: ++sequence, previousSequence: previous.get(conversationId) ?? 0,
       conversationId, turnId, assistantId, requesterId: member, type, ...extra };
@@ -997,7 +1001,7 @@ const readsLongPrivateContextOnlyAfterTheTurn = async () => {
   try {
     await test.post('alice', 'long-first');
     const content = ({ utterance: 'delta' });
-    const events = [];
+    const events: ReturnType<typeof envelope>[] = [];
     for (let index = 0; index < 400; index++) {
       const event = envelope('test', 'conversation-long-context-alice', 'agent.message_delta', {
         conversationId: 'long-context-alice', turnId: 'long-first', messageId: 'reply',

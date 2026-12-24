@@ -1,4 +1,6 @@
 import { once } from 'node:events';
+import { computerFrameSchema } from '@opencrane/conversations';
+import { socketInbox } from './support/socket-inbox.ts';
 import { socketClose } from './support/socket-close.ts';
 import { createServer } from 'node:http';
 
@@ -23,6 +25,13 @@ import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { readyBridgePass } from '../src/chat/bridge-control.ts';
 
 
+const gateFields = z.object({ gate: z.json().optional() });
+const gateFrame = computerFrameSchema.and(gateFields);
+type GateFrame = z.output<typeof gateFrame>;
+
+// Include deliberately malformed fields when checking that the computer refuses a receipt.
+type ProofChanges = Record<string, z.core.util.JSONType>;
+
 let cleanup = async () => {};
 afterEach(async function closeFixture() {
   await cleanup();
@@ -41,12 +50,8 @@ async function setup(real = false, stopExecution?: StopExecution,
   computer.socket.terminate();
   const server = createServer();
   const sockets = new WebSocketServer({ server });
-  const frames: Record<string, unknown>[] = [];
+  const { frames, receive } = socketInbox(gateFrame);
   const peers: WebSocket[] = [];
-  function receive(bytes: Buffer) {
-    const frame = z.record(z.string(), z.unknown()).parse(JSON.parse(bytes.toString()));
-    frames.push(frame);
-  }
   function connected(peer: WebSocket) {
     peers.push(peer);
     peer.on('message', receive);
@@ -60,7 +65,7 @@ async function setup(real = false, stopExecution?: StopExecution,
   const options = { store: nats.store, silo: 'test', stopExecution };
   const input = { url, computerId: 'computer', assistantId: 'assistant', bearer: 'test' };
   const links: Awaited<ReturnType<typeof connectBridge>>[] = [];
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: z.core.util.JSONType) {
     await nats.seed([envelope('test', subject, type, data)]);
   }
   cleanup = close;
@@ -73,7 +78,7 @@ async function setup(real = false, stopExecution?: StopExecution,
   const intent = { ...ready, conversationId: 'chat', requesterId: 'alice',
     requesterEventId: 'first', takeoverId: 'takeover', leaseId: 'takeover',
     affectedTurnIds: ['second', 'first'], reason: 'requester_requested' };
-  async function save(changes = {}) {
+  async function save(changes: { affectedTurnIds?: string[] } = {}) {
     await append('computer-assistant', 'takeover.requested', { ...intent, ...changes });
   }
   async function connect(withIssuer = true) {
@@ -132,14 +137,14 @@ async function setup(real = false, stopExecution?: StopExecution,
   return { ...options, computer, frames, peers, ready, append, save, connect, startDeadline, close, url };
 }
 
-function quiet(changes = {}) {
+function quiet(changes: ProofChanges = {}) {
   return { type: 'bridge_quiet', takeoverId: 'takeover', generation: 1,
     affectedTurnIds: ['first', 'second'], epoch: 'first-epoch', interruptedTurnIds: ['first'],
     preparingTurnIds: [], runningTurnIds: [], loadedThreadIds: [], heldApprovalIds: [],
     executorProof: 'unavailable', browserProof: 'unavailable', ...changes };
 }
-function isGate(frame: Record<string, unknown>) { return frame['type'] === 'bridge_gate'; }
-function frameType(frame: Record<string, unknown>) { return frame['type']; }
+function isGate(frame: GateFrame) { return frame.type === 'bridge_gate'; }
+function frameType(frame: GateFrame) { return frame.type; }
 
 async function realReceipt() {
   const test = await setup(true);
@@ -168,11 +173,11 @@ async function firstOnReconnect() {
     await link.control.send();
     function resumed() { return test.frames.length >= 2; }
     await until(resumed);
-    expect(test.frames[0]?.['type']).toBe('bridge_gate');
-    expect(test.frames[1]?.['type']).toBe('resume');
+    expect(test.frames[0]?.type).toBe('bridge_gate');
+    expect(test.frames[1]?.type).toBe('resume');
     const gates = test.frames.filter(isGate);
     expect(gates.length).toBe(1);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.['gate'], test.computer.gateIdentity);
+    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
     link.socket.terminate();
@@ -188,7 +193,7 @@ const invalidReceipts = [
   { interruptedTurnIds: ['foreign'] }, { executorProof: 'quiet' }, { browserProof: 'quiet' },
   { extra: true }, { epoch: '' },
 ];
-async function refusesReceipt(changes: Record<string, unknown>, previous = false, saved = true) {
+async function refusesReceipt(changes: ProofChanges, previous = false, saved = true) {
   const test = await setup();
   if (saved) await test.save();
   const before = await test.store.head('computer-assistant');
@@ -207,7 +212,7 @@ async function refusesReceipt(changes: Record<string, unknown>, previous = false
   expect(link.control.receipt).toBeUndefined();
   expect(await test.store.head('computer-assistant')).toBe(before);
 }
-async function forgedReceipt(changes: Record<string, unknown>) {
+async function forgedReceipt(changes: ProofChanges) {
   await refusesReceipt(changes);
 }
 it.each(invalidReceipts)('refuses a forged receipt %j without saving it', forgedReceipt);
@@ -301,7 +306,7 @@ async function watchesIdle(mode: string) {
     if (mode === 'connected') {
       function resumed() { return test.frames.length > 0; }
       await until(resumed, 2000);
-      expect(test.frames[0]?.['type']).toBe('resume');
+      expect(test.frames[0]?.type).toBe('resume');
       await test.save();
     }
     function gated() { return test.frames.some(isGate); }
@@ -309,7 +314,7 @@ async function watchesIdle(mode: string) {
     await until(gated, 2000);
     expect(performance.now() - start).toBeLessThan(2000);
     if (mode === 'connected') return;
-    expect(test.frames[0]?.['type']).toBe('bridge_gate');
+    expect(test.frames[0]?.type).toBe('bridge_gate');
     const peer = test.peers[0]!;
     peer.close(mode === 'refused' ? 1008 : 1000, 'Computer refused');
     await delay(750);
@@ -387,7 +392,7 @@ async function gateDuringSlowChat(connected: boolean) {
     await until(gated, 2000);
     expect(performance.now() - start).toBeLessThan(2000);
     const gate = test.frames.find(isGate);
-    const binding = requireBridgeGateAuthority(gate?.['gate'], test.computer.gateIdentity);
+    const binding = requireBridgeGateAuthority(gate?.gate, test.computer.gateIdentity);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1, affectedTurnIds: [] });
     expect(test.frames.filter(isGate)).toHaveLength(1);
   } finally {
@@ -402,7 +407,7 @@ it.each([false, true])(
   'sends a verified gate within two seconds while chat is held for 2300 ms, connected: %s',
   gateDuringSlowChat);
 
-function isResume(frame: Record<string, unknown>) { return frame['type'] === 'resume'; }
+function isResume(frame: GateFrame) { return frame.type === 'resume'; }
 
 async function gateDuringReplay(savedBefore: boolean) {
   const test = await setup();
@@ -423,7 +428,7 @@ async function gateDuringReplay(savedBefore: boolean) {
     function gated() { return test.frames.some(isGate); }
     await until(gated, 500);
     expect(test.frames.map(frameType)).toEqual(['bridge_gate']);
-    const binding = requireBridgeGateAuthority(test.frames[0]?.['gate'], test.computer.gateIdentity);
+    const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
     expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
       affectedTurnIds: ['first', 'second'] });
   } finally {
@@ -458,7 +463,7 @@ async function gateAfterTurnCloses() {
   await until(resumed, 2000);
   expect(changed).toBe(true);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  const binding = requireBridgeGateAuthority(test.frames[0]?.['gate'], test.computer.gateIdentity);
+  const binding = requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
   expect(binding).toEqual({ takeoverId: 'takeover', generation: 1,
     affectedTurnIds: ['first', 'second'] });
 }
@@ -503,7 +508,7 @@ async function gateSigningDuringReplay() {
   function resumed() { return test.frames.some(isResume); }
   await until(resumed, 2000);
   expect(test.frames.map(frameType)).toEqual(['bridge_gate', 'resume']);
-  requireBridgeGateAuthority(test.frames[0]?.['gate'], test.computer.gateIdentity);
+  requireBridgeGateAuthority(test.frames[0]?.gate, test.computer.gateIdentity);
 }
 it('waits for one in-flight gate when intent arrives during report replay',
   gateSigningDuringReplay);
@@ -532,7 +537,7 @@ async function savesPausing(phase: 'pausing' | 'paused') {
     takeoverId: 'takeover', affectedTurnIds: ['first', 'second'] });
   await link.control.send();
   const rebuilt = computerSummary.empty();
-  const types = [];
+  const types: string[] = [];
   for await (const row of test.store.readStream('computer-assistant')) {
     computerSummary.add(rebuilt, row);
     types.push(row.event.type);
@@ -552,13 +557,13 @@ const badStops = [
   { executionInventory: ['process'] }, { quietProof: 'partial' },
   { controlEnabled: true }, { rawOutput: 'protected-process' },
 ];
-function stopped(input: StopInput, changes = {}) {
+function stopped(input: StopInput, changes: ProofChanges = {}) {
   const { computerId: _computer, ...binding } = input;
   return { kind: 'executor_stop', ...binding, epoch: 'supervisor-epoch',
     executionQuiet: true, executionInventory: [], desktopInventory: [], quietProof: 'unavailable',
     controlEnabled: false, ...changes };
 }
-async function refusesStop(changes: Record<string, unknown>) {
+async function refusesStop(changes: ProofChanges) {
   const completed = Promise.withResolvers<void>();
   function stop(input: StopInput) {
     completed.resolve();
@@ -638,7 +643,7 @@ async function recoversTransition(fault: string, phase = 'pausing') {
   }
   await until(pausing);
   await reconnected.control.settled();
-  const transitions = [];
+  const transitions: string[] = [];
   for await (const row of test.store.readStream('computer-assistant')) {
     if (row.event.type.startsWith('takeover.')) transitions.push(row.event.type);
   }
@@ -745,7 +750,7 @@ const badAcceptances = [
   { takeoverId: 'old-takeover' }, { generation: 2 }, { affectedTurnIds: ['first'] },
   { affectedTurnIds: ['second', 'first'] }, { epoch: '' }, { extra: true },
 ];
-async function refusesAcceptance(changes: Record<string, unknown>, saved = true) {
+async function refusesAcceptance(changes: ProofChanges, saved = true) {
   const stops: StopInput[] = [];
   function stop(input: StopInput) {
     stops.push(input);
@@ -767,7 +772,7 @@ async function refusesAcceptance(changes: Record<string, unknown>, saved = true)
   expect(stops).toEqual([]);
   expect(await test.store.head('computer-assistant')).toBe(before);
 }
-async function forgedAcceptance(changes: Record<string, unknown>) {
+async function forgedAcceptance(changes: ProofChanges) {
   await refusesAcceptance(changes);
 }
 it.each(badAcceptances)('refuses a forged or old acceptance %j before root stop',
@@ -781,7 +786,7 @@ async function recoversPaused(fault: string) {
 it.each(['before', 'after'])('recovers one paused event after %s append interruption',
   recoversPaused);
 
-async function requiresCurrentQuiet(changes: Record<string, unknown> | undefined) {
+async function requiresCurrentQuiet(changes: ProofChanges | undefined) {
   function stop(input: StopInput) {
     return Promise.resolve(stopped(input, { quietProof: 'complete' }));
   }
@@ -848,7 +853,7 @@ async function heldProofDeadline(phase: 'requested' | 'pausing', elapsed: number
   await link.control.settled();
   const sends = vi.spyOn(link.socket, 'send');
   const rebuilt = computerSummary.empty();
-  const outcomes = [];
+  const outcomes: string[] = [];
   for await (const row of test.store.readStream('computer-assistant')) {
     computerSummary.add(rebuilt, row);
     if (row.event.type === 'takeover.paused' || row.event.type === 'takeover.failed') {
@@ -923,7 +928,7 @@ async function racesConditionalOutcomes(pausedFirst: boolean) {
     releasePaused.resolve();
     await link.control.settled();
   }
-  const outcomes = [];
+  const outcomes: string[] = [];
   for await (const row of test.store.readStream('computer-assistant')) {
     if (row.event.type === 'takeover.paused' || row.event.type === 'takeover.failed') {
       outcomes.push(row.event.type);
@@ -1076,8 +1081,8 @@ async function gatesBeforeApprovalWake(withIssuer: boolean) {
   function replied() {
     return test.frames.some(isSettlement);
   }
-  function isSettlement(frame: Record<string, unknown>) {
-    return frame['type'] === 'approval_settled';
+  function isSettlement(frame: GateFrame) {
+    return frame.type === 'approval_settled';
   }
   await until(replied);
   expect(test.frames.map(frameType)).toEqual(['resume', 'bridge_gate', 'approval_settled']);

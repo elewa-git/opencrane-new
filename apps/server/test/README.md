@@ -25,6 +25,8 @@ progress. Other cases exercise the server's connection to a computer.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
 - [Saved messages](chat-message-facts.test.ts) check the session default and malformed fields.
 - [Computer messages](computer-frame.test.ts) keep unexpected fields visible to strict checks.
+- [Socket messages](socket-inbox.test.ts) check that the test listener keeps the
+  validator's output and rejects invalid messages before adding them to the list.
 - [Private replies](private-output-cleanup.test.ts) check that a disconnect clears pending output.
 - [personal-plan.test.ts](personal-plan.test.ts) checks private plan status and usage.
 - [personal-plan-turn.test.ts](personal-plan-turn.test.ts) checks the first test reply, refusals,
