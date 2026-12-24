@@ -11,6 +11,9 @@ progress. Other cases exercise the server's connection to a computer.
 
 ## Main files
 
+[Audit history](audit/README.md) checks what administrators can see about
+requests, dispatch attempts and how uncertain costs were settled.
+
 - [File inspection](inspection/README.md) checks worker deadlines and safe refusals.
 - [Survey replies](survey/README.md) describe what the HTTP tests expect after saving or
   revising answers.

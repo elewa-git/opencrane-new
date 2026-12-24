@@ -20,8 +20,8 @@ import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-reco
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
-import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { buildServer } from '../../src/server.ts';
+import { testAuthConfig } from '../support/test-auth-config.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const canary = 'private-arguments-upstream-reply-credential-canary';

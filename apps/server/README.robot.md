@@ -2053,7 +2053,7 @@ result id when the row reaches conversation history.
 Saved tool starts and observations use these same list and detail routes and metadata
 fields. The [audit projection contract](../../libs/projections/main/README.robot.md) explains
 their status meanings and the required replay for existing installations.
-`test/audit-dispatch.test.ts` checks these reads with real NATS, PostgreSQL and OpenFGA.
+`test/audit/audit-dispatch.test.ts` checks these reads with real NATS, PostgreSQL and OpenFGA.
 Decision and observed outcome are separate. An allowed request
 with a saved tool start but no saved dispatch outcome reads `unknown`, even if a
 generic effect reports success. The outcome filter and rebuild preserve this result. The
@@ -6326,7 +6326,7 @@ row `reservedCents` and `settledCents`. It keeps the decision and execution outc
 This response rule also applies to admins reading their own conversation history.
 Current Owner/Admin and private-conversation checks are unchanged. Every list or detail
 load finishes before one access check, including failed loads.
-`test/audit-resolution.test.ts` uses disposable NATS, PostgreSQL and OpenFGA to
+`test/audit/audit-resolution.test.ts` uses disposable NATS, PostgreSQL and OpenFGA to
 check competing operators, strict attribution, replay, zero, bounded paging,
 private conversation refusal and removal/demotion during successful or failed reads.
 An ordinary requester and a demoted admin retain conversation access before and after
@@ -6418,7 +6418,7 @@ Old, malformed or failed accounting reads give `unavailable`, without money.
 There is no event-history or effect-list fallback. GET and replay never settle,
 release, read an upstream service or dispatch work.
 
-`test/audit-resolution.test.ts` checks pending settlement, zero release, late and
+`test/audit/audit-resolution.test.ts` checks pending settlement, zero release, late and
 conflicting evidence, exact joins, rebuilds, access changes during accounting reads,
 and participant privacy. Overview, screens and fresh-install qualification remain
  outside this change; fresh-install qualification is NOT RUN.
