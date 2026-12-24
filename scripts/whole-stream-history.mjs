@@ -246,6 +246,31 @@ function traceTransfers(request, base)
   return transfers;
 }
 
+/** Recognise only the earlier replacement of two inline platforms by the registration check. */
+function preparedImageInputs(first, old)
+{
+  if (first.previous !== 'apps/ops/src/hosted-image-inputs.ts' ||
+      first.file !== 'apps/ops/src/dispatcher/hosted-image-inputs.ts' || old.count !== 1)
+    return false;
+  const choices = "platform: z.enum(['linux/amd64', 'linux/arm64'])";
+  if (!old.content.includes(choices))
+    return false;
+  const binding = "import { hostedImagePlatformSchema } from " +
+    "'@opencrane/events-tools-registration/platform';";
+  const source = ts.createSourceFile(first.file, first.content, ts.ScriptTarget.Latest, true);
+
+  /** A comment or an import with the same name from another module cannot supply the check. */
+  function importsPlatform(statement)
+  {
+    return ts.isImportDeclaration(statement) && statement.getText(source) === binding;
+  }
+
+  if (!source.statements.some(importsPlatform))
+    return false;
+  const prepared = old.content.replace(choices, 'platform: hostedImagePlatformSchema');
+  return sameImplementation(binding + '\n' + prepared, first.content);
+}
+
 /** Keep strict comparisons for all moves, then consume only the original allowance. */
 export function consumesCommittedMove(request)
 {
@@ -259,7 +284,7 @@ export function consumesCommittedMove(request)
     return false;
   // A reviewed type extraction can precede the move. originalPath checks the move itself.
   if (!sameMovedModule(first.previous, old.content, first.file, first.content) &&
-      !request.matchesPreparedReader(request, first, old))
+      !preparedImageInputs(first, old) && !request.matchesPreparedReader(request, first, old))
     return false;
   if (!sameCount(request, base, transfers) || !sameReads(request, base, transfers))
     return false;
