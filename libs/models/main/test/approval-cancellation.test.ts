@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -20,8 +21,15 @@ const subject = grantStream('mcp_server', request.serverId);
 const revocation = { resourceType: 'mcp_server', resourceId: request.serverId,
   granteeId: 'alice', granteeKind: 'member', revokedBy: 'owner' };
 
-function changedEvent(change: { requestPosition?: number; silo?: string; type?: string;
-  data?: object }) {
+type GrantChange = {
+  requestPosition?: number;
+  silo?: string;
+  type?: string;
+  data?: EventPayload;
+};
+
+function changedEvent(change: GrantChange)
+{
   return envelope(change.silo ?? 'test', subject, change.type ?? 'grant.revoked',
     change.data ?? revocation);
 }

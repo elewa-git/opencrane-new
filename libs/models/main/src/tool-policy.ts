@@ -1,4 +1,5 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
@@ -134,7 +135,7 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
 async function savedToolPolicyResult(store: EventStore, silo: string, memberId: string,
   serverId: string, command: { commandId: string; expectedSequence: number },
   type: 'mcp.tool_mode_set' | 'mcp.server_reviewed' | 'mcp.server_published',
-  payload: Record<string, unknown>,
+  payload: EventPayload,
   rows: StoredEvent[], sequence: number) {
   // Read the stored event so broker deduplication cannot confirm a different save.
   const saved = await store.readEvent(sequence, performance.now() + 10_000);
@@ -267,7 +268,7 @@ async function loadToolModeChange(store: EventStore, silo: string, memberId: str
 }
 
 export async function saveToolCommand(store: EventStore, binding: Binding, memberId: string,
-  serverId: string, type: string, payload: Record<string, unknown>,
+  serverId: string, type: string, payload: EventPayload,
   command: { commandId: string; expectedSequence: number }, rows: StoredEvent[], valid: boolean,
   expiresAt = Infinity) {
   const auth = memberAuthorisation(binding);
