@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { catalogueDigest, toolReviewDigest, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
@@ -67,7 +68,7 @@ const invalidReviews = [null, {}, { ...review, action: '' }, { ...review, action
   { ...review, extra: 'credential-canary' }];
 it.each(invalidReviews)('excludes only the tool with malformed approval details %j', rejectsReview);
 
-function event(type: string, data: Record<string, unknown>) {
+function event(type: string, data: EventPayload) {
   return { ...envelope('test', 'mcp-fixture', type, data),
     principal: { kind: 'human' as const, id: 'admin' } };
 }

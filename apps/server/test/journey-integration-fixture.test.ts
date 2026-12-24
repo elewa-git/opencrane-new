@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { it, onTestFinished } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { databases } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
@@ -29,7 +30,7 @@ async function fixture(originalRemote = false) {
   await mcpCatalogue.create(db);
   const serverId = 'journey-rows';
   const subject = `mcp-${serverId}`;
-  async function append(type: string, data: unknown) {
+  async function append(type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     event.principal = { kind: 'human', id: 'owner' };
     const expectedSequence = await nats.store.head(subject);
@@ -38,7 +39,7 @@ async function fixture(originalRemote = false) {
     assert.equal(result.status, 'appended');
     await mcpCatalogue.apply(db, event, result.sequence);
   }
-  let registration: Record<string, unknown>;
+  let registration: EventPayload;
   registration = journeyIntegrationRegistration(serverId);
   if (originalRemote) {
     registration = { serverId, kind: 'remote', locator: 'https://mcp.example.test/mcp',

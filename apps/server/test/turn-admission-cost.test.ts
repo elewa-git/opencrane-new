@@ -2,6 +2,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models';
@@ -28,7 +29,7 @@ async function admissionGrowth(longChat: boolean) {
     const credentials = computerCredentials(store, tokens, 'test');
 
     const positions = new Map<string, number>();
-    async function append(subject: string, type: string, data: unknown, id: string) {
+    async function append(subject: string, type: string, data: EventPayload, id: string) {
       const event = envelope('test', subject, type, data, id);
       const command = { event, expectedSequence: positions.get(subject) ?? 0,
         historyChecked: true as const };

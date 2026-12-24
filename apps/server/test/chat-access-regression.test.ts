@@ -1,6 +1,7 @@
 /* eslint max-lines: ["error", { max: 2706, skipBlankLines: true, skipComments: true }] */
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 // Regression probes for turn activity during reads and long agent sessions.
@@ -94,7 +95,7 @@ async function fixture(countChecks = false) {
     throw new Error('Reads must not scan a file');
   }
   const app = buildServer(config, { chat: options, memberReads: options, files: { ...options, objects, scan: unusedScan } });
-  async function append(subject: string, type: string, data: unknown, iam = true) {
+  async function append(subject: string, type: string, data: EventPayload, iam = true) {
     const event = envelope('test', subject, type, data);
     let actorId = 'alice';
     if (type === 'member.joined') actorId = subject.slice('member-'.length);
@@ -246,7 +247,7 @@ async function readsApprovalsDuringToolProgress(type: string) {
     yield* originalRead(...args);
     if (args[0] !== 'member-alice' || injected) return;
     injected = true;
-    const data: Record<string, unknown> = { conversationId: 'tool-chat',
+    const data: Record<string, string> = { conversationId: 'tool-chat',
       turnId: 'tool-chat-turn', callId: 'call_1', serverId: 'fixture', toolName: 'write' };
     if (type === 'agent.native_consent_refused') {
       delete data['callId'];
@@ -914,7 +915,7 @@ const unchangedAccessEvents = [
   { subject: 'ownership-test', type: 'ownership.seeded', data: { ownerIds: ['alice'] } },
 ];
 
-type AccessEvent = { subject: string; type: string; data: unknown };
+type AccessEvent = { subject: string; type: string; data: EventPayload };
 it.each(unchangedAccessEvents)('keeps HTTP reads authorised during $type', readDuringActivity, 120_000);
 
 async function readDuringActivity(event: AccessEvent) {
@@ -1080,7 +1081,7 @@ async function manyConversations() {
       const conversationId = `session-${index}`;
       const owner = index < 30 ? 'alice' : 'bob';
 
-      let data: unknown = {
+      let data: EventPayload = {
         conversationId, createdBy: owner, mode: 'agent_session', assistantId: 'assistant',
       };
       if (index >= 120) {

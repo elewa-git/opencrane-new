@@ -3,6 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
@@ -28,7 +29,9 @@ let runner: ProjectionRunner;
 let db: ReturnType<typeof pgDb>;
 let auth: ReturnType<typeof memberAuthorisation>;
 
-function saved(type: string, id: string, data: Record<string, unknown>, actor = 'owner') {
+type MembershipFields = EventPayload & { memberId?: string };
+
+function saved(type: string, id: string, data: MembershipFields, actor = 'owner') {
   let subject = 'ownership-test';
   if (type.startsWith('member.')) subject = `member-${String(data['memberId'])}`;
   const event = envelope('test', subject, type, data, `${canary}-${id}`);

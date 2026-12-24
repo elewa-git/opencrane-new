@@ -1,4 +1,5 @@
 import { completeWelcome } from './support/completed-welcome.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { BudgetActor } from '@opencrane/models';
 import { WebSocket } from 'ws';
@@ -38,7 +39,7 @@ let runner: ProjectionRunner;
 let directory: string;
 let chat: NonNullable<Parameters<typeof buildServer>[1]>['chat'];
 let counter = 0;
-export type AuthorisedFixtureOptions = Pick<AppendEventOptions, 'subject' | 'type' | 'data'>;
+export type AuthorisedFixtureOptions = Pick<AppendEventOptions, 'subject' | 'type'> & { data: EventPayload };
 
 async function appendAndAuthorise(options: AuthorisedFixtureOptions) {
   const { subject, type, data } = options;

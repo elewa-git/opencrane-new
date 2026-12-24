@@ -1,5 +1,6 @@
 import { OpenFgaClient } from '@openfga/sdk';
 import { setTimeout as delay } from 'node:timers/promises';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import * as custody from '@opencrane/secrets';
 import { createHash } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -437,7 +438,7 @@ async function permissionOrdering(outcome: string, retry: boolean) {
       prepared = true;
       if (outcome.startsWith('removed') || outcome === 'demoted') {
         let type = 'member.removed';
-        let data: Record<string, unknown> = { memberId: 'admin', removedBy: 'owner' };
+        let data: EventPayload = { memberId: 'admin', removedBy: 'owner' };
         if (outcome === 'demoted') {
           type = 'member.role_changed';
           data = { memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner' };
