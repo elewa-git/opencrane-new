@@ -25,16 +25,14 @@ the payer and whether an assistant may still use the selected thread.
 fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
 
-[Event Store](../../event-store/README.md) reads and writes the chat events in
-NATS JetStream. [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL
-read tables from those events.
-Conversations uses the database connection supplied by Server to find older joins,
-removals and closures. It checks the original events before using those results.
+[Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
+[Ops](../../../apps/ops/src/worker.ts) rebuilds the PostgreSQL tables from those events.
+Conversations finds earlier joins, removals and closures in PostgreSQL,
+then checks the original events before using the results.
 People identifies the participants listed when the chat began.
 [Memory](../../memory/main/README.md) rebuilds the list of facts an assistant
 received during a turn. The chat summary keeps their revisions without the text.
-[Models](../../models/README.md) checks spending limits when an assistant asks
-to use a model.
+[Models](../../models/README.md) checks spending limits before a model call.
 
 When a member opens chat, [the context reader](src/sessions/context.ts)
 looks up their personal assistant in PostgreSQL and checks access in OpenFGA.
@@ -44,9 +42,8 @@ Before opening a [chat with an assistant](src/sessions/session-creation.ts),
 Conversations checks that the member can use it. A group assistant requires
 the saved paying group, even on a retry. When a member returns to a private
 chat with that group assistant, Conversations checks who started it.
-It asks [People](../../people/README.md) about membership and
-[Authz](../../authz/README.md) about permission to use the assistant.
-Authz checks those permissions in OpenFGA.
+[People](../../people/README.md) checks membership.
+[Authz](../../authz/README.md) checks permission to use the assistant in OpenFGA.
 
 ```mermaid
 flowchart LR
