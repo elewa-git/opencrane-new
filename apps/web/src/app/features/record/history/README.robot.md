@@ -5,8 +5,10 @@ and results for one visit. The list and detail have separate request numbers.
 A refusal clears both while the page is open. After navigation neither a
 refusal nor a successful reply can change the new page or its menu.
 [Protocol](../../../../../../../libs/protocol/record/history/src/audit.ts) checks the
-reply before either list is displayed. The view uses the same checked
-values for decisions, outcomes, operation names and actor kinds. An
+reply before either list is displayed. Web state derives the
+[display choices](../../../../../state/record/audit-display.ts) for filters,
+decisions, outcomes and operations from those contracts. The view uses the
+actor kinds defined by Protocol. An
 unverified identity never receives a verified person label.
 
 The organisation list reads `GET /api/org/history` with type, outcome, date

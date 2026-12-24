@@ -16,6 +16,8 @@ a conversation only shows what that member may see.
 
 - [History store](audit.store.ts) reads lists and evidence, removes repeated
   entries and checks older results against the current selection.
+- [Display choices](audit-display.ts) give the screen the same filter groups,
+  decisions and outcomes that Protocol checks in each history reply.
 - [States and controls](audit.types.ts) describe the available date ranges,
   the result of a read and the controls for the current conversation,
   the organisation menu and the dialog.

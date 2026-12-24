@@ -1,25 +1,17 @@
+/** @file Present permitted changes and manage focus in the history dialog. */
+
 import {
   ChangeDetectionStrategy, Component, input, output, viewChild,
   type ElementRef, type OnDestroy, type OnInit,
 } from '@angular/core';
-import {
-  AuditActorKind, auditFilterSchema, auditRecordSchema, auditRowSchema,
-} from '@opencrane/protocol-record-history';
+import { AuditActorKind } from '@opencrane/protocol-record-history';
 import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history/types';
+import {
+  accessProgress, decisions, families, groups, joins, observations, operations,
+  outcomes, publication, readProgress, roles, routineStages, sources,
+} from '../../../../../state/record/audit-display';
 import { HistoryDays, LoadState, noFilter } from '../../../../../state/record/audit.types';
 import { AuditStore } from '../../../../../state/record/audit.store';
-
-/** Use the values the history API checked before presenting a saved change. */
-const evidence = auditRecordSchema.shape;
-const families = auditFilterSchema.shape.type.unwrap().enum;
-const operations = evidence.operation.unwrap().enum;
-const routineStages = evidence.routineState.unwrap().enum;
-const publication = evidence.publicationKind.unwrap().enum;
-const roles = evidence.newRole.unwrap().enum;
-const checkProgress = evidence.progress.unwrap().shape;
-const readProgress = checkProgress.readModel.enum;
-const accessProgress = checkProgress.iam.enum;
-const sources = evidence.source.enum;
 
 /** Never offer the internal memory maintenance address as a chat destination. */
 const privateMaintenanceEvent = 'memory.maintenance_recorded';
@@ -67,19 +59,19 @@ export class AuditComponent implements OnInit, OnDestroy
   protected readonly all = noFilter;
 
   /** Limit the buttons to categories understood by the history endpoint. */
-  protected readonly groups = auditFilterSchema.shape.family.unwrap().enum;
+  protected readonly groups = groups;
 
   /** Explain the difference between a missing decision and a missing outcome. */
-  protected readonly decisions = auditRowSchema.shape.decision.enum;
+  protected readonly decisions = decisions;
 
   /** Offer another check only for an uncertain result. */
-  protected readonly outcomes = auditRowSchema.shape.outcome.enum;
+  protected readonly outcomes = outcomes;
 
   /** Distinguish an unavailable related record from an unavailable history page. */
-  protected readonly joins = evidence.joinStatus.unwrap().enum;
+  protected readonly joins = joins;
 
   /** Use the recorded status when presenting a single observation. */
-  protected readonly observations = evidence.status.enum;
+  protected readonly observations = observations;
 
   /** Resolve only this page's detail dialog after Angular has rendered it. */
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('historyDetail');

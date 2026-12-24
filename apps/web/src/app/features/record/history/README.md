@@ -26,8 +26,9 @@ People can also read the action history for a conversation they may open.
 ## How it connects
 
 The [history store](../../../../../state/record/README.md) asks the server for
-permitted records and keeps the filters for this visit. The server checks access before
-each reply.
+permitted records and keeps the filters for this visit. The
+[display choices](../../../../../state/record/audit-display.ts) follow the
+same contract as the replies. The server checks access before each reply.
 
 ```mermaid
 flowchart LR
