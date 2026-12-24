@@ -14,7 +14,12 @@ export type PolicyTool = ToolPolicy['tools'][number];
 export type ToolPolicyMode = PolicyTool['mode'];
 
 /** Keep a local edit only while the tool revision still matches. */
-export type ToolChoice = Pick<PolicyTool, 'mode' | 'revision'>;
+export type ToolChoice = {
+  /** Apply the rule the administrator chose for this tool. */
+  mode: ToolPolicyMode;
+  /** Discard a local choice if the saved tool has changed since the edit. */
+  revision: PolicyTool['revision'];
+};
 
 /** Identify the exact definition covered by the administrator’s review. */
 export type ToolReviewChoice = ToolChoice & {
