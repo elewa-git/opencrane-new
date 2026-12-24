@@ -1,5 +1,13 @@
 # Event store
 
+## Append results
+
+The [receipt values](../receipts/README.robot.md) name the public status
+and the evidence found during recovery. Only retry a confirmed conflict
+after checking the original state and access within the same deadline.
+
+## Event records
+
 Import `envelope` from `@opencrane/event-store/model-event`, the store type
 from `@opencrane/event-store/jetstream` and `readFirstEvent` from
 `@opencrane/event-store/first-event` when checking a stream's first record.

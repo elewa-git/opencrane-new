@@ -54,7 +54,8 @@ for the rules that apply when adding a dependency.
 | [`libs/computers/viewing`](../../libs/computers/viewing/README.md) | `computers-viewing` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-computers`, `events-computers-viewing`, `events-definitions`, `events-envelope`, `events-fields`, `events-grants`, `people`, `projections`, `protocol-computers-viewing` |
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-agents`, `events-budgets`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-envelope`, `events-fields`, `isolation`, `memory`, `models`, `models-pricing`, `observability`, `people`, `projections`, `protocol`, `protocol-people-members` |
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events`, `events-conversations-reports`, `events-envelope` |
-| [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-definitions`, `events-envelope`, `events-tools-catalogue` |
+| [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `event-store-receipts`, `events`, `events-conversations`, `events-definitions`, `events-envelope`, `events-tools-catalogue` |
+| [`libs/event-store/receipts`](../../libs/event-store/receipts/README.md) | `event-store-receipts` | None |
 | [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields`, `events-models-providers` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers/main`](../../libs/events/computers/main/README.md) | `events-computers` | `events-conversations-turns`, `events-envelope`, `events-fields` |
