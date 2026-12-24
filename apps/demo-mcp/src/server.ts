@@ -1,26 +1,50 @@
 /** @file Check MCP requests before they reach the synthetic quote or account tools. */
 
-import Fastify from 'fastify';
-import type { FastifyReply, FastifyRequest } from 'fastify';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
+
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { catalogue, createFixture, discovery } from './tools.ts';
-import { credentialFixture } from './credential-tools.ts';
-import type { DemoCredentials, DemoTls } from './demo.types.ts';
 
-const version = '2026-07-28';
-const boundedText = z.string().max(200);
-function boundedEntries(value: Record<string, unknown>) {
-  return Object.keys(value).length <= 32;
+import { credentialFixture } from './credential-tools.ts';
+import { DemoFailure, type DemoCredentials, type DemoTls } from './demo.types.ts';
+import { catalogue, createFixture, discovery, protocolVersion } from './tools.ts';
+
+const jsonRpc = '2.0';
+const methods = {
+  Discover: 'server/discover',
+  List: 'tools/list',
+  Call: 'tools/call',
+} as const;
+const invalidParameters = -32602;
+const invalidMessage = -32600;
+const limits = {
+  bodyBytes: 16 * 1024,
+  requestMs: 15_000,
+  metadataEntries: 32,
+  capabilityCharacters: 16_384,
+  textCharacters: 200,
+  windowCharacters: 402,
+  turnCharacters: 2_000,
+} as const;
+
+/** Bound the number of top-level client capabilities and turn details. */
+function boundedEntries(value: Record<string, z.infer<z.ZodJSONSchema>>)
+{
+  return Object.keys(value).length <= limits.metadataEntries;
 }
-function boundedCapabilities(value: Record<string, unknown>) {
-  return boundedEntries(value) && JSON.stringify(value).length <= 16384;
+
+/** Clients may advertise nested capabilities. Bound their total size as well. */
+function boundedCapabilities(value: Record<string, z.infer<z.ZodJSONSchema>>)
+{
+  return boundedEntries(value) && JSON.stringify(value).length <= limits.capabilityCharacters;
 }
+
+const boundedText = z.string().max(limits.textCharacters);
 const metadata = z.strictObject({
-  'io.modelcontextprotocol/protocolVersion': z.literal(version),
+  'io.modelcontextprotocol/protocolVersion': z.literal(protocolVersion),
   'io.modelcontextprotocol/clientCapabilities':
-    z.record(z.string(), z.unknown()).refine(boundedCapabilities).optional(),
+    z.record(z.string(), z.json()).refine(boundedCapabilities).optional(),
   'io.modelcontextprotocol/clientInfo': z.strictObject({
     name: boundedText,
     version: boundedText,
@@ -29,107 +53,144 @@ const metadata = z.strictObject({
   threadId: boundedText.min(1).optional(),
   callId: z.string().refine(isToolCallText).optional(),
   sessionId: boundedText.min(1).optional(),
-  windowId: z.string().min(1).max(402).optional(),
+  windowId: z.string().min(1).max(limits.windowCharacters).optional(),
   itemId: boundedText.min(1).optional(),
   progressToken: z.union([z.int(), boundedText]).optional(),
   'x-codex-turn-metadata': z.record(
-    z.string().max(200),
-    z.union([z.string().max(2000), z.number(), z.boolean()]),
+    boundedText,
+    z.union([z.string().max(limits.turnCharacters), z.number(), z.boolean()]),
   ).refine(boundedEntries).optional(),
 });
 const identifier = z.object({ id: z.union([boundedText, z.int()]) });
 const requestSchema = z.strictObject({
-  jsonrpc: z.literal('2.0'),
+  jsonrpc: z.literal(jsonRpc),
   id: identifier.shape.id,
-  method: z.string(),
+  method: z.enum(methods),
   params: z.strictObject({
     _meta: metadata,
     name: z.string().optional(),
-    arguments: z.unknown().optional(),
+    arguments: z.json().optional(),
   }),
 });
 
+// On an invalid request keep only a valid id so the caller can recognise the refusal.
+const envelope = z.union([requestSchema, identifier]);
+type RequestBody = z.infer<typeof envelope> | null;
+type RequestHeaders = FastifyRequest['headers'];
+
 /** Build a test server with synthetic tools so callers can exercise MCP without live accounts. */
-export function createDemoServer(https?: DemoTls,
-  credentials?: DemoCredentials) {
+export function createDemoServer(https?: DemoTls, credentials?: DemoCredentials)
+{
   const transport = https === undefined ? {} : { https };
-  const server = Fastify({ ...transport, bodyLimit: 16384,
-    requestTimeout: 15000, logger: false });
+  const server = Fastify({
+    ...transport,
+    bodyLimit: limits.bodyBytes,
+    requestTimeout: limits.requestMs,
+    logger: false,
+  });
   const callTool = createFixture();
   const checked = credentials ? credentialFixture(credentials) : undefined;
   server.removeContentTypeParser('application/json');
   server.addContentTypeParser('application/json', { parseAs: 'buffer' }, parseJson);
   server.setErrorHandler(invalidRequest);
   server.setNotFoundHandler(methodRefused);
-  server.post('/', dispatch);
+  server.post<{ Body: RequestBody }>('/', dispatch);
   return server;
 
-  function dispatch(request: FastifyRequest, reply: FastifyReply) {
-    const parsedId = identifier.safeParse(request.body);
-    const id = parsedId.success ? parsedId.data.id : null;
-    try {
-      const call = requestSchema.parse(request.body);
-      checkHeaders(request, call, checked !== undefined);
+  /** Echo a validated id without exposing credentials, request values or parsing errors. */
+  function dispatch(request: FastifyRequest<{ Body: RequestBody }>, reply: FastifyReply)
+  {
+    const call = request.body;
+    const id = call?.id ?? null;
+    try
+    {
+      if (!call || !('method' in call))
+        throw new Error(DemoFailure.Request);
+      checkHeaders(request.headers, call, checked !== undefined);
       const result = execute(call, request.headers);
-      return reply.send({ jsonrpc: '2.0', id, result });
-    } catch (cause) {
-      let message = 'invalid_request';
-      if (cause instanceof Error && cause.message === 'revision_mismatch') {
-        message = 'revision_mismatch';
-      }
-      return reply.send({ jsonrpc: '2.0', id, error: { code: -32602, message } });
+      return reply.send({ jsonrpc: jsonRpc, id, result });
+    }
+    catch (cause)
+    {
+      const stale = cause instanceof Error && cause.message === DemoFailure.Revision;
+      const message = stale ? DemoFailure.Revision : DemoFailure.Request;
+      return reply.send({ jsonrpc: jsonRpc, id, error: { code: invalidParameters, message } });
     }
   }
-  function execute(call: z.infer<typeof requestSchema>, headers: FastifyRequest['headers']) {
-    const revision = headers['x-opencrane-mcp-revision'];
-    if (call.method === 'tools/call' && call.params.name) {
-      if (checked) {
-        return checked.call(call.params.name, call.params.arguments, revision, headers.authorization);
-      }
-      return callTool(call.params.name, call.params.arguments, revision);
+
+  /** Keep discovery public and prevent a list request from carrying tool arguments. */
+  function execute(call: z.infer<typeof requestSchema>, headers: RequestHeaders)
+  {
+    const { name, arguments: args } = call.params;
+    if (call.method === methods.Call && name)
+    {
+      const revision = headers['x-opencrane-mcp-revision'];
+      if (checked)
+        return checked.call(name, args, revision, headers.authorization);
+      return callTool(name, args, revision);
     }
-    if (call.params.name !== undefined || call.params.arguments !== undefined) {
-      throw new Error('invalid_request');
-    }
-    if (call.method === 'server/discover') {
+    if (name !== undefined || args !== undefined)
+      throw new Error(DemoFailure.Request);
+    if (call.method === methods.Discover)
       return discovery;
-    }
-    if (call.method === 'tools/list') {
+    if (call.method === methods.List)
       return checked?.catalogue ?? catalogue;
-    }
-    throw new Error('invalid_request');
+    throw new Error(DemoFailure.Request);
   }
 }
-function checkHeaders(request: FastifyRequest, call: z.infer<typeof requestSchema>,
-  credentialled: boolean) {
-  const headers = request.headers;
-  if (headers['mcp-protocol-version'] !== version || headers['mcp-method'] !== call.method
-    || (headers['mcp-name'] ?? '') !== (call.params.name ?? '')
-    || headers['mcp-session-id'] !== undefined || (!credentialled && headers.authorization !== undefined)
-    || headers.cookie !== undefined || headers['proxy-authorization'] !== undefined) {
-    throw new Error('invalid_request');
-  }
+
+/** Refuse sessions, stray credentials and headers that contradict the JSON body. */
+function checkHeaders(
+  headers: RequestHeaders,
+  call: z.infer<typeof requestSchema>,
+  credentialled: boolean,
+)
+{
+  if (headers['mcp-protocol-version'] !== protocolVersion || headers['mcp-method'] !== call.method
+    || (headers['mcp-name'] ?? '') !== (call.params.name ?? ''))
+    throw new Error(DemoFailure.Request);
+
+  if (headers['mcp-session-id'] !== undefined || headers.cookie !== undefined
+    || headers['proxy-authorization'] !== undefined)
+    throw new Error(DemoFailure.Request);
+
+  if (!credentialled && headers.authorization !== undefined)
+    throw new Error(DemoFailure.Request);
 }
-function parseJson(_request: FastifyRequest, body: string | Buffer,
-  done: (error: Error | null, value?: unknown) => void) {
-  try {
+
+/** Reject malformed UTF-8, duplicate fields and batches before decoding one JSON-RPC request. */
+function parseJson(
+  _request: FastifyRequest,
+  body: string | Buffer,
+  done: (error: Error | null, value?: RequestBody) => void,
+)
+{
+  try
+  {
     const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(body));
-    losslessJson(text);
-    const value: unknown = JSON.parse(text);
-    if (Array.isArray(value)) {
-      throw new Error('invalid_request');
-    }
-    done(null, value);
-  } catch {
-    done(new Error('invalid_request'));
+    const json = losslessJson(text);
+    if (json.kind === 'array')
+      throw new Error(DemoFailure.Request);
+    const parsed = envelope.safeParse(JSON.parse(text));
+    done(null, parsed.success ? parsed.data : null);
+  }
+  catch (cause)
+  {
+    done(new Error(DemoFailure.Request, { cause }));
   }
 }
-function invalidRequest(_error: Error, _request: FastifyRequest, reply: FastifyReply) {
+
+/** Use a fixed refusal when the HTTP body cannot provide a trusted request id. */
+function invalidRequest(_error: Error, _request: FastifyRequest, reply: FastifyReply)
+{
   reply.code(400);
-  return reply.send({ jsonrpc: '2.0', id: null,
-    error: { code: -32600, message: 'invalid_request' } });
+  const error = { code: invalidMessage, message: DemoFailure.Request };
+  return reply.send({ jsonrpc: jsonRpc, id: null, error });
 }
-function methodRefused(_request: FastifyRequest, reply: FastifyReply) {
+
+/** Refuse session methods and all other paths without starting a session. */
+function methodRefused(_request: FastifyRequest, reply: FastifyReply)
+{
   reply.code(405);
-  return reply.send({ error: 'method_refused' });
+  return reply.send({ error: DemoFailure.Method });
 }

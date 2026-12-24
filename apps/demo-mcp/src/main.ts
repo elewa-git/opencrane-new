@@ -2,40 +2,65 @@
 
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { createDemoServer } from './server.ts';
-import { demoAccountsSchema } from './credential-tools.ts';
-import type { DemoCredentials, DemoTls } from './demo.types.ts';
 
-try {
-  const port = z.coerce.number().int().min(1024).max(65535).parse(process.env['PORT'] ?? 18445);
+import { demoAccountsSchema } from './credential-tools.ts';
+import { DemoFailure, type DemoCredentials, type DemoTls } from './demo.types.ts';
+import { createDemoServer } from './server.ts';
+
+const defaultPort = 18_445;
+const firstUnprivilegedPort = 1_024;
+const lastPort = 65_535;
+const portSchema = z.coerce.number().int().min(firstUnprivilegedPort).max(lastPort);
+
+/** Require both files before allowing the demo to listen beyond the local machine. */
+function readTls(): DemoTls | undefined
+{
   const certPath = process.env['TLS_CERT_PATH'];
   const keyPath = process.env['TLS_KEY_PATH'];
-  let https: DemoTls | undefined;
-  if (certPath !== undefined || keyPath !== undefined) {
-    if (!certPath || !keyPath) {
-      throw new Error('tls_paths_required');
-    }
-    https = { cert: readFileSync(certPath), key: readFileSync(keyPath) };
-  }
-  const accountsPath = process.env['DEMO_ACCOUNTS_FILE'];
-  let credentials: DemoCredentials | undefined;
-  if (accountsPath) {
-    const contents: unknown = JSON.parse(readFileSync(accountsPath, 'utf8'));
-    credentials = { accounts: demoAccountsSchema.parse(contents) };
-  }
+  if (certPath === undefined && keyPath === undefined)
+    return;
+  if (!certPath || !keyPath)
+    throw new Error(DemoFailure.TlsPaths);
+  return { cert: readFileSync(certPath), key: readFileSync(keyPath) };
+}
+
+/** Check the private account file before enabling any credential checks. */
+function readCredentials(): DemoCredentials | undefined
+{
+  const path = process.env['DEMO_ACCOUNTS_FILE'];
+  if (!path)
+    return;
+  const contents = readFileSync(path, 'utf8');
+  const accounts = demoAccountsSchema.parse(JSON.parse(contents));
+  return { accounts };
+}
+
+try
+{
+  const port = portSchema.parse(process.env['PORT'] ?? defaultPort);
+  const https = readTls();
+  const credentials = readCredentials();
   const server = createDemoServer(https, credentials);
   const host = https ? '0.0.0.0' : '127.0.0.1';
   await server.listen({ host, port });
-  function stop() {
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+
+  /** Release the listener on either termination signal. */
+  function stop()
+  {
     void server.close().catch(stopFailed);
   }
-  function stopFailed() {
+
+  /** Signal a shutdown failure without logging private settings. */
+  function stopFailed()
+  {
     process.stderr.write('Demo server shutdown failed.\n');
     process.exitCode = 1;
   }
-  process.once('SIGTERM', stop);
-  process.once('SIGINT', stop);
-} catch {
+}
+catch
+{
   process.stderr.write('Demo server startup failed.\n');
   process.exitCode = 1;
 }

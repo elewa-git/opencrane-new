@@ -11,15 +11,19 @@ credential for a test that needs to distinguish callers.
 ## Main files
 
 - [main.ts](main.ts) starts the service.
-- [server.ts](server.ts) receives MCP requests.
+- [server.ts](server.ts) checks the headers and request before dispatch.
+- [demo.types.ts](demo.types.ts) defines what the operator supplies and why a call can fail.
 - [tools.ts](tools.ts) defines the demo tools and their replies.
 - [credential-tools.ts](credential-tools.ts) handles the credential examples.
 
 ## How it connects
 
 The [demo package](../README.md) explains how to run the service.
-[Integration routes](../../server/src/integrations/README.md) handle which tools
-a member may use. The demo service can be [tested directly](../test/README.md).
+The [Tools domain](../../../docs/architecture/areas.md#tools-and-accounts)
+owns which tools a member may use. The demo compares the supplied revision
+with a digest of its own tool definitions. A matching revision lets a permitted
+caller change the quote once. A stale one leaves the quote untouched. These
+[tests](../test/README.md) run without product services.
 
 ## How to run or test it
 

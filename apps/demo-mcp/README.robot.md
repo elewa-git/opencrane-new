@@ -9,6 +9,8 @@ POST `/` accepts `server/discover`, `tools/list` and `tools/call`, with a JSON-R
 Protocol header and `params._meta.io.modelcontextprotocol/protocolVersion` are `2026-07-28`.
 The `mcp-method` and `mcp-name` headers agree exactly with the request. Replies are JSON.
 `parseJson` and `checkHeaders` in [server.ts](src/server.ts) enforce the body and header rules.
+Check at most 32 entries each in client capabilities and turn metadata. Capabilities may
+contain nested JSON. Only strings, numbers and booleans may appear as turn metadata values.
 Bounded Codex metadata follows `libs/models/main/src/mcp.ts`; discovery needs only protocol metadata.
 Bodies are limited to 16 KiB. Duplicate JSON fields, malformed UTF-8, batches, notifications,
 initialisation, cursors, sessions, unknown fields and methods are refused.
@@ -47,7 +49,8 @@ change `DEMO-001`; an account without permission receives `isError: true`,
 Arguments cannot select an account. Successful quote results and refused tool results
 name `actedAs`. `who_am_i` accepts `{}` and returns `subject` and `actedAs` without
 changing anything. Its optional `check` argument defaults to `account`.
-This mode has separate tool definitions and a separate catalogue digest.
+This mode has separate tool definitions. Its catalogue digest is
+`ba1b210f9a6f369a3d54849741f1f6a8e37642e40e3c56e9066198a756597d66`.
 The default catalogue digest stays
 `51d3cf7b1be76c944cef472f37073c06abd87d0f22c47e509023df8019e1cb7d`.
 
@@ -72,5 +75,5 @@ The oversized, malformed UTF-8 and tools/list argument fixtures otherwise satisf
 contract, so each test fails when its corresponding guard is removed. Tests need no external
 services.
 Source and reused `@opencrane/events`: repository AGPL-3.0-or-later. Fastify 5.12.6 and
-Zod 4.6.5: MIT, checked in installed LICENSE files. Node uses its standard library.
+Zod 4.6.6: MIT, checked in installed LICENSE files. Node uses its standard library.
 No new third-party dependency, runtime image or product API/event is introduced.
