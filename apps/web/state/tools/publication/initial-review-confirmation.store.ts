@@ -1,8 +1,11 @@
+/** @file Prepare the final checks before publishing an integration for the first time. */
+
 import { signal, type Signal } from '@angular/core';
 import {
   initialReviewAudienceSchema, type InitialReviewAudience, type ToolPolicy,
 } from '@opencrane/protocol';
 
+/** Tie acknowledgement to the reviewed policy and its saved audience. */
 export class InitialReviewConfirmationStore {
   private readonly audienceValue = signal<InitialReviewAudience | undefined>(undefined);
   private readonly audienceMessageValue = signal('Loading saved audience…');
@@ -10,10 +13,15 @@ export class InitialReviewConfirmationStore {
   private readonly confirmingValue = signal(false);
   private readonly acknowledgedValue = signal(false);
 
+  /** Show who would gain access if the administrator publishes these rules. */
   readonly audience = this.audienceValue.asReadonly();
+  /** Report progress or a failure when checking the saved audience. */
   readonly audienceMessage = this.audienceMessageValue.asReadonly();
+  /** Describe whether the connection facts could be checked. */
   readonly factsMessage = this.factsMessageValue.asReadonly();
+  /** Show the confirmation while the administrator reviews the proposed access. */
   readonly confirming = this.confirmingValue.asReadonly();
+  /** Record explicit acknowledgement for this review only. */
   readonly acknowledged = this.acknowledgedValue.asReadonly();
   private readonly request = new AbortController();
 

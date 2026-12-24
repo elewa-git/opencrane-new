@@ -10,6 +10,7 @@ import { isRecordId } from '@opencrane/protocol-record-ids';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';
 
+/** Keep the latest permission check for a tool, person and assistant. */
 export class ToolAccessExplanationStore {
   private readonly stateValue = signal<PageState>('loading');
   private readonly explanationValue = signal<ToolAccessExplanation | undefined>(undefined);
@@ -19,12 +20,19 @@ export class ToolAccessExplanationStore {
   private readonly requesterNameValue = signal('This person');
   private readonly assistantNameValue = signal('Personal assistant');
 
+  /** Tell the page whether it can show an explanation or must ask for another check. */
   readonly state = this.stateValue.asReadonly();
+  /** Expose only the last checked explanation while the member retains access. */
   readonly explanation = this.explanationValue.asReadonly();
+  /** Keep the previous result visible during a new check. */
   readonly refreshing = this.refreshingValue.asReadonly();
+  /** Warn that a failed refresh left the previous result on screen. */
   readonly failedRefresh = this.failedRefreshValue.asReadonly();
+  /** Name the tool selected for this permission check. */
   readonly toolName = this.toolNameValue.asReadonly();
+  /** Name the person requesting access to the tool. */
   readonly requesterName = this.requesterNameValue.asReadonly();
+  /** Name the assistant that would use the tool. */
   readonly assistantName = this.assistantNameValue.asReadonly();
   private readonly requests = new Set<AbortController>();
   private generation = 0;

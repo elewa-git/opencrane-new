@@ -1,3 +1,5 @@
+/** @file Distinguish a previous publication from the policy changes under review. */
+
 import { z } from 'zod';
 import type { ToolPolicy } from '@opencrane/protocol';
 
