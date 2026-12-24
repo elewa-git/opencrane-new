@@ -8,7 +8,7 @@ import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts'
 import { inspectionReason } from './inspection-refusal.ts';
 import type { ScanVerdict } from './scanner.ts';
 import { inspectFile } from './types.ts';
-import type { FileOptions } from './options.ts';
+import type { FileOptions } from './options.types.ts';
 
 const limit = 20 * 1024 * 1024;
 export { limit as uploadLimit };
