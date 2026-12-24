@@ -1,8 +1,7 @@
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import {
-  RecipientSearchState, type Colleague,
-} from '../recipient-picker.types';
+import { ReadState } from '../read-state.types';
+import type { Colleague } from '../recipient-picker.types';
 import { searchColleagues } from './chat-api';
 import {
   directColleagueById, mergeDirectColleagues, otherParticipant,
@@ -12,7 +11,7 @@ import {
 export class DirectChatColleagues
 {
   /** Tell the picker when a new query can replace the previous results. */
-  readonly state = signal<RecipientSearchState>(RecipientSearchState.Loading);
+  readonly state = signal<ReadState>(ReadState.Loading);
   /** Retain names used in existing conversations until the chat is cleared. */
   readonly known = signal<Colleague[]>([]);
   /** Offer only the current search results for a new conversation. */
@@ -37,7 +36,7 @@ export class DirectChatColleagues
     this.request?.abort();
     const request = new AbortController();
     this.request = request;
-    this.state.set(RecipientSearchState.Loading);
+    this.state.set(ReadState.Loading);
     this.rows.set([]);
     const result = await searchColleagues(query, request.signal);
     if (request.signal.aborted || this.request !== request || !this.readAllowed())
@@ -46,10 +45,10 @@ export class DirectChatColleagues
     {
       this.rows.set(result.value.rows);
       this.known.set(mergeDirectColleagues(this.known(), result.value.rows));
-      this.state.set(RecipientSearchState.Ready);
+      this.state.set(ReadState.Ready);
       return;
     }
-    this.state.set(RecipientSearchState.Failed);
+    this.state.set(ReadState.Failed);
     if (result.kind === 'access_changed')
       this.accessChanged();
   }
@@ -73,6 +72,6 @@ export class DirectChatColleagues
     this.request = undefined;
     this.rows.set([]);
     this.known.set([]);
-    this.state.set(RecipientSearchState.Idle);
+    this.state.set(ReadState.Idle);
   }
 }

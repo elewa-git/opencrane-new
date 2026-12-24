@@ -102,8 +102,8 @@ An addition or removal with a string member ID also updates the participant
 list. Without a usable ID, the row stays in the transcript and the list stays
 as it was. A removed viewer loses access before the row can appear.
 
-The [read states](read-state.types.ts) track a single list or transcript
-request. A failed request can be retried while the page still has access.
+The [read states](read-state.types.ts) track one list, transcript or
+colleague search request. A failed request can be retried while the page still has access.
 
 [Recipient types](recipient-picker.types.ts) describe the selected people,
 the group list and the membership the sender reviewed.

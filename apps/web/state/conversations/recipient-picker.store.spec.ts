@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { RecipientPickerStore } from './recipient-picker.store';
-import { RecipientSearchState, type RecipientSelection } from './recipient-picker.types';
+import { ReadState } from './read-state.types';
+import type { RecipientSelection } from './recipient-picker.types';
 
 const group = { groupId: 'sales/ops', name: 'Sales' };
 const person = { memberId: 'alex', displayName: null };
@@ -107,7 +108,7 @@ it('cancels group and membership reads when the picker closes', dropsClosedPicke
 
 function keepsSearchStates()
 {
-  expect(RecipientSearchState).toEqual({
+  expect(ReadState).toEqual({
     Idle: 'idle', Loading: 'loading', Ready: 'ready', Failed: 'failed',
   });
 }

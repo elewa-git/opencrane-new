@@ -3,8 +3,9 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import { RecipientPickerStore } from '../../../../../state/conversations/recipient-picker.store';
-import {
-  RecipientSearchState, type Colleague, type RecipientSelection,
+import { ReadState } from '../../../../../state/conversations/read-state.types';
+import type {
+  Colleague, RecipientSelection,
 } from '../../../../../state/conversations/recipient-picker.types';
 
 /** Show the draft audience and keep keyboard focus with the control the sender needs next. */
@@ -17,9 +18,9 @@ import {
 export class RecipientPickerComponent implements OnDestroy
 {
   /** Show the search result from direct chat while group pages load separately. */
-  readonly searchState = input<RecipientSearchState>(RecipientSearchState.Ready);
+  readonly searchState = input<ReadState>(ReadState.Ready);
   /** Use the search's own status names in the template. */
-  protected readonly search = RecipientSearchState;
+  protected readonly search = ReadState;
   /** Offer only colleagues found by the current search. */
   readonly colleagues = input.required<Colleague[]>();
   /** Keep the search field in sync with the parent draft. */

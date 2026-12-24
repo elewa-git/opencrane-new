@@ -149,10 +149,10 @@
                   <input type="search" [value]="page.participantManager.query()"
                     (input)="editParticipantQuery($event)" placeholder="Search colleagues">
                 </label>
-                @if (page.participantManager.colleagueSearchState() === 'loading'
+                @if (page.participantManager.colleagueSearchState() === readState.Loading
                     && page.participantManager.eligible().length === 0) {
                   <p role="status">Searching colleagues…</p>
-                } @else if (page.participantManager.colleagueSearchState() === 'failed') {
+                } @else if (page.participantManager.colleagueSearchState() === readState.Failed) {
                   <p role="status">Colleagues could not be searched.</p>
                 }
                 <ul class="participant-list eligible-list">
@@ -163,16 +163,16 @@
                         (click)="page.participantManager.add(person.memberId)">Add</button>
                     </li>
                   } @empty {
-                    @if (page.participantManager.colleagueSearchState() === 'ready') {
+                    @if (page.participantManager.colleagueSearchState() === readState.Ready) {
                       <li class="participant-empty">No other eligible colleagues</li>
                     }
                   }
                 </ul>
                 @if (page.participantManager.nextColleagueCursor()) {
                   <button class="participant-action" type="button"
-                    [disabled]="page.participantManager.colleagueSearchState() === 'loading'"
+                    [disabled]="page.participantManager.colleagueSearchState() === readState.Loading"
                     (click)="page.participantManager.loadMoreEligible()">
-                    {{ page.participantManager.colleagueSearchState() === 'loading'
+                    {{ page.participantManager.colleagueSearchState() === readState.Loading
                       ? 'Searching…' : 'Load more colleagues' }}
                   </button>
                 }

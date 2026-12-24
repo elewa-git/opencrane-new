@@ -7,6 +7,7 @@ import {
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../direct-update.types';
+import { ReadState } from '../read-state.types';
 import type { Colleague } from '../recipient-picker.types';
 import { newDirectCommandId } from './command-id';
 
@@ -42,7 +43,7 @@ export class DirectChatParticipants {
   readonly query = signal('');
   readonly eligibleColleagues = signal<Colleague[]>([]);
   readonly nextColleagueCursor = signal<string | null>('');
-  readonly colleagueSearchState = signal<'idle' | 'loading' | 'failed' | 'ready'>('idle');
+  readonly colleagueSearchState = signal<ReadState>(ReadState.Idle);
   readonly notice = signal('');
   readonly commandId = signal('');
   readonly action = signal<Action | ''>('');
@@ -106,7 +107,7 @@ export class DirectChatParticipants {
     this.query.set('');
     this.eligibleColleagues.set([]);
     this.nextColleagueCursor.set('');
-    this.colleagueSearchState.set('idle');
+    this.colleagueSearchState.set(ReadState.Idle);
     this.stale.set(undefined);
   }
 
@@ -129,7 +130,7 @@ export class DirectChatParticipants {
 
   /** Use the next cursor only while the search still belongs to this panel. */
   async loadMoreEligible(): Promise<void> {
-    if (this.colleagueSearchState() === 'loading' || !this.nextColleagueCursor()) return;
+    if (this.colleagueSearchState() === ReadState.Loading || !this.nextColleagueCursor()) return;
     await this.searchEligible(this.nextColleagueCursor() ?? undefined);
   }
 
@@ -261,7 +262,7 @@ export class DirectChatParticipants {
     this.colleagueSearchRequest?.abort();
     const request = new AbortController();
     this.colleagueSearchRequest = request;
-    this.colleagueSearchState.set('loading');
+    this.colleagueSearchState.set(ReadState.Loading);
     const result = await searchColleagues(this.query().trim(), request.signal, after);
     if (request.signal.aborted || conversationId !== this.conversationId()
       || !this.readAllowed()) return;
@@ -270,14 +271,14 @@ export class DirectChatParticipants {
       return;
     }
     if (result.kind !== 'ok') {
-      this.colleagueSearchState.set('failed');
+      this.colleagueSearchState.set(ReadState.Failed);
       return;
     }
     let colleagues = result.value.rows;
     if (after) colleagues = [...this.eligibleColleagues(), ...result.value.rows];
     this.eligibleColleagues.set(colleagues);
     this.nextColleagueCursor.set(result.value.next);
-    this.colleagueSearchState.set('ready');
+    this.colleagueSearchState.set(ReadState.Ready);
   }
 
   /** Submit one change against the reviewed membership position. */
