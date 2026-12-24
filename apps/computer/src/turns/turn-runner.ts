@@ -8,6 +8,7 @@ import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { privateRecall } from '../private/private-recall.ts';
+import type { JsonObject } from '../json/message.types.ts';
 import { BridgeGate } from '../bridge/bridge-gate.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
@@ -199,7 +200,7 @@ class TurnRunner {
   }
 
   /** Stop admitting work after accepting a verified transfer of control. */
-  stopBridge(value: Record<string, unknown>, accept: (value: Record<string, unknown>) => void) {
+  stopBridge(value: Record<string, unknown>, accept: (value: JsonObject) => void) {
     const credential = this.driver.credential();
     const identity = credential.expiresAt > Date.now() ? credential.gateIdentity : undefined;
     const accepted = this.gate.close(value, identity);
