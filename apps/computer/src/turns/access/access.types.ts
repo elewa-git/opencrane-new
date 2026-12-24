@@ -29,9 +29,9 @@ export interface TurnAccessControl
   /** Release pending tool approvals on a cancelled thread. */
   approvals: TurnControls['approvals'];
   /** Check ownership again after each asynchronous operation. */
-  isActiveTurn(turnId: string): boolean;
+  isActiveTurn(this: void, turnId: string): boolean;
   /** Remove late access before another turn can use this thread. */
-  dropAccess(threadId: string, turn: Turn): Promise<void>;
+  dropAccess(this: void, threadId: string, turn: Turn): Promise<void>;
   /** Finish cleanup once a terminal turn has no outstanding installation. */
-  releaseTurn(turnId: string): void;
+  releaseTurn(this: void, turnId: string): void;
 }
