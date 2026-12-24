@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
-import { declaration, importedBinding, original, propertyName } from './bindings.mjs';
+import { declaration, importedBinding, original, propertyName, sourceProgram } from './bindings.mjs';
 import { processRule } from './process-ownership.mjs';
 import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
@@ -47,27 +47,6 @@ function group(path, tree)
     parent = dirname(parent);
   }
   throw new Error('No library package owns ' + path);
-}
-
-/** Resolve local names only. Both the old and new revision must use their own declarations. */
-function sourceProgram(tree, paths)
-{
-  const options = {
-    target: ts.ScriptTarget.Latest, allowJs: true, types: [], noLib: true, noResolve: true,
-  };
-  const host = ts.createCompilerHost(options, true);
-  host.fileExists = tree.has.bind(tree);
-  host.readFile = tree.get.bind(tree);
-
-  /** Parse source supplied by Git or the worktree without fetching any imported module. */
-  function readSource(path)
-  {
-    if (tree.has(path))
-      return ts.createSourceFile(path, tree.get(path), options.target, true);
-  }
-
-  host.getSourceFile = readSource;
-  return ts.createProgram(paths, options, host);
 }
 
 /** Recognise a type passed straight through, leaving derived and parameterised types alone. */

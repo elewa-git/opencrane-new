@@ -31,6 +31,9 @@ flowchart LR
   listeners in libraries. Check which process starts each child and handles
   shutdown signals. Run `nice -n 10 npm run audit:architecture` for
   every path that needs attention.
+- Resolve names in the [supplied source files](bindings.mjs) for architecture checks
+  and the [event writer check](../event-writers.mjs). A local variable can hide an
+  imported name, so both checks look at the declaration visible at the point of use.
 - Check package guides, examples, JSDoc and Angular state ownership.
 - Check [TypeScript contracts and decisions](../README.md#how-to-run-or-test-it).
   Find every [Protocol project](protocol-types.mjs), including nested packages,
