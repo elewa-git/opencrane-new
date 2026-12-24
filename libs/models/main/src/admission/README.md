@@ -17,6 +17,7 @@ Check permission again before making the connection and while it stays open.
 
 - [Private routes](decision-internal.ts) send saved events to the budget actor
   and pass tool calls to the dispatcher.
+- [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
 - [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
   [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
 - [Nightly preparation](decision-maintenance.ts) accepts only the saved scope and night.

@@ -233,6 +233,8 @@ existing provider JWT refusal test.
 
 ## Private gateway refusal diagnostics
 
+The [decision listener](../decision.ts) and [tool dispatcher](../mcp-dispatch.ts)
+use the same [private reason codes](decision-refusal.ts).
 The decision service logs `Gateway request refused` at warn level before recording a
 caught refusal. Each line contains its generated `requestId`, route, check stage,
 elapsed milliseconds and a fixed reason label. The request id joins the private log

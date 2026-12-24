@@ -1,17 +1,18 @@
-import { ConversationHistoryApplying } from './admission/decision-conversation-catchup.ts';
+import { ConversationHistoryApplying } from './decision-conversation-catchup.ts';
 import type { ServerResponse } from 'node:http';
 import { errors } from 'jose';
 import { ZodError } from 'zod';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
-import { ModelRequestRefused } from './budgets/state.ts';
+import { ModelRequestRefused } from '../budgets/state.ts';
 import { ModelAccessRefused } from '@opencrane/authz';
-import { BudgetRefused } from './budgets/budget-refusal.ts';
-import { LoadedMemoryRefused } from './loaded-memory.ts';
-import { MemoryToolRefused } from './memory-context.ts';
+import { BudgetRefused } from '../budgets/budget-refusal.ts';
+import { LoadedMemoryRefused } from '../loaded-memory.ts';
+import { MemoryToolRefused } from '../memory-context.ts';
 import { PayingGroupRefused, AuthorityApplying } from '@opencrane/people';
-import { NativeDelegationDisabled } from './native-call-check.ts';
-import { RoutineDispatchRefused } from './routine-dispatch.ts';
+import { NativeDelegationDisabled } from '../native-call-check.ts';
+import { RoutineDispatchRefused } from '../routine-dispatch.ts';
 
+/** Show a message only when its error class is safe to share with the caller. */
 function decisionError(error: unknown) {
   if (error instanceof BudgetRefused || error instanceof ModelRequestRefused ||
       error instanceof LoadedMemoryRefused || error instanceof MemoryToolRefused ||
@@ -30,11 +31,13 @@ const unavailableReasons = new Set([
   'Budget writer unavailable',
 ]);
 
+/** Recognise a temporary failure before treating the decision as a refusal. */
 function decisionUnavailable(error: unknown): boolean {
   if (isEventStoreUnavailable(error)) return true;
   return error instanceof Error && unavailableReasons.has(error.message);
 }
 
+/** Tell the gateway when to wait for the service or for conversation history. */
 export function respondDecisionUnavailable(response: ServerResponse, error: unknown,
   requestId: string): boolean {
   if (error instanceof ConversationHistoryApplying) {
@@ -75,6 +78,7 @@ const refusalReasons = new Map([
   ['Decision client disconnected', 'client_disconnected'],
 ]);
 
+/** Give operators a fixed reason without logging the request or credentials. */
 export function privateDecisionReason(error: unknown): string {
   if (error instanceof ModelAccessRefused) {
     return 'model_access_refused';
@@ -101,6 +105,7 @@ export function privateDecisionReason(error: unknown): string {
   return 'decision_unavailable';
 }
 
+/** Return the request id or a safe reason without exposing the private diagnosis. */
 export function decisionRefusalBody(error: unknown, requestId: string) {
   if (error instanceof MemoryToolRefused && error.message === 'memory_tool_configuration') {
     return { status: 'refused', reason: error.message };

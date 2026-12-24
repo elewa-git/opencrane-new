@@ -7,7 +7,7 @@ import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEv
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 /* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
-import { privateDecisionReason } from './decision-refusal.ts';
+import { privateDecisionReason } from './admission/decision-refusal.ts';
 import { exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';

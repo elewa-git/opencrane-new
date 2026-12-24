@@ -8,7 +8,7 @@ import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity
 import { personalToolAccess, toolAccessWithinDeadline } from './tool-authority.ts';
 import { createLogger, type Logger } from '@opencrane/observability';
 import { prepareRoutineDispatch, RoutineDispatchRefused } from './routine-dispatch.ts';
-import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './decision-refusal.ts';
+import { privateDecisionReason, decisionRefusalBody, respondDecisionUnavailable } from './admission/decision-refusal.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';
 import type { EgressRelayRegistry } from './admission/egress-relay.ts';
 import { refuseCallRetry, grantModelCall } from './call-retry.ts';

@@ -249,6 +249,12 @@ authorise a charge. The [request reader](../../libs/models/main/src/admission/de
 stays in Models while the private listener and personal provider responses share
 its size limit. Neither library needs to import an app.
 
+The inventory places HTTP refusals in Decisions.
+The [private reason codes](../../libs/models/main/src/admission/decision-refusal.ts)
+stay in Models because the [tool dispatcher](../../libs/models/main/src/mcp-dispatch.ts)
+also imports `privateDecisionReason`. Only the checks for the public reply can
+decide which reasons to share with the caller.
+
 An earlier packaging change after step 1 can separate the combined models
 container from Server with the existing image and launcher. First replace
 loopback and Pod UID assumptions in `infra/package/model-settings.ts:13,21` and

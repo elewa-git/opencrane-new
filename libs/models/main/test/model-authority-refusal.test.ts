@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { requirePermissions } from '@opencrane/authz';
-import { decisionRefusalBody, privateDecisionReason } from '../src/decision-refusal.ts';
+import { decisionRefusalBody, privateDecisionReason } from '../src/admission/decision-refusal.ts';
 
 interface PermissionCase {
   label: string;
