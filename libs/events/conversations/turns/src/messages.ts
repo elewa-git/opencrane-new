@@ -1,9 +1,10 @@
 /** @file Check posted messages, assistant replies and reasoning summaries in a conversation. */
 import { z } from 'zod';
 import { conversationProseSchema } from '@opencrane/events-conversations-prose';
+import { principalSchema } from '@opencrane/events-envelope';
 import { digestSchema, id } from '@opencrane/events-fields';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
-import { messageContentTypeSchema, turnIdentityFields } from './fields.ts';
+import { messageContentTypeSchema, TurnExecutionMode, turnIdentityFields } from './fields.ts';
 
 /** Check each saved piece of a reply and the final message used during replay. */
 export const agentMessageCompletedDataSchema = z.strictObject({
@@ -22,15 +23,16 @@ export const agentReasoningSummarisedDataSchema = z.strictObject({
 const maximumMessageAttachments = 100;
 const attachmentIds = z.array(recordIdSchema);
 const postedAttachments = attachmentIds.max(maximumMessageAttachments);
+const memoryFree = z.literal(TurnExecutionMode.MemoryFree);
 
 /** Check the author, readable text and optional file references before replaying a message. */
 export const messagePostedDataSchema = z.strictObject({
-  conversationId: z.string().min(1),
-  authorId: z.string().min(1),
-  authorKind: z.enum(['human', 'agent', 'system']),
+  conversationId: id,
+  authorId: id,
+  authorKind: principalSchema.shape.kind,
   utterance: conversationProseSchema,
-  contentType: z.enum(['text', 'markdown']),
+  contentType: messageContentTypeSchema,
   attachmentIds: postedAttachments.optional(),
-  executionMode: z.literal('memory_free').optional(),
+  executionMode: memoryFree.optional(),
   chatGptPlanRef: digestSchema.optional(),
 });

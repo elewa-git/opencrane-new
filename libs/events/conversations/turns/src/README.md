@@ -17,6 +17,7 @@ The caller decides whether the turn can start or continue.
 ## How it connects
 
 [Shared fields](../../../fields/README.md) supplies identifiers and failure codes.
+[Envelope](../../../envelope/src/envelope.ts) names the accepted kinds of author.
 [Conversation text](../../prose/README.md) limits the saved words.
 The [registry](../../../main/src/registry.ts) associates each check with an event.
 

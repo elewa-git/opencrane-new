@@ -23,13 +23,15 @@ flowchart LR
   computers["Computer activity"] -.-> checks
   checks -.-> prose["Conversation text"]
   checks -.-> fields["Shared fields"]
+  checks -.-> envelope["Event author kinds"]
 ```
 
 ## What it is responsible for
 
 - Share the [execution choices and message formats](src/fields.ts) used by readers.
 - Identify the conversation and turn that each report describes.
-- Check the author, text and any attachments on a [posted message](src/messages.ts).
+- Check the [kind of author](../../envelope/README.md), text and any attachments
+  on a [posted message](src/messages.ts).
 - Check the text saved with an assistant reply or reasoning summary.
 - Keep a member’s request to stop distinct from a budget stop.
 
