@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import { parseEventByType } from '../src/parse.ts';
 
@@ -15,7 +16,7 @@ const started = { ...binding, version: 1, computerAdmission: { eventId: 'admissi
 const completed = { version: 1, delegationId: 'child', outcome: 'cancelled',
   reason: 'root_stopped', terminalEvidence: { eventId: 'closed', position: 4 } };
 
-function envelope(type: string, data: unknown) {
+function envelope(type: string, data: EventPayload) {
   return { id: 'event', commandId: 'command', type, data, silo: 'test',
     subject: 'delegation-child', source: 'opencrane-server', time: '2026-10-10T10:00:00Z',
     principal: { kind: 'system', id: 'opencrane-server' } };

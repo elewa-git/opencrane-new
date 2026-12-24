@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import type { z } from 'zod';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -9,12 +11,40 @@ import { totals } from '@opencrane/budgets-replay/totals';
 import { delegations, ProjectionRunner } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 
+type SavedTask = {
+  silo: string;
+  delegation_id: string;
+  root_id: string | null;
+  parent_delegation_id: string | null;
+  start: z.core.util.JSONType;
+  start_event_id: string;
+  start_position: string;
+  outcome: z.core.util.JSONType;
+  outcome_event_id: string | null;
+  outcome_position: string | null;
+};
+
+type SavedTurn = {
+  silo: string;
+  assistant_id: string;
+  generation: string;
+  root_id: string;
+  delegation_id: string;
+  turn_id: string;
+  start: z.core.util.JSONType;
+  start_event_id: string;
+  start_position: string;
+  status: string | null;
+  close_event_id: string | null;
+  close_position: string | null;
+};
+
 async function rebuildsTasksWithoutEffects() {
   const nats = await natsFixture();
   const storage = await database('pg');
   let position = 0;
   const sequences = new Map<string, number>();
-  async function append(type: string, subject: string, data: unknown) {
+  async function append(type: string, subject: string, data: EventPayload) {
     position++;
     const event = { id: `event-${position}`, commandId: `command-${position}`, type, subject,
       data, silo: 'test', source: 'opencrane-server', time: '2026-10-10T10:00:00Z',
@@ -28,8 +58,8 @@ async function rebuildsTasksWithoutEffects() {
     return { eventId: event.id, position };
   }
   async function rows() {
-    const tasks = await storage.db.query('SELECT * FROM delegations ORDER BY delegation_id');
-    const turns = await storage.db.query('SELECT * FROM computer_delegations ORDER BY turn_id');
+    const tasks = await storage.db.query<SavedTask>('SELECT * FROM delegations ORDER BY delegation_id');
+    const turns = await storage.db.query<SavedTurn>('SELECT * FROM computer_delegations ORDER BY turn_id');
     return { tasks: tasks.rows, turns: turns.rows };
   }
   try {
@@ -37,7 +67,7 @@ async function rebuildsTasksWithoutEffects() {
     const parsed = schemaExample(definition?.example);
     const child = { ...parsed, delegationId: 'child', turnId: 'child-turn',
       threadId: 'child-thread', parentDelegationId: undefined };
-    const native: Record<string, unknown> = { ...child, task: 'native_descendant' };
+    const native: Record<string, EventPayload[string]> = { ...child, task: 'native_descendant' };
     delete native['version'];
     delete native['computerAdmission'];
     const admission = await append('computer.turn_started', 'computer-assistant', native);
@@ -46,7 +76,7 @@ async function rebuildsTasksWithoutEffects() {
     const grandchild = { ...start, delegationId: 'grandchild', turnId: 'grandchild-turn',
       threadId: 'grandchild-thread', parentDelegationId: 'child', parentTurnId: 'child-turn',
       parentThreadId: 'child-thread' };
-    const grandchildNative: Record<string, unknown> = { ...grandchild, task: 'native_descendant' };
+    const grandchildNative: Record<string, EventPayload[string]> = { ...grandchild, task: 'native_descendant' };
     delete grandchildNative['version'];
     delete grandchildNative['computerAdmission'];
     const grandchildAdmission = await append('computer.turn_started',
@@ -102,7 +132,7 @@ async function rebuildsTasksWithoutEffects() {
     await nats.close();
   }
 }
-function schemaExample(value: unknown): Record<string, unknown> {
+function schemaExample(value: EventPayload | undefined): EventPayload {
   if (typeof value !== 'object' || value === null) throw new Error('Missing modern example');
   return { ...value };
 }
