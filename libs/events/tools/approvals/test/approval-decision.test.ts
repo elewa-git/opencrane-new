@@ -1,7 +1,11 @@
 /** @file Check saved human decisions independently of the approval card or permission rules. */
 import { assert, it } from 'vitest';
 
-import { approvalDecidedDataSchema } from '../src/approval-decision.ts';
+import {
+  approvalDecidedDataSchema,
+  approvalExpiredDataSchema,
+  approvalUsedDataSchema,
+} from '../src/approval-decision.ts';
 import type { ApprovalDecidedData } from '../src/approval-decision.types.ts';
 
 const identity = { approvalId: 'appr_1', decidedBy: 'mem_1' };
@@ -38,3 +42,15 @@ const decisions = [approved, rejected];
 
 it.each(decisions)('keeps a saved $decision decision readable', acceptDecision);
 it('rejects incomplete decisions and unrelated fields', rejectInvalidDecisions);
+
+function checksUseAndExpiry()
+{
+  const expired = { approvalId: 'appr_1' };
+  const used = { ...expired, permitId: 'permit_1' };
+  assert.deepEqual(approvalExpiredDataSchema.parse(expired), expired);
+  assert.deepEqual(approvalUsedDataSchema.parse(used), used);
+  assert.isFalse(approvalExpiredDataSchema.safeParse(used).success);
+  assert.isFalse(approvalUsedDataSchema.safeParse(expired).success);
+}
+
+it('requires a permit only on the record of use', checksUseAndExpiry);
