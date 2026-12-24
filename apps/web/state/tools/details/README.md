@@ -11,7 +11,7 @@ permission.
 ## Main files
 
 The [details store](integration-detail.store.ts) coordinates the reads. The [fact
-list](integration-facts-map.ts) explains each result. [Publication
+list](facts/integration-facts-map.ts) explains each result. [Publication
 status](integration-status.ts) supplies the message and the next available action.
 
 ## How it connects
@@ -24,4 +24,4 @@ checks](../publication/README.md) before confirming tool changes.
 ## How to run or test it
 
 Run the [detail store tests](integration-detail.store.spec.ts) with delayed reads and the
-[fact tests](integration-facts-map.spec.ts) with incomplete evidence.
+[fact tests](facts/integration-facts-map.spec.ts) with incomplete evidence.

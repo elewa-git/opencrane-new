@@ -2,7 +2,7 @@ import { knownLabel } from '../../presentation';
 import { ProviderStatus } from './provider.types';
 import { CheckAction } from './provider-command.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
-import type { IntegrationFact } from '../../tools/details/integration-facts-map';
+import type { IntegrationFact } from '../../tools/details/facts/integration-facts-map';
 import type { ProviderRow } from './provider-api';
 
 export const steps: readonly SetupStep[] = Object.values(SetupStep);

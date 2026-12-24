@@ -12,7 +12,7 @@ import { canReviewUnpublished } from '../policy/tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from '../publication/publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
-import { buildIntegrationFacts, type ToolsReadState } from './integration-facts-map';
+import { buildIntegrationFacts, type ToolsReadState } from './facts/integration-facts-map';
 import { findIntegrationRow, needsReview } from '../register/integration-filters';
 import { publicationMessage, publicationHeading, publicationKind,
   publicationStatusMessage, type PublicationChangeState } from './integration-status';

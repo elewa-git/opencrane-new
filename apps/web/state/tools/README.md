@@ -52,9 +52,9 @@ A saved review does not by itself publish the tools. The page checks the
 It lets a person review a newer policy when the
 [previous publication](publication/publication-ready.ts) belongs to an older revision.
 
-[Integration facts](details/integration-facts-map.ts) and [status messages](details/integration-status.ts)
+[Integration facts](details/facts/integration-facts-map.ts) and [status messages](details/integration-status.ts)
 keep installation, connection and access separate. The
-[fact tests](details/integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
+[fact tests](details/facts/integration-facts-map.spec.ts) and [comparison tests](comparison/tool-changes.spec.ts)
 check how missing information affects the review.
 
 The [list states](personal/my-tools.types.ts) tell both pages when to keep a dated
