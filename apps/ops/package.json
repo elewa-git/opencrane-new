@@ -42,6 +42,7 @@
   },
   "devDependencies": {
     "@opencrane/budgets-replay": "0.1.0",
+    "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/events-tools-registration": "0.1.0",
     "pg-boss": "12.35.0"
