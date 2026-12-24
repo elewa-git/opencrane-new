@@ -6,7 +6,8 @@
   "description": "Check the persona a member can review and the receipts for changes to it.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/persona.ts"
+    ".": "./src/persona.ts",
+    "./review": "./src/review.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -10,7 +10,7 @@ to the selection before Web offers approval.
 ## Main files
 
 [persona.ts](persona.ts) checks those replies and the result of each change.
-`matchesCurrentRevision` compares the revision ID, number and survey generation.
+[review.ts](review.ts) compares the revision ID, number and survey generation.
 
 ## How it connects
 

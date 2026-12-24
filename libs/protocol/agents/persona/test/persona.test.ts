@@ -2,8 +2,9 @@ import { expect, it } from 'vitest';
 import {
   personaProgressSchema, personaDetailSchema, personaRevisionListSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, matchesCurrentRevision,
+  welcomeAvailabilitySchema,
 } from '@opencrane/protocol-agents-persona';
+import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/review';
 
 const survey = { generation: 2, position: 7, steps: [
     { answers: { step: 1 } }, { answers: { step: 2 } },

@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
 import type { ChatContext, chatListWithWelcomeSchema } from '@opencrane/protocol';
 import type { SavedWelcome, welcomeReceiptSchema } from '@opencrane/protocol-agents-welcome';
-import { type unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
+import type { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { WelcomeChatComponent } from './welcome-chat.component';

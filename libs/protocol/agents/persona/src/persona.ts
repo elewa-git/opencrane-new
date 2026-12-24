@@ -48,14 +48,8 @@ type PersonaProgress = z.infer<typeof personaProgressSchema>;
 /** Use the checked draft to present the member’s private text for review. */
 type PersonaDetail = z.infer<typeof personaDetailSchema>;
 
-/** Only offer approval for the current ID, revision number and survey generation. */
-function matchesCurrentRevision(detail: PersonaDetail, revisionId: string, progress: PersonaProgress): boolean {
-  return detail.current && detail.revision === progress.currentRevision &&
-    detail.revisionId === revisionId && detail.generation === progress.survey.generation;
-}
-
 export {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
+  welcomeAvailabilitySchema, type PersonaProgress, type PersonaDetail,
 };

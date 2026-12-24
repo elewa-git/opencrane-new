@@ -3,8 +3,9 @@ import { computed, signal } from '@angular/core';
 import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
+  welcomeAvailabilitySchema, type PersonaProgress, type PersonaDetail,
 } from '@opencrane/protocol-agents-persona';
+import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/review';
 import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { RevisionMode } from '@opencrane/protocol-agents-survey/choices';

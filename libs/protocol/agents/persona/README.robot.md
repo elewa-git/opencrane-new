@@ -15,7 +15,7 @@ revision number, ID and ISO time.
 `welcomeAvailabilitySchema` reads only the welcome status and optional
 `assistantAssigned`. `personaRevisionListSchema` and `personaDetailSchema`
 accept revision IDs of 1 to 200 ASCII letters, digits, underscores or hyphens.
-`matchesCurrentRevision` checks the selected ID, revision number, current flag
+`matchesCurrentRevision` from `@opencrane/protocol-agents-persona/review` checks the selected ID, revision number, current flag
 and survey generation before Web offers approval.
 
 `personaApprovalReceiptSchema`, `personaRevisionReceiptSchema` and

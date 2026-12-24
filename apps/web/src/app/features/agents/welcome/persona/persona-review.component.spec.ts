@@ -5,7 +5,7 @@ import type {
   PersonaDetail, PersonaProgress, personaRevisionListSchema, personaApprovalReceiptSchema,
   personaRevisionReceiptSchema, surveyRestartReceiptSchema,
 } from '@opencrane/protocol-agents-persona';
-import { type unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
+import type { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { PersonaReviewComponent } from './persona-review.component';
