@@ -541,6 +541,19 @@ async function teamGrantRevokedDuringLaterRead() {
 it('refuses a team grant revoked during a later team position read',
   teamGrantRevokedDuringLaterRead);
 
+const savedCompanyFields = z.record(z.string(), z.json());
+
+/** Repeat one saved change so its stream position advances during the access check. */
+function repeatCompanyChange(subject: string, rows: readonly StoredEvent[])
+{
+  const previous = rows.at(-1)?.event;
+  if (!previous) {
+    throw new Error('Expected a saved company change');
+  }
+  const fields = savedCompanyFields.parse(previous.data);
+  return envelope('test', subject, previous.type, fields);
+}
+
 async function changedCompanyStreamDuringRead() {
   const clock = holdRaceClocks();
   try {
@@ -556,8 +569,7 @@ async function changedCompanyStreamDuringRead() {
         let change: ReturnType<typeof envelope> | undefined;
         if (changedSubject) {
           const rows = await history(nats.store, changedSubject, 'test');
-          const previous = rows.at(-1)!.event;
-          change = envelope('test', changedSubject, previous.type, previous.data);
+          change = repeatCompanyChange(changedSubject, rows);
         }
         async function changeCompany() {
           if (change) {
@@ -611,8 +623,7 @@ async function changedCompanyStreamBeforeWrite() {
     let change: ReturnType<typeof envelope> | undefined;
     if (changedSubject) {
       const rows = await history(nats.store, changedSubject, 'test');
-      const previous = rows.at(-1)!.event;
-      change = envelope('test', changedSubject, previous.type, previous.data);
+      change = repeatCompanyChange(changedSubject, rows);
       await nats.seed([change]);
     } else {
       current.configuration.toolScopes.read = ['write'];
