@@ -4,7 +4,7 @@ const { existsSync, readdirSync, readFileSync } = process.getBuiltinModule('node
 
 // Keep the order in docs/architecture/dependencies.md. Each library may use earlier ones.
 const libraries = [
-  'events', 'observability', 'protocol', 'event-store', 'auth',
+  'events', 'conversations/turns', 'observability', 'protocol', 'event-store', 'auth',
   'projections', 'handlers', 'authz',
   'isolation', 'people', 'secrets', 'memory/main',
   'tools/dispatch', 'tools/remote',

@@ -181,6 +181,50 @@ function budgetPackages()
   library('budgets/choices', '@opencrane/budgets-choices');
 }
 
+/** Let Models check the saved end of a turn without loading conversation commands. */
+function allowsTurnEndReader()
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('models/main', '@opencrane/models');
+  write('libs/conversations/turns/src/index.ts', "import '@opencrane/events';");
+  write('libs/models/main/src/check.ts', "import '@opencrane/conversations-turns';");
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toEqual([]);
+}
+
+test('allows Models to check turn endings from Events', allowsTurnEndReader);
+
+/** Keep the small turn reader independent of both authorisation and command execution. */
+function refusesTurnReaderDependency(dependency)
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('conversations/main', '@opencrane/conversations');
+  library('models/main', '@opencrane/models');
+  const statement = "import type {Value} from '@opencrane/" + dependency + "';";
+  write('libs/conversations/turns/src/read.ts', statement);
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toContain('library-order-conversations-turns');
+}
+
+/** A turn lookup must never give Models the conversation command implementation. */
+function refusesConversationCommands()
+{
+  library('conversations/turns', '@opencrane/conversations-turns');
+  library('conversations/main', '@opencrane/conversations');
+  library('models/main', '@opencrane/models');
+  write('libs/models/main/src/check.ts', "import '@opencrane/conversations';");
+  const violations = ruleNames(['libs']);
+  const result = expect(violations);
+  result.toContain('library-order-models');
+}
+
+test('keeps conversation commands out of Models when reading turn endings', refusesConversationCommands);
+
+const turnReaderDependency = test.each(['models', 'conversations']);
+turnReaderDependency('blocks turn endings from importing %s', refusesTurnReaderDependency);
+
 /** The writer uses replayed ceilings, while the editor can check a signed choice. */
 function allowsBudgetReaders()
 {
