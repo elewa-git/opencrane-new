@@ -25,7 +25,7 @@ import { createLogger } from '@opencrane/observability';
 import { z } from 'zod';
 import { resumeComputer } from '@opencrane/computers';
 import { TurnAdmissionRejected } from '@opencrane/conversations/turn-authority';
-import { requiredExecutionMode } from '@opencrane/computers-lifecycle/turns';
+import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import type { ExecutionMode } from '@opencrane/conversations/admission/types';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';

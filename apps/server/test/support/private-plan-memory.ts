@@ -9,7 +9,8 @@ import { expect, vi } from 'vitest';
 import { z } from 'zod';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { releaseTurnCredentials } from '../../src/chat/turn-credentials.ts';
-import { requiredExecutionMode, turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { requiredExecutionMode } from '@opencrane/conversations/admission';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { personalMemoryKeysFixture } from './personal-memory-keys.ts';
 import type { privatePlanMessages } from './private-plan-chats.ts';
 

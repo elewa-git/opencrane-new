@@ -14,8 +14,8 @@ import { BudgetAdmissionRejected, TurnAdmissionRejected } from '@opencrane/conve
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { requireThreadOwner } from '@opencrane/conversations/turn-threads';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
+import { binding } from '@opencrane/conversations/admission/schema';
 import {
-  binding,
   decideTurn,
   isFinalAdmissionRefusal,
   requestedTurn,
@@ -29,7 +29,6 @@ import type {
   TurnInput,
   WriteAuthority,
 } from '@opencrane/conversations/admission/types';
-export { requiredExecutionMode } from '@opencrane/conversations/admission';
 
 /** Keep the execution choice on a start and the outcome on a close. */
 type LifecycleDetails = {

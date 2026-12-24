@@ -342,4 +342,4 @@ function applyProviderChoice(data: TurnBinding,
   data.model = choice.model;
 }
 
-export { binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority };
+export { decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority };

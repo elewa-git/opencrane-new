@@ -36,7 +36,8 @@ turn refusal types. `@opencrane/conversations/children/hold` keeps a
 child waiting until its request is active. `@opencrane/conversations/budget-refusal`
 checks a saved budget refusal before trying to record it again.
 
-`@opencrane/conversations/admission` supplies the turn binding schema,
+Use `binding` from `@opencrane/conversations/admission/schema` to validate
+the saved request. `@opencrane/conversations/admission` supplies `requiredExecutionMode`,
 `requestedTurn`, `decideTurn`, `startAuthority` and `isFinalAdmissionRefusal`.
 Import the checked input, history options, execution mode and authority types
 from `@opencrane/conversations/admission/types`.

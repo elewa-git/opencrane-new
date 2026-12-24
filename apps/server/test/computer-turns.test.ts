@@ -3,7 +3,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { readEventAt, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { event as fixtureEvent, countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { requiredExecutionMode, turnCommand } from '@opencrane/computers-lifecycle/turns';
+import { requiredExecutionMode } from '@opencrane/conversations/admission';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 const context = { silo: 'test', assistantId: 'assistant', computerId: 'computer' };
