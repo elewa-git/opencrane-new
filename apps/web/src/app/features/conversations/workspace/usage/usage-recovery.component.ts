@@ -1,6 +1,10 @@
+/** @file Offer available ways to recover an exhausted ChatGPT plan. */
+
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { DraftPayment } from '../../../../../../state/conversations/drafts/session-drafts.types';
 import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
 
+/** Open plan management or request a switch to the organisation model. */
 @Component({
   selector: 'oc-usage-recovery',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -13,7 +17,7 @@ import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
       }
     </a>
     @if (usage.exhausted() && usage.canSwitch() && !closed()) {
-      <button type="button" class="switch-organisation" (click)="usage.choose('organisation')">
+      <button type="button" class="switch-organisation" (click)="usage.choose(organisationPayment)">
         Switch to organisation model
       </button>
     }
@@ -38,7 +42,10 @@ import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
     button:hover { background: #edf7f7; }
   `,
 })
-export class UsageRecoveryComponent {
+export class UsageRecoveryComponent
+{
+  /** Hide the change of payment source for a closed conversation. */
   readonly closed = input.required<boolean>();
+  protected readonly organisationPayment = DraftPayment.Organisation;
   protected readonly usage = inject(AiUsage);
 }

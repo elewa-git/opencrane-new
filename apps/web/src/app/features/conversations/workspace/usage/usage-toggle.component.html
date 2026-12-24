@@ -21,7 +21,7 @@
     <button type="button" aria-label="Close usage" class="close" (click)="panel.dismiss()">×</button>
   </header>
   @switch (source.mode()) {
-    @case ('personal') {
+    @case (modes.Personal) {
       <h3>ChatGPT plan</h3>
       <p>
         @if (source.assignment.plan()?.personalModel; as model) { {{ model }} · }
@@ -42,7 +42,7 @@
         </button>
       </footer>
     }
-    @case ('organisation') {
+    @case (modes.Organisation) {
       <h3>Organisation budget</h3>
       @if (blocked()) { <p class="warning">Organisation limit reached.</p> }
       @if (source.assignment.plan()?.organisationModel; as model) { <p>{{ model }}</p> }
