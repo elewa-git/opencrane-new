@@ -4,8 +4,9 @@ import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { ChildReviewStore } from '../../../../../state/conversations/direct/review/child-review.store';
 import { reply } from '../../../../../test/support/conversations/direct/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/conversations/direct/direct-chat-http.types';
+import { fixtureElement as root } from '../../../../../test/support/fixture-element';
 import {
-  buttonNamed, enterMessage, root, settle, typeDraft, waitForText,
+  buttonNamed, enterMessage, settle, typeDraft, waitForText,
 } from '../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest,

@@ -3,8 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { DirectChatComponent } from '../direct-chat.component';
 import { reply } from '../../../../../../test/support/conversations/direct/direct-chat-http';
 import type { RequestRecord } from '../../../../../../test/support/conversations/direct/direct-chat-http.types';
+import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
 import {
-  buttonNamed, enterMessage, messageField, root, settle,
+  buttonNamed, enterMessage, messageField, settle,
 } from '../../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, cleanUpDirectChatTest, mount, eventRow,

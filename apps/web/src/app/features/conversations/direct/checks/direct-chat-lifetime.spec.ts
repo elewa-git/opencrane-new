@@ -5,7 +5,10 @@ import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factor
 import { BrowserSession } from '../../../../../../state/identity/browser-session';
 import { idleAccountSocket } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
-import { root, settle, waitForText } from '../../../../../../test/support/conversations/direct/direct-chat-controls';
+import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
+import {
+  settle, waitForText,
+} from '../../../../../../test/support/conversations/direct/direct-chat-controls';
 import { DirectChatComponent } from '../direct-chat.component';
 
 const current = { memberId: 'active', displayName: 'Current member', assistantId: null };

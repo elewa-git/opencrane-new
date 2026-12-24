@@ -5,9 +5,9 @@ import { type SocketLike } from '../../../../../../state/connection/socket-facto
 import { readSubscription, reply } from '../../../../../../test/support/conversations/direct/direct-chat-http';
 import type { RequestRecord } from '../../../../../../test/support/conversations/direct/direct-chat-http.types';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
+import { fixtureElement as root } from '../../../../../../test/support/fixture-element';
 import {
-  buttonNamed, chooseColleague, enterMessage, messageField, root, searchField, settle,
-  typeDraft, waitForText,
+  buttonNamed, chooseColleague, enterMessage, messageField, searchField, settle, typeDraft, waitForText,
 } from '../../../../../../test/support/conversations/direct/direct-chat-controls';
 import {
   createFetchFixture, mountWithoutReady, cleanUpDirectChatTest, mount, openExisting,

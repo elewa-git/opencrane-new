@@ -7,7 +7,8 @@ import {
 import { onlyHumanCommand, readRequest, readSubscription, reply } from './direct-chat-http';
 import type { ReplyOverride, RequestRecord } from './direct-chat-http.types';
 import type { ChatRow } from '@opencrane/protocol';
-import { messageField, root, waitForText } from './direct-chat-controls';
+import { fixtureElement as root } from '../../fixture-element';
+import { messageField, waitForText } from './direct-chat-controls';
 
 const alice = { memberId: 'alice', displayName: 'Alex Kim' };
 const colleagues = [

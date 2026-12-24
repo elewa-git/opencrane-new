@@ -4,7 +4,6 @@ import type { DirectChatComponent } from '../../../../src/app/features/conversat
 
 import { fixtureElement as root } from '../../fixture-element';
 
-export { root };
 
 export function searchField(fixture: ComponentFixture<DirectChatComponent>): HTMLInputElement {
   const field = root(fixture).querySelector<HTMLInputElement>('#colleague-search');
