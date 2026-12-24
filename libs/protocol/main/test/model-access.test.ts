@@ -85,3 +85,40 @@ function checkGrantChanges()
 }
 
 it('distinguishes recorded operations from displayed grant states', checkGrantChanges);
+
+/** Keep the exact command and progress keys used by the browser's model editor. */
+function checkAccessChoices()
+{
+  const sources = ['direct', 'group', 'assistant'];
+  const actions = { grant: 'grant', revoke: 'revoke' };
+  const progress = { current: 'current', applying: 'applying' };
+  const saved = 'appended';
+  assert.deepEqual(modelAccessGrantSchema.shape.source.options, sources);
+  assert.deepEqual(modelAccessCommandSchema.shape.action.enum, actions);
+  assert.deepEqual(modelAccessGrantSchema.shape.projection.enum, progress);
+  assert.equal(modelAccessReceiptSchema.shape.status.value, saved);
+}
+
+/** Keep dotted model names valid and refuse an incomplete or extended progress report. */
+function checkChangeFields()
+{
+  const modelId = 'provider.model-v1';
+  const fields = { ...receipt, modelId, currentSequence: 9 };
+  const content = 'current';
+  const iam = 'applying';
+  const projection = { content, iam };
+  const complete = { ...fields, projection };
+  const missing = { ...fields, projection: { content } };
+  const extra = { ...fields, projection: { ...projection, other: content } };
+  const invalid = { ...complete, modelId: 'provider/model-v1' };
+  const result = modelAccessChangeSchema.parse(complete);
+  assert.deepEqual(result, complete);
+  for (const input of [missing, extra, invalid])
+  {
+    const checked = modelAccessChangeSchema.safeParse(input);
+    assert.isFalse(checked.success);
+  }
+}
+
+it('preserves the access sources, editor commands and change statuses', checkAccessChoices);
+it('requires a valid model and both progress fields only', checkChangeFields);
