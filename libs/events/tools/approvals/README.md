@@ -2,8 +2,8 @@
 
 ## What this is
 
-Check the record that closes a tool approval. For example, when a member stops
-a turn, the approval card can explain why the tool can no longer run.
+Check saved tool approval cancellations and the reasons shown on approval cards.
+For example, a card can explain that a member stopped the turn.
 An older record may say only which approval was cancelled.
 
 ## Where it fits

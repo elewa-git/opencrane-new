@@ -24,8 +24,7 @@ the payer and whether an assistant may still use the selected thread.
 [Conversations](src/turns/computer-report.ts) checks [Computer reports](../../events/conversations/reports/README.md) and selects the
 fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
-Messages and reports use [the same text check](../../events/fields/README.md)
-so PostgreSQL can store them during replay.
+[Text checks](../../events/fields/README.md) keep messages and reports readable on replay.
 
 [Event Store](../../event-store/README.md) saves chat events in NATS JetStream.
 [Ops](../../../apps/ops/src/worker.ts) can rebuild the PostgreSQL tables from them.

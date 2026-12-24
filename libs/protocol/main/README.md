@@ -3,12 +3,9 @@
 ## What this is
 
 Shared message shapes for the OpenCrane browser app and back end.
-Import the checks from `@opencrane/protocol`. A schema describes what a
-message must contain. Callers can check a reply before using its contents.
-For example, [tool approvals](src/approvals.ts) describe the cards a person
-can see, the decision they send and the reply that confirms it was recorded.
-A cancelled card can show a [reason](../../events/tools/approvals/README.md)
-from the saved approval.
+Use the checks from `@opencrane/protocol` before relying on a reply.
+[Tool approvals](src/approvals.ts) cover the card, a person's decision and the saved reply.
+A cancelled card can show a [reason](../../events/tools/approvals/README.md).
 [Memory commands](src/memory/README.md) check the scope, fact ids and text for Web and Server.
 [Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
 [Memory receipts](../memory/receipts/README.md) check the result of each change.
