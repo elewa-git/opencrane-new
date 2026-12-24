@@ -113,7 +113,7 @@ function checksGrantRecipients()
   const resource = { resourceType: modelResource, resourceId: 'model_1', granteeId: 'reader_1' };
   const award = { ...resource, grantedBy: 'admin_1' };
   const revoke = { ...resource, revokedBy: 'admin_1' };
-  const recipients = ['member', 'team', 'assistant'];
+  const recipients = ['member', 'team', 'assistant'] as const;
   for (const granteeKind of recipients) {
     const issued = { ...award, granteeKind };
     const cancelled = { ...revoke, granteeKind };
