@@ -6,7 +6,7 @@ import { providerGatewayRoutes } from './providers/provider-gateway.ts';
 import { personalResponsesPath, responsesPath } from '../selection/routing.ts';
 import { egressGatewayRoutes } from './egress-gateway.ts';
 import { randomUUID } from 'node:crypto';
-import { appendFile, open, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, type FileHandle, open, readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { connect } from 'node:net';
@@ -42,10 +42,13 @@ const MODEL_UPSTREAM_HEADERS = [
 ];
 // agentgateway v1.5.0. Checksum source and update steps:
 // spikes/s0-2-gateway/scripts/fetch-tools.sh.
-const AGENTGATEWAY_SHA256_BY_BUILD = {
-  'linux-amd64': 'daca5cda76e8c5ab0c1a75912fecf2d6365095403f810db72029c49d14a37e7b',
-  'darwin-arm64': 'da432d35bd696da0564f7b2b6bbc783542b6b9c616d6c0c4d4c3daef9dfa11a1',
+const linuxPlatform = 'linux';
+const gatewayDigest = {
+  linuxAmd64: 'daca5cda76e8c5ab0c1a75912fecf2d6365095403f810db72029c49d14a37e7b',
+  darwinArm64: 'da432d35bd696da0564f7b2b6bbc783542b6b9c616d6c0c4d4c3daef9dfa11a1',
 };
+const fallbackSearchPath = '/usr/bin:/bin';
+const stopSignal = 'SIGTERM';
 
 /** Read a numeric log field only when its value is a safe integer. */
 function logNumber(line: string, field: string): number | undefined {
@@ -199,8 +202,7 @@ const observation = z.union([
 
 /** Record the gateway observation or report usage to the budget writer. */
 async function recordUsageLine(actor: BudgetActor, line: string) {
-  const parsed: unknown = JSON.parse(line);
-  const value = observation.parse(parsed);
+  const value = observation.parse(JSON.parse(line));
   if ('toolOutcome' in value) {
     // Keep remote adapter evidence private to the consumed permit's callback.
     await recordToolObservation(actor, value);
@@ -231,7 +233,7 @@ async function recordUsageLine(actor: BudgetActor, line: string) {
 /** Advance through complete lines only after recording the corresponding events. */
 export async function ingestUsage(actor: BudgetActor, file: string,
   cursor: UsageCursor = { offset: 0 }) {
-  let handle;
+  let handle: FileHandle;
   try {
     handle = await open(file, 'r');
   } catch (error) {
@@ -351,8 +353,9 @@ function safeGatewayStderr(line: string) {
 /** Refuse unreviewed executables before writing private routes or handing a command to the app. */
 export async function prepareGateway(options: GatewaySettings): Promise<GatewayCommand>
 {
-  const build = process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64';
-  const expected = AGENTGATEWAY_SHA256_BY_BUILD[build];
+  const expected = process.platform === linuxPlatform
+    ? gatewayDigest.linuxAmd64
+    : gatewayDigest.darwinArm64;
   const binary = await readFile(options.binary);
   if (sha256Hex(binary) !== expected)
     throw new Error('Gateway digest mismatch');
@@ -360,7 +363,7 @@ export async function prepareGateway(options: GatewaySettings): Promise<GatewayC
     options.keyFile, options.issuer, options.upstream, options.mcpRoutes,
     options.egressDecisionUrl, options.managedCalls);
   await writeFile(options.configFile, JSON.stringify(config), { mode: 0o600 });
-  const env = { PATH: process.env['PATH'] ?? '/usr/bin:/bin', RUST_LOG: 'info', NO_COLOR: '1' };
+  const env = { PATH: process.env['PATH'] ?? fallbackSearchPath, RUST_LOG: 'info', NO_COLOR: '1' };
   return {
     binary: options.binary,
     arguments: ['-f', options.configFile],
@@ -419,7 +422,7 @@ function observeOutput(child: GatewayChild, usageFile: string)
   function writeFailed()
   {
     failed = true;
-    child.kill('SIGTERM');
+    child.kill(stopSignal);
   }
 
   /** Serialise validated usage in arrival order. Never persist raw lines or credentials. */
@@ -446,10 +449,14 @@ function observeOutput(child: GatewayChild, usageFile: string)
   stderr.on('line', recordStderr);
   lines.on('line', recordUsage);
 
-  /** Exit can precede the final output. Wait until both pipes and the usage file drain. */
-  const closed = once(child, 'close');
+  /** Wait for both pipes to drain. The exit event can precede the final output. */
+  async function waitForClose(): Promise<void>
+  {
+    await once(child, 'close');
+  }
+  const closed = waitForClose();
   /** Stop the child before releasing its usage log and diagnostic streams. */
-  async function stop(signal: NodeJS.Signals = 'SIGTERM')
+  async function stop(signal: NodeJS.Signals = stopSignal)
   {
     if (child.exitCode === null && child.signalCode === null)
       child.kill(signal);
@@ -471,8 +478,10 @@ function observeOutput(child: GatewayChild, usageFile: string)
     const status = child.signalCode ? `signal ${child.signalCode}` : `exit code ${child.exitCode}`;
     const tail = stderrTail.join('\n');
     const detail = tail.trim();
-    const diagnostic = detail ? `: ${detail}` : '';
-    return new Error(`Gateway stopped (${status})${diagnostic}`);
+    const message = `Gateway stopped (${status})`;
+    if (detail)
+      return new Error(`${message}: ${detail}`);
+    return new Error(message);
   }
   return { stop, healthy, startupFailure };
 }
