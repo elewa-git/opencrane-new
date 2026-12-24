@@ -27,5 +27,6 @@ owns table writes and checkpoints. [Offline replay](../replay.ts) stays separate
 
 ## How to run or test it
 
+Run [the startup tests](../../test/projector/README.md) without external services.
 With the [Ops test services](../../README.md) ready, run
 `nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/replay/projection-`.

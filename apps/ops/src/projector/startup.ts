@@ -18,71 +18,61 @@ import { WorkerMode } from '../worker/modes.ts';
 import { createLiveProjectionRunner } from './projection-reader.ts';
 import type { ProjectionStartup } from './startup.types.ts';
 
-/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
-async function runProjectionWorker(
-  projection: Projection, store: EventSource, startup: ProjectionStartup,
-) {
-  const { mode, logger, database, signal, prepareMemorySchema, prepareBudgets } = startup;
-  const run = createLiveProjectionRunner(database, store, logger, signal);
-  // Hold the database lock while creating shared tables. Other workers may start together.
-  async function initialiseProjection(locked: Db) {
-    if (prepareMemorySchema) {
-      await initialiseMemoryProjectionSchema(locked);
-    }
-    const lockedRunner = new ProjectionRunner(locked, store, logger);
-    await lockedRunner.initialise(projection);
-  }
-  await database.lock!('initialise', initialiseProjection);
-  async function initialiseGroups(locked: Db) {
-    const groupRunner = new ProjectionRunner(locked, store, logger);
-    await groupRunner.initialise(personalSettings);
-    await groupRunner.initialise(groups);
-    await groupRunner.initialise(providers);
-    await groupRunner.initialise(modelAccess);
-    await groupRunner.initialise(egressPolicy);
-  }
-  if (mode === WorkerMode.Members) {
-    await database.lock!('initialise', initialiseGroups);
-  }
-  async function initialiseConnectionProfiles(locked: Db) {
-    const profileRunner = new ProjectionRunner(locked, store, logger);
-    await profileRunner.initialise(connectionProfiles);
-    await profileRunner.initialise(addonRequests);
-    await profileRunner.initialise(personalToolPermissions);
-  }
-  if (mode === WorkerMode.Catalogue) {
-    await database.lock!('initialise', initialiseConnectionProfiles);
-  }
-  if (mode === WorkerMode.Conversations) {
-    // Build this table with the writer account; the server can only read projections.
-    async function initialiseChildRequests(locked: Db) {
-      const childRunner = new ProjectionRunner(locked, store, logger);
-      await childRunner.initialise(childRequests);
-    }
-    await database.lock!('initialise', initialiseChildRequests);
-  }
-  if (mode === WorkerMode.Budgets) {
-    await prepareBudgets(database, store, logger);
-  }
-  while (!signal.aborted) {
-    await run(projection);
-    if (mode === WorkerMode.Catalogue) {
-      await run(connectionProfiles);
-      await run(addonRequests);
-      await run(personalToolPermissions);
-    }
-    if (mode === WorkerMode.Conversations) {
-      await run(childRequests);
-    }
-    if (mode === WorkerMode.Members) {
-      await run(personalSettings);
-      await run(groups);
-      await run(providers);
-      await run(modelAccess);
-      await run(egressPolicy);
-    }
-    await delay(100, undefined, { signal });
-  }
+/** Serialise setup with any other worker creating tables in the same database. */
+const setupLock = 'initialise';
+
+/** Wait between completed polls, in milliseconds. */
+const pollIntervalMs = 100;
+
+/** Keep related tables in the same order for both setup and live updates. */
+function companionTables(mode: ProjectionStartup['mode']): readonly Projection[]
+{
+  if (mode === WorkerMode.Members)
+    return [personalSettings, groups, providers, modelAccess, egressPolicy];
+  if (mode === WorkerMode.Catalogue)
+    return [connectionProfiles, addonRequests, personalToolPermissions];
+  if (mode === WorkerMode.Conversations)
+    return [childRequests];
+  return [];
 }
 
-export { runProjectionWorker };
+/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
+export async function runProjectionWorker(
+  projection: Projection, store: EventSource, startup: ProjectionStartup,
+): Promise<void>
+{
+  const { mode, logger, database, signal, prepareMemorySchema, prepareBudgets } = startup;
+  const run = createLiveProjectionRunner(database, store, logger, signal);
+  const companions = companionTables(mode);
+
+  /** Create the private Memory schema under the main table lock when configured. */
+  async function initialiseProjection(locked: Db)
+  {
+    if (prepareMemorySchema)
+      await initialiseMemoryProjectionSchema(locked);
+    const runner = new ProjectionRunner(locked, store, logger);
+    await runner.initialise(projection);
+  }
+
+  /** Create related tables as the worker because the server can only read them. */
+  async function initialiseCompanions(locked: Db)
+  {
+    const runner = new ProjectionRunner(locked, store, logger);
+    for (const table of companions)
+      await runner.initialise(table);
+  }
+
+  await database.lock!(setupLock, initialiseProjection);
+  if (companions.length)
+    await database.lock!(setupLock, initialiseCompanions);
+  if (mode === WorkerMode.Budgets)
+    await prepareBudgets(database, store, logger);
+
+  const options = { signal };
+  while (!signal.aborted) {
+    await run(projection);
+    for (const table of companions)
+      await run(table);
+    await delay(pollIntervalMs, undefined, options);
+  }
+}
