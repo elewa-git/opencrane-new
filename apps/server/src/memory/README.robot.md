@@ -7,7 +7,7 @@ requester. Check conversation membership separately before showing a source.
 [Protocol](../../../../libs/protocol/main/src/memory/README.md) checks the bodies
 for saving, correcting and forgetting a fact. These checks establish the command
 shape only. Use [Memory changes](../../../../libs/memory/changes/README.robot.md)
-for admission, source checks and recovery. Server checks access and the
+for admission, source checks, recovery and maintenance settings. Server checks access and the
 current revision before appending.
 
 The maintenance GET returns at most 20 safe receipts and 16 KiB per page.

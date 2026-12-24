@@ -22,6 +22,8 @@ checking. The saved events determine whether a change took effect.
 flowchart LR
   server["Server"] -->|checks a write or retry| changes["Memory changes"]
   changes -->|checks membership| people["People"]
+  changes -->|reads saved nightly choices| pg["PostgreSQL"]
+  changes -->|saves maintenance settings| store
   changes -->|checks message sources| history["Memory history"]
   changes -->|looks for a saved command| store["Event Store"]
   store --> nats["NATS JetStream"]
@@ -30,6 +32,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Save a scope’s nightly maintenance settings and show the choices already
+  recorded for it. Server supplies the clock and handles the request.
 - Share write capacity across members and prevent overlapping writes by one
   member to the same scope.
 - Check who supplied a statement and whether a linked chat message is still
@@ -46,6 +50,10 @@ rights. A private message cannot serve as a source in a shared scope.
 **A member retries a correction.** Server uses the same command identifier to
 look up the saved event. Another person cannot claim that receipt by choosing
 the same identifier. A request from an assistant has a separate identity too.
+
+**A member checks nightly work.** The [settings reader](src/maintenance/README.md)
+shows the assistant and payer they chose. A saved allowance tells the reader
+how much could be spent. It does not show what was charged.
 
 ## How to run or test it
 

@@ -9,7 +9,7 @@ import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
 import { remember, readCommand, changeParams, reconcileCommands } from './commands.ts';
 import { correct } from './correct.ts';
 import { forget, readAgentChange } from './forget.ts';
-import { bindMaintenance } from './maintenance.ts';
+import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
 import { MemoryBusy } from '@opencrane/memory-changes';
 import { MemoryConflict, readParams } from '@opencrane/memory-history';
 

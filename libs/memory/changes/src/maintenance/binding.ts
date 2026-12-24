@@ -21,11 +21,13 @@ const bindingInput = bindingFields.extend({
   commandId: identifier, expectedRevision: z.int().nonnegative() });
 type BindingInput = z.infer<typeof bindingInput>;
 
+/** Recover the original settings and save time without starting any work. */
 export function bindingReceipt(row: StoredEvent) {
   const binding = memoryMaintenanceBoundDataSchema.parse(row.event.data);
   return { outcome: 'saved', binding, savedAt: row.event.time, dispatch: 'disabled' };
 }
 
+/** Choose the next 02:00 UTC boundary after both the current time and the saved change. */
 function nextNight(now: Date, savedAt: string | null): string {
   const after = Math.max(now.getTime(), Date.parse(savedAt ?? '1970-01-01T00:00:00Z'));
   const boundary = new Date(after);
@@ -39,6 +41,7 @@ function nextNight(now: Date, savedAt: string | null): string {
 type FactRow = { memory_id: string; revision: string; expires_at: string | null;
   pinned: boolean; position: string; content_status: string; ciphertext: string };
 
+/** Present the saved revision and availability to the maintenance selector. */
 function maintenanceFact(row: FactRow): MaintenanceFact {
   return { memoryId: row.memory_id, revision: Number(row.revision),
     expiresAt: row.expires_at, pinned: row.pinned, position: Number(row.position),
@@ -49,6 +52,7 @@ type MaintenanceRun = ReturnType<typeof memoryMaintenanceRecordedDataSchema.pars
 type SavedRun = { event_id: string; data: unknown; saved_at: string | null;
   position: string };
 
+/** Keep the event position out of the public reference for a nightly run. */
 function positionMask(secret: string): bigint {
   const hash = createHmac('sha256', secret);
   hash.update('memory-run-position');
@@ -56,6 +60,7 @@ function positionMask(secret: string): bigint {
   return digest.readBigUInt64BE();
 }
 
+/** Give the reader a stable reference without revealing the original night id. */
 function runReference(secret: string, row: SavedRun): string {
   // Keep older deterministic night ids out of URLs and responses.
   const hiddenPosition = BigInt(row.position) ^ positionMask(secret);
@@ -68,6 +73,7 @@ function runReference(secret: string, row: SavedRun): string {
   return `${positionPart}${referenceDigest}`;
 }
 
+/** Refuse references that cannot address an event at a valid position. */
 function runPosition(secret: string, runId: string): string {
   const hiddenPosition = BigInt(`0x${runId.slice(0, 16)}`);
   const position = hiddenPosition ^ positionMask(secret);
@@ -77,6 +83,7 @@ function runPosition(secret: string, runId: string): string {
   return position.toString();
 }
 
+/** Show the saved choice and times without private inputs or an inferred charge. */
 function safeRun(secret: string, row: SavedRun) {
   const run = memoryMaintenanceRecordedDataSchema.parse(row.data);
   return { runId: runReference(secret, row), action: run.action, reason: run.reason,
@@ -84,12 +91,14 @@ function safeRun(secret: string, row: SavedRun) {
     money: { status: 'unavailable' } };
 }
 
+/** Keep later pages with the same requester, scope and version of the read tables. */
 function cursorBinding(options: MemoryOptions, scope: Scope, requester: string,
   snapshot: Awaited<ReturnType<typeof memorySnapshot>>) {
   return sha256HexOfJson(['maintenance', options.silo, scope.scopeId, requester,
     snapshot.position, snapshot.generation]);
 }
 
+/** Refuse a result assembled while the scope changed or its tables were rebuilt. */
 async function confirmSnapshot(options: MemoryOptions, scope: Scope,
   saved: Awaited<ReturnType<typeof memorySnapshot>>, deadline: number) {
   const current = await memorySnapshot(options, scope, deadline);
@@ -98,6 +107,7 @@ async function confirmSnapshot(options: MemoryOptions, scope: Scope,
   }
 }
 
+/** Bound a page of saved choices and give the next page its own starting position. */
 function historyPage(secret: string, binding: string, rows: SavedRun[],
   status: object) {
   const history: ReturnType<typeof safeRun>[] = [];
@@ -127,6 +137,7 @@ function historyPage(secret: string, binding: string, rows: SavedRun[],
   return { ...status, history, nextCursor };
 }
 
+/** Report prepared work and refusals separately from the next scheduled check. */
 function visibleMaintenanceStatus(run: MaintenanceRun | undefined,
   calculated: string): string {
   if (run?.action === 'prepared') {
@@ -138,6 +149,7 @@ function visibleMaintenanceStatus(run: MaintenanceRun | undefined,
   return calculated;
 }
 
+/** Check whether eligible facts changed since the previous saved choice. */
 async function factChangeStatus(options: MemoryOptions, scope: Scope, position: number,
   runs: MaintenanceRun[], savedAt: string | null, deadline: number) {
   const facts = await options.db.query<FactRow>(`SELECT memory_id, revision, expires_at,
@@ -166,6 +178,7 @@ async function factChangeStatus(options: MemoryOptions, scope: Scope, position: 
   return { status, nextAt, waitingCount: selection.waitingCount };
 }
 
+/** Read the current settings and one page of saved choices from the same snapshot. */
 export async function maintenanceStatus(options: MemoryOptions, scope: Scope, requester: string,
   secret: string, deadline = performance.now() + 10_000, cursor?: string) {
   const snapshot = await memorySnapshot(options, scope, deadline);
@@ -236,6 +249,7 @@ export async function maintenanceStatus(options: MemoryOptions, scope: Scope, re
     waitingCount = state.waitingCount;
     status = visibleMaintenanceStatus(latestRun, status);
   }
+  /** Keep only runs that belong on this page of the saved history. */
   function saved(row: SavedRun) {
     return row.data !== null;
   }
@@ -246,6 +260,7 @@ export async function maintenanceStatus(options: MemoryOptions, scope: Scope, re
   return page;
 }
 
+/** Check the requested reference against the saved run before exposing its receipt. */
 export async function maintenanceDetail(options: MemoryOptions, scope: Scope,
   runId: string, secret: string, deadline = performance.now() + 10_000) {
   const snapshot = await memorySnapshot(options, scope, deadline);
@@ -284,6 +299,7 @@ export async function maintenanceDetail(options: MemoryOptions, scope: Scope,
   return detail;
 }
 
+/** Require the selected assistant and payer to match the scope being maintained. */
 function requireMatchingScope(scope: Scope, input: BindingInput,
   assistant: Awaited<ReturnType<typeof readAssistant>>['assistant']) {
   if (scope.scopeKind === 'group' &&
@@ -298,6 +314,7 @@ function requireMatchingScope(scope: Scope, input: BindingInput,
   }
 }
 
+/** Check current assistant ownership and permission before enabling maintenance. */
 async function requireCompatibleAssistant(options: MemoryOptions, requester: string,
   scope: Scope, input: BindingInput, checks: ReturnType<typeof memoryAccessChecks>) {
   checks.watch(`assistant-${input.assistantId}`);
@@ -322,6 +339,7 @@ async function requireCompatibleAssistant(options: MemoryOptions, requester: str
   await checks.group(input.payingGroupId);
 }
 
+/** Match a retry to its saved settings before checking the requested revision. */
 function bindingHistory(rows: StoredEvent[], requester: string, input: BindingInput) {
   let revision = 0;
   for (const row of rows) {
@@ -351,6 +369,7 @@ function bindingHistory(rows: StoredEvent[], requester: string, input: BindingIn
   return { revision, original: undefined };
 }
 
+/** Check access and the saved revision before conditionally appending one settings change. */
 export async function bindMaintenance(options: MemoryOptions, requester: string,
   scope: Scope, value: unknown) {
   const input = bindingInput.parse(value);

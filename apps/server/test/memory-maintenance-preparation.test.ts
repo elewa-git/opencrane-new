@@ -20,7 +20,7 @@ import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,
   type Query }
   from '@opencrane/projections';
 import { prepareNightlyMaintenance } from '../src/memory/maintenance-preparation.ts';
-import { maintenanceDetail, maintenanceStatus } from '../src/memory/maintenance.ts';
+import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

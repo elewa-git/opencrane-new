@@ -123,6 +123,7 @@ flowchart LR
   server -->|scope and requester| memory["Memory access"]
   server -->|page or fact| history["Memory history"]
   server -->|write or retry| changes["Memory changes"]
+  changes -->|nightly settings and saved choices| database
   changes -->|source checks| history
   changes -->|current membership| people
   changes -->|original command| store

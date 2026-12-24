@@ -8,7 +8,7 @@ It owns the access decision used by [Server](../../apps/server/src/memory/README
 [`@opencrane/memory-history`](history/README.robot.md) reads a page or detail
 after that check. It also checks the messages referenced by a fact.
 [`@opencrane/memory-changes`](changes/README.robot.md) checks write admission,
-sources, membership and command history. Server owns the authenticated request
+sources, membership, command history and nightly settings. Server owns the authenticated request
 and decides when to append. The domain folder has no entry point of its own.
 
 ## Data ownership

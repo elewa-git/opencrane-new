@@ -49,6 +49,28 @@ file modification time plus two seconds. The journal writes a private pending
 file, syncs it, renames it and syncs the directory. Recovery checks saved events
 before clearing the files.
 
+## Maintenance settings and history
+
+Import the settings handlers from `@opencrane/memory-changes/maintenance`.
+Server checks the session and read access for
+`GET /api/memory/:scopeId/maintenance` and
+`GET /api/memory/:scopeId/maintenance/:runId`.
+
+For `POST /api/memory/:scopeId/maintenance/binding`, the writer reads the
+scope history before starting the short access check. It checks membership
+and scope rights on every change. It checks the assistant and payer only
+when enabling maintenance. A successful change appends one
+`memory.maintenance_bound` event. A retry with identical settings returns the
+original receipt. An occupied command id or stale revision conflicts.
+No call to a model starts here.
+
+The history reader checks the scope position and projection generation
+before and after reading. Its page reference is bound to the silo, scope
+and requester. Show a prepared allowance in cents and leave the actual
+charge unavailable until spending evidence exists. The
+[preparation tests](../../../apps/server/test/memory-maintenance-preparation.test.ts)
+cover a changed binding, a missing route and recovery of a saved night.
+
 ## Verification
 
 Run `nice -n 10 npm test -- libs/memory/changes/test` for the

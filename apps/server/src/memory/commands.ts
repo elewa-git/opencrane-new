@@ -15,7 +15,7 @@ import { memoryWrittenEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
-import { bindingReceipt } from './maintenance.ts';
+import { bindingReceipt } from '@opencrane/memory-changes/maintenance';
 import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from '@opencrane/memory-changes/sources';
 import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';

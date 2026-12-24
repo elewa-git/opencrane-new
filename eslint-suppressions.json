@@ -336,7 +336,7 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/maintenance.ts": {
+  "libs/memory/changes/src/maintenance/binding.ts": {
     "max-params": {
       "count": 2
     }

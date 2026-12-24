@@ -13,7 +13,7 @@ import { scopeAccess, scopeFor, resolveScope, memoryAccessChecks, MemoryRefused,
 import { detailFact, listFacts, memorySnapshot, readInput, readParams,
   scopeInput, limits, MemoryConflict } from '@opencrane/memory-history';
 
-import { maintenanceDetail, maintenanceStatus } from './maintenance.ts';
+import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
 import { previewParams, turnMemoryPreview } from './turn-preview.ts';
 
 export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,

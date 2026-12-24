@@ -23,6 +23,7 @@ flowchart LR
   server -->|checks the scope| access["Memory access"]
   server -->|requests a page or fact| history["Memory history"]
   server -->|checks a write or retry| changes["Memory changes"]
+  changes -->|reads maintenance settings| tables
   changes -->|checks source messages| history
   changes -->|finds an earlier save| log
   history -->|checks source messages| conversations["Conversations"]
@@ -68,7 +69,7 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 
 - [Main package](main/README.md) explains permissions and safe operation logs.
 - [History](history/README.md) explains search, paging and links to messages.
-- [Changes](changes/README.md) explains write limits and recovery after a lost reply.
+- [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
 - [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
 - [Implementation guide](README.robot.md) records the current packages and callers.

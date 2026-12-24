@@ -12,7 +12,8 @@
     "./change-authority": "./src/change-authority.ts",
     "./command-history": "./src/command-history.ts",
     "./journal": "./src/journal.ts",
-    "./sources": "./src/sources.ts"
+    "./sources": "./src/sources.ts",
+    "./maintenance": "./src/maintenance/binding.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
@@ -25,6 +26,7 @@
     "@opencrane/memory": "0.1.0",
     "@opencrane/memory-history": "0.1.0",
     "@opencrane/people": "0.1.0",
+    "@opencrane/projections": "0.1.0",
     "zod": "4.6.6"
   }
 }

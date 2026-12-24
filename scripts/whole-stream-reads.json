@@ -48,7 +48,7 @@
     "apps/server/src/memory/invalidation.ts": 1,
     "apps/server/src/memory/maintenance-preparation.ts": 2,
     "apps/server/src/memory/maintenance-root.ts": 1,
-    "apps/server/src/memory/maintenance.ts": 1,
+    "libs/memory/changes/src/maintenance/binding.ts": 1,
     "apps/server/src/memory/recall-delivery.ts": 1,
     "apps/server/src/memory/routes.ts": 1,
     "apps/server/src/memory/turn-preview.ts": 1,

@@ -9,6 +9,7 @@ command when a person or assistant retries.
 
 ## Main files
 
+- [Maintenance](maintenance/README.md) checks settings and reads saved nightly choices.
 - [admission.ts](admission.ts) reserves and releases one place in the write queue.
 - [sources.ts](sources.ts) checks a member's statement or a source message.
 - [change-authority.ts](change-authority.ts) confirms access for corrections and deletions.

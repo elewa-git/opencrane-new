@@ -102,7 +102,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
 | [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
 | [initial-delivery.ts](initial-delivery.ts), [initial-access.ts](initial-access.ts) | Check deployment results and saved membership before recording initial personal references. |
-| [turn-preview.ts](turn-preview.ts), [maintenance.ts](maintenance.ts), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
+| [turn-preview.ts](turn-preview.ts), [Maintenance settings](../../../../libs/memory/changes/src/maintenance/README.md), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
 
 ## How it connects
 
@@ -116,7 +116,7 @@ flowchart LR
   gateway["AI gateway"] -->|passes checked recall, remember, correct and forget calls| memory
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
-  memory -->|checks writes and retries| changes["Memory changes"]
+  memory -->|checks writes, retries and maintenance settings| changes["Memory changes"]
   memory -->|requests one authorised page| history["Memory history"]
   history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]
