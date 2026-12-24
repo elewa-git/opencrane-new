@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
@@ -16,7 +16,8 @@ const defaultImage = 'ocn-upload-computer:test';
 const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',
   affectedTurnIds: [] };
 
-async function startsPackagedProxy() {
+async function startsPackagedProxy()
+{
   const script = `
 import { proxy } from '/app/src/gateway/proxy.ts';
 const options = { callerPath: '/tmp/caller', controlSocket: '/tmp/control.sock', port: 0 };
@@ -35,11 +36,12 @@ try {
     '--experimental-strip-types', '--input-type=module', '-e', script];
   const execute = promisify(execFile);
   const result = await execute('docker', argumentsList, { timeout: 30_000 });
-  expect(parseJson(result.stdout)).toEqual({ status: 401, body: { error: 'caller' } });
+  assert.deepEqual(parseJson(result.stdout), { status: 401, body: { error: 'caller' } });
 }
 it('starts the packaged proxy and refuses an unauthenticated caller', startsPackagedProxy);
 
-async function recordsBridgeIdentityAtLaunch() {
+async function recordsBridgeIdentityAtLaunch()
+{
   const computer = await uploadComputer();
   try {
     const inspect = `
@@ -65,7 +67,7 @@ assert.equal(fields[19], startTime);
 process.stdout.write('checked');
 `;
     const result = await computer.exec('node', '--input-type=module', '-e', inspect);
-    expect(result).toBe('checked');
+    assert.strictEqual(result, 'checked');
   } finally {
     await computer.close();
   }
@@ -73,7 +75,8 @@ process.stdout.write('checked');
 it('records the real bridge PID and start time from the root entrypoint',
   recordsBridgeIdentityAtLaunch, 60_000);
 
-async function refusesUncertainIdentity(fault: string) {
+async function refusesUncertainIdentity(fault: string)
+{
   const computer = await uploadComputer();
   try {
     const observer = `
@@ -117,7 +120,7 @@ function ready(bytes) {
 }
 child.stdout.once('data', ready);
 `;
-    expect(await computer.exec('node', '--input-type=module', '-e', start)).toBe('ready');
+    assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', start), 'ready');
     const request = `
 import { request } from 'node:http';
 function receive(response) {
@@ -131,8 +134,8 @@ outgoing.end(process.argv[1]);
 `;
     const result = await computer.exec('node', '--input-type=module', '-e', request,
       JSON.stringify(binding));
-    expect(result).toBe('400\n{"error":"Stop proof unavailable","controlEnabled":false}');
-    expect(await computer.exec('pgrep', '-x', 'Xvnc')).toMatch(/^\d+$/u);
+    assert.strictEqual(result, '400\n{"error":"Stop proof unavailable","controlEnabled":false}');
+    assert.match(await computer.exec('pgrep', '-x', 'Xvnc'), /^\d+$/u);
   } finally {
     await computer.close();
   }
@@ -140,7 +143,8 @@ outgoing.end(process.argv[1]);
 it.each(['missing-start', 'reused-pid', 'partial-uid'])(
   'refuses a root receipt when process observation has %s', refusesUncertainIdentity, 60_000);
 
-async function checksRealAutomation(uid: number) {
+async function checksRealAutomation(uid: number)
+{
   const computer = await uploadComputer();
   try {
     const launch = `
@@ -162,9 +166,9 @@ function ready(bytes) {
 }
 child.stderr.on('data', ready);
 `;
-    expect(await computer.exec('node', '--input-type=module', '-e', launch)).toBe('ready');
+    assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', launch), 'ready');
     const before = await computer.exec('pgrep', '-u', String(uid), '-x', 'chromium');
-    expect(before).toMatch(/\d+/u);
+    assert.match(before, /\d+/u);
     await pauseBridgeCodex(computer);
     const request = `
 import { request } from 'node:http';
@@ -179,7 +183,8 @@ outgoing.end(process.argv[1]);
     const quietProof = uid === 1002 ? QuietProof.Unavailable : QuietProof.Complete;
     const expected = { executionQuiet: true, executionInventory: [],
       quietProof, controlEnabled: false };
-    expect(parseJson(result)).toMatchObject(expected);
+    const receipt = expect(parseJson(result));
+    receipt.toMatchObject(expected);
     // Keep desktop automation alive and refuse complete proof while it remains.
     const inspect = `
 import { readFileSync } from 'node:fs';
@@ -192,9 +197,8 @@ for (const pid of process.argv[1].split('\\n')) {
 }
 process.stdout.write(String(live));
 `;
-    expect(await computer.exec('node', '--input-type=module', '-e', inspect, before))
-      .toBe(String(uid === 1002));
-    expect(await computer.exec('pgrep', '-x', 'Xvnc')).toMatch(/^\d+$/u);
+    assert.strictEqual(await computer.exec('node', '--input-type=module', '-e', inspect, before), String(uid === 1002));
+    assert.match(await computer.exec('pgrep', '-x', 'Xvnc'), /^\d+$/u);
   } finally {
     await computer.close();
   }
@@ -202,7 +206,8 @@ process.stdout.write(String(live));
 it.each([1001, 1002])('keeps automation under UID %s separate from full quiet proof',
   checksRealAutomation, 60_000);
 
-async function checksWorkerRefusal() {
+async function checksWorkerRefusal()
+{
   const computer = await uploadComputer();
   try {
     const script = `
@@ -240,7 +245,7 @@ process.stdout.write('ordinary-denied worker-disabled');
 `;
     const result = await computer.exec('node', '--experimental-strip-types',
       '--input-type=module', '-e', script);
-    expect(result).toBe('ordinary-denied worker-disabled');
+    assert.strictEqual(result, 'ordinary-denied worker-disabled');
   } finally {
     await computer.close();
   }
@@ -365,23 +370,31 @@ async function waitForSocket(
   await once(socket, event);
 }
 
-async function productionLaunches() {
+async function productionLaunches()
+{
   const computer = await uploadComputer();
   const options = { headers: { 'x-bridge-token': computer.credential.value } };
   const socket = new WebSocket(computer.url.replace('http:', 'ws:') + '/bridge', options);
   const reports = observeReports(socket);
-  function isStart(report: ObservedReport) {
+  function isStart(report: ObservedReport)
+  {
     return report.type === BridgeExample.Started;
   }
-  function readStart(report: ObservedReport) {
+  function readStart(report: ObservedReport)
+  {
     return startSchema.parse(report);
   }
-  function starts() {
+  function starts()
+  {
     const started = reports.filter(isStart);
     return started.map(readStart);
   }
-  function send(frame: JsonObject) { socket.send(JSON.stringify(frame)); }
-  async function close() {
+  function send(frame: JsonObject)
+  {
+    socket.send(JSON.stringify(frame));
+  }
+  async function close()
+  {
     socket.terminate();
     await computer.close();
   }
@@ -395,56 +408,70 @@ async function productionLaunches() {
   return { computer, socket, reports, starts, send, close };
 }
 
-function privateTurn(id: string) {
+function privateTurn(id: string)
+{
   return { type: BridgeExample.Turn, id, conversationId: id,
     assistantId: 'assistant', requesterId: 'alice', executionMode: restrictedExecution,
     text: 'Say hello again.', token: 'pending', expiresAt: Date.now() + 110_000 };
 }
 
-function stopTurn(id: string) {
+function stopTurn(id: string)
+{
   return { type: BridgeExample.Stop, turnId: id, conversationId: id };
 }
 
-async function waitForStarts(test: ProductionLaunches, count: number) {
-  function started() { expect(test.starts()).toHaveLength(count); }
+async function waitForStarts(test: ProductionLaunches, count: number)
+{
+  function started()
+  {
+    assert.lengthOf(test.starts(), count);
+  }
   await vi.waitFor(started, { timeout: 15_000 });
 }
 
-async function startTwoPrivate(test: ProductionLaunches) {
+async function startTwoPrivate(test: ProductionLaunches)
+{
   test.send(privateTurn('first'));
   test.send(privateTurn('second'));
   await waitForStarts(test, 2);
 }
 
-function admit(test: ProductionLaunches, report: StartedTurn) {
+function admit(test: ProductionLaunches, report: StartedTurn)
+{
   const frame = { type: BridgeExample.Acknowledge, sequence: report.sequence,
     token: 'admitted', expiresAt: Date.now() + 40_000 };
   test.send(frame);
 }
 
-async function waitForRequests(test: ProductionLaunches, count: number) {
-  async function forwarded() {
+async function waitForRequests(test: ProductionLaunches, count: number)
+{
+  async function forwarded()
+  {
     const requests = await test.computer.requests();
     const trimmed = requests.trim();
     const lines = trimmed.split('\n');
-    expect(lines).toHaveLength(count);
+    assert.lengthOf(lines, count);
   }
   await vi.waitFor(forwarded, { timeout: 15_000 });
 }
 
-async function admitBoth(test: ProductionLaunches) {
-  for (const report of test.starts()) admit(test, report);
+async function admitBoth(test: ProductionLaunches)
+{
+  for (const report of test.starts())
+    admit(test, report);
   await waitForRequests(test, 2);
 }
 
-async function expectPrivateCallers(test: ProductionLaunches, count: number) {
+async function expectPrivateCallers(test: ProductionLaunches, count: number)
+{
   // Inspect only fixture processes; return decisions, never the callers themselves.
   const observed = await test.computer.exec('setpriv', '--reuid=1003', '--regid=1003',
     '--clear-groups', 'node', '--input-type=module', '-e', inspectCallers);
-  expect(parseJson(observed)).toEqual({ distinct: count });
+  assert.deepEqual(parseJson(observed), { distinct: count });
 }
 
-async function checksPrivateAdmissionAndCapacity() {
+async function checksPrivateAdmissionAndCapacity()
+{
   const test = await productionLaunches();
   try {
     await startTwoPrivate(test);
@@ -452,12 +479,15 @@ async function checksPrivateAdmissionAndCapacity() {
     const pong = waitForSocket(test.socket, SocketSignal.Pong);
     test.socket.ping();
     await pong;
-    expect(test.starts()).toHaveLength(2);
+    assert.lengthOf(test.starts(), 2);
     await expectPrivateCallers(test, 2);
     let requests = '';
-    try { requests = await test.computer.requests(); }
-    catch { /* No model request before admission. */ }
-    expect(requests).toBe('');
+    try {
+      requests = await test.computer.requests();
+    } catch {
+      // No model request before admission.
+    }
+    assert.strictEqual(requests, '');
     await admitBoth(test);
   } finally {
     await test.close();
@@ -466,20 +496,25 @@ async function checksPrivateAdmissionAndCapacity() {
 it('gives two private launches distinct callers and waits for admission at capacity',
   checksPrivateAdmissionAndCapacity, 60_000);
 
-async function checksPrivateCallerMatrix() {
+async function checksPrivateCallerMatrix()
+{
   const test = await productionLaunches();
   try {
     await startTwoPrivate(test);
     await admitBoth(test);
-    function nativeId(report: StartedTurn) { return report.threadId; }
+    function nativeId(report: StartedTurn)
+    {
+      return report.threadId;
+    }
     const starts = test.starts();
     const threads = starts.map(nativeId);
     const result = await test.computer.exec('node', '--input-type=module', '-e',
       matrix, JSON.stringify(threads));
     const rows = statusMatrix.parse(parseJson(result));
-    expect(rows.slice(0, 2)).toEqual(expect.arrayContaining([[200, 403], [403, 200]]));
-    expect(rows[2]).toEqual([403, 403]);
-    expect(rows[3]).toEqual([401, 401]);
+    const admittedThreads = rows.slice(0, 2);
+    assert.sameDeepMembers(admittedThreads, [[200, 403], [403, 200]]);
+    assert.deepEqual(rows[2], [403, 403]);
+    assert.deepEqual(rows[3], [401, 401]);
     await waitForRequests(test, 4);
   } finally {
     await test.close();
@@ -488,7 +523,8 @@ async function checksPrivateCallerMatrix() {
 it('allows only each private caller to use its own admitted thread',
   checksPrivateCallerMatrix, 60_000);
 
-async function refusesUntrustedLaunchControl() {
+async function refusesUntrustedLaunchControl()
+{
   const test = await productionLaunches();
   try {
     await startTwoPrivate(test);
@@ -497,7 +533,7 @@ async function refusesUntrustedLaunchControl() {
       const result = await test.computer.exec('setpriv', `--reuid=${uid}`, `--regid=${uid}`,
         '--clear-groups', 'node', '--input-type=module', '-e', attempt);
       const expected = uid === 1000 ? [401, 'challenge'] : ['denied'];
-      expect(parseJson(result)).toEqual(expected);
+      assert.deepEqual(parseJson(result), expected);
     }
     await waitForRequests(test, 2);
   } finally {
@@ -507,22 +543,26 @@ async function refusesUntrustedLaunchControl() {
 it('refuses private launch and grant control from ordinary and desktop processes',
   refusesUntrustedLaunchControl, 60_000);
 
-async function prepareRoutine(test: ProductionLaunches) {
+async function prepareRoutine(test: ProductionLaunches)
+{
   const frame = { type: BridgeExample.Prepare, id: 'routine', conversationId: 'routine',
     assistantId: 'assistant', requesterId: 'alice', expiresAt: Date.now() + 60_000 };
   test.send(frame);
-  function isPrepared(report: ObservedReport) {
+  function isPrepared(report: ObservedReport)
+  {
     return report.type === BridgeExample.Prepared;
   }
-  function preparedRoutine() {
+  function preparedRoutine()
+  {
     const prepared = test.reports.find(isPrepared);
-    expect(prepared).toBeDefined();
+    assert.isDefined(prepared);
     return preparedSchema.parse(prepared);
   }
   return vi.waitFor(preparedRoutine, { timeout: 10_000 });
 }
 
-async function startPreparedRoutine(test: ProductionLaunches) {
+async function startPreparedRoutine(test: ProductionLaunches)
+{
   const prepared = await prepareRoutine(test);
   const frame = { ...privateTurn('routine'), expiresAt: Date.now() + 50_000,
     threadId: prepared.threadId, messageId: 'routine-input', rootId: 'routine-root',
@@ -530,11 +570,12 @@ async function startPreparedRoutine(test: ProductionLaunches) {
   test.send(frame);
   await waitForStarts(test, 3);
   const routineStart = test.starts()[2]!;
-  expect(routineStart.threadId).toBe(prepared.threadId);
+  assert.strictEqual(routineStart.threadId, prepared.threadId);
   admit(test, routineStart);
 }
 
-async function startsRoutineAndOrdinaryAfterStop() {
+async function startsRoutineAndOrdinaryAfterStop()
+{
   const test = await productionLaunches();
   try {
     await startTwoPrivate(test);
@@ -557,6 +598,9 @@ async function startsRoutineAndOrdinaryAfterStop() {
 it('keeps the other private turn while Stop frees space for routine and ordinary work',
   startsRoutineAndOrdinaryAfterStop, 60_000);
 
+const ownerTurnId = 'owner';
+const boundThreadId = 'already-bound';
+
 const StartFailure = {
   InvalidId: 'invalid native id',
   OtherTurn: 'foreign native id',
@@ -564,7 +608,8 @@ const StartFailure = {
   Expired: 'expiry',
 } as const;
 
-async function closesFailedNativeStart(fault: typeof StartFailure[keyof typeof StartFailure]) {
+async function closesFailedNativeStart(fault: typeof StartFailure[keyof typeof StartFailure])
+{
   const computer = await uploadComputer();
   const socket = new WebSocket(computer.url.replace('http:', 'ws:') + '/bridge',
     { headers: { 'x-bridge-token': computer.credential.value } });
@@ -595,36 +640,45 @@ lines.on('line', receiveNative);
     await opened;
     socket.send(JSON.stringify(resumeFrame));
     if (fault === StartFailure.OtherTurn) {
-      const owner = { ...privateTurn('owner'), expiresAt: Date.now() + 60_000 };
+      const owner = { ...privateTurn(ownerTurnId), expiresAt: Date.now() + 60_000 };
       socket.send(JSON.stringify(owner));
-      function ownerStarted() {
-        expect(reports).toContainEqual(expect.objectContaining({
-          type: BridgeExample.Started, turnId: 'owner', threadId: 'already-bound' }));
+      function ownerStarted()
+      {
+        function belongsToOwner(report: ObservedReport)
+        {
+          return report.type === BridgeExample.Started && report.turnId === ownerTurnId
+            && report.threadId === boundThreadId;
+        }
+        assert.isTrue(reports.some(belongsToOwner));
       }
       await vi.waitFor(ownerStarted, { timeout: 10_000 });
     }
     const lifetime = fault === StartFailure.Expired ? 3000 : 60_000;
     const failedTurn = { ...privateTurn('failed'), expiresAt: Date.now() + lifetime };
     socket.send(JSON.stringify(failedTurn));
-    async function nativeStarted() {
-      expect(await computer.read('/tmp/fixture-start')).toBe('ready');
+    async function nativeStarted()
+    {
+      assert.strictEqual(await computer.read('/tmp/fixture-start'), 'ready');
     }
     await vi.waitFor(nativeStarted, { timeout: 10_000 });
     if (fault === StartFailure.Disconnected) {
       socket.terminate();
     } else {
-      function failed() {
-        function isFailure(report: ObservedReport) {
+      function failed()
+      {
+        function isFailure(report: ObservedReport)
+        {
           return report.type === BridgeExample.Failed;
         }
-        expect(reports.some(isFailure)).toBe(true);
+        assert.strictEqual(reports.some(isFailure), true);
       }
       await vi.waitFor(failed, { timeout: 10_000 });
     }
     if (fault === StartFailure.OtherTurn) {
-      socket.send(JSON.stringify(stopTurn('owner')));
+      socket.send(JSON.stringify(stopTurn(ownerTurnId)));
     }
-    async function noPrivateChild() {
+    async function noPrivateChild()
+    {
       const result = await computer.exec('node', '-e', `
 const { readdirSync, readFileSync } = require('node:fs');
 let count = 0;
@@ -633,7 +687,7 @@ for (const pid of readdirSync('/proc')) {
   catch {}
 }
 process.stdout.write(String(count));`);
-      expect(result).toBe('0');
+      assert.strictEqual(result, '0');
     }
     await vi.waitFor(noPrivateChild, { timeout: 10_000 });
   } finally {
