@@ -1,8 +1,9 @@
 import { computed, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
-import type {
-  IntegrationRow, IntegrationsResponse, ToolAccessExplanation,
+import {
+  accountResponseSchema, addonRequestsSchema, egressDomainsStateSchema, groupsResponseSchema,
+  myToolsSchema, type IntegrationRow, type IntegrationsResponse, type ToolAccessExplanation,
 } from '@opencrane/protocol';
 import type { AppReply } from '../../test/support/app-reply.types';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
@@ -23,10 +24,28 @@ const loaded: IntegrationsResponse = { loadedAt: '2026-10-01T09:40:00.000Z', row
   row('odoo', 'ready', 'Published'), row('pricing', 'needs_input', 'Pending review · tools changed'), row('broken', 'failed', 'Validation failed'),
 ] };
 
+// Each panel makes a separate read. Give it its own response with the same shape as the server's.
+const webSettings = egressDomainsStateSchema.parse({ domains: [], sequence: 0 });
+const organisationRequests = addonRequestsSchema.parse({ rows: [], tools: [] });
+const pendingAddon = {
+  requestId: '00000000-0000-4000-8000-000000000002',
+  name: 'Support desk',
+  purpose: 'Review customer questions',
+  requestedBy: 'alex',
+  requesterName: 'Alex',
+  requestedAt: '2026-10-01T09:40:00.000Z',
+  decision: null,
+};
+const memberRequests = addonRequestsSchema.parse({ rows: [pendingAddon], tools: [] });
+const noGroups = groupsResponseSchema.parse({ rows: [] });
+const noTools = myToolsSchema.parse({ rows: [] });
+const account = accountResponseSchema.parse(exampleAccount);
+
 /** Serve the selected page's reply, including the malformed success used by the access test. */
 function response(body: AppReply, status = 200): Response
 {
-  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  const headers = { 'content-type': 'application/json' };
+  return new Response(JSON.stringify(body), { status, headers });
 }
 
 let fetchSpy: MockInstance<typeof fetch>;
@@ -60,14 +79,20 @@ function configureAppTestBed(): void {
   TestBed.configureTestingModule(testModule);
 }
 
-async function create(reply: Response = response(loaded)): Promise<ComponentFixture<AppComponent>> {
-  function serve(url: RequestInfo | URL): Promise<Response> {
-    if (url === '/api/me/chatgpt') {
+/** Keep the scenario's primary reply separate from each settings panel's own requests. */
+async function create(reply: Response = response(loaded)): Promise<ComponentFixture<AppComponent>>
+{
+  /** Create an unread body for each panel, including a new panel after the list recovers. */
+  function serve(url: RequestInfo | URL): Promise<Response>
+  {
+    if (url === '/api/me/chatgpt')
       return Promise.resolve(response({ status: 'unavailable' }));
-    }
-    if (url === '/api/org/addon-requests') {
-      return Promise.resolve(response({ rows: [], tools: [] }));
-    }
+    if (url === '/api/org/addon-requests')
+      return Promise.resolve(response(organisationRequests));
+    if (url === '/api/my/addon-requests')
+      return Promise.resolve(response(memberRequests));
+    if (url === '/api/org/egress/domains')
+      return Promise.resolve(response(webSettings));
     return Promise.resolve(reply);
   }
   fetchSpy = vi.spyOn(globalThis, 'fetch');
@@ -274,6 +299,13 @@ describe('MCP register', () => {
     const fixture = await create();
     await vi.waitFor(() => expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(3));
     expect(root(fixture).querySelectorAll('.register-row')).toHaveLength(3);
+    /** The list and web settings use separate reads and may finish in either order. */
+    function webSettingsLoaded()
+    {
+      const status = root(fixture).querySelector('oc-web-domains [role="status"]');
+      expect(status?.textContent).toContain('Every domain is allowed.');
+    }
+    await vi.waitFor(webSettingsLoaded);
     expect(root(fixture).textContent).toContain('All · 3');
     expect(root(fixture).textContent).toContain('Needs attention · 2');
     expect(root(fixture).textContent).toContain('Pending review · 1');
@@ -574,7 +606,7 @@ describe('MCP register', () => {
   it.each(['/org/people', '/org/people/groups/sales-team'])(
     'mounts People & groups at %s', async (pathname) => {
       globalThis.history.replaceState({}, '', pathname);
-      const fixture = await create(response({ rows: [] }));
+      const fixture = await create(response(noGroups));
       await fixture.whenStable();
       const element = root(fixture);
       expect(element.querySelector('.sidebar [aria-current="page"]')?.getAttribute('href'))
@@ -733,7 +765,7 @@ describe('personal settings shell', () => {
 
   it('opens My tools from settings and reads the member’s tools', async () => {
     globalThis.history.replaceState({}, '', '/account/tools');
-    const fixture = await create(response({ rows: [] }));
+    const fixture = await create(response(noTools));
     const element = root(fixture);
     expect(element.querySelector('h1')?.textContent).toBe('My tools');
     await vi.waitFor(() => expect(element.textContent).toContain('No tools have been added yet.'));
@@ -741,11 +773,23 @@ describe('personal settings shell', () => {
     expect(element.querySelector('.sidebar a.back[href="/workspace"]')?.textContent)
       .toContain('Back to workspace');
     expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/my/tools');
+    /** Pending requests remain visible while no tool has been added. */
+    function pendingRequestVisible()
+    {
+      const title = element.querySelector('oc-addon-requests h3');
+      expect(title?.textContent).toBe('Support desk');
+    }
+    await vi.waitFor(pendingRequestVisible);
+    expect(fetchSpy).toHaveBeenCalledWith('/api/my/addon-requests', expect.anything());
   });
 
   async function checkSettingsDestination(pathname: string, expectedHeading: string): Promise<void> {
     globalThis.history.replaceState({}, '', pathname);
-    const body = pathname === '/account/tools' ? { rows: [] } : {};
+    let body: AppReply = {};
+    if (pathname === '/account')
+      body = account;
+    if (pathname === '/account/tools')
+      body = noTools;
     const fixture = await create(response(body));
     const element = root(fixture);
     expect(element.querySelector('h1')?.textContent).toBe(expectedHeading);
@@ -754,6 +798,15 @@ describe('personal settings shell', () => {
       .toBe(pathname);
     expect(element.querySelector('.sidebar .back')?.getAttribute('href')).toBe('/workspace');
     expect(element.querySelector('oc-composer')).toBeNull();
+    if (pathname === '/account')
+    {
+      /** Confirm that the account panel can read its own reply inside the selected page. */
+      function accountLoaded()
+      {
+        expect(element.textContent).toContain('alex@example.test');
+      }
+      await vi.waitFor(accountLoaded);
+    }
   }
 
   it.each([

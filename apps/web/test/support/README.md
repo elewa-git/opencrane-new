@@ -12,7 +12,8 @@ arrives.
 ## Main files
 
 - [Page replies](app-reply.types.ts) describe account and organisation data, refusals
-  and the incomplete success used to check an access warning.
+  and the incomplete success used to check an access warning. The [page tests](../../src/app/app.component.spec.ts)
+  give the web settings, pending add-ons and tools their own replies.
 - [fixture-element.ts](fixture-element.ts) checks the host element and renders pending changes.
 - [workspace-capture.ts](workspace-capture.ts) records requests and feeds saved rows
   to workspace tests. Each suite installs its own dialog and browser cleanup.
