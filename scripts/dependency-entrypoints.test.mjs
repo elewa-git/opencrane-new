@@ -21,15 +21,22 @@ function allowsTheSharedFailureContract() {
 it('allows the public bridge failure contract and refuses private event modules',
   allowsTheSharedFailureContract);
 
-function allowsTheSharedMemoryContract() {
+/** Match the four declared Memory contracts and reject private paths with the same name. */
+function allowsTheSharedMemoryContract()
+{
   const rule = configuration.forbidden.find(checksEventEntrypoints);
   expect(rule?.severity).toBe('error');
   const publicEntrypoints = new RegExp(rule.to.pathNot);
-  expect(publicEntrypoints.test(eventsSource + 'memory-recall.ts')).toBe(true);
-  expect(publicEntrypoints.test(eventsSource + 'memory.ts')).toBe(false);
+  const modules = ['memory.ts', 'memory-recall.ts', 'memory-context.ts', 'memory-text.ts'];
+  for (const name of modules)
+  {
+    expect(publicEntrypoints.test(eventsSource + name)).toBe(true);
+    expect(publicEntrypoints.test(eventsSource + 'internal/' + name)).toBe(false);
+  }
+  expect(publicEntrypoints.test(eventsSource + 'data.ts')).toBe(false);
 }
 
-it('allows the public Memory recall contract and refuses private Memory event modules',
+it('allows declared Memory contracts and refuses private event modules',
   allowsTheSharedMemoryContract);
 
 function checksLibraryBoundary(name, from, allowed) {
