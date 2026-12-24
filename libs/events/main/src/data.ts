@@ -2,6 +2,7 @@ import { hostedLocatorSchema, remoteLocatorSchema } from '@opencrane/events-tool
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { ToolServerSource } from '@opencrane/events-tools-registration/source';
+import { AssistantKind, ConversationMode } from '@opencrane/events-conversations/modes';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { artifactRefusalSchema } from './file-events.ts';
@@ -53,12 +54,26 @@ export const ciphertextSchema = z
 // persists across Pod replacements; `computerId` below names the current
 // Pod/claim, but the stream subject is always the assistant's id.
 
-export const assistantCreatedDataSchema = z.object({
-  assistantId: id, ownerId: id, kind: z.enum(['personal', 'team']),
+const maximumAssistantNameLength = 200;
+const maximumAssistantGrants = 32;
+const assistantText = z.string();
+const trimmedName = assistantText.trim();
+const nonEmptyName = trimmedName.min(1);
+const boundedName = nonEmptyName.max(maximumAssistantNameLength);
+const assistantName = boundedName.refine(hasNoNul);
+const assistantGrants = z.array(assistantGrantSchema);
+const nonEmptyGrants = assistantGrants.min(1);
+const boundedGrants = nonEmptyGrants.max(maximumAssistantGrants);
+
+/** Check the assistant owner, optional payer and initial grants before saving creation. */
+export const assistantCreatedDataSchema = z.strictObject({
+  assistantId: id,
+  ownerId: id,
+  kind: z.enum(AssistantKind),
   payingGroupId: id.optional(),
-  name: z.string().trim().min(1).max(200).refine(hasNoNul).optional(),
-  grants: z.array(assistantGrantSchema).min(1).max(32).optional(),
-}).strict();
+  name: assistantName.optional(),
+  grants: boundedGrants.optional(),
+});
 
 export const assistantSettingsChangedDataSchema = z
   .object({
@@ -76,30 +91,49 @@ const routinePreparationSchema = z.strictObject({
   claimPosition: z.int().positive(), workerId: id,
 });
 
-// Missing mode belongs only to legacy assistant sessions. New human records are explicit.
+const assistantMode = z.literal(ConversationMode.Assistant);
+const assistantSession = z.strictObject({
+  conversationId: id,
+  assistantId: id,
+  createdBy: id,
+  mode: assistantMode.default(ConversationMode.Assistant),
+  payingGroupId: id.optional(),
+  routinePreparation: routinePreparationSchema.optional(),
+});
+const directChatSize = 2;
+const participantList = z.array(id);
+const directConversation = z.strictObject({
+  conversationId: id,
+  createdBy: id,
+  mode: z.literal(ConversationMode.Colleague),
+  participantIds: participantList.length(directChatSize),
+});
+
+/** Restore the mode of an earlier assistant session and require a mode for every human chat. */
 export const conversationCreatedDataSchema = z.union([
   groupConversationSchema,
   sharedChildConversationSchema,
-  z.object({
-    conversationId: id, assistantId: id, createdBy: id,
-    mode: z.literal('agent_session').default('agent_session'), payingGroupId: id.optional(),
-    routinePreparation: routinePreparationSchema.optional(),
-  }).strict(),
-  z.object({
-    conversationId: id, createdBy: id, mode: z.literal('direct'),
-    participantIds: z.array(id).length(2),
-  }).strict().refine(hasDirectParticipants, 'Direct conversations require two distinct people'),
+  assistantSession,
+  directConversation.refine(hasDirectParticipants, 'Direct conversations require two distinct people'),
 ]);
 
 type ConversationCreation = z.infer<typeof conversationCreatedDataSchema>;
-export function conversationParticipantIds(created: ConversationCreation): string[] {
+/** List the original audience for an assistant session, child conversation or human chat. */
+export function conversationParticipantIds(created: ConversationCreation): string[]
+{
   if ('contextKind' in created) {
-    function participantId(join: { participantId: string }) {
+    type InitialJoin = (typeof created.initialJoins)[number];
+
+    /** Return only the member identifier from the saved parent join. */
+    function participantId(join: InitialJoin)
+    {
       return join.participantId;
     }
     return created.initialJoins.map(participantId);
   }
-  if (created.mode === 'agent_session') return [created.createdBy];
+  if (created.mode === ConversationMode.Assistant) {
+    return [created.createdBy];
+  }
   return created.participantIds;
 }
 
