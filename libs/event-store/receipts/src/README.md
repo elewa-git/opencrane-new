@@ -9,6 +9,7 @@ Name confirmed writes, refusals and the evidence a retry can recover.
 ## Main files
 
 [Append receipt](append-receipt.ts) owns the values for each result.
+[Receipt types](append-receipt.types.ts) group the values that can accompany the same evidence.
 
 ## How it connects
 

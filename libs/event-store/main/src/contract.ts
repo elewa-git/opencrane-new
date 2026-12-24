@@ -1,3 +1,10 @@
+/** @file Check commands and stored events and describe the evidence returned after a write. */
+import type { AppendRecovery, AppendStatus } from '@opencrane/event-store-receipts';
+import type {
+  AppendFailure,
+  AppendRefusalReason,
+  CheckedRejection,
+} from '@opencrane/event-store-receipts/types';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
@@ -9,10 +16,13 @@ import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events-envelope/types";
 
+/** Identify a saved event by its position in the log. */
 export interface StoredEvent {
   sequence: number;
   event: EventEnvelope;
 }
+
+/** Supply a proposed event and the conditions that must still hold at publication. */
 export interface AppendCommand {
   event: unknown;
   expectedSequence: number;
@@ -29,20 +39,21 @@ export interface AppendCommand {
   /** Check the whole log position for selected changes that read several streams. */
   expectedGlobalSequence?: number;
 }
-export type AppendOutcome =
-  | { kind: 'appended' }
-  | { kind: 'duplicate_saved'; saved: StoredEvent }
-  | { kind: 'conditional_rejection_unchanged' | 'conditional_rejection_changed';
-      rows: StoredEvent[]; possiblyPublished: boolean }
-  | { kind: 'conditional_rejection_unknown' | 'transport_failure';
-      possiblyPublished: boolean }
-  | { kind: 'rejected'; reason: 'invalid_event' | 'duplicate_id'; possiblyPublished: boolean };
 
+/** Record how the store resolved the command, including evidence from an earlier attempt. */
+export type AppendOutcome =
+  | { kind: typeof AppendStatus.Appended }
+  | { kind: typeof AppendRecovery.DuplicateSaved; saved: StoredEvent }
+  | { kind: CheckedRejection; rows: StoredEvent[]; possiblyPublished: boolean }
+  | { kind: AppendFailure; possiblyPublished: boolean }
+  | { kind: typeof AppendStatus.Rejected; reason: AppendRefusalReason; possiblyPublished: boolean };
+
+/** Tell the caller which result is confirmed and retain any private recovery evidence. */
 export type AppendResult = (
-  | { status: "appended"; sequence: number }
-  | { status: "conflict" }
-  | { status: "unavailable"; cause: unknown }
-  | { status: "rejected"; reason: "invalid_event" | "duplicate_id" }
+  | { status: typeof AppendStatus.Appended; sequence: number }
+  | { status: typeof AppendStatus.Conflict }
+  | { status: typeof AppendStatus.Unavailable; cause: unknown }
+  | { status: typeof AppendStatus.Rejected; reason: AppendRefusalReason }
 ) & { outcome?: AppendOutcome };
 
 /** Events use names like member-alice; NATS changes that to ev.member.alice. */

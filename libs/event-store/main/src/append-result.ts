@@ -1,3 +1,9 @@
+/** @file Report what the event log confirmed, keeping retry history out of serialised replies. */
+import type {
+  AppendFailure,
+  AppendRefusalReason,
+  CheckedRejection,
+} from '@opencrane/event-store-receipts/types';
 import { sameCommand, type AppendOutcome, type AppendResult, type StoredEvent } from './contract.ts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
@@ -8,13 +14,13 @@ export function savedAppend(saved: StoredEvent): AppendResult {
 }
 
 export function unavailableAppend(cause: unknown, possiblyPublished: boolean,
-  kind: 'transport_failure' | 'conditional_rejection_unknown' = 'transport_failure'): AppendResult {
+  kind: AppendFailure = 'transport_failure'): AppendResult {
   const result = { status: 'unavailable' as const, cause };
   const outcome = { kind, possiblyPublished };
   return appendResult(result, outcome);
 }
 
-export function rejectedAppend(reason: 'invalid_event' | 'duplicate_id',
+export function rejectedAppend(reason: AppendRefusalReason,
   possiblyPublished = false): AppendResult {
   const result = { status: 'rejected' as const, reason };
   const outcome = { kind: 'rejected' as const, reason, possiblyPublished };
@@ -40,7 +46,7 @@ export async function recoverAppend(rows: AsyncIterable<StoredEvent>, event: Eve
       }
       if (row.sequence > expectedSequence) changes.push(row);
     }
-    let kind: 'conditional_rejection_changed' | 'conditional_rejection_unchanged';
+    let kind: CheckedRejection;
     if (changes.length > 0) {
       kind = 'conditional_rejection_changed';
     } else {

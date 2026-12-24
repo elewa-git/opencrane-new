@@ -8,6 +8,10 @@ Import `AppendStatus`, `AppendRefusal` and `AppendRecovery` from
 original conditions and try a new position. `unavailable` carries the cause.
 `rejected` carries `invalid_event` or `duplicate_id`.
 
+Import the type of a refusal reason, a failed attempt or a checked rejection
+from `@opencrane/event-store-receipts/types`. These types come from the same
+values as the receipt comparisons.
+
 ## Recovery
 
 [Event Store](../main/src/append-result.ts) adds a non-enumerable `outcome`.
