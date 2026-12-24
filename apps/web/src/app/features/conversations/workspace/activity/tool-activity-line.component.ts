@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ChatIconComponent } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
-} from '../../../../../state/conversations/chat-state';
-import { Disclosure } from '../../../../../state/conversations/chat-controls.store';
-import type { ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
-import { utcDateTime } from '../../../../../state/presentation';
+} from '../../../../../../state/conversations/chat-state';
+import { Disclosure } from '../../../../../../state/conversations/chat-controls.store';
+import type { ToolActivityRecord } from '../../../../../../state/conversations/chat-state.types';
+import { utcDateTime } from '../../../../../../state/presentation';
 
 @Component({
   selector: 'oc-tool-activity-line',

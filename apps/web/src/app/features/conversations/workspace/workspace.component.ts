@@ -14,7 +14,7 @@ import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.compo
 import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-notice.component';
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
-import { ToolActivityLineComponent } from './tool-activity-line.component';
+import { ToolActivityLineComponent } from './activity/tool-activity-line.component';
 import { ActivityPanelStore } from '../../../../../state/conversations/activity-panel.store';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
@@ -89,7 +89,7 @@ const sessionStatusLabels = {
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
-    './workspace.component.css', '../markdown/transcript.css', './panel.css', './tool-details.css',
+    './workspace.component.css', '../markdown/transcript.css', './panel.css', './activity/tool-details.css',
     './approval-header.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

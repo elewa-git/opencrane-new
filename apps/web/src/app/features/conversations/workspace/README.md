@@ -60,7 +60,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/close-review.store.ts) checks the original request. |
 | [Conversation screen](../conversations.component.ts), [conversation list](../../../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
 | [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
-| [Approval cards](../../tools/approvals/README.md), [activity row](tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
+| [Approval cards](../../tools/approvals/README.md), [activity row](activity/tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../shared/README.md), [recovery](recovery/recovery-notice.component.ts) and [Memory notices](memory/memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
