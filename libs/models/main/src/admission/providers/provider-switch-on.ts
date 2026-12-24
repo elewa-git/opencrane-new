@@ -1,7 +1,8 @@
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
-import { budgetCallDispatchAdmittedDataSchema, computerTurnStartedDataSchema, computerTurnClosedDataSchema,
+import { budgetCallDispatchAdmittedDataSchema, budgetReservedDataSchema, budgetSettledDataSchema,
+  computerTurnStartedDataSchema, computerTurnClosedDataSchema,
   providerBindingSchema, providerDrainSchema, providerRetiredSchema,
   providerIdSchema, parseEventByType,
   type EventEnvelope } from '@opencrane/events';
@@ -9,7 +10,6 @@ import { readEventAt, readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState } from '@opencrane/projections';
 import { models } from '../../selection/pricing.ts';
-import { data } from '@opencrane/events';
 import { appendCheckedState } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused, providerAuthority, providerPermission,
   providerReceipt, reconcileProvider } from '../../selection/providers/providers.ts';
@@ -104,6 +104,9 @@ function hasLegacy(summary: Legacy) {
 const legacy: SummaryKind<Legacy> = {
   name: 'provider-switch-legacy', keep: 4, empty: emptyLegacy, add: addLegacy,
 };
+// An unknown result leaves a possible charge against the reservation.
+const settlementOutcomes = budgetSettledDataSchema.shape.outcome.unwrap().enum;
+
 type Budget = {
   marker?: StoredEvent; ids: Set<string>; reservations: Set<string>; dispatches: Set<string>;
 };
@@ -112,37 +115,40 @@ function emptyBudget(): Budget {
   return { ids: new Set(), reservations: new Set(), dispatches: new Set() };
 }
 /** Track switch-on, outstanding reservations and dispatches through settlement. */
-function addBudget(summary: Budget, row: StoredEvent) {
-  if (row.event.commandId) {
+function addBudget(summary: Budget, row: StoredEvent)
+{
+  if (row.event.commandId)
     summary.ids.add(row.event.commandId);
-  }
-  if (row.event.type === 'provider.managed_calls_enabled') {
+  if (row.event.type === 'provider.managed_calls_enabled')
     summary.marker = row;
-  }
   const parsed = parseEventByType(row.event);
-  if (!parsed.success) {
+  if (!parsed.success)
     throw new Error('Invalid spending event');
-  }
   const event = parsed.event;
-  const payload = data(event);
-  if (event.type === 'budget.reserved') {
-    summary.reservations.add(z.string().parse(payload['reservationId']));
+  if (event.type === 'budget.reserved')
+  {
+    const hold = budgetReservedDataSchema.parse(event.data);
+    summary.reservations.add(hold.reservationId);
   }
-  if (event.type === 'budget.call_dispatch_admitted') {
+  if (event.type === 'budget.call_dispatch_admitted')
+  {
     const dispatch = budgetCallDispatchAdmittedDataSchema.parse(event.data);
     // Keep free reachability admissions for access and single-use checks, not spending.
     if (dispatch.reservationId === undefined &&
-        dispatch.modelCall.model === 'provider-reachability') {
+        dispatch.modelCall.model === 'provider-reachability')
       return;
-    }
     summary.dispatches.add(dispatch.reservationId ?? dispatch.callId);
   }
   // Keep expired holds and unknown outcomes open even after their computer or turn ends.
-  if (event.type === 'budget.settled') {
-    const reservationId = z.string().parse(payload['reservationId']);
-    if (payload['outcome'] === 'unknown') {
+  if (event.type === 'budget.settled')
+  {
+    const { reservationId, outcome } = budgetSettledDataSchema.parse(event.data);
+    if (outcome === settlementOutcomes.unknown)
+    {
       summary.reservations.add(reservationId);
-    } else {
+    }
+    else
+    {
       summary.reservations.delete(reservationId);
       summary.dispatches.delete(reservationId);
     }

@@ -166,7 +166,8 @@ deadline after checking access and the original state again. Provider and budget
 changes, including reservations and settlements, still refuse switch-on. Computer
 changes that affect legacy turns also refuse it. Readiness and work reports do not.
 Only computer events after the original position are read during those checks.
-The budget summary also keeps unresolved reservation and dispatch identities.
+The budget summary uses the event catalogue's reservation and settlement
+validators. It keeps unresolved reservation and dispatch identities.
 Computer loss, turn closure and reservation expiry do not clear them.
 Only a confirmed settlement or zero-cost release clears a hold or send; an unknown
 outcome keeps switch-on refused, including a retry after a lost switch-on reply.
@@ -176,6 +177,10 @@ for access, stop and single-use checks. No settlement is invented for old histor
 Every reserved dispatch and every other unreserved send still needs saved settlement
 evidence. Other unreserved sends have no completion writer yet and remain refused.
 These history reads precede the short access check.
+
+Before dispatch, [the provider check](decision-provider.ts) examines each
+new model list for the exact name selected for the call. A missing list or
+an intervening removal refuses the call even if the model is restored.
 
 `apps/server/test/providers.test.ts` follows real reachability, a consented model test,
 model selection, an explicit default, drain and switch-on, then replays projections

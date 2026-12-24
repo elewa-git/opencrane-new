@@ -92,7 +92,8 @@ export { mcpInstanceStartSchema, mcpInstanceStopSchema,
 
 export { agentTurnCompletedDataSchema, agentTurnFailedDataSchema,
   budgetExhaustedDataSchema, budgetStopReasonSchema } from './data.ts';
-export { budgetCallDispatchAdmittedDataSchema } from './data.ts';
+export { budgetReservedDataSchema, budgetCallDispatchAdmittedDataSchema,
+  budgetSettledDataSchema } from './data.ts';
 export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausingDataSchema,
   takeoverPausedDataSchema, takeoverFailedDataSchema, takeoverStartedLeaseDataSchema,
   takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,

@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { ModelCall } from '../../budgets/state.ts';
 import type { legacyTurnSchema } from '../decision-turn-token.ts';
 import type { ProviderVerificationOptions } from './provider-verification.ts';
@@ -11,7 +11,12 @@ import { chatRouting, managedProviderCallsEnabled } from './provider-turns.ts';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ProviderSecrets } from '@opencrane/secrets';
 import { isActiveModel } from '../../selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events';
+
+// Check only the model in use. Other entries do not change its availability.
+const savedSelection = z.object({
+  models: z.array(z.string().optional().catch(undefined)),
+});
 
 type ProviderSummary = { state?: ProviderState; savedCommandId?: string | undefined };
 /** Start each provider summary without assuming a saved connection. */
@@ -94,20 +99,27 @@ export async function decisionProvider(store: EventStore, silo: string,
    * Check every change since the last read so removing and restoring a model cannot hide the
    * interruption.
    */
-  async function confirm(deadline: number) {
+  async function confirm(deadline: number)
+  {
     const latest = await store.head(subject, deadline);
-    if (latest < sequence) throw new Error('Provider history changed');
-    if (latest <= position) return false;
-    for await (const row of store.readStream(subject, position + 1, deadline)) {
-      if (row.sequence > latest) break;
-      if (row.event.silo !== silo) throw new Error('Provider unavailable');
-      if (row.event.type === 'provider.models_selected') {
-        const models = data(row.event)['models'];
-        if (!Array.isArray(models) || !models.includes(choice.model)) {
+    if (latest < sequence)
+      throw new Error('Provider history changed');
+    if (latest <= position)
+      return false;
+    for await (const row of store.readStream(subject, position + 1, deadline))
+    {
+      if (row.sequence > latest)
+        break;
+      if (row.event.silo !== silo)
+        throw new Error('Provider unavailable');
+      if (row.event.type === 'provider.models_selected')
+      {
+        const selection = readEventFields(row.event, savedSelection);
+        if (!selection.success || !selection.data.models.includes(choice.model))
           throw new Error('Provider model removed');
-        }
       }
-      if (row.event.type === 'provider.retired') throw new Error('Provider unavailable');
+      if (row.event.type === 'provider.retired')
+        throw new Error('Provider unavailable');
     }
     position = latest;
     return true;
