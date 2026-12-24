@@ -26,6 +26,7 @@ producers and readers.
   [provider choice](turn-binding.ts).
 
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
+- [Hosted images](hosted-image.ts) identify requests, claims and the four receipts for a tool image.
 - [Tool registration](../../tools/registration/README.md) checks tool addresses and image digests.
 - [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.

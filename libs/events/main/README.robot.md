@@ -16,7 +16,9 @@ Use [the registry](src/registry.ts) when the event type is only known at runtime
 - [`/data`](src/data.ts) checks conversation, turn and tool records.
   [`/decision-events`](src/decision-events.ts) includes personal tool requests.
 - [`/mcp-events`](src/mcp-events.ts) includes sign-in settings.
-  [`/hosted-image`](src/hosted-image.ts) covers scan requests and claims.
+  [`/hosted-image`](src/hosted-image.ts) covers scan requests, claims and receipts.
+  Import `HostedImageEventType` and `HostedImageVerdict` from that module for
+  the saved event names and the outcomes of the four checks.
   [`/mcp-instance`](src/mcp-instance.ts) covers starting, observing and stopping a tool server.
 - [`/routines`](src/routines.ts) checks saved definitions and controls.
   [`/routine-fold`](src/routine-fold.ts) reconstructs a routine from those records.
