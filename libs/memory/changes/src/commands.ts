@@ -1,4 +1,4 @@
-import { memorySaveCommandSchema as commandInput } from '@opencrane/protocol';
+import { commandInput } from '@opencrane/protocol-memory-save';
 import type { MemorySaveCommand as Input } from '@opencrane/protocol';
 import { readCommandBody } from './command-input.ts';
 import type { MemoryInput } from './command-input.types.ts';

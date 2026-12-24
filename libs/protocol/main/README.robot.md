@@ -684,14 +684,14 @@ reject extra fields such as the internal failure cause.
 ## Memory commands
 
 [Memory changes](../../memory/changes/README.robot.md) uses the
-[save](src/memory/save.ts), [correction](src/memory/correct.ts) and
+[save](../memory/save/src/save.ts), [correction](src/memory/correct.ts) and
 [forget](src/memory/forget.ts) input checks. The first two reuse the text
 and content checks from Events. Both correction and removal require a
 positive expected revision. The path must contain only a string `scopeId`
 and a `memoryId` that passes the Events record id check. Memory resolves
 the scope and checks access before reading the body.
 
-Web imports `commandInput` from `@opencrane/protocol/memory/save`.
+Web imports `commandInput` from `@opencrane/protocol-memory-save`.
 Its `shape.text` field checks the draft before the member has chosen
 all the other fields. [Web](../../../apps/web/state/memory/README.md)
 provides feedback. Server checks the full command again.

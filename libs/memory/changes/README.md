@@ -14,6 +14,9 @@ Web and from an assistant's tools. It checks the request and the member’s
 [access to the scope](../main/README.md). A scope holds the facts for one
 person, group or assistant. Server calls this package in the same process.
 
+[Save checks](../../protocol/memory/save/README.md) validate the request after
+the service confirms access using [current membership](../../people/README.md).
+
 [Ops](../../../apps/ops/README.md) also runs the [cleanup job](src/cleanup/README.md).
 It checks the saved change and removes old keys. It records completion only
 when the old revision can no longer appear in search.
@@ -25,7 +28,7 @@ checking. The saved events determine whether a change took effect.
 ```mermaid
 flowchart LR
   server["apps/server<br/>requests and nightly preparation"] -.-> changes["libs/memory/changes<br/>writes and recovery"]
-  changes -.-> people["libs/people<br/>current membership"]
+  changes -.-> inputs["Protocol<br/>fact inputs"]
   changes -.-> recall["libs/memory/recall<br/>facts already delivered"]
   changes -.-> models["libs/models<br/>nightly spending limit"]
   ops["apps/ops<br/>cleanup jobs"] -.-> changes

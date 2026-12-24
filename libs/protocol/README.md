@@ -19,7 +19,8 @@ product. [Messages about assistants](agents/README.md) include the four
 answers people can reopen during setup. [Shared assistants](agents/shared/README.md)
 checks the choices for a private session and the replies to a group administrator.
 [Memory messages](memory/README.md)
-include [read checks](memory/reads/README.md) for facts and links Web may show
+include [save checks](memory/save/README.md) for new facts,
+[read checks](memory/reads/README.md) for facts and links Web may show,
 and [receipt checks](memory/receipts/README.md) to confirm a change. These
 packages run in the caller’s memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply

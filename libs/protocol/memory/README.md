@@ -11,8 +11,9 @@ what the member may read. Web stores decide when to use a checked reply.
 ## Main files
 
 [Reads](reads/README.md) checks the list of collections, each page of facts
-and the details of one fact. [Changes](../main/src/memory/README.md)
-checks commands for saving, correcting and forgetting facts.
+and the details of one fact. [Saving](save/README.md) checks a new fact
+before the member submits it. [Changes](../main/src/memory/README.md)
+checks commands for correcting and forgetting facts.
 [Receipts](receipts/README.md) checks the replies to those commands.
 
 ## How it connects

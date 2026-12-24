@@ -73,6 +73,12 @@ Server starts a recovery scan after startup. Concurrent scans for the same
 directory share the work. Leave an unconfirmed attempt in place until the
 saved events and the original deadline rule out a delayed append.
 
+## Save input
+
+[Save fields](../../protocol/memory/save/README.robot.md) describe the command
+and the checks Web can perform before sending it. The command handler checks
+the whole request including its references before recording a change.
+
 ## Corrections and deletions
 
 Use `/correct` and `/forget` for both HTTP requests and private tools. The

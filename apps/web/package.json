@@ -33,6 +33,7 @@
     "@opencrane/protocol-identity-sessions": "0.1.0",
     "@opencrane/protocol-memory-reads": "0.1.0",
     "@opencrane/protocol-memory-receipts": "0.1.0",
+    "@opencrane/protocol-memory-save": "0.1.0",
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-models-budgets": "0.1.0",
     "@opencrane/protocol-models-chat-default": "0.1.0",

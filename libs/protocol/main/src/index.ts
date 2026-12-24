@@ -116,7 +116,6 @@ export type {
   MemoryForgetCommand,
   MemorySaveCommand,
 } from './memory/changes.types.ts';
-export { commandInput as memorySaveCommandSchema } from './memory/save.ts';
 export {
   inputSchema as memoryCorrectionCommandSchema,
   memoryAgentCorrectionCommandSchema,

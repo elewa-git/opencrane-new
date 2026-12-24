@@ -4,7 +4,7 @@ import {
   inputSchema as memoryCorrectionCommandSchema, memoryAgentCorrectionCommandSchema,
 } from '../src/memory/correct.ts';
 import { forgetInput as memoryForgetCommandSchema } from '../src/memory/forget.ts';
-import { commandInput } from '../src/memory/save.ts';
+import { commandInput } from '@opencrane/protocol-memory-save';
 
 const target = { scopeId: 'personal', memoryId: 'fact_1' };
 const deletion = { commandId: 'change-1', expectedRevision: 1 };

@@ -9,7 +9,7 @@ check the scope, page, fact and source messages the member sees.
 
 ## Main files
 
-The command checks for [saving](save.ts), [correcting](correct.ts) and
+The command checks for [saving](../../../memory/save/src/save.ts), [correcting](correct.ts) and
 [forgetting](forget.ts) a fact keep the existing command id rules. A correction
 or removal must name the revision the person reviewed. Both use the same
 [path check](changes.ts) for the scope and fact ids. An assistant must list

@@ -26,7 +26,7 @@ tracks a new fact. [Edit](edit/README.md) corrects a specific revision.
 | [Removed facts](memory-panel-forget.ts) | Drop hidden text and keep other reviews intact. |
 | [Read results](requests/memory-panel-reads.types.ts) | Tell a failed read from a confirmed removal. Only a checked result carries a response body. |
 | [Readable scopes](memory-panel-data.ts) | Keep collections without read access out of the selector. |
-| [Save input](memory-panel-store-input.ts) | Use [the command validator](../../../../libs/protocol/main/src/memory/save.ts) for the draft and explain any text or audience errors. |
+| [Save input](memory-panel-store-input.ts) | Use [the command validator](../../../../libs/protocol/memory/save/src/save.ts) for the draft and explain any text or audience errors. |
 | [Save](save/memory-save.store.ts) | Keep one draft and its source. Check the command id after a lost reply and confirm only a receipt for this scope. |
 
 [The Forget store](forget/memory-forget.store.ts) tracks the exact revision being
