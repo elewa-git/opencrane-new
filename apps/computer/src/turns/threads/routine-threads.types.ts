@@ -1,6 +1,6 @@
 /** @file Describe the signals and calls exchanged with one isolated child process. */
 
-import type { RecallOwner } from '../../private/recall/receipts.types.ts';
+import type { RecallOwner } from './thread-loads.types.ts';
 
 /** Connection to an isolated child and the signals used to retire it. */
 export interface PrivateSession {

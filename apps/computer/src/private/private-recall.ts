@@ -7,8 +7,9 @@ import { record } from '../codex/http.ts';
 import { parseTools } from '../turns/input/turn-frame.ts';
 import type { Turn } from '../turns/input/turn-frame.types.ts';
 import type { threadLoads } from '../turns/threads/thread-loads.ts';
-import type { PrivateThreadBinding } from '../turns/threads/thread-loads.types.ts';
-import type { RecallOwner } from './recall/receipts.types.ts';
+import type {
+  PrivateThreadBinding, RecallOwner, RecallToolBinding,
+} from '../turns/threads/thread-loads.types.ts';
 
 /** Select the admitted Memory tools and reject an incompatible session. */
 function recallTools(input: Turn) {
@@ -93,7 +94,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
         inputGeneration: owner.inputGeneration, expires: input.expiresAt };
       // Check the local caller again after every loader wait. No registry crosses the wire.
       /** Verify that the loaded tools still match the authorised set. */
-      function checkTools(candidate: object, binding: { caller: string; grant: typeof grant }) {
+      function checkTools(candidate: object, binding: RecallToolBinding) {
         return candidate === approved && JSON.stringify(candidate) === encoded
           && binding.caller === owner.caller && binding.grant === grant
           && input.expiresAt > Date.now() && owner.authority.check(grant);

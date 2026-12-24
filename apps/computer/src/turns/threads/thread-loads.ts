@@ -8,9 +8,9 @@ import { parseTools } from '../input/turn-frame.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { computerSessionConfiguration, computerSessionInstructions } from '../../codex/codex-config.ts';
-import type { PrivateThreadBinding, ThreadLoadDriver } from './thread-loads.types.ts';
+import type { PrivateThreadBinding, RecallOwner, ThreadLoadDriver } from './thread-loads.types.ts';
 
-type PrivateThreadSession = Omit<PrivateThreadBinding, 'tools' | 'grant' | 'checkTools'>;
+type PrivateThreadSession = RecallOwner & Pick<PrivateThreadBinding, 'session'>;
 
 interface PrivateLoad {
   binding?: PrivateThreadBinding;

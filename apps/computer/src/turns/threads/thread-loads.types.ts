@@ -28,9 +28,9 @@ type PrivateGrant = Parameters<ReturnType<typeof privateCallers>['register']>[0]
   thread: string;
 };
 
-// Supply this binding only from the trusted caller registry and reviewed server assembly.
-/** Identity, permissions and connection that must agree for a private load. */
-export interface PrivateThreadBinding {
+/** Identity supplied by the trusted caller registry before a session is attached. */
+export interface RecallOwner
+{
   /** Turn that requested the private session. */
   turnId: string;
   /** Conversation allowed to use this thread. */
@@ -41,16 +41,30 @@ export interface PrivateThreadBinding {
   inputGeneration: number;
   /** Private caller registered for the session. */
   caller: string;
+  /** Check caller identity and permission for each private operation. */
+  authority: Pick<ReturnType<typeof privateCallers>, 'identify' | 'permits' | 'check'>;
+  /** Registration that binds the caller to this private thread. */
+  registration: ReturnType<ReturnType<typeof privateCallers>['register']>;
+}
+
+/** Link a grant to the caller authorised to load this private catalogue. */
+export interface RecallToolBinding
+{
+  /** Caller that the supervisor registered when the session opened. */
+  caller: string;
+  /** Permissions scoped to one thread, turn and pair of generations. */
+  grant: PrivateGrant;
+}
+
+/** Identity, permissions and connection that must agree for a private load. */
+export interface PrivateThreadBinding extends RecallOwner
+{
   /** Tools admitted for this private load. */
   tools: NonNullable<Turn['tools']>;
   /** Permission issued for the private caller and thread. */
   grant: PrivateGrant;
   /** Check that the tools still belong to the approved request. */
-  checkTools(tools: object, identity: { caller: string; grant: PrivateGrant }): boolean;
-  /** Check caller identity and permission for each private operation. */
-  authority: Pick<ReturnType<typeof privateCallers>, 'identify' | 'permits' | 'check'>;
-  /** Registration that binds the caller to this private thread. */
-  registration: ReturnType<ReturnType<typeof privateCallers>['register']>;
+  checkTools(tools: object, identity: RecallToolBinding): boolean;
   /** Connection dedicated to the private load. */
   session: Pick<ThreadLoadDriver, 'rpc'> & {
     /** Stop the private connection after a failed or withdrawn load. */
