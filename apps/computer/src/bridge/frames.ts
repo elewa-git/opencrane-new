@@ -22,6 +22,8 @@ export const BridgeFrame = {
   Stop: 'stop',
   /** Request part of a file produced by a turn. */
   ReadArtifact: 'artifact_read',
+  /** Return a requested chunk of the file at its original offset. */
+  ArtifactChunk: 'artifact_chunk',
   /** Confirm removal of private output for the interrupted thread. */
   OutputCleared: 'private_output_cleared',
 } as const;

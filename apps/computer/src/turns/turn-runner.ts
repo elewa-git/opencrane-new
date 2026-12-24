@@ -1,36 +1,41 @@
 /** @file Coordinate admitted assistant turns, access grants, interruption and final reports. */
 
-import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { SessionProcess } from '@opencrane/events/session-configuration/types';
+import { nativeTurnCompleted, TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
-import { logTurnFailure } from './turn-outcome.ts';
+import { SessionProcess } from '@opencrane/events/session-configuration/types';
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
+import { BridgeGate } from '../bridge/bridge-gate.ts';
+import { BridgeFrame } from '../bridge/frames.ts';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
+import { CodexPolicy, CodexRequest, codexTextInput } from '../codex/notifications/requests.ts';
 import type { CodexTurnStart } from '../codex/notifications/requests.types.ts';
-import { TurnSessions } from './sessions/turn-sessions.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
-import { BridgeGate } from '../bridge/bridge-gate.ts';
-import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
-import { containsTurn, deleteTurn } from './active/active-turns.ts';
-import { TurnReports } from './active/turn-reports.ts';
-import { GrantRequests } from './active/grant-requests.ts';
-import type { SettleGrant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
-import { TurnNotifications } from './completion/turn-notifications.ts';
 import { turnEnded } from './access/messages.ts';
 import { TurnAccess } from './access/turn-access.ts';
+import { containsTurn, deleteTurn } from './active/active-turns.ts';
+import { GrantRequests } from './active/grant-requests.ts';
+import type { SettleGrant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
+import { TurnReports } from './active/turn-reports.ts';
+import { TurnNotifications } from './completion/turn-notifications.ts';
+import type { TurnDriver } from './driver/turn-driver.types.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
-import { threadLoads, ThreadLoadFailed } from './threads/thread-loads.ts';
+import { TurnSessions } from './sessions/turn-sessions.ts';
 import { TurnStops } from './stop/turn-stops.ts';
-import { routineThreads } from './threads/routine-threads.ts';
+import { concurrentTurnLimit, routineThreads } from './threads/routine-threads.ts';
 import type { PrivateSession } from './threads/routine-threads.types.ts';
+import { threadLoads, ThreadLoadFailed } from './threads/thread-loads.ts';
+import { logTurnFailure } from './turn-outcome.ts';
 
-import type { TurnDriver } from './driver/turn-driver.types.ts';
+const interruptedSocketCode = 1011;
 
-const MAX_PRIVATE_TURNS = 2;
-class TurnRunner {
+/** Coordinate the turn and keep asynchronous work tied to the bridge that admitted it. */
+class TurnRunner
+{
+  /** Refuse new work and track pending cleanup during a transfer of control. */
   readonly gate = new BridgeGate();
   private readonly sessions: TurnSessions;
   private readonly artifactStarts = new Map<string, Record<string, string>>();
@@ -70,31 +75,32 @@ class TurnRunner {
     this.approvals = controls.approvals;
     this.signal = controls.signal ?? ignoreSignal;
     this.loads = threadLoads(driver, this.state.cancelled);
-    this.routines = routineThreads(driver.privateSession?.bind(driver), this.gate.track.bind(this.gate));
+    const openSession = driver.privateSession?.bind(driver);
+    const track = this.gate.track.bind(this.gate);
+    this.routines = routineThreads(openSession, track);
     this.journal = journal;
     this.grantRequests = new GrantRequests(journal, send, this.state);
     this.closeCurrentSocket = closeCurrentSocket;
     this.reports = new TurnReports(journal, send, driver);
-    const sessionControl = {
-      driver,
+    const shared = {
       gate: this.gate,
       state: this.state,
       reports: this.reports,
       loads: this.loads,
       routines: this.routines,
-      signal: this.signal.bind(this),
       isActiveTurn: this.isActiveTurn.bind(this),
+    };
+    const sessionControl = {
+      ...shared,
+      driver,
+      signal: this.signal.bind(this),
       failTurn: this.failTurn.bind(this),
     };
     this.sessions = new TurnSessions(sessionControl);
     const control = {
-      state: this.state,
-      gate: this.gate,
+      ...shared,
       journal,
-      reports: this.reports,
       approvals: this.approvals,
-      loads: this.loads,
-      routines: this.routines,
       dropAccess: this.dropAccess.bind(this),
       rpcFor: this.sessions.rpcFor.bind(this.sessions),
     };
@@ -105,7 +111,6 @@ class TurnRunner {
       stops: this.stops,
       recalls: this.sessions.recalls,
       grantRequests: this.grantRequests,
-      isActiveTurn: this.isActiveTurn.bind(this),
       releaseTurn: this.releaseTurn.bind(this),
     };
     this.access = new TurnAccess(access);
@@ -120,9 +125,9 @@ class TurnRunner {
       closeCurrentSocket: this.closeCurrentSocket.bind(this),
       releaseClosedThread: this.releaseClosedThread.bind(this),
       refuseTool: this.stops.refuseTool.bind(this.stops),
-      isActiveTurn: this.isActiveTurn.bind(this),
-      releaseTurn: this.releaseTurn.bind(this),
-      failTurn: this.failTurn.bind(this),
+      isActiveTurn: shared.isActiveTurn,
+      releaseTurn: access.releaseTurn,
+      failTurn: sessionControl.failTurn,
     };
     this.notifications = new TurnNotifications(driver, this.gate, this.reports, progress, outcomes);
     this.reports.recover();
@@ -130,9 +135,11 @@ class TurnRunner {
 
 
   /** Tell Server which live turn is waiting for a tool decision. */
-  approvalWaiting(thread: string, approvalId: string) {
+  approvalWaiting(thread: string, approvalId: string)
+  {
     const turn = this.state.running.get(thread);
-    if (!turn || this.state.cancelled.has(turn.id)) return false;
+    if (!turn || this.state.cancelled.has(turn.id))
+      return false;
     const value: TurnSignal = {
       type: ApprovalFrame.Waiting,
       approvalId,
@@ -150,12 +157,14 @@ class TurnRunner {
   }
 
   /** Check whether a grant reply still has a waiting caller. */
-  get waiting() {
+  get waiting()
+  {
     return this.state.waiting;
   }
 
   /** Check whether the conversation already has work in progress. */
-  private hasActiveConversation(conversationId: string) {
+  private hasActiveConversation(conversationId: string)
+  {
     if (this.state.preparing.has(conversationId)) {
       return true;
     }
@@ -168,14 +177,17 @@ class TurnRunner {
   }
 
   /** Check whether the runner still owns this turn. */
-  private isActiveTurn(turnId: string) {
+  private isActiveTurn(turnId: string)
+  {
     return containsTurn(this.state.preparing.values(), turnId)
       || containsTurn(this.state.running.values(), turnId);
   }
 
   /** Admit one turn for preparation and execution. */
-  async start(input: Turn) {
-    if (this.gate.closed) return;
+  async start(input: Turn)
+  {
+    if (this.gate.closed)
+      return;
     if (this.reports.isFinished(input.id) || this.isActiveTurn(input.id)) {
       return;
     }
@@ -184,11 +196,11 @@ class TurnRunner {
     }
 
     if (computerSessionConfiguration(input).process === SessionProcess.Isolated && !input.senderAttemptId
-      && this.sessions.privateTurnCount() + this.routines.size >= MAX_PRIVATE_TURNS) {
+      && this.sessions.privateTurnCount() + this.routines.size >= concurrentTurnLimit) {
       return;
     }
     const previousStart = this.reports.lastStartedReport(input.id);
-    if (previousStart && (previousStart.executionMode ?? 'memory_free') !== input.executionMode) {
+    if (previousStart && (previousStart.executionMode ?? TurnExecutionMode.MemoryFree) !== input.executionMode) {
       this.reports.appendReport(input, ComputerReportType.TurnFailed, { reason: BridgeFailure.Model });
       return;
     }
@@ -211,7 +223,8 @@ class TurnRunner {
   }
 
   /** Stop admitting work after accepting a verified transfer of control. */
-  stopBridge(value: JsonObject, accept: (value: JsonObject) => void) {
+  stopBridge(value: JsonObject, accept: (value: JsonObject) => void)
+  {
     const credential = this.driver.credential();
     const identity = credential.expiresAt > Date.now() ? credential.gateIdentity : undefined;
     const accepted = this.gate.close(value, identity);
@@ -236,26 +249,32 @@ class TurnRunner {
   }
 
   /** Withdraw the thread's permission to use the gateway. */
-  private async dropAccess(threadId: string, input: Turn) {
+  private async dropAccess(threadId: string, input: Turn)
+  {
     await releaseLoad(this.loads, this.driver, threadId, input.conversationId, input.id);
   }
 
   /** Check whether the bridge has finished all outstanding work. */
-  private async bridgeQuiet() {
+  private async bridgeQuiet()
+  {
     if (this.gate.failed || this.gate.pending || this.gate.awaitingTerminal.size
       || this.preparingCount || this.access.renewing || this.state.preparing.size
-      || this.state.running.size || this.approvals?.size) return false;
+      || this.state.running.size || this.approvals?.size)
+      return false;
     await this.loads.quiet();
     return true;
   }
 
   /** Release the turn and its outstanding state. */
-  private releaseTurn(turnId: string) {
-    if (this.access.keepInstallingTurn(turnId)) return;
+  private releaseTurn(turnId: string)
+  {
+    if (this.access.keepInstallingTurn(turnId))
+      return;
     this.stops.release(turnId);
     const threadId = this.stops.findRunningThread(turnId);
     const turn = threadId && this.state.running.get(threadId);
-    if (threadId) this.approvals?.endThread(threadId);
+    if (threadId)
+      this.approvals?.endThread(threadId);
     deleteTurn(this.state, turnId);
     this.state.codexTurns.delete(turnId);
     this.access.releaseModel(turnId);
@@ -267,9 +286,12 @@ class TurnRunner {
     if (this.gate.closed && threadId && turn && session) {
       const cleanup = this.sessions.unloadPrivate(session, threadId);
       void this.gate.track(cleanup);
-    } else session?.close();
+    } else {
+      session?.close();
+    }
     for (const [sequence, settle] of this.state.waiting) {
-      if (this.journal.reports[sequence - 1]?.turnId !== turnId) continue;
+      if (this.journal.reports[sequence - 1]?.turnId !== turnId)
+        continue;
       this.state.waiting.delete(sequence);
       settle(new Error(turnEnded));
     }
@@ -279,7 +301,8 @@ class TurnRunner {
   }
 
   /** Remove the turn's permissions without affecting a replacement grant. */
-  private releaseTurnAccess(threadId: string, turn: Turn) {
+  private releaseTurnAccess(threadId: string, turn: Turn)
+  {
     // Keep a separate removal while Stop is pending, as the thread may be reused.
     // A completed private Stop has already removed that private grant.
     const configuration = computerSessionConfiguration(turn);
@@ -290,7 +313,8 @@ class TurnRunner {
 
   /** Record a safe failure without overwriting an accepted stop. */
   private failTurn(input: Turn, reason: BridgeFailureReason = BridgeFailure.Model,
-    nativeTermination?: 'turn_completed') {
+    nativeTermination?: typeof nativeTurnCompleted)
+  {
     if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
       this.stops.cancelTurn(input);
     if (!this.reports.isFinished(input.id)) {
@@ -302,7 +326,8 @@ class TurnRunner {
       if (nativeTermination) {
         extra.nativeTermination = nativeTermination;
       }
-      if (this.state.refusedTools.has(input.id)) extra.reason = BridgeFailure.RestrictedTool;
+      if (this.state.refusedTools.has(input.id))
+        extra.reason = BridgeFailure.RestrictedTool;
       logTurnFailure(input.id, extra.reason ?? reason);
       this.reports.appendReport(input, ComputerReportType.TurnFailed, extra);
     }
@@ -316,8 +341,10 @@ class TurnRunner {
   }
 
   /** Prepare a one-use private session for an unattended turn. */
-  async prepareRoutine(value: JsonObject) {
-    if (this.gate.closed) throw new Error('Bridge stopped');
+  async prepareRoutine(value: JsonObject)
+  {
+    if (this.gate.closed)
+      throw new Error('Bridge stopped');
     this.preparingCount++;
     try {
       return await this.routines.prepare(value, this.sessions.privateTurnCount());
@@ -327,7 +354,8 @@ class TurnRunner {
   }
 
   /** Select a thread and start work after checking the available session. */
-  private async prepareAndRun(input: Turn) {
+  private async prepareAndRun(input: Turn)
+  {
     const configuration = computerSessionConfiguration(input);
     let response: JsonObject;
     if (configuration.process === SessionProcess.Isolated) {
@@ -335,9 +363,12 @@ class TurnRunner {
     } else {
       response = await this.sessions.prepareMemoryFreeThread(input);
     }
-    if (!this.isActiveTurn(input.id)) return;
-    const threadValue = record(response['thread'])['id'];
-    if (typeof threadValue !== 'string') throw new Error('Missing thread');
+    if (!this.isActiveTurn(input.id))
+      return;
+    const thread = jsonObject(response['thread']);
+    const threadValue = thread['id'];
+    if (typeof threadValue !== 'string')
+      throw new Error('Missing thread');
     const activeTurn = this.state.running.get(threadValue);
     if (activeTurn && (configuration.process === SessionProcess.Isolated
       || computerSessionConfiguration(activeTurn).process === SessionProcess.Isolated)) {
@@ -349,7 +380,7 @@ class TurnRunner {
       this.failTurn(input);
       return;
     }
-    if (configuration.process === 'persistent_thread' && this.driver.artifactSnapshot) {
+    if (configuration.process === SessionProcess.Persistent && this.driver.artifactSnapshot) {
       const snapshot = await this.driver.artifactSnapshot();
       this.artifactStarts.set(input.id, snapshot);
     }
@@ -357,7 +388,8 @@ class TurnRunner {
   }
 
   /** Send the approved input to Codex after recording execution. */
-  private async runThread(input: Turn, threadId: string) {
+  private async runThread(input: Turn, threadId: string)
+  {
     const previousStart = this.reports.lastStartedReport(input.id);
     let sequence: number;
     if (previousStart) {
@@ -369,10 +401,12 @@ class TurnRunner {
 
     const grant = await this.grantRequests.waitForGrant(sequence, previousStart);
     if (!this.isActiveTurn(input.id) || this.gate.closed
-      || this.state.cancelled.has(input.id)) throw new Error(turnEnded);
+      || this.state.cancelled.has(input.id))
+      throw new Error(turnEnded);
     const { model, inputText } = await this.access.prepareGrantedInput(input, grant);
     await this.access.installGrant(threadId, input, grant);
-    if (!this.isActiveTurn(input.id)) return;
+    if (!this.isActiveTurn(input.id))
+      return;
     if (this.gate.closed || this.state.cancelled.has(input.id)) {
       this.failTurn(input);
       await this.driver.grant(threadId, input.conversationId, '', 0, input.id);
@@ -385,21 +419,25 @@ class TurnRunner {
     const turnParams: CodexTurnStart = {
       threadId,
       model,
-      input: [{ type: 'text', text: inputText, text_elements: [] }],
+      input: [{ type: codexTextInput, text: inputText, text_elements: [] }],
     };
     // Ask Codex for memory tool consent so the private handler can check this one call.
-    if (this.sessions.recalls.get(input.id)?.ready) turnParams['approvalPolicy'] = 'on-request';
-    const turnResponse = record(await this.sessions.rpcFor(input)('turn/start', turnParams));
+    if (this.sessions.recalls.get(input.id)?.ready)
+      turnParams.approvalPolicy = CodexPolicy.OnRequest;
+    const rpc = this.sessions.rpcFor(input);
+    const turnResponse = jsonObject(await rpc(CodexRequest.TurnStart, turnParams));
     await this.rememberTurn(input, threadId, turnResponse);
   }
 
   /** Remember the native turn identity so later interruptions reach it. */
-  private async rememberTurn(input: Turn, threadId: string, result: Record<string, unknown>) {
+  private async rememberTurn(input: Turn, threadId: string, result: JsonObject)
+  {
     const turnResult = result['turn'];
     if (!turnResult || !this.state.running.has(threadId)) {
       return;
     }
-    const codexTurnId = requiredString(record(turnResult), 'id');
+    const nativeTurn = jsonObject(turnResult);
+    const codexTurnId = requiredString(nativeTurn, 'id');
     this.state.codexTurns.set(input.id, codexTurnId);
     if (!this.state.cancelled.has(input.id)) {
       return;
@@ -409,11 +447,12 @@ class TurnRunner {
       await this.interrupt(stop);
     } catch {
       if (computerSessionConfiguration(input).process === SessionProcess.Isolated) {
-        this.state.sessions.get(input.id)?.close();
+        const session = this.state.sessions.get(input.id);
+        session?.close();
         return;
       }
       // Keep the active turn so a reconnect can retry Stop after the transport recovers.
-      this.closeCurrentSocket(1011, 'Interrupt unavailable');
+      this.closeCurrentSocket(interruptedSocketCode, 'Interrupt unavailable');
     }
   }
 
@@ -430,7 +469,8 @@ class TurnRunner {
   }
 
   /** Withdraw work that cannot continue after a lost connection. */
-  connectionLost() {
+  connectionLost()
+  {
     this.routines.stop();
     // Include finished replies whose acknowledgements were lost with the connection.
     for (const report of this.journal.reports) this.journal.forgetText(report.sequence);
@@ -452,26 +492,33 @@ class TurnRunner {
   }
 
   /** Release a closed thread and its remaining grant. */
-  private releaseClosedThread(threadId: string, input: Turn | undefined) {
-    if (input) this.failTurn(input);
-    else void this.gate.track(releaseLoad(this.loads, this.driver, threadId, '', ''));
+  private releaseClosedThread(threadId: string, input: Turn | undefined)
+  {
+    if (input) {
+      this.failTurn(input);
+      return;
+    }
+    const release = releaseLoad(this.loads, this.driver, threadId, '', '');
+    void this.gate.track(release);
   }
 
   /** Read an authorised artifact chunk for a bridge request. */
-  async readArtifact(value: JsonObject) {
+  async readArtifact(value: JsonObject)
+  {
     const id = requiredString(value, 'id');
     const offset = value['offset'];
     if (typeof offset !== 'number' || !this.driver.readArtifact) {
       throw new Error('Artifact read unavailable');
     }
     const bytes = await this.driver.readArtifact(id, offset);
-    return { type: 'artifact_chunk', id, offset, chunk: bytes.toString('base64') };
+    return { type: BridgeFrame.ArtifactChunk, id, offset, chunk: bytes.toString('base64') };
   }
 }
 
 /** Remove the thread's loaded catalogue through its own driver. */
 async function releaseLoad(loads: ReturnType<typeof threadLoads>, driver: TurnDriver,
-  threadId: string, conversationId: string, turnId: string) {
+  threadId: string, conversationId: string, turnId: string)
+{
   const revoking = driver.grant(threadId, conversationId, '', 0, turnId);
   const dropping = loads.forget(threadId);
   await Promise.all([revoking, dropping]);
@@ -490,4 +537,7 @@ export function turnRunner(
 }
 
 /** Allow a caller without a signalling channel to ignore temporary updates. */
-function ignoreSignal() {}
+function ignoreSignal()
+{
+  // This bridge has no recipient for temporary updates.
+}

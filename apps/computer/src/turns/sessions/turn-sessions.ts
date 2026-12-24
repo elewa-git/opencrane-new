@@ -4,6 +4,7 @@ import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { modelForTask } from '@opencrane/models/routing';
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
+import { CodexPolicy, CodexSandbox } from '../../codex/notifications/requests.ts';
 import type { CodexThreadStart } from '../../codex/notifications/requests.types.ts';
 import type { JsonObject } from '../../json/message.types.ts';
 import { privateRecall } from '../../private/private-recall.ts';
@@ -16,36 +17,24 @@ import type { PrivateSession } from '../threads/routine-threads.types.ts';
 import { unload } from '../threads/thread-loads.ts';
 import type { SessionControl } from './sessions.types.ts';
 
+const workspaceDirectory = '/workspace';
+
 /** Keep each isolated process and its Memory operations with the turn that opened it. */
 export class TurnSessions
 {
+  /** Keep only the requests owned by private processes that are still alive. */
   readonly recalls = new Map<string, ReturnType<typeof privateRecall>>();
-  private readonly state: SessionControl['state'];
-  private readonly gate: SessionControl['gate'];
-  private readonly driver: SessionControl['driver'];
-  private readonly reports: SessionControl['reports'];
-  private readonly loads: SessionControl['loads'];
-  private readonly routines: SessionControl['routines'];
-  private readonly signal: SessionControl['signal'];
-  private readonly isActiveTurn: SessionControl['isActiveTurn'];
-  private readonly failTurn: SessionControl['failTurn'];
+  private readonly control: SessionControl;
 
   /** Keep session preparation and closure on the same Computer bridge. */
   constructor(control: SessionControl)
   {
-    this.state = control.state;
-    this.gate = control.gate;
-    this.driver = control.driver;
-    this.reports = control.reports;
-    this.loads = control.loads;
-    this.routines = control.routines;
-    this.signal = control.signal;
-    this.isActiveTurn = control.isActiveTurn;
-    this.failTurn = control.failTurn;
+    this.control = control;
   }
 
   /** Release a restricted thread and its private resources. */
-  async unloadPrivate(session: PrivateSession, threadId: string) {
+  async unloadPrivate(session: PrivateSession, threadId: string)
+  {
     try {
       await unload(session, threadId);
     } finally {
@@ -54,13 +43,14 @@ export class TurnSessions
   }
 
   /** Count pending and active private turns against the session limit. */
-  privateTurnCount() {
+  privateTurnCount()
+  {
     let count = 0;
-    for (const turn of this.state.preparing.values()) {
+    for (const turn of this.control.state.preparing.values()) {
       if (computerSessionConfiguration(turn).process === SessionProcess.Isolated)
         count++;
     }
-    for (const turn of this.state.running.values()) {
+    for (const turn of this.control.state.running.values()) {
       if (computerSessionConfiguration(turn).process === SessionProcess.Isolated)
         count++;
     }
@@ -68,60 +58,71 @@ export class TurnSessions
   }
 
   /** Choose the connection belonging to the selected turn. */
-  rpcFor(turn: Turn) {
+  rpcFor(turn: Turn)
+  {
     const configuration = computerSessionConfiguration(turn);
     if (configuration.process !== SessionProcess.Isolated)
-      return this.driver.rpc.bind(this.driver);
-    const session = this.state.sessions.get(turn.id);
-    if (!session) throw new Error('Missing private session');
+      return this.control.driver.rpc.bind(this.control.driver);
+    const session = this.control.state.sessions.get(turn.id);
+    if (!session)
+      throw new Error('Missing private session');
     return session.rpc;
   }
 
   /** Handle closure of the private session that owns this turn. */
-  private privateSessionClosed(input: Turn) {
-    if (this.isActiveTurn(input.id)) {
-      if (this.gate.closed) this.gate.failed = true;
-      this.failTurn(input);
+  private privateSessionClosed(input: Turn)
+  {
+    if (this.control.isActiveTurn(input.id)) {
+      if (this.control.gate.closed)
+        this.control.gate.failed = true;
+      this.control.failTurn(input);
     }
   }
 
   /** Open a restricted thread with the required owner and permission checks. */
-  async preparePrivateThread(input: Turn) {
+  async preparePrivateThread(input: Turn)
+  {
     if (input.senderAttemptId) {
-      const prepared = this.routines.take(input);
+      const prepared = this.control.routines.take(input);
       this.keepPrivateSession(input, prepared.session);
       return prepared.response;
     }
-    if (!this.driver.privateSession) throw new Error('Private sessions unavailable');
-    const session = await this.driver.privateSession();
+    if (!this.control.driver.privateSession)
+      throw new Error('Private sessions unavailable');
+    const session = await this.control.driver.privateSession();
     this.keepPrivateSession(input, session);
     if (carriesMemoryTools(input)) {
-      const identity = this.driver.credential().gateIdentity;
-      if (!identity || !session.recallOwner) throw new Error(privateRecallUnavailable);
-      const recall = privateRecall(input, session.recallOwner, session, identity, this.loads);
+      const credential = this.control.driver.credential();
+      const identity = credential.gateIdentity;
+      if (!identity || !session.recallOwner)
+        throw new Error(privateRecallUnavailable);
+      const loads = this.control.loads;
+      const recall = privateRecall(input, session.recallOwner, session, identity, loads);
       this.recalls.set(input.id, recall);
       const forget = this.recalls.delete.bind(this.recalls, input.id);
       void session.closed.then(forget, forget);
       const started = await recall.start();
-      this.signal(started.receipt);
+      this.control.signal(started.receipt);
       return started.response;
     }
     return startPrivateThread(session, input.taskKind);
   }
 
   /** Apply a Recall request to its prepared private session. */
-  async loadRecall(value: JsonObject) {
+  async loadRecall(value: JsonObject)
+  {
     const turnId = requiredString(value, 'turnId');
     const recall = this.recalls.get(turnId);
-    if (!recall || this.gate.closed || this.state.cancelled.has(turnId)) {
+    if (!recall || this.control.gate.closed || this.control.state.cancelled.has(turnId)) {
       throw new Error(privateRecallUnavailable);
     }
     return recall.load(value);
   }
 
   /** Track the private child until its closure and exit are known. */
-  private keepPrivateSession(input: Turn, session: PrivateSession) {
-    this.state.sessions.set(input.id, session);
+  private keepPrivateSession(input: Turn, session: PrivateSession)
+  {
+    this.control.state.sessions.set(input.id, session);
     const sessionClosed = this.privateSessionClosed.bind(this, input);
     void session.closed.then(sessionClosed, sessionClosed);
     if (session.exited) {
@@ -131,11 +132,12 @@ export class TurnSessions
   }
 
   /** Record private process termination before confirming cleanup. */
-  private privateProcessExited(input: Turn) {
-    const started = this.reports.lastStartedReport(input.id);
+  private privateProcessExited(input: Turn)
+  {
+    const started = this.control.reports.lastStartedReport(input.id);
     if (started && computerSessionConfiguration(started).process === SessionProcess.Isolated) {
       try {
-        this.reports.appendReport(input, ComputerReportType.PrivateExited);
+        this.control.reports.appendReport(input, ComputerReportType.PrivateExited);
       } catch {
         // Leave closure pending if the exit proof cannot be saved.
       }
@@ -143,11 +145,16 @@ export class TurnSessions
   }
 
   /** Choose or load a thread for an ordinary turn. */
-  async prepareMemoryFreeThread(input: Turn) {
-    const previousReport = this.reports.lastThreadReport(input);
+  async prepareMemoryFreeThread(input: Turn)
+  {
+    const previousReport = this.control.reports.lastThreadReport(input);
     const previousThread = previousReport?.threadId;
-    const params: CodexThreadStart = { cwd: '/workspace', model: modelForTask(input.taskKind),
-      approvalPolicy: 'never', sandbox: 'danger-full-access' };
-    return this.loads.load(input, previousThread, params);
+    const params: CodexThreadStart = {
+      cwd: workspaceDirectory,
+      model: modelForTask(input.taskKind),
+      approvalPolicy: CodexPolicy.Never,
+      sandbox: CodexSandbox.Workspace,
+    };
+    return this.control.loads.load(input, previousThread, params);
   }
 }
