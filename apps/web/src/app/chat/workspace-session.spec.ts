@@ -3,7 +3,7 @@ import type { WorkspacePost } from '../../../test/support/workspace-capture.type
 import { type ApprovalCard, type ChatRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
-import { ChatComposer } from './composer';
+import { ChatComposer } from '../features/conversations/elements/chat-composer.component';
 import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
 import { SOCKET_FACTORY, type SocketLike } from '../../../state/connection/socket-factory';
 import { typeWorkspaceMessage } from '../../../test/support/workspace-message';

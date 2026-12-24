@@ -1,7 +1,7 @@
 import { type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ChatComposer } from '../../../chat/composer';
+import { ChatComposer } from '../elements/chat-composer.component';
 import { DirectChat } from './direct-chat.component';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import {

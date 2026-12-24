@@ -849,7 +849,7 @@ The earlier live journey is recorded in [sign-in evidence](../../docs/process/si
 
 ## Chat workspace
 
-`assistant-markdown.*` renders assistant and member text through Angular templates,
+[Message formatting](src/app/features/conversations/markdown/README.md) renders assistant and member text through Angular templates,
 never HTML injection. Member messages use `inlineOnly`: headings, lists and quotes
 stay as typed, while code fences remain code and Mermaid stays source.
 `markdown-parser.ts` handles headings 1–6, flat ordered and unordered lists, quotes,
@@ -868,7 +868,7 @@ their pending-message navigation check also applies to internal message links.
 HTTP, JavaScript, data and unknown schemes stay text. Code spans and code blocks
 never produce links. HTML stays text. Links have visible keyboard focus and wrap.
 Closed Mermaid code blocks load the MIT-licensed Mermaid package only when needed.
-`mermaid-renderer.ts` creates one sandboxed iframe without same-origin access. The
+[The diagram renderer](src/app/features/conversations/markdown/mermaid-renderer.ts) creates one sandboxed iframe without same-origin access. The
 iframe sits off-screen so SVG labels still have measurable sizes. It loads the bundled library and its fixed local script, then applies a second
 Content-Security-Policy that blocks all network loads before accepting source. The
 first policy already blocks images, connections, fonts and external stylesheets.
@@ -1584,7 +1584,7 @@ supports one member or assistant at a time. Group and bulk changes remain outsid
 
 ## Upload readiness
 
-`chat/file-drop.ts` accepts desktop file drops over the transcript and composer.
+[The drop target](src/app/features/files/file-drop.directive.ts) accepts desktop file drops over the transcript and composer.
 Text and link drops do nothing. Document handlers prevent file drops elsewhere from
 opening a browser page. Layouts up to 700 px keep Attach without a drop state.
 Disabled, queued and shared-assistant sessions do not accept drops.

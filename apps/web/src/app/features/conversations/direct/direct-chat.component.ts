@@ -7,12 +7,12 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { PaperSurface } from '../../../elements/paper';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { CloseReviewDialog } from '../../../chat/close-review-dialog';
+import { CloseReviewDialog } from '../elements/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';
-import { AssistantMarkdown } from '../../../chat/assistant-markdown';
-import { ChatComposer } from '../../../chat/composer';
+import { AssistantMarkdown } from '../markdown/assistant-markdown.component';
+import { ChatComposer } from '../elements/chat-composer.component';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './direct-chat-address';
 import {
   directConversationTitle, directInitials, directConversationHeaderTitle, directMessageText,

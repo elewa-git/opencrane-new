@@ -19,6 +19,7 @@ the same action or form layout.
 [Chat setup](chat-setup.component.ts) shows the steps available to the current role.
 Both the workspace and the welcome page use it. The [brand mark](brand-mark.component.ts),
 [paper effects](paper.ts) and [shell styles](shell.css) give pages a common appearance.
+[Conversations and tool approvals share icons](chat-icon.component.ts).
 [Control styles](controls.css) give buttons in dialogs and chat attachments a minimum
 44 × 44 pixel target.
 

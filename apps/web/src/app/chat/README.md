@@ -44,17 +44,17 @@ This folder contains the workspace where people talk to their assistant and find
 
 | File | What it does |
 | --- | --- |
-| `workspace.ts`, `workspace.html`, `draft-welcome.*`, `composer.*` | Draw the assistant workspace, side panel and message box. |
+| `workspace.ts`, `workspace.html`, [draft suggestions](../features/conversations/workspace/README.md) and [message box](../features/conversations/elements/README.md) | Draw the assistant workspace, side panel and message box. |
 | [Chat requests](../../../state/conversations/chat-session-http.ts) and their [command types](../../../state/conversations/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
-| `chat-session*.ts`, [transcript](../../../state/conversations/chat-state.ts), `chat-announcement.ts` | Load history, send messages with files, derive reply status and announce new activity. |
+| `chat-session.ts`, [transcript](../../../state/conversations/chat-state.ts), [announcements](../../../state/conversations/chat-announcement.ts) | Load history, send messages with files, derive reply status and announce new activity. |
 | [Assistant session state](../../../state/conversations/README.md) | Check upload availability and keep private replies and paying group names tied to the selected chat. |
 | [Direct chat](../features/conversations/direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
-| `close-review-dialog.*` | Ask for confirmation and return focus. [Conversation state](../../../state/conversations/close-review.store.ts) checks the original request. |
-| `conversations.ts`, [conversation list](../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
-| `conversations-data.ts`, [read marker](../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
-| [Approval cards](../features/tools/approvals/README.md), `tool-activity-line.*` | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
-| [Uploads and screenshots](../../../state/files/README.md), `file-*.ts`, `conversation-file-card.*`, `capture-status.*` | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
-| [Shared assistant picker](../features/conversations/shared/README.md), `recovery-notice.*`, `memory-free-notice.*`, [spending stop](../features/models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
+| [Close dialog](../features/conversations/elements/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../state/conversations/close-review.store.ts) checks the original request. |
+| [Conversation screen](../features/conversations/conversations.component.ts), [conversation list](../../../state/conversations/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
+| [Session details](../../../state/conversations/conversations-data.ts), [read marker](../../../state/conversations/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
+| [Approval cards](../features/tools/approvals/README.md), [activity row](../features/conversations/workspace/tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
+| [Uploads and screenshots](../../../state/files/README.md), [file cards](../features/files/README.md), [capture status](../features/computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
+| [Shared assistant picker](../features/conversations/shared/README.md), [recovery and Memory notices](../features/conversations/workspace/README.md), [spending stop](../features/models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
 ### Replies and Stop
 
@@ -65,23 +65,8 @@ Returning tabs check their session again. Reconnecting cannot recover the reply.
 Clearing a reply removes its diagrams and cancels drawing still in progress.
 Keyboard focus moves to the conversation if a removed reply control had focus.
 
-Assistant replies show Markdown headings, lists, quotes, inline formatting and code.
-Code blocks have a copy button. Members' messages use the same inline formatting
-and safe links, while headings and lists stay as typed.
-Bare HTTPS and `www.` addresses and email addresses become links. Trailing punctuation
-stays outside the link. Web and email links open in a new tab. Links to this app
-open the requested page without reloading the website. Shared workspace paths,
-written bare or as Markdown links, open that file's preview. Other local file links
-show a plain note without a link or path. In an assistant reply, Share asks the
-assistant to send a fresh copy to the chat. It waits until the message box is clear
-and the session can accept a request. The normal file checks still apply.
-Unsafe schemes stay text.
-Code spans and blocks keep addresses as code. Long links wrap on phones.
-HTML stays text. Mermaid diagrams appear as images once their code block closes.
-[Drawing](mermaid-renderer.ts) happens in a separate browser document with network access
-blocked. The workspace accepts a result only from that document for the requested diagram.
-Removing a private reply cancels its drawing and discards the document.
-An unfinished, oversized or unsupported diagram keeps its source and copy button. Citations still open the existing preview.
+[Message formatting](../features/conversations/markdown/README.md) handles links,
+code and diagrams for assistant replies and messages between colleagues.
 
 After Stop, the workspace says “Stopping…” while it waits for an ending report.
 After ten seconds without an ending report, it says “Stop not confirmed”.
@@ -156,7 +141,7 @@ Failed saves, scan refusals, failed previews and access changes have separate me
 
 ## How it connects
 
-[Core](../core/README.md) carries live updates from [the server](../../../../server/README.md).
+[The connection service](../../../state/connection/README.md) carries live updates from [the server](../../../../server/README.md).
 The [file preview](../features/files/preview/README.md) displays files the member may open.
 The [personal connection notice](../features/tools/personal/README.md) links to My tools.
 The workspace embeds [Memory](../features/memory/README.md) and [Live view](../features/computers/live-view/README.md),
@@ -180,7 +165,7 @@ restores its own dialogs, timers and network mocks after every case.
 [Private reply tests](private-reply.spec.ts) check that Stop clears the text before the
 server confirms the request. A delayed copy of the same reply must stay hidden.
 
-Run all chat tests from the repository root.
+Run the workspace tests from the repository root.
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false --include='app/chat/*.spec.ts'

@@ -16,6 +16,16 @@ to send the same request again.
 
 ## Main files
 
+[Session drafts](session-drafts.ts) keep text and attachments with the right
+conversation. [Assistant assignment](personal-assignment.ts) watches for a
+personal assistant when starting a draft. [Session search](session-search.ts)
+filters the saved list, while [session details](conversations-data.ts)
+pick the assistant, payer and title.
+
+[Stop](chat-session-stop.ts) checks the original command after a lost reply.
+[Tool announcements](chat-announcement.ts) wait until the conversation is ready
+so a reader does not hear old actions again on reconnect.
+
 [Assistant chat requests](chat-session-http.ts) check each reply with Protocol.
 When a send might have succeeded, the workspace looks up the original message
 before offering to retry it. The [command types](chat-session-http.types.ts)

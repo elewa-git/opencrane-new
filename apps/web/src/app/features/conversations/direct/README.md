@@ -56,7 +56,7 @@ group and initially includes people who could read the source message.
 
 [The app](../../../app.component.ts) opens this screen for human chats.
 [The picker](../recipients/README.md) returns the reviewed recipients. The
-[workspace](../../../chat/README.md) supplies the message box and close
+[conversation controls](../elements/README.md) supply the message box and close
 dialog. [The connection service](../../../../../state/connection/README.md)
 delivers updates to the current chat. Only saved messages from the current
 join remain visible if a person leaves and rejoins. A newer live message

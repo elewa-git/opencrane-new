@@ -1,6 +1,6 @@
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { SharedStateComponent, type PresentationState } from '../../../elements/status/shared-state.component';
-import { CaptureStatus } from '../../../chat/capture-status';
+import { CaptureStatus } from '../capture-status.component';
 import {
   ChangeDetectionStrategy,
   Component,

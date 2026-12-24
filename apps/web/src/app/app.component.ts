@@ -11,7 +11,7 @@ import { ToolAccessExplanationComponent } from './features/tools/integrations/to
 import { ToolPolicyComponent } from './features/tools/policy/tool-policy.component';
 import { Workspace } from './chat/workspace';
 import { DirectChat } from './features/conversations/direct/direct-chat.component';
-import { Conversations } from './chat/conversations';
+import { Conversations } from './features/conversations/conversations.component';
 import { SignInComponent } from './features/identity/sign-in/sign-in.component';
 import { SharedStateComponent } from './elements/status/shared-state.component';
 import { StateSpecimenComponent } from './elements/status/state-specimen.component';

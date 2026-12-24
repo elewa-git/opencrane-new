@@ -1,11 +1,11 @@
 /* eslint max-lines: ["error", { max: 750, skipBlankLines: true, skipComments: true }] */
-import { SessionDrafts } from './session-drafts';
-import { PersonalAssignment } from './personal-assignment';
+import { SessionDrafts } from '../../../state/conversations/session-drafts';
+import { PersonalAssignment } from '../../../state/conversations/personal-assignment';
 import { PrivateReplyState } from '../../../state/conversations/private-reply';
 import { sendUpload } from '../../../state/files/upload';
 import { canStartUpload, uploadWaitReason } from '../../../state/conversations/chat-session-upload';
 import { UploadBatch } from '../../../state/files/upload-batch';
-import { toolTransitionAnnouncement } from './chat-announcement';
+import { toolTransitionAnnouncement } from '../../../state/conversations/chat-announcement';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatFeedSchema, chatListSchema, chatSubscribeSchema, chatUpdateKind,
   type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
@@ -17,9 +17,9 @@ import { waitForRead } from '../../../state/connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
   from '../../../state/conversations/chat-state';
-import { shortTime } from './file-presentation';
+import { shortTime } from '../../../state/files/file-presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
-import { ChatSessionStop, type StopScreen } from './chat-session-stop';
+import { ChatSessionStop, type StopScreen } from '../../../state/conversations/chat-session-stop';
 import {
   sessionWaiting, updateComputerStatus, applyComputerMessage,
 } from '../../../state/conversations/chat-session-status';
@@ -30,7 +30,7 @@ import type { PendingChatMessage } from '../../../state/conversations/pending-me
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   updateSessionSummaries, selectedSessionAssistant }
-  from './conversations-data';
+  from '../../../state/conversations/conversations-data';
 
 @Injectable()
 export class ChatSession implements OnDestroy {

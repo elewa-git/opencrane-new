@@ -10,7 +10,7 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
   type ScreenshotFacts,
-} from '../../../chat/file-presentation';
+} from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 
 import { FilePreviewStore } from '../../../../../state/files/file-preview.store';

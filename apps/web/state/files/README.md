@@ -16,6 +16,9 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+[File details](file-presentation.ts) match a screenshot to its saved id and
+transcript path. They also provide the file card and preview labels.
+
 The [upload request](upload.ts) and [screenshot capture](screenshot-capture.ts)
 check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
 before reporting success. An upload then waits for the file list to catch up.

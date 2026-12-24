@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { By } from '@angular/platform-browser';
-import { ChatComposer } from '../../../chat/composer';
+import { ChatComposer } from '../elements/chat-composer.component';
 import { type SocketLike } from '../../../../../state/connection/socket-factory';
 import { readSubscription, reply } from '../../../../../test/support/direct-chat-http';
 import type { RequestRecord } from '../../../../../test/support/direct-chat-http.types';

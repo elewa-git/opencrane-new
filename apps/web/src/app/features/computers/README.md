@@ -10,6 +10,9 @@ the picture must be hidden. Keep the display read-only.
 
 ## Main files
 
+[Capture status](capture-status.component.ts) keeps keyboard focus on a
+screenshot request while the member checks the result or tries again.
+
 [Live view](live-view/README.md) opens the desktop in a dialog, scales the
 picture and lets the person ask chat to save a screenshot.
 
