@@ -17,6 +17,19 @@ names before rebuilding state. Pass `containsLifecycleEvent` directly to
 `filter` or `findLast` for rows containing an event. The [independent examples](test/lifecycle.test.ts)
 include chat, viewing and control activity that must leave the selection alone.
 
+## Delegations
+
+Import `@opencrane/events-computers/delegation`. A version 1 start names the
+Computer admission by event id and position. The child cannot reuse a parent
+or root turn or thread. A completion records the terminal event and may link
+to a saved result. Earlier starts identify a pair of Computers and earlier
+completions use the outcomes `success` and `failure`.
+
+The [parser](../../main/src/parse.ts) uses `checkDelegationEvent` to verify the
+stream and system principal for versioned delegations and native Computer
+turns. [Replay tests](../../main/test/delegation.test.ts) check both formats
+against malformed records.
+
 ## Earlier changes of control
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end

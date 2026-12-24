@@ -12,7 +12,7 @@ import { validEgressRuleEvent } from '@opencrane/events-egress';
 import { validPreferenceIdentity } from './conversation.ts';
 import { memoryWrittenEventSchema, memoryForgottenEventSchema, memoryCorrectedEventSchema,
   memoryCleanupRecordedEventSchema } from './memory.ts';
-import { checkDelegationEvent } from './delegation.ts';
+import { checkDelegationEvent } from '@opencrane/events-computers/delegation';
 import { checkRoutineEvent } from './routines.ts';
 import { validMcpInstanceEvent } from './mcp-instance.ts';
 // Select the registered schema before handing saved fields to a reader.

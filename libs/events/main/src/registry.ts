@@ -33,7 +33,11 @@ import {
   memoryCleanupRecordedDataSchema,
   memoryMaintenanceRecordedDataSchema,
 } from './memory.ts';
-import { modernDelegationExample } from './delegation.ts';
+import {
+  delegationCompletedDataSchema,
+  delegationStartedDataSchema,
+  modernDelegationExample,
+} from '@opencrane/events-computers/delegation';
 import { ownershipEvents } from '@opencrane/events-people-ownership';
 import { providerEvents } from '@opencrane/events-models-providers';
 import { auditEvents } from './audit-events.ts';
@@ -78,8 +82,6 @@ import {
   agentToolCallStartedDataSchema,
   conversationClosedDataSchema,
   conversationCreatedDataSchema,
-  delegationCompletedDataSchema,
-  delegationStartedDataSchema,
   memoryConsolidatedDataSchema,
   participantAddedDataSchema,
   participantRemovedDataSchema,

@@ -18,8 +18,6 @@ export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './d
 
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
-export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
-
 
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';

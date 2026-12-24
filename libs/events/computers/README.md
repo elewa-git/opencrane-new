@@ -11,8 +11,8 @@ access. These checks run without a live machine or a database connection.
 
 ## Main files
 
-[Computer records](main/README.md) cover lifecycle changes, profiles and
-earlier changes of control. [Viewing](viewing/README.md) checks each
+[Computer records](main/README.md) cover the lifecycle, tool profiles, delegated
+turns and earlier changes of control. [Viewing](viewing/README.md) checks each
 read-only desktop session. Its [control records](viewing/src/control.ts)
 describe who can send input and when a lease ends.
 

@@ -1,3 +1,4 @@
+/** @file Check delegated Computer turns as Server saves them and Projections replay them. */
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
@@ -9,6 +10,7 @@ const scopes = z.object({
   destinations: references, connectionIds: references, profileIds: references,
 }).strict();
 
+/** Identify the child turn, its parent and the permissions carried over from the root. */
 export const nativeDelegationBindingSchema = z.object({
   delegationId: id, rootId: id, rootTurnId: id, rootThreadId: id,
   assistantId: id, computerId: id, generation: z.int().positive(),
@@ -18,6 +20,7 @@ export const nativeDelegationBindingSchema = z.object({
   dataClass: z.enum(['shared', 'private']), sharingClass: z.literal('shared_only').optional(), scopes,
 }).strict().refine(hasDistinctDelegationChild, 'A child cannot be its own parent or root');
 
+/** Reject a child that reuses its parent’s identity or the root turn or thread. */
 export function hasDistinctDelegationChild(data: {
   delegationId: string; parentDelegationId?: string | undefined;
   parentTurnId: string; turnId: string; parentThreadId: string; threadId: string;
@@ -34,6 +37,7 @@ const modernStarted = nativeDelegationBindingSchema.safeExtend({
 const legacyStarted = z.object({
   delegationId: id, parentComputerId: id, childComputerId: id, rootBudgetId: id,
 }).strict();
+/** Read a versioned start with its admission or an earlier pair of Computers. */
 export const delegationStartedDataSchema = z.union([modernStarted, legacyStarted]);
 
 const modernCompleted = z.object({
@@ -45,10 +49,12 @@ const modernCompleted = z.object({
 const legacyCompleted = z.object({
   delegationId: id, outcome: z.enum(['success', 'failure']),
 }).strict();
+/** Read the final outcome in the same format that its writer used. */
 export const delegationCompletedDataSchema = z.union([modernCompleted, legacyCompleted]);
 
 const versionedIdentity = z.object({ version: z.literal(1), delegationId: id });
 const nativeIdentity = z.object({ task: z.literal('native_descendant'), assistantId: id });
+/** Require the matching stream and Server identity for versioned and native records. */
 export function checkDelegationEvent(event: EventEnvelope, context: z.RefinementCtx): void {
   let expectedSubject: string;
   if (event.type.startsWith('delegation.')) {
@@ -69,6 +75,7 @@ export function checkDelegationEvent(event: EventEnvelope, context: z.Refinement
   }
 }
 
+/** Show a checked child turn and its admission when the catalogue tests a delegation. */
 export const modernDelegationExample = {
   version: 1, delegationId: 'child', rootId: 'root', rootTurnId: 'root-turn',
   rootThreadId: 'root-thread', assistantId: 'assistant', computerId: 'computer', generation: 1,

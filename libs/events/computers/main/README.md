@@ -11,6 +11,8 @@ time. Taking control requires a separate decision.
 
 [Lifecycle checks](src/lifecycle.ts) let Auth and Server identify the last
 change to the Computer without counting someone watching its desktop.
+[Delegation checks](src/delegation.ts) let readers trace a child turn back
+to the Computer and parent turn that started it.
 
 ## Where it fits
 
@@ -24,8 +26,10 @@ processes. This package starts no Pod and has no access to the desktop.
 flowchart LR
   store["Event store<br/>write and replay"] -.-> registry["Events<br/>registered records"]
   server["Server<br/>Computer history"] -.-> computers
+  projections["Projections<br/>delegation history"] -.-> computers
   registry -.-> computers["Computer events<br/>record checks"]
   computers -.-> fields["Shared fields<br/>identifiers and digests"]
+  computers -.-> envelope["Event envelope<br/>stream and writer"]
 ```
 
 ## What it is responsible for
@@ -33,6 +37,7 @@ flowchart LR
 - Check which assistant and Computer a lifecycle record identifies.
 - Check the profile image, installed program inventory and built-in tools.
 - Read earlier records that identify who took control and who returned it.
+- Check a delegated turn and its recorded outcome before replay.
 
 ## Processes it handles
 
@@ -43,6 +48,11 @@ Older readiness reports can omit the generation.
 A profile change lists all built-in tools for that profile. Readers can rebuild
 the inventory using one event without asking a running Computer. A remote
 tool server has its own [catalogue records](../../tools/catalogue/README.md).
+
+A delegation links a child turn to the work that requested it.
+[Projections](../../../projections/main/src/delegations.ts) use the saved
+start and outcome to rebuild a history in PostgreSQL. Reading a delegation
+cannot start another turn or grant access to it.
 
 ## How to run or test it
 
@@ -55,11 +65,13 @@ const lost = computerLostDataSchema.parse({ assistantId: 'assistant', computerId
 ```
 
 Run from the repository root. The registry tests check saved examples and
-the toolset tests cover invalid profiles.
+the toolset tests cover invalid profiles. The delegation tests reject a child
+that names itself as its parent and check that earlier records still replay.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-computers
 nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/main/test libs/events/main/test/toolset.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/delegation.test.ts
 nice -n 10 npm run check:events
 ```
 

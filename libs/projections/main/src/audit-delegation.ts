@@ -1,6 +1,9 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
-import { delegationStartedDataSchema, delegationCompletedDataSchema } from '@opencrane/events';
+import {
+  delegationStartedDataSchema,
+  delegationCompletedDataSchema,
+} from '@opencrane/events-computers/delegation';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

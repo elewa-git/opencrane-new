@@ -4,10 +4,11 @@ Keep the fields used to record a Computer and its profile independent of the run
 
 ## What it is responsible for
 
-Check saved lifecycle changes, tool profiles and the earlier changes of control.
+Check saved lifecycle changes, tool profiles, delegated turns and earlier changes of control.
 
 ## Main files
 
+- [Delegation](delegation.ts) checks a child turn and the evidence for its final outcome.
 - [Lifecycle](lifecycle.ts) names claims, readiness and retirement and checks each record.
 - [Takeover](takeover.ts) accepts the earlier start and end records.
 - [Toolset](toolset.ts) names the built-in tools and checks the image, inventory and settings.

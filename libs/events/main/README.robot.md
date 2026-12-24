@@ -354,6 +354,8 @@ reached its response length limit. `model_access_refused` means the gateway
 refused a model grant after checking the member's other access. Neither reason
 carries provider error text.
 
+The [delegation checks](../computers/main/src/delegation.ts) come from
+`@opencrane/events-computers/delegation`.
 Delegation version 1 records one computer generation, root, requester, payer,
 parent/child turns and threads, spawn item and narrowed scopes. `dataClass` records
 whether the task uses shared or private data; it grants no audience access.

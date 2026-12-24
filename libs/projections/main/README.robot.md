@@ -95,6 +95,7 @@ The member feed holds one for notifications and leaves one for queries.
 This keeps all installed services within the shared database limit of 100.
 The acquisition timeout remains one second.
 
+Read saved starts and outcomes with `@opencrane/events-computers/delegation`.
 `delegations` fills `delegations` and `computer_delegations` using the ordinary
 checkpoint runner. The tables keep the full checked start data, original event ids,
 global positions and first terminal outcome. Root and parent indexes support task

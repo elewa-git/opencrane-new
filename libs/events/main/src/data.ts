@@ -15,7 +15,10 @@ import {
 } from '@opencrane/events-conversations/children';
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
-import { nativeDelegationBindingSchema, hasDistinctDelegationChild } from './delegation.ts';
+import {
+  nativeDelegationBindingSchema,
+  hasDistinctDelegationChild,
+} from '@opencrane/events-computers/delegation';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
 // Data schemas for every event type in the registry except the four
 // examples in examples.ts. Each is built from what docs/architecture/events.md
@@ -173,7 +176,6 @@ export const scopePromotedDataSchema = z
 
 // --- Routines and delegation ----------------------------------------------
 
-export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
 
 // --- Security --------------------------------------------------------------
 
