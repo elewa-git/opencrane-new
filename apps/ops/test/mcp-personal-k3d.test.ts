@@ -1,9 +1,11 @@
+/** @file Set up saved member choices for the personal tool checks on Kubernetes. */
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { openfga } from '@opencrane/authz/testing';
 import type { AppendCommand } from '@opencrane/event-store';
@@ -100,7 +102,7 @@ async function fixture(reason = 'owner_stop', recordPod = true) {
     installGeneration: 1, upstreamBindingDigest: 'b'.repeat(64), workloadSpecDigest: 'c'.repeat(64),
     runGeneration: 1, changeRef: randomUUID(), requestedAt,
     deadline: new Date(Date.parse(requestedAt) + 20_000).toISOString() };
-  async function save(type: string, data: unknown) {
+  async function save(type: string, data: EventPayload) {
     const event = envelope('test', subject, type, data);
     const result = await nats.store.append({ event, expectedSequence: await nats.store.head(subject) });
     expect(result.status).toBe('appended');
