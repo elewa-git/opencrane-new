@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import {
   clientMessageSchema,
   errorMessageSchema,
@@ -6,6 +6,7 @@ import {
   helloEchoSchema,
   helloMessageSchema,
   serverMessageSchema,
+  validateEventMessageSchema,
 } from '../src/messages.ts';
 
 describe('hello message', () => {
@@ -52,6 +53,43 @@ describe('eventValidationResult', () => {
     expect(result.success).toBe(true);
   });
 });
+
+const wire = {
+  greeting: 'hello',
+  problem: 'error',
+  request: 'validateEvent',
+  result: 'eventValidationResult',
+} as const;
+
+function rejectsExtraFields()
+{
+  const greeting = { type: wire.greeting, text: 'Hello', echoedAt: '2026-09-30T10:00:00Z' };
+  const echoed = { ...greeting, private: true };
+  assert.isFalse(helloEchoSchema.safeParse(echoed).success);
+  const error = { type: wire.problem, message: 'Missing value', private: true };
+  assert.isFalse(errorMessageSchema.safeParse(error).success);
+  const validation = { type: wire.request, event: {}, private: true };
+  assert.isFalse(validateEventMessageSchema.safeParse(validation).success);
+  const result = { type: wire.result, valid: false, private: true };
+  assert.isFalse(eventValidationResultSchema.safeParse(result).success);
+}
+
+function checksValidation()
+{
+  const event = { revision: 1, details: ['tea', true, null] };
+  const request = { type: wire.request, event };
+  const checked = validateEventMessageSchema.parse(request);
+  assert.strictEqual(checked.event, event);
+  const missing = { type: wire.request };
+  assert.isFalse(validateEventMessageSchema.safeParse(missing).success);
+  const accepted = { type: wire.result, valid: true };
+  assert.isTrue(eventValidationResultSchema.safeParse(accepted).success);
+  const wrongResult = { type: wire.result, valid: 'yes' };
+  assert.isFalse(eventValidationResultSchema.safeParse(wrongResult).success);
+}
+
+it('keeps every reply and validation request strict', rejectsExtraFields);
+it('preserves the event for the registry and accepts only boolean outcomes', checksValidation);
 
 describe('serverMessageSchema', () => {
   it('matches any one of the three server message shapes', () => {
