@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { readEventAt } from '@opencrane/event-store';
 import { chatOriginSchema } from '@opencrane/protocol/chat';
-import { ChatRefused, ChatAccessApplying, isChatRefused, conversationParticipation } from '../../participation/access.ts';
+import {
+  ChatRefused,
+  isChatRefused,
+  conversationParticipation,
+} from '../../participation/access.ts';
+import { ParticipationApplying as ChatAccessApplying } from '../../participation/participation.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { summary } from '../history/list-summary.ts';
 

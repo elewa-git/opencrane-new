@@ -246,7 +246,8 @@ the saved sequence. An absent or earlier checkpoint means `applying`.
 [`@opencrane/conversations/list-welcome`](src/turns/history/list-welcome.ts)
 selects the member's own completed welcome. If the read table is behind, check
 only the later events through the observed position. A pending completion or
-archive change raises `ChatAccessApplying`. Server rechecks the welcome revision
+archive change raises `ParticipationApplying` from `@opencrane/conversations/participation`.
+Some callers import it as `ChatAccessApplying`. Server rechecks the welcome revision
 and chat access before returning the list.
 
 Run [direct chat](../../../apps/server/test/direct-chat-http.test.ts) and the

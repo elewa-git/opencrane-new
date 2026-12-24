@@ -31,9 +31,10 @@ import {
   writeChatAccess,
   activeChatMember,
   isChatRefused,
-  ChatAccessApplying,
   conversationParticipationReader,
 } from '@opencrane/conversations/access';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
 import type { ChatOptions } from './options.ts';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';

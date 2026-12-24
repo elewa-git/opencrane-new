@@ -10,7 +10,6 @@ import { GroupRefused } from '@opencrane/people';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 
 export class ChatRefused extends Error {}
-export { ParticipationApplying as ChatAccessApplying };
 type Fence = Awaited<ReturnType<typeof conversationAccessFence>>;
 interface AccessRequest {
   memberId: string;

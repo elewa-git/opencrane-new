@@ -6,8 +6,9 @@ import { z } from 'zod';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { currentAuthority } from '@opencrane/authz';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
 import {
-  ChatAccessApplying,
   conversationParticipation,
   isChatRefused,
   writeChatAccess,

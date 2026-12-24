@@ -5,7 +5,9 @@ import type { AuthConfig } from '@opencrane/auth';
 import { AuthorityApplying } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import { onboardingKeyIdentity } from '@opencrane/projections';
-import { chatAccess, isChatRefused, ChatAccessApplying } from '@opencrane/conversations/access';
+import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
+import { ParticipationApplying as ChatAccessApplying }
+  from '@opencrane/conversations/participation';
 import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
