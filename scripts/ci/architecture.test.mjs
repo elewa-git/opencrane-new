@@ -87,3 +87,76 @@ function preserveProgress()
 }
 
 test('an old violation cannot pay for growth or a new violation in another folder', preserveProgress);
+
+function inspectLibrary(lines)
+{
+  const tree = new Map([
+    ['libs/people/main/package.json', '{}'],
+    ['libs/people/main/src/member.ts', lines.join('\n')],
+  ]);
+  return inspectArchitecture(tree);
+}
+
+function rejectForwardedAliases()
+{
+  const findings = inspectLibrary([
+    "import { run as perform } from './run.ts';",
+    "import type { Role } from './roles.ts';",
+    "import * as jobs from './jobs.ts';",
+    'export const execute = perform;',
+    'export type AccessRole = Role;',
+    "export type Person = import('./people.ts').Person;",
+    'export default (perform);',
+    'const alias = jobs.start;',
+    'export { alias as begin };',
+    'export const invoke = () => perform();',
+    'export type Member = { role: Role };',
+    'export type Roles = ReadonlyArray<Role>;',
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [4, 5, 6, 7, 9]);
+  assert.ok(findings.every(issue => issue.rule === 'barrel'));
+}
+
+test('reject renamed constants, type aliases and wrapped defaults forwarding another module',
+  rejectForwardedAliases);
+
+function rejectAliasedServices()
+{
+  const findings = inspectLibrary([
+    "import { WebSocketServer as Server } from 'ws';",
+    "import * as sockets from 'ws';",
+    "import { Worker as Task } from 'node:worker_threads';",
+    "import { createSocket as datagram } from 'node:dgram';",
+    "import * as udp from 'node:dgram';",
+    'new Server({ port: 8080 });',
+    'new sockets.WebSocketServer({ port: 8080 });',
+    'new Task(url);',
+    "datagram('udp4').bind(port);",
+    "const socket = udp.createSocket('udp4');",
+    'socket.bind(port);',
+    'const start = api.listen.bind(api);',
+    'start(port);',
+    "api['listen'](port);",
+  ]);
+  assert.deepEqual(findings.map(issue => issue.line), [6, 7, 8, 9, 11, 13, 14]);
+  assert.ok(findings.every(issue => issue.rule === 'service-entry'));
+}
+
+test('keep aliased WebSocket, datagram and bound listener calls in apps', rejectAliasedServices);
+
+function ignoreUnrelatedNames()
+{
+  const findings = inspectLibrary([
+    'class Worker {}',
+    'new Worker();',
+    "const listen = 'get';",
+    'api[listen](request);',
+    'const callback = task.bind(receiver);',
+    'callback();',
+    'const unused = api.listen.bind(api);',
+    'function helper(start) { start(port); }',
+  ]);
+  assert.deepEqual(findings, []);
+}
+
+test('allow local Worker classes, unrelated keys and uncalled listener bindings', ignoreUnrelatedNames);
