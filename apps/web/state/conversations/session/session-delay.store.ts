@@ -1,8 +1,9 @@
 /** @file Retry a failed conversation list and measure a continuous wait for an assistant. */
 
-import { effect, signal, type EffectCleanupRegisterFn, type Signal } from '@angular/core';
+import { computed, effect, signal, type EffectCleanupRegisterFn, type Signal } from '@angular/core';
 
 import type { SessionWaitReason } from '../progress/chat-session-status.types';
+import { shouldShowMaintenance } from '../turns/chat-state';
 
 const retrySeconds = 6;
 const millisecondsPerSecond = 1_000;
@@ -14,6 +15,7 @@ export class SessionDelayStore
   private readonly elapsed = signal(0);
   private readonly listUnavailable: Signal<boolean>;
   private readonly waiting: Signal<SessionWaitReason>;
+  private readonly dispatcherReady: Signal<boolean>;
   private readonly reload: () => Promise<void>;
 
   /** Show how many seconds remain before another attempt to load the list. */
@@ -21,16 +23,27 @@ export class SessionDelayStore
   /** Count only the time spent waiting for this reply or connection. */
   readonly waitSeconds = this.elapsed.asReadonly();
 
+  /** Offer the maintenance notice only after the current wait passes its threshold. */
+  readonly waitingForMaintenance = computed(this.showMaintenance.bind(this));
+
   /** Follow the selection that owns the retry and the workspace’s current wait reason. */
   constructor(
     listUnavailable: Signal<boolean>,
     waiting: Signal<SessionWaitReason>,
+    dispatcherReady: Signal<boolean>,
     reload: () => Promise<void>,
   )
   {
     this.listUnavailable = listUnavailable;
     this.waiting = waiting;
+    this.dispatcherReady = dispatcherReady;
     this.reload = reload;
+  }
+
+  /** Account for a slow dispatcher as well as time spent waiting for a reply. */
+  private showMaintenance(): boolean
+  {
+    return shouldShowMaintenance(this.waiting(), this.waitSeconds(), this.dispatcherReady());
   }
 
   /** Start after the session has connected the list, history and loading signals. */

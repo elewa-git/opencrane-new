@@ -19,7 +19,7 @@ import { chatListSchema, computerStateSchema, type ChatConversation }
   from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
-import { hasSavedClose, shouldShowMaintenance } from '../turns/chat-state';
+import { hasSavedClose } from '../turns/chat-state';
 import { ChatSendFailure, type SendFailure } from '../requests/chat-session-http.types';
 import { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import type { StopScreen } from '../progress/chat-session-stop.types';
@@ -104,14 +104,14 @@ export class ChatSessionStore implements OnDestroy {
   readonly requestedLookupFailed = this.sessions.requestedLookupFailed;
   /** Explain why this assistant cannot yet accept the next message. */
   readonly waiting = sessionWaiting(this);
-  private readonly delay = new SessionDelayStore(this.railUnavailable, this.waiting, this.load.bind(this));
+  private readonly delay = new SessionDelayStore(
+    this.railUnavailable, this.waiting, this.dispatcherReady, this.load.bind(this));
   /** Show the seconds left before the next attempt to load the session. */
   readonly retryIn = this.delay.retryIn;
   /** Measure the current delay before suggesting a maintenance problem. */
   readonly waitSeconds = this.delay.waitSeconds;
   /** Show a longer delay only when the current wait warrants it. */
-  readonly waitingForMaintenance = computed(() => shouldShowMaintenance(
-    this.waiting(), this.waitSeconds(), this.dispatcherReady()));
+  readonly waitingForMaintenance = this.delay.waitingForMaintenance;
   private readonly busyValue = signal(false);
   /** Keep a second action from starting during a pending request. */
   readonly busy = this.busyValue.asReadonly();
@@ -127,9 +127,9 @@ export class ChatSessionStore implements OnDestroy {
   readonly denied = this.deniedValue.asReadonly();
   private readonly sendFailure = signal<SendFailure>(undefined);
   /** Keep a failed or uncertain send available for another check. */
-  readonly queued = computed(() => this.sendFailure() !== undefined);
+  readonly queued = computed(this.needsRetry.bind(this));
   /** Check for a saved receipt before offering to send again. */
-  readonly messageOutcomeUnknown = computed(() => this.sendFailure() === ChatSendFailure.Unconfirmed);
+  readonly messageOutcomeUnknown = computed(this.needsReceipt.bind(this));
   /** Use the state of this workspace’s live connection. */
   readonly connected = this.socket.isConnected;
   /** Show the recorded messages, files and assistant progress in reading order. */
@@ -152,7 +152,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Explain why a message must wait for file delivery. */
   readonly uploadWaitReason = this.timeline.uploadWaitReason;
   /** Show only setup requirements that apply to this type of session. */
-  readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
+  readonly setupIssue = computed(this.currentSetupIssue.bind(this));
   /** Retain unsent text and the selected payer for each visited conversation. */
   readonly drafts = new SessionDraftsStore();
   /** Change on session switch or destroy so old async work can be ignored. */
@@ -186,6 +186,25 @@ export class ChatSessionStore implements OnDestroy {
     this.delay.start();
     effect(this.history.subscribeWhenConnected.bind(this.history));
   }
+
+  /** Keep a failed message available until a retry or dismissal clears the failure. */
+  private needsRetry(): boolean
+  {
+    return this.sendFailure() !== undefined;
+  }
+
+  /** Look for an existing receipt only when the reply may have been lost. */
+  private needsReceipt(): boolean
+  {
+    return this.sendFailure() === ChatSendFailure.Unconfirmed;
+  }
+
+  /** Suppress personal setup notices when the group supplies its own assistant. */
+  private currentSetupIssue()
+  {
+    return this.assignment.issueFor(this.teamSession());
+  }
+
   /** Load identity before session history and ignore replies from an older workspace request. */
   async load(): Promise<void> {
     if (this.denied()) return;
