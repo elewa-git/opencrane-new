@@ -1,5 +1,7 @@
 # Computer message examples
 
+A new message type can arrive before Server understands the operation.
+
 ## What it is responsible for
 
 Show why the first check must leave every field on the message.

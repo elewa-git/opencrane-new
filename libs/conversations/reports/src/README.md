@@ -1,5 +1,7 @@
 # Reading and saving a report
 
+A reply from a Computer can describe progress or the final result of a turn.
+
 ## What it is responsible for
 
 Check the Computer's report before Server records it as part of the conversation.

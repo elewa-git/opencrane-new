@@ -1,5 +1,7 @@
 # Reading the message type
 
+Server uses the message type to choose which handler should see the full frame.
+
 ## What it is responsible for
 
 Give Server the message type without discarding fields needed for a later check.

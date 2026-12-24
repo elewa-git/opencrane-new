@@ -2,8 +2,9 @@
 
 ## What this is
 
-Identify a message from a Computer so Server can pass it to the right
-handler. A frame is a single message on the connection. Its type tells
+Identify the kind of message Server receives from a Computer without changing
+the message.
+A frame is a single message on the connection. Its type tells
 Server which checks to run next.
 
 ## Where it fits

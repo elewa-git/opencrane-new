@@ -1,5 +1,7 @@
 # Examples of Computer reports
 
+A report must match both the message expected by Server and the saved event.
+
 ## What it is responsible for
 
 Show that each accepted report can produce a valid conversation event.

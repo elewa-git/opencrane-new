@@ -2,8 +2,9 @@
 
 ## What this is
 
-Check a report from an agent's Computer and choose which fields belong in
-the saved conversation. A report can describe progress, a tool call, a
+Validate a Computer report and select the fields Server can save in a
+conversation.
+A report can describe progress, a tool call, a
 failure or the answer itself.
 
 ## Where it fits
