@@ -3,12 +3,24 @@
 import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
+/** Name the two receipts and the intervening request on the private Recall connection. */
+export const RecallMessage = {
+  /** Ask Server to check the identity of the thread waiting for tools. */
+  Pending: 'recall_pending',
+  /** Supply only the reviewed tools for the matching private thread. */
+  Load: 'recall_load',
+  /** Confirm that the authorised tools are ready for this thread. */
+  Loaded: 'recall_loaded',
+} as const;
+
 const receiptId = recordIdSchema;
+const integer = z.int();
+const sequence = integer.positive();
 
 /** Check the owner, thread, generation and expiry before accepting a Recall receipt. */
 export const recallReceipt = z.strictObject({
-  type: z.enum(['recall_pending', 'recall_loaded']), loadId: z.uuid(),
+  type: z.enum([RecallMessage.Pending, RecallMessage.Loaded]), loadId: z.uuid(),
   silo: receiptId, requesterId: receiptId, assistantId: receiptId, computerId: receiptId,
   conversationId: receiptId, turnId: receiptId, threadId: receiptId,
-  generation: z.int().positive(), inputGeneration: z.int().positive(), expiresAt: z.int().positive(),
+  generation: sequence, inputGeneration: sequence, expiresAt: sequence,
 });

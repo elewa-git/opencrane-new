@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
 import { LoadedMemoryRefused, privateCallers } from '@opencrane/models';
-import { recallReceipt } from '@opencrane/events/recall-receipt';
+import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { preparePersonalRecallLoad } from './personal-memory-tools.ts';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import type { TurnDelivery } from '@opencrane/conversations/tool-delivery';
@@ -57,7 +57,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       ended(turnId);
       return true;
     }
-    if (type === 'recall_loaded') {
+    if (type === RecallMessage.Loaded) {
       const active = pending.get(turnId);
       if (!active?.reply) {
         throw new LoadedMemoryRefused();
@@ -66,7 +66,7 @@ export function recallBridge(options: Options, computer: Computer, socket: WebSo
       delete active.reply;
       return true;
     }
-    if (type !== 'recall_pending') {
+    if (type !== RecallMessage.Pending) {
       return false;
     }
     const receipt = recallReceipt.parse(value);

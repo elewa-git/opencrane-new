@@ -1,4 +1,4 @@
-import { recallReceipt } from '@opencrane/events/recall-receipt';
+import { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
 import { z } from 'zod';
 import { memoryScopeId } from '@opencrane/projections';
 import { readDeploymentQualification } from '../qualification/reader.ts';
@@ -241,7 +241,7 @@ async function prepareRecallRequest(input: Input, pending: unknown, deadline: nu
   const membership = await savedMember(input, deadline);
   const receipt = recallReceipt.parse(pending);
   const expected = expectedRecallReceipt(input, receipt.loadId);
-  requireSameReceipt(receipt, expected, 'recall_pending');
+  requireSameReceipt(receipt, expected, RecallMessage.Pending);
   await accessFacts(input, membership, deadline);
   for (const subject of [`assistant-${input.assistantId}`, 'mcp-memory']) {
     const position = await input.store.head(subject, deadline);
@@ -252,7 +252,7 @@ async function prepareRecallRequest(input: Input, pending: unknown, deadline: nu
   await confirmPositions(input, membership.positions, deadline);
   await prepared.confirm();
   const encoded = JSON.stringify(prepared.tools);
-  const request = { ...receipt, type: 'recall_load' as const, tools: structuredClone(prepared.tools) };
+  const request = { ...receipt, type: RecallMessage.Load, tools: structuredClone(prepared.tools) };
   if (Buffer.byteLength(JSON.stringify(request)) > 120 * 1024) {
     throw new LoadedMemoryRefused();
   }
@@ -302,9 +302,9 @@ async function completeRecallLoad(input: Input, preparation: RecallPreparation,
   reply: unknown, deadline: number) {
   const { positions, expected, measured, encoded } = preparation;
   await confirmPositions(input, positions, deadline);
-  requireSameReceipt(recallReceipt.parse(reply), expected, 'recall_loaded');
+  requireSameReceipt(recallReceipt.parse(reply), expected, RecallMessage.Loaded);
   const currentIdentity = expectedRecallReceipt(input, expected.loadId);
-  requireSameReceipt(currentIdentity, expected, 'recall_pending');
+  requireSameReceipt(currentIdentity, expected, RecallMessage.Pending);
   const current = await readDeploymentQualification(input.silo);
   if (current.runId !== measured.runId) {
     throw new LoadedMemoryRefused();
@@ -332,7 +332,7 @@ function expectedRecallReceipt(input: Input, loadId: string) {
   if (!grant || input.operation !== 'all') {
     throw new LoadedMemoryRefused();
   }
-  return { type: 'recall_pending' as const, loadId, silo: input.silo,
+  return { type: RecallMessage.Pending, loadId, silo: input.silo,
     requesterId: input.requesterId, assistantId: input.assistantId,
     computerId: grant.computerId, conversationId: grant.conversation,
     turnId: grant.turnId, threadId: grant.thread, generation: grant.generation,
@@ -340,7 +340,7 @@ function expectedRecallReceipt(input: Input, loadId: string) {
 }
 
 function requireSameReceipt(actual: z.infer<typeof recallReceipt>,
-  expected: z.infer<typeof recallReceipt>, type: 'recall_pending' | 'recall_loaded') {
+  expected: z.infer<typeof recallReceipt>, type: z.infer<typeof recallReceipt>['type']) {
   if (actual.type !== type || expected.expiresAt <= Date.now()) {
     throw new LoadedMemoryRefused();
   }
