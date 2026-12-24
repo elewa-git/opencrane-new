@@ -78,7 +78,10 @@ complete=false. Extra, stale or mismatched results refuse. Partial and missing j
 are recorded but cannot qualify. Every process has a two-minute timeout and a combined stdout/stderr
 limit of 64 KiB.
 
-The [shared proof check](process-reply.ts) compares each of the four request fields
+[The service check](bridge-proof.ts) selects a fixed inspector using
+[Isolation's role names](../../libs/isolation/main/src/protection/service-protection.types.ts).
+It reads the running container before and after each challenge. A proxy check
+also requires the expected image digest. The [shared proof check](process-reply.ts) compares each of the four request fields
 before accepting a process ID and start time or a fixed refusal. The supervisor
 must report PID 1. Bridge and proxy PIDs must be safe integers above 1.
 Reject extra fields and keep the separate check for container replacement.

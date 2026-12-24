@@ -179,3 +179,17 @@ it.each([0, -1, 10.5, Number.MAX_SAFE_INTEGER + 1])(
   'refuses an invalid process ID %s before making a challenge',
   invalidProcess,
 );
+
+async function refusesSimilarPath(destination: string)
+{
+  mounts = [{ Destination: destination }];
+  const result = await proveComputerBridge(containerId, installationId);
+  assert.equal(result, 'private_process_identity_changed');
+  const launcher = vi.mocked(runInContainer);
+  assert.equal(launcher.mock.calls.length, 0);
+}
+
+it.each(['/runner', '/variable', '/home/agent/program', '/tmp/command'])(
+  'refuses a mount at %s before launching a check',
+  refusesSimilarPath,
+);

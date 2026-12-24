@@ -1,13 +1,14 @@
-/** @file Check the bridge and proxy against the running, owner-selected computer. */
+/** @file Check each private service against the running computer chosen by the owner. */
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 
 import { z } from 'zod';
 
 import type { ProtectionFailure } from '@opencrane/isolation/protection/failure';
+import { ProtectionRole } from '@opencrane/isolation/protection/roles';
 
 import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
-import { ProcessRefusal, processReply, servicePid } from './process-reply.ts';
+import { ProcessRefusal, processReply, servicePid, supervisorPid } from './process-reply.ts';
 
 /** Keep the measured identity without retaining environment variables or mount details. */
 type ContainerIdentity = {
@@ -25,6 +26,10 @@ type ContainerIdentity = {
     Pid: number;
   };
 };
+
+/** Only these three processes have a protection check in the computer image. */
+type ComputerRole = typeof ProtectionRole.Bridge | typeof ProtectionRole.Proxy |
+  typeof ProtectionRole.Supervisor;
 
 const maximumInspectionBytes = 65_536;
 const inspectionTimeoutMs = 10_000;
@@ -46,17 +51,23 @@ const installedContainer = z.object({
   Mounts: z.array(z.object({ Destination: mountPath.refine(isDataMount) })),
 });
 
+// Temporary storage and the fixed homes may be mounted only at these exact paths.
+const exactMounts = new Set([
+  '/home/agent', '/home/codex', '/home/desktop', '/home/private', '/home/tool', '/tmp',
+]);
+const dataRoots = ['/run', '/var'];
+
 /** Allow data directories while keeping the computer's executable files inside the image. */
 function isDataMount(destination: string): boolean
 {
-  const computerHomes = new Set([
-    '/home/agent', '/home/codex', '/home/desktop', '/home/private', '/home/tool',
-  ]);
-  if (computerHomes.has(destination) || destination === '/tmp') {
+  if (exactMounts.has(destination))
     return true;
+  for (const root of dataRoots)
+  {
+    if (destination === root || destination.startsWith(root + '/'))
+      return true;
   }
-  return destination === '/run' || destination.startsWith('/run/') ||
-    destination === '/var' || destination.startsWith('/var/');
+  return false;
 }
 
 /** Require a running, read-only installation before trusting a process challenge. */
@@ -99,7 +110,7 @@ function computerInstallation(identity: ContainerIdentity): string
 
 /** Require the same installed container before and after checking the service process. */
 export async function proveComputerService(containerId: string,
-  installationId: string, role: 'bridge' | 'proxy', expectedImage?: string):
+  installationId: string, role: ComputerRole, expectedImage?: string):
   Promise<true | ProtectionFailure>
 {
   if (!/^[a-f0-9]{64}$/u.test(containerId) ||
@@ -108,7 +119,7 @@ export async function proveComputerService(containerId: string,
   }
   try {
     const before = containerIdentity(containerId);
-    if (role === 'proxy' && before.Image !== expectedImage) {
+    if (role === ProtectionRole.Proxy && before.Image !== expectedImage) {
       return ProcessRefusal.Changed;
     }
     const request = { containerId, installationId,
@@ -116,7 +127,8 @@ export async function proveComputerService(containerId: string,
     const inspector = `/scripts/private-memory-qualification/${role}-check.ts`;
     const args = ['/usr/bin/prlimit', '--core=0:0', '--', '/usr/local/bin/node',
       '--experimental-strip-types', inspector];
-    const reply = processReply(request, servicePid);
+    const expectedPid = role === ProtectionRole.Supervisor ? supervisorPid : servicePid;
+    const reply = processReply(request, expectedPid);
     const input = JSON.stringify(request);
     const response = await runInContainer(containerId, args, input, reply);
     const after = containerIdentity(containerId);
@@ -136,7 +148,7 @@ export async function proveComputerService(containerId: string,
 export async function proveComputerBridge(containerId: string,
   installationId: string): Promise<true | ProtectionFailure>
 {
-  return proveComputerService(containerId, installationId, 'bridge');
+  return proveComputerService(containerId, installationId, ProtectionRole.Bridge);
 }
 
-export { containerIdentity, sameContainer, computerInstallation, type ContainerIdentity };
+export { containerIdentity, computerInstallation, type ContainerIdentity };
