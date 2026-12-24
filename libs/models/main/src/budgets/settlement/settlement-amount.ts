@@ -1,4 +1,5 @@
-import type { StoredEvent } from '@opencrane/event-store';
+/** @file Match settlement receipts to the original call and recognise repeated timeout reports. */
+import type { history, StoredEvent } from '@opencrane/event-store';
 import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
 import { receiptUnits } from '@opencrane/budgets-replay/totals';
 import type { BudgetState, ModelUsage, ReportedUsage } from '@opencrane/budgets-replay/types';
@@ -71,4 +72,9 @@ export function observedPayload(reservation: BudgetState['reservations'][number]
   } catch {
     return undefined;
   }
+}
+
+/** Avoid a second uncertain outcome when a settlement already timed out. */
+export function redundantTimeout(type: string, reason: string, rows: Awaited<ReturnType<typeof history>>) {
+  return type === 'effect.uncertain' && reason === 'settle_timeout' && rows.some(row => row.event.type === type);
 }

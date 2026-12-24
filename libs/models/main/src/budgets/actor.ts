@@ -1,4 +1,7 @@
-import { matchesObservation, observedPayload, reconcileCharge } from './settlement/settlement-amount.ts';
+/** @file Serialise spending decisions against the confirmed budget of one silo. */
+import {
+  matchesObservation, observedPayload, reconcileCharge, redundantTimeout,
+} from './settlement/settlement-amount.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
   type DispatchQueueDeadline } from '@opencrane/budgets-writer';
@@ -6,7 +9,9 @@ import { prepareCeilingChange, readQueuedCeilingReceipt } from '@opencrane/budge
 import { CeilingReceiptRecovery } from '@opencrane/budgets-ceilings/recovery';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import {
+  envelope, history, type EventStore, type StoredEvent,
+} from '@opencrane/event-store';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import {
   effectResolvedDataSchema,
@@ -14,7 +19,7 @@ import {
   effectObservedDataSchema,
 } from '@opencrane/events';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import { data, type EventEnvelope } from '@opencrane/events/envelope';
 import { checkedManagedReservation } from '@opencrane/budgets-reservations';
 import { budgetStopId, exceededReasons } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
@@ -22,9 +27,7 @@ import { settledUnits } from '@opencrane/budgets-replay/totals';
 import type { ReportedUsage, BudgetState, ModelCall, ModelUsage }
   from '@opencrane/budgets-replay/types';
 import { models } from '@opencrane/models-pricing';
-import { data } from '@opencrane/events/envelope';
 
-import { history } from '@opencrane/event-store';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,
   wasAdmitted, checkDispatchBinding,
   checkRootDispatch, checkRootGrant, checkRootReservation, setRootAllowance,
@@ -32,7 +35,6 @@ import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRe
 import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
 import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
 import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
-import { envelope } from '@opencrane/event-store';
 export { BudgetRefused } from './budget-refusal.ts';
 
 // Allow three minutes for usage reports before recording a missing result.
@@ -598,9 +600,4 @@ export class BudgetActor {
     if (!row) throw new Error('Effect not recorded');
     await this.settle(row.event);
   }
-}
-
-/** Avoid a second uncertain outcome when a settlement already timed out. */
-function redundantTimeout(type: string, reason: string, rows: Awaited<ReturnType<typeof history>>) {
-  return type === 'effect.uncertain' && reason === 'settle_timeout' && rows.some(row => row.event.type === type);
 }
