@@ -7,8 +7,9 @@ import {
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
 import { knownLabel } from '../../presentation';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
+import { registrationsUrl } from '../register-api';
 import {
-  InstallPhase, InstallSource, type RemotePhase, registrationsUrl, noAdminAccess,
+  InstallPhase, InstallSource, type RemotePhase, noAdminAccess,
 } from './installation.types';
 
 /** Keep the address in this tab until its registration is resolved or access ends. */

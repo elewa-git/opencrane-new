@@ -63,8 +63,5 @@ export type PackagePlatform = typeof PackagePlatform[keyof typeof PackagePlatfor
 /** Compare a package check with the states defined by the admission reply. */
 export const AdmissionStatus = hostedAdmissionSchema.shape.status.enum;
 
-/** Submit one registration or check its progress through the organisation API. */
-export const registrationsUrl = '/api/org/integrations';
-
 /** Explain why the page discards its draft and private results after an access refusal. */
 export const noAdminAccess = 'You no longer have permission. Ask an Owner or Admin.';

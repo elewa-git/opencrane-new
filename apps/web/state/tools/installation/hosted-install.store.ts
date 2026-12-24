@@ -7,9 +7,10 @@ import {
   hostedChangeReplySchema, hostedRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import { utcDateTime } from '../../presentation';
+import { registrationsUrl } from '../register-api';
 import {
   AdmissionStatus, type HostedPhase, InstallPhase, InstallSource, noAdminAccess,
-  PackagePlatform, registrationsUrl,
+  PackagePlatform,
 } from './installation.types';
 
 type Admission = z.infer<typeof hostedAdmissionSchema>;
