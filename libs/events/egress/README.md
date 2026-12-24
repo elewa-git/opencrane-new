@@ -12,7 +12,9 @@ This [Events](../README.md) package checks data in memory.
 [Computers](../../computers/destinations/README.md) saves an administrator's
 website choices through Event Store. [Isolation](../../isolation/main/README.md)
 reads the list. [Models](../../models/main/src/admission/egress-admission.ts)
-checks a proposed connection before the relay opens it. Parsing a saved record
+checks a proposed connection before the relay opens it. The
+[audit filters](../../projections/main/src/audit-filters.ts) distinguish an
+administrator’s changes from a report that a connection ran. Parsing a saved record
 grants no access and starts no network connection.
 
 ```mermaid

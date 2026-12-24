@@ -3,7 +3,8 @@
 ## Exact destination
 
 Use [`@opencrane/events-egress`](src/egress.ts) for the command, rule and saved
-destination. Import [`EgressRule`](src/egress.types.ts) from
+destination. Use `egressDestinationAllowed` and `egressDestinationRevoked` to
+distinguish the two changes to that rule in audit history. Import [`EgressRule`](src/egress.types.ts) from
 `@opencrane/events-egress/types`. A command may omit the port. The default is 443. Replay requires
 the stored port between 1 and 65,535 and the normalised host. The saved subject
 must identify the grant. A human principal must match `changedBy`.

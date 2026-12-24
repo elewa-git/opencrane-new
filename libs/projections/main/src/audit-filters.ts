@@ -1,4 +1,6 @@
 /** @file Select events for the audit history and filter saved entries by event family. */
+import { egressDestinationAllowed, egressDestinationRevoked } from '@opencrane/events-egress';
+import { egressDomainsEvent } from '@opencrane/events-egress/domains';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { AuditFilter } from '@opencrane/protocol-record-history/types';
 
@@ -115,6 +117,7 @@ export function evidenceCondition(alias: string): string
 /** Keep changes to allowed destinations separate from reports made by the relay. */
 export function isDestinationRule(event: EventEnvelope)
 {
-  return ['egress.destination_allowed', 'egress.destination_revoked',
-    'egress.domains_set'].includes(event.type);
+  return event.type === egressDestinationAllowed ||
+    event.type === egressDestinationRevoked ||
+    event.type === egressDomainsEvent.type;
 }

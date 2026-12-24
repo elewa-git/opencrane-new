@@ -119,21 +119,25 @@ const example = {
   expectedSequence: 0,
   changedBy: 'owner',
 };
-const allowed = 'egress.destination_allowed';
-const revoked = 'egress.destination_revoked';
+
+/** Identify the saved grant for an exact HTTPS destination. */
+export const egressDestinationAllowed = 'egress.destination_allowed';
+
+/** Identify the removal of a previously granted HTTPS destination. */
+export const egressDestinationRevoked = 'egress.destination_revoked';
 
 /** Register the two changes to an exact destination rule. */
 export const egressEvents = [
-  event(allowed, 'egress', 'An admin saved one exact HTTPS destination rule.',
+  event(egressDestinationAllowed, 'egress', 'An admin saved one exact HTTPS destination rule.',
     egressDestinationDataSchema, example),
-  event(revoked, 'egress', 'An admin revoked one exact HTTPS destination rule.',
+  event(egressDestinationRevoked, 'egress', 'An admin revoked one exact HTTPS destination rule.',
     egressDestinationDataSchema, example),
 ];
 
 /** Verify the recorded subject and human actor on a change to a destination. */
 export function validEgressRuleEvent(record: EventEnvelope)
 {
-  if (record.type !== allowed && record.type !== revoked)
+  if (record.type !== egressDestinationAllowed && record.type !== egressDestinationRevoked)
     return true;
   const parsed = egressDestinationDataSchema.safeParse(record.data);
   if (!parsed.success)
