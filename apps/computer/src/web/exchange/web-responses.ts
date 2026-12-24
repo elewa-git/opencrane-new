@@ -2,20 +2,7 @@
 
 import { statSync } from 'node:fs';
 import { open, readdir, rename, rm } from 'node:fs/promises';
-import type { WebFetchResult } from '../web-fetch.ts';
-
-/** Reasons that a Web command may receive a refusal. */
-export type WebRefusalReason = 'invalid_request' | 'fetch_failed' | 'storage_full' | 'storage_failed';
-/** Successful page data or a failure safe to display. */
-export type WebReply = {
-  /** Page returned by the approved site. */
-  result: WebFetchResult
-} | {
-  /** Reason the page could not be returned. */
-  reason: WebRefusalReason;
-  /** Explanation for the person using the command. */
-  error: string
-};
+import type { WebReply } from './exchange.types.ts';
 
 const DATA_LIMIT = 6 * 1024 * 1024;
 const TOTAL_LIMIT = 7 * 1024 * 1024;

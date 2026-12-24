@@ -6,35 +6,12 @@ import { request as tunnelRequest, IncomingMessage } from 'node:http';
 import { Agent, request, type RequestOptions } from 'node:https';
 import { connect } from 'node:tls';
 import { z } from 'zod';
-import type { ProxyGrant } from '../gateway/mcp-proxy.ts';
+import type { WebFetchInput, WebFetchResult } from './web-fetch.types.ts';
 
 const passSchema = z.object({ value: z.string().min(1).max(8192) });
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const AUTHORISATION_REFUSED = 'Authorisation refused by the organisation’s gateway. ' +
   'The organisation’s domain list or your access rules do not allow this request.';
-
-/** Details that bind a page request to the active turn. */
-export interface WebFetchInput {
-  /** Requested HTTPS address. */
-  url: string;
-  /** Codex thread that requested the page. */
-  thread: string;
-  /** Permission to make the request on this turn. */
-  grant: ProxyGrant;
-  /** Gateway that checks access to the destination. */
-  gateway: string;
-  /** Cancellation requested by the caller. */
-  signal: AbortSignal;
-}
-/** Page data available to the Web command. */
-export interface WebFetchResult {
-  /** HTTP status returned by the site. */
-  status: number;
-  /** Media type of the response. */
-  contentType: string;
-  /** Page contents encoded for the local exchange. */
-  bytes: string;
-}
 
 /** Reject web addresses that lack HTTPS or include account details. */
 function destination(value: string) {

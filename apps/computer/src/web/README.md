@@ -10,6 +10,7 @@ replies through their shared directory.
 ## Main files
 
 - [web-access.ts](web-access.ts) associates web requests with the current grant.
+- [web-fetch.types.ts](web-fetch.types.ts) describes the granted request and the page bytes.
 - [web-fetch.ts](web-fetch.ts) asks the gateway to reach an approved site.
 - [File exchange](exchange/README.md) checks incoming requests and publishes bounded replies.
 - [opencrane-web.py](opencrane-web.py) provides the installed opencrane-web command.

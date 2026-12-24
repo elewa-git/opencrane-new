@@ -2,10 +2,9 @@
 
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
-import type { z } from 'zod';
 import { inputSchema } from './contract.ts';
-import type { WebFetchResult } from '../web-fetch.ts';
-import { webResponses, type WebReply } from './web-responses.ts';
+import type { WebRequest, WebReply, WebRequestHandler } from './exchange.types.ts';
+import { webResponses } from './web-responses.ts';
 
 const requestName = /^[a-f0-9-]{36}\.json$/u;
 interface FailureDetails {
@@ -35,11 +34,6 @@ function logFailure(error: unknown, operation: string) {
   const entry = { level: 'warn', operation, err: failureDetails(error) };
   process.stderr.write(`${JSON.stringify(entry)}\n`);
 }
-/** Validated page request from the command line. */
-export type WebRequest = z.infer<typeof inputSchema>;
-/** Fetch one authorised page or reject with a failure. */
-export type WebRequestHandler = (input: WebRequest) => Promise<WebFetchResult>;
-
 /** Read and validate the file before processing a request. */
 async function readRequest(path: string) {
   let handle;
