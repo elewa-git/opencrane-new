@@ -4,6 +4,8 @@ import { createLogger } from '@opencrane/observability';
 import type { Query } from '@opencrane/projections/db';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 
+import type { FailedJobDetails, JobIdentity } from './jobs.types.ts';
+
 /** List lasting failures or deliberately stop retrying one failed original. */
 export async function jobsCommand(arguments_: string[]): Promise<void> {
   const options = { cancel: { type: 'string' } } as const;
@@ -27,7 +29,7 @@ export async function jobsCommand(arguments_: string[]): Promise<void> {
       }
       /** Cancel one failed original without changing its diagnostic copy. */
       async function cancel(tx: Query) {
-        const result = await tx.query(
+        const result = await tx.query<JobIdentity>(
           "UPDATE pgboss.job SET state = 'cancelled', completed_on = now() " +
           "WHERE id = $1 AND state = 'failed' AND name NOT LIKE '%-dead' RETURNING id, name",
           [id],
@@ -35,13 +37,13 @@ export async function jobsCommand(arguments_: string[]): Promise<void> {
         if (result.rows.length !== 1) {
           throw new Error('No failed job was found with that id');
         }
-        return result.rows[0];
+        return result.rows[0]!;
       }
       const cancelled = await database.db.transaction(cancel);
       console.log(JSON.stringify({ cancelled }));
       return;
     }
-    const result = await database.db.query(
+    const result = await database.db.query<FailedJobDetails>(
       "SELECT id, name, singleton_key AS stream, retry_count, output FROM pgboss.job " +
       "WHERE state = 'failed' AND name NOT LIKE '%-dead' ORDER BY name, created_on",
     );
