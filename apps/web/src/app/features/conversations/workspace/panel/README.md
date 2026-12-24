@@ -16,7 +16,7 @@ and approval status using the layout of the current workspace.
 ## How it connects
 
 The [workspace](../workspace.component.ts) handles browser events. The
-[panel state](../../../../../../state/conversations/workspace-panel.store.ts)
+[panel state](../../../../../../state/conversations/workspace/workspace-panel.store.ts)
 keeps the selected tab. A [tool activity line](../activity/README.md) can open its details.
 
 ## How to run or test it

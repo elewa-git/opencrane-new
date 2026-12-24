@@ -1,0 +1,24 @@
+# The assistant workspace panel
+
+Keep the selected tab and visible tool details with the current session.
+
+## What it is responsible for
+
+Remember the desktop panel when the screen narrows. Close protected details
+when the conversation changes. Discard late activity replies for the previous session.
+
+## Main files
+
+The [workspace panel](workspace-panel.store.ts) controls navigation and previews.
+The [activity panel](activity-panel.store.ts) reads recorded tools and details.
+The [workspace types](workspace.types.ts) describe the required session data.
+
+## How it connects
+
+The [workspace](../../../src/app/features/conversations/workspace/README.md)
+supplies its current chat. The [panel controls](../../../src/app/features/conversations/workspace/panel/README.md)
+handle keyboard events and return focus after a selection.
+
+## How to run or test it
+
+Run the [panel checks](../../../src/app/features/conversations/workspace/panel/README.md) on desktop and phone layouts.

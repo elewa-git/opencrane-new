@@ -1,6 +1,6 @@
 import { computed, signal } from '@angular/core';
-import { PhoneMenuStore } from '../navigation/phone-menu.store';
-import { findSessions } from './list/session-search';
+import { PhoneMenuStore } from '../../navigation/phone-menu.store';
+import { findSessions } from '../list/session-search';
 import { WorkspaceTab, type PanelSession } from './workspace.types';
 
 /** Keep the session beside the transcript only when both fit on screen. */

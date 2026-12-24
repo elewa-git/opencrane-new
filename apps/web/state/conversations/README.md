@@ -21,7 +21,7 @@ attachment menu keeps the composer notice. Expanding one tool leaves the
 other rows alone. Opening AI usage starts the budget feed for that button.
 The ring keeps updating after the dialog closes.
 
-The [workspace panel](workspace-panel.store.ts) remembers the desktop choice
+The [workspace panel](workspace/workspace-panel.store.ts) remembers the desktop choice
 when a narrow screen needs a temporary drawer. It holds each session search,
 preview path and current tab. A change of chat discards the path. Losing
 access also clears the search and closes the phone controls.
@@ -45,9 +45,9 @@ After a rebuild it replaces rows from the previous history. The
 Leaving and reopening the same conversation still starts a new visit.
 
 [Stop](progress/chat-session-stop.ts) checks the original command after a lost reply.
-The [activity panel](activity-panel.store.ts) keeps an expanded action with its
+The [activity panel](workspace/activity-panel.store.ts) keeps an expanded action with its
 conversation, even when another session uses the same tool id. It follows
-the [selected request](workspace.types.ts) through a history refresh. A late
+the [selected request](workspace/workspace.types.ts) through a history refresh. A late
 reply cannot replace a newer check or reopen a dismissed request.
 [Tool announcements](turns/chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.
@@ -154,5 +154,5 @@ Run the picker and [session recovery tests](shared/shared-session.store.spec.ts)
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/recipients/*.spec.ts'
-nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='../state/conversations/**/*.spec.ts'
 ```

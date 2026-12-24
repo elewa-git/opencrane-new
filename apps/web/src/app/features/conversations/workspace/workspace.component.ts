@@ -15,7 +15,7 @@ import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-not
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './activity/tool-activity-line.component';
-import { ActivityPanelStore } from '../../../../../state/conversations/activity-panel.store';
+import { ActivityPanelStore } from '../../../../../state/conversations/workspace/activity-panel.store';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
 import { MemoryFreeNoticeComponent } from './memory/memory-free-notice.component';
@@ -40,8 +40,8 @@ import { canShareFile, requestFileShare } from '../../../../../state/conversatio
 import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/usage/paying-group-name';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
-import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
-import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
+import { WorkspacePanelStore } from '../../../../../state/conversations/workspace/workspace-panel.store';
+import { WorkspaceTab } from '../../../../../state/conversations/workspace/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
 import {
   budgetStoppedTurnIds, isAgentTurn,
