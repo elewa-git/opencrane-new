@@ -2,10 +2,10 @@
 
 import { z } from 'zod';
 
-import { AssistantKind } from '@opencrane/events-conversations/modes';
 import { hasNoNul, id } from '@opencrane/events-fields';
 
 import { assistantGrantSchema } from './assistant-grant.ts';
+import { AssistantKind } from './kinds.ts';
 
 const maximumAssistantNameLength = 200;
 const maximumAssistantGrants = 32;

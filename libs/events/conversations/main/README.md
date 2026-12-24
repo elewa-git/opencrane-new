@@ -25,7 +25,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Name the three conversation modes and the two kinds of assistant.
+- Name the three conversation modes for direct chats, groups and assistant sessions.
 - Reject identifiers that could change how the event log interprets a subject.
 - Check that the creator is one of the two different people in a direct chat.
 - Require distinct people, including the creator, when a group starts.

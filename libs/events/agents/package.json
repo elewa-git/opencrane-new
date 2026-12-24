@@ -7,13 +7,13 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/assistant.ts",
+    "./kinds": "./src/kinds.ts",
     "./grants": "./src/assistant-grant.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "zod": "4.6.6"
   }

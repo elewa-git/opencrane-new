@@ -1,5 +1,12 @@
 # Assistant event contracts
 
+## Assistant kinds
+
+Use `AssistantKind.Personal` and `AssistantKind.Team` from
+[`@opencrane/events-agents/kinds`](src/kinds.ts) when reading an assistant.
+The [conversation response check](../../protocol/conversations/main/src/modes.ts)
+uses the same values to show members which kind of assistant they chose.
+
 ## Creation
 
 Use `assistantCreatedDataSchema` from `@opencrane/events-agents` for

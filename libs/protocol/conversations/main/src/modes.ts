@@ -1,7 +1,8 @@
 /** @file Check the choices Web uses to display a conversation from Server. */
 import { z } from 'zod';
 
-import { AssistantKind, ConversationMode } from '@opencrane/events-conversations/modes';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 
 /** Check whether a conversation addresses a colleague, a group or an assistant. */
 export const conversationModeSchema = z.enum(ConversationMode);

@@ -51,7 +51,7 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-budgets`, `events-conversations`, `events-conversations-prose`, `events-conversations-reports`, `events-conversations-turns`, `events-fields`, `isolation`, `memory`, `models`, `models-pricing`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/conversations/turns`](../../libs/conversations/turns/README.md) | `conversations-turns` | `events`, `events-conversations-reports` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-conversations`, `events-tools-catalogue` |
-| [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-conversations`, `events-fields` |
+| [`libs/events/agents`](../../libs/events/agents/README.md) | `events-agents` | `events-fields` |
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers`](../../libs/events/computers/README.md) | `events-computers` | `events-fields` |
 | [`libs/events/connections/main`](../../libs/events/connections/main/README.md) | `events-connections` | None |
@@ -92,7 +92,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events`, `events-conversations` |
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
-| [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events-conversations` |
+| [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events-agents`, `events-conversations` |
 | [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-fields`, `events-grants`, `events-models-providers`, `events-people-membership`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-conversations`, `protocol-models-budgets`, `protocol-people-updates`, `protocol-record-receipts` |
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |

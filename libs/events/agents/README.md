@@ -13,7 +13,8 @@ uses these checks to read creation and settings changes. The
 [shared assistant commands](../../agents/shared/README.md) check the
 initial grants before a change is saved. [Budget choices](../../budgets/choices/README.md)
 reads the same records when deciding which assistants can receive a limit.
-The checks run in memory and use no database or network connection.
+The [conversation response checks](../../protocol/conversations/main/README.md)
+use the same two assistant kinds. All checks run in memory.
 
 ```mermaid
 flowchart LR
@@ -21,7 +22,7 @@ flowchart LR
   commands["Shared assistant commands"] -.-> assistant
   budgets["Budget choices"] -.-> assistant
   assistant -.-> fields["Event fields"]
-  assistant -.-> kinds["Assistant kinds"]
+  protocol["Conversation responses"] -.-> assistant
 ```
 
 ## What it is responsible for

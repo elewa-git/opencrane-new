@@ -19,6 +19,7 @@ flowchart LR
   server["Server<br/>member access"] -->|chat list| web["Web<br/>recent conversations"]
   web -.-> list["Protocol<br/>page and welcome"]
   list -.-> rows["Conversation rows<br/>participants and mode"]
+  rows -.-> agents["Assistant records<br/>personal or shared"]
   rows -.-> events["Conversation events<br/>ID and participant checks"]
 ```
 
@@ -64,4 +65,5 @@ const saved = chatConversationSchema.parse(row);
 - [Checked fields](README.robot.md) describes the accepted inputs and defaults.
 - [Source guide](src/README.md) links each check with its callers.
 - [Examples](test/README.md) shows how to test earlier and current conversation rows.
+- [Assistant records](../../../events/agents/README.md) defines the two kinds of assistant.
 - [Conversation records](../../../events/conversations/main/README.md) describes the shared checks.

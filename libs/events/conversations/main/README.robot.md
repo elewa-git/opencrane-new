@@ -2,9 +2,9 @@
 
 ## Modes
 
-Import `ConversationMode` and `AssistantKind` from `@opencrane/events-conversations/modes`.
+Import `ConversationMode` from `@opencrane/events-conversations/modes`.
 The [saved choices](src/modes.ts) cover direct chats, groups and assistant sessions.
-An assistant may be personal or shared by a team.
+Import `AssistantKind` from [assistant records](../../agents/README.robot.md#assistant-kinds).
 
 ## Identifiers
 
