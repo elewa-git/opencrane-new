@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { conversationCreatedDataSchema, computerTurnStartedDataSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { queuedPayer, turnBudgetStopDetails } from '@opencrane/models';

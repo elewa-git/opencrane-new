@@ -1,5 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { connectEventStore } from '@opencrane/event-store';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';

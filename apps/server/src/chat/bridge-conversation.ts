@@ -15,7 +15,7 @@ import { chatMembership } from '@opencrane/conversations/participation';
 import { readComputerControl } from '@opencrane/auth';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
 import type { Client } from 'minio/dist/esm/minio.mjs';
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';

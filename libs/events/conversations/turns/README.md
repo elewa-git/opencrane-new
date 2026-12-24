@@ -51,7 +51,7 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/events/main/test/parse.test.ts
 Here a member asks to stop a turn.
 
 ```ts
-import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
+import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
 
 const request = { conversationId: 'chat_1', turnId: 'turn_1', requestedBy: 'member_1' };
 const stop = agentTurnStopRequestedDataSchema.parse(request);

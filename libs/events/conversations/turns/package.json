@@ -8,8 +8,7 @@
   "exports": {
     "./fields": "./src/fields.ts",
     "./lifecycle": "./src/lifecycle.ts",
-    "./messages": "./src/messages.ts",
-    "./stop": "./src/turn-stop.ts"
+    "./messages": "./src/messages.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

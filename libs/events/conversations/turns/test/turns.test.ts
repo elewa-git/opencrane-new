@@ -7,12 +7,12 @@ import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,
   agentTurnStartedDataSchema,
+  agentTurnStopRequestedDataSchema,
 } from '../src/lifecycle.ts';
 import {
   agentMessageCompletedDataSchema,
   agentReasoningSummarisedDataSchema,
 } from '../src/messages.ts';
-import { agentTurnStopRequestedDataSchema } from '../src/turn-stop.ts';
 
 const turn = { conversationId: 'chat_1', turnId: 'turn_1' };
 

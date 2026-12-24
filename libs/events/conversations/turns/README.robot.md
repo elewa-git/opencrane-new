@@ -29,8 +29,8 @@ All three use [the conversation text limit](../prose/README.robot.md).
 
 ## Stop requests
 
-Import [stop requests](src/turn-stop.ts) from
-`@opencrane/events-conversations-turns/stop`. A member request includes
+Import [stop requests](src/lifecycle.ts) from
+`@opencrane/events-conversations-turns/lifecycle`. A member request includes
 `requestedBy`. A budget request includes `reason` set to `budget` and
 a non-empty `stopId`. Adding fields from the other form invalidates
 both. Neither request confirms that work has stopped.
