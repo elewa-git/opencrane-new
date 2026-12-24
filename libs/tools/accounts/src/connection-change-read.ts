@@ -3,7 +3,7 @@ import { verifiedBearerAccount } from '@opencrane/models';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@opencrane/events';
+import { connectionCreatedDataSchema, connectionRevokedDataSchema } from '@opencrane/events/connections';
 import { connectionOperationId, foldConnection } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readActiveMember } from '@opencrane/people';

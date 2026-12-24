@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionRefreshedDataSchema, connectionOAuthStartedDataSchema,
-  connectionRefreshStartedDataSchema } from '@opencrane/events';
+  connectionRefreshStartedDataSchema } from '@opencrane/events/connections';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

@@ -5,7 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
-import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
+import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';

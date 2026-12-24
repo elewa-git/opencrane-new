@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events';
+import { connectionOAuthExchangeClaimedDataSchema } from '@opencrane/events/connections';
 import { connectionOperationId, foldConnection } from '@opencrane/models';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import type { oauthConfigurationSchema } from '@opencrane/models';

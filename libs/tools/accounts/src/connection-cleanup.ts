@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionRevokedDataSchema, connectionRefreshedDataSchema } from '@opencrane/events';
+import { connectionRevokedDataSchema, connectionRefreshedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { registerHandler } from '@opencrane/handlers';
 import type { Db } from '@opencrane/projections';
