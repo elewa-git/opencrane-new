@@ -1496,7 +1496,7 @@ the closed connection.
 ## Model access editor
 
 The [editor](src/app/features/models/providers/model-access-editor.component.ts)
-uses one [store](state/models/providers/model-access.store.ts) per instance.
+uses one [store](state/models/providers/access/model-access.store.ts) per instance.
 Opening Access on the model table opens a drawer. Provider setup keeps one
 editor per selected model while the person changes steps. Each editor uses the
 [model grant API](../../docs/api/providers.md#changing-model-grants) and validates replies
@@ -1527,7 +1527,7 @@ Configured uses and grant paging are absent from the API, so no Missing rows are
 
 Provider setup keeps one inline editor per selected model. Each editor reports its
 model, command, operation, grantee and phase to `ProviderSetupAccess`. The
-[setup store](state/models/providers/provider-setup-access.store.ts) keeps
+[setup store](state/models/providers/access/setup/provider-setup-access.store.ts) keeps
 the latest result per model, recipient kind and recipient id in memory only. Chosen assistants stay Missing until Saved. Done
 shows provider facts and confirmed grants; the enabled count waits for a current
 models_selected receipt at the same provider revision and counts the server's

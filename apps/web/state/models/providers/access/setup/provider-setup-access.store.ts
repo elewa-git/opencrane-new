@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { AccessPhase, type AccessOutcome } from './model-access.types';
+import { AccessPhase, type AccessOutcome } from '../model-access.types';
 
 /** Keep decisions from all inline editors together during one provider setup. */
 export class ProviderSetupAccessStore

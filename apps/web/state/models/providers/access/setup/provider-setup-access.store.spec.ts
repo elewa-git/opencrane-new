@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { AccessOutcome } from './model-access.types';
+import type { AccessOutcome } from '../model-access.types';
 import { ProviderSetupAccessStore } from './provider-setup-access.store';
 
 function summaryAcrossRecipients()

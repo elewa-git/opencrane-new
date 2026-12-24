@@ -5,10 +5,10 @@ import { ChangeDetectionStrategy, Component, input, output, type OnDestroy } fro
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { GranteeKind, type TaskRouting } from '../../../../../state/models/providers/requests/provider.types';
 import { isGranted } from '../../../../../state/models/providers/model-usage';
-import { ModelAccessStore } from '../../../../../state/models/providers/model-access.store';
+import { ModelAccessStore } from '../../../../../state/models/providers/access/model-access.store';
 import {
   AccessPhase, GrantAction, type AccessOutcome, type Kind,
-} from '../../../../../state/models/providers/model-access.types';
+} from '../../../../../state/models/providers/access/model-access.types';
 
 /** Connect the selected model and current access to the grant editor. */
 @Component({

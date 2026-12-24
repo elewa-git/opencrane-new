@@ -1,4 +1,4 @@
-import { bothProjectionsCurrent } from '../../projections';
+import { bothProjectionsCurrent } from '../../../projections';
 import { effect, signal, untracked, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
@@ -6,9 +6,9 @@ import {
   modelAccessWriteReplySchema, modelAccessChangeSchema, type modelAccessReceiptSchema,
   type ModelAccessResponse, type ModelAccessCandidatesResponse,
 } from '@opencrane/protocol';
-import { knownLabel } from '../../presentation';
-import { GranteeKind, GrantProjection, type TaskRouting } from './requests/provider.types';
-import { isGranted, taskNames } from './model-usage';
+import { knownLabel } from '../../../presentation';
+import { GranteeKind, GrantProjection, type TaskRouting } from '../requests/provider.types';
+import { isGranted, taskNames } from '../model-usage';
 import {
   AccessPhase, GrantAction, GrantOperation, GrantRefusal, type AccessOutcome, type AccessReply,
   type AccessWriteReply, type Command, type Edit, type Grantee, type Kind, type Pending,

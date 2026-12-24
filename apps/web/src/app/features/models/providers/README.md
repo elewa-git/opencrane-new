@@ -27,10 +27,10 @@ The [table store](../../../../../state/models/providers/README.md) checks grants
 assignments and assistant names together. Access loss stops pending reads
 so a late list cannot restore protected details.
 
-Each [access editor](../../../../../state/models/providers/model-access.store.ts)
+Each [access editor](../../../../../state/models/providers/access/model-access.store.ts)
 can load more people, groups or assistants. When a reply is lost, the drawer
 can check the original request after a reload. During setup each model has its
-own editor. The [setup store](../../../../../state/models/providers/provider-setup-access.store.ts)
+own editor. The [setup store](../../../../../state/models/providers/access/setup/provider-setup-access.store.ts)
 keeps pending changes available when the admin goes back a step.
 Saved models stay selected. Removing one requires a check of its existing uses and
 a separate review. Failed or unavailable checks cannot allow removal. Pending access

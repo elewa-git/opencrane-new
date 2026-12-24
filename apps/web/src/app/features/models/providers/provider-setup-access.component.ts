@@ -3,11 +3,11 @@ import { SetupProgress } from '../../../../../state/models/providers/provider-se
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 import {
   ProviderSetupAccessStore,
-} from '../../../../../state/models/providers/provider-setup-access.store';
+} from '../../../../../state/models/providers/access/setup/provider-setup-access.store';
 import { GranteeKind, ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import {
   AccessPhase, GrantAction, type AccessOutcome,
-} from '../../../../../state/models/providers/model-access.types';
+} from '../../../../../state/models/providers/access/model-access.types';
 import { formatTime, providerFacts } from '../../../../../state/models/providers/provider-display';
 
 @Component({
