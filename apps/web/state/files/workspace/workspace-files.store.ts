@@ -4,9 +4,9 @@ import { computed, signal } from '@angular/core';
 
 import {
   isAgentTurn,
-  rejectedScreenshotIds,
   type ChatAttachment,
 } from '../../conversations/turns/chat-state';
+import { rejectedScreenshotIds } from '../records/saved-upload';
 import type { Turn } from '../../conversations/turns/chat-state.types';
 import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,

@@ -1,6 +1,6 @@
 import type { ChatRow } from '@opencrane/protocol';
-import { isBudgetStop, rejectedScreenshotIds, shouldShowMaintenance, toolKind, transcript, turnOutcome,
-  uploadedFile } from './chat-state';
+import { rejectedScreenshotIds, uploadedFile } from '../../files/records/saved-upload';
+import { isBudgetStop, shouldShowMaintenance, toolKind, transcript, turnOutcome } from './chat-state';
 
 it('keeps message text and referenced files in one turn', () => {
   const rows: ChatRow[] = [

@@ -16,6 +16,9 @@ clear the saved text and release any local image or PDF address.
 
 ## Main files
 
+The [saved file reader](records/README.md) checks uploaded files and rejected
+screenshots before the transcript and Files panel present them.
+
 The [drop store](file-drop.store.ts) follows a file drag across the transcript
 and composer. It clears the highlight on resize or loss of focus.
 

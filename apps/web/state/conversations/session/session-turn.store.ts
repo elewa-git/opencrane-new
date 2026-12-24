@@ -3,10 +3,11 @@
 import { computed, type Signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 
+import { uploadedFile } from '../../files/records/saved-upload';
 import type { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { uploadWaitReason } from '../files/chat-session-upload';
 import {
-  isActiveTurn, lastConfirmedTurnAt, recoveredLostTurn, transcript, uploadedFile,
+  isActiveTurn, lastConfirmedTurnAt, recoveredLostTurn, transcript,
 } from '../turns/chat-state';
 import type { Turn } from '../turns/chat-state.types';
 import type { SessionProgressStore } from './session-progress.store';

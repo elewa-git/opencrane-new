@@ -17,7 +17,8 @@ Explain an incomplete reply without treating an interrupted turn as finished.
 
 The [session](../session/chat-session.store.ts) supplies the authorised rows. The
 [workspace](../../../src/app/features/conversations/workspace/README.md) shows
-the resulting messages and announces live changes.
+the resulting messages and announces live changes. The [saved file reader](../../files/records/README.md)
+supplies the checked attachments and rejected screenshots.
 
 ## How to run or test it
 

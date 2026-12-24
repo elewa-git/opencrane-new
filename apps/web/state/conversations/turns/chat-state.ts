@@ -1,12 +1,14 @@
 /** @file Build the visible transcript and file list from the recorded conversation rows. */
 
-import { z } from 'zod';
+import type { z } from 'zod';
 import { SessionExecutionMode } from '../session-mode.types.ts';
 import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { fileUploadReceiptSchema } from '@opencrane/protocol-record-receipts';
+import {
+  rejectedScreenshot, uploadedFile, type uploadReceipt,
+} from '../../files/records/saved-upload.ts';
 
 const normalColdStartSeconds = 15;
 
@@ -115,10 +117,6 @@ export function isBudgetStop(row: ChatRow): boolean {
 }
 
 // Read the same scan result when an upload completes and when the chat reopens.
-const uploadReceipt = z.object({
-  fileId: z.string(),
-  scanWarning: fileUploadReceiptSchema.shape.scanWarning,
-});
 /** Use the saved scan result to explain a warning on a file upload. */
 export type UploadReceipt = z.infer<typeof uploadReceipt>;
 
@@ -538,34 +536,6 @@ function addAvailableFile(turn: Turn, row: ChatRow): void {
   turn.files.push(data.path);
 }
 
-const attachment = uploadReceipt.extend({
-  turnId: z.string().optional(), conversationId: z.string(), name: z.string(),
-  size: z.number(), mime: z.string(), uploadedBy: z.string(), screenshot: z.object({
-    computerId: z.string(), generation: z.number(), capturedAt: z.string(), width: z.number(),
-    height: z.number(),
-  }).optional() });
-const rejectedScreenshotSchema = z.object({ fileId: z.string(), uploadedBy: z.string(),
-  screenshot: z.object({ capturedAt: z.string() }) });
-/** Check the saved upload before deriving a download or text preview path. */
-export function uploadedFile(row: ChatRow) {
-  if (row.type !== 'file.uploaded') return undefined;
-  const parsed = attachment.safeParse(row.data);
-  if (!parsed.success) return undefined;
-  const file = parsed.data, path = `uploads/${file.conversationId}/${file.fileId}/${file.name}`;
-  return { ...file, path, textPath: file.mime === 'application/pdf' ? `${path}.md` : path };
-}
-
-/** Identify screenshot rejections separately from other file refusals. */
-function rejectedScreenshot(
-  row: ChatRow,
-): { fileId: string; uploadedBy: string; capturedAt: string } | undefined {
-  if (row.type !== 'file.rejected') return undefined;
-  const parsed = rejectedScreenshotSchema.safeParse(row.data);
-  if (!parsed.success) return undefined;
-  return { fileId: parsed.data.fileId, uploadedBy: parsed.data.uploadedBy,
-    capturedAt: parsed.data.screenshot.capturedAt };
-}
-
 /** Show a rejected screenshot without including an attachment. */
 function rejectedScreenshotTurn(row: ChatRow, memberId: string): Turn | undefined {
   const rejected = rejectedScreenshot(row);
@@ -580,14 +550,4 @@ function rejectedScreenshotTurn(row: ChatRow, memberId: string): Turn | undefine
     files: [],
     screenshotRejected: true,
   };
-}
-
-/** Collect the rejected captures that can no longer appear as pending. */
-export function rejectedScreenshotIds(rows: ChatRow[]): string[] {
-  const ids: string[] = [];
-  for (const row of rows) {
-    const rejected = rejectedScreenshot(row);
-    if (rejected) ids.push(rejected.fileId);
-  }
-  return ids;
 }
