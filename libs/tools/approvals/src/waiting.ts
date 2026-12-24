@@ -14,22 +14,26 @@ const waitingSchema = z.object({
   conversationId: z.string().min(1).max(200),
   turnId: z.string().min(1).max(200),
 }).strict();
+
 /** Check whose call is waiting before a read can expire or cancel the approval. */
 function matchesRequest(request: z.infer<typeof toolApprovalRequestedDataSchema>,
-  entry: Waiting, assistantId: string) {
+  entry: Waiting, assistantId: string)
+{
   return request.approvalId === entry.approvalId && request.assistantId === assistantId &&
     request.conversationId === entry.conversationId && request.turnId === entry.turnId;
 }
 
 /** Require a retry request saved by Server and an approved call. */
 function isSavedRetry(last: { type: string; source: string } | undefined,
-  state: string) {
+  state: string)
+{
   return last?.type === 'approval.retry_requested' &&
     last.source === 'opencrane-server' && state === 'approved';
 }
 
 /** Check again if a saved position changed or the wait has expired. */
-function shouldRead(entry: Waiting, positions: ApprovalPositions) {
+function shouldRead(entry: Waiting, positions: ApprovalPositions)
+{
   const expired = entry.expiresAt !== undefined && Date.now() >= entry.expiresAt;
   return entry.approvalHead !== positions.approvalHead ||
     entry.computerHead !== positions.computerHead ||
@@ -39,7 +43,8 @@ function shouldRead(entry: Waiting, positions: ApprovalPositions) {
 }
 
 /** Remember the earlier positions to catch changes during the read. */
-function rememberPositions(entry: Waiting, positions: CheckedApprovalPositions, expiresAt: string) {
+function rememberPositions(entry: Waiting, positions: CheckedApprovalPositions, expiresAt: string)
+{
   entry.approvalHead = positions.approvalHead;
   entry.computerHead = positions.computerHead;
   entry.conversationHead = positions.conversationHead;
@@ -50,7 +55,8 @@ function rememberPositions(entry: Waiting, positions: CheckedApprovalPositions, 
 
 /** Require a single refusal before dispatch for this same live turn. */
 async function hasSavedNonDispatch(store: EventStore, silo: string,
-  entry: Waiting, deadline: number) {
+  entry: Waiting, deadline: number)
+{
   const source = { store, silo };
   const original = await readOriginalCallStatus(source, entry.approvalId, undefined, deadline);
   const attempt = original.status.attempts[0];
