@@ -1,7 +1,10 @@
 import { computed, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { IntegrationRow, IntegrationsResponse } from '@opencrane/protocol';
 import type { MockInstance } from 'vitest';
+import type {
+  IntegrationRow, IntegrationsResponse, ToolAccessExplanation,
+} from '@opencrane/protocol';
+import type { AppReply } from '../../test/support/app-reply.types';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { AppComponent } from './app.component';
@@ -19,7 +22,9 @@ const loaded: IntegrationsResponse = { loadedAt: '2026-10-01T09:40:00.000Z', row
   row('odoo', 'ready', 'Published'), row('pricing', 'needs_input', 'Pending review · tools changed'), row('broken', 'failed', 'Validation failed'),
 ] };
 
-function response(body: unknown, status = 200): Response {
+/** Serve the selected page's reply, including the malformed success used by the access test. */
+function response(body: AppReply, status = 200): Response
+{
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
 
@@ -611,7 +616,7 @@ describe('tool access explanation route', () => {
   afterEach(() => { fetchSpy?.mockRestore(); globalThis.history.replaceState({}, '', '/'); });
 
   it('sends only the API query names and shows a checked missing grant', async () => {
-    const missing = {
+    const missing: ToolAccessExplanation = {
       serverId: 'odoo', requesterId: 'alex', assistantId: 'helper',
       toolName: 'orders.read', checkedAt: '2026-10-04T08:40:00.000Z',
       person: 'allowed', assistant: 'denied', actsFor: 'allowed',
@@ -644,7 +649,7 @@ describe('tool access explanation route', () => {
   });
 
   it('shows grant sources and plain reasons without promising a call', async () => {
-    const detailed = {
+    const detailed: ToolAccessExplanation = {
       serverId: 'odoo', requesterId: 'alex', assistantId: 'helper',
       toolName: 'orders.read', checkedAt: '2026-10-04T08:40:00.000Z',
       person: 'allowed', assistant: 'allowed', actsFor: 'allowed',
@@ -679,7 +684,7 @@ describe('tool access explanation route', () => {
   });
 
   it('clears the tool and rows as soon as a refresh is refused', async () => {
-    const missing = {
+    const missing: ToolAccessExplanation = {
       serverId: 'odoo', requesterId: 'alex', assistantId: 'helper',
       toolName: 'orders.read', checkedAt: '2026-10-04T08:40:00.000Z',
       person: 'allowed', assistant: 'denied', actsFor: 'allowed',
@@ -697,7 +702,7 @@ describe('tool access explanation route', () => {
   });
 
   it('keeps dated rows dimmed after a failed refresh', async () => {
-    const missing = {
+    const missing: ToolAccessExplanation = {
       serverId: 'odoo', requesterId: 'alex', assistantId: 'helper',
       toolName: 'orders.read', checkedAt: '2026-10-04T08:40:00.000Z',
       person: 'denied', assistant: 'denied', actsFor: 'allowed',
