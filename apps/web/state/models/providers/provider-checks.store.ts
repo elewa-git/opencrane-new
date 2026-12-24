@@ -33,10 +33,10 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
     {
       const notRecorded = { ...pending, notRecorded: true };
       this.pendingChecksValue.set({ ...this.pendingChecks(), [providerIdValue]: notRecorded });
-      this.commandReferenceValue.set(pending.commandId);
-      this.resultTextValue.set('This free check was not recorded. Start over to try again.');
-      this.liveStatusValue.set(this.resultText());
-      this.resultKindValue.set(SetupProgress.Refused);
+      this.feedback.track(pending.commandId);
+      this.feedback.explain('This free check was not recorded. Start over to try again.');
+      this.feedback.announce(this.resultText());
+      this.feedback.markRefused();
       return;
     }
     const outcome = result.kind === ProviderResult.Ok
@@ -92,11 +92,11 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
     // Consume consent before sending so a quick second click cannot pay twice.
     this.modelTestConsentValue.set(undefined);
     this.testingAgainValue.set(false);
-    this.busyValue.set(true);
-    this.resultTextValue.set('Sending provider check.');
+    this.feedback.begin();
+    this.feedback.explain('Sending provider check.');
     const url = `/api/org/providers/${encodeURIComponent(providerIdValue)}/verify`;
     const result = await sendProviderCommand(url, body, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return;
@@ -111,10 +111,14 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
       }
       return;
     }
-    this.commandReferenceValue.set(result.value.changeId ?? pending.commandId);
-    this.resultTextValue.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.');
-    this.resultKindValue.set(SetupProgress.Applying);
-    this.liveStatusValue.set(action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.');
+    this.feedback.track(result.value.changeId ?? pending.commandId);
+    this.feedback.report(
+      action === CheckAction.Skip ? 'Connected, not tested.' : 'Check requested.',
+      SetupProgress.Applying,
+    );
+    this.feedback.announce(
+      action === CheckAction.Skip ? 'Connected, not tested.' : 'Provider check requested.',
+    );
     await this.readCheckResult(providerIdValue, pending);
   }
 
@@ -179,10 +183,9 @@ export abstract class ProviderChecksStore extends ProviderKeyChangesStore
       this.pendingChecksValue.set(without(this.pendingChecks(), id));
     }
     this.modelTestConsentValue.set(undefined);
-    this.commandReferenceValue.set(pending.commandId);
-    this.resultTextValue.set(outcomeText(outcome, pending.operation));
-    this.resultKindValue.set(outcomeKind(outcome));
-    this.liveStatusValue.set(this.resultText());
+    this.feedback.track(pending.commandId);
+    this.feedback.report(outcomeText(outcome, pending.operation), outcomeKind(outcome));
+    this.feedback.announce(this.resultText());
   }
 }
 

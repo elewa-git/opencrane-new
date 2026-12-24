@@ -17,7 +17,8 @@ The [Models screen](model-registry.store.ts) and the
 [OpenAI panel in Spending](org-openai-connection.store.ts) each own a store.
 Both use the [same setup steps](setup/provider-setup.types.ts) and request code.
 The [page store](provider-page.store.ts) reads the list and clears protected
-details on access loss. The [list helpers](setup/provider-list.ts) replace a changed
+details on access loss. Each page has [its own setup state](visit/README.md)
+with private signals for the current visit. The [list helpers](setup/provider-list.ts) replace a changed
 row and restore outstanding checks for that revision. The [key store](provider-key-changes.store.ts)
 distinguishes the first save from a replacement. The [checks](provider-checks.store.ts)
 use up consent before sending a paid test. A lost reply keeps the original

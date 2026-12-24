@@ -1056,7 +1056,9 @@ a key again after choosing Start over. An unknown paid attempt has no Start over
 [Models](state/models/providers/model-registry.store.ts) and
 [OpenAI in Spending](state/models/providers/org-openai-connection.store.ts)
 each create their own setup store. The [page store](state/models/providers/provider-page.store.ts)
-keeps list reads, pending commands and access checks together.
+keeps list reads, pending commands and access checks together. Its
+[visit stores](state/models/providers/visit/README.md) own the writable signals.
+Screen controls retain read-only views throughout setup and recovery.
 [Key changes](state/models/providers/provider-key-changes.store.ts) handle
 creation and write-only key saves. Both screens use the same
 [verification code](state/models/providers/provider-checks.store.ts).

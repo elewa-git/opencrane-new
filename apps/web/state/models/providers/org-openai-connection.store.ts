@@ -189,7 +189,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     if (!provider || provider.saved || provider.provider !== ProviderKind.openai)
     {
       this.clearKeyDraft();
-      this.resultTextValue.set('Review this connection in Models & providers before continuing.');
+      this.feedback.explain('Review this connection in Models & providers before continuing.');
       return;
     }
     await this.saveKey();
@@ -290,9 +290,9 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return;
     this.registryValue.set([]);
     this.modelTestConsentValue.set(undefined);
-    this.busyValue.set(true);
+    this.feedback.begin();
     const result = await readRegistry(this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
       return;
     if (result.kind === ProviderResult.Forbidden)
@@ -301,7 +301,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return this.clearProtectedData();
     if (result.kind !== ProviderResult.Ok)
     {
-      this.resultTextValue.set('We couldn’t load a model to test. Try again.');
+      this.feedback.explain('We couldn’t load a model to test. Try again.');
       return;
     }
     const { models, taskRouting, priceTableId } = result.value;
@@ -315,6 +315,6 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   {
     this.registryValue.set(model && models.includes(model) ? [model] : []);
     if (!this.model())
-      this.resultTextValue.set('Choose an available model in Models & providers.');
+      this.feedback.explain('Choose an available model in Models & providers.');
   }
 }

@@ -1,6 +1,7 @@
 /** @file Keep model provider setup and recovery with the organisation’s checked registry. */
 
 import { signal } from '@angular/core';
+import { ProviderFeedbackStore } from './visit/provider-feedback.store';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
@@ -23,13 +24,13 @@ export abstract class ProviderPageStore
 {
   /** Show the same step labels in navigation and the current form. */
   readonly stepNames = stepNames;
+  protected readonly feedback = new ProviderFeedbackStore();
   protected readonly providersValue = signal<ProviderRow[]>([]);
   protected readonly registryValue = signal<string[]>([]);
   protected readonly routingValue = signal<TaskRouting>({});
   protected readonly loadStateValue = signal<LoadState>(LoadState.Loading);
   protected readonly loadedAtValue = signal<string | undefined>(undefined);
   protected readonly refreshErrorValue = signal(false);
-  protected readonly liveStatusValue = signal('Loading providers and models.');
   protected readonly setupOpenValue = signal(false);
   protected readonly stepValue = signal<SetupStep>(SetupStep.Provider);
   protected readonly draftValue = signal<ProviderDraft>({ provider: ProviderKind.openai, name: '' });
@@ -39,7 +40,6 @@ export abstract class ProviderPageStore
   protected readonly providerIdDraftValue = signal('');
   protected readonly keyDraftValue = signal('');
   protected readonly keyErrorValue = signal('');
-  protected readonly busyValue = signal(false);
   protected readonly priceTableIdValue = signal('');
   protected readonly modelTestConsentValue = signal<ModelTestConsent | undefined>(undefined);
   protected readonly testingAgainValue = signal(false);
@@ -49,9 +49,6 @@ export abstract class ProviderPageStore
   protected readonly pendingKeysValue = signal<PendingChanges>({});
   protected readonly pendingModelsValue = signal<PendingChanges>({});
   protected readonly pendingChecksValue = signal<PendingChanges>({});
-  protected readonly resultTextValue = signal('');
-  protected readonly resultKindValue = signal<SetupProgress>(SetupProgress.Checking);
-  protected readonly commandReferenceValue = signal('');
   protected readonly selectedProviderValue = signal<ProviderRow | undefined>(undefined);
   protected readonly replaceOpenValue = signal(false);
   protected readonly replaceKeyDraftValue = signal('');
@@ -70,7 +67,7 @@ export abstract class ProviderPageStore
   /** Explain a failed refresh while showing the last usable list. */
   readonly refreshError = this.refreshErrorValue.asReadonly();
   /** Announce changes to the provider list and setup controls. */
-  readonly liveStatus = this.liveStatusValue.asReadonly();
+  readonly liveStatus = this.feedback.liveStatus;
   /** Show setup controls only during a visit to the setup dialog. */
   readonly setupOpen = this.setupOpenValue.asReadonly();
   /** Show the selected part of provider setup. */
@@ -90,7 +87,7 @@ export abstract class ProviderPageStore
   /** Explain why the initial key needs attention without displaying it. */
   readonly keyError = this.keyErrorValue.asReadonly();
   /** Block overlapping requests while a change is being submitted. */
-  readonly busy = this.busyValue.asReadonly();
+  readonly busy = this.feedback.busy;
   /** Associate the model test with the prices shown to the member. */
   readonly priceTableId = this.priceTableIdValue.asReadonly();
   /** Check that the member agreed to this model, connection and price table. */
@@ -108,11 +105,11 @@ export abstract class ProviderPageStore
   /** Find the outcome of earlier verification requests. */
   readonly pendingChecks = this.pendingChecksValue.asReadonly();
   /** Explain the last confirmed result or why another check is needed. */
-  readonly resultText = this.resultTextValue.asReadonly();
+  readonly resultText = this.feedback.resultText;
   /** Select the appropriate notice for the latest result. */
-  readonly resultKind = this.resultKindValue.asReadonly();
+  readonly resultKind = this.feedback.resultKind;
   /** Show which request the latest result belongs to. */
-  readonly commandReference = this.commandReferenceValue.asReadonly();
+  readonly commandReference = this.feedback.commandReference;
   /** Show the saved connection selected for review. */
   readonly selectedProvider = this.selectedProviderValue.asReadonly();
   /** Display the replacement form separately from setup. */
@@ -151,7 +148,7 @@ export abstract class ProviderPageStore
       return;
     }
     this.listReadInFlight = true;
-    this.liveStatusValue.set('Refreshing providers.');
+    this.feedback.announce('Refreshing providers.');
     const hadRows = this.loadedAt() !== undefined;
     this.loadStateValue.set(hadRows ? LoadState.Retrying : LoadState.Loading);
     const [providerResult, modelResult] = await Promise.all([
@@ -167,9 +164,11 @@ export abstract class ProviderPageStore
     {
       this.refreshErrorValue.set(hadRows);
       this.loadStateValue.set(hadRows ? LoadState.Ready : LoadState.Failed);
-      this.liveStatusValue.set(hadRows
-        ? 'Refresh failed. The last loaded provider and model data is still shown.'
-        : 'Providers or models could not be loaded. Refresh to try again.');
+      this.feedback.announce(
+        hadRows
+          ? 'Refresh failed. The last loaded provider and model data is still shown.'
+          : 'Providers or models could not be loaded. Refresh to try again.',
+      );
       return;
     }
     this.providersValue.set(providerResult.value.rows);
@@ -181,7 +180,7 @@ export abstract class ProviderPageStore
     this.loadedAtValue.set(providerResult.value.loadedAt);
     this.refreshErrorValue.set(false);
     this.loadStateValue.set(LoadState.Ready);
-    this.liveStatusValue.set('Providers and models loaded.');
+    this.feedback.announce('Providers and models loaded.');
   }
 
   /** Handle an access refusal immediately even if another read is still running. */
@@ -410,9 +409,9 @@ export abstract class ProviderPageStore
     if (kind === ProviderResult.Forbidden)
     {
       // A command can refuse a provider setting without removing the person's role.
-      this.busyValue.set(true);
+      this.feedback.begin();
       const access = await readProviders(this.request.signal);
-      this.busyValue.set(false);
+      this.feedback.finish();
       if (this.request.signal.aborted)
       {
         return;
@@ -427,51 +426,58 @@ export abstract class ProviderPageStore
         this.clearForbiddenData();
         return;
       }
-      this.commandReferenceValue.set(reference);
+      this.feedback.track(reference);
       const refusedMessage = label.endsWith('read')
         ? 'The server refused this read. Nothing was sent.'
         : 'The server refused this change. The provider list is still shown.';
-      this.resultTextValue.set(refusedMessage);
-      this.resultKindValue.set(SetupProgress.Refused);
+      this.feedback.report(refusedMessage, SetupProgress.Refused);
       return;
     }
     if (kind === ProviderResult.Unpriced)
     {
-      this.resultTextValue.set('No price is available for this model, so it was not tested.');
-      this.resultKindValue.set(SetupProgress.Refused);
+      this.feedback.report(
+        'No price is available for this model, so it was not tested.',
+        SetupProgress.Refused,
+      );
       return;
     }
     if (kind === ProviderResult.Invalid || kind === ProviderResult.Conflict)
     {
-      this.commandReferenceValue.set(reference);
-      this.resultTextValue.set(kind === ProviderResult.Invalid ? `${label} was refused. Check the entered values.`
-        : 'Provider settings changed. Refresh the provider before continuing.');
-      this.resultKindValue.set(SetupProgress.Refused);
+      this.feedback.track(reference);
+      this.feedback.report(
+        kind === ProviderResult.Invalid ? `${label} was refused. Check the entered values.`
+          : 'Provider settings changed. Refresh the provider before continuing.',
+        SetupProgress.Refused,
+      );
       return;
     }
     if (kind === ProviderResult.NotFound)
     {
-      this.commandReferenceValue.set(reference);
-      this.resultTextValue.set('The server could not find this provider. Refresh before trying again.');
-      this.resultKindValue.set(SetupProgress.Refused);
+      this.feedback.track(reference);
+      this.feedback.report(
+        'The server could not find this provider. Refresh before trying again.',
+        SetupProgress.Refused,
+      );
       return;
     }
-    this.commandReferenceValue.set(reference);
+    this.feedback.track(reference);
     const action = label.toLowerCase();
     const lostReply = `${label} reply was lost. We could not tell whether ${action} was recorded. `;
-    this.resultTextValue.set(lostReply
-      + 'Check its status before sending again.');
-    this.resultKindValue.set(SetupProgress.Uncertain);
-    this.liveStatusValue.set(`${label} outcome is unknown. Check status before sending again.`);
+    this.feedback.report(
+      lostReply
+        + 'Check its status before sending again.',
+      SetupProgress.Uncertain,
+    );
+    this.feedback.announce(`${label} outcome is unknown. Check status before sending again.`);
   }
 
   /** Ask about the original command without sending another change. */
   async readChangeStatus(id: string, pending: PendingChange)
   {
-    this.busyValue.set(true);
-    this.resultTextValue.set('Checking the original change. Nothing is being sent again.');
+    this.feedback.begin();
+    this.feedback.explain('Checking the original change. Nothing is being sent again.');
     const result = await readProviderChange(id, pending.commandId, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return undefined;
@@ -492,8 +498,7 @@ export abstract class ProviderPageStore
   /** Remove the preceding result and reference before showing another action. */
   clearActionMessage(): void
   {
-    this.resultTextValue.set('');
-    this.commandReferenceValue.set('');
+    this.feedback.clear();
   }
 
   /** Prevent a previous agreement to a paid test from carrying over to another attempt. */
@@ -528,15 +533,14 @@ export abstract class ProviderPageStore
     this.draftValue.set({ provider: ProviderKind.openai, name: '' });
     this.keyErrorValue.set('');
     this.replaceKeyErrorValue.set('');
-    this.busyValue.set(false);
+    this.feedback.finish();
     this.refreshErrorValue.set(false);
     this.selectedProviderValue.set(undefined);
     this.selectedModelsValue.set([]);
     this.providerIdDraftValue.set('');
     this.replaceProviderIdValue.set(undefined);
     this.resetTestConsent();
-    this.resultTextValue.set('');
-    this.commandReferenceValue.set('');
+    this.feedback.clear();
     this.providersValue.set([]);
     this.registryValue.set([]);
     this.priceTableIdValue.set('');
@@ -547,7 +551,7 @@ export abstract class ProviderPageStore
     this.replaceOpenValue.set(false);
     this.clearKeyDraft();
     this.replaceKeyDraftValue.set('');
-    this.liveStatusValue.set('Access changed. Provider data was cleared. Ask an Owner or Admin.');
+    this.feedback.announce('Access changed. Provider data was cleared. Ask an Owner or Admin.');
   }
 
   /** Remove protected data before explaining the role required to change provider settings. */
@@ -555,16 +559,16 @@ export abstract class ProviderPageStore
   {
     this.clearProtectedData();
     this.loadStateValue.set(LoadState.Forbidden);
-    this.liveStatusValue.set('Provider settings need the Owner or Admin role.');
+    this.feedback.announce('Provider settings need the Owner or Admin role.');
   }
 
   /** Keep the current dialog in place until the changed provider has been read again. */
   async refreshOne(providerIdValue: string): Promise<void>
   {
     // Keep the dialog in place until the updated provider has been read.
-    this.busyValue.set(true);
+    this.feedback.begin();
     const result = await readProvider(providerIdValue, this.request.signal);
-    this.busyValue.set(false);
+    this.feedback.finish();
     if (this.request.signal.aborted)
     {
       return;
