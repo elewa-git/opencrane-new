@@ -5,7 +5,8 @@ import {
 } from '@angular/core';
 import { AccountNotice } from '../../../../../../state/account/account.types';
 import { AccountBudgetStore } from '../../../../../../state/account/account-budget.store';
-import { ConnectionState, WebSocketService } from '../../../../../../state/connection/websocket.store';
+import { WebSocketService } from '../../../../../../state/connection/websocket.store';
+import { ConnectionState } from '../../../../../../state/connection/websocket.types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { money } from '../../../../../../state/models/spending-money';
 

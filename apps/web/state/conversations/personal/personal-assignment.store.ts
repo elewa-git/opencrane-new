@@ -12,7 +12,8 @@ import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { AssistantKind, ConversationMode } from '../list/conversation-list.types';
 import type { AssignmentState } from './personal-assignment.types';
 import { TurnAuthor, TurnState, type Turn } from '../turns/chat-state.types';
-import { ConnectionState, type WebSocketService } from '../../connection/websocket.store';
+import { type WebSocketService } from '../../connection/websocket.store';
+import { ConnectionState } from '../../connection/websocket.types';
 
 const setupIssue = chatContextSchema.shape.personalChatIssue.unwrap().enum;
 const planRefusal = chatGptPlanRefusalSchema.shape.reason.enum;

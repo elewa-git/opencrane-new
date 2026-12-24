@@ -18,7 +18,6 @@ import {
 } from './socket-factory';
 
 import { ConnectionState, type PrivateFrame, type SocketMessage } from './websocket.types';
-export { ConnectionState } from './websocket.types';
 
 // Start with this wait, then double the maximum wait after each retry until
 // it reaches the limit below.

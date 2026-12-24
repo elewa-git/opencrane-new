@@ -12,7 +12,8 @@ import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigati
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/direct/recipients/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
-import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.store';
+import { WebSocketService } from '../../../../../state/connection/websocket.store';
+import { ConnectionState } from '../../../../../state/connection/websocket.types';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { ChatComposerComponent } from '../elements/chat-composer.component';
 import { requestedDirectConversationId, updateDirectConversationAddress } from './presentation/direct-chat-address';

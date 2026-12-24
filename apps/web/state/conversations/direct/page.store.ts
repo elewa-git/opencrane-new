@@ -4,7 +4,8 @@ import { signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 
-import { ConnectionState, type WebSocketService } from '../../connection/websocket.store';
+import { type WebSocketService } from '../../connection/websocket.store';
+import { ConnectionState } from '../../connection/websocket.types';
 import { CloseReviewStore } from '../controls/close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
 import { ReadMarkerStore } from '../history/read-marker.store';

@@ -3,7 +3,8 @@
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
 import { chatContextSubscribeSchema, type ServerMessage } from '@opencrane/protocol';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
-import { ConnectionState, WebSocketService } from '../connection/websocket.store';
+import { WebSocketService } from '../connection/websocket.store';
+import { ConnectionState } from '../connection/websocket.types';
 
 /** Request amounts only for a view that displays the member’s own budget. */
 const budgetSubscription = {
