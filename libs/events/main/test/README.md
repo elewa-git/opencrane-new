@@ -22,6 +22,7 @@ that saved conversation data keeps private text out of records that must omit it
 - [`event-data.test.ts`](event-data.test.ts) checks the record keys and nested values during replay.
 - [`envelope.test.ts`](envelope.test.ts) checks the common fields.
 - [`generated-examples.test.ts`](generated-examples.test.ts) checks examples of registered events.
+- [Group sizes](group-mode.test.ts) checks both the creation limit and the earlier replay limit.
 - [`conversation-plaintext.test.ts`](conversation-plaintext.test.ts) covers restrictions on plain text in chat events.
 - [`digest.test.ts`](digest.test.ts) checks digest calculation.
 

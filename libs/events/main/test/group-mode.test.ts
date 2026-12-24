@@ -1,14 +1,24 @@
-import { expect, it } from 'vitest';
-import { conversationCreatedDataSchema } from '../src/index.ts';
+import { assert, it } from 'vitest';
+import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 
-const group = { conversationId: 'chat', createdBy: 'alice', mode: 'group',
-  participantIds: ['alice', 'bob'] };
+import { conversationCreatedDataSchema } from '../src/data.ts';
 
-function acceptsGroup() {
-  expect(conversationCreatedDataSchema.parse(group)).toEqual(group);
+const groupChat = 'group' as const;
+const assistantSession = 'agent_session' as const;
+const group = {
+  conversationId: 'chat',
+  createdBy: 'alice',
+  mode: groupChat,
+  participantIds: ['alice', 'bob'],
+};
+
+function acceptsGroup()
+{
+  assert.deepEqual(conversationCreatedDataSchema.parse(group), group);
   const associated = { ...group, groupId: 'team', groupSnapshotPosition: 12 };
-  expect(conversationCreatedDataSchema.parse(associated)).toEqual(associated);
+  assert.deepEqual(conversationCreatedDataSchema.parse(associated), associated);
 }
+
 it('accepts an explicit group audience and a paired group snapshot', acceptsGroup);
 
 const invalidGroups = [
@@ -21,22 +31,49 @@ const invalidGroups = [
   { ...group, conversationId: 'provider-reserved' },
   { ...group, participantIds: ['alice', 'bad.id'] },
   { ...group, createdBy: 'a'.repeat(201) },
+  { ...group, mode: assistantSession, assistantId: 'assistant' },
 ];
-function rejectsGroup(data: unknown) {
-  expect(conversationCreatedDataSchema.safeParse(data).success).toBe(false);
+
+function rejectsGroup(data: (typeof invalidGroups)[number])
+{
+  const result = conversationCreatedDataSchema.safeParse(data);
+  assert.isFalse(result.success);
 }
+
 it.each(invalidGroups)('refuses invalid or mixed group data %#', rejectsGroup);
 
-function participantId(_unused: unknown, index: number) {
-  return `member_${index}`;
+function groupOf(size: number)
+{
+  const participantIds: string[] = [];
+  for (let index = 0; index < size - 1; index++) {
+    participantIds.push(`member_${index}`);
+  }
+  participantIds.push('alice');
+  return { ...group, participantIds };
 }
-function boundsAudience() {
-  const audience = Array.from({ length: 99 }, participantId);
-  audience.push('alice');
-  expect(conversationCreatedDataSchema.safeParse({ ...group, participantIds: audience }).success)
-    .toBe(true);
-  audience.push('one_more');
-  rejectsGroup({ ...group, participantIds: audience });
-  rejectsGroup({ ...group, mode: 'agent_session', assistantId: 'assistant' });
+
+function boundsAudience()
+{
+  const historical = groupOf(100);
+  const oversized = groupOf(101);
+  const accepted = conversationCreatedDataSchema.safeParse(historical);
+  const rejected = conversationCreatedDataSchema.safeParse(oversized);
+  assert.isTrue(accepted.success);
+  assert.isFalse(rejected.success);
 }
-it('limits the audience to 100 and keeps session data separate', boundsAudience);
+
+it('keeps existing groups with up to 100 members readable', boundsAudience);
+
+function reservesAccessEntries()
+{
+  const largest = groupOf(97);
+  const earlier = groupOf(98);
+  const accepted = groupConversationCommandSchema.safeParse(largest);
+  const refused = groupConversationCommandSchema.safeParse(earlier);
+  const replayed = conversationCreatedDataSchema.safeParse(earlier);
+  assert.isTrue(accepted.success);
+  assert.isFalse(refused.success);
+  assert.isTrue(replayed.success);
+}
+
+it('leaves three access entries free on a new group command', reservesAccessEntries);
