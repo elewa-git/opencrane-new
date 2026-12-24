@@ -1,3 +1,4 @@
+/** @file Register the tool catalogue, connection choices and grants on shared resources. */
 import {
   mcpHostedStartObservedSchema,
   mcpServerDiscoveredDataSchema,
@@ -20,7 +21,12 @@ import * as connections from './connections.ts';
 import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema } from './hosted-image.ts';
 import { event } from './definition.ts';
-import * as data from './data.ts';
+import {
+  grantGivenDataSchema,
+  grantRevokedDataSchema,
+  mcpDispatchAdmittedDataSchema,
+  mcpServerRegisteredDataSchema,
+} from './data.ts';
 const DIGEST_EXAMPLE = '0123456789abcdef'.repeat(4);
 
 const receipt = { verdict: 'pass' as const, checkedAt: '2026-10-15T00:00:00.000Z',
@@ -37,11 +43,13 @@ const changingConfigurationFields = { ...oauthChangeFields,
 const readyConfigurationFields = { ...oauthChangeFields,
   status: z.literal('ready'),
   configurationDigest: z.string().regex(/^[0-9a-f]{64}$/u) };
+/** Check whether an OAuth configuration change is still pending or has a saved digest. */
 export const mcpOAuthConfigurationDataSchema = z.discriminatedUnion('status', [
   z.strictObject(changingConfigurationFields),
   z.strictObject(readyConfigurationFields),
 ]);
 
+/** Pair each tool, connection and access record with the validator readers use on replay. */
 export const mcpEvents = [
   event('permission.tool_mode_set', 'permission',
     'A person chose Ask or Block for one tool in all their chats.',
@@ -74,7 +82,7 @@ export const mcpEvents = [
     'mcp.server_registered',
     'mcp',
     'An admin registered a new MCP server in the catalogue (draft).',
-    data.mcpServerRegisteredDataSchema,
+    mcpServerRegisteredDataSchema,
     { serverId: 'mcp_1', kind: 'remote', locator: 'https://mcp.example.com', registeredBy: 'mem_1',
       catalogueRef: 'catalogue:odoo' },
   ),
@@ -117,7 +125,7 @@ export const mcpEvents = [
   event(
     'mcp.dispatch_admitted', 'mcp',
     'A one-use call was admitted before later tool policy or hold changes.',
-    data.mcpDispatchAdmittedDataSchema,
+    mcpDispatchAdmittedDataSchema,
     { serverId: 'mcp_1', connectionId: 'installed', requestId: 'call_1',
       toolName: 'odoo.write', toolRevision: DIGEST_EXAMPLE,
       schemaDigest: DIGEST_EXAMPLE, generation: 'instance-1' },
@@ -147,14 +155,14 @@ export const mcpEvents = [
     'grant.given',
     'grant',
     'A shared resource was granted to a person, team or assistant.',
-    data.grantGivenDataSchema,
+    grantGivenDataSchema,
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', granteeKind: 'team', grantedBy: 'mem_1' },
   ),
   event(
     'grant.revoked',
     'grant',
     'A grant on a shared resource was revoked.',
-    data.grantRevokedDataSchema,
+    grantRevokedDataSchema,
     { resourceType: 'mcp_server', resourceId: 'mcp_1', granteeId: 'team_1', revokedBy: 'mem_1' },
   ),
   event(
