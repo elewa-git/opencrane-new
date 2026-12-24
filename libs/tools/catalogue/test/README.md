@@ -14,7 +14,7 @@ Keep reports and untrusted files out of the results returned to Ops.
 - [Entry points](hosted-admission-boundary.test.ts) keep the writer out of the application imports.
 - [gateway-renderer.test.ts](gateway-renderer.test.ts) checks routes, headers and usage reporting.
 - [Publisher tests](../../images/verification/test/README.md) check signatures and image bytes.
-- [hosted-licence-policy.test.ts](hosted-licence-policy.test.ts) runs the checker in a temporary directory.
+- [The licence policy test](../../images/licences/test/README.md) runs the checker in a temporary directory.
 - [The inventory tests](../../images/inputs/test/hosted-licences.test.ts) checks packages and notices against the review.
 - [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
 

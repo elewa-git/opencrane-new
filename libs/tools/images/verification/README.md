@@ -9,7 +9,7 @@ A signature for another repository, image or platform does not qualify.
 
 The [image input reader](../inputs/src/checks.ts) used by Ops
 provides the operator's public key and the local image files. The
-[Catalogue licence checker](../../catalogue/src/hosted/hosted-licences.ts)
+[licence checker](../licences/README.md)
 checks the signature again on the bytes it inspects. This package runs
 [Cosign](src/hosted-cosign.ts) offline and checks the manifest, settings
 and layers against their recorded digests. The reader and verifier apply

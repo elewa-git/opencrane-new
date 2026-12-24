@@ -25,6 +25,7 @@ access before showing an account notice or offering a tool.
 | [Hosted images](images/README.md) | Connect the dispatcher to an image worker using the [scan contract](images/contracts/README.md). |
 | [Image inputs](images/inputs/README.md) | Open operator settings and assemble scanner evidence for a saved attempt. |
 | [Publisher verification](images/verification/README.md) | Check a publisher signature against the requested tool image. |
+| [Image licences](images/licences/README.md) | Check the signed image against the operator’s package and notice review. |
 | [Dispatch](dispatch/README.md) | Check the destination and interpret evidence of delivery. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |

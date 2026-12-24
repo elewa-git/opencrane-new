@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
-import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import {
   blobPrefix, HostedImageRefusal, maximumSignatureBytes, signatureResource,

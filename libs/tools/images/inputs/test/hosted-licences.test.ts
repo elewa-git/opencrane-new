@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { scanPinnedHostedSbom } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 
 const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });

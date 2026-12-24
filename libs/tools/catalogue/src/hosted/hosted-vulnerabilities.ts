@@ -14,7 +14,7 @@ import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
-import { inspectHostedLicences } from './hosted-licences.ts';
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
 const execute = promisify(execFile);
 const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596';

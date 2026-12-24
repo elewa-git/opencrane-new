@@ -16,7 +16,7 @@ operator still trusts the same key and repository.
 
 ## How it connects
 
-The [licence check](../../../catalogue/src/hosted/hosted-licences.ts) supplies
+The [licence check](../../licences/README.md) supplies
 a reader for the same bytes it will inspect. The [package guide](../README.md)
 explains when the worker uses the result.
 

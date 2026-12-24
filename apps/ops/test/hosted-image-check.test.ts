@@ -10,7 +10,7 @@ import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
-import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
+import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
@@ -31,14 +31,14 @@ const digest = 'a'.repeat(64);
 const serverId = 'saved-image';
 const silo = 'test';
 async function mockLicences(
-  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-licences')>,
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-licences')>,
 )
 {
   const original = await importOriginal();
   const replacement = vi.fn<typeof original.inspectHostedLicences>();
   return { ...original, inspectHostedLicences: replacement };
 }
-vi.mock('@opencrane/tools-catalogue/hosted-licences', mockLicences);
+vi.mock('@opencrane/tools-images-licences', mockLicences);
 
 async function mockVerification(
   importOriginal: () => Promise<typeof import('@opencrane/tools-images-verification')>,

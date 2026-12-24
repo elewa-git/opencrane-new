@@ -1,3 +1,4 @@
+/** @file Check the shared licence policy from a separate image directory. */
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,7 @@ import { expect, it } from 'vitest';
 
 async function checkDifferentImage() {
   // The checker must load the shared Computer policy even when Ops runs it from an image directory.
-  const gate = fileURLToPath(new URL('../src/hosted/hosted-licences.py', import.meta.url));
+  const gate = fileURLToPath(new URL('../src/hosted-licences.py', import.meta.url));
   const directory = await mkdtemp(join(tmpdir(), 'hosted-policy-'));
   try {
     const manifest = { digest: 'sha256:' + '1'.repeat(64) };
