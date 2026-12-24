@@ -199,3 +199,58 @@ function _checkOverwrittenTypes()
 
 test('detects unchecked assignments and return expressions hidden by annotations',
   _checkOverwrittenTypes);
+
+function _checkPromiseResults()
+{
+  const result = _audit([
+    '/// <reference lib="es2024.promise" />',
+    'export {};',
+    'declare function read<T>(): T;',
+    'const pending = Promise.withResolvers();',
+    'function deferred() { return Promise.withResolvers(); }',
+    'function results() { return Promise.allSettled([read()]); }',
+    'const receipts = Promise.allSettled([JSON.parse("1")]);',
+  ], undefined, ['--check']);
+  expect(result.status, result.stderr).toBe(1);
+  expect(result.stdout).toContain('source.ts:4 binding pending unknown');
+  expect(result.stdout).toContain('source.ts:5 return deferred unknown');
+  expect(result.stdout).toContain('source.ts:6 return results unknown');
+  expect(result.stdout).toContain('source.ts:7 binding receipts any');
+}
+
+function _checkLiteralKeys()
+{
+  const result = _audit([
+    'export {};',
+    'declare function read<T>(): T;',
+    'function quoted() { return { "payload": read() }; }',
+    'const computed = { ["private-field"]: JSON.parse("{}") };',
+    'const indexed = { 1: read() };',
+    'const maps = { "cache": new Map() };',
+  ], undefined, ['--check']);
+  expect(result.status, result.stderr).toBe(1);
+  expect(result.stdout).toContain('source.ts:3 binding <property> unknown');
+  expect(result.stdout).toContain('source.ts:4 binding <property> any');
+  expect(result.stdout).toContain('source.ts:5 binding <property> unknown');
+  expect(result.stdout).toContain('source.ts:6 binding <property> any');
+  expect(result.stdout.match(/source\.ts:6 /gu)).toHaveLength(1);
+  expect(result.stdout).not.toContain('private-field');
+}
+
+function _acceptNarrowResults()
+{
+  const result = _audit([
+    '/// <reference lib="es2024.promise" />',
+    'export {};',
+    'const pending = Promise.withResolvers<number>();',
+    'function deferred() { return Promise.withResolvers<string>(); }',
+    'function settled() { return Promise.allSettled([pending.promise]); }',
+    'const checked = { "payload": settled(), ["field"]: Number("1"), 1: deferred() };',
+    'const maps = { "cache": new Map<string, number>() };',
+  ], undefined, ['--check']);
+  expect(result.status, result.stderr || result.stdout).toBe(0);
+}
+
+test('rejects unchecked promises inside resolvers and settled results', _checkPromiseResults);
+test('checks literal property values without logging the keys', _checkLiteralKeys);
+test('accepts concrete promise results and literal properties', _acceptNarrowResults);
