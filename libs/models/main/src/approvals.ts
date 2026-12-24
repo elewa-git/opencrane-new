@@ -6,7 +6,7 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
-import { approvalReviewSchema, type ApprovalCard } from '@opencrane/protocol';
+import { approvalReviewSchema, type ApprovalCard, type ApprovalDecision } from '@opencrane/protocol';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,
@@ -99,9 +99,11 @@ function approvalAccount(policy: Policy) {
 }
 
 /** Show the argument as the caller supplied it and flag a missing or empty target for review. */
-function reviewTarget(args: Map<string, JsonValue>, targetArgument: string, missingFields: string[]) {
+function reviewTarget(args: Map<string, JsonValue>, targetArgument: string,
+  missingFields: string[]): string
+{
   const target = args.get(targetArgument);
-  let targetText: unknown = target?.canonical ?? '';
+  let targetText = target?.canonical ?? '';
   if (target?.kind === JsonKind.String)
     targetText = target.value;
   if (targetText === '' && !missingFields.includes(targetArgument)) {
@@ -258,7 +260,7 @@ async function approvalChangedSinceRead(store: EventStore, silo: string,
 }
 
 function approvalActionRefusal(current: Awaited<ReturnType<typeof readApproval>>,
-  decision: 'approved' | 'rejected' | 'retry', recentAuth: boolean) {
+  decision: ApprovalDecision['decision'], recentAuth: boolean) {
   const retry = decision === 'retry';
   if (retry && !current.canRetry) return 'conflict' as const;
   if (!retry && current.state !== 'requested') return 'conflict' as const;
@@ -283,7 +285,7 @@ async function saveApprovalInvalidation(store: EventStore, event: EventEnvelope,
 
 // Reuse checked command facts and read only later conversation changes during the short check.
 export async function decideApproval(store: EventStore, silo: string, approvalId: string,
-  memberId: string, decision: 'approved' | 'rejected' | 'retry', recentAuth: boolean,
+  memberId: string, decision: ApprovalDecision['decision'], recentAuth: boolean,
   fresh: FreshAuthority, current: Awaited<ReturnType<typeof readApproval>>, now = new Date()) {
   const beganAt = performance.now();
   if (current.request.approvalId !== approvalId || current.request.requesterId !== memberId) {

@@ -14,12 +14,21 @@ export const JsonKind = {
   Array: 'array',
 } as const;
 
-/** Keep the input text needed for comparison alongside the decoded fields. */
-export interface JsonValue {
+/** Keep the original spelling alongside the value produced by a specific parser branch. */
+interface JsonNode<Kind extends typeof JsonKind[keyof typeof JsonKind], Value>
+{
   /** Sort object keys and keep numeric tokens unchanged. */
   canonical: string;
-  /** Retain a number as its original text, even if it exceeds JavaScript precision. */
-  value: string | boolean | null | Map<string, JsonValue> | JsonValue[];
-  /** Distinguish a number from a quoted string, including when both contain only digits. */
-  kind: typeof JsonKind[keyof typeof JsonKind];
+  /** Preserve number tokens as text, including those outside JavaScript's numeric range. */
+  value: Value;
+  /** Tell readers which representation the parser returned. */
+  kind: Kind;
 }
+
+/** Narrow the decoded value with its kind before using a target in a tool approval. */
+export type JsonValue =
+  | JsonNode<typeof JsonKind.String, string>
+  | JsonNode<typeof JsonKind.Number, string>
+  | JsonNode<typeof JsonKind.Literal, boolean | null>
+  | JsonNode<typeof JsonKind.Object, Map<string, JsonValue>>
+  | JsonNode<typeof JsonKind.Array, JsonValue[]>;
