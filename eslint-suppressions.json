@@ -590,12 +590,17 @@
       "count": 1
     }
   },
+  "libs/models/main/src/admission/providers/provider-routes.ts": {
+    "max-params": {
+      "count": 1
+    }
+  },
   "libs/models/main/src/decision.ts": {
     "max-lines-per-function": {
       "count": 2
     },
     "max-params": {
-      "count": 3
+      "count": 2
     }
   },
   "libs/models/main/src/descendant-admission.ts": {

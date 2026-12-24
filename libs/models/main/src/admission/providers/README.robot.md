@@ -11,6 +11,14 @@ requires a signed token for `provider-verification` and forwards the command
 and reservation details to Decisions. A failed authorisation service returns
 503. The request to the provider uses only the headers selected for that provider.
 
+[Decisions](provider-routes.ts) checks the signature against the original command.
+The `/providers/verify` route receives it in the request body. The gateway
+forwards the same command in `x-provider-command`. Refuse an invalid signature
+with HTTP 403 before validating command fields or a reservation. A malformed
+signed command returns HTTP 400. Neither response includes a provider key.
+[The route test](../../../test/provider-routes.test.ts) checks both paths and
+verifies that changing the order of the signed fields invalidates the request.
+
 ## Provider turn contracts before activation
 
 P4-22 row 4 is split. This first change records and signs provider identity and
