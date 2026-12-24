@@ -8,6 +8,7 @@ import { pullArtifact } from '../files/artifacts.ts';
 import type { ArtifactPublication } from '@opencrane/files-submission/assistant-file';
 import { routineBridge } from '../routine-bridge.ts';
 import { memoryBridge } from '../memory/bridge.ts';
+import type { ReportAcknowledgement } from './turn-credentials.types.ts';
 import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.ts';
 import { prepareRoutineThread } from './routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
@@ -93,11 +94,7 @@ async function acknowledgeReport(options: ReportOptions, input: BridgeInput,
   await options.output.release(report.sequence, result === 'recorded');
   // Keep computer suspend protection until the private process is confirmed gone.
   const waitForPrivateExit = await needsPrivateExit(options.store, options.silo, report);
-  const acknowledgement: {
-    type: string; sequence: number; token?: string; expiresAt?: number;
-    model?: string; refused?: string; retryable?: boolean;
-    context?: unknown; initialInput?: string;
-  } = { type: 'ack', sequence: report.sequence };
+  const acknowledgement: ReportAcknowledgement = { type: 'ack', sequence: report.sequence };
   let initialReleased = false;
   function releaseInitial(reply: object) {
     initialReleased = true;
