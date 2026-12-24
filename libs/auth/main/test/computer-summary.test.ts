@@ -4,7 +4,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { computerSummary, type ComputerSummary } from '../src/index.ts';
+import { computerSummary, type ComputerSummary } from '../src/computer-summary.ts';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 async function close() {

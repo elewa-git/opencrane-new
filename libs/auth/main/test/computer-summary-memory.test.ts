@@ -3,7 +3,7 @@ import { systemClock } from '@opencrane/event-store/clock';
 import { expect, it } from 'vitest';
 import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { event } from '@opencrane/event-store/testing';
-import { computerSummary, type ComputerSummary } from '../src/index.ts';
+import { computerSummary, type ComputerSummary } from '../src/computer-summary.ts';
 
 const binding = { assistantId: 'assistant', computerId: 'computer', conversationId: 'chat',
   requesterId: 'alice', threadId: 'thread', task: 'chat_turn' };

@@ -38,12 +38,6 @@ export { CommandAccessRefused, verifyCommand } from './command-capability.ts';
 export { tokenVerifier } from './tokens.ts';
 export { computerCredentials } from './credentials.ts';
 
-export { computerSummary, type ComputerSummary, type TurnSummary,
-  type ThreadSummary } from './computer-summary.ts';
-
-export { readComputerControl, type ComputerControl }
-  from './computer-summary.ts';
-
 export { verifyEgressCapability, type EgressCapability } from './tokens.ts';
 
 export { readStorageLease } from './storage-lease.ts';
