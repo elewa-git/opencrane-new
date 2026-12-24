@@ -16,6 +16,21 @@ facts from one projection generation. Read supporting history before the final
 access checks. Limit the preview to 32 references and 16 KiB. Recheck keys
 after the last asynchronous access check.
 
+## Initial delivery
+
+Call `prepareInitialMemory` from `@opencrane/memory-recall/initial-delivery`
+with the Memory options and the turn identity. Reject any caller-supplied
+evidence of readiness. [Isolation](../../isolation/main/README.md) checks
+the private key directory and files. Keep the same directory identity
+through preparation, loading and release.
+
+Save `agent.memory_context_recorded` on the conversation stream first
+with action `prepared`, then with `loaded` when Server calls `load()`.
+Keep the text in the live request only. A load does not dispatch the turn.
+Before `consume()` hands the block to Server, check current grants, the
+recorded turn and the selected revisions. Clear the text before calling
+the consumer. A lost reply cannot cause a second handover.
+
 ## Page preparation
 
 Call `recallReferences` from `@opencrane/memory-recall` with the same scope,

@@ -24,7 +24,8 @@ flowchart LR
   server -->|checks the scope| access["Memory access"]
   server -->|requests a page or fact| history["Memory history"]
   server -->|checks a write or retry| changes["Memory changes"]
-  server -->|prepares a page for an assistant| recall["Recall"]
+  server -->|private turn or Recall page| recall["Recall"]
+  recall -->|checks private keys| isolation["Isolation"]
   recall -->|records returned revisions| log
   recall -->|checks the page position| history
   recall -->|reads links between revisions| tables

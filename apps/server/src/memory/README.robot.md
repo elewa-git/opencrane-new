@@ -119,7 +119,8 @@ browser once and keep tracking until the computer confirms clearance.
 
 Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#initial-access-and-preview)
 for initial permission checks and turn previews. Server supplies the current turn
-and deadline and checks that the computer can receive the input.
+and deadline. [Initial delivery](../../../../libs/memory/recall/README.robot.md#initial-delivery)
+checks the keys and releases the text once.
 
 ## Recall delivery checks
 

@@ -101,7 +101,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
 | [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [remember-tool.ts](remember-tool.ts), [Recall](../../../../libs/memory/recall/README.md), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
 | [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
-| [initial-delivery.ts](initial-delivery.ts), [Initial access](../../../../libs/memory/recall/src/initial/access.ts) | Check deployment results and saved membership before recording initial personal references. |
+| [Initial delivery](../../../../libs/memory/recall/src/initial/README.md) | Check membership and private keys before releasing personal facts for a turn. |
 | [Turn preview](../../../../libs/memory/recall/src/initial/preview.ts), [Maintenance settings](../../../../libs/memory/changes/src/maintenance/README.md), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
 
 ## How it connects

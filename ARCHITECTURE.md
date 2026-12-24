@@ -123,7 +123,8 @@ flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
   server -->|scope and requester| memory["Memory access"]
   server -->|page or fact| history["Memory history"]
-  server -->|prepares an assistant reply| recall["Memory Recall"]
+  server -->|private turn or Recall page| recall["Memory Recall"]
+  recall -->|checks private keys| isolation["Isolation"]
   recall -->|checks initial rights| permission
   recall -->|checks saved membership| people
   recall -->|checks the turn| conversations

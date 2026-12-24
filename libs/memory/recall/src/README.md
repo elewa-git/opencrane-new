@@ -9,7 +9,7 @@ the assistant received without putting the text in the proof.
 
 ## Main files
 
-- [Initial access and preview](initial/README.md) checks what a private turn may receive.
+- [Initial delivery](initial/README.md) prepares and releases private input once.
 - [recall-references.ts](recall-references.ts) loads the supporting records
   and checks the page position again after the last query.
 - [recall-references.types.ts](recall-references.types.ts) lists the fields read from each table.

@@ -321,7 +321,7 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/initial-delivery.ts": {
+  "libs/memory/recall/src/initial/delivery.ts": {
     "max-params": {
       "count": 2
     }

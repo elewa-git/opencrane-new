@@ -12,6 +12,8 @@ a fact. Check again before returning the preview.
 
 - [access.ts](access.ts) confirms membership and remembers the permissions
   checked for this load.
+- [delivery.ts](delivery.ts) records the selected revisions. It checks
+  the keys, turn and access again before handing over the text once.
 - [preview.ts](preview.ts) selects permitted preferences and pinned facts.
   It checks the size of the block the computer would receive.
 
@@ -20,6 +22,7 @@ a fact. Check again before returning the preview.
 [Server](../../../../../apps/server/src/memory/README.md) supplies the turn.
 [People](../../../../people/main/README.md) checks saved membership.
 [Permission](../../../../authz/main/README.md) checks current rights.
+[Isolation](../../../../isolation/main/README.md) checks the private keys.
 The preview alone cannot start a computer or call a tool.
 
 ## How to run or test it

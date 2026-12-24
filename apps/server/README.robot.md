@@ -7525,11 +7525,11 @@ Checks and limits: [build record](../../docs/process/p4-24-pr12h/README.robot.md
 
 ## Initial personal load gate repair
 
-Part of #97, PR #836. `prepareInitialMemory` accepts identity but no qualification objects.
-It reads the collector-owned file and current deployment measurements through
-`scripts/private-memory-qualification/deployment.ts`. Both complete qualifications are
-required. Saved membership precedes dependencies; command-local permissions and original
-access positions survive preparation. MemberAccessRefused remains decisive.
+[Initial delivery](../../libs/memory/recall/README.robot.md#initial-delivery)
+accepts the turn identity and refuses caller-supplied evidence of readiness.
+Check saved membership before the private keys and keep permission results
+only for this load. A confirmed membership removal takes priority over a
+failed permission request.
 See [the initial-load contract](../../docs/process/p4-15-pr5d/README.robot.md).
 Delivery remains disabled. Fresh-install native qualification: NOT RUN.
 

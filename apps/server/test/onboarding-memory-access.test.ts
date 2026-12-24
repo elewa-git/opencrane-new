@@ -8,7 +8,7 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { history } from '@opencrane/event-store';
 import { fga, fixture } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
-import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
+import { prepareInitialMemory } from '@opencrane/memory-recall/initial-delivery';
 import type { MemoryOptions } from '@opencrane/memory';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 

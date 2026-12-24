@@ -19,7 +19,8 @@ matches the saved events. Server supplies the private keys and the deadline.
 flowchart LR
   agent["Assistant"] --> gateway["Agent Gateway"]
   gateway -->|Recall| server["Server"]
-  server -->|selected facts and turn| recall["Memory Recall"]
+  server -->|page or private turn| recall["Memory Recall"]
+  recall -->|checks private keys| isolation["Isolation"]
   recall -->|checks membership| people["People"]
   recall -->|checks access| rights["Permission"]
   recall -->|checks the turn| chat["Conversations"]
@@ -44,6 +45,11 @@ flowchart LR
 
 ## Processes it handles
 
+**A private turn starts.** Server supplies the requester and the turn. Recall
+checks the keys and the person's access before choosing facts. It records
+the revisions and checks access again before releasing the text once.
+This path runs inside Server without a network request to a tool.
+
 **An assistant reads a page.** A saved delivery preference may depend on
 a previous address. The reader checks both records, even if only the
 preference fits on the page. It leaves unavailable facts out of the proof.
@@ -61,6 +67,7 @@ tests use the [Server test services](../../../apps/server/README.md#how-to-run-o
 nice -n 10 npm run typecheck -w @opencrane/memory-recall
 nice -n 10 npm test -- apps/server/test/memory-recall-proof.test.ts
 nice -n 10 npm test -- apps/server/test/recall-references.test.ts
+nice -n 10 npm test -- apps/server/test/memory-initial-delivery.test.ts
 ```
 
 ## Where to read more

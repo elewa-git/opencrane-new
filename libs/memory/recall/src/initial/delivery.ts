@@ -13,9 +13,9 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { scopeFor, type MemoryOptions } from '@opencrane/memory';
-import { initialMemoryAccess, refuseInitialMemory } from '@opencrane/memory-recall/initial-access';
+import { initialMemoryAccess, refuseInitialMemory } from './access.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
-import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
+import { turnMemoryPreview } from './preview.ts';
 import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const initialMemoryStepMs = 10_000;
@@ -24,6 +24,7 @@ type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'comput
   'generation' | 'conversation' | 'turn' | 'thread'>;
 type RecordEvent = z.infer<typeof memoryContextRecordedEventSchema>;
 
+/** Check that the private directory still belongs to the same deployment. */
 async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
   const current = await personalMemoryReadiness(options.keyDirectory);
   if (current.directoryId !== directoryId) {
@@ -31,6 +32,7 @@ async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
   }
   return current.confirm;
 }
+/** Describe the Recall permission to check locally before preparing a turn. */
 function requestFor(identity: Identity, scopeId: string) {
   const metadata = { threadId: identity.thread, callId: 'initial-memory',
     'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -41,6 +43,7 @@ function requestFor(identity: Identity, scopeId: string) {
     'mcp-protocol-version': '2026-07-28' };
   return parseMemoryRequest(JSON.stringify(request), headers);
 }
+/** Keep the actor and stream consistent for preparation and loading. */
 function recordEvent(silo: string, data: MemoryContextRecord) {
   const id = randomUUID();
   const input = serverEvent({ id, commandId: id, silo,
@@ -51,8 +54,10 @@ function recordEvent(silo: string, data: MemoryContextRecord) {
 }
 
 // Keep the selected text only in this live preparation; replay cannot recreate its consumer.
+/** Prepare private input for this turn and keep it in memory until release. */
 export async function prepareInitialMemory(options: MemoryOptions, identity: Identity,
   ...unexpectedArguments: unknown[]) {
+  /** Measure the whole preparation, including refusals. */
   function prepare() {
     return prepareInitialSelection(options, identity, unexpectedArguments);
   }
@@ -130,6 +135,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
   let consumed = false;
   let loadedProved = false;
   let releasing = false;
+  /** Measure the single attempt to record which revisions the turn received. */
   function load() {
     return measureMemoryOperation('initial_load', loadOnce);
   }
@@ -153,7 +159,9 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       return refuseInitialMemory(options, binding.requester, loadDeadline, error);
     }
   }
+  /** Measure the final checks and handover together. */
   function consume(consumer: (block: string) => void | Promise<void>) {
+    /** Keep the final permission check inside the measured release. */
     function release() {
       return consumeOnce(consumer);
     }
@@ -167,6 +175,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
       return refuseInitialMemory(options, binding.requester, releaseDeadline, refusal);
     }
     releasing = true;
+    /** Pass the private block to the consumer at most once. */
     function release() {
       const block = retainedBlock;
       // Consume immediately before handing text over. Lost consumer replies cannot resend.
@@ -196,6 +205,7 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
   return { load, consume };
 }
 
+/** Check the turn and access again before saving a preparation or a load. */
 async function appendInitialRecord(options: MemoryOptions, selection: Selection,
   event: RecordEvent, permissions: Awaited<ReturnType<typeof initialMemoryAccess>>,
   deadline: number, preparedId?: string) {
@@ -235,7 +245,9 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
     grantStream('mcp_server', 'memory'), grantStream('memory_read', scope.scopeId)];
   const authority = await decisionAuthorityFence(options.store, performance.now(), subjects,
     binding.requester, binding.assistant);
+  /** Check access within the time left for this operation. */
   function confirmAccess() {
+    /** Confirm that the same turn can still receive its input. */
     function confirm() {
       return confirmDecisionAccess(activity, authority, false);
     }
@@ -243,6 +255,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
   }
   const access = { include: authority.include, head: authority.head, deadline: authority.deadline };
   const fresh = Object.assign(confirmAccess, access);
+  /** Confirm that the same turn can still receive its input. */
   async function confirm() {
     await permissions.confirm();
     await requirePrivateKeys(options, keyDirectoryId);
@@ -271,6 +284,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
   await confirm();
 }
 
+/** Check the saved load, current rights and revisions before passing any text on. */
 async function confirmInitialRelease(options: MemoryOptions, selection: Selection,
   permissions: Awaited<ReturnType<typeof initialMemoryAccess>>, deadline: number,
   release: () => void | Promise<void>) {
@@ -287,6 +301,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
     activity.conversation, deadline, permissions);
   const parsed = requestFor(binding, scope.scopeId);
   const watched = new Set([`ownership-${binding.silo}`, `member-${binding.requester}`]);
+  /** Track every stream that can invalidate this release. */
   function include(...subjects: string[]) {
     for (const subject of subjects) {
       watched.add(subject);
@@ -333,6 +348,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
   }
 }
 
+/** Check the grants that apply to this person, assistant and scope. */
 async function initialReleaseAccess(options: MemoryOptions, selection: Selection,
   activity: Awaited<ReturnType<typeof approvalActivity>>, deadline: number,
   include: (...subjects: string[]) => void) {
@@ -344,11 +360,14 @@ async function initialReleaseAccess(options: MemoryOptions, selection: Selection
   const authority = await decisionAuthorityFence(options.store, started, subjects,
     binding.requester, binding.assistant, undefined, deadline);
   include(...subjects);
+  /** Include the same streams in the access check and the later change check. */
   function includeAccess(...subjects: string[]) {
     include(...subjects);
     authority.include(...subjects);
   }
+  /** Check access within the time left for this operation. */
   function confirmAccess() {
+    /** Confirm that the same turn can still receive its input. */
     function confirm() {
       return confirmDecisionAccess(activity, authority, false, true);
     }
@@ -358,6 +377,7 @@ async function initialReleaseAccess(options: MemoryOptions, selection: Selection
   return Object.assign(confirmAccess, access);
 }
 
+/** Check changes since the first read without waiting for unrelated chats. */
 async function releaseChanges(options: MemoryOptions, selection: Selection,
   accessSubjects: Set<string>, scopeRows: StoredEvent[], from: number,
   deadline: number) {
@@ -366,6 +386,7 @@ async function releaseChanges(options: MemoryOptions, selection: Selection,
   const computer = `computer-${binding.assistant}`;
   const memory = `scope-${scope.scopeId}`;
   const subjects = [...accessSubjects, conversation, computer, memory];
+  /** Keep conversation closures so ending a chat can prevent a release. */
   async function readChanges(subject: string) {
     const rows: StoredEvent[] = [];
     const includeCloses = subject === conversation;
