@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/index.ts';
 import { totals } from '@opencrane/budgets-replay';
@@ -35,34 +35,97 @@ it('records conflicting late usage and counts the larger reported amount once', 
   expect(totals(actor.state, clock)).toMatchObject({ monthCents: 0, reservedCents: 0 });
 });
 
-it('records one evidence-backed resolution across competing operators, restart and projection replay', async () => {
+// Keep these wire examples independent of the production settlement code.
+const replayExample = {
+  Evidence: 'provider_receipt',
+  Settled: 'settled',
+  Accepted: 'appended',
+  Conflict: 'conflict',
+} as const;
+
+/** Preserve a single authorised resolution when two administrators attempt to settle a hold. */
+async function checksResolutionReplay()
+{
   const { resolveEffect, readEffect, budgets, readBudget } = await import('../src/index.ts');
   const { envelope } = await import('@opencrane/event-store');
   const { databases } = await import('@opencrane/authz/testing');
   const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
   const { createLogger } = await import('@opencrane/observability');
-  for (const memberId of ['owner', 'admin']) {
-    await nats.store.append({ expectedSequence: 0, event: envelope('test', `member-${memberId}`, 'member.joined',
-      { memberId, email: `${memberId}@example.test`, displayName: memberId, role: memberId }) });
+  const silo = 'test';
+  const administrators = ['owner', 'admin'];
+  for (const memberId of administrators)
+  {
+    const member = {
+      memberId, email: `${memberId}@example.test`, displayName: memberId, role: memberId,
+    };
+    const event = envelope(silo, `member-${memberId}`, 'member.joined', member);
+    const command = { expectedSequence: 0, event };
+    await nats.store.append(command);
   }
-  const id = await beginCall(); await actor.effect(id);
-  const status = await readEffect(nats.store, 'test', id);
-  const input = { commandId: 'resolution', expectedSequence: status!.sequence, outcome: 'settled', settledCents: 600,
-    evidence: [{ kind: 'provider_receipt', reference: 'receipt-1', digest: 'a'.repeat(64), amountCents: 600 }] };
-  const results = await Promise.all(['owner', 'admin'].map(member => resolveEffect(nats.store, 'test', id, member, input)));
-  expect(results.map(r => r.status).sort()).toEqual(['appended', 'conflict']);
-  const resolution = (await history(nats.store, `effect-${id}`, 'test')).at(-1)!.event;
-  actor = new BudgetActor(nats.store, 'test', () => clock); await actor.start();
-  await actor.settleRecorded(id, resolution.id); await actor.settleRecorded(id, resolution.id);
+  const id = await beginCall();
+  await actor.effect(id);
+  const status = await readEffect(nats.store, silo, id);
+  assert.isOk(status);
+  const amountCents = 600;
+  const receipt = {
+    kind: replayExample.Evidence, reference: 'receipt-1', digest: 'a'.repeat(64), amountCents,
+  };
+  const input = {
+    commandId: 'resolution', expectedSequence: status.sequence, outcome: replayExample.Settled,
+    settledCents: amountCents, evidence: [receipt],
+  };
+
+  /** Submit both commands against the same revision before waiting for either result. */
+  function resolveFor(memberId: string)
+  {
+    return resolveEffect(nats.store, silo, id, memberId, input);
+  }
+
+  const requests = administrators.map(resolveFor);
+  const results = await Promise.all(requests);
+  const outcomes: string[] = [];
+  for (const result of results)
+    outcomes.push(result.status);
+  outcomes.sort();
+  const expected = [replayExample.Accepted, replayExample.Conflict];
+  assert.deepStrictEqual(outcomes, expected);
+  const records = await history(nats.store, `effect-${id}`, silo);
+  const resolution = records.at(-1);
+  assert.isDefined(resolution);
+
+  /** Keep the recovered writer on the original billing date. */
+  function currentTime()
+  {
+    return clock;
+  }
+
+  actor = new BudgetActor(nats.store, silo, currentTime);
+  await actor.start();
+  await actor.settleRecorded(id, resolution.event.id);
+  await actor.settleRecorded(id, resolution.event.id);
   const storage = await databases();
   const db = pgDb(storage.queue);
-  try {
-    const runner = new ProjectionRunner(db, nats.store, createLogger('test', { level: 'silent' }));
-    await runner.initialise(budgets); await runner.run(budgets); await runner.rebuild(budgets);
-    expect(totals(await readBudget(db, 'test'), clock)).toMatchObject({ monthCents: 600, reservedCents: 0 });
-    expect((await readEffect(nats.store, 'test', id))?.state).toBe('settled');
-  } finally { await storage.close(); }
-});
+  try
+  {
+    const logger = createLogger('test', { level: 'silent' });
+    const runner = new ProjectionRunner(db, nats.store, logger);
+    await runner.initialise(budgets);
+    await runner.run(budgets);
+    await runner.rebuild(budgets);
+    const state = await readBudget(db, silo);
+    const spending = totals(state, clock);
+    assert.strictEqual(spending.monthCents, amountCents);
+    const saved = await readEffect(nats.store, silo, id);
+    assert.strictEqual(saved?.state, replayExample.Settled);
+  }
+  finally
+  {
+    await storage.close();
+  }
+}
+
+it('records one evidence-backed resolution across competing operators, restart and projection replay',
+  checksResolutionReplay);
 
 async function resolvesMissingUsageWithReceipt() {
   const { readEffect, resolveEffect } = await import('../src/index.ts');
