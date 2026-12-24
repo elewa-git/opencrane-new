@@ -1,3 +1,4 @@
+/** @file Validate saved event metadata and payloads against the registered event type. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { validAddonEvent } from './addon-requests.ts';
 import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
@@ -31,10 +32,30 @@ import { getEventDefinition } from './event-lookup.ts';
 const typeFieldSchema = z.object({ type: z.string().min(1) });
 const schemas = new Map<string, z.ZodType<EventEnvelope>>();
 
+/** Distinguish an unrecognised event name from malformed data for a known event. */
 export type ParseEventByTypeResult =
-  | { readonly success: true; readonly event: EventEnvelope }
-  | { readonly success: false; readonly reason: 'unknown_event_type'; readonly type: string | undefined }
-  | { readonly success: false; readonly reason: 'invalid_event'; readonly error: z.ZodError };
+  | {
+      /** Confirm that the entire record passed the checks for its event type. */
+      readonly success: true;
+      /** Read the checked event, including its metadata and payload. */
+      readonly event: EventEnvelope;
+    }
+  | {
+      /** Stop before checking a payload whose schema could not be selected. */
+      readonly success: false;
+      /** Indicate a missing or unregistered event name. */
+      readonly reason: 'unknown_event_type';
+      /** Retain the supplied event name if it was a string. */
+      readonly type: string | undefined;
+    }
+  | {
+      /** Indicate that a registered event failed validation. */
+      readonly success: false;
+      /** Distinguish malformed data from a missing event definition. */
+      readonly reason: 'invalid_event';
+      /** Inspect the validation issues before deciding how to report the failure. */
+      readonly error: z.ZodError;
+    };
 
 /**
  * Validates a raw, untyped value as one specific kind of event.
@@ -74,6 +95,7 @@ export function parseEventByType(input: unknown): ParseEventByTypeResult {
   return { success: true, event };
 }
 
+/** Cache each definition’s validation rules while checking every incoming event afresh. */
 function schemaFor(definition: NonNullable<ReturnType<typeof getEventDefinition>>) {
   const cached = schemas.get(definition.type);
   if (cached) return cached;
@@ -117,6 +139,7 @@ function validReportBatch(event: EventEnvelope) {
   return event.report?.preceding === undefined || event.type === ComputerReportType.MessageDelta;
 }
 
+/** Choose the full record check when a Memory payload must match its event metadata. */
 function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
   switch (type) {
     case 'memory.written':
@@ -132,6 +155,7 @@ function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {
   }
 }
 
+/** Keep each MCP server change on the stream named by its server ID. */
 function validMcpIdentity(event: EventEnvelope): boolean {
   if (typeof event.data !== 'object' || event.data === null) {
     return false;
@@ -140,6 +164,7 @@ function validMcpIdentity(event: EventEnvelope): boolean {
   return typeof serverId === 'string' && event.subject === `mcp-${serverId}`;
 }
 
+/** Match a maintenance command to the member, source and scope that requested it. */
 function validMaintenanceBinding(event: EventEnvelope) {
   const fields = z.object({ scopeId: z.string(), scopeKind: z.string(), ownerId: z.string(),
     memberId: z.string() }).parse(event.data);
@@ -151,12 +176,14 @@ function validMaintenanceBinding(event: EventEnvelope) {
     typeof event.commandId === 'string';
 }
 
+/** Match the recorded scope to the subject of its event stream. */
 function matchingMaintenanceScope(event: EventEnvelope) {
   const fields = z.object({ scopeId: z.string() });
   const data = fields.parse(event.data);
   return event.subject === `scope-${data.scopeId}`;
 }
 
+/** Check that a side conversation request and its later results identify the right turn. */
 function validChildRequest(event: EventEnvelope) {
   if (event.type === 'conversation.child_activated') {
     return childActivatedEventSchema.safeParse(event).success;
@@ -171,6 +198,7 @@ function validChildRequest(event: EventEnvelope) {
     childRequestedEventSchema.safeParse(event).success;
 }
 
+/** Bind a domain policy change to its silo and the member who made it. */
 function validDomainPolicyEvent(record: EventEnvelope) {
   if (record.type === 'egress.domains_set') {
     const parsed = egressDomainsDataSchema.safeParse(record.data);

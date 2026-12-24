@@ -1,3 +1,4 @@
+/** @file Find the registered schema for a saved event or list the supported event names. */
 import type { EventDefinition } from './definition.ts';
 import { eventRegistry } from './registry.ts';
 

@@ -1,3 +1,4 @@
+/** @file Collect the event definitions used for validation, replay and catalogue checks. */
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ConversationEventType } from './chat-event-type.ts';
@@ -80,6 +81,7 @@ const maintenanceRecordedExample: MaintenanceRecord = {
   action: 'no_changes', reason: null,
 };
 
+/** Keep one definition and one valid example for each event in the published catalogue. */
 export const eventRegistry: readonly EventDefinition[] = [
   memoryContextEvent,
   ...childRequestEvents,
