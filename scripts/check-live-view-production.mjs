@@ -9,7 +9,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright';
 import { WebSocketServer } from 'ws';
 import { startWebServer } from '../infra/dev-stack/web-server.mjs';
-import { rfbHandshake } from './rfb-fixture.mjs';
+import { rfbHandshake, viewerAdmission } from './rfb-fixture.mjs';
 
 const execute = promisify(execFile);
 
@@ -65,9 +65,11 @@ function connectDesktop(socket) {
   socket.send(version);
 }
 
-function admitViewer(_request, response) {
+/** Let the production viewer reach the simulated desktop with a complete reply. */
+function admitViewer(_request, response)
+{
   response.writeHead(200, { 'content-type': 'application/json' });
-  response.end('{"ticket":"fixture-ticket"}');
+  response.end(JSON.stringify(viewerAdmission));
 }
 
 function viewerState() {
