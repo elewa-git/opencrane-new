@@ -76,14 +76,35 @@ how much could be spent. It does not show what was charged.
 
 ## How to run or test it
 
-Run from the repository root. The write limit tests use an in-process clock.
+Run from the repository root. The [write limit tests](../../../apps/server/test/memory-write-admission.test.ts)
+use an in-process clock.
 The wider [Server tests](../../../apps/server/README.md#how-to-run-or-test-it)
 need local services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory-changes
-nice -n 10 npm test -- apps/server/test/memory-write-admission.test.ts
+nice -n 10 npx vitest run apps/server/test/memory-write-admission.test.ts
 nice -n 10 npm test -- apps/server/test/memory.test.ts
+```
+
+The same member cannot reserve two writes to one scope at once.
+This example exercises the queue without saving a fact. Release the place
+even if the check fails. The [save command](src/commands.ts) already manages
+its own place.
+
+```ts
+import { rejects } from 'node:assert/strict';
+import { acquireMemoryWrite, MemoryBusy } from '@opencrane/memory-changes';
+
+const release = await acquireMemoryWrite('demo', 'jo', 'personal');
+try
+{
+  await rejects(acquireMemoryWrite('demo', 'jo', 'personal'), MemoryBusy);
+}
+finally
+{
+  release();
+}
 ```
 
 ## Where to read more

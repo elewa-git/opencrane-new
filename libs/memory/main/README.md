@@ -21,13 +21,13 @@ Each caller supplies its own connections. The package runs no service or job.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|requester, scope or signed tool request| memory["Shared Memory"]
-  models["Models and nightly worker"] -->|check revisions| memory
-  conversations["Conversations"] -->|rebuild facts for a turn| memory
-  memory -->|check membership and grants| people["People and Permission"]
-  memory -->|read saved events| log["Event Store · NATS JetStream"]
-  memory -->|look up owners and keys| pg["Projections · PostgreSQL"]
-  memory -->|record outcome and timing| logs["Structured logs"]
+  server["apps/server<br/>member and tool requests"] -.-> memory["libs/memory/main<br/>access and revisions"]
+  models["libs/models<br/>loaded fact checks"] -.-> memory
+  conversations["libs/conversations<br/>saved turn history"] -.-> memory
+  memory -.-> people["libs/people<br/>group membership"]
+  memory -.-> authz["libs/authz<br/>applied grants"]
+  memory -.-> log["libs/event-store<br/>saved events"]
+  memory -->|looks up scope owners| pg["PostgreSQL<br/>group and assistant tables"]
 ```
 
 ## What it is responsible for
@@ -59,14 +59,27 @@ flowchart LR
 
 ## How to run or test it
 
-Run these commands from the repository root with the [test services](README.robot.md)
+Run these commands from the repository root with the [test services](README.robot.md#tests)
 available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
-nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts
-nice -n 10 npm test -- libs/models/main/test/memory-context.test.ts
+nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts libs/models/main/test/memory-context.test.ts
 nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
+```
+
+Use the signed-in member’s ID to find their personal scope. Deriving an ID
+does not grant access. [Server](../../../apps/server/src/memory/routes.ts)
+checks the rights before reading any text.
+
+```ts
+import { scopeAccess, scopeFor, type MemoryOptions } from '@opencrane/memory';
+
+export function personalRights(options: MemoryOptions, memberId: string)
+{
+  const scope = scopeFor(options.silo, 'person', memberId);
+  return scopeAccess(options, memberId, scope);
+}
 ```
 
 ## Where to read more
