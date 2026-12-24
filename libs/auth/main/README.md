@@ -37,6 +37,8 @@ flowchart LR
 - Send a person to Zitadel and check its sign-in response, including the signed
   email and whether Zitadel verified it.
 - Keep personal tool sign-in handoffs, signed-in sessions and sign-ins in progress in encrypted cookies.
+- [Read the session](src/request-session.ts) for a browser request. The route checks
+  membership and whether a write came from the expected website.
 - Check that the person belongs to this [silo](../../../GLOSSARY.md#silo)'s organisation
   and has signed in recently enough for a sensitive action.
 - Keep return links on the same website and end the Zitadel browser session at sign-out.

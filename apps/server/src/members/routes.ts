@@ -1,7 +1,9 @@
+/** @file Handle requests to join the organisation using a saved invitation. */
+
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import {
   isOrganisationSession,
-  readSessionCookie,
+  sessionFor,
   type AuthConfig,
 } from '@opencrane/auth';
 import type { Query } from '@opencrane/projections';
@@ -14,10 +16,9 @@ export interface MembershipOptions {
   now?: () => Date;
 }
 
-export function sessionFor(request: FastifyRequest, config: AuthConfig, now: Date) {
-  return readSessionCookie(config, request.headers.cookie, now)?.session;
-}
+export { sessionFor };
 
+/** Accept an invitation after checking the browser session and the target organisation. */
 export function registerMemberRoutes(app: FastifyInstance, config: AuthConfig, options?: MembershipOptions): void {
   const routeOptions = { bodyLimit: 1024 };
   app.post('/members/join', routeOptions, acceptInvitation);

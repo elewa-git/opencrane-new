@@ -18,6 +18,7 @@ lifetime of signed tokens.
   [details saved when sign-in began](oidc-client.types.ts).
 - [`return-to.ts`](return-to.ts) checks where the browser may go after signing in.
 - [`session.ts`](session.ts) reads and protects the signed-in session.
+- [request-session.ts](request-session.ts) selects a session from the request cookies.
 - [`tokens.ts`](tokens.ts) issues and verifies short-lived access tokens.
 
 ## How it connects
