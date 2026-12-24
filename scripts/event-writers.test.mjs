@@ -63,3 +63,99 @@ function checkShadowedHelper() {
 }
 
 test('ignores another function with the same name as a supplied helper', checkShadowedHelper);
+
+const decisionImport = "import { DecisionEventType } from '@opencrane/events-decisions';";
+const renamedImport = "import { DecisionEventType as Decision } from '@opencrane/events-decisions';";
+
+/** Read a single writer so a missing or duplicate result fails even when its name is correct. */
+function recordedType(code)
+{
+  const results = eventWriters('record.ts', code);
+  expect(results).toHaveLength(1);
+  return results[0].type;
+}
+
+/** Follow named imports and local aliases through both event builders. */
+function namedChoices()
+{
+  const direct = decisionImport + 'envelope(silo, subject, DecisionEventType.Recorded, data);';
+  const alias = renamedImport + 'serverEvent({ type: Decision.ToolDispatchRecorded, data });';
+  const recorded = recordedType(direct);
+  const dispatched = recordedType(alias);
+  expect(recorded).toBe('decision.recorded');
+  expect(dispatched).toBe('tool.dispatch_recorded');
+}
+
+test('reads the event name from a direct or renamed Decisions import', namedChoices);
+
+/** Check both sides of a choice even when the writer assigned it before the call. */
+function conditionalChoice()
+{
+  const body = `
+    function record(flag) {
+      const type = flag ? Decision.Recorded : Decision.Missing;
+      return envelope(silo, subject, type, data);
+    }`;
+  const results = eventWriters('record.ts', renamedImport + body);
+  expect(results).toHaveLength(2);
+  expect(results[0].type).toBe('decision.recorded');
+  expect(results[1].type).toBe('unresolved Decision.Missing');
+}
+
+test('keeps an invalid alternative visible beside the imported event name', conditionalChoice);
+
+/** Neither the local spelling nor a matching field proves the value came from Decisions. */
+function refuseLookalikes()
+{
+  const body = 'envelope(silo, subject, Decision.Recorded, data);';
+  const choices = [
+    "import { DecisionEventType as Decision } from 'somewhere-else';",
+    "import { DecisionRoute as Decision } from '@opencrane/events-decisions';",
+    "import type { DecisionEventType as Decision } from '@opencrane/events-decisions';",
+    "import { type DecisionEventType as Decision } from '@opencrane/events-decisions';",
+    "import * as Decision from '@opencrane/events-decisions';",
+    "import Decision from '@opencrane/events-decisions';",
+    "const Decision = { Recorded: 'decision.recorded' };",
+    '',
+  ];
+  for (const imports of choices)
+  {
+    const result = recordedType(imports + body);
+    expect(result).toBe('unresolved Decision.Recorded');
+  }
+}
+
+test('leaves other modules, values and erased imports unresolved', refuseLookalikes);
+
+/** Check lexical scope where the writer uses the value, including a nested block. */
+function localShadows()
+{
+  const body = 'envelope(silo, subject, Decision.Recorded, data);';
+  const functions = [
+    'function record(Decision) { ' + body + ' }',
+    'function record() { const Decision = other; ' + body + ' }',
+    'function record() { { const Decision = other; ' + body + ' } }',
+    'function record({ Decision }) { ' + body + ' }',
+  ];
+  for (const writer of functions)
+  {
+    const result = recordedType(renamedImport + writer);
+    expect(result).toBe('unresolved Decision.Recorded');
+  }
+}
+
+test('does not borrow a named import through a shadowing declaration', localShadows);
+
+/** Inherited keys and non-literal choices must remain visible to the owner check. */
+function unrecognisedKeys()
+{
+  const choices = ['Decision.Missing', 'Decision.toString', 'Decision[choice]'];
+  for (const choice of choices)
+  {
+    const body = 'envelope(silo, subject, ' + choice + ', data);';
+    const result = recordedType(renamedImport + body);
+    expect(result).toBe('unresolved ' + choice);
+  }
+}
+
+test('keeps missing, inherited and dynamic keys unresolved', unrecognisedKeys);
