@@ -1,3 +1,4 @@
+/** @file Check each group change against current membership and saved group history. */
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';

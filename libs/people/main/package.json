@@ -16,6 +16,7 @@
     "./invitation-access": "./src/membership/invitations/invitation-access.ts",
     "./invitations": "./src/membership/invitations/invitations.ts",
     "./join": "./src/membership/invitations/join.ts",
+    "./groups": "./src/membership/groups/groups.ts",
     "./inventory": "./src/membership/inventory/inventory.ts",
     "./read-counts": "./src/membership/inventory/read-counts.ts",
     "./roles": "./src/membership/roles.ts",

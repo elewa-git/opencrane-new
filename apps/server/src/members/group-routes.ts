@@ -1,3 +1,4 @@
+/** @file Connect group reads and changes to the current organisation session. */
 import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
@@ -8,7 +9,8 @@ import { history } from '@opencrane/event-store';
 import { readGroups } from '@opencrane/projections';
 import type { GroupOptions } from '@opencrane/people';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
+import { readActiveMember, GroupRefused } from '@opencrane/people';
+import { groupCommand, GroupConflict } from '@opencrane/people/groups';
 
 export function registerGroupRoutes(
   app: FastifyInstance, config: AuthConfig, options?: GroupOptions,
