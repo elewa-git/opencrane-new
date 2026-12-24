@@ -255,11 +255,6 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/turns/bridge.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "libs/memory/changes/src/commands.ts": {
     "max-params": {
       "count": 2
