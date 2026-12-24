@@ -12,7 +12,7 @@ import { BudgetActor } from '../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { applyBudget, budgetSummary, emptyBudget } from '@opencrane/budgets-replay';
-import { BudgetChoiceRefused } from '@opencrane/budgets-choices/scope';
+import { BudgetChoiceRefused } from '@opencrane/budgets-choices/refusal';
 import { configureBudget } from '../src/budgets/budget-config.ts';
 import { loadPage } from '@opencrane/budgets-choices';
 

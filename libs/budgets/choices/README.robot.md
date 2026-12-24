@@ -32,7 +32,8 @@ the positions that must still be current. Only a saved default payer equal
 to `installation-default` can skip the group check. Read budget history
 before the caller starts the two-second write access check.
 
-`respondBudgetRefusal` sends a safe response on the caller's existing HTTP
+`respondBudgetRefusal` from `@opencrane/budgets-choices/refusal` sends a safe
+response on the caller's existing HTTP
 connection. A stale choice returns 422, lost permission 403, an invalid
 command 400 and other failures 503. The caller retains the cause.
 

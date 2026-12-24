@@ -1,15 +1,10 @@
-/** @file Check the selected payer before a signed budget change and return safe refusals. */
+/** @file Check the selected payer before the writer saves a signed budget change. */
 
-import type { ServerResponse } from 'node:http';
-import { z } from 'zod';
-
-import { CommandAccessRefused } from '@opencrane/auth';
 import { history, type EventStore } from '@opencrane/event-store';
 import { budgetCeilingSet, budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { MemberAccessRefused } from '@opencrane/people';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
-import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 
 import { readBudgetResource } from './budget-resource.ts';
@@ -18,41 +13,6 @@ import type { ChoiceKind } from './budget-resource.types.ts';
 const installationDefaultPayer = 'installation-default';
 const spendingChoiceUnavailable = 'Spending choice unavailable';
 const payerHistoryTimeoutMs = 10_000;
-
-/** Let an authorised administrator pick another payer when the original choice is unavailable. */
-export class BudgetChoiceRefused extends Error
-{}
-
-/** Distinguish a stale spending choice from a command that has lost access. */
-function budgetRefusal(error: Error)
-{
-  if (error instanceof BudgetChoiceRefused)
-  {
-    const body = {
-      status: BudgetChoiceRefusal.Refused,
-      reason: BudgetChoiceRefusal.PayerUnavailable,
-    };
-    return { statusCode: 422, body };
-  }
-  let statusCode = 503;
-  if (error instanceof CommandAccessRefused)
-  {
-    statusCode = 403;
-  }
-  else if (error instanceof z.ZodError)
-  {
-    statusCode = 400;
-  }
-  return { statusCode, body: { status: BudgetChoiceRefusal.Refused } };
-}
-
-/** Send a refusal without exposing signed claims or internal validation errors. */
-export function respondBudgetRefusal(response: ServerResponse, error: Error)
-{
-  const refusal = budgetRefusal(error);
-  response.writeHead(refusal.statusCode);
-  response.end(JSON.stringify(refusal.body));
-}
 
 /** Collect the resource revisions that must remain current until the budget is saved. */
 export async function budgetScope(store: EventStore, silo: string, raw: UnverifiedCommand)

@@ -702,7 +702,7 @@ Caller membership and OpenFGA permissions are checked before this reply. Lost
 Owner/Admin access still returns 403. A malformed command returns 400. An
 unexpected failure returns 503 even if the actor throws a value that is not
 an Error. [The private route](../admission/decision-internal.ts) preserves a
-Zod validation failure and passes the error to [budget-scope.ts](../../../../budgets/choices/src/budget-scope.ts).
+Zod validation failure and passes the error to [refusal.ts](../../../../budgets/choices/src/refusal.ts).
 Only a stale choice can add a reason to the refusal body.
 
 ## Native request cost and dispatch (P4-11 PR 2g; Part of #93)
