@@ -1,7 +1,7 @@
 /** @file List the organisation’s tool connections, add-on requests and web access settings. */
 
 import { AddonRequestsComponent } from '../elements/requests/addon-requests.component';
-import { WebDomainsComponent } from './web-domains.component';
+import { WebDomainsComponent } from './web/web-domains.component';
 import {
   ChangeDetectionStrategy, Component, type OnDestroy, type OnInit,
 } from '@angular/core';

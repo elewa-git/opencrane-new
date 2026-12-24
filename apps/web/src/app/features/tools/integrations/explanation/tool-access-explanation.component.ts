@@ -3,8 +3,8 @@ import {
 } from '@angular/core';
 import type {
   MemberAccessSource, MemberGrantStatus,
-} from '../../../../../state/people/members/members.types';
-import { ToolAccessExplanationStore } from '../../../../../state/tools/access/tool-access-explanation.store';
+} from '../../../../../../state/people/members/members.types';
+import { ToolAccessExplanationStore } from '../../../../../../state/tools/access/tool-access-explanation.store';
 
 const reasonText: Record<string, string> = {
   missing_requester_grant: 'This person needs access to this integration.',

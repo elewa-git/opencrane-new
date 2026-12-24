@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { egressDomainsCommandSchema } from '@opencrane/protocol';
-import { fixtureElement } from '../../../../../test/support/fixture-element';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { WebDomainsComponent } from './web-domains.component';
 
 async function savesAndClearsDomains() {

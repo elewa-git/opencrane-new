@@ -32,10 +32,11 @@ when the result is uncertain.
 | File | What it does |
 | --- | --- |
 | [Register](integration-register.component.ts) and [details](details/README.md) | Draw the list, details, tool comparison and publication status. |
+| [Web access](web/README.md) | Review and change the domains allowed for web requests. |
 | [Access notice](../elements/integrations-access-lost.component.ts) | Show a refusal when permission ends. |
 | [Review](review/README.md) | Confirm the current settings and audience. |
 | [Review and publication](../../../../../state/tools/README.md) | Compare tools, keep command references and check saved results. |
-| `tool-access-explanation.component.*`, [setup steps](../elements/steps/add-flow-steps.component.ts) | Explain access and show progress through setup. |
+| [Access explanation](explanation/README.md), [setup steps](../elements/steps/add-flow-steps.component.ts) | Explain access and show progress through setup. |
 
 ## How it connects
 
