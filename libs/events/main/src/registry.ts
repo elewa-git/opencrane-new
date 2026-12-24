@@ -57,7 +57,11 @@ import { budgetEvents } from './budget-events.ts';
 import { event, type EventDefinition } from './definition.ts';
 import { bridgeEvents } from './bridge-events.ts';
 import { identityEvents } from './identity-events.ts';
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import {
+  approvalDecidedDataSchema,
+  approvalExpiredDataSchema,
+  approvalUsedDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,
   messagePostedDataSchema,
@@ -334,7 +338,7 @@ export const eventRegistry: readonly EventDefinition[] = [
       durationMs: 75, outcome: 'not_dispatched', evidence: 'connection_refused',
     }),
   event('approval.retry_requested', 'approval', 'The requester authorised the unchanged request again.',
-    data.approvalExpiredDataSchema, { approvalId: 'appr_1' }),
+    approvalExpiredDataSchema, { approvalId: 'appr_1' }),
   event(
     'tool.approval_requested',
     'approval',
@@ -363,7 +367,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     'approval.expired',
     'approval',
     'An approval timed out before anyone decided it.',
-    data.approvalExpiredDataSchema,
+    approvalExpiredDataSchema,
     { approvalId: 'appr_1' },
   ),
   event('approval.cancelled', 'approval', 'The logical turn or reviewed binding closed, or takeover cancelled unused consent.',
@@ -372,7 +376,7 @@ export const eventRegistry: readonly EventDefinition[] = [
     'approval.used',
     'approval',
     'A single-use approval was consumed by its matching retry.',
-    data.approvalUsedDataSchema,
+    approvalUsedDataSchema,
     { approvalId: 'appr_1', permitId: 'permit_1' },
   ),
   event(

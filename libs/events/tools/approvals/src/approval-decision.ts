@@ -1,4 +1,4 @@
-/** @file Check a member's saved decision to approve or reject a tool call. */
+/** @file Check a tool approval when a member decides, it expires or a permit uses it. */
 import { z } from 'zod';
 
 import { id } from '@opencrane/events-fields';
@@ -21,3 +21,9 @@ export const approvalDecidedDataSchema = z.strictObject({
   decidedBy: id,
   reason: explanation.optional(),
 });
+
+/** Check the approval named by an expiry or a request to retry the same call. */
+export const approvalExpiredDataSchema = z.object({ approvalId: id }).strict();
+
+/** Require the permit that used the approval so it cannot be applied to another call. */
+export const approvalUsedDataSchema = z.object({ approvalId: id, permitId: id }).strict();

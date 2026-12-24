@@ -10,7 +10,7 @@ Leave the decision to cancel to the caller.
 
 ## Main files
 
-[approval-decision.ts](approval-decision.ts) checks the choice made by a member.
+[approval-decision.ts](approval-decision.ts) checks a member’s choice, expiry and use.
 [approval-decision.types.ts](approval-decision.types.ts) derives the saved fields from that check.
 [approval-cancellation.ts](approval-cancellation.ts) defines the reason values, their check and the
 record that holds it.

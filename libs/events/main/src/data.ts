@@ -313,10 +313,6 @@ export const toolApprovalRequestedDataSchema = z.object({
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
 
-export const approvalExpiredDataSchema = z.object({ approvalId: id }).strict();
-
-export const approvalUsedDataSchema = z.object({ approvalId: id, permitId: id }).strict();
-
 export const effectUncertainDataSchema = z
   .object({ permitId: id, computerId: id, reason: z.enum(['settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure']) })
   .strict();

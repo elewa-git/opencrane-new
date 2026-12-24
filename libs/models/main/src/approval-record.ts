@@ -1,6 +1,9 @@
 /** @file Rebuild what a person can see about a tool approval from its saved history. */
-import { ApprovalChoice, approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
-import { approvalUsedDataSchema } from '@opencrane/events';
+import {
+  ApprovalChoice,
+  approvalDecidedDataSchema,
+  approvalUsedDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { ApprovalCard } from '@opencrane/protocol';

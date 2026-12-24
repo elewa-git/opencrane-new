@@ -92,7 +92,6 @@ export { childResultPublishedDataSchema } from './child-publication.ts';
 export { egressCloseSchema, egressObservationSchema, egressObservationId }
   from './egress-observation.ts';
 
-export { approvalUsedDataSchema } from './data.ts';
 
 export { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 

@@ -4,9 +4,11 @@ import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { RoutineState } from '@opencrane/events';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
-import { approvalUsedDataSchema,
-  toolApprovalRequestedDataSchema } from '@opencrane/events';
+import {
+  approvalDecidedDataSchema,
+  approvalUsedDataSchema,
+} from '@opencrane/events-tools-approvals/decision';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { history } from '@opencrane/event-store';
 import { foldCompanyConnection } from './company-bearer.ts';
