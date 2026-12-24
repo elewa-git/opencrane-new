@@ -9,14 +9,14 @@ import * as crypto from 'node:crypto';
 import { encodeSession, type SessionData } from '@opencrane/auth';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore, history, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { lifecycleHandlers } from '@opencrane/computers';
 import type { EventEnvelope } from '@opencrane/events/envelope';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { BudgetActor, modelGrantHandler } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSeedHandler } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
@@ -427,7 +427,7 @@ async function replaysOwnerGrants()
     }
     assert.equal(assistants.length, 1);
     const assigned = expect(assistants[0]?.data);
-    assigned.toMatchObject({ kind: 'personal', ownerId: owner });
+    assigned.toMatchObject({ kind: AssistantKind.Personal, ownerId: owner });
     for await (const { event } of nats.store.readStream('grant-*')) await auth.handler.handle(event, db);
     for (const model of models) {
       if (model.retired)
