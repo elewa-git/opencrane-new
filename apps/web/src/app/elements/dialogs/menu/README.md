@@ -23,7 +23,7 @@ focus when the menu closes.
 
 ## How to run or test it
 
-Run the [workspace navigation checks](../../../features/conversations/workspace/navigation.spec.ts)
+Run the [workspace navigation checks](../../../features/conversations/workspace/panel/navigation.spec.ts)
 from the repository root. Check the arrow keys and closing the menu.
 
 ```sh

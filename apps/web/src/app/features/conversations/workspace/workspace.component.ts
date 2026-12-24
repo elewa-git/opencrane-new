@@ -20,7 +20,7 @@ import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
 import { MemoryFreeNoticeComponent } from './memory/memory-free-notice.component';
 import { MemoryPanelComponent } from '../../memory/memory-panel.component';
-import { movePanelTab } from './panel-tab-keyboard';
+import { movePanelTab } from './panel/panel-tab-keyboard';
 import {
   ChangeDetectionStrategy, Component, ElementRef, HostListener, afterEveryRender,
   computed, effect, inject,
@@ -89,8 +89,8 @@ const sessionStatusLabels = {
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
-    './workspace.component.css', '../markdown/transcript.css', './panel.css', './activity/tool-details.css',
-    './approval-header.css',
+    './workspace.component.css', '../markdown/transcript.css', './panel/panel.css', './activity/tool-details.css',
+    './panel/approval-header.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

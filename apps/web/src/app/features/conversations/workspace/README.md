@@ -177,7 +177,7 @@ Browse [all website pages and shared controls](../../../README.md).
 ## How to run or test it
 
 The workspace tests cover [files and screenshots](workspace.component.spec.ts),
-[activity and stopping a turn](workspace-activity.spec.ts),
+[activity and stopping a turn](panel/workspace-activity.spec.ts),
 [session recovery and sending](session/workspace-session.spec.ts) and
 [history and reconnection](session/workspace-history.spec.ts). They share a
 [test browser](../../../../../test/support/workspace-capture.ts). Each suite
@@ -191,7 +191,7 @@ Run the workspace checks from the repository root. The
 attachments through the real page.
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='app/features/conversations/workspace/*.spec.ts' \
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/conversations/workspace/**/*.spec.ts' \
   --include='../state/conversations/private-reply.spec.ts' \
   --include='../state/conversations/session-configuration.spec.ts'
 ```

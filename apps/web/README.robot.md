@@ -2094,7 +2094,7 @@ A shared chat reader may be outside the group that pays for the work.
 `PayingGroupName` clears the previous name before reading `GET /api/chat/groups/:id`.
 A 403 here hides the group details. The label says **Paying group: Not available.**
 The transcript and live viewer keep their own access checks. A 401 still clears the chat.
-The session never displays the group id. [navigation tests](src/app/features/conversations/workspace/navigation.spec.ts) checks these cases
+The session never displays the group id. [navigation tests](src/app/features/conversations/workspace/panel/navigation.spec.ts) checks these cases
 and verifies that a 401 or 403 on chat history still closes the viewer.
 The display receipt under `docs/process/screen-p4-6-catchup` records intercepted
 read failure, reconnect and unavailable-link screens at 1280 and 390 pixels.

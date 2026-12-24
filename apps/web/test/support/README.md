@@ -54,5 +54,5 @@ Only the tests replace the browser's network calls.
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='app/features/conversations/workspace/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/conversations/workspace/**/*.spec.ts'
 ```

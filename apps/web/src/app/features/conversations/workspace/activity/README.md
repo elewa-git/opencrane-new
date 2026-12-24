@@ -21,7 +21,7 @@ show any outstanding decision.
 ## How to run or test it
 
 Run the [activity line checks](tool-activity-line.component.spec.ts) for keyboard
-access and recorded refusals. The workspace checks cover focus
+access and recorded refusals. The [panel checks](../panel/README.md) cover focus
 when opening the same call from Activity.
 
 ```sh

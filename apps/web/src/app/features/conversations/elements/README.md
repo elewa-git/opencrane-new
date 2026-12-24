@@ -28,5 +28,5 @@ keeps the original request so the member can check a lost reply.
 Run the keyboard tests and the close checks in the workspace from the repository root.
 
 ```sh
-nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/elements/*.spec.ts' --include='src/app/features/conversations/workspace/workspace*.spec.ts'
+nice -n 10 npm test -w apps/web -- --watch=false --include='src/app/features/conversations/elements/*.spec.ts' --include='src/app/features/conversations/workspace/**/workspace*.spec.ts'
 ```

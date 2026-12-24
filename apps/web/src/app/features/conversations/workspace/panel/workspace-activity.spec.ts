@@ -1,13 +1,13 @@
 import { assert } from 'vitest';
 import { chatRowSchema, type ApprovalCard } from '@opencrane/protocol';
-import { ChatSession } from '../../../../../state/conversations/chat-session';
-import type { WorkspacePost } from '../../../../../test/support/workspace-capture.types';
-import { closePanelDialog, openPanelDialog } from '../../../../../test/support/dialog-fixture';
-import { appendedChatResponse } from '../../../../../test/support/workspace-message';
+import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
+import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
+import { appendedChatResponse } from '../../../../../../test/support/workspace-message';
 import {
   installWorkspaceBrowser, createCaptureWorkspace, sendConversationRow, toolRows,
   runningToolRows, sendConversationReady,
-} from '../../../../../test/support/workspace-capture';
+} from '../../../../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
 
