@@ -6,16 +6,16 @@ import {
 } from '@angular/core';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { EffectState } from '@opencrane/protocol-models-spending/values';
-import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
+import { OverlayPanelComponent } from '../../../../../elements/dialogs/overlay-panel.component';
 import {
   monthPeriod, utcDateTime,
-} from '../../../../../state/models/spending/effects/effect-rules';
-import { EffectResolutionStore } from '../../../../../state/models/spending/effects/effect-resolution.store';
-import { EffectEvidenceListComponent } from './effect-evidence-list.component';
-import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { money } from '../../../../../state/models/spending-money';
+} from '../../../../../../../state/models/spending/effects/effect-rules';
+import { EffectResolutionStore } from '../../../../../../../state/models/spending/effects/effect-resolution.store';
+import { EffectEvidenceListComponent } from '../evidence/effect-evidence-list.component';
+import { GrainLoaderComponent } from '../../../../../elements/status/loaders/grain-loader.component';
+import { money } from '../../../../../../../state/models/spending-money';
 import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
-  from '../../../../../state/models/spending/spending.types';
+  from '../../../../../../../state/models/spending/spending.types';
 
 /** Connect the selected permit, evidence and confirmation to the spending page. */
 @Component({

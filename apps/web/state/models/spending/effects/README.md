@@ -15,7 +15,7 @@ store](effect-resolution.store.ts) follows the draft and any outstanding decisio
 ## How it connects
 
 The [Spending store](../spending.store.ts) supplies the selected call. The [review
-drawer](../../../../src/app/features/models/spending/effect-resolution-drawer.component.ts)
+drawer](../../../../src/app/features/models/spending/effects/resolution/effect-resolution-drawer.component.ts)
 collects a decision and its evidence.
 
 ## How to run or test it

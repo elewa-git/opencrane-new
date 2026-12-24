@@ -14,8 +14,8 @@ import { ChatGptConnectionComponent } from '../../account/elements/connection/ch
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { BudgetLimitEditorComponent } from './limits/budget-limit-editor.component';
-import { EffectResolutionDrawerComponent } from './effect-resolution-drawer.component';
-import { HeldEffectsListComponent } from './held-effects-list.component';
+import { EffectResolutionDrawerComponent } from './effects/resolution/effect-resolution-drawer.component';
+import { HeldEffectsListComponent } from './effects/held-effects-list.component';
 import { MoneyCardComponent } from './elements/money/money-card.component';
 
 /** Keep the selected charge review alongside the organisation’s current spending. */

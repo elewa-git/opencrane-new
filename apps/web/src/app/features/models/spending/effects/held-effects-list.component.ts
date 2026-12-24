@@ -2,10 +2,10 @@
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../state/models/spending/effects/effect-rules';
-import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+import { GrainLoaderComponent } from '../../../../elements/status/loaders/grain-loader.component';
+import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../../state/models/spending/effects/effect-rules';
+import { SpendingReadState } from '../../../../../../state/models/spending/spending.types';
 
 /** Let the member choose one pending call to check or retry the list after a failure. */
 @Component({

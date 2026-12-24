@@ -3,8 +3,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { ObservationOutcome } from '@opencrane/protocol-models-spending/values';
-import { resolutionWord } from '../../../../../state/models/spending/effects/effect-rules';
-import { money } from '../../../../../state/models/spending-money';
+import { resolutionWord } from '../../../../../../../state/models/spending/effects/effect-rules';
+import { money } from '../../../../../../../state/models/spending-money';
 
 /** Present observations alongside the recorded outcome and any conflicting evidence. */
 @Component({
