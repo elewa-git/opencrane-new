@@ -41,34 +41,95 @@ export type ScreenshotCreator = Exclude<FileCreator, typeof FileCreator.Assistan
 
 /** Keep a saved file id or the original command needed to check an uncertain reply. */
 export type CaptureState =
-  | { phase: typeof CapturePhase.Idle }
-  | { phase: typeof CapturePhase.Saving; commandId: string }
-  | { phase: typeof CapturePhase.Saved; fileId: string; repeated: boolean }
-  | { phase: typeof CapturePhase.Rejected; fileId: string; answeredAt: string }
-  | { phase: typeof CapturePhase.Failed; commandId: string; answeredAt: string; sameKeyRetry: boolean }
-  | { phase: typeof CapturePhase.AccessChanged; answeredAt: string; signIn: boolean }
   | {
-    phase: typeof CapturePhase.Unknown; commandId: string; startedAt: string;
-    checkedAt?: string; checkFailedAt?: string;
+    /** Allow a fresh capture in the current conversation. */
+    phase: typeof CapturePhase.Idle;
+  }
+  | {
+    /** Wait for Server before starting another capture. */
+    phase: typeof CapturePhase.Saving;
+    /** Identify the in-flight request. */
+    commandId: string;
+  }
+  | {
+    /** Report the saved screenshot. */
+    phase: typeof CapturePhase.Saved;
+    /** Find the saved image in the conversation. */
+    fileId: string;
+    /** Explain when Server returned a screenshot the member already knew about. */
+    repeated: boolean;
+  }
+  | {
+    /** Stop after a scan refusal. */
+    phase: typeof CapturePhase.Rejected;
+    /** Match the saved refusal when Server returned a reference. */
+    fileId: string;
+    /** Show when the browser received the refusal. */
+    answeredAt: string;
+  }
+  | {
+    /** Explain that Server did not save the screenshot. */
+    phase: typeof CapturePhase.Failed;
+    /** Keep the original request reference for a permitted retry. */
+    commandId: string;
+    /** Record when the browser received the failure. */
+    answeredAt: string;
+    /** Permit a retry with the same reference only after a recoverable failure. */
+    sameKeyRetry: boolean;
+  }
+  | {
+    /** Stop offering captures while access is uncertain. */
+    phase: typeof CapturePhase.AccessChanged;
+    /** Show when Server refused access. */
+    answeredAt: string;
+    /** Prompt for sign-in only if the session ended. */
+    signIn: boolean;
+  }
+  | {
+    /** Check Files before repeating a request that may already have succeeded. */
+    phase: typeof CapturePhase.Unknown;
+    /** Preserve the original reference to avoid creating a second file. */
+    commandId: string;
+    /** Reject status replies from a previous uncertain capture. */
+    startedAt: string;
+    /** Allow a repeat only once Files has been read successfully. */
+    checkedAt?: string;
+    /** Explain when the latest Files check failed without granting a retry. */
+    checkFailedAt?: string;
   };
 
 /** Explain the current capture and whether the member can safely try again. */
-export interface CaptureViewModel {
+export interface CaptureViewModel
+{
+  /** Choose the shared notice that matches this request. */
   kind: PresentationState;
+  /** Summarise what the member can do now. */
   message: string;
+  /** Explain recovery and include the original reference where needed. */
   detail: string;
+  /** Use the saved capture time when a matching attachment exists. */
   evidenceAt?: string;
+  /** Report the time of a refusal or failure separately from capture time. */
   timestamp?: string;
+  /** Allow a retry only after a recoverable failure. */
   safeToRetry: boolean;
+  /** Offer the original command after checking an uncertain reply. */
   repeatAvailable: boolean;
 }
 
 /** Describe the computer and dimensions taken from a saved screenshot attachment. */
-export interface ScreenshotFacts {
+export interface ScreenshotFacts
+{
+  /** Name the computer the member was watching. */
   computerId: string;
+  /** Identify the running instance of that computer. */
   generation: number;
+  /** Give the capture time recorded with the saved attachment. */
   capturedAt: string;
+  /** Show the horizontal size in pixels. */
   width: number;
+  /** Show the vertical size in pixels. */
   height: number;
+  /** Show the number of bytes in the saved image. */
   size: number;
 }
