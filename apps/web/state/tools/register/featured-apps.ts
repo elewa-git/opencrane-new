@@ -1,3 +1,5 @@
+/** @file Match featured app shortcuts and logos to the tools available to a member. */
+
 import type { MyTool } from '@opencrane/protocol';
 
 const names = ['Microsoft 365', 'Odoo', 'Google Workspace', 'Slack', 'Notion', 'GitHub', 'Linear'];

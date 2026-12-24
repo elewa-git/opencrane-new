@@ -1,10 +1,14 @@
+/** @file Load and filter the administrator’s list of integrations. */
+
 import { computed, signal } from '@angular/core';
 import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
 import { needsAttention, needsReview } from './integration-filters';
 
+/** Choose the full register, integrations needing attention or those awaiting review. */
 export type Tab = 'all' | 'attention' | 'review';
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
 
+/** Keep the latest permitted rows and describe the results of a search. */
 export class IntegrationRegisterStore {
   private readonly rowsValue = signal<IntegrationRow[]>([]);
   private readonly selectedTabValue = signal<Tab>('all');
@@ -13,17 +17,25 @@ export class IntegrationRegisterStore {
   private readonly searchValue = signal('');
   private readonly hasShownProtectedContentValue = signal(false);
 
+  /** List the integrations returned by the last successful read. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Choose the subset to search before matching the text. */
   readonly selectedTab = this.selectedTabValue.asReadonly();
+  /** Tell the page whether to show results, progress, a retry or an access refusal. */
   readonly loadState = this.loadStateValue.asReadonly();
+  /** Date the last successful load so the page can identify older results. */
   readonly loadedAt = this.loadedAtValue.asReadonly();
+  /** Keep the search text the administrator entered. */
   readonly search = this.searchValue.asReadonly();
   private readonly hasShownProtectedContent = this.hasShownProtectedContentValue.asReadonly();
+  /** Identify integrations that need another review. */
   readonly needsReview = needsReview;
   private readonly attention = computed(this.attentionRows.bind(this));
   private readonly reviews = computed(this.reviewRows.bind(this));
   private readonly tabRows = computed(this.selectedRows.bind(this));
+  /** Show rows matching both the selected tab and the search text. */
   readonly visibleRows = computed(this.filteredRows.bind(this));
+  /** Describe the result count for screen reader users. */
   readonly announcement = computed(this.announcementText.bind(this));
 
   private readonly request = new AbortController();

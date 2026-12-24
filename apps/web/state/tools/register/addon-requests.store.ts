@@ -1,3 +1,5 @@
+/** @file Track requests for new tools from submission through the administrator’s decision. */
+
 import { signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
@@ -5,6 +7,7 @@ import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
 
 type ReviewedTool = { serverId: string; name: string };
 
+/** Keep a member’s own requests separate from the organisation’s review queue. */
 export class AddonRequestsStore {
   private readonly request = new AbortController();
   private readonly edited = signal(false);
@@ -18,12 +21,19 @@ export class AddonRequestsStore {
   private readonly accessLostValue = signal(false);
   private readonly messageValue = signal('');
 
+  /** List the requests the current role may see. */
   readonly rows = this.rowsValue.asReadonly();
+  /** Offer the reviewed tools an administrator can link to a request. */
   readonly tools = this.toolsValue.asReadonly();
+  /** Show the form while a member prepares a request. */
   readonly showForm = this.showFormValue.asReadonly();
+  /** Prevent duplicate submissions while a request is in progress. */
   readonly busy = this.busyValue.asReadonly();
+  /** Prefill the app selected from the member’s shortcuts. */
   readonly suggestion = this.suggestionValue.asReadonly();
+  /** Hide the queue after a refusal removes access. */
   readonly accessLost = this.accessLostValue.asReadonly();
+  /** Explain the current request or the result of the last action. */
   readonly message = this.messageValue.asReadonly();
 
   /** Read the current role and let the form choose where to put focus. */

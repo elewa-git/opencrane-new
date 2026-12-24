@@ -1,3 +1,5 @@
+/** @file Find integration rows that need attention or a review of changed tools. */
+
 import type { IntegrationRow } from '@opencrane/protocol';
 
 /** Choose the statuses that ask the administrator to check a server. */
