@@ -39,7 +39,11 @@ let runner: ProjectionRunner;
 let directory: string;
 let chat: NonNullable<Parameters<typeof buildServer>[1]>['chat'];
 let counter = 0;
-export type AuthorisedFixtureOptions = Pick<AppendEventOptions, 'subject' | 'type'> & { data: EventPayload };
+type AuthorisedFixtureOptions = {
+  subject: AppendEventOptions['subject'];
+  type: AppendEventOptions['type'];
+  data: EventPayload;
+};
 
 async function appendAndAuthorise(options: AuthorisedFixtureOptions) {
   const { subject, type, data } = options;
@@ -62,7 +66,12 @@ async function appendAndAuthorise(options: AuthorisedFixtureOptions) {
 function memberId(_silo: string, _issuer: string, sub: string) {
   return Promise.resolve(sub);
 }
-function request(method: 'GET' | 'POST', url: string, payload?: unknown, sub = 'owner') {
+type ChatRequest =
+  | { id: string; conversationId: string; assistantId: string }
+  | { id: string; text: string }
+  | { id: string; stopTurnId: string };
+
+function request(method: 'GET' | 'POST', url: string, payload?: ChatRequest, sub = 'owner') {
   const headers = {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: sessionCookie(config, { sub, orgId: 'org-test',
