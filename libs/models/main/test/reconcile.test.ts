@@ -1,5 +1,6 @@
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
+import { readBudget } from '../src/budgets/budget-read.ts';
 import { BudgetActor } from '../src/index.ts';
 import { totals } from '@opencrane/budgets-replay';
 import { priceTableId } from '@opencrane/models-pricing';
@@ -46,7 +47,7 @@ const replayExample = {
 /** Preserve a single authorised resolution when two administrators attempt to settle a hold. */
 async function checksResolutionReplay()
 {
-  const { resolveEffect, readEffect, budgets, readBudget } = await import('../src/index.ts');
+  const { resolveEffect, readEffect, budgets } = await import('../src/index.ts');
   const { envelope } = await import('@opencrane/event-store');
   const { databases } = await import('@opencrane/authz/testing');
   const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
