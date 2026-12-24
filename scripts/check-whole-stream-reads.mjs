@@ -1,3 +1,4 @@
+/** @file Count whole-stream reads and reject changes that cannot be traced to the base revision. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -6,6 +7,7 @@ import {
   budgetMigrationFile, movedCompanyChoice, movedCatalogueRead, movedImageCheck,
 } from './whole-stream-moves.mjs';
 import { movedToolAccess } from './catalogue-grant-move.mjs';
+import { permissionReads } from './permission-moves.mjs';
 import { movedCommandSchema } from './whole-stream-contracts.mjs';
 import { baseCommit, readAtBase, mustNotRise } from './ci/baseline.mjs';
 
@@ -419,12 +421,15 @@ function compareWithBase(baseline, program) {
   validateBaseline(before);
   const removed = removedFiles(before);
   const problems = [];
+  const permissions = permissionReads(before.known, baseline.known, removed, problems);
   for (const paths of rebuildFiles) {
     const problem = compareRebuild(paths, before.rebuild, baseline.rebuild);
     if (problem) problems.push(problem);
   }
   for (const [file, count] of Object.entries(baseline.known)) {
     if (!Object.hasOwn(before.known, file)) {
+      if (permissions.has(file))
+        continue;
       if (assistantReadTransfer(file, count, before, baseline)) continue;
       if (movedToolAccess(file, count, before.known, baseline.known))
         continue;

@@ -1,3 +1,4 @@
+/** @file Check that a structural move preserves each recorded read and its access checks. */
 import { existsSync, readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
@@ -126,7 +127,7 @@ const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
 const eventExports = 'libs/events/main/src/index.ts';
 
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
-function hasStatement(file, expected) {
+export function hasStatement(file, expected) {
   if (!existsSync(file)) return false;
   const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest);
   for (const statement of source.statements) {
