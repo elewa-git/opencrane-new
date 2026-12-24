@@ -15,15 +15,18 @@ import type {
   ModelAccessCandidatesResponse,
 } from '@opencrane/protocol-models-access/types';
 import { knownLabel } from '../../../presentation';
-import { GranteeKind, GrantProjection, type TaskRouting } from '../requests/provider.types';
+import { GrantProjection, type TaskRouting } from '../requests/provider.types';
 import { isGranted, taskNames } from '../table/model-usage';
 import {
-  AccessPhase, GrantAction, GrantOperation, GrantRefusal, type AccessOutcome, type AccessReply,
+  AccessPhase, type AccessOutcome,
   type AccessWriteReply, type Command, type Edit, type Grantee, type Kind, type Pending,
 } from './model-access.types';
 import {
   clearStoredCommands, readStoredCommand, removeStoredCommand, storeCommand,
 } from './model-access-recovery';
+import {
+  GranteeKind, GrantAction, GrantOperation, GrantRefusal, type AccessReply,
+} from '../../../access/grant.types';
 
 const reasons: Record<string, string> = {
   model_unavailable: 'This model is no longer available for this change.',

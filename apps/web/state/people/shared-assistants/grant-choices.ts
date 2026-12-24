@@ -2,7 +2,8 @@
 
 import type { SharedAssistantGrant } from '@opencrane/protocol-agents-shared/types';
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
-import { GrantRelation, GrantResource } from '../people.types';
+import { GrantRelation } from '../people.types';
+import { GrantResource } from '../../access/resource.types';
 
 /** Offer each active model and each group tool grant for use at most once. */
 export function mapGroupGrants(

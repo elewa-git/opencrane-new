@@ -13,6 +13,9 @@ Angular signals tell the screen when a value changes.
 
 ## Main files
 
+[Grant choices](access/README.md) name the resources, recipients and actions
+shown by the directory and access editors.
+
 [Dialog focus](dialogs/README.md) remembers which button should receive focus when
 a nested dialog closes. Each dialog has its own store.
 

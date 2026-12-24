@@ -49,6 +49,8 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
 
+[Resource choices](../access/resource.types.ts) identify what each grant covers.
+
 [Protocol](../../../../libs/protocol/people/members/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation

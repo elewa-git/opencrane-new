@@ -6,11 +6,12 @@ import { ModelAccessEditorComponent } from '../model-access-editor.component';
 import {
   ProviderSetupAccessStore,
 } from '../../../../../../../state/models/providers/access/setup/provider-setup-access.store';
-import { GranteeKind, ProviderKind, type ProviderRow } from '../../../../../../../state/models/providers/requests/provider.types';
+import { ProviderKind, type ProviderRow } from '../../../../../../../state/models/providers/requests/provider.types';
 import {
-  AccessPhase, GrantAction, type AccessOutcome,
+  AccessPhase, type AccessOutcome,
 } from '../../../../../../../state/models/providers/access/model-access.types';
 import { formatTime, providerFacts } from '../../../../../../../state/models/providers/setup/provider-display';
+import { GranteeKind, GrantAction } from '../../../../../../../state/access/grant.types';
 
 const grantAdded = '✓';
 const grantRemoved = 'Removed';

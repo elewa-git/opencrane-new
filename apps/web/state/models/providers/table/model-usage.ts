@@ -1,7 +1,8 @@
 /** @file Explain who may use a model and which tasks or assistants depend on it. */
 
 import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
-import { GrantState, type TaskRouting } from '../requests/provider.types';
+import { type TaskRouting } from '../requests/provider.types';
+import { GrantState } from '../../../access/grant.types';
 
 /** Count only grants that currently give access. */
 export function isGranted(row: ModelAccessResponse['grants'][number]): boolean

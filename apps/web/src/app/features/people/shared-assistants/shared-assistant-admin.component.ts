@@ -9,12 +9,13 @@ import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
-  accessChangedMessage, GrantResource, PeopleNotice,
+  accessChangedMessage, PeopleNotice,
 } from '../../../../../state/people/people.types';
 import { PendingStage, type SharedAssistantView }
   from '../../../../../state/people/shared-assistants/shared-assistant-admin.types';
 import { SharedAssistantAdminStore }
   from '../../../../../state/people/shared-assistants/shared-assistant-admin.store';
+import { GrantResource } from '../../../../../state/access/resource.types';
 
 /** Connect the assistant form and review dialog to the group draft. */
 @Component({

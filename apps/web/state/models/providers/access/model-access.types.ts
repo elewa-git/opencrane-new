@@ -1,18 +1,11 @@
 /** @file Describe how a model grant moves from recipient selection to confirmation. */
 
 import {
-  modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessResponseSchema,
+  modelAccessCommandSchema, modelAccessResponseSchema,
   type modelAccessWriteReplySchema,
 } from '@opencrane/protocol-models-access';
 import { z } from 'zod';
-
-/** A failed read or malformed reply still needs its original status code for recovery. */
-export type AccessReply<T> = {
-  /** Preserve the HTTP status even if the body could not be read. */
-  code: number;
-  /** Supply a reply only when it passed the requested check. */
-  data: T | undefined;
-};
+import { GrantRefusal } from '../../../access/grant.types';
 
 /** Accept a complete grant receipt or just the status and optional reason. */
 export type AccessWriteReply = z.infer<typeof modelAccessWriteReplySchema>;
@@ -51,14 +44,6 @@ export type AccessOutcome = {
   phase: AccessPhase;
 };
 
-/** Recognise only the two responses that can safely end or repeat a submission. */
-export const GrantRefusal = {
-  /** The server could confirm that nothing was removed. */
-  NoEffect: 'no_effect',
-  /** The server could confirm that the write was unavailable. */
-  Unavailable: 'unavailable',
-} as const;
-
 /** Decide whether each editor can save, retry or check the original command. */
 export const AccessPhase = {
   /** The admin can choose a person, group or assistant. */
@@ -85,17 +70,6 @@ export const AccessPhase = {
 
 /** Report the result for one recipient independently of other models in setup. */
 export type AccessPhase = typeof AccessPhase[keyof typeof AccessPhase];
-
-/** Use the action names accepted by the grant command. */
-export const GrantAction = modelAccessCommandSchema.shape.action.enum;
-
-/** Check the saved event against the requested grant or removal. */
-export const GrantOperation = {
-  /** The person, group or assistant gained access. */
-  Given: modelAccessReceiptSchema.shape.operation.enum['grant.given'],
-  /** A previous grant was revoked. */
-  Revoked: modelAccessReceiptSchema.shape.operation.enum['grant.revoked'],
-} as const;
 
 const recoveryFields = z.object({
   modelId: modelAccessResponseSchema.shape.modelId,

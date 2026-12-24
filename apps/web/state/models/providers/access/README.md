@@ -15,6 +15,7 @@ another change.
 
 ## How it connects
 
+The [grant choices](../../../access/README.md) name actions and saved operations.
 The [grant contracts](../../../../../../libs/protocol/models/access/README.md)
 check replies before the store updates the page. The [access
 editor](../../../../src/app/features/models/providers/access/model-access-editor.component.ts)

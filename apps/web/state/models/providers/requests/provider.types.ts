@@ -10,12 +10,6 @@ import {
 /** Use the same provider names as the checked registry. */
 export const ProviderKind = providerSchema.shape.provider.enum;
 
-/** Distinguish an assistant’s own grant from the member’s or the group’s. */
-export const GranteeKind = modelAccessGrantSchema.shape.granteeKind.enum;
-
-/** Count only current grants when showing the audience of a model. */
-export const GrantState = modelAccessGrantSchema.shape.state.enum;
-
 /** A recorded grant can still be waiting for the access list to update. */
 export const GrantProjection = modelAccessGrantSchema.shape.projection.enum;
 

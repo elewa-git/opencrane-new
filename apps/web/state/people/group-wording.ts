@@ -1,8 +1,9 @@
 /** @file Check proposed group names and format membership and access labels. */
 
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
-import { GrantResource, GrantRelation, MembershipSource } from './people.types';
+import { GrantRelation, MembershipSource } from './people.types';
 import type { Grant } from './groups/group-detail.types';
+import { GrantResource } from '../access/resource.types';
 
 /** Explain where an administrator can manage this membership. */
 export function sourceLabel(source: GroupRow['membershipSource']): string

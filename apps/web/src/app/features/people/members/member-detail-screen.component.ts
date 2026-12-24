@@ -12,13 +12,14 @@ import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-foc
 import { checkTimeLabel } from '../../../../../state/presentation';
 import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
 import {
-  GrantResource, MembershipSource,
+  MembershipSource,
 } from '../../../../../state/people/people.types';
 import {
   AccessState, GrantSource, MemberRole, RemovalState, RoleChangeState, roleWithArticle,
   type Departure, type Detail, type MemberAccessSource, type MemberGrantStatus,
 } from '../../../../../state/people/members/members.types';
 import { MemberDetailStore } from '../../../../../state/people/members/member-detail.store';
+import { GrantResource } from '../../../../../state/access/resource.types';
 
 const unnamedGroup = 'a group';
 const unavailableSection = 'Another part of access could not be checked';

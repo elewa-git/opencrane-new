@@ -11,10 +11,11 @@ import {
   modelBindingsSchema as bindingsSchema,
 } from '@opencrane/protocol-models-providers/model-usage';
 import {
-  GranteeKind, GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
+  GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
 } from '../requests/provider.types';
 import { isGranted, taskNames } from './model-usage';
 import { BindingState, Denial, type Assistant, type Binding, type Details } from './model-table.types';
+import { GranteeKind } from '../../../access/grant.types';
 
 /** Keep one table’s permissions and assistant checks together until its visit ends. */
 export class ModelTableStore

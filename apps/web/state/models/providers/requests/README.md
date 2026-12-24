@@ -15,6 +15,8 @@ rows](provider.types.ts) describe what each operation needs.
 
 ## How it connects
 
+[Shared grants](../../../access/README.md) describe recipients and existing permissions.
+
 The [provider page](../provider-page.store.ts) and [chat store](../chat/provider-chat.store.ts)
 supply the active connection and request. Protocol defines the replies.
 
