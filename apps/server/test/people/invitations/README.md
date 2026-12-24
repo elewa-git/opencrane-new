@@ -17,6 +17,8 @@ the assistant choice before the invited person joins.
   request and permission checks.
 - [Invitation requests](invitations.test.ts) cover creation, renewal and
   the status of earlier commands.
+- [Invitation history](issuing/README.md) checks what survives a retry or
+  a change of reviewer and explains the shared Server setup.
 - [Joining](member-joined.test.ts) checks the signed-in account, saved
   membership and receipt after a retry.
 
