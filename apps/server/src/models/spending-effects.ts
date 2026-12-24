@@ -1,17 +1,14 @@
 import { spendingEffectsContinuation as continuation, SpendingEffectsRestart as SpendingRestart }
   from '@opencrane/models';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { BudgetPageOptions as ReadOptions } from '@opencrane/models';
 import { readSpendingEffects } from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { spendingEffectsQuerySchema, spendingEffectsResponseSchema,
   type SpendingEffectsQuery, type SpendingEffectsResponse } from '@opencrane/protocol';
-import type { Query } from '@opencrane/projections';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '../members/routes.ts';
-
-type ReadOptions = IntegrationOptions & { store: EventStore; modelDb: Query };
 
 export function registerSpendingEffects(app: FastifyInstance, config: AuthConfig,
   options?: IntegrationOptions) {

@@ -1,4 +1,4 @@
-import type { BudgetChoiceOptions as ReadOptions } from './budget-choices.types.ts';
+import type { BudgetPageOptions as ReadOptions } from './budget-page.types.ts';
 import { readBudget } from './budget-read.ts';
 import { readBudgetResource } from './budget-resource.ts';
 import type { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';

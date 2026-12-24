@@ -7,6 +7,7 @@ export { continuation as spendingEffectsContinuation, SpendingRestart as Spendin
 export { continuation as currentEffectsContinuation, SpendingRestart as CurrentEffectsRestart }
   from './budgets/accounting/current-effects-cursor.ts';
 export { privateCallers } from './admission/private-callers.ts';
+export type { BudgetPageOptions } from './budgets/budget-page.types.ts';
 export { loadPage as readBudgetChoices } from './budgets/budget-choices.ts';
 export { budgetChange } from './budgets/budget-change.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
