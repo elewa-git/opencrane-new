@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from './members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { readRoutineMetadata } from './routine-read.ts';
 import { readRoutineRuns, routineRunsQuery } from './routine-runs.ts';
 import { ConversationListChanged } from '@opencrane/conversations';

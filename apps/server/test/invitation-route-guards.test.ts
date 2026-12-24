@@ -31,7 +31,7 @@ function sessionFor() {
   return routeMocks.session;
 }
 async function routesModule(importOriginal: ImportOriginal) {
-  const routes = await importOriginal<typeof import('../src/members/routes.ts')>();
+  const routes = await importOriginal<typeof import('@opencrane/auth/request-session')>();
   return { ...routes, sessionFor };
 }
 async function modelsModule(importOriginal: ImportOriginal) {
@@ -40,7 +40,7 @@ async function modelsModule(importOriginal: ImportOriginal) {
 }
 vi.mock('@opencrane/people/invitation-access', accessModule);
 vi.mock('@opencrane/people/invitations', invitationsModule);
-vi.mock('../src/members/routes.ts', routesModule);
+vi.mock('@opencrane/auth/request-session', routesModule);
 vi.mock('@opencrane/people', modelsModule);
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });

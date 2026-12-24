@@ -14,7 +14,7 @@ import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from '@opencrane/people/read-counts';
 import { memberReadFailure } from './read-failure.ts';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 const parameters = z.object({ memberId: recordIdSchema.optional() });
 

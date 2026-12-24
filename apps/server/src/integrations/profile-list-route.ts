@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { ConversationListChanged } from '@opencrane/conversations';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools';
 
 const id = recordIdSchema;

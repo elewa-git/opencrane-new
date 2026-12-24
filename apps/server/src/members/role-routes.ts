@@ -4,7 +4,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import type { GroupOptions } from '@opencrane/people';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { removalCommand, removalStatus, RemovalConflict } from '@opencrane/people/removal';
 import { roleCommand, roleStatus, roleParams, RoleConflict } from '@opencrane/people/roles';
 

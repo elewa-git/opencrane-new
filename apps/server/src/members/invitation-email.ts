@@ -3,7 +3,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { invitationEmailInputSchema, invitationEmailSchema } from '@opencrane/protocol';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { invitationActor, InvitationAccessUnavailable } from '@opencrane/people/invitation-access';
 
 export function registerInvitationEmail(app: FastifyInstance, config: AuthConfig,

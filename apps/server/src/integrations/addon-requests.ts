@@ -15,7 +15,7 @@ import {
 } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import type { AddonSubmission, Catalogue } from './addon-requests.types.ts';
 
 const emptyQuery = z.strictObject({});

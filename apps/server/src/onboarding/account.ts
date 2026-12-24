@@ -9,7 +9,7 @@ import type { MemberAccount } from '@opencrane/people';
 import { memberCandidate } from '@opencrane/conversations/member-session';
 import { MemberRefusal, requireMember } from '../members/guard.ts';
 import { memberReadFailure } from '../members/read-failure.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { SurveyConflict, SurveyUnknown } from '@opencrane/agents';
 import { surveyHistory } from '@opencrane/agents';
 import type { OnboardingOptions } from './options.ts';

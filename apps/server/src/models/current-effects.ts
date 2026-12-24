@@ -7,7 +7,7 @@ import { readCurrentEffectsPage as loadPage, CurrentEffectsRestart as SpendingRe
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { currentEffectsQuerySchema, currentEffectsResponseSchema } from '@opencrane/protocol';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 /** Register the organisation route for the latest charges. */
 export function registerCurrentEffects(app: FastifyInstance, config: AuthConfig,

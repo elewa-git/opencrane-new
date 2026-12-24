@@ -7,7 +7,7 @@ import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import { personalConnectionNeeds } from '@opencrane/tools';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 const queryFields = { assistantId: recordIdSchema };
 const queryObject = z.object(queryFields);

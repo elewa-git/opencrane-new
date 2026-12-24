@@ -14,7 +14,7 @@ import { readOriginalCallStatus } from '@opencrane/tools';
 import { currentAuthority } from '@opencrane/authz';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import type { ChatOptions } from './routes.ts';
 import { updateLiveStatus, approvalRequestEvents, approvalRetryStatus }
   from '@opencrane/tools-approvals/requests';

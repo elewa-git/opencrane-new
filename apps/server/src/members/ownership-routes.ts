@@ -8,7 +8,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { currentMembership, currentOwnershipMembership, ownershipSubject } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import type { GroupOptions } from '@opencrane/people';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { ownershipAccess, ownershipStatusAccess, ownershipCommand, ownershipReceipt,
   OwnershipConflict, OwnershipRefused } from '@opencrane/people/ownership';
 

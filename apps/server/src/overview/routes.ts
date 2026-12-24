@@ -7,7 +7,7 @@ import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import type { Query } from '@opencrane/projections';
 import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { buildOverview, type OverviewName, type OverviewPriority,
   type OverviewRow, type OverviewSource } from './rows.ts';
 

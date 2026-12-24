@@ -6,7 +6,7 @@ import { changePersonalConnection }
 import { MemberAccessRefused } from '@opencrane/people';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { sameOrigin } from '../members/guard.ts';
 import { invalidBody } from './instance-routes.ts';
 

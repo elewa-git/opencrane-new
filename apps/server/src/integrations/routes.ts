@@ -25,7 +25,7 @@ import { isOrganisationSession, type AuthConfig, type tokenIssuer } from '@openc
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { connectMcpCatalogue, connectMemberFeed } from '@opencrane/projections';
 import type { IntegrationsResponse } from '@opencrane/protocol';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 export interface IntegrationOptions {
   silo: string;

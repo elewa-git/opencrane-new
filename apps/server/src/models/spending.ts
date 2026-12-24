@@ -7,7 +7,7 @@ import { readSpendingCallsPage as loadPage, SpendingCallsRestart as SpendingRest
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { spendingCallsQuerySchema, spendingCallsResponseSchema } from '@opencrane/protocol';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 /** Register the organisation route for call costs. */
 export function registerSpending(app: FastifyInstance, config: AuthConfig,

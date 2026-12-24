@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { AuthorityApplying } from '@opencrane/people';
 import { mapComputerRows, type ComputerDbRow } from '@opencrane/projections';
 import type { ChatOptions } from '../chat/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, GroupConflict, GroupRefused } from '@opencrane/people';
 import { change, visibleAssistant } from '@opencrane/agents-shared/reads';
 import { createSharedAssistant } from '@opencrane/agents';

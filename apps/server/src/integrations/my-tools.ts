@@ -7,7 +7,7 @@ import { myToolsSchema, type MyTool, type IntegrationRow } from '@opencrane/prot
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { GroupOptions } from '@opencrane/tools';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { logPersonalConnectionFailure, personalConnectionRefusal }
   from './personal-connection-failure.ts';
 import { connectionSetup, logConfigurationUnavailable, personalConnectionMethod } from '@opencrane/tools';

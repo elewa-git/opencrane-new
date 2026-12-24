@@ -11,7 +11,7 @@ import type { Client } from 'minio/dist/esm/minio.mjs';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';
 import type { ChatOptions } from '../chat/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
 import { uploadFile, uploadLimit as limit } from '@opencrane/files-submission/upload';

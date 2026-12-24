@@ -7,7 +7,7 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { readGroups } from '@opencrane/projections';
 import type { GroupOptions } from '@opencrane/people';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { readActiveMember, groupCommand, GroupConflict, GroupRefused } from '@opencrane/people';
 
 export function registerGroupRoutes(

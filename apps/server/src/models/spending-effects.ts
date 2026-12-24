@@ -7,7 +7,7 @@ import { readSpendingEffectsPage as loadPage, SpendingEffectsRestart as Spending
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { spendingEffectsQuerySchema, spendingEffectsResponseSchema } from '@opencrane/protocol';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 /** Register the organisation route for the history of saved effects. */
 export function registerSpendingEffects(app: FastifyInstance, config: AuthConfig,

@@ -9,7 +9,7 @@ import { history } from '@opencrane/event-store';
 import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol';
 import { z } from 'zod';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import type { ChatOptions } from './routes.ts';
 
 const parameters = z.object({ conversationId: idSchema });

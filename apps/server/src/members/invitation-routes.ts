@@ -6,7 +6,7 @@ import type { InvitationEmailOptions } from '@opencrane/people/invitation-access
 import { invitationActor, InvitationAccessUnavailable,
   type InvitationAccount } from '@opencrane/people/invitation-access';
 import { recordMemberRefusal } from '@opencrane/people';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { invitationCommand, invitationStatus, invitationChange, InvitationConflict } from '@opencrane/people/invitations';
 
 export function registerInvitations(app: FastifyInstance, config: AuthConfig,

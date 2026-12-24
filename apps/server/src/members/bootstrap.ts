@@ -4,7 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { z } from 'zod';
 import { readBootstrapToken } from '../bootstrap-token.ts';
-import { sessionFor, type MembershipOptions } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
+import type { MembershipOptions } from './routes.ts';
 
 const inputSchema = z.object({ token: z.string().min(1).max(128), displayName: z.string().trim().min(1).max(200),
   email: z.email().max(254) }).strict();

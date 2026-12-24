@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readActiveMember } from '@opencrane/people';
 import { memoryHttpFailure } from './http-failure.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
 import { remember, readCommand, changeParams, reconcileCommands } from '@opencrane/memory-changes/commands';

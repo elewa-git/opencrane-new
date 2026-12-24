@@ -10,7 +10,7 @@ import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '
 import { currentMembership } from '@opencrane/people';
 import { readAccountingProgress } from '@opencrane/models';
 import { readMembershipProgress } from '@opencrane/people';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { chatAccess, isChatRefused } from '@opencrane/conversations/access';
 
 export interface AuditOptions {

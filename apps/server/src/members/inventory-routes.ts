@@ -7,7 +7,7 @@ import { currentMembership } from '@opencrane/people';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol';
 import type { GroupOptions } from '@opencrane/tools';
 import { extendToolAvailability } from '@opencrane/tools';
-import { sessionFor } from './routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 
 const parameters = z.object({ memberId: recordIdSchema }).strict();

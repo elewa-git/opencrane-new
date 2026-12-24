@@ -4,7 +4,7 @@ import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
 import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { IntegrationOptions } from '../integrations/routes.ts';
-import { sessionFor } from '../members/routes.ts';
+import { sessionFor } from '@opencrane/auth/request-session';
 
 /** Serve the groups and assistants an administrator may choose for a spending limit. */
 export function registerBudgetChoices(app: FastifyInstance, config: AuthConfig,

@@ -16,8 +16,6 @@ export interface MembershipOptions {
   now?: () => Date;
 }
 
-export { sessionFor };
-
 /** Accept an invitation after checking the browser session and the target organisation. */
 export function registerMemberRoutes(app: FastifyInstance, config: AuthConfig, options?: MembershipOptions): void {
   const routeOptions = { bodyLimit: 1024 };
