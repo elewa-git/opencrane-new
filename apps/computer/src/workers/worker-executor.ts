@@ -2,7 +2,7 @@
 
 import { Transform, type TransformCallback } from 'node:stream';
 import { record } from '../codex/http.ts';
-import { workerRequest } from './worker-request.ts';
+import { workerRequest } from './requests/worker-request.ts';
 
 /** Withhold registrations while worker execution is disabled. */
 function noRegistration() { return undefined; }

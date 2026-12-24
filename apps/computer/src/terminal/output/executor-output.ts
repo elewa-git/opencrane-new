@@ -4,7 +4,7 @@ import { terminalOutputFilter } from './terminal-output-filter.ts';
 import { StringDecoder } from 'node:string_decoder';
 import { record } from '../../codex/http.ts';
 import { outputTail, terminalCommandLimit, type ExecutorCommandOutput,
-  type ExecutorOutputBatch } from './terminal-output.ts';
+  type ExecutorOutputBatch } from './history/terminal-output.ts';
 
 type Command = {
   owner: symbol;

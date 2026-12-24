@@ -11,7 +11,7 @@ sequences before showing text to the viewer.
 
 - [terminal-mirror.ts](terminal-mirror.ts) tracks the visible commands and their completion.
 - [terminal-output-filter.ts](terminal-output-filter.ts) filters the output stream for display.
-- [terminal-output.ts](terminal-output.ts) associates output with the current process.
+- [Command history](history/README.md) limits how much output the desktop keeps.
 - [terminal-pipe.ts](terminal-pipe.ts) connects the bridge and terminal.
 - [executor-output.ts](executor-output.ts) interprets responses from the executor.
 

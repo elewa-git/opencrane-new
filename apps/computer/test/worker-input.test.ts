@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { homedir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
-import { workerRequest } from '../src/workers/worker-request.ts';
+import { workerRequest } from '../src/workers/requests/worker-request.ts';
 import { workerRegistrations } from '../src/workers/worker-registrations.ts';
 import { prepareWorkerInput } from '../src/workers/worker-input.ts';
 

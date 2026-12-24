@@ -1,7 +1,7 @@
 /** @file Maintain the read-only terminal's history of commands and visible output. */
 
 import { terminalOutputFilter, maskTerminalOutput } from './terminal-output-filter.ts';
-import { outputTail, terminalCommandLimit } from './terminal-output.ts';
+import { outputTail, terminalCommandLimit } from './history/terminal-output.ts';
 import { commandActivityLabel } from '../../reports/command-label.ts';
 import { redactCommand } from '../../reports/command-redaction.ts';
 import { record } from '../../codex/http.ts';

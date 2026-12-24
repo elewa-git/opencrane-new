@@ -1757,7 +1757,7 @@ else:
             computer = root / "apps/computer"
             prompts = computer / "src/prompts"
             prompts.mkdir(parents=True)
-            terminal = computer / "src/terminal/output"
+            terminal = computer / "src/terminal/output/history"
             terminal.mkdir(parents=True)
             (computer / "src/README.md").write_text("Developer guide")
             (terminal / "README.md").write_text("Nested developer guide")
@@ -1773,7 +1773,7 @@ else:
                     "apps/computer/src/prompts/README.md",
                     "apps/computer/src/prompts/README.robot.md",
                     "apps/computer/src/prompts/persona.md",
-                    "apps/computer/src/terminal/output/terminal-output.ts",
+                    "apps/computer/src/terminal/output/history/terminal-output.ts",
                 })
                 for changed in ["src/README.md\n", "src/**/README.md\n",
                                 shipped + "!src/README.md\n", shipped + "src/terminal/\n"]:

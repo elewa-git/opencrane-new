@@ -1,7 +1,7 @@
 /** @file Prepare a private working directory from the input approved for one worker operation. */
 
 import fs from 'node:fs';
-import { takeWorkerInput, type workerRequest } from './worker-request.ts';
+import { takeWorkerInput, type workerRequest } from './requests/worker-request.ts';
 
 type OwnedEntry = { path: string; descriptor?: number; identity: fs.Stats };
 type Entry = OwnedEntry & { descriptor: number };

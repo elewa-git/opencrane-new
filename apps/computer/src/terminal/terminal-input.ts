@@ -3,7 +3,7 @@
 import { Socket } from 'node:net';
 import { createInterface } from 'node:readline';
 import { record } from '../codex/http.ts';
-import { terminalCommandLimit } from './output/terminal-output.ts';
+import { terminalCommandLimit } from './output/history/terminal-output.ts';
 
 /** Watch the terminal descriptor for complete output messages. */
 export function terminalInput(descriptor: number, notify: (event: unknown) => void): void {

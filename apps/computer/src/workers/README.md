@@ -10,7 +10,7 @@ check isolation and scanning requirements without enabling workers in production
 
 ## Main files
 
-- [worker-request.ts](worker-request.ts) matches one operation to its registered identity and input.
+- [Worker validation](requests/README.md) matches one operation to its registered identity and input.
 - [worker-input.ts](worker-input.ts) creates and cleans a private work directory.
 - [worker-registrations.ts](worker-registrations.ts) keeps one-use approvals for the active
   generation.

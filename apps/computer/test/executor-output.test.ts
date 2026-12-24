@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { executorOutput } from '../src/terminal/output/executor-output.ts';
-import type { ExecutorOutputBatch } from '../src/terminal/output/terminal-output.ts';
+import type { ExecutorOutputBatch } from '../src/terminal/output/history/terminal-output.ts';
 
 function fixture(environment: NodeJS.ProcessEnv = process.env) {
   let latest: ExecutorOutputBatch = { outputs: [] };

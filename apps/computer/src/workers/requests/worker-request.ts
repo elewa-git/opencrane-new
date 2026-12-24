@@ -1,7 +1,7 @@
 /** @file Validate a worker operation against a live supervisor registration without starting it. */
 
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { record } from '../codex/http.ts';
+import { record } from '../../codex/http.ts';
 
 /** Identify the executor connection that owns the operation. */
 export type Binding = Readonly<{
