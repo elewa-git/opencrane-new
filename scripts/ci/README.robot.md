@@ -375,9 +375,13 @@ renamed imports. Budget owns the writer, Approver owns the permission handler
 and Agent Gateway owns gateway startup and tool dispatch. Calls to the parked
 Routine dispatcher still need review. Only the gateway should know the private
 permission address. The check flags uses of `MODEL_DECISION_URL` and fetches
-through known private URL names outside it. It also flags requests with method
-`tools/call` outside the gateway and agent computer. Receiving that method is
-allowed. These checks cannot prove a network destination, a caller's identity
+through known private URL names outside it. Outside the gateway and agent
+computer, it flags construction of `tools/call`, `tools/list` and
+`server/discover` messages. Receiving or validating a method is allowed.
+The separate `mcp-discovery-client` rule tracks calls to the
+[remote catalogue client](../../libs/tools/catalogue/src/remote.ts) outside
+Agent Gateway, even when a saved command supplies the method.
+These checks cannot prove a network destination, a caller's identity
 or independent deployment. Test the actual Pod routes and refusals separately.
 
 Run `nice -n 10 npm run audit:architecture` to print each outstanding location.

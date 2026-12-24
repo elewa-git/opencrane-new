@@ -162,8 +162,15 @@ function caller(node)
   return owner?.name?.getText() ?? 'module';
 }
 
+/** Report request construction separately from calls to a network client. */
+const toolMessages = new Map([
+  ['tools/call', 'mcp-call'],
+  ['tools/list', 'mcp-discovery-request'],
+  ['server/discover', 'mcp-discovery-request'],
+]);
+
 /** Recognise an outbound request even if the method name comes from a local constant. */
-function toolRequest(node, checker)
+function toolMessage(node, checker)
 {
   let method;
   if (ts.isPropertyAssignment(node) && fieldName(node.name, checker) === 'method')
@@ -176,7 +183,18 @@ function toolRequest(node, checker)
       (variable.parent.flags & ts.NodeFlags.Const))
       method = original(variable.initializer, checker);
   }
-  return method && ts.isStringLiteralLike(method) && method.text === 'tools/call';
+  if (method && ts.isStringLiteralLike(method))
+    return toolMessages.get(method.text);
+}
+
+/** Match the catalogue client used by installation and refresh, including local imports. */
+function catalogueClient(binding, path)
+{
+  if (binding?.name !== 'remoteRequest')
+    return false;
+  if (binding.path.startsWith('.'))
+    return join(dirname(path), binding.path) === 'libs/tools/catalogue/src/remote.ts';
+  return /^@opencrane\/tools(?:-catalogue)?(?:\/remote)?$/u.test(binding.path);
 }
 
 /** Find bracket and dot access to the private permission address. */
@@ -198,8 +216,12 @@ export function serviceAccess(file, checker, add)
   {
     if (!gateway && configuredAddress(node))
       add('approver-address', node, caller(node));
-    if (!gateway && app !== 'computer' && toolRequest(node, checker))
-      add('mcp-call', node, caller(node));
+    if (!gateway && app !== 'computer')
+    {
+      const message = toolMessage(node, checker);
+      if (message)
+        add(message, node, caller(node));
+    }
     if (!ts.isCallExpression(node) && !ts.isNewExpression(node))
       return;
     const target = callTarget(node.expression, checker);
@@ -208,6 +230,8 @@ export function serviceAccess(file, checker, add)
       privateAddress(node.arguments[0], checker))
       add('approver-client', node, caller(node));
     const binding = importedBinding(target, checker) ?? namespaceBinding(target, checker);
+    if (!gateway && catalogueClient(binding, file.fileName))
+      add('mcp-discovery-client', node, caller(node) + ' uses ' + binding.name);
     const operation = modelOperation(binding, file.fileName);
     if (operation && (!operation.owner || operation.owner !== app))
       add(operation.rule, node, caller(node) + ' uses ' + binding.name);

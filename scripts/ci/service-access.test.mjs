@@ -8,6 +8,7 @@ function violations(source, path = 'apps/server/src/routes.ts')
 {
   const tree = new Map([
     ['libs/models/main/package.json', '{}'],
+    ['libs/tools/catalogue/package.json', '{}'],
     [path, source],
   ]);
   const rules = [];
@@ -93,6 +94,48 @@ function dispatch()
 }
 
 test('distinguish initiating a tool call from receiving one', dispatch);
+
+function discoveryRequests()
+{
+  const source = [
+    "const method = 'tools/list';",
+    "const discover = { method: 'server/discover' };",
+    "const list = { method };",
+    "if (incoming.method === 'tools/list') respond();",
+    "const schema = z.object({ method: z.literal('server/discover') });",
+  ].join('\n');
+  assert.deepEqual(violations(source), ['mcp-discovery-request', 'mcp-discovery-request']);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/tools.ts'), []);
+  assert.deepEqual(violations(source, 'apps/computer/src/client.ts'), []);
+}
+
+test('distinguish outgoing discovery and list messages from incoming method checks', discoveryRequests);
+
+function catalogueClients()
+{
+  const source = [
+    "import { remoteRequest as discover } from '@opencrane/tools';",
+    "import * as catalogue from '@opencrane/tools-catalogue/remote';",
+    "import { remoteRequest } from '@other/remote';",
+    'const request = discover;',
+    'request(host, command.method);',
+    'catalogue.remoteRequest(host, next);',
+    'remoteRequest(host, other);',
+    'function unrelated(discover) { discover(); }',
+  ].join('\n');
+  const route = 'mcp-discovery-client';
+  assert.deepEqual(violations(source), [route, route]);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/tools.ts'), []);
+  assert.deepEqual(violations(source, 'apps/computer/src/client.ts'), [route, route]);
+  const local = [
+    "import { remoteRequest } from './remote.ts';",
+    'remoteRequest(host, method);',
+  ].join('\n');
+  assert.deepEqual(violations(local, 'libs/tools/catalogue/src/watch.ts'), [route]);
+  assert.deepEqual(violations(local), []);
+}
+
+test('track the remote catalogue client even when its method comes from a command', catalogueClients);
 
 function computedMethods()
 {
