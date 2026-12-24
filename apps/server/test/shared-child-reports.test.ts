@@ -22,7 +22,7 @@ async function close() {
 }
 afterEach(close);
 
-async function setup(start: Record<string, unknown> | undefined, source = 'opencrane-server') {
+async function setup<Start extends object>(start: Start | undefined, source = 'opencrane-server') {
   nats = await natsFixture();
 
 
@@ -160,7 +160,38 @@ async function boundsSharedExchanges() {
 }
 it('keeps newest whole shared exchanges within 24 KiB and counts omissions', boundsSharedExchanges);
 
+async function acceptsRefusalBeforeThreadCreation()
+{
+  await setup(undefined);
+  const { threadId: _threadId, ...binding } = admitted;
+  const close = {
+    ...event('refused', 'computer-assistant', 'computer.turn_closed'),
+    source: 'opencrane-server',
+    data: { ...binding, status: 'failed' },
+  };
+  await nats.seed([close]);
+  const failure = {
+    assistantId: binding.assistantId,
+    conversationId: binding.conversationId,
+    turnId: binding.turnId,
+    requesterId: binding.requesterId,
+    executionMode: binding.executionMode,
+    type: 'agent.turn_failed',
+    sequence: 1,
+    previousSequence: 0,
+  };
+  expect(await recordReport(nats.store, context, failure)).toBe('recorded');
+  expect(await recordReport(nats.store, context, failure)).toBe('duplicate');
+  const rows = await chatHistory(nats.store, 'test', binding.conversationId);
+  expect(rows).toHaveLength(3);
+  expect(rows.at(-1)?.event.type).toBe(failure.type);
+}
+
+it('accepts the matching failure when Server refused a shared turn before creating a thread',
+  acceptsRefusalBeforeThreadCreation);
+
 const refusalBindingCases = [
+  { name: 'no saved thread for a reported thread', saved: true, patch: { threadId: undefined } },
   { name: 'no saved refusal', saved: false, patch: {} },
   { name: 'another computer', saved: true, patch: { computerId: 'other' } },
   { name: 'another conversation', saved: true, patch: { conversationId: 'other' } },

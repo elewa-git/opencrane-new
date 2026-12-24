@@ -36,6 +36,7 @@ progress. Other cases exercise the server's connection to a computer.
   turn through AgentGateway. The simulated subscription asks for Recall and answers from the
   saved fact. The test checks refusal after revocation and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
+- [Report batches](report-batch.test.ts) check which pieces of an assistant reply can be saved together.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
 ## How it connects
