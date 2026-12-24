@@ -16,10 +16,12 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
+import {
+  appendSucceeded, AuditEvent, AuditOutcome, canary, Decision, Principal, Reader,
+} from './choices.ts';
 import { event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
-const canary = 'private-arguments-upstream-reply-credential-canary';
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let dbs: Awaited<ReturnType<typeof databases>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -32,10 +34,10 @@ async function append(saved: EventEnvelope)
 {
   const expectedSequence = await nats.store.head(saved.subject);
   const result = await nats.store.append({ event: saved, expectedSequence });
-  assert.equal(result.status, 'appended');
+  assert.equal(result.status, appendSucceeded);
 }
 
-function headers(member = 'admin', orgId = 'org-acme')
+function headers(member: string = Reader.Admin, orgId = config.expectedOrgId)
 {
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: member, orgId, roles: [], authTime: now, exp: now + 600 };
@@ -61,16 +63,16 @@ async function setup()
   runner = new ProjectionRunner(db, nats.store, logger);
   await runner.initialise(members);
   await runner.initialise(auditTrail);
-  for (const role of ['admin', 'member'] as const) {
-    const invited = event('member.invited', `member-${role}`, {
+  for (const role of [Reader.Admin, Reader.Member] as const) {
+    const invited = event(AuditEvent.Invited, `member-${role}`, {
       memberId: role, role, invitationId: role,
       invitedIdentity: { issuer: config.issuerUrl, sub: role },
       expiresAt: '2030-01-01T00:00:00Z',
     });
-    const joined = event('member.joined', `member-${role}`, {
+    const joined = event(AuditEvent.Joined, `member-${role}`, {
       memberId: role, role, invitationId: role,
     });
-    joined.principal = { kind: 'human', id: role };
+    joined.principal = { kind: Principal.Human, id: role };
     await append(invited);
     await append(joined);
     await auth.handler.handle(joined, db);
@@ -93,38 +95,55 @@ async function cleanup()
 beforeEach(setup, 120_000);
 afterEach(cleanup);
 
-type Outcome = 'responded' | 'outcome_unknown' | 'not_dispatched';
+/** Adapter outcomes and audit statuses have different meanings on the wire. */
+const Dispatch = {
+  Responded: 'responded',
+  Uncertain: 'outcome_unknown',
+  Refused: 'not_dispatched',
+} as const;
+type Outcome = typeof Dispatch[keyof typeof Dispatch];
+
+const ToolEvent = {
+  Started: 'tool.dispatch_started',
+  Recorded: 'tool.dispatch_recorded',
+} as const;
+const ToolReason = {
+  Allowed: 'policy_allow',
+  Missing: 'observation_missing',
+} as const;
+const observationError = 'error';
+
 function dispatchEvents(outcome?: Outcome)
 {
   const requestId = randomUUID();
   const subject = `decision-${requestId}`;
   const approvalId = randomUUID();
-  const decision = event('decision.recorded', subject, {
-    requestId, permitId: requestId, route: 'mcp', outcome: 'allow', reason: 'policy_allow',
-    requesterId: 'admin', conversationId: 'conversation', turnId: 'turn',
+  const decision = event(AuditEvent.DecisionRecorded, subject, {
+    requestId, permitId: requestId, route: 'mcp', outcome: Decision.Allow, reason: ToolReason.Allowed,
+    requesterId: Reader.Admin, conversationId: 'conversation', turnId: 'turn',
     serverId: 'server', toolName: 'write', callId: 'call', logicalRequestId: 'a'.repeat(64),
   });
   decision.correlation = { approval: approvalId };
   const binding = { connectionId: 'installed', generation: 1,
     recordDigest: 'b'.repeat(64), reviewRevision: 1 };
-  const start = event('tool.dispatch_started', subject, {
+  const start = event(ToolEvent.Started, subject, {
     requestId, serverId: 'server', ...binding,
-    ...(outcome === 'not_dispatched' ? {} : { adapter: 'remote_https' }),
+    ...(outcome === Dispatch.Refused ? {} : { adapter: 'remote_https' }),
   });
   start.id = `${requestId}:tool-dispatch-started`;
   let evidence = 'adapter_transport_uncertain';
-  if (outcome === 'responded') {
+  if (outcome === Dispatch.Responded) {
     evidence = 'adapter_response_received';
   }
-  if (outcome === 'not_dispatched') {
+  if (outcome === Dispatch.Refused) {
     evidence = 'dispatch_refused';
   }
   const adapter = { ...binding, decisionId: decision.id, startId: start.id };
-  const observation = event('tool.dispatch_recorded', subject, {
+  const observation = event(ToolEvent.Recorded, subject, {
     requestId, approvalId, conversationId: 'conversation', turnId: 'turn',
     serverId: 'server', toolName: canary, callId: canary, logicalRequestId: 'a'.repeat(64),
-    startedAt: start.time, durationMs: 10, outcome: outcome ?? 'outcome_unknown', evidence,
-    ...(outcome === 'not_dispatched' ? {} : { adapter }),
+    startedAt: start.time, durationMs: 10, outcome: outcome ?? Dispatch.Uncertain, evidence,
+    ...(outcome === Dispatch.Refused ? {} : { adapter }),
   });
   observation.id = `${requestId}:tool-dispatch`;
   return { requestId, decision, start, observation, approvalId };
@@ -169,8 +188,11 @@ async function savedOutcome(outcome: Outcome)
   await append(saved.start);
   await append(saved.observation);
   await runner.run(auditTrail);
-  const statuses = { responded: 'recorded', outcome_unknown: 'unknown',
-    not_dispatched: 'not_dispatched' };
+  const statuses = {
+    responded: AuditOutcome.Recorded,
+    outcome_unknown: AuditOutcome.Unknown,
+    not_dispatched: AuditOutcome.NotDispatched,
+  };
   const expectedStatus = statuses[outcome];
   const before = await list(saved.requestId);
   const originalRowsCheck = expect(before.rows);
@@ -181,10 +203,10 @@ async function savedOutcome(outcome: Outcome)
     saved.decision.id, saved.start.id, saved.observation.id,
   ]);
   const dispatchStartCheck = expect(row.records[1]);
-  dispatchStartCheck.toMatchObject({ type: 'tool.dispatch_started', status: 'recorded' });
+  dispatchStartCheck.toMatchObject({ type: ToolEvent.Started, status: AuditOutcome.Recorded });
   const dispatchResultCheck = expect(row.records[2]);
   dispatchResultCheck.toMatchObject({
-    type: 'tool.dispatch_recorded', status: expectedStatus, source: 'gateway',
+    type: ToolEvent.Recorded, status: expectedStatus, source: 'gateway',
   });
   assert.equal(row.outcome, expectedStatus);
   const filteredHistoryCheck = expect(await list(saved.requestId, expectedStatus));
@@ -226,32 +248,33 @@ async function savedOutcome(outcome: Outcome)
   assert.equal(await nats.store.head('budget-test'), 0);
 }
 
-const dispatchOutcomes = it.each(['responded', 'outcome_unknown', 'not_dispatched'] as const);
+const outcomes = Object.values(Dispatch);
+const dispatchOutcomes = it.each(outcomes);
 dispatchOutcomes(
   'reads saved %s dispatch evidence through authorised list and detail, including replay',
   savedOutcome);
 
 async function boundedUnknown()
 {
-  const saved = dispatchEvents('outcome_unknown');
+  const saved = dispatchEvents(Dispatch.Uncertain);
   await append(saved.decision);
   await runner.run(auditTrail);
-  assert.equal((await list(saved.requestId)).rows[0]?.outcome, 'unknown');
+  assert.equal((await list(saved.requestId)).rows[0]?.outcome, AuditOutcome.Unknown);
   await append(saved.start);
   await runner.run(auditTrail);
-  assert.equal((await list(saved.requestId)).rows[0]?.outcome, 'unknown');
+  assert.equal((await list(saved.requestId)).rows[0]?.outcome, AuditOutcome.Unknown);
   await append(saved.observation);
   const expected = [saved.decision.id, saved.start.id, saved.observation.id];
   for (let index = 0; index < 25; index++) {
     const generic = event('gateway.observation_recorded', `gateway-${index}`, {
-      requestId: saved.requestId, outcome: 'error', reason: 'observation_missing',
+      requestId: saved.requestId, outcome: observationError, reason: ToolReason.Missing,
     });
     generic.correlation = { permit: saved.requestId };
     await append(generic);
     expected.push(generic.id);
   }
-  const genericEffect = event('effect.observed', 'effect-later', {
-    permitId: saved.requestId, outcome: 'success', costCents: 0,
+  const genericEffect = event(AuditEvent.Observed, 'effect-later', {
+    permitId: saved.requestId, outcome: AuditOutcome.Success, costCents: 0,
     tool: canary, destination: canary,
   });
   await append(genericEffect);
@@ -260,7 +283,7 @@ async function boundedUnknown()
   const page = await list(saved.requestId);
   const pageRowsCheck = expect(page.rows);
   pageRowsCheck.toHaveLength(1);
-  assert.equal(page.rows[0]?.outcome, 'unknown');
+  assert.equal(page.rows[0]?.outcome, AuditOutcome.Unknown);
   assert.equal(page.rows[0]?.hasMoreEvidence, true);
   const attemptRecordsCheck = expect(page.rows[0]?.records);
   attemptRecordsCheck.toHaveLength(21);
@@ -282,23 +305,24 @@ async function boundedUnknown()
 it('keeps missing and adapter-unknown dispatch uncertain with bounded, ordered evidence',
   boundedUnknown);
 
+const Arrival = { First: 'start first', Last: 'start last' } as const;
 const missingOutcomeCases = [
-  { order: 'start first', rebuild: false },
-  { order: 'start last', rebuild: false },
-  { order: 'start first', rebuild: true },
-  { order: 'start last', rebuild: true },
+  { order: Arrival.First, rebuild: false },
+  { order: Arrival.Last, rebuild: false },
+  { order: Arrival.First, rebuild: true },
+  { order: Arrival.Last, rebuild: true },
 ];
 async function missingOutcome(testCase: typeof missingOutcomeCases[number])
 {
   const saved = dispatchEvents();
   const effectData = {
-    permitId: saved.requestId, outcome: 'success', costCents: 0,
+    permitId: saved.requestId, outcome: AuditOutcome.Success, costCents: 0,
     tool: canary, destination: canary,
   };
-  const genericEffect = event('effect.observed', 'effect-generic', effectData);
+  const genericEffect = event(AuditEvent.Observed, 'effect-generic', effectData);
   const evidence = [saved.start, genericEffect];
   const expectedIds = [saved.start.id, genericEffect.id];
-  if (testCase.order === 'start last') {
+  if (testCase.order === Arrival.Last) {
     evidence.reverse();
     expectedIds.reverse();
   }
@@ -314,13 +338,13 @@ async function missingOutcome(testCase: typeof missingOutcomeCases[number])
     const logger = createLogger('missing-dispatch-replay', { level: 'silent' });
     await rebuildAuditProjection(pgDb(dbs.queue), nats.store, logger);
   }
-  const unknown = await list(saved.requestId, 'unknown');
+  const unknown = await list(saved.requestId, AuditOutcome.Unknown);
   const uncertainRowsCheck = expect(unknown.rows);
   uncertainRowsCheck.toHaveLength(1);
-  assert.equal(unknown.rows[0]?.outcome, 'unknown');
+  assert.equal(unknown.rows[0]?.outcome, AuditOutcome.Unknown);
   const historyCheck = expect(await list(saved.requestId));
   historyCheck.toEqual(unknown);
-  const success = await list(saved.requestId, 'success');
+  const success = await list(saved.requestId, AuditOutcome.Success);
   const successRowsCheck = expect(success.rows);
   successRowsCheck.toEqual([]);
   expectedIds.unshift(saved.decision.id);
@@ -340,13 +364,16 @@ missingOutcomes(
   'keeps a missing dispatch outcome unknown despite generic success: $order, rebuild=$rebuild',
   missingOutcome);
 
-async function isolatesStarts(reference: 'permit' | 'approval')
+const Reference = { Permit: 'permit', Approval: 'approval' } as const;
+const references = Object.values(Reference);
+
+async function isolatesStarts(reference: typeof references[number])
 {
-  const saved = dispatchEvents('responded');
+  const saved = dispatchEvents(Dispatch.Responded);
   const other = dispatchEvents();
   // Share only the dispatch observation's approval to test dispatch isolation.
   saved.decision.correlation = {};
-  if (reference === 'permit') {
+  if (reference === Reference.Permit) {
     other.start.correlation = { permit: saved.requestId };
   } else {
     other.start.correlation = { approval: saved.approvalId };
@@ -362,7 +389,7 @@ async function isolatesStarts(reference: 'permit' | 'approval')
   pageRowsCheck.toHaveLength(1);
   const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
   attemptIdsCheck.toEqual(expectedIds);
-  assert.equal(page.rows[0]?.outcome, 'recorded');
+  assert.equal(page.rows[0]?.outcome, AuditOutcome.Recorded);
   expectedIds.reverse();
   const records = await detail(saved.decision.id);
   const detailIdsCheck = expect(records.records.map(recordId));
@@ -370,30 +397,32 @@ async function isolatesStarts(reference: 'permit' | 'approval')
   const otherPage = await list(other.requestId);
   const otherAttemptsCheck = expect(otherPage.rows);
   otherAttemptsCheck.toHaveLength(1);
-  assert.equal(otherPage.rows[0]?.outcome, 'unknown');
+  assert.equal(otherPage.rows[0]?.outcome, AuditOutcome.Unknown);
   const otherAttemptIdsCheck = expect(otherPage.rows[0]?.records.map(recordId));
   otherAttemptIdsCheck.toEqual([other.decision.id, other.start.id]);
 }
 
-const dispatchReferences = it.each(['permit', 'approval'] as const);
+const dispatchReferences = it.each(references);
 dispatchReferences(
   'keeps another attempt\'s dispatch start out of list and detail despite a shared %s',
   isolatesStarts);
 
-async function preservesRefusedDecision(decision: 'ask' | 'deny')
+const refusals = [Decision.Ask, Decision.Deny] as const;
+
+async function preservesRefusedDecision(decision: typeof refusals[number])
 {
-  const saved = dispatchEvents('responded');
+  const saved = dispatchEvents(Dispatch.Responded);
   const data = savedEventFields.parse(saved.decision.data);
   saved.decision.data = { ...data, outcome: decision };
   await append(saved.decision);
   await append(saved.start);
   await append(saved.observation);
   await runner.run(auditTrail);
-  const page = await list(saved.requestId, 'not_dispatched');
+  const page = await list(saved.requestId, AuditOutcome.NotDispatched);
   const pageRowsCheck = expect(page.rows);
   pageRowsCheck.toHaveLength(1);
   assert.equal(page.rows[0]?.decision, decision);
-  assert.equal(page.rows[0]?.outcome, 'not_dispatched');
+  assert.equal(page.rows[0]?.outcome, AuditOutcome.NotDispatched);
   const attemptIdsCheck = expect(page.rows[0]?.records.map(recordId));
   attemptIdsCheck.toEqual([
     saved.decision.id, saved.start.id, saved.observation.id,
@@ -402,15 +431,15 @@ async function preservesRefusedDecision(decision: 'ask' | 'deny')
   historyCheck.toEqual(page);
 }
 
-const refusedDecisions = it.each(['ask', 'deny'] as const);
+const refusedDecisions = it.each(refusals);
 refusedDecisions(
   'keeps an %s decision not dispatched even when a related dispatch has responded',
   preservesRefusedDecision);
 
 async function isolatesAttempts()
 {
-  const saved = dispatchEvents('responded');
-  const other = dispatchEvents('outcome_unknown');
+  const saved = dispatchEvents(Dispatch.Responded);
+  const other = dispatchEvents(Dispatch.Uncertain);
   await append(saved.decision);
   await append(saved.start);
   await append(saved.observation);
@@ -435,17 +464,17 @@ async function isolatesAttempts()
   historyCheck.toHaveLength(1);
   for (const path of ['', `/${saved.decision.id}`]) {
     const foreignReply = await app.inject({ url: `/api/org/history${path}`,
-      headers: headers('admin', 'other-org') });
+      headers: headers(Reader.Admin, 'other-org') });
     assert.equal(foreignReply.statusCode, 403);
     const foreignReplyBodyCheck = expect(foreignReply.body);
     foreignReplyBodyCheck.not.toContain(saved.decision.id);
   }
-  for (const member of ['member', 'admin']) {
-    if (member === 'admin') {
+  for (const member of [Reader.Member, Reader.Admin]) {
+    if (member === Reader.Admin) {
       const roleChangeData = {
-        memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner',
+        memberId: Reader.Admin, previousRole: Reader.Admin, newRole: Reader.Member, changedBy: 'owner',
       };
-      const roleChange = event('member.role_changed', 'member-admin', roleChangeData);
+      const roleChange = event(AuditEvent.RoleChanged, 'member-admin', roleChangeData);
       await append(roleChange);
     }
     for (const path of ['', `/${saved.decision.id}`]) {
@@ -455,8 +484,8 @@ async function isolatesAttempts()
       replyBodyCheck.not.toContain(saved.decision.id);
     }
   }
-  const removalData = { memberId: 'admin' };
-  const removal = event('member.removed', 'member-admin', removalData);
+  const removalData = { memberId: Reader.Admin };
+  const removal = event(AuditEvent.Removed, 'member-admin', removalData);
   await append(removal);
   for (const path of ['', `/${saved.decision.id}`]) {
     const reply = await app.inject({ url: `/api/org/history${path}`, headers: headers() });
