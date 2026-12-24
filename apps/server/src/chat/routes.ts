@@ -39,6 +39,7 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
 import {
   chatCommandFields,
@@ -142,13 +143,13 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       if (preferences) {
         const result = await stateCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === 'appended'
+        return reply.code(appendStatusCode(result)).send(result.status === AppendStatus.Appended
           ? result : { status: result.status });
       }
       if (closing) {
         const result = await closeCommand(configured, memberId,
           idSchema.parse(conversationId), request.body);
-        return reply.code(appendStatusCode(result)).send(result.status === 'appended'
+        return reply.code(appendStatusCode(result)).send(result.status === AppendStatus.Appended
           ? result : { status: result.status });
       }
       if (request.method === 'GET') {
@@ -158,7 +159,8 @@ export function registerChatRoutes(app: FastifyInstance, config: AuthConfig, cha
       const result = await write(request, configured, memberId, conversationId);
       const code = appendStatusCode(result);
       let response: unknown = { status: result.status };
-      if (result.status === 'appended') response = result;
+      if (result.status === AppendStatus.Appended)
+        response = result;
       return reply.code(code).send(response);
     } catch (error) {
       return chatRefusal(request, reply, error);
@@ -179,7 +181,7 @@ async function readChatRoute(request: FastifyRequest, reply: FastifyReply,
   if (preference) return reply.send(preference);
   const change = await chatChange(options, memberId, conversationId,
     commandId, access.historyPosition);
-  if (change.status === 'appended') {
+  if (change.status === AppendStatus.Appended) {
     return reply.send(change);
   }
   return reply.code(404).send(change);
@@ -194,7 +196,8 @@ async function participantReply(request: FastifyRequest, reply: FastifyReply,
   const result = await participantCommand(options, memberId, conversationId, request.body);
   const code = appendStatusCode(result);
   let response: unknown = { status: result.status };
-  if (result.status === 'appended') response = result;
+  if (result.status === AppendStatus.Appended)
+    response = result;
   return reply.code(code).send(response);
 }
 
@@ -513,8 +516,12 @@ function chatRefusal(request: FastifyRequest, reply: FastifyReply, error: unknow
   return reply.code(503).send({ status: 'unavailable' });
 }
 
-function appendStatusCode(result: Awaited<ReturnType<typeof chatCommand>>) {
-  if (result.status === 'appended') return 200;
-  if (result.status === 'unavailable') return 503;
+/** Tell the client whether the save succeeded, conflicted or could not be confirmed. */
+function appendStatusCode(result: Awaited<ReturnType<typeof chatCommand>>)
+{
+  if (result.status === AppendStatus.Appended)
+    return 200;
+  if (result.status === AppendStatus.Unavailable)
+    return 503;
   return 409;
 }
