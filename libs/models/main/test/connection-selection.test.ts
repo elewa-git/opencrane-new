@@ -1,6 +1,6 @@
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
-import { seedKeyAssistant, releaseDigest } from './support/connection-release.ts';
+import { seedKeyAssistant, releaseDigest, revokeDirect } from './support/connection-release.ts';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
@@ -751,16 +751,6 @@ async function applyAccessEvent(event: StoredEvent['event']) {
   await nats.seed([event]);
   const auth = memberAuthorisation(binding);
   await auth.handler.handle(event, pgDb(storage.queue));
-}
-
-function revokeDirect(userId: string, typed = true) {
-  const fields = { resourceType: 'mcp_server', resourceId: 'server',
-    granteeId: userId, revokedBy: userId };
-  let data: EventPayload = fields;
-  if (typed) {
-    data = { ...fields, granteeKind: 'member' };
-  }
-  return envelope('test', grantStream('mcp_server', 'server'), 'grant.revoked', data);
 }
 
 async function teamAccess(test: Awaited<ReturnType<typeof fixture>>) {

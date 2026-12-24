@@ -10,6 +10,10 @@ describes the behaviour.
 
 ## Main files
 
+- [Connection release](connection-release.ts) creates the assistant, calculates
+  expected receipt digests and revokes the selected user's grant. Tests cover
+  both current events and older revocations without a grantee kind.
+
 - [Consent checks](consent-waits.ts) pair a paused request with the access change it must detect.
 
 - [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
