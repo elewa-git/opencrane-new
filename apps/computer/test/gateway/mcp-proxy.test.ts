@@ -8,6 +8,7 @@ import { turnRunner } from '../../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { reportJournal } from '../../src/reports/report-journal.ts';
 import type { ProxyGrant } from '../../src/gateway/mcp-proxy.ts';
+import { parseJson } from '../../src/json/message.ts';
 import { proxy } from '../../src/gateway/proxy.ts';
 
 type CatalogueRequest = {
@@ -61,14 +62,16 @@ async function fixture(approvalSupport = false) {
   let deliver: (() => void) | undefined;
   let reply = '{"jsonrpc":"2.0","id":7,"result":{"content":[]}}';
   async function receive(incoming: IncomingMessage, response: ServerResponse) {
+    const body: AsyncIterable<string | Buffer> = incoming;
     const chunks: Buffer[] = [];
-    for await (const data of incoming) {
-      const chunk: unknown = data;
-      if (!Buffer.isBuffer(chunk)) throw new Error('Expected bytes');
+    for await (const chunk of body) {
+      if (!Buffer.isBuffer(chunk))
+        throw new Error('Expected bytes');
       chunks.push(chunk);
     }
-    received.push({ raw: Buffer.concat(chunks).toString(), headers: incoming.headers,
-      url: incoming.url });
+    const bytes = Buffer.concat(chunks);
+    const captured = { raw: bytes.toString(), headers: incoming.headers, url: incoming.url };
+    received.push(captured);
     if (drop) { incoming.socket.destroy(); return; }
     if (oversized) {
       response.writeHead(200);
@@ -176,7 +179,7 @@ async function discoveryIsPrivate() {
     await test.catalogue(loadB, 'chat-B', 'thread-B', other);
     const discovery = { ...call, method: 'server/discover', params: { ...call.params, name: '' } };
     const result = await test.send(discovery);
-    expect(JSON.parse(result.text)).toEqual({ jsonrpc: '2.0', id: 7, result: {
+    expect(parseJson(result.text)).toEqual({ jsonrpc: '2.0', id: 7, result: {
       resultType: 'complete', supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
       serverInfo: { name: 'Reviewed', version: '1' }, ttlMs: 60000, cacheScope: 'private',
     } });
@@ -693,6 +696,11 @@ async function malformedApproval(kind: string) {
 it.each(['unsupported', 'bad-id', 'wrong-reason', 'unmarked', '402'])(
   'never holds a refusal with %s', malformedApproval);
 
+function hasResponseRequest<Value>(response: Value): response is Value & ServerResponse
+{
+  return response instanceof ServerResponse && response.req instanceof IncomingMessage;
+}
+
 async function abortsHeldRequest() {
   const test = await fixture(true);
   try {
@@ -707,11 +715,11 @@ async function abortsHeldRequest() {
     const responseEvents = vi.spyOn(ServerResponse.prototype, 'emit');
     function closed() {
       for (let index = 0; index < responseEvents.mock.calls.length; index += 1) {
-        const context: unknown = responseEvents.mock.contexts[index];
-        if (!(context instanceof ServerResponse)) continue;
-        const incoming = context.req;
-        if (incoming instanceof IncomingMessage
-          && responseEvents.mock.calls[index]?.[0] === 'close'
+        const responseIndex = index;
+        if (!hasResponseRequest(responseEvents.mock.contexts[responseIndex]))
+          continue;
+        const incoming = responseEvents.mock.contexts[responseIndex].req;
+        if (responseEvents.mock.calls[index]?.[0] === 'close'
           && incoming.url === `/mcp/${loadA}/${tools[0]!.key}`) return;
       }
       throw new Error('The proxy has not seen the aborted request close');
