@@ -1,7 +1,9 @@
 # Group directory contracts
 
 Import the checks from `@opencrane/protocol-people-groups`.
-Read the `GroupRow` type from `@opencrane/protocol-people-groups/types`.
+Read `GroupRow` and `GroupCommand` from `@opencrane/protocol-people-groups/types`.
+Import `groupRequestSchema` and `groupCommandSchema` from
+`@opencrane/protocol-people-groups/commands`.
 The [group routes](../../../../docs/api/groups.md) require a current owner or admin.
 A valid reply never grants permission to a viewer.
 
@@ -24,6 +26,14 @@ The trimmed name must contain 1 to 200 characters and no NUL character.
 `addMemberCommandSchema` and `removeMemberCommandSchema` accept only
 `commandId`, `memberId` and the matching `add` or `remove` action.
 Identifiers use the [record check](../../../events/main/src/ids.ts) from Events.
+
+`groupRequestSchema(groupId)` checks the path and returns a validator for the raw body.
+For creation, the path identifier
+is `undefined` and the check supplies `GroupAction.Create`. For membership changes,
+it verifies the path identifier separately. A second identifier in the body is
+invalid even when it matches the path. `groupCommandSchema` checks the resulting
+command with both fields present. [Request examples](test/group-command.test.ts)
+show which substitutions must fail.
 
 `groupReceiptSchema` confirms the append through `groupId`, `sequence` and
 `changeId`. `groupChangeSchema` adds `projection.content` and `projection.iam`.

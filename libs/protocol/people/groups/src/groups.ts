@@ -15,8 +15,10 @@ const accessSource = 'group_membership';
 const saved = 'appended';
 /** Each update can finish while the other is still applying. */
 const progress = ['current', 'applying'] as const;
-/** Use separate actions for changes to the group named in the path. */
-const membershipAction = {
+/** Distinguish creating a group from changing its membership. */
+export const GroupAction = {
+  /** Create the new group identified in the body. */
+  Create: 'create',
   /** Make the person a member. */
   Add: 'add',
   /** End the person's membership. */
@@ -93,14 +95,14 @@ export const createGroupCommandSchema = z.strictObject({
 
 /** Remove one member from the group named by the request path. */
 export const removeMemberCommandSchema = z.strictObject({
-  action: z.literal(membershipAction.Remove),
+  action: z.literal(GroupAction.Remove),
   commandId: recordIdSchema,
   memberId: recordIdSchema,
 });
 
 /** Add one member without allowing the body to replace the group in the path. */
 export const addMemberCommandSchema = z.strictObject({
-  action: z.literal(membershipAction.Add),
+  action: z.literal(GroupAction.Add),
   commandId: recordIdSchema,
   memberId: recordIdSchema,
 });

@@ -10,6 +10,7 @@ Accept additional fields on replies while rejecting extra fields on a change.
 
 [Group examples](groups.test.ts) cover directory rows, name limits, additions and removals.
 They check that an update to permissions can finish before the directory catches up.
+[Command requests](group-command.test.ts) reject bodies that try to choose another group.
 
 ## How it connects
 
