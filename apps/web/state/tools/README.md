@@ -19,9 +19,9 @@ looks for tools and checks who can use them.
 | [Registry search](installation/registry-search.store.ts) | Cancels a lookup when the name changes and lists exact names first. |
 | [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
 | [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
-| [Register](integration-register.store.ts) | [Filters](integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
+| [Register](register/integration-register.store.ts) | [Filters](register/integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
 | [Web access](web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
-| [Add-on requests](addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
+| [Add-on requests](register/addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
 | [Audience](tool-audience.store.ts) | Checks membership and follows the original permission change. |
 | [First review](initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |
 | [Explanation](tool-access-explanation.store.ts) | Checks a person and assistant together for a named tool. |
@@ -59,7 +59,7 @@ check how missing information affects the review.
 The [list states](my-tools.types.ts) tell both pages when to keep a dated
 list during a failed refresh and when a refusal must clear the rows.
 
-[App shortcuts](featured-apps.ts) match personal tools by name. A member
+[App shortcuts](register/featured-apps.ts) match personal tools by name. A member
 can search for a suite or one product without changing which tool they open.
 
 [Sign-in permissions](oauth-scopes.ts) label known scopes and flag write
@@ -83,7 +83,7 @@ a person or assistant permission to use the tools.
 ## How to run or test it
 
 Run the [installation](installation/installation.store.spec.ts),
-[register](register.store.spec.ts), [access](access.store.spec.ts),
+[register](register/register.store.spec.ts), [access](access.store.spec.ts),
 [detail](integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
 [assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
 and [policy tests](tool-policy.store.spec.ts)

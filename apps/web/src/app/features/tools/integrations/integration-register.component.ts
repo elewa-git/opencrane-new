@@ -11,7 +11,7 @@ import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loa
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import {
   IntegrationRegisterStore, type Tab,
-} from '../../../../../state/tools/integration-register.store';
+} from '../../../../../state/tools/register/integration-register.store';
 
 /** Show the selected integration settings and replace them after a loss of access. */
 @Component({

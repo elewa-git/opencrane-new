@@ -15,7 +15,7 @@ list](addon-requests.component.html) to the selected view.
 ## How it connects
 
 [My tools](../../personal/README.md) and [Integrations](../../integrations/README.md) share
-this panel. The [request store](../../../../../../state/tools/addon-requests.store.ts)
+this panel. The [request store](../../../../../../state/tools/register/addon-requests.store.ts)
 checks each reply.
 
 ## How to run or test it

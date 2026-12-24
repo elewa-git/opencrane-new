@@ -60,7 +60,7 @@ refusal and switching between signed-in accounts.
 
 [My tools](../tools/personal/my-tools.component.ts) creates a
 [store](../../../../state/tools/my-tools.store.ts) for each visit. It reads `GET /api/my/tools` to show each registered server by name
-and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/featured-apps.ts)
+and the member's status. Search and popular shortcuts use [the app catalogue](../../../../state/tools/register/featured-apps.ts)
 for local matches. Office 365 aliases also find individual Microsoft services.
 The Odoo shortcut matches names such as Odoo Sales and Odoo Accounting.
 [The logo](../tools/elements/app-logo.component.ts) shows a local mark beside the visible name in both shortcuts and

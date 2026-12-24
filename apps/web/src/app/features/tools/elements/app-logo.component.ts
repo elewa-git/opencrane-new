@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { appLogo } from '../../../../../state/tools/featured-apps';
+import { appLogo } from '../../../../../state/tools/register/featured-apps';
 
 @Component({
   selector: 'oc-app-logo',

@@ -17,7 +17,7 @@ in the process. [Access message](integrations-access-lost.component.ts)
 explains when access ends. [Add-on requests](requests/addon-requests.component.ts)
 shows a member's own list or the administrator's queue.
 The [app logo](app-logo.component.ts) uses the same
-[name matching](../../../../../state/tools/featured-apps.ts) for shortcuts
+[name matching](../../../../../state/tools/register/featured-apps.ts) for shortcuts
 and results. Only [local images](../../../../../public/app-logos/README.md)
 can appear beside the name.
 
@@ -25,7 +25,7 @@ can appear beside the name.
 
 The [register](../integrations/README.md) and
 [My tools](../personal/README.md) share the request form.
-The [request store](../../../../../state/tools/addon-requests.store.ts)
+The [request store](../../../../../state/tools/register/addon-requests.store.ts)
 keeps each draft with its panel and clears private details on refusal.
 [Server](../../../../../../server/src/integrations/README.md) checks the
 person's access before returning or saving a request.

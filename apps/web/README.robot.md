@@ -92,7 +92,7 @@ with a plain refusal and a My tools link, without displaying account details.
 [My tools](src/app/features/tools/personal/my-tools.component.ts) opens at
 `/account/tools`. Its [catalogue store](state/tools/my-tools.store.ts)
 lists the organisation's tools and the signed-in person's
-status. The shared add-on panel uses a [store](state/tools/addon-requests.store.ts)
+status. The shared add-on panel uses a [store](state/tools/register/addon-requests.store.ts)
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
 Connect opens that tool's [personal account form](src/app/features/tools/personal/README.md).
@@ -616,7 +616,7 @@ a pending removal blocks a role command. The pending command keeps Check status.
 `/org/states` renders the shared state vocabulary for development and visual checks,
 but is not a navigation destination. [F3 source receipt](../../docs/process/f3-org-shell/README.md).
 [proxy.conf.json](proxy.conf.json) forwards `/api`, `/auth` and `/ws` to port 8080.
-The [register store](state/tools/integration-register.store.ts) keeps the
+The [register store](state/tools/register/integration-register.store.ts) keeps the
 last successful read during a failed refresh. A refusal clears the rows,
 search text and timestamp before moving focus away from the list.
 The store reads `/api/org/integrations`, leaving `/org/integrations` and the
