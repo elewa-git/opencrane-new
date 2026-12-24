@@ -27,7 +27,7 @@ preview path and current tab. A change of chat discards the path. Losing
 access also clears the search and closes the phone controls.
 
 [Session drafts](session-drafts.ts) keep text and attachments with the right
-conversation. [Assistant assignment](personal-assignment.ts) watches for a
+conversation. [Assistant assignment](personal/personal-assignment.ts) watches for a
 personal assistant when starting a draft. [Session search](session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
@@ -66,7 +66,7 @@ visible. An old drawing cannot replace a newer one.
 [Cancellation](markdown/cancellation/until-aborted.ts) releases the page when a reply disappears while
 the browser is copying its text or drawing a diagram.
 
-A [private reply](private-reply.ts) belongs to one live turn in the member's
+A [private reply](personal/private-reply.ts) belongs to one live turn in the member's
 personal session. Closing the conversation or losing the connection clears it.
 [Upload availability](files/chat-session-upload.ts) tells the composer when it can
 offer another file. [Computer status](chat-session-status.ts) tells the person

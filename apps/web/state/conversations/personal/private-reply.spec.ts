@@ -1,13 +1,13 @@
-import type { PrivateReplyFixtureResponse } from '../../test/support/workspace-capture.types';
-import { deferredReply } from '../../test/support/deferred-reply';
-import { readWorkspacePost } from '../../test/support/workspace-command.validator';
-import { appendedChatResponse, savedFileReceipt } from '../../test/support/workspace-message';
+import type { PrivateReplyFixtureResponse } from '../../../test/support/workspace-capture.types';
+import { deferredReply } from '../../../test/support/deferred-reply';
+import { readWorkspacePost } from '../../../test/support/workspace-command.validator';
+import { appendedChatResponse, savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
-import { ChatSession } from './chat-session';
-import type { PrivateFrame, PrivateReply } from '../connection/websocket.types';
-import { WebSocketService } from '../connection/websocket.service';
-import { SOCKET_FACTORY, type SocketLike } from '../connection/socket-factory';
+import { ChatSession } from '../chat-session';
+import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
+import { WebSocketService } from '../../connection/websocket.service';
+import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
 
 const identity = { version: 1, topic: 'conversation', conversationId: 'chat',
   turnId: 'turn', threadId: 'thread', generation: 7, inputGeneration: 'input' } as const;

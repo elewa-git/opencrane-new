@@ -1,6 +1,6 @@
 import { SessionDrafts } from './session-drafts';
-import { PersonalAssignment } from './personal-assignment';
-import { PrivateReplyState } from './private-reply';
+import { PersonalAssignment } from './personal/personal-assignment';
+import { PrivateReplyState } from './personal/private-reply';
 import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
 import { UploadBatchStore } from '../files/uploads/upload-batch.store';
 import { ChatHistoryStore } from './chat-history.store';

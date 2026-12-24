@@ -1,0 +1,23 @@
+# Personal assistant availability and private replies
+
+Check whether a member may use their assistant and keep private output on the current page.
+
+## What it is responsible for
+
+Track a new assignment and check the active plan before sending.
+Drop a private reply when the session closes, the member stops it or access changes.
+
+## Main files
+
+The [assignment](personal-assignment.ts) tracks the current member and selected plan.
+The [private reply](private-reply.ts) holds the current assistant output for this visit.
+
+## How it connects
+
+The [session](../chat-session.ts) supplies the current member and turn.
+The [connection](../../connection/README.md) delivers assignment and private output changes.
+
+## How to run or test it
+
+Run the [configuration checks](session-configuration.spec.ts) and
+[private reply checks](private-reply.spec.ts) for session changes and loss of access.

@@ -2010,7 +2010,7 @@ Fresh-install qualification remains NOT RUN.
 
 ## Volatile personal reply state
 
-[Private reply state](state/conversations/private-reply.ts) holds one private reply for
+[Private reply state](state/conversations/personal/private-reply.ts) holds one private reply for
 an owned personal session. `WebSocketService.privateReceived` checks frames through
 `serverMessageSchema` and bypasses both the 20-frame cache and ordinary `received`.
 The first live server frame supplies thread, computer generation and input generation;

@@ -15,7 +15,7 @@ import type { ChatSessionStop } from './chat-session-stop';
 import { shouldAnnounceBudgetStop } from './turns/chat-state';
 import { updateSessionSummaries } from './conversations-data';
 import { conversationSubscription } from './direct/updates/direct-update';
-import type { PrivateReplyState } from './private-reply';
+import type { PrivateReplyState } from './personal/private-reply';
 
 // Ask for the same number of messages on the first read and when scrolling up.
 const historyPageSize = 50;

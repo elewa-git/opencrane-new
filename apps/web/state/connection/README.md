@@ -49,10 +49,10 @@ only for the expected member.
 ## How to run or test it
 
 Run the [wait tests](reads/read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
-[private delivery tests](../conversations/private-reply.spec.ts) from the repository root.
+[private delivery tests](../conversations/personal/private-reply.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \\
   --include='../state/connection/**/*.spec.ts' \\
-  --include='../state/conversations/private-reply.spec.ts'
+  --include='../state/conversations/personal/private-reply.spec.ts'
 ```

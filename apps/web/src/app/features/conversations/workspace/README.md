@@ -183,7 +183,7 @@ The workspace tests cover [files and screenshots](workspace.component.spec.ts),
 [test browser](../../../../../test/support/workspace-capture.ts). Each suite
 restores its own dialogs, timers and network mocks after every case.
 
-[Private reply tests](../../../../../state/conversations/private-reply.spec.ts) check that Stop clears the text before the
+[Private reply tests](../../../../../state/conversations/personal/private-reply.spec.ts) check that Stop clears the text before the
 server confirms the request. A delayed copy of the same reply must stay hidden.
 
 Run the workspace checks from the repository root. The
@@ -192,6 +192,6 @@ attachments through the real page.
 
 ```sh
 nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/conversations/workspace/**/*.spec.ts' \
-  --include='../state/conversations/private-reply.spec.ts' \
-  --include='../state/conversations/session-configuration.spec.ts'
+  --include='../state/conversations/personal/private-reply.spec.ts' \
+  --include='../state/conversations/personal/session-configuration.spec.ts'
 ```
