@@ -2216,8 +2216,10 @@ async function cancelsApprovalOnSavedReload(approve: boolean, readPending: boole
   expect(record.generation).toBe(first.generation + 1);
   expect(await delivery.observe()).toBeNull();
   await expect(delivery.deliver(first)).rejects.toThrow('Gateway delivery unavailable');
-  await setup.append('mcp-fixture', 'mcp.configuration_observed',
-    before.configurationObservation);
+  const previousObservation = before.configurationObservation;
+  if (!previousObservation)
+    throw new Error('Expected the first Gateway configuration to have been observed');
+  await setup.append('mcp-fixture', 'mcp.configuration_observed', previousObservation);
   await watch.check('fixture');
   function requireCurrent() {
     watch.requireCurrent('fixture');
