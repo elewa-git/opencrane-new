@@ -8,7 +8,7 @@ Two people can also use the same assistant without sharing their private message
 
 ## Where it fits
 
-This back-end library runs inside [Server](../../../apps/server/src/main.ts).
+[Conversations](../README.md) runs inside [Server](../../../apps/server/src/main.ts).
 The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 [Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
@@ -46,13 +46,13 @@ chat with that group assistant, Conversations checks who started it.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests, turn delivery and passes"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
-  chat -.-> store["libs/event-store<br/>turns, closures and reviewed answers"]
+  server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
+  chat -.-> store["libs/event-store<br/>saved chat history"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
-  chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
-  chat -.-> auth["Auth and Authz<br/>sessions, computer activity and permissions"]
-  chat -.-> people["libs/people<br/>initial joins and group membership"]
-  chat -.-> isolation["libs/isolation<br/>personal key checks"]
+  chat -.-> memory["libs/memory<br/>facts used during turns"]
+  chat -.-> models["libs/models<br/>spending limits"]
+  chat -.-> auth["libs/authz<br/>assistant permissions"]
+  chat -.-> people["libs/people<br/>group membership"]
 ```
 
 ## What it is responsible for

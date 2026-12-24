@@ -13,22 +13,26 @@ short-lived storage credentials shared by the package and upload server.
 
 ## Where it fits
 
-This shared library is used by [apps/server](../../../apps/server/README.md), the back
-end, [apps/ops](../../../apps/ops/README.md), the background workers, and
-[libs/models](../../models/README.md), the AI access library.
-It checks identity; [libs/authz](../../authz/README.md) decides what a signed-in person
-may do. It reads saved computer records to check computer and chat passes.
-It uses the shared session settings when signing a chat pass.
+[Auth](../README.md) handles [identity](../../../docs/architecture/areas.md#identity).
+When a member uploads a file, [Server](../../../apps/server/src/files/routes.ts)
+asks [the session reader](src/request-session.ts) to check the browser cookie.
+The route still checks membership and access to the conversation.
+[Authz](../../authz/README.md) handles permissions.
+
+[Ops](../../../apps/ops/src/worker.ts) uses the same library to issue short-lived
+passes for assistant computers. [Models](../../models/README.md) checks which
+computer is active. Auth uses the saved computer history and the shared rules
+for chat sessions when it checks a pass.
 
 ```mermaid
 flowchart LR
-  package["infra/package<br/>packaged installation"] -->|checks storage credentials| auth["libs/auth<br/>sign-in and service passes"]
-  server["apps/server<br/>back end"] -.->|reads the public sign-in label and checks sign-in and passes| auth
-  ops["apps/ops<br/>background workers"] -.-> auth
-  models["libs/models<br/>AI access and spending"] -.-> auth
-  auth -->|signs people in| zitadel["Zitadel<br/>sign-in service"]
-  auth -.->|reads computer control, closure and turn choices| store["libs/event-store<br/>saved event log"]
-  auth -.->|reads session settings| events["libs/events<br/>event formats and session settings"]
+  server["apps/server<br/>member requests"] -.->|checks sessions| auth["libs/auth/main<br/>identity and passes"]
+  ops["apps/ops<br/>background workers"] -.->|issues computer passes| auth
+  models["libs/models<br/>AI access checks"] -.->|reads computer status| auth
+  setup["infra/package<br/>installation tools"] -.->|checks storage credentials| auth
+  auth -->|verifies sign-in| zitadel["Zitadel<br/>sign-in service"]
+  auth -.-> store["libs/event-store<br/>saved computer history"]
+  auth -.-> events["libs/events<br/>chat session rules"]
 ```
 
 ## What it is responsible for
