@@ -303,7 +303,7 @@ field retain the existing stable personal assistant id. The reaction checks the
 member stream first and skips a late join delivery after `member.removed`.
 Bootstrap also checks that the owner is still a member before creating an
 assistant. Computer claims still follow `assistant.created`.
-`test/assistant-choice.test.ts` uses real NATS and PostgreSQL to check repeats,
+`test/onboarding/assistant-choice.test.ts` uses real NATS and PostgreSQL to check repeats,
 restart and SIGKILL after creation before the delivery can acknowledge completion.
 
 `npm run worker -w apps/ops -- members`, `-- mcp-catalogue` and `-- computers` run the

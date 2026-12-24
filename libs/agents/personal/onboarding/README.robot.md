@@ -76,7 +76,7 @@ does not run these operations.
 
 The [HTTP tests](../../../../apps/server/test/survey-http.test.ts) cover duplicate
 answers, assignment changes, restarts, membership removal and lost replies.
-The [worker tests](../../../../apps/ops/test/welcome-recovery.test.ts) use real
+The [worker tests](../../../../apps/ops/test/onboarding/welcome-recovery.test.ts) use real
 PostgreSQL and NATS to cover missing jobs, exhausted retries and worker restart.
 
 ## First personal message

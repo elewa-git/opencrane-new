@@ -61,7 +61,7 @@ Run from the repository root with NATS, PostgreSQL and Docker available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding
-nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/welcome-recovery.test.ts
+nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/onboarding/welcome-recovery.test.ts
 ```
 
 ```ts

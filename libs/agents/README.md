@@ -58,7 +58,7 @@ Run from the repository root. The tests need local NATS, Docker and PostgreSQL.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/agents-personal-onboarding -w @opencrane/agents-shared
-nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/welcome-recovery.test.ts
+nice -n 10 npx vitest run apps/server/test/survey-http.test.ts apps/ops/test/onboarding/welcome-recovery.test.ts
 ```
 
 Read the question for a welcome that began with a personal assistant.
