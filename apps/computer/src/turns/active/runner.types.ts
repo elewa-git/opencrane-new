@@ -1,8 +1,8 @@
 /** @file Describe how a Computer tracks active turns and their Server grants. */
 
 import type { JsonObject } from '../../json/message.types.ts';
-import type { Turn } from '../input/turn-frame.ts';
-import type { PrivateSession } from '../threads/routine-threads.ts';
+import type { Turn } from '../input/turn-frame.types.ts';
+import type { PrivateSession } from '../threads/routine-threads.types.ts';
 
 /** Server authorisation for one request, including its expiry and optional initial input. */
 export interface Grant

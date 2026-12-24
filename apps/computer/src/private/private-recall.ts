@@ -4,8 +4,10 @@ import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { randomUUID } from 'node:crypto';
 import type { GateIdentity } from '../bridge/bridge-gate-authority.ts';
 import { record } from '../codex/http.ts';
-import { parseTools, type Turn } from '../turns/input/turn-frame.ts';
-import type { PrivateThreadBinding, threadLoads } from '../turns/threads/thread-loads.ts';
+import { parseTools } from '../turns/input/turn-frame.ts';
+import type { Turn } from '../turns/input/turn-frame.types.ts';
+import type { threadLoads } from '../turns/threads/thread-loads.ts';
+import type { PrivateThreadBinding } from '../turns/threads/thread-loads.types.ts';
 import type { RecallOwner } from './recall/receipts.types.ts';
 
 /** Select the admitted Memory tools and reject an incompatible session. */

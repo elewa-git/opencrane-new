@@ -16,15 +16,18 @@ import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
 import type { Grant, TurnRunnerState } from './active/runner.types.ts';
-import { requiredString, type Turn } from './input/turn-frame.ts';
+import { requiredString } from './input/turn-frame.ts';
+import type { Turn } from './input/turn-frame.types.ts';
 import { itemReport } from '../reports/item-reports.ts';
 import { redactCommand } from '../reports/command-redaction.ts';
 import { grantedTurnInput } from './input/turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './threads/thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';
-import { routineThreads, startPrivateThread, type PrivateSession } from './threads/routine-threads.ts';
+import { routineThreads, startPrivateThread } from './threads/routine-threads.ts';
+import type { PrivateSession } from './threads/routine-threads.types.ts';
 
-import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
+import { notifyTerminal } from './turn-driver.ts';
+import type { TurnDriver } from './driver/turn-driver.types.ts';
 
 const renewalDeadlineMs = 10_000;
 const MAX_PRIVATE_TURNS = 2;

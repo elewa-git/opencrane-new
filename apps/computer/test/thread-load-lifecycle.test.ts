@@ -2,7 +2,8 @@ import { expect, it, vi } from 'vitest';
 import { threadLoads } from '../src/turns/threads/thread-loads.ts';
 import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { mcpProxy } from '../src/gateway/mcp-proxy.ts';
-import { parseTurn, type ToolServer } from '../src/turns/input/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
+import type { ToolServer } from '../src/turns/input/turn-frame.types.ts';
 
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server',
   connectionId: 'installed', definitions: ['{"name":"read"}'], modes: { read: 'allow' } }];

@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { reportJournal, type BridgeReport } from '../../../src/reports/report-journal.ts';
 import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
 import { turnRunner } from '../../../src/turns/turn-runner.ts';
-import type { TurnDriver } from '../../../src/turns/turn-driver.ts';
+import type { TurnDriver } from '../../../src/turns/driver/turn-driver.types.ts';
 
 export function sessionRunnerFixture() {
   const directory = mkdtempSync(`${tmpdir()}/session-outcomes-`);

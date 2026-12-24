@@ -2,7 +2,8 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { turnRunner } from '../turns/turn-runner.ts';
-import { requiredString, type Turn } from '../turns/input/turn-frame.ts';
+import { requiredString } from '../turns/input/turn-frame.ts';
+import type { Turn } from '../turns/input/turn-frame.types.ts';
 
 type Launch = { turnId: string; conversation: string; expires: number;
   abort: AbortController; thread?: string };

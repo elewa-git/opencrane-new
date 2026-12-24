@@ -3,7 +3,8 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { buildRecallOffer, privateToolOffer, type TurnToolServerState }
   from '../../server/test/support/private-catalogue.ts';
 import { privateRecall } from '../src/private/private-recall.ts';
-import { parseTurn, type ToolServer } from '../src/turns/input/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
+import type { ToolServer } from '../src/turns/input/turn-frame.types.ts';
 import { preflightFixture } from './private-recall-preflight-fixture.ts';
 
 vi.mock('node:net', { spy: true });

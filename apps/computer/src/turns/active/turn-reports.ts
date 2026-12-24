@@ -6,8 +6,8 @@ import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import type { BridgeReport, reportJournal } from '../../reports/report-journal.ts';
-import type { Turn } from '../input/turn-frame.ts';
-import type { TurnDriver } from '../turn-driver.ts';
+import type { Turn } from '../input/turn-frame.types.ts';
+import type { TurnDriver } from '../driver/turn-driver.types.ts';
 
 /** Determine which work can resume from the records that survived a bridge restart. */
 export class TurnReports

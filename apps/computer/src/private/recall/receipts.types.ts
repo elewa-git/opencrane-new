@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 import type { RecallMessage, recallReceipt } from '@opencrane/events/recall-receipt';
-import type { PrivateThreadBinding } from '../../turns/threads/thread-loads.ts';
+import type { PrivateThreadBinding } from '../../turns/threads/thread-loads.types.ts';
 
 /** Identify the owner of the private thread before attaching a session. */
 export type RecallOwner = Omit<PrivateThreadBinding, 'session' | 'tools' | 'grant' | 'checkTools'>;

@@ -10,7 +10,8 @@ outstanding activity on cancellation.
 ## Main files
 
 - [turn-runner.ts](turn-runner.ts) coordinates the run and its pending requests.
-- [turn-driver.ts](turn-driver.ts) describes the operations the bridge must provide.
+- [Driver operations](driver/README.md) describe what the bridge supplies to a turn.
+- [turn-driver.ts](turn-driver.ts) checks whether local activity may reach the terminal.
 - [turn-outcome.ts](turn-outcome.ts) classifies completed work.
 - [turn-stop.ts](turn-stop.ts) withdraws access when a turn ends.
 - [approval-holds.ts](approval-holds.ts) keeps tool calls paused while an answer is pending.

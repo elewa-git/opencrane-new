@@ -6,7 +6,7 @@ import type { Server } from 'node:http';
 import { bridgeSocket, type BridgeSocketState } from './bridge-socket.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
 import { turnRunner } from '../turns/turn-runner.ts';
-import type { TurnDriver } from '../turns/turn-driver.ts';
+import type { TurnDriver } from '../turns/driver/turn-driver.types.ts';
 
 /** Durable reports are sent in arrival order; each thread waits for its own start acknowledgement. */
 export function bridgeChannel(server: Server, driver: TurnDriver,

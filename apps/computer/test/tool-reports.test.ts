@@ -6,8 +6,8 @@ import { itemReport } from '../src/reports/item-reports.ts';
 import { nativeRequests } from '../src/turns/threads/native-requests.ts';
 import { parseTurn } from '../src/turns/input/turn-frame.ts';
 import { turnRunner } from '../src/turns/turn-runner.ts';
-import type { TurnDriver } from '../src/turns/turn-driver.ts';
-import type { Turn } from '../src/turns/input/turn-frame.ts';
+import type { TurnDriver } from '../src/turns/driver/turn-driver.types.ts';
+import type { Turn } from '../src/turns/input/turn-frame.types.ts';
 import { terminalMirror } from '../src/terminal/output/terminal-mirror.ts';
 import type { TerminalSnapshot } from '../src/terminal/output/history/terminal-snapshot.types.ts';
 

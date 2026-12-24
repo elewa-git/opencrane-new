@@ -1,7 +1,7 @@
 /** @file Choose Codex instructions, settings and process environments for an admitted turn. */
 
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
-import type { Turn } from '../turns/input/turn-frame.ts';
+import type { Turn } from '../turns/input/turn-frame.types.ts';
 import { briefTemplate, defaultSoulFile } from './assistant-brief.ts';
 
 /** Turn details that determine which session settings may be used. */

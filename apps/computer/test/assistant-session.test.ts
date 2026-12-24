@@ -5,7 +5,7 @@ import { writeSessionSoul } from '../src/codex/assistant-brief.ts';
 import { computerSessionInstructions } from '../src/codex/codex-config.ts';
 import { threadLoads } from '../src/turns/threads/thread-loads.ts';
 import { startPrivateThread } from '../src/turns/threads/routine-threads.ts';
-import type { Turn } from '../src/turns/input/turn-frame.ts';
+import type { Turn } from '../src/turns/input/turn-frame.types.ts';
 import { record } from '../src/codex/http.ts';
 
 async function sendsMemoryFreeInstructions(kind: 'personal' | 'team') {

@@ -8,7 +8,7 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { record } from '../codex/http.ts';
 import { wireReport, type BridgeReport } from '../reports/report-journal.ts';
 import { parseTurn } from '../turns/input/turn-frame.ts';
-import type { TurnDriver } from '../turns/turn-driver.ts';
+import type { TurnDriver } from '../turns/driver/turn-driver.types.ts';
 import { filePackets } from '../files/files.ts';
 
 /** Connection state shared by the bridge and the active socket. */

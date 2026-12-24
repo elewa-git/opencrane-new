@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { turnRunner } from '../src/turns/turn-runner.ts';
-import type { TurnDriver } from '../src/turns/turn-driver.ts';
+import type { TurnDriver } from '../src/turns/driver/turn-driver.types.ts';
 import { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
 
 async function renewsAndStops() {

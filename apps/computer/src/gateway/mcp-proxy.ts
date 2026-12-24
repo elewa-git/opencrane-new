@@ -6,7 +6,8 @@ import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { approvalHolds } from '../turns/approval-holds.ts';
 import { json, record } from '../codex/http.ts';
-import { parseTools, type ToolServer } from '../turns/input/turn-frame.ts';
+import { parseTools } from '../turns/input/turn-frame.ts';
+import type { ToolServer } from '../turns/input/turn-frame.types.ts';
 import { proxyRequests } from './proxy-requests.ts';
 
 /** Credentials and lifetime of the current turn's tool access. */

@@ -18,7 +18,7 @@ import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
   from './codex/codex-config.ts';
 import { writeSessionSoul } from './codex/assistant-brief.ts';
 import { sha256Hex } from '@opencrane/events/digest';
-import type { Turn } from './turns/input/turn-frame.ts';
+import type { Turn } from './turns/input/turn-frame.types.ts';
 import { bridgeChannel } from './bridge/channel.ts';
 import { proxy } from './gateway/proxy.ts';
 import { proxyControl, ProxyControlPath, proxyGrants } from './gateway/proxy-control.ts';

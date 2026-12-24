@@ -12,6 +12,6 @@ export { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput, turnInput, initi
   from '../src/turns/input/turn-input.ts';
 export { parseTurn } from '../src/turns/input/turn-frame.ts';
 export { turnRunner } from '../src/turns/turn-runner.ts';
-export type { PrivateSession } from '../src/turns/threads/routine-threads.ts';
-export type { TurnDriver } from '../src/turns/turn-driver.ts';
-export type { Turn } from '../src/turns/input/turn-frame.ts';
+export type { PrivateSession } from '../src/turns/threads/routine-threads.types.ts';
+export type { TurnDriver } from '../src/turns/driver/turn-driver.types.ts';
+export type { Turn } from '../src/turns/input/turn-frame.types.ts';

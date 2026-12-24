@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { routineThreads } from '../src/turns/threads/routine-threads.ts';
-import type { Turn } from '../src/turns/input/turn-frame.ts';
+import type { Turn } from '../src/turns/input/turn-frame.types.ts';
 import { fixture } from './bridge-gate-fixture.ts';
 
 type Computer = Awaited<ReturnType<typeof fixture>>;

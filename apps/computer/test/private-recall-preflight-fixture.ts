@@ -15,7 +15,8 @@ import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { randomUUID } from 'node:crypto';
 import { mcpProxy, type ProxyGrant } from '../src/gateway/mcp-proxy.ts';
 import { threadLoads } from '../src/turns/threads/thread-loads.ts';
-import { parseTurn, type ToolServer } from '../src/turns/input/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
+import type { ToolServer } from '../src/turns/input/turn-frame.types.ts';
 import { record } from '../src/codex/http.ts';
 
 function createProxyFixture(gateway: string) {

@@ -7,7 +7,7 @@ import { commandActivityLabel } from '../../reports/command-label.ts';
 import { redactCommand } from '../../reports/command-redaction.ts';
 import { CodexItem, CodexNotification } from '../../codex/notifications/methods.ts';
 import { terminalUpdate, type commandFields, type outputFields } from './terminal-update.ts';
-import type { Turn } from '../../turns/input/turn-frame.ts';
+import type { Turn } from '../../turns/input/turn-frame.types.ts';
 import {
   TerminalOutputSource, type TerminalCommand, type TerminalSnapshot,
 } from './history/terminal-snapshot.types.ts';

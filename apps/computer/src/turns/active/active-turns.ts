@@ -1,7 +1,7 @@
 /** @file Track preparing and running turns without crossing conversations. */
 
 import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
-import type { Turn } from '../input/turn-frame.ts';
+import type { Turn } from '../input/turn-frame.types.ts';
 import type { TurnRunnerState } from './runner.types.ts';
 
 /** Check whether this turn carries a Memory tool server. */
