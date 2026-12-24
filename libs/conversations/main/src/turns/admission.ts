@@ -19,7 +19,7 @@ import { admitChildTurn } from './children/child-turn.ts';
 import type {
   ComputerFacts, ExecutionMode, RequestedMode, TurnBinding, TurnContext, TurnInput,
 } from './admission.types.ts';
-import type { ChatFacts } from './history/chat-summary.ts';
+import type { ChatFacts } from './history/chat-summary.types.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from './turn-authority.ts';

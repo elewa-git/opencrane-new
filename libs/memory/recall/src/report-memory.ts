@@ -2,7 +2,7 @@ import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { EventStore } from '@opencrane/event-store/jetstream';
-import type { ChatFacts } from '@opencrane/conversations/chat-summary';
+import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import { creationEvent } from '@opencrane/conversations/private-session';
 
 /** Check the saved session before any report can expose private Memory in chat history. */

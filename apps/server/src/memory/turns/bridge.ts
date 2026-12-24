@@ -4,8 +4,9 @@ import { z } from 'zod';
 
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import {
-  readChatFacts, readChatStopRows, type ChatFacts,
+  readChatFacts, readChatStopRows,
 } from '@opencrane/conversations/chat-summary';
+import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import {

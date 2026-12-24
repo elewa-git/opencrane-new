@@ -16,6 +16,7 @@ Keep every field so the next validator can reject extra data. A type alone
 never authorises a write or a delivery. [The tests](../../../apps/server/test/computer-frame.test.ts)
 cover malformed headers, new message types and unexpected fields.
 
+Import `ReplyIdentity` from `@opencrane/conversations/private-reply/types`.
 Use `savedBinding` from `@opencrane/conversations/private-reply` before
 delivering a private reply. Read the original start, verify the computer
 generation and require one recorded `agent.output_lost` for this turn.
@@ -200,6 +201,7 @@ excludes all assistant prose for its turn, including replies saved before recall
 Shared context stops at the first saved start for the current message. Lost or
 unfinished turns carry the outcome `not_completed`.
 
+Use `@opencrane/conversations/chat-summary/types` for `ChatFacts`.
 `@opencrane/conversations/chat-summary` exposes the summary readers. They retain
 event positions for retries and account for Memory evidence within a 32 MiB
 allowance. [Memory](../../memory/main/README.robot.md#shared-readers) checks each

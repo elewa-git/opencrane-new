@@ -7,8 +7,6 @@ import type { TurnHistoryOptions } from '../admission.ts';
 import { readChatFacts } from './chat-summary.ts';
 import type { ReplyIdentity } from './private-reply.types.ts';
 
-export type { ReplyIdentity } from './private-reply.types.ts';
-
 /** Require the original admitted turn and its one recorded reply before checking the reader. */
 async function savedBinding(options: TurnHistoryOptions, computer: { computerId: string; assistantId: string },
   reply: ReplyIdentity, openedPosition: number) {

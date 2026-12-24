@@ -8,8 +8,6 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 
 import type { ChatFacts, ChatSummary, ComputerReports, Message } from './chat-summary.types.ts';
 
-export type { ChatFacts } from './chat-summary.types.ts';
-
 const { authorId, authorKind, executionMode, chatGptPlanRef } = messagePostedDataSchema.shape;
 const messageFields = { authorId, authorKind, executionMode, chatGptPlanRef };
 const savedMessage = z.object(messageFields);

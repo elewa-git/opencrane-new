@@ -11,8 +11,9 @@ import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import type { TurnHistoryOptions } from '@opencrane/conversations/admission';
 import {
-  requireAdmission, savedBinding, type ReplyIdentity,
+  requireAdmission, savedBinding,
 } from '@opencrane/conversations/private-reply';
+import type { ReplyIdentity } from '@opencrane/conversations/private-reply/types';
 import type { ChatOptions } from './options.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 

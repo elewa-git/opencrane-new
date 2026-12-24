@@ -14,7 +14,8 @@ import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/tu
 import { memoryReferences } from '@opencrane/memory/references';
 import { history } from '@opencrane/event-store';
 import { memoryScopeId } from '@opencrane/projections';
-import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
+import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 
 const identifier = recordIdSchema;
 const requestSchema = z.strictObject({ conversationId: identifier, turnId: identifier,
