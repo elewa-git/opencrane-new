@@ -10,6 +10,8 @@ When the process exits, the Computer reports that exit against the original turn
 
 ## Main files
 
+[Turn sessions](turn-sessions.ts) selects a connection, prepares a thread and reports
+process closure. It releases a private session even if unloading the thread fails.
 [Session controls](sessions.types.ts) describe the operations available during
 thread preparation and process cleanup.
 
