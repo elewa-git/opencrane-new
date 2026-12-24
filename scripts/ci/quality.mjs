@@ -40,7 +40,11 @@ export function checks(mode)
 function executeCheck(name)
 {
   console.log('\nRunning ' + name);
-  return spawnSync('nice', ['-n', '10', 'npm', 'run', name], { stdio: 'inherit' });
+  const env = { ...process.env };
+  if (name.startsWith('lint:') && env.GITHUB_STEP_SUMMARY)
+    env.QUALITY_STEP_SUMMARY = env.GITHUB_STEP_SUMMARY;
+  const options = { stdio: 'inherit', env };
+  return spawnSync('nice', ['-n', '10', 'npm', 'run', name], options);
 }
 
 /** A failed process, signal or missing executable must fail the final command. */

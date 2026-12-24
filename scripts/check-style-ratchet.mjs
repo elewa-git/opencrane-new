@@ -5,7 +5,7 @@ import { inspectInferred } from './audit-inferred-types.mjs';
 import { inspectStyle } from './check-typescript-style.mjs';
 import { qualityBase } from './ci/baseline.mjs';
 import { declarationName, recordDeclarations, transferredDeclarations } from './ci/declaration-moves.mjs';
-import { priorTree, regressions, workingTree } from './ci/quality-files.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
 import { requireWebCoverage, styleProgram } from './style-sources.mjs';
 import { inspectTemplate } from './template-decisions.mjs';
 import { sameImplementation } from './whole-stream-moves.mjs';
@@ -178,11 +178,8 @@ function main()
   const current = scan(proposed);
   const strict = process.argv.includes('--strict');
   const blocked = strict ? current.findings : compare(current, proposed);
-  const totals = new Map();
-  for (const finding of current.findings)
-    totals.set(finding.rule, (totals.get(finding.rule) ?? 0) + 1);
-  console.log('Checked ' + current.files + ' TypeScript files. Outstanding style findings',
-    Object.fromEntries(totals));
+  console.log('Checked ' + current.files + ' TypeScript files.');
+  reportFindings('Types and domain values', current.findings, blocked);
   for (const finding of blocked)
     console.error(finding.path + ':' + finding.line + ' ' + finding.rule);
   if (blocked.length)

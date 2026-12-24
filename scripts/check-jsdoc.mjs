@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import ts from 'typescript';
 
 import { baseCommit, formerLibraryPath, qualityBase } from './ci/baseline.mjs';
-import { priorTree, regressions, workingTree } from './ci/quality-files.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './ci/quality-files.mjs';
 import { hasSummary, moduleOmissions } from './jsdoc-modules.mjs';
 
 const roots = ['apps', 'libs', 'infra', 'tools', 'scripts', 'tests/fixtures'];
@@ -131,16 +131,19 @@ function checkProductModules(base)
 {
   const current = workingTree(isProductModule);
   const previous = base ? priorTree(base, isProductModule) : new Map();
+  const findings = [];
   const failures = [];
   for (const [path, code] of current)
   {
+    const after = moduleOmissions(path, code);
+    findings.push(...after);
     const original = previous.get(path) ?? previous.get(formerLibraryPath(path));
     if (original === code)
       continue;
     const before = original ? moduleOmissions(path, original) : [];
-    const after = moduleOmissions(path, code);
     failures.push(...regressions(before, after));
   }
+  reportFindings('File and public declaration JSDoc', findings, failures);
   reportModules(failures, current.size);
 }
 

@@ -27,6 +27,11 @@ main compares with the commit before the push. For local work, the
 [comparison rules](../../scripts/ci/README.robot.md#comparing-new-quality-rules)
 describe the merge base and the first inventory for this migration.
 
+The job summary shows **Outstanding** and **Blocking** counts for architecture,
+Angular, types, domain values, syntax and public JSDoc. A library with eight
+files counts as one oversized library. The log gives the path and the file
+count when the rule blocks the change.
+
 Some rules compare each new finding with its previous location and owner.
 Deleting a problem in one module cannot pay for a new one elsewhere. The
 strict command reports the remaining inventory, including old findings, and

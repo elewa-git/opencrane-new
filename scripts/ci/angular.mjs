@@ -8,7 +8,7 @@ import ts from 'typescript';
 import { angularNames, identifier, operation, requestSites } from '../check-web-requests.mjs';
 import { inspectTemplate } from './angular-templates.mjs';
 import { qualityBase } from './baseline.mjs';
-import { priorTree, regressions, workingTree } from './quality-files.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './quality-files.mjs';
 
 const app = 'apps/web/src/app/';
 const state = 'apps/web/state/';
@@ -387,12 +387,9 @@ function main()
   const strict = process.argv.includes('--strict');
   const before = strict ? [] : inspectAngular(priorTree(qualityBase(), selected));
   const blocked = regressions(before, current);
-  const totals = new Map();
-  for (const issue of current)
-    totals.set(issue.rule, (totals.get(issue.rule) ?? 0) + 1);
-  console.log('Outstanding Angular findings', Object.fromEntries(totals));
+  reportFindings('Angular', current, blocked);
   for (const issue of blocked)
-    console.error(issue.path + (issue.line ? ':' + issue.line : ''), issue.rule, issue.detail);
+    console.error(issue.path + (issue.line ? ':' + issue.line : ''), issue.rule);
   if (blocked.length)
     process.exitCode = 1;
 }

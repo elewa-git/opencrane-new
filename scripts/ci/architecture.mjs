@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { declaration, importedBinding, original, propertyName } from './bindings.mjs';
 import { serviceAccess } from './service-access.mjs';
 import { qualityBase } from './baseline.mjs';
-import { priorTree, regressions, workingTree } from './quality-files.mjs';
+import { priorTree, regressions, reportFindings, workingTree } from './quality-files.mjs';
 
 const fileLimit = 5;
 const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
@@ -339,10 +339,7 @@ function main()
   const current = inspectArchitecture(workingTree(selected, roots));
   const prior = strict ? [] : inspectArchitecture(priorTree(qualityBase(), selected, roots));
   const blocked = regressions(prior, current);
-  const totals = new Map();
-  for (const issue of current)
-    totals.set(issue.rule, (totals.get(issue.rule) ?? 0) + 1);
-  console.log('Outstanding architecture findings', Object.fromEntries(totals));
+  reportFindings('Architecture', current, blocked);
   for (const issue of blocked)
   {
     const location = issue.line ? issue.path + ':' + issue.line : issue.path;

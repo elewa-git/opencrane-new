@@ -91,7 +91,7 @@ references in those guides. The README check uses Node and Git without extra ins
 
 The [size report](size-report.mjs) shows source and test lines for each app and
 library package. A library can have several packages. For example,
-`libs/agents/main` and `libs/agents/personal/onboarding` each have a row.
+`libs/agents/shared` and `libs/agents/personal/onboarding` each have a row.
 The report also compares the last two weeks on main and shows what a pull
 request adds and removes. It sets no pass or fail threshold.
 
@@ -102,7 +102,8 @@ to each total and how the report handles a package move.
 
 Run these from the repository root. The [quality runner](quality.mjs) prints
 each result, continues after a failure and returns a failed status if any
-check failed. A strict audit includes the remaining work on existing code.
+check failed. The summary shows outstanding findings and how many block
+this change. A strict audit treats every outstanding finding as blocking.
 
 | Command | What it checks |
 | --- | --- |
