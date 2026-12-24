@@ -7,14 +7,13 @@ import { prepareMemoryReads } from './memory-preparation.ts';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import { parseMemoryRequest } from './mcp.ts';
-import type { MemoryContext } from './memory-context.ts';
+import type { ThreadIdentity } from './memory-context.ts';
 import type { McpDispatchOptions } from './mcp-dispatch.ts';
 
-type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;
 const resultSchema = z.strictObject({ preparationId: z.uuid(), inputGeneration: z.string() });
 
-async function requestMemoryPreparation(claims: Identity, raw: string,
+/** Ask the backend to prepare a signed operation before starting the short access check. */
+async function requestMemoryPreparation(claims: ThreadIdentity, raw: string,
   headers: IncomingHttpHeaders, requestId: string, options: McpDispatchOptions | undefined,
   sign: ((claims: Record<string, unknown>, expiresAt: number) => Promise<string>) | undefined) {
   const parsed = parseMemoryRequest(raw, headers);
@@ -54,8 +53,9 @@ async function requestMemoryPreparation(claims: Identity, raw: string,
   return { ...resultSchema.parse(result), operation: input.operation };
 }
 
+/** Load the matching reads only after the backend has prepared this operation. */
 export async function prepareMemoryDecision(memoryRoute: boolean, store: EventStore,
-  binding: Binding, claims: Identity, raw: string, headers: IncomingHttpHeaders,
+  binding: Binding, claims: ThreadIdentity, raw: string, headers: IncomingHttpHeaders,
   requestId: string, options: McpDispatchOptions | undefined,
   identity: { conversationHistory?: DecisionConversationReader; memory?: { memoryContext:
     (claims: Record<string, unknown>, expiresAt: number) => Promise<string> } }) {

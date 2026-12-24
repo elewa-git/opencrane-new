@@ -5,13 +5,11 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
 import { memoryHistory } from './memory-history.ts';
 import { data } from '@opencrane/events';
-import { prepareMemoryActivity, type MemoryContext } from './memory-context.ts';
+import { prepareMemoryActivity, type ThreadIdentity } from './memory-context.ts';
 
-type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;
-
+/** Collect history and matching access receipts before the turn's final permission check. */
 export async function prepareMemoryReads(store: EventStore, binding: Binding,
-  claims: Identity, parsed: ReturnType<typeof parseMemoryRequest>,
+  claims: ThreadIdentity, parsed: ReturnType<typeof parseMemoryRequest>,
   conversationHistory?: DecisionConversationReader) {
   const deadline = performance.now() + 10_000;
   const activityOptions = { deadline, conversationHistory };
@@ -30,8 +28,9 @@ export async function prepareMemoryReads(store: EventStore, binding: Binding,
   return { activity, applied };
 }
 
+/** Reuse applied receipt facts for these events without caching a permission decision. */
 export async function prepareMemoryReceipts(store: EventStore, binding: Binding,
-  claims: Identity, conversation: StoredEvent[], readScopes: Iterable<string>,
+  claims: ThreadIdentity, conversation: StoredEvent[], readScopes: Iterable<string>,
   writeScopes: Iterable<string>, deadline: number) {
   const subjects = new Set([`ownership-${claims.silo}`, `member-${claims.requester}`,
     `assistant-${claims.assistant}`, grantStream('mcp_server', 'memory')]);

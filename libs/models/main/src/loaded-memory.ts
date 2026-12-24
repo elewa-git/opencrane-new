@@ -5,20 +5,19 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
 import { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
-import { loadedMemoryRights, type MemoryContext } from './memory-context.ts';
+import { loadedMemoryRights, type ThreadIdentity } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { memoryHistory } from './memory-history.ts';
 import { memoryReferences } from './memory-lineage.ts';
 
-type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 
 // Keep a single error class for Decisions and the deployment checks.
 export { LoadedMemoryRefused };
 
-function loadedContext(conversation: StoredEvent[], claims: Identity) {
+/** Refuse changed turn details before relying on any facts already loaded into the conversation. */
+function loadedContext(conversation: StoredEvent[], claims: ThreadIdentity) {
   let state: MemoryContextState | undefined;
   for (const row of conversation) {
     if (row.event.type !== 'agent.memory_context_recorded') continue;
@@ -70,7 +69,7 @@ async function savedScope(store: EventStore, silo: string, scopeId: string, dead
 
 /** Read scope history before starting the short access check. */
 export async function prepareLoadedMemory(store: EventStore, binding: Binding | undefined,
-  claims: Identity, conversation: StoredEvent[], deadline: number, permissions?: AuthorityPermissions) {
+  claims: ThreadIdentity, conversation: StoredEvent[], deadline: number, permissions?: AuthorityPermissions) {
   try {
     const state = loadedContext(conversation, claims);
     const references = state?.references ?? [];

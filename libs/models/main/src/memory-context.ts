@@ -75,9 +75,9 @@ export async function verifyMemoryContext(token: string,
   return claims;
 }
 
+/** Check saved and current permissions for the signed caller before using a Memory tool. */
 export async function memoryRights(store: EventStore, binding: Binding,
-  claims: Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' | 'generation' |
-    'conversation' | 'turn' | 'thread'>, parsed: ReturnType<typeof parseMemoryRequest>,
+  claims: ThreadIdentity, parsed: ReturnType<typeof parseMemoryRequest>,
   deadline: number, includeDispatch?: (...subjects: string[]) => void,
   prepared?: PreparedMemoryReads, permissions?: AuthorityPermissions) {
   const activity = prepared?.activity ??
@@ -384,7 +384,8 @@ async function memoryToolPolicy(store: EventStore, silo: string,
   return measureMemoryStep('policy_history', readPolicy);
 }
 
-type ThreadIdentity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
+/** Bind the request to one live turn in the signed computer session. */
+export type ThreadIdentity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
   'generation' | 'conversation' | 'turn' | 'thread'>;
 export async function prepareMemoryActivity(store: EventStore, binding: Binding, claims: ThreadIdentity,
   parsed: ReturnType<typeof parseMemoryRequest>, deadline: number | ActivityReadOptions) {
