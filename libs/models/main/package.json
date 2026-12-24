@@ -48,6 +48,7 @@
     "@opencrane/budgets-writer": "0.1.0",
     "@opencrane/conversations-turns": "0.1.0",
     "@opencrane/events-egress": "0.1.0",
+    "@opencrane/events-effects": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/events": "0.1.0",

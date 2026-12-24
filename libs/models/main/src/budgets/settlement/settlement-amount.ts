@@ -1,6 +1,7 @@
 /** @file Match settlement receipts to the original call and recognise repeated timeout reports. */
 import type { history, StoredEvent } from '@opencrane/event-store';
-import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
+import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events-effects';
+import type { EffectObservedData } from '@opencrane/events-effects/types';
 import { receiptUnits } from '@opencrane/budgets-replay/totals';
 import type { BudgetState, ModelUsage, ReportedUsage } from '@opencrane/budgets-replay/types';
 import { costCents, models } from '@opencrane/models-pricing';

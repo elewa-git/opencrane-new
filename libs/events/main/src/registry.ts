@@ -65,8 +65,10 @@ import {
 } from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,
-  messagePostedDataSchema,
-} from './examples.ts';
+  effectResolvedDataSchema,
+  effectUncertainDataSchema,
+} from '@opencrane/events-effects';
+import { messagePostedDataSchema } from './examples.ts';
 import { toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
@@ -77,8 +79,6 @@ import {
   conversationCreatedDataSchema,
   delegationCompletedDataSchema,
   delegationStartedDataSchema,
-  effectResolvedDataSchema,
-  effectUncertainDataSchema,
   memoryConsolidatedDataSchema,
   participantAddedDataSchema,
   participantRemovedDataSchema,

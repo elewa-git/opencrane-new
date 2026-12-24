@@ -54,6 +54,7 @@ calls belongs to the budget stream.
 
 ## Model usage
 
+Import call outcomes and resolution evidence from [Effects](../effects/README.robot.md).
 Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`
 and `budget.settled`. Models checks the reported counts against the original price table.
 

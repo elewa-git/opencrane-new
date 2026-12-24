@@ -7,11 +7,12 @@ import {
 import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,
-  messagePostedDataSchema,
-} from '../src/index.ts';
+  effectResolvedDataSchema,
+  effectUncertainDataSchema,
+} from '@opencrane/events-effects';
+import { messagePostedDataSchema } from '../src/index.ts';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { effectResolvedDataSchema, effectUncertainDataSchema } from '../src/data.ts';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 

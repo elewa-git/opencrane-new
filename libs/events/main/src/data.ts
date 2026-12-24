@@ -133,7 +133,7 @@ export const conversationClosedDataSchema = z
   .object({ conversationId: id, closedBy: id })
   .strict();
 
-// --- Tools, approvals and effects ---------------------------------------
+// --- Tools and approvals ---------------------------------------
 
 // Bind the reviewed details to the exact call with the existing digest.
 export const toolApprovalRequestedDataSchema = z.object({
@@ -147,20 +147,6 @@ export const toolApprovalRequestedDataSchema = z.object({
   review: storageSafeTextSchema.max(32768), reviewDigest: digestSchema,
   routine: routineApprovalBindingSchema.optional(),
 }).strict();
-
-export const effectUncertainDataSchema = z
-  .object({ permitId: id, computerId: id, reason: z.enum(['settle_timeout', 'computer_lost', 'unknown_tariff', 'missing_usage', 'transport_failure']) })
-  .strict();
-
-// Evidence contains opaque receipt ids and hashes, never raw provider bodies or credentials.
-const evidenceFields = { reference: recordIdSchema, digest: digestSchema };
-export const effectResolvedDataSchema = z.object({
-  permitId: id, reservationId: id, resolvedBy: id, outcome: z.enum(['settled', 'released']), settledCents: centsSchema,
-  evidence: z.array(z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('provider_receipt'), ...evidenceFields, amountCents: centsSchema }).strict(),
-    z.object({ kind: z.literal('dispatch_record'), ...evidenceFields, notDispatched: z.literal(true) }).strict(),
-  ])).min(1).max(10),
-}).strict().refine(d => d.outcome !== 'released' || d.settledCents === 0, 'Released calls have no cost');
 
 // --- MCP catalogue and connections --------------------------------------
 

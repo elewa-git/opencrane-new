@@ -52,6 +52,7 @@ producers and readers.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
+- [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
 - [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.
 - [`digest.ts`](digest.ts) provides the shared digest calculation.

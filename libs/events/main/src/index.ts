@@ -1,9 +1,7 @@
 export { personalToolRequestSchema } from './decision-events.ts';
 
 export {
-  effectObservedDataSchema,
   messagePostedDataSchema,
-  type EffectObservedData,
   type MessagePostedData,
 } from './examples.ts';
 
@@ -13,7 +11,6 @@ export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
 export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema } from './file-events.ts';
 
-export { effectResolvedDataSchema, effectUncertainDataSchema } from './data.ts';
 export { legacyMemberRole, memberCommandRefusedSchema } from './identity-events.ts';
 
 export { conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';

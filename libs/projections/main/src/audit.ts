@@ -1,7 +1,7 @@
 /** @file Build the audit view from permitted fields and serve entries with their evidence. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { effectResolvedDataSchema } from '@opencrane/events';
+import { effectResolvedDataSchema } from '@opencrane/events-effects';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

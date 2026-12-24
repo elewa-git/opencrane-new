@@ -19,7 +19,7 @@ import {
   effectResolvedDataSchema,
   effectUncertainDataSchema,
   effectObservedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-effects';
 import { computerLost, containsLifecycleEvent } from '@opencrane/events-computers/lifecycle';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';

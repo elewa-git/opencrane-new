@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { envelope } from '@opencrane/event-store';
-import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
+import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events-effects';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { settlementHandler } from '../src/budgets/settlement/settlement-handler.ts';
 

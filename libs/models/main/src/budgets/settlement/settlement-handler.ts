@@ -1,4 +1,4 @@
-import { effectObservedDataSchema } from '@opencrane/events';
+import { effectObservedDataSchema } from '@opencrane/events-effects';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { registerHandler } from '@opencrane/handlers';
