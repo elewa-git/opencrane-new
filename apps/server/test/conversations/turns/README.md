@@ -10,6 +10,9 @@ Check that a failed turn saves a reason the reader can use.
 
 ## Main files
 
+- [Session reports](session-reports.test.ts) check the permanent refusal that
+  stops Server retrying a report for a chat between people.
+
 - [Admission](admission/README.md) checks access, credentials and safe failure reports.
 
 - [Turn input and tools](tools/README.md) check attachments, consent and
