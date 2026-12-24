@@ -7,7 +7,9 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/computers.ts",
-    "./types": "./src/computers.types.ts"
+    "./types": "./src/computers.types.ts",
+    "./status": "./src/status.ts",
+    "./status-schema": "./src/status-schema.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

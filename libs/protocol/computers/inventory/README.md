@@ -11,6 +11,8 @@ This [Computers](../README.md) package defines the public reply. The
 [Server route](../../../../apps/server/src/computers/routes.ts) checks the
 reader's membership. [Projections](../../../projections/main/src/computers.ts)
 reads the list from PostgreSQL and selects the fields the reader may see.
+The [session picker](../../../../apps/web/src/app/features/conversations/shared/README.md)
+uses the same status names to explain whether a shared computer is ready.
 The checks run in memory without opening a desktop or contacting the computer.
 
 ```mermaid
@@ -19,6 +21,7 @@ flowchart LR
   server -->|reads public rows| views["Projections<br/>computer status"]
   server -.-> inventory["Protocol<br/>inventory reply"]
   views -.-> inventory
+  picker["Web<br/>assistant choices"] -.-> inventory
 ```
 
 ## What it is responsible for

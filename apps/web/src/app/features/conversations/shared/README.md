@@ -18,7 +18,9 @@ offer a status check before the member tries the same request again.
 
 The [session store](../../../../../state/conversations/shared-session.store.ts)
 loads the list from [Server](../../../../../../server/src/assistants/README.md)
-and clears private details if access is refused.
+and clears private details if access is refused. The picker uses the
+[public computer status](../../../../../../../libs/protocol/computers/inventory/src/status.ts)
+to explain when the assistant can start.
 The [chat routes](../../../../../../server/src/chat/README.md) check the
 paying group again. The member enters the [workspace](../workspace/README.md)
 when both the conversation and access records reflect the saved change.

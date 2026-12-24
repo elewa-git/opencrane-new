@@ -128,7 +128,8 @@ reads when the member leaves.
 
 [Assistant selection](session-assistants.ts) uses the same list and eligibility
 check for a private session and work requested from a group chat. Both require
-current permission and exclude retired assistants.
+current permission and exclude retired assistants using the
+[computer status names](../../../../libs/protocol/computers/inventory/src/status.ts).
 
 The [shared session store](shared-session.store.ts) keeps the choices and
 the [stage of a pending request](shared-session.types.ts) until the session

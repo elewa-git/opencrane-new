@@ -21,6 +21,7 @@
     "@fontsource/dm-sans": "5.3.0",
     "@novnc/novnc": "1.5.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-computers-inventory": "0.1.0",
     "@opencrane/protocol-computers-viewing": "0.1.0",
     "@opencrane/protocol-identity-sessions": "0.1.0",
     "@opencrane/protocol-memory-reads": "0.1.0",

@@ -11,7 +11,8 @@ that runs the computer.
 
 [`computers.ts`](computers.ts) checks each assistant and the time the list was loaded.
 [`computers.types.ts`](computers.types.ts) derives the fields that Server and
-Projections share.
+Projections share. [`status.ts`](status.ts) names the states used by the picker.
+[`status-schema.ts`](status-schema.ts) checks them in both lists.
 
 ## How it connects
 

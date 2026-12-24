@@ -112,7 +112,9 @@ model ID and optional retirement flag. Both preserve extra row fields.
 The member picker uses `sessionAssistantListSchema` on the same assistant list.
 It checks the team, computer status, payer when present and permission to start.
 It discards grants and extra fields. [SessionAssistant](src/session-assistant.types.ts)
-and `SessionAssistantStatus` come from the checked fields.
+comes from the checked fields. The picker reads `ComputerStatus` from
+[Computer inventory](../computers/inventory/src/status.ts). Both lists share
+[the status check](../computers/inventory/src/status-schema.ts).
 
 `SharedAssistantCreateCommand` carries the name, owning and paying groups,
 grants and original assistant and command IDs. `sharedAssistantReceiptSchema`

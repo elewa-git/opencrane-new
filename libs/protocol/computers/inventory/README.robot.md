@@ -29,6 +29,15 @@ Import `ComputerRow` and `ComputersResponse` as types from
 - `changedAt` belongs to the row. `loadedAt` belongs to the reply, alongside
   `rows`. Both timestamps accept UTC or an explicit offset.
 
+## Shared assistant choices
+
+The [shared assistant list](../../main/src/shared-assistants.ts) checks `status`
+using `computerStatusSchema` from `@opencrane/protocol-computers-inventory/status-schema`.
+[Web](../../../../apps/web/state/conversations/session-assistants.ts) imports
+`ComputerStatus` from `@opencrane/protocol-computers-inventory/status` without
+loading the row checks. A retired computer cannot start a new session.
+Other statuses still require `canStartSession`.
+
 ## Verification
 
 [Unit examples](test/computers.test.ts) cover both assistant kinds, valid

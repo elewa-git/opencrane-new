@@ -1,9 +1,11 @@
+/** @file Show shared assistants and confirm the payer before opening a private session. */
 import {
   ChangeDetectionStrategy, Component, ElementRef, inject, viewChild,
   type OnDestroy, type OnInit,
 } from '@angular/core';
 
-import { SessionAssistantStatus, type SessionAssistant } from '@opencrane/protocol';
+import type { SessionAssistant } from '@opencrane/protocol';
+import { ComputerStatus } from '@opencrane/protocol-computers-inventory/status';
 
 import { SharedSessionStore } from '../../../../../state/conversations/shared-session.store';
 import { SessionStage } from '../../../../../state/conversations/shared-session.types';
@@ -27,7 +29,7 @@ export class SharedAssistantPickerComponent implements OnInit, OnDestroy
   private focusFrame: number | undefined;
 
   protected selectionOpener: HTMLButtonElement | undefined;
-  protected readonly status = SessionAssistantStatus;
+  protected readonly status = ComputerStatus;
   protected readonly stage = SessionStage;
   protected readonly store = new SharedSessionStore({
     focusHeading: this.focusHeading.bind(this),

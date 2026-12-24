@@ -83,7 +83,7 @@ export {
 } from './budgets.ts';
 export { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from './budgets.ts';
 export {
-  sessionAssistantListSchema, SessionAssistantStatus,
+  sessionAssistantListSchema,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
   type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
