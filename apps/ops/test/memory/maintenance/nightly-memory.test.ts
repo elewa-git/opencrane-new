@@ -448,7 +448,7 @@ async function processes() {
     const env = { ...process.env, ...natsEnvironment,
       NIGHTLY_TEST_DATABASE: services.connectionString };
     const options = { env, execArgv: ['--experimental-strip-types'] };
-    const child = fork('apps/ops/test/memory/nightly-process.ts', [], options);
+    const child = fork('apps/ops/test/memory/maintenance/nightly-process.ts', [], options);
     children.push(child);
     const readyMessage = once(child, 'message');
     ready.push(readyMessage);

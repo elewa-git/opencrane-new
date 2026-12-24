@@ -13,7 +13,7 @@ the member’s saved facts intact.
 
 - [Nightly scans](nightly-memory.test.ts) check repeated delivery,
   delayed runs and recovery after the worker stops.
-- [Scan process](../nightly-process.ts) pauses at the saved event position
+- [Scan process](nightly-process.ts) pauses at the saved event position
   until the parent test is ready to release both workers.
 
 ## How it connects

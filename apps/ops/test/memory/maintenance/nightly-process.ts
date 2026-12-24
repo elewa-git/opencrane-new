@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { connectEventStore } from '@opencrane/event-store';
 import { connectProjectionDb } from '@opencrane/projections';
 
-import { scanNightlyMemory } from '../../src/nightly-memory.ts';
+import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 
 const connection = await connectEventStore();
 
