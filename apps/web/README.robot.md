@@ -505,7 +505,7 @@ a fresh [MembersStore](state/people/members/search/members.store.ts) for search 
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
-within ten seconds. [Protocol](../../libs/protocol/main/README.robot.md#member-reads)
+within ten seconds. [Protocol](../../libs/protocol/people/members/README.robot.md#member-reads)
 checks this reply, change conflicts and removal receipts. Leaving the page
 cancels the read. On the first applying reply,
 the Members tab clears earlier rows, counts and invite access. It starts again at
