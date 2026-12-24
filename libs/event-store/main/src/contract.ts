@@ -1,16 +1,16 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { getEventDefinition } from "@opencrane/events/event-lookup";
 import {
-  getEventDefinition,
   conversationEventId,
   chatIdSchema,
   groupConversationCommandSchema,
   memoryWrittenIdentity,
   memoryValueEventSchema,
-  parseEventByType,
-  type EventEnvelope,
 } from "@opencrane/events";
+import { parseEventByType } from "@opencrane/events/parse";
+import type { EventEnvelope } from "@opencrane/events/envelope";
 
 export interface StoredEvent {
   sequence: number;

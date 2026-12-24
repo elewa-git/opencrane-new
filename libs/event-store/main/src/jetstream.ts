@@ -15,7 +15,7 @@ import {
   TimeoutError,
   type NatsConnection,
 } from "@nats-io/transport-node";
-import type { EventEnvelope } from "@opencrane/events";
+import type { EventEnvelope } from "@opencrane/events/envelope";
 import {
   decodeEvent,
   matchesConversationRead,

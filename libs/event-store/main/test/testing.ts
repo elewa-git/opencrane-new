@@ -11,7 +11,8 @@ import { TimeoutError, type NatsConnection } from "@nats-io/transport-node";
 import { certificates, sharedCertificates } from "./certificates.ts";
 import { jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { wireSubject } from "../src/contract.ts";
-import { getEventDefinition, type EventEnvelope } from "@opencrane/events";
+import { getEventDefinition } from "@opencrane/events/event-lookup";
+import type { EventEnvelope } from "@opencrane/events/envelope";
 import { createEventStore, connectNats, EventStore, systemClock, type Clock } from "../src/index.ts";
 import { afterAll, expect, onTestFinished } from "vitest";
 

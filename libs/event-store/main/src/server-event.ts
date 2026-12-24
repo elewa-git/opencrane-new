@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 
 export type ServerEventFields = Pick<EventEnvelope, 'silo' | 'subject' | 'type' | 'data'> &
   Partial<Pick<EventEnvelope, 'principal' | 'commandId' | 'correlation' | 'id' | 'time'>>;
