@@ -1,7 +1,7 @@
 /** @file Describe discovery requests, rejected tools and the evidence accepted for review. */
 import type { z } from 'zod';
 
-import type { reviewDeclaration } from './inventory.validator.ts';
+import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 
 /** These MCP methods can read a catalogue. Neither can run a tool. */
 export const InventoryMethod = {
@@ -96,12 +96,16 @@ export type RejectedTool = {
   reason: ToolRefusal;
 };
 
+/** Use the saved review fields after validation, including the decision about extra approval. */
+type Catalogue = z.output<typeof mcpServerDiscoveredDataSchema>;
+type CatalogueTool = NonNullable<Catalogue['tools']>[number];
+
 /** A declaration describes the tool. It does not mean that an admin approved it. */
 export type ToolDeclarations = {
   /** Omission differs from an explicit promise to charge zero cents. */
   costCents?: number;
   /** Keep the required approval details exactly as the service supplied them. */
-  review?: z.infer<typeof reviewDeclaration>;
+  review?: NonNullable<CatalogueTool['review']>;
 };
 
 /** Include every field the administrator needs to review a newly discovered tool. */
