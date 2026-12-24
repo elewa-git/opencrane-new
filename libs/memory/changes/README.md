@@ -20,11 +20,11 @@ checking. The saved events determine whether a change took effect.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|checks a write or retry| changes["Memory changes"]
+  server["Server"] -->|checks writes, retries and revisions| changes["Memory changes"]
   changes -->|checks membership| people["People"]
   changes -->|reads saved nightly choices| pg["PostgreSQL"]
   changes -->|saves facts, changes and settings| store
-  changes -->|checks the signed page| recall["Memory Recall"]
+  changes -->|checks a page or reports a change| recall["Memory Recall"]
   changes -->|checks fact references| models["Models"]
   changes -->|checks fact paths and commands| protocol["Protocol"]
   changes -->|checks message sources| history["Memory history"]
@@ -49,6 +49,8 @@ flowchart LR
 - Check the facts the assistant received and confirm membership again after
   saving a change. Withhold the receipt if the turn ended during the write.
 - Find an earlier command from the same person or assistant after a lost reply.
+- Check later changes to facts used by a private turn. Ask Recall to verify
+  any change that could affect what the assistant already saw.
 
 ## Processes it handles
 

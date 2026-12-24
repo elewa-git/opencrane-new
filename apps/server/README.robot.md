@@ -7093,7 +7093,7 @@ Fresh-install/live qualification: NOT RUN. Part of #106, P4-24 PR 12b and PR 12c
 
 ## Detect personal changes before clearing turns (P4-15 PR 3g)
 
-Part of #97. `memory/changes.ts` runs from the existing `memory/bridge.ts` poll.
+The `memory/bridge.ts` poll runs `@opencrane/memory-changes/watch-revisions`.
 It derives the person scope, input generation and first load position from saved evidence.
 It reads at most 128 scope events per turn per poll, with a separate ten-second deadline.
 It keeps only a cursor between polls. New recall evidence resets that cursor to the first

@@ -6,11 +6,14 @@ import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
 type Options = { silo: string; store: EventStore };
 
+/** Limit each poll to the next batch of changes within the original read deadline. */
 async function readChanges(options: Options, scopeId: string, position: number) {
   const deadline = performance.now() + 10_000;
   const expired = Promise.withResolvers<never>();
+  /** Refuse this poll if the event store cannot finish the batch in time. */
   function timeout() { expired.reject(new Error('Memory changes unavailable')); }
   const timer = setTimeout(timeout, 10_000);
+  /** Check the silo and scope of every event before using it. */
   async function read() {
     const rows: StoredEvent[] = [];
     const subject = `scope-${scopeId}`;
@@ -31,9 +34,11 @@ async function readChanges(options: Options, scopeId: string, position: number) 
 }
 
 // Keep only a cursor between polls. Recheck saved loads when a later recall adds evidence.
+/** Check whether later changes affect the facts already loaded by this turn. */
 export function memoryChanges(options: Options) {
   let evidenceCount = 0;
   let position = 0;
+  /** Start again at the earliest load when a later Recall page adds references. */
   return async function detect(state: MemoryContextState) {
     if (state.references.length === 0) return;
     let saved;

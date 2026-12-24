@@ -9,6 +9,7 @@
   "types": "./src/admission.ts",
   "exports": {
     ".": "./src/admission.ts",
+    "./watch-revisions": "./src/watch-revisions.ts",
     "./change-authority": "./src/change-authority.ts",
     "./command-history": "./src/command-history.ts",
     "./journal": "./src/journal.ts",

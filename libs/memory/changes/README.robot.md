@@ -14,6 +14,18 @@ the database and event store. Corrections and deletions take a command lock
 before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
 
+## Watching loaded revisions
+
+Import `memoryChanges` from `@opencrane/memory-changes/watch-revisions`.
+The Server bridge keeps one reader per turn. Start at the earliest saved
+load position for that person. Check up to 128 later events within ten
+seconds. If another page adds evidence, start from the earliest load again.
+
+Pass a correction or deletion id to [Recall](../recall/README.robot.md#withdrawing-loaded-facts).
+Advance past that event only after an unchanged result. Ask Recall about
+expiry even when the poll found no events. The cursor belongs to this
+connection. Saved events let the reader start again after a restart.
+
 ## Assistant changes
 
 Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`

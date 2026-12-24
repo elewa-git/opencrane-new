@@ -9,6 +9,7 @@ when a person or assistant retries.
 
 ## Main files
 
+- [watch-revisions.ts](watch-revisions.ts) checks changes to facts already used by a turn.
 - [Agent writes](agent/README.md) checks the turn and the facts an assistant used.
 - [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.

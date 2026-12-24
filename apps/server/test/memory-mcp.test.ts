@@ -3954,7 +3954,7 @@ async function savedAgentForget(lostReply: boolean) {
   const retry = await setup.call(request.requestHeaders, request.body, route);
   expect(retry.status).toBe(403);
   expect(await setup.nats.store.head(`scope-${scopeId}`)).toBe(saved.sequence);
-  const { memoryChanges } = await import('../src/memory/changes.ts');
+  const { memoryChanges } = await import('@opencrane/memory-changes/watch-revisions');
   const chat = await readChatFacts(setup.nats.store, 'test', 'conversation', 'turn');
   const detect = memoryChanges(correctionOptions());
   await detect(chat.memoryContext!);

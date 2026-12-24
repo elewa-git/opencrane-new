@@ -8,7 +8,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import { readChatFacts, readChatStopRows, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import type { turnCommand } from '@opencrane/computers-lifecycle/turns';
-import { memoryChanges } from './changes.ts';
+import { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
 import { stopInvalidatedMemory } from './stop.ts';
 
 type Admitted = NonNullable<Awaited<ReturnType<typeof turnCommand>>>;
