@@ -1,7 +1,7 @@
 /** @file Keep the selected person and reviewed grants tied to the current group. */
 
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
-import type { SharedStateKind } from '@opencrane/protocol';
+import type { SharedStateKind } from '@opencrane/protocol-status';
 import { PeopleNotice } from '../people.types';
 import { GroupReply, type RemoveMember } from './requests/groups.types';
 

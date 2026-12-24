@@ -1,6 +1,6 @@
 /** @file Derive account display choices and membership details from the checked reply. */
 
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import { accountResponseSchema } from '@opencrane/protocol-people-members';
 import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 

@@ -1,6 +1,6 @@
 /** @file Keep an installation draft and check the original request before offering a retry. */
 import { computed, signal } from '@angular/core';
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';

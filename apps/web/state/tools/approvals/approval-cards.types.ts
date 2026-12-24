@@ -1,7 +1,7 @@
 /** @file Share approval choices and the evidence needed to revisit a pending tool request. */
 
 import type { OutputEmitterRef, Signal } from '@angular/core';
-import { sharedStateKindSchema } from '@opencrane/protocol';
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import { personalToolChoiceSchema } from '@opencrane/protocol-tools-permissions';
 import {
   approvalCardsSchema, approvalDecisionSchema,

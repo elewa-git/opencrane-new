@@ -2,6 +2,10 @@
 
 For people, read [README.md](README.md) first.
 
+The [presentation choices](src/app/core/presentation.types.ts) read the
+[shared statuses](../../libs/protocol/status/README.robot.md) from
+`@opencrane/protocol-status`. Web also has local labels for work in progress.
+
 Organisation settings → Integrations includes Web access.
 The [domain list store](state/tools/access/web/web-domains.store.ts) uses the
 shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).

@@ -15,11 +15,7 @@ import { z } from 'zod';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { projectionState as factProgress } from '@opencrane/protocol-record-receipts/progress';
 import { toolGrantMembershipSchema } from '@opencrane/protocol-tools-access/membership';
-
-export const sharedStateKindSchema = z.enum([
-  'not_configured', 'draft', 'checking', 'needs_input', 'ready',
-  'failed', 'unknown', 'access_changed', 'disabled',
-]);
+import { sharedStateKindSchema } from '@opencrane/protocol-status';
 
 export const integrationRowSchema = z.object({
   serverId: z.string().min(1),
@@ -52,7 +48,6 @@ export const integrationsRefusalSchema = z.object({
   requiredRole: z.literal('Owner or Admin').optional(),
 }).strict();
 
-export type SharedStateKind = z.infer<typeof sharedStateKindSchema>;
 export type IntegrationRow = z.infer<typeof integrationRowSchema>;
 export type IntegrationsResponse = z.infer<typeof integrationsResponseSchema>;
 
@@ -121,7 +116,6 @@ export const hostedAdmissionSchema = z.strictObject({
   status: z.enum(['checking', 'rejected', 'unavailable', 'admitted', 'expired']),
   checks: hostedImageCheckedSchema.shape.checks.optional(),
 });
-
 
 const factId = recordIdSchema;
 const factDate = z.iso.datetime({ offset: true });

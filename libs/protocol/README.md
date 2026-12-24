@@ -58,6 +58,8 @@ The [receipt package](record/receipts/README.md) checks the saved position retur
 [Record identifiers](record/ids/README.md) checks references from links, forms and storage.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
+[Status](status/README.md) defines the results that a checked reply can show across
+account, group and tool screens.
 [Tool access](tools/access/README.md) checks who may use a server before
 publication and when an admin edits permissions later.
 [Tool approvals](tools/approvals/README.md) describe the review a member sees

@@ -170,7 +170,8 @@ Server messages include hello echoes, errors, validation results and versioned m
 The [event request](../connection/checks/README.robot.md) carries JSON.
 Server validates it
 against the [event catalogue package](../../events/README.md) before accepting it.
-`integrationsResponseSchema` defines MCP register rows and their shared state kinds;
+`integrationsResponseSchema` checks MCP register rows using the
+[shared status contract](../status/README.robot.md).
 `integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
 
 `chatContextSchema` includes the authorised member’s optional display name and

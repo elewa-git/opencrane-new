@@ -5,7 +5,8 @@ import { createPublicationRecords, applyPublicationRecord } from './publication-
 import { emptyToolPolicy, applyToolPolicy, isToolPolicyAvailable } from './tool-policy.ts';
 import { toolPolicySchema } from '@opencrane/protocol';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { IntegrationRow, SharedStateKind, ToolPolicy } from '@opencrane/protocol';
+import type { IntegrationRow, ToolPolicy } from '@opencrane/protocol';
+import type { SharedStateKind } from '@opencrane/protocol-status';
 import type { Projection } from './runner.ts';
 
 const eventTypes = new Set<string>([

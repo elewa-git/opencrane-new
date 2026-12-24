@@ -51,6 +51,7 @@
     "@opencrane/protocol-record-history": "0.1.0",
     "@opencrane/protocol-record-ids": "0.1.0",
     "@opencrane/protocol-record-receipts": "0.1.0",
+    "@opencrane/protocol-status": "0.1.0",
     "@opencrane/protocol-tools-access": "0.1.0",
     "@opencrane/protocol-tools-approvals": "0.1.0",
     "@opencrane/protocol-tools-definitions": "0.1.0",

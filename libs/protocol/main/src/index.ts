@@ -9,10 +9,8 @@ export {
   integrationsRefusalSchema,
   integrationsResponseSchema,
   integrationFactsSchema,
-  sharedStateKindSchema,
   type IntegrationRow,
   type IntegrationsResponse,
-  type SharedStateKind,
 } from './integrations.ts';
 export {
   sessionSlug,

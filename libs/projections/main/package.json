@@ -41,6 +41,7 @@
     "@opencrane/protocol-computers-inventory": "0.1.0",
     "@opencrane/protocol-people-updates": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",
+    "@opencrane/protocol-status": "0.1.0",
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "pg": "8.16.3",
     "zod": "4.6.6"
