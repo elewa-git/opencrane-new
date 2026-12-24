@@ -17,11 +17,16 @@ import {
   readApproval,
   utcInstant,
 } from '@opencrane/models';
+import { approvalCardsSchema } from '@opencrane/protocol/approvals';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
 import type { ApprovalHistory, ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
+const cardStates = approvalCardsSchema.element.shape.state.enum;
+const finalStates: ReadonlySet<Approval['state']> = new Set([
+  cardStates.denied, cardStates.expired, cardStates.cancelled,
+]);
 const permitIdSchema = toolDispatchRecordedDataSchema.shape.requestId;
 const integer = z.int();
 const readyComputer = z.object({
@@ -140,7 +145,7 @@ function liveOriginalCall(current: Awaited<ReturnType<typeof readApproval>>,
   activity: Awaited<ReturnType<typeof approvalActivity>>, now: Date)
 {
   if (current.invalidation ||
-      ['denied', 'expired', 'cancelled'].includes(current.state) ||
+      finalStates.has(current.state) ||
       Date.parse(current.request.expiresAt) <= now.getTime())
     return false;
   if (!activity.computer.firstStart || activity.computer.firstClose ||
@@ -223,7 +228,7 @@ export async function readOriginalCallStatus(
       return CallRetry.Ended;
 
     const last = attempts.at(-1);
-    if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
+    if (current.state !== cardStates.outcome_unknown || attempts.length !== 1 || !provedUnsent(last))
       return CallRetry.Unknown;
 
     const computer = originalComputer(activity);
