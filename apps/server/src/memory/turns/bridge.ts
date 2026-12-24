@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { readChatFacts, readChatStopRows, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryChanges } from '@opencrane/memory-changes/watch-revisions';
 import { stopInvalidatedMemory } from './stop.ts';
+import { StopDelivery } from './stop.types.ts';
 
 import type { Admitted, Computer, Options, Report, TrackedTurn } from './bridge.types.ts';
 
@@ -166,7 +167,7 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
         }
         const reaction = { silo: options.silo, store: options.store, current, refresh };
         const result = await stopInvalidatedMemory(reaction, event);
-        if (result === 'sent') {
+        if (result === StopDelivery.Sent) {
           clearOutput(binding);
           active.cleared = true;
         }
