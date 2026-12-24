@@ -23,10 +23,48 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
+import {
+  appendSucceeded, AuditEvent, AuditOutcome, canary, Decision, Principal, Reader,
+} from './choices.ts';
 import { event } from './example.ts';
 
+/** An operator's saved decision is independent of the current accounting projection. */
+const Settlement = { Settled: 'settled', Released: 'released' } as const;
+const resolutionOutcomes = Object.values(Settlement);
+type ResolutionOutcome = typeof resolutionOutcomes[number];
+
+const Evidence = { Receipt: 'provider_receipt', Dispatch: 'dispatch_record' } as const;
+const ChargeEvent = {
+  Resolved: 'effect.resolved',
+  Reserved: 'budget.reserved',
+  Settled: 'budget.settled',
+} as const;
+const Access = {
+  Demotion: 'demotion',
+  Removal: 'removal',
+  Slow: 'slow',
+  Unchanged: 'unchanged',
+} as const;
+const Accounting = {
+  Current: 'current',
+  Applying: 'applying',
+  Unavailable: 'unavailable',
+  Absent: 'absent',
+} as const;
+const Balance = {
+  Held: 'held',
+  Settled: 'settled',
+  NotDispatched: 'not_dispatched',
+} as const;
+const permit = 'permit';
+const accessRemoved = 'access_removed';
+const modelAllowed = 'model_allowed';
+const personActor = 'person';
+const assistantSession = 'agent_session';
+const personalAssistant = 'personal';
+const listPath = '';
+
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
-const canary = 'private-arguments-upstream-reply-credential-canary';
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let dbs: Awaited<ReturnType<typeof databases>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -51,10 +89,10 @@ async function append(saved: EventEnvelope)
 {
   const expectedSequence = await nats.store.head(saved.subject);
   const result = await nats.store.append({ event: saved, expectedSequence });
-  assert.equal(result.status, 'appended');
+  assert.equal(result.status, appendSucceeded);
 }
 
-function headers(member = 'admin', orgId = 'org-acme')
+function headers(member: string = Reader.Admin, orgId = config.expectedOrgId)
 {
   const now = Math.floor(Date.now() / 1000);
   const session = { sub: member, orgId, roles: [], authTime: now, exp: now + 600 };
@@ -80,16 +118,16 @@ async function setup()
   runner = new ProjectionRunner(db, nats.store, logger);
   await runner.initialise(members);
   await runner.initialise(auditTrail);
-  for (const role of ['admin', 'member'] as const) {
-    const invited = event('member.invited', `member-${role}`, {
+  for (const role of [Reader.Admin, Reader.Member] as const) {
+    const invited = event(AuditEvent.Invited, `member-${role}`, {
       memberId: role, role, invitationId: role,
       invitedIdentity: { issuer: config.issuerUrl, sub: role },
       expiresAt: '2030-01-01T00:00:00Z',
     });
-    const joined = event('member.joined', `member-${role}`, {
+    const joined = event(AuditEvent.Joined, `member-${role}`, {
       memberId: role, role, invitationId: role,
     });
-    joined.principal = { kind: 'human', id: role };
+    joined.principal = { kind: Principal.Human, id: role };
     await append(invited);
     await append(joined);
     await auth.handler.handle(joined, db);
@@ -114,28 +152,32 @@ async function cleanup()
 beforeEach(setup, 120_000);
 afterEach(cleanup);
 
-function resolution(permitId = 'permit', outcome = 'settled', settledCents = 600)
+function resolution(
+  permitId: string = permit,
+  outcome: ResolutionOutcome = Settlement.Settled,
+  settledCents = 600,
+)
 {
-  let evidence: EventPayload[] = [{ kind: 'provider_receipt', reference: canary,
+  let evidence: EventPayload[] = [{ kind: Evidence.Receipt, reference: canary,
     digest: 'a'.repeat(64), amountCents: settledCents }];
-  if (outcome === 'released') {
-    evidence = [{ kind: 'dispatch_record', reference: canary,
+  if (outcome === Settlement.Released) {
+    evidence = [{ kind: Evidence.Dispatch, reference: canary,
       digest: 'a'.repeat(64), notDispatched: true }];
   }
-  const saved = event('effect.resolved', `effect-${permitId}`, {
-    permitId, reservationId: permitId, resolvedBy: 'admin', outcome, settledCents, evidence,
+  const saved = event(ChargeEvent.Resolved, `effect-${permitId}`, {
+    permitId, reservationId: permitId, resolvedBy: Reader.Admin, outcome, settledCents, evidence,
   });
   saved.source = 'opencrane-server';
-  saved.principal = { kind: 'human', id: 'admin' };
+  saved.principal = { kind: Principal.Human, id: Reader.Admin };
   saved.commandId = `${canary}-command`;
   return saved;
 }
 
-function decision(permitId = 'permit')
+function decision(permitId: string = permit)
 {
-  return event('decision.recorded', `decision-${permitId}`, {
-    permitId, requestId: permitId, conversationId: 'protected', requesterId: 'admin',
-    outcome: 'allow', reason: 'model_allowed',
+  return event(AuditEvent.DecisionRecorded, `decision-${permitId}`, {
+    permitId, requestId: permitId, conversationId: 'protected', requesterId: Reader.Admin,
+    outcome: Decision.Allow, reason: modelAllowed,
   });
 }
 
@@ -165,7 +207,7 @@ async function readDetail(url: string)
 
 function isResolution(record: AuditRecord)
 {
-  return record.type === 'effect.resolved';
+  return record.type === ChargeEvent.Resolved;
 }
 
 async function savedRecord(anchorId: string)
@@ -188,15 +230,15 @@ async function checkSavedRecord(anchorId: string, original: AuditRecord)
 async function omitsPendingCharge()
 {
   await append(decision());
-  const settlement = { permitId: 'permit', reservationId: 'permit', settledCents: 0 };
-  await append(event('budget.settled', 'budget-test', { ...settlement, outcome: 'unknown' }));
+  const settlement = { permitId: permit, reservationId: permit, settledCents: 0 };
+  await append(event(ChargeEvent.Settled, 'budget-test', { ...settlement, outcome: AuditOutcome.Unknown }));
   await runner.run(auditTrail);
   const url = '/api/org/history?requestId=permit';
   const pending = await readHistory(url);
   const pendingChargeCheck = expect(pending.rows[0]);
-  pendingChargeCheck.toMatchObject({ outcome: 'unknown' });
+  pendingChargeCheck.toMatchObject({ outcome: AuditOutcome.Unknown });
   assert.equal(pending.rows[0]?.settledCents, undefined);
-  await append(event('budget.settled', 'budget-test', settlement));
+  await append(event(ChargeEvent.Settled, 'budget-test', settlement));
   await runner.run(auditTrail);
   const confirmed = await readHistory(url);
   assert.equal(confirmed.rows[0]?.settledCents, 0);
@@ -209,32 +251,32 @@ async function racingOperators()
   const budget = new BudgetActor(nats.store, 'test');
   await budget.start(20000, 20000, 'group');
   const call = { model: 'gpt-6-astra', priceTableId, computerId: canary,
-    assistantId: canary, requesterId: 'admin', conversationId: 'protected',
+    assistantId: canary, requesterId: Reader.Admin, conversationId: 'protected',
     turnId: canary, threadId: canary, payingGroupId: 'group', contextDigest: '0'.repeat(64) };
   const permitId = await budget.beginCall(call);
   await budget.effect(permitId);
   const anchor = decision(permitId);
   await append(anchor);
-  const joined = event('member.joined', 'member-operator', { memberId: 'operator', role: 'admin' });
+  const joined = event(AuditEvent.Joined, 'member-operator', { memberId: 'operator', role: Reader.Admin });
   await append(joined);
   const expectedSequence = await nats.store.head(`effect-${permitId}`);
-  const first = { commandId: 'first-resolution', expectedSequence, outcome: 'settled',
-    settledCents: 600, evidence: [{ kind: 'provider_receipt', reference: canary,
+  const first = { commandId: 'first-resolution', expectedSequence, outcome: Settlement.Settled,
+    settledCents: 600, evidence: [{ kind: Evidence.Receipt, reference: canary,
       digest: 'a'.repeat(64), amountCents: 600 }] };
   const second = { ...first, commandId: 'second-resolution' };
-  const attempts = [resolveEffect(nats.store, 'test', permitId, 'admin', first),
+  const attempts = [resolveEffect(nats.store, 'test', permitId, Reader.Admin, first),
     resolveEffect(nats.store, 'test', permitId, 'operator', second)];
   const results = await Promise.all(attempts);
   function appended(result: typeof results[number])
   {
-    return result.status === 'appended';
+    return result.status === appendSucceeded;
   }
   const acceptedCheck = expect(results.filter(appended));
   acceptedCheck.toHaveLength(1);
   const rows = await history(nats.store, `effect-${permitId}`, 'test');
   function resolved(row: typeof rows[number])
   {
-    return row.event.type === 'effect.resolved';
+    return row.event.type === ChargeEvent.Resolved;
   }
   const resolutions = rows.filter(resolved);
   const resolutionsCheck = expect(resolutions);
@@ -245,24 +287,24 @@ async function racingOperators()
   const digest = createHash('sha256');
   digest.update(saved.event.commandId!);
   const originalCheck = expect(original);
-  originalCheck.toEqual({ eventId: saved.event.id, type: 'effect.resolved',
+  originalCheck.toEqual({ eventId: saved.event.id, type: ChargeEvent.Resolved,
     position: saved.sequence, recordedAt: saved.event.time, commandRef: digest.digest('hex'),
-    actor: { kind: 'person', id: saved.event.principal!.id }, source: 'authoritative',
-    status: 'recorded', savedOutcome: 'settled', amountCents: 600 });
+    actor: { kind: personActor, id: saved.event.principal!.id }, source: 'authoritative',
+    status: AuditOutcome.Recorded, savedOutcome: Settlement.Settled, amountCents: 600 });
   const beforeObservation = await readHistory(
     `/api/org/history?requestId=${permitId}`);
   const unconfirmedCheck = expect(beforeObservation.rows[0]);
-  unconfirmedCheck.toMatchObject({ outcome: 'unknown', reservedCents: 0 });
+  unconfirmedCheck.toMatchObject({ outcome: AuditOutcome.Unknown, reservedCents: 0 });
   assert.equal(beforeObservation.rows[0]?.settledCents, undefined);
-  const observation = event('effect.observed', `effect-${permitId}`, {
-    permitId, outcome: 'success', costCents: 600, tool: canary, destination: canary,
+  const observation = event(AuditEvent.Observed, `effect-${permitId}`, {
+    permitId, outcome: AuditOutcome.Success, costCents: 600, tool: canary, destination: canary,
   });
   await append(observation);
   await append(event('budget.ceiling_set', 'budget-test', { setBy: 'operator' }));
   await runner.run(auditTrail);
   await auditTrail.apply(db, saved.event, saved.sequence);
   await checkSavedRecord(anchor.id, original);
-  const settlement = event('budget.settled', 'budget-test', { permitId,
+  const settlement = event(ChargeEvent.Settled, 'budget-test', { permitId,
     reservationId: permitId, settledCents: 600 });
   await append(settlement);
   await runner.run(auditTrail);
@@ -295,81 +337,99 @@ async function racingOperators()
 
 it('retains the one racing resolver through later equal observations, edits and replay', racingOperators);
 
-async function zeroResolution(outcome: 'settled' | 'released')
+async function zeroResolution(outcome: ResolutionOutcome)
 {
   const anchor = decision();
   await append(anchor);
-  const saved = resolution('permit', outcome, 0);
+  const saved = resolution(permit, outcome, 0);
   await append(saved);
   await runner.run(auditTrail);
   const savedResolutionCheck = expect(await savedRecord(anchor.id));
   savedResolutionCheck.toMatchObject({ savedOutcome: outcome, amountCents: 0 });
   const list = await readHistory('/api/org/history?requestId=permit');
-  assert.equal(list.rows[0]?.outcome, 'unknown');
+  assert.equal(list.rows[0]?.outcome, AuditOutcome.Unknown);
   assert.equal(list.rows[0]?.settledCents, undefined);
 }
 
-const zeroResolutions = it.each(['settled', 'released'] as const);
+const zeroResolutions = it.each(resolutionOutcomes);
 zeroResolutions('records %s zero without claiming budget settlement',
   zeroResolution);
 
-const invalidCases = ['resolver', 'source', 'subject', 'permit', 'reservation', 'system',
-  'agent', 'absent-principal', 'payload', 'fraction', 'negative', 'overflow', 'released-cost',
-  'evidence', 'resolver-id', 'permit-id'] as const;
+/** Change one field at a time and ensure that no invalid record appears in history. */
+const InvalidResolution = {
+  Resolver: 'resolver',
+  Source: 'source',
+  Subject: 'subject',
+  Permit: 'permit',
+  Reservation: 'reservation',
+  System: 'system',
+  Agent: 'agent',
+  NoPrincipal: 'absent-principal',
+  Payload: 'payload',
+  Fraction: 'fraction',
+  Negative: 'negative',
+  Overflow: 'overflow',
+  ReleasedCost: 'released-cost',
+  Evidence: 'evidence',
+  ResolverId: 'resolver-id',
+  PermitId: 'permit-id',
+} as const;
+const invalidCases = Object.values(InvalidResolution);
+
 async function invalidResolution(invalid: typeof invalidCases[number])
 {
   const saved = resolution();
   const data = savedEventFields.parse(saved.data);
   switch (invalid) {
-    case 'resolver':
+    case InvalidResolution.Resolver:
       data['resolvedBy'] = 'operator';
       break;
-    case 'resolver-id':
+    case InvalidResolution.ResolverId:
       data['resolvedBy'] = 'invalid:resolver';
-      saved.principal = { kind: 'human', id: 'invalid:resolver' };
+      saved.principal = { kind: Principal.Human, id: 'invalid:resolver' };
       break;
-    case 'permit-id':
+    case InvalidResolution.PermitId:
       data['permitId'] = 'invalid:permit';
       data['reservationId'] = 'invalid:permit';
       saved.subject = 'effect-invalid:permit';
       break;
-    case 'source':
+    case InvalidResolution.Source:
       saved.source = 'gateway';
       break;
-    case 'subject':
+    case InvalidResolution.Subject:
       saved.subject = 'effect-other';
       break;
-    case 'permit':
+    case InvalidResolution.Permit:
       data['permitId'] = 'other';
       break;
-    case 'reservation':
+    case InvalidResolution.Reservation:
       data['reservationId'] = 'other';
       break;
-    case 'system':
-      saved.principal = { kind: 'system', id: 'admin' };
+    case InvalidResolution.System:
+      saved.principal = { kind: Principal.System, id: Reader.Admin };
       break;
-    case 'agent':
-      saved.principal = { kind: 'agent', id: 'admin' };
+    case InvalidResolution.Agent:
+      saved.principal = { kind: Principal.Agent, id: Reader.Admin };
       break;
-    case 'absent-principal':
+    case InvalidResolution.NoPrincipal:
       delete saved.principal;
       break;
-    case 'payload':
+    case InvalidResolution.Payload:
       data['credential'] = canary;
       break;
-    case 'fraction':
+    case InvalidResolution.Fraction:
       data['settledCents'] = 0.5;
       break;
-    case 'negative':
+    case InvalidResolution.Negative:
       data['settledCents'] = -1;
       break;
-    case 'overflow':
+    case InvalidResolution.Overflow:
       data['settledCents'] = Number.MAX_SAFE_INTEGER + 1;
       break;
-    case 'released-cost':
-      data['outcome'] = 'released';
+    case InvalidResolution.ReleasedCost:
+      data['outcome'] = Settlement.Released;
       break;
-    case 'evidence':
+    case InvalidResolution.Evidence:
       data['evidence'] = [{ reference: canary }];
       break;
   }
@@ -398,34 +458,36 @@ async function conversationHistory(memberId: string)
   return auditResponseSchema.parse(response.json());
 }
 
-async function participantResolution(memberId: 'member' | 'admin')
+const historyRoles = [Reader.Member, Reader.Admin] as const;
+
+async function participantResolution(memberId: typeof historyRoles[number])
 {
   const assistant = event('assistant.created', 'assistant-personal', {
-    assistantId: 'personal', ownerId: memberId, kind: 'personal',
+    assistantId: 'personal', ownerId: memberId, kind: personalAssistant,
   });
   const conversation = event('conversation.created', 'conversation-protected', {
     conversationId: 'protected', assistantId: 'personal', createdBy: memberId,
-    mode: 'agent_session',
+    mode: assistantSession,
   });
   for (const saved of [assistant, conversation]) {
     await append(saved);
     await auth.handler.handle(saved, db);
   }
-  const anchor = event('decision.recorded', 'decision-permit', {
-    permitId: 'permit', requestId: 'permit', conversationId: 'protected',
-    requesterId: memberId, outcome: 'allow', reason: 'model_allowed',
+  const anchor = event(AuditEvent.DecisionRecorded, 'decision-permit', {
+    permitId: permit, requestId: permit, conversationId: 'protected',
+    requesterId: memberId, outcome: Decision.Allow, reason: modelAllowed,
   });
   await append(anchor);
-  const reserved = event('budget.reserved', 'budget-test', {
-    permitId: 'permit', reservationId: 'permit', amountCents: 1000,
+  const reserved = event(ChargeEvent.Reserved, 'budget-test', {
+    permitId: permit, reservationId: permit, amountCents: 1000,
   });
   await append(reserved);
-  const observed = event('effect.observed', 'effect-permit', {
-    permitId: 'permit', outcome: 'success', costCents: 600,
+  const observed = event(AuditEvent.Observed, 'effect-permit', {
+    permitId: permit, outcome: AuditOutcome.Success, costCents: 600,
   });
   await append(observed);
-  const settled = event('budget.settled', 'budget-test', {
-    permitId: 'permit', reservationId: 'permit', settledCents: 600,
+  const settled = event(ChargeEvent.Settled, 'budget-test', {
+    permitId: permit, reservationId: permit, settledCents: 600,
   });
   await append(settled);
   await runner.run(auditTrail);
@@ -433,29 +495,29 @@ async function participantResolution(memberId: 'member' | 'admin')
   const originalRowsCheck = expect(before.rows);
   originalRowsCheck.toHaveLength(1);
   const firstRowCheck = expect(before.rows[0]);
-  firstRowCheck.toMatchObject({ decision: 'allow', outcome: 'success' });
+  firstRowCheck.toMatchObject({ decision: Decision.Allow, outcome: AuditOutcome.Success });
 
   const saved = resolution();
   await append(saved);
   await runner.run(auditTrail);
   const savedResolutionCheck = expect(await savedRecord(anchor.id));
-  savedResolutionCheck.toMatchObject({ savedOutcome: 'settled',
-    amountCents: 600, actor: { kind: 'person', id: 'admin' } });
+  savedResolutionCheck.toMatchObject({ savedOutcome: Settlement.Settled,
+    amountCents: 600, actor: { kind: personActor, id: Reader.Admin } });
   const organisation = await readHistory(
     '/api/org/history?requestId=permit');
   const organisationHistoryCheck = expect(organisation.rows[0]);
   organisationHistoryCheck.toMatchObject({ reservedCents: 0, settledCents: 600 });
   const organisationRecordsCheck = expect(organisation.rows[0]?.records);
   organisationRecordsCheck.toContainEqual(expect.objectContaining({
-    type: 'budget.reserved', amountCents: 1000,
+    type: ChargeEvent.Reserved, amountCents: 1000,
   }));
   const listedResolutionCheck = expect(organisation.rows[0]?.records.find(isResolution));
   listedResolutionCheck.toMatchObject({
-    savedOutcome: 'settled', amountCents: 600, actor: { kind: 'person', id: 'admin' },
+    savedOutcome: Settlement.Settled, amountCents: 600, actor: { kind: personActor, id: Reader.Admin },
   });
-  if (memberId === 'admin') {
-    const demoted = event('member.role_changed', 'member-admin', {
-      memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner',
+  if (memberId === Reader.Admin) {
+    const demoted = event(AuditEvent.RoleChanged, 'member-admin', {
+      memberId: Reader.Admin, previousRole: Reader.Admin, newRole: Reader.Member, changedBy: 'owner',
     });
     await append(demoted);
     await auth.handler.handle(demoted, db);
@@ -494,7 +556,7 @@ async function participantResolution(memberId: 'member' | 'admin')
   assert.equal(await nats.store.head(), eventPosition);
 }
 
-const historyReaders = it.each(['member', 'admin'] as const);
+const historyReaders = it.each(historyRoles);
 historyReaders(
   'keeps resolution details out of the %s requester history before and after replay',
   participantResolution);
@@ -506,8 +568,8 @@ async function boundedHistory()
   await append(resolution());
   for (let index = 0; index < 52; index++) {
     await append(decision(`other-${index}`));
-    await append(event('effect.observed', 'effect-permit', { permitId: 'permit',
-      outcome: 'success', costCents: 600, tool: canary, destination: canary }));
+    await append(event(AuditEvent.Observed, 'effect-permit', { permitId: permit,
+      outcome: AuditOutcome.Success, costCents: 600, tool: canary, destination: canary }));
   }
   await runner.run(auditTrail);
   const first = await readHistory('/api/org/history?type=decision&limit=50');
@@ -535,7 +597,7 @@ async function boundedHistory()
   const resolutionCountCheck = expect(records.filter(isResolution));
   resolutionCountCheck.toHaveLength(1);
   const resolutionCheck = expect(records.find(isResolution));
-  resolutionCheck.toMatchObject({ savedOutcome: 'settled' });
+  resolutionCheck.toMatchObject({ savedOutcome: Settlement.Settled });
   ids.clear();
   for (const record of records) ids.add(record.eventId);
   assert.equal(ids.size, 54);
@@ -546,7 +608,9 @@ async function boundedHistory()
 
 it('bounds list and detail above fifty records and refuses private conversation history', boundedHistory);
 
-async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
+const historyChanges = [Access.Demotion, Access.Removal, Access.Slow] as const;
+
+async function accessAfterLoading(change: typeof historyChanges[number])
 {
   const anchor = decision();
   await append(anchor);
@@ -565,18 +629,18 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
   {
     if (!changed) {
       changed = true;
-      if (change === 'slow') {
+      if (change === Access.Slow) {
         const message = event('message.posted', 'conversation-unrelated', {
           conversationId: 'unrelated', utterance: 'Saved conversation prose',
         });
         await append(message);
         await delay(2100);
       } else {
-        const type = change === 'demotion' ? 'member.role_changed' : 'member.removed';
-        let data: EventPayload = { memberId: 'admin', previousRole: 'admin',
-          newRole: 'member', changedBy: 'owner' };
-        if (change === 'removal') {
-          data = { memberId: 'admin', removedBy: 'owner', reason: 'access_removed' };
+        const type = change === Access.Demotion ? AuditEvent.RoleChanged : AuditEvent.Removed;
+        let data: EventPayload = { memberId: Reader.Admin, previousRole: Reader.Admin,
+          newRole: Reader.Member, changedBy: 'owner' };
+        if (change === Access.Removal) {
+          data = { memberId: Reader.Admin, removedBy: 'owner', reason: accessRemoved };
         }
         const saved = event(type, 'member-admin', data);
         await append(saved);
@@ -590,20 +654,20 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
   }
   const databaseQuery = vi.spyOn(db, 'query');
   databaseQuery.mockImplementation(load);
-  const paths = ['', `/${anchor.id}`, '/missing', `/${foreign.id}`];
+  const paths = [listPath, `/${anchor.id}`, '/missing', `/${foreign.id}`];
   for (const failed of [false, true]) {
     fail = failed;
     for (const path of paths) {
       reads.mockClear();
       const response = await app.inject({ url: `/api/org/history${path}`, headers: headers() });
-      if (change !== 'slow') {
+      if (change !== Access.Slow) {
         assert.equal(response.statusCode, 403);
         assert.equal(response.body, '{"status":"refused"}');
       } else if (failed) {
         assert.equal(response.statusCode, 503);
         assert.equal(response.body, '{"status":"unavailable"}');
       } else {
-        assert.equal(response.statusCode, path === '' || path === `/${anchor.id}` ? 200 : 404);
+        assert.equal(response.statusCode, path === listPath || path === `/${anchor.id}` ? 200 : 404);
       }
       const responseBodyCheck = expect(response.body);
       responseBodyCheck.not.toContain(canary);
@@ -617,7 +681,7 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
       headsCheck.not.toHaveBeenCalled();
     }
   }
-  if (change === 'slow') {
+  if (change === Access.Slow) {
     const logsCheck = expect(logs);
     logsCheck.toContain('Audit history unavailable');
     logsCheck.toContain('Audit detail unavailable');
@@ -626,7 +690,7 @@ async function accessAfterLoading(change: 'demotion' | 'removal' | 'slow')
   logsCheck.not.toContain(canary);
 }
 
-const accessChanges = it.each(['demotion', 'removal', 'slow'] as const);
+const accessChanges = it.each(historyChanges);
 accessChanges(
   'checks access once after successful or failed history loads: %s', accessAfterLoading);
 
@@ -636,12 +700,12 @@ async function accountingRecord(anchorId: string)
   return detail.records.find(isResolution)!;
 }
 
-async function accountingFixture(outcome: 'settled' | 'released' = 'settled', cents = 600)
+async function accountingFixture(outcome: ResolutionOutcome = Settlement.Settled, cents = 600)
 {
   const budget = new BudgetActor(nats.store, 'test');
   await budget.start(20000, 20000, 'group');
   const call = { model: 'gpt-6-astra', priceTableId, computerId: canary,
-    assistantId: canary, requesterId: 'admin', conversationId: 'protected',
+    assistantId: canary, requesterId: Reader.Admin, conversationId: 'protected',
     turnId: canary, threadId: canary, payingGroupId: 'group', contextDigest: '0'.repeat(64) };
   const permitId = await budget.beginCall(call);
   const anchor = decision(permitId);
@@ -654,13 +718,13 @@ async function accountingFixture(outcome: 'settled' | 'released' = 'settled', ce
   return { budget, permitId, anchor, saved, logger };
 }
 
-async function pendingAccounting(outcome: 'settled' | 'released', cents: number, stateName: string)
+async function pendingAccounting(outcome: ResolutionOutcome, cents: number, stateName: string)
 {
   const { budget, permitId, anchor, saved, logger } = await accountingFixture(outcome, cents);
   const original = await savedRecord(anchor.id);
   const pending = await accountingRecord(anchor.id);
   const heldBalanceCheck = expect(pending.currentAccounting);
-  heldBalanceCheck.toMatchObject({ status: 'current', state: 'held',
+  heldBalanceCheck.toMatchObject({ status: Accounting.Current, state: Balance.Held,
     heldCents: 0, settledCents: null });
   const position = await nats.store.head();
   heldBalanceCheck.toMatchObject({ sequence: position, generation: 0 });
@@ -668,7 +732,7 @@ async function pendingAccounting(outcome: 'settled' | 'released', cents: number,
   await runner.run(budgets);
   const accountingCheck = expect((await accountingRecord(anchor.id)).currentAccounting);
   accountingCheck.toMatchObject({
-    status: 'current', state: stateName, heldCents: 0, settledCents: cents });
+    status: Accounting.Current, state: stateName, heldCents: 0, settledCents: cents });
   await checkSavedRecord(anchor.id, original);
   const state = structuredClone(budget.state);
   const head = await nats.store.head();
@@ -676,7 +740,7 @@ async function pendingAccounting(outcome: 'settled' | 'released', cents: number,
   await rebuildBudgetProjection(db, nats.store, logger, { verify: true });
   const replayedBalance = expect((await accountingRecord(anchor.id)).currentAccounting);
   replayedBalance.toMatchObject({
-    status: 'current', state: stateName, heldCents: 0, settledCents: cents });
+    status: Accounting.Current, state: stateName, heldCents: 0, settledCents: cents });
   await checkSavedRecord(anchor.id, original);
   const budgetStateCheck = expect(budget.state);
   budgetStateCheck.toEqual(state);
@@ -685,8 +749,12 @@ async function pendingAccounting(outcome: 'settled' | 'released', cents: number,
   assert.equal(await nats.store.head(), head);
 }
 
-const accountingOutcomes = it.each([['settled', 600, 'settled'], ['settled', 0, 'settled'],
-  ['released', 0, 'not_dispatched']] as const);
+const accountingCases = [
+  [Settlement.Settled, 600, Balance.Settled],
+  [Settlement.Settled, 0, Balance.Settled],
+  [Settlement.Released, 0, Balance.NotDispatched],
+] as const;
+const accountingOutcomes = it.each(accountingCases);
 accountingOutcomes(
   'keeps the pending hold for %s %i, then changes only current accounting', pendingAccounting);
 
@@ -695,22 +763,22 @@ async function conflictingAccounting()
   const { budget, permitId, anchor, saved, logger } = await accountingFixture();
   const original = await savedRecord(anchor.id);
   await budget.settleRecorded(permitId, saved.id);
-  const unmatched = event('effect.observed', `effect-${permitId}`, {
-    permitId, outcome: 'success', costCents: 900, tool: canary, destination: canary,
+  const unmatched = event(AuditEvent.Observed, `effect-${permitId}`, {
+    permitId, outcome: AuditOutcome.Success, costCents: 900, tool: canary, destination: canary,
   });
   await append(unmatched);
   await budget.settleRecorded(permitId, saved.id);
   await runner.run(budgets);
   const accountingCheck = expect((await accountingRecord(anchor.id)).currentAccounting);
   accountingCheck.toMatchObject({
-    state: 'unknown', heldCents: 0, settledCents: 600 });
+    state: AuditOutcome.Unknown, heldCents: 0, settledCents: 600 });
   // The original Astra tariff prices this long input at 899.84 cents.
   await budget.effect(permitId, { inputTokens: 473_600, outputTokens: 0 });
   await budget.settleRecorded(permitId, saved.id);
   await runner.run(budgets);
   const revisedBalance = expect((await accountingRecord(anchor.id)).currentAccounting);
   revisedBalance.toMatchObject({
-    state: 'unknown', heldCents: 0, settledCents: 900 });
+    state: AuditOutcome.Unknown, heldCents: 0, settledCents: 900 });
   // This report rounds to the same 600 cents as the human resolution.
   await budget.effect(permitId, { inputTokens: 315_700, outputTokens: 0 });
   const reports = await history(nats.store, `effect-${permitId}`, 'test');
@@ -727,7 +795,7 @@ async function conflictingAccounting()
     }
     const accountingCheck = expect((await accountingRecord(anchor.id)).currentAccounting);
     accountingCheck.toMatchObject({
-      status: 'current', state: 'unknown', heldCents: 0, settledCents: 900 });
+      status: Accounting.Current, state: AuditOutcome.Unknown, heldCents: 0, settledCents: 900 });
     await checkSavedRecord(anchor.id, original);
   }
   const appendsCheck = expect(appends);
@@ -743,21 +811,22 @@ async function incompleteAccounting()
   const { anchor, saved, permitId, logger } = await accountingFixture();
   const original = await savedRecord(anchor.id);
   const cases = [
-    ["UPDATE projection_checkpoints SET sequence = 0 WHERE name = 'model-budgets'", [], 'applying'],
+    ["UPDATE projection_checkpoints SET sequence = 0 WHERE name = 'model-budgets'",
+      [], Accounting.Applying],
     ['DELETE FROM model_budget_calls WHERE silo = $1 AND reservation_id = $2',
-      ['test', permitId], 'applying'],
+      ['test', permitId], Accounting.Applying],
     ['UPDATE model_budget_calls SET permit_id = $3 WHERE silo = $1 AND reservation_id = $2',
-      ['test', permitId, 'other'], 'unavailable'],
+      ['test', permitId, 'other'], Accounting.Unavailable],
     ['UPDATE model_budget_calls SET silo = $3 WHERE silo = $1 AND reservation_id = $2',
-      ['test', permitId, 'foreign'], 'applying'],
+      ['test', permitId, 'foreign'], Accounting.Applying],
     ["UPDATE audit_entries SET metadata = metadata - 'savedOutcome' WHERE event_id = $1",
-      [saved.id], 'absent'],
-    ["UPDATE projection_versions SET version = 6 WHERE name = 'model-budgets'", [], 'unavailable'],
+      [saved.id], Accounting.Absent],
+    ["UPDATE projection_versions SET version = 6 WHERE name = 'model-budgets'", [], Accounting.Unavailable],
   ] as const;
   for (const [sql, parameters, status] of cases) {
     await db.query(sql, [...parameters]);
     const record = await accountingRecord(anchor.id);
-    if (status === 'absent') {
+    if (status === Accounting.Absent) {
       assert.equal(record.currentAccounting, undefined);
     } else {
       const currentBalanceCheck = expect(record.currentAccounting);
@@ -771,10 +840,10 @@ async function incompleteAccounting()
   }
   const current = (await accountingRecord(anchor.id)).currentAccounting;
   const currentCheck = expect(current);
-  currentCheck.toMatchObject({ status: 'current', state: 'held', heldCents: 0,
+  currentCheck.toMatchObject({ status: Accounting.Current, state: Balance.Held, heldCents: 0,
     settledCents: null });
-  assert.equal(current?.status, 'current');
-  if (current?.status === 'current') {
+  assert.equal(current?.status, Accounting.Current);
+  if (current?.status === Accounting.Current) {
     const currentGenerationCheck = expect(current.generation);
     currentGenerationCheck.toBeGreaterThan(0);
   }
@@ -784,7 +853,19 @@ async function incompleteAccounting()
 it('withholds money for lagging, missing, foreign, malformed and old projection rows',
   incompleteAccounting);
 
-async function accountingLoadAccess(change: 'demotion' | 'removal' | 'unchanged', fail: boolean)
+const accountingAccessCases = [
+  [Access.Demotion, false],
+  [Access.Demotion, true],
+  [Access.Removal, false],
+  [Access.Removal, true],
+  [Access.Unchanged, false],
+  [Access.Unchanged, true],
+] as const;
+
+async function accountingLoadAccess(
+  change: typeof accountingAccessCases[number][0],
+  fail: boolean,
+)
 {
   const { anchor, saved } = await accountingFixture();
   const query = db.query.bind(db);
@@ -795,13 +876,13 @@ async function accountingLoadAccess(change: 'demotion' | 'removal' | 'unchanged'
   {
     if (args[0].includes('model_budget_calls') && !changed) {
       changed = true;
-      if (change !== 'unchanged') {
-        let update = event('member.role_changed', 'member-admin', {
-          memberId: 'admin', previousRole: 'admin', newRole: 'member', changedBy: 'owner',
+      if (change !== Access.Unchanged) {
+        let update = event(AuditEvent.RoleChanged, 'member-admin', {
+          memberId: Reader.Admin, previousRole: Reader.Admin, newRole: Reader.Member, changedBy: 'owner',
         });
-        if (change === 'removal') {
-          update = event('member.removed', 'member-admin', {
-            memberId: 'admin', removedBy: 'owner', reason: 'access_removed',
+        if (change === Access.Removal) {
+          update = event(AuditEvent.Removed, 'member-admin', {
+            memberId: Reader.Admin, removedBy: 'owner', reason: accessRemoved,
           });
         }
         await append(update);
@@ -816,13 +897,13 @@ async function accountingLoadAccess(change: 'demotion' | 'removal' | 'unchanged'
   databaseQuery.mockImplementation(load);
   const response = await app.inject({ url: `/api/org/history/${anchor.id}`, headers: headers() });
   assert.equal(changed, true);
-  if (change === 'unchanged') {
+  if (change === Access.Unchanged) {
     assert.equal(response.statusCode, 200);
     const detail = auditDetailSchema.parse(response.json());
     const record = detail.records.find(isResolution)!;
     assert.equal(record.eventId, saved.id);
     const currentBalanceCheck = expect(record.currentAccounting);
-    currentBalanceCheck.toMatchObject({ status: fail ? 'unavailable' : 'current' });
+    currentBalanceCheck.toMatchObject({ status: fail ? Accounting.Unavailable : Accounting.Current });
   } else {
     const missing = await app.inject({ url: '/api/org/history/missing', headers: headers() });
     assert.equal(response.statusCode, 403);
@@ -836,8 +917,7 @@ async function accountingLoadAccess(change: 'demotion' | 'removal' | 'unchanged'
   logsCheck.not.toContain(canary);
 }
 
-const accountingAccess = it.each([['demotion', false], ['demotion', true], ['removal', false], ['removal', true],
-  ['unchanged', false], ['unchanged', true]] as const);
+const accountingAccess = it.each(accountingAccessCases);
 accountingAccess(
   'checks current access after accounting loading: %s, failure %s', accountingLoadAccess);
 
@@ -864,10 +944,10 @@ async function expiredAccounting()
   const deadlinesCheck = expect(deadlines);
   deadlinesCheck.toHaveLength(1);
   const currentBalanceCheck = expect(record.currentAccounting);
-  currentBalanceCheck.toMatchObject({ status: 'unavailable' });
+  currentBalanceCheck.toMatchObject({ status: Accounting.Unavailable });
   currentBalanceCheck.not.toHaveProperty('heldCents');
   const recordActorCheck = expect(record.actor);
-  recordActorCheck.toEqual({ kind: 'person', id: 'admin' });
+  recordActorCheck.toEqual({ kind: personActor, id: Reader.Admin });
 }
 
 it('expires accounting within its deadline before checking current read access', expiredAccounting);
