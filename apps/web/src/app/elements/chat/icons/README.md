@@ -10,6 +10,8 @@ symbol hidden from screen readers so the control supplies the accessible name.
 ## Main files
 
 - [Icon component](chat-icon.component.ts) draws the symbol requested by the enclosing control.
+- [Template](chat-icon.component.html) keeps the path for each symbol next to the
+  [styles](chat-icon.component.css) used by its host.
 
 ## How it connects
 
