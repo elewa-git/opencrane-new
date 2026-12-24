@@ -9,6 +9,8 @@ that thread. The bridge must keep both identifiers while a stop or grant is pend
 
 ## Main files
 
+- [Active turns](active-turns.ts) finds work by conversation and removes finished turns.
+- [Grant reader](grant.ts) checks the model name before accepting a Server grant.
 - [Runner state](runner.types.ts) describes the pending grants, running turns and private
   processes that belong to one bridge.
 

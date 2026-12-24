@@ -10,6 +10,8 @@ import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
+import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
+import { readAcknowledgedGrant } from './active/grant.ts';
 import type { Grant, TurnRunnerState } from './active/runner.types.ts';
 import { requiredString, type Turn } from './input/turn-frame.ts';
 import { itemReport } from '../reports/item-reports.ts';
@@ -23,64 +25,6 @@ import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
 
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
-
-/** Check whether this turn carries a Memory tool server. */
-function carriesMemoryTools(input: Turn) {
-  for (const server of input.tools ?? []) {
-    if (server.serverId === 'memory') return true;
-  }
-  return false;
-}
-
-/** Look for a turn in the supplied active work. */
-function containsTurn(turns: Iterable<Turn>, turnId: string) {
-  for (const turn of turns) {
-    if (turn.id === turnId) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/** Find the matching turn without crossing conversation boundaries. */
-function findTurn(state: TurnRunnerState, turnId: string, conversationId: string) {
-  const preparingTurn = state.preparing.get(conversationId);
-  if (preparingTurn?.id === turnId) {
-    return preparingTurn;
-  }
-  const runningTurns = state.running.values();
-  for (const runningTurn of runningTurns) {
-    if (runningTurn.id === turnId && runningTurn.conversationId === conversationId) {
-      return runningTurn;
-    }
-  }
-  return undefined;
-}
-
-/** Remove the turn from the runner's active work. */
-function deleteTurn(state: TurnRunnerState, turnId: string) {
-  for (const [conversationId, turn] of state.preparing) {
-    if (turn.id === turnId) {
-      state.preparing.delete(conversationId);
-    }
-  }
-  for (const [threadId, turn] of state.running) {
-    if (turn.id === turnId) {
-      state.running.delete(threadId);
-    }
-  }
-}
-
-/** Read the grant associated with a Server acknowledgement. */
-function readAcknowledgedGrant(value: Record<string, unknown>,
-  token: string, expiresAt: number): Grant | Error {
-  const model = value['model'];
-  if (model !== undefined && (typeof model !== 'string'
-    || !/^[\w.-]{1,200}$/u.test(model))) {
-    return new Error('Invalid turn model');
-  }
-  return { token, expiresAt, context: value['context'], model, initialInput: value['initialInput'] };
-}
 
 class TurnRunner {
   readonly gate = new BridgeGate();
