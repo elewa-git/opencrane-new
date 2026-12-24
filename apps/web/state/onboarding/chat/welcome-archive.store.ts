@@ -5,9 +5,9 @@ import {
   type WelcomeListRow, type WelcomeArchiveCommand,
 } from '@opencrane/protocol';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-import { ArchiveState, ConversationList } from './welcome-chat.types';
+import { ArchiveState, ConversationListStore } from './welcome-chat.types';
 
-const listSections = [ConversationList.Recent, ConversationList.Archived];
+const listSections = [ConversationListStore.Recent, ConversationListStore.Archived];
 const welcomeRow = 'welcome';
 const listLimit = '50';
 const accessChanged = 'access_changed';

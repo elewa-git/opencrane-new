@@ -79,7 +79,7 @@ export const WelcomeEvent = {
 } as const;
 
 /** Keep the selected archive view when returning to conversations. */
-export const ConversationList = {
+export const ConversationListStore = {
   /** Return to the active list. */
   Recent: 'recent',
   /** Return to completed conversations the member archived. */

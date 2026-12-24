@@ -1,6 +1,6 @@
-import { ConversationList, findConversation } from './conversation-list.store';
+import { ConversationListStore, findConversation } from './conversation-list.store';
 
-function conversationIds(list: ConversationList): string[] {
+function conversationIds(list: ConversationListStore): string[] {
   const ids: string[] = [];
   for (const item of list.rows()) {
     if (item.kind !== 'welcome') ids.push(item.conversationId);
@@ -37,7 +37,7 @@ describe('server-backed conversations list', () => {
       .mockResolvedValueOnce(page([welcome]))
       .mockResolvedValueOnce(page([]))
       .mockResolvedValueOnce(page([{ ...welcome, archived: true, archivePosition: 12 }]));
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
 
     await list.change('recent', '');
     await list.loadMore();
@@ -56,7 +56,7 @@ describe('server-backed conversations list', () => {
     const pending = new Promise<Response>(resolve => { finish = resolve; });
     const fetcher = vi.fn().mockResolvedValueOnce(reply([row('first')], 'page-2'))
       .mockReturnValueOnce(pending);
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('archived', 'quarterly');
     const loading = list.loadMore();
     await list.loadMore();
@@ -73,7 +73,7 @@ describe('server-backed conversations list', () => {
   it('waits for the final page before showing an empty state and clears search', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(reply([], 'next'))
       .mockResolvedValueOnce(reply([])).mockResolvedValueOnce(reply([]));
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('recent', 'missing');
     expect(list.empty()).toBe(false);
     await list.loadMore();
@@ -89,7 +89,7 @@ describe('server-backed conversations list', () => {
       .mockResolvedValueOnce(changed).mockResolvedValueOnce(reply([row('fresh')], 'next'))
       .mockResolvedValueOnce(new Response('{}', { status: 503 }))
       .mockRejectedValueOnce(new TypeError('offline'));
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('recent', '');
     await list.loadMore();
     expect(conversationIds(list)).toEqual(['fresh']);
@@ -105,7 +105,7 @@ describe('server-backed conversations list', () => {
   it('stops after a second list change and offers Retry', async () => {
     const fetcher = vi.fn().mockResolvedValueOnce(reply([row('old')], 'next'))
       .mockResolvedValueOnce(changedReply()).mockResolvedValueOnce(changedReply());
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
 
     await list.change('recent', '');
     await list.loadMore();
@@ -124,7 +124,7 @@ describe('server-backed conversations list', () => {
     );
     const fetcher = vi.fn().mockResolvedValueOnce(reply([row('private')], 'next'))
       .mockResolvedValueOnce(stalled);
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('recent', '');
 
     const loading = list.loadMore();
@@ -142,7 +142,7 @@ describe('server-backed conversations list', () => {
     const fetcher = vi.fn().mockReturnValueOnce(pending)
       .mockResolvedValueOnce(reply([row('current')]))
       .mockResolvedValueOnce(new Response('{}', { status: 403 }));
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     const old = list.change('recent', 'old');
     await list.change('archived', 'new');
     finish(reply([row('stale')]));
@@ -155,7 +155,7 @@ describe('server-backed conversations list', () => {
 
   it('limits search to 100 characters and resets its cursor', async () => {
     const fetcher = vi.fn().mockResolvedValue(reply([], 'next'));
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('recent', '');
     await list.change('recent', 'x'.repeat(120));
     expect(list.query()).toHaveLength(100);
@@ -228,7 +228,7 @@ async function refusesUnreadablePages()
       return Promise.resolve(response);
     }
     const fetcher = vi.fn(_unreadablePage);
-    const list = new ConversationList(fetcher);
+    const list = new ConversationListStore(fetcher);
     await list.change('recent', '');
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(list.error()).toContain('Try again');
@@ -243,7 +243,7 @@ async function acceptsExtraStatusFields()
 {
   const changed = new Response('{"status":"list_changed","more":true}', { status: 409 });
   const fetcher = vi.fn().mockResolvedValueOnce(changed).mockResolvedValueOnce(reply([row('fresh')]));
-  const list = new ConversationList(fetcher);
+  const list = new ConversationListStore(fetcher);
   await list.change('recent', '');
   expect(conversationIds(list)).toEqual(['fresh']);
   expect(fetcher).toHaveBeenCalledTimes(2);

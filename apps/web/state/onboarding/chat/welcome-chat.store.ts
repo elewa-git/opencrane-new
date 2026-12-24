@@ -12,7 +12,7 @@ import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 import {
-  ChatAccess, type ChatReadiness, ConversationList, type PendingWelcome, WelcomeEvent, WelcomeRead,
+  ChatAccess, type ChatReadiness, ConversationListStore, type PendingWelcome, WelcomeEvent, WelcomeRead,
   WelcomeState, WelcomeVariant,
 } from './welcome-chat.types';
 
@@ -20,7 +20,7 @@ const chatTimeoutMs = 15_000;
 const maximumCompletionChecks = 6;
 const completionDelayMs = 2_500;
 const activeListPath = '/workspace/conversations';
-const archivedListPath = activeListPath + '?section=' + ConversationList.Archived;
+const archivedListPath = activeListPath + '?section=' + ConversationListStore.Archived;
 const welcomeRequired = 'welcome';
 const chatUnavailable = WelcomeState.Unavailable;
 const firstWelcomeScript = 'welcome-v1';

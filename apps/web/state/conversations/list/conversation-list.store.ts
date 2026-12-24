@@ -1,3 +1,5 @@
+/** @file Keep the selected list, search and next page together for the signed-in member. */
+
 import { computed, signal } from '@angular/core';
 import {
   chatListChangedSchema, chatListWithWelcomeSchema, type ChatConversation,
@@ -39,17 +41,35 @@ async function readPage(url: string, fetcher: Fetcher, signal?: AbortSignal)
 }
 
 /** Load the visible conversations and discard old results when access or the query changes. */
-export class ConversationList {
-  readonly section = signal<ConversationSection>('recent');
-  readonly query = signal('');
-  readonly rows = signal<ConversationListRow[]>([]);
-  readonly cursor = signal<string | null | undefined>(undefined);
-  readonly loading = signal(false);
-  readonly error = signal('');
-  readonly denied = signal(false);
-  readonly announcement = signal('');
+export class ConversationListStore {
+  private readonly sectionValue = signal<ConversationSection>('recent');
+  /** Select recent or archived conversations. */
+  readonly section = this.sectionValue.asReadonly();
+  private readonly queryValue = signal('');
+  /** Keep the current search term with its list request. */
+  readonly query = this.queryValue.asReadonly();
+  private readonly rowsValue = signal<ConversationListRow[]>([]);
+  /** Show only conversations from the latest authorised read. */
+  readonly rows = this.rowsValue.asReadonly();
+  private readonly cursorValue = signal<string | null | undefined>(undefined);
+  /** Offer the next page only when the server returned a continuation. */
+  readonly cursor = this.cursorValue.asReadonly();
+  private readonly loadingValue = signal(false);
+  /** Prevent duplicate reads while a page is being checked. */
+  readonly loading = this.loadingValue.asReadonly();
+  private readonly errorValue = signal('');
+  /** Describe a failed request without revealing private content. */
+  readonly error = this.errorValue.asReadonly();
+  private readonly deniedValue = signal(false);
+  /** Clear the list and stop paging when access ends. */
+  readonly denied = this.deniedValue.asReadonly();
+  private readonly announcementValue = signal('');
+  /** Announce the result of the latest completed list update. */
+  readonly announcement = this.announcementValue.asReadonly();
+  /** Confirm there are no conversations after a successful read. */
   readonly empty = computed(() => !this.loading() && !this.error() && !this.denied()
     && this.cursor() === null && this.rows().length === 0);
+  /** Distinguish an empty search result from an empty conversation list. */
   readonly noMatches = computed(() => this.empty() && Boolean(this.query()));
   private revision = 0;
   private request?: AbortController;
@@ -64,11 +84,11 @@ export class ConversationList {
   async change(section: ConversationSection, query: string): Promise<void> {
     this.request?.abort();
     this.revision += 1;
-    this.section.set(section);
-    this.query.set(query.slice(0, 100));
-    this.cursor.set(undefined);
-    this.error.set('');
-    this.denied.set(false);
+    this.sectionValue.set(section);
+    this.queryValue.set(query.slice(0, 100));
+    this.cursorValue.set(undefined);
+    this.errorValue.set('');
+    this.deniedValue.set(false);
     await this.read(true, false);
   }
 
@@ -91,23 +111,23 @@ export class ConversationList {
     const url = conversationUrl(this.section(), this.query(), 20, cursor ?? undefined);
     const request = new AbortController();
     this.request = request;
-    this.loading.set(true);
-    this.error.set('');
+    this.loadingValue.set(true);
+    this.errorValue.set('');
     if (!changedOnce) {
-      this.announcement.set(firstPage ? 'Loading conversations…' : 'Loading more conversations…');
+      this.announcementValue.set(firstPage ? 'Loading conversations…' : 'Loading more conversations…');
     }
     try {
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15_000)]);
       const page = await readPage(url, this.fetcher, signal);
       if (revision !== this.revision) return;
       this.applyPage(page, firstPage);
-      if (!changedOnce) this.announcement.set('Conversations loaded.');
+      if (!changedOnce) this.announcementValue.set('Conversations loaded.');
     } catch (error) {
       if (revision !== this.revision) return;
       const message = error instanceof Error ? error.message : undefined;
       await this.handleFailure(message, changedOnce);
     } finally {
-      if (revision === this.revision) this.loading.set(false);
+      if (revision === this.revision) this.loadingValue.set(false);
     }
   }
 
@@ -122,8 +142,8 @@ export class ConversationList {
       seen.add(key);
       rows.push(row);
     }
-    this.rows.set(rows);
-    this.cursor.set(page.nextCursor ?? null);
+    this.rowsValue.set(rows);
+    this.cursorValue.set(page.nextCursor ?? null);
   }
 
   /** Clear denied rows and restart at most once when an earlier cursor expires. */
@@ -132,23 +152,23 @@ export class ConversationList {
     if (message === ConversationReadFailure.AccessChanged)
     {
       this.revision += 1;
-      this.rows.set([]);
-      this.cursor.set(undefined);
-      this.denied.set(true);
-      this.loading.set(false);
-      this.announcement.set('Access to conversations changed.');
+      this.rowsValue.set([]);
+      this.cursorValue.set(undefined);
+      this.deniedValue.set(true);
+      this.loadingValue.set(false);
+      this.announcementValue.set('Access to conversations changed.');
       return;
     }
     if (message === ConversationReadFailure.ListChanged && !changedOnce)
     {
-      this.rows.set([]);
-      this.cursor.set(undefined);
-      this.announcement.set('Conversation list changed. Showing the latest results.');
+      this.rowsValue.set([]);
+      this.cursorValue.set(undefined);
+      this.announcementValue.set('Conversation list changed. Showing the latest results.');
       await this.read(true, true);
       return;
     }
-    this.error.set('Conversations are unavailable right now. Try again.');
-    this.announcement.set('Conversations are unavailable right now.');
+    this.errorValue.set('Conversations are unavailable right now. Try again.');
+    this.announcementValue.set('Conversations are unavailable right now.');
   }
 }
 

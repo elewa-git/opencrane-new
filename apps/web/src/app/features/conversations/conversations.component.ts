@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
 import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
 import { ChatIconComponent } from '../../elements/chat-icon.component';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
-import { ConversationList } from '../../../../state/conversations/list/conversation-list.store';
+import { ConversationListStore } from '../../../../state/conversations/list/conversation-list.store';
 import type {
   ConversationListRow, ConversationSection,
 } from '../../../../state/conversations/list/conversation-list.types';
@@ -17,7 +17,7 @@ import type {
 })
 export class ConversationsComponent implements OnInit, OnDestroy
 {
-  protected readonly list = new ConversationList();
+  protected readonly list = new ConversationListStore();
   protected readonly navigation = new PhoneMenuStore();
   protected readonly menuOpener = viewChild<ElementRef<HTMLButtonElement>>('navigationOpener');
 
