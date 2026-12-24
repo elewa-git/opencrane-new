@@ -7,7 +7,7 @@ import type {
   OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
 import { bothProjectionsCurrent } from '../../projections';
-import { ScreenState } from '../members/members.types';
+import { ScreenState } from '../people.types';
 import {
   fetchOwnership, fetchOwnershipChange, ownershipCommandFor, sendOwnershipCommand,
 } from './ownership-api';

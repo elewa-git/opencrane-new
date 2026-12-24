@@ -10,6 +10,7 @@ import type {
   memberAccessSchema, memberDepartureSchema,
 } from '@opencrane/protocol-people-inventory';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
+import { ScreenState } from '../people.types';
 
 /** Show a name and role without exposing private contact details. */
 export type Header = z.output<typeof memberHeaderSchema>;
@@ -72,23 +73,6 @@ export type RoleResult<T> = ReadResult<T> | {
 } | Conflict;
 /** Check the removal receipt or ask the caller to renew the review. */
 export type RemovalResult = ReadResult<MemberRemovalReceipt> | Conflict;
-
-/** Track a member or group read, including missing records and lost access. */
-export const ScreenState = {
-  /** Wait for the first read before showing private details. */
-  Loading: 'loading',
-  /** The service supplied a checked record. */
-  Ready: 'ready',
-  /** Offer another read after a temporary failure. */
-  Failed: 'failed',
-  /** Clear details when the selected record is missing. */
-  Missing: 'missing',
-  /** Remove protected results when the session or permission changes. */
-  Access: 'access',
-} as const;
-
-/** Select the current outcome for a directory detail page. */
-export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
 
 /** Load the access list only after the full member details have arrived. */
 export const AccessState = {

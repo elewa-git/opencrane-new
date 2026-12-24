@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import {
   memberAccessApplyingSchema, memberDirectorySchema,
 } from '@opencrane/protocol-people-members';
-import { ScreenState } from '../members.types';
+import { ScreenState } from '../../people.types';
 import { GroupReply, type FailureKind } from '../../groups/requests/groups.types';
 
 /** Keep only the checked rows, permission and counts returned for one page. */

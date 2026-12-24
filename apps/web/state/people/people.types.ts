@@ -3,6 +3,23 @@
 import { sharedStateKindSchema } from '@opencrane/protocol';
 import { groupRowSchema } from '@opencrane/protocol-people-groups';
 
+/** Track a member or group read, including missing records and lost access. */
+export const ScreenState = {
+  /** Wait for the first read before showing private details. */
+  Loading: 'loading',
+  /** The service supplied a checked record. */
+  Ready: 'ready',
+  /** Offer another read after a temporary failure. */
+  Failed: 'failed',
+  /** Clear details when the selected record is missing. */
+  Missing: 'missing',
+  /** Remove protected results when the session or permission changes. */
+  Access: 'access',
+} as const;
+
+/** Select the current outcome for a directory detail page. */
+export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
+
 /** Choose the directory view for members, groups or invitations. */
 export const Tab = {
   /** Search the organisation for a person. */

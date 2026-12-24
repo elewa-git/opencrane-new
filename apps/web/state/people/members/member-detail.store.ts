@@ -3,11 +3,12 @@
 import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
+import type { ScreenState } from '../people.types';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole } from './members-api';
 import {
   MemberConflict, MemberResult, type Access, type AccessState, type Departure,
-  type Detail, type Header, type MemberReply, type RoleStatus, type ScreenState,
+  type Detail, type Header, type MemberReply, type RoleStatus,
 } from './members.types';
 
 /** Read a person's details and coordinate one change at a time. */

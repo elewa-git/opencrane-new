@@ -7,7 +7,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { OwnershipStore } from '../../../../../state/people/ownership/ownership.store';
-import { ScreenState } from '../../../../../state/people/members/members.types';
+import { ScreenState } from '../../../../../state/people/people.types';
 import {
   OwnershipReview, OwnershipRole, OwnershipStatus, type OwnershipView,
 } from '../../../../../state/people/ownership/ownership.types';

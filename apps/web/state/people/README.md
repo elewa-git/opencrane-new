@@ -32,7 +32,7 @@ Closing search cancels delayed queries without losing the group command.
 | --- | --- |
 | [Directory store](people.store.ts) | Select a tab, filter groups and follow a new group request. |
 | [Dialog focus](dialogs/README.md) | Remember which button opened a review separately from its command. |
-| [Tabs and notices](people.types.ts) | Share directory choices with lists and the invitation drawer. |
+| [Directory choices](people.types.ts) | Share read progress, tabs and notices across member, group and ownership pages. |
 | [Group labels](group-wording.ts) | Check names and explain grants across the directory and detail pages. |
 | [Members](members/README.md) | Review one person, change a role or confirm a departure. |
 | [Search](members/search/README.md) | Read one page at a time and report invitation permission. |
@@ -49,7 +49,7 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 
 ## How it connects
 
-[Protocol](../../../../libs/protocol/main/README.robot.md#member-reads) checks
+[Protocol](../../../../libs/protocol/people/members/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
 signal stops any [wait for another read](../connection/reads/read-retry.ts).

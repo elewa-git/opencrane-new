@@ -8,7 +8,7 @@ import {
   GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
 } from './requests/groups.types';
 import type { MemberDirectory } from '../members/search/member-search.types';
-import type { ScreenState } from '../members/members.types';
+import type { ScreenState } from '../people.types';
 import { checkTimeLabel } from '../group-wording';
 
 type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';
