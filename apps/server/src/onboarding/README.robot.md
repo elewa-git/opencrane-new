@@ -8,7 +8,9 @@ session supplies a member candidate for the content reads. The assignment read
 follows the group and optional survey reads to get the current role and check
 any explicit saved sign-in binding. Before replying, the shared guard checks the
 same session and candidate's current membership once. Refusals return 401, 403
-or 425. A dependency failure returns 503.
+or 425. A dependency failure returns 503. Keep content errors until after
+the guard checks membership. [Member diagnostics](../members/directory/read-failure.ts)
+classify the failure for the log. Only the status goes to the browser.
 
 `name` and verified `email` come from the checked session. A missing value or an
 unverified email returns null. `provider` uses `OIDC_PROVIDER_LABEL` when set and

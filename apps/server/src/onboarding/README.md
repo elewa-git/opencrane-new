@@ -19,8 +19,12 @@ progress or the original result of a save.
 
 ## How it connects
 
-[Members](../members/README.md) identifies the signed-in person. The
-[personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
+[Members](../members/README.md) identifies the signed-in person. Account checks
+current access after reading the profile, even if the profile read failed.
+It uses the [directory diagnostics](../members/directory/read-failure.ts) and
+[member replies](../members/shared/README.md) to keep private errors out of the browser.
+
+The [personal onboarding package](../../../../libs/agents/personal/onboarding/README.md)
 checks the saved order, encrypts private answers and records each change.
 The member can reload while the final answer awaits confirmation from Ops.
 The [chat bridge](../chat/bridge-conversation.ts) uses the approved persona
