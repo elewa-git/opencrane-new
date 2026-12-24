@@ -1,16 +1,48 @@
+import { writeFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
+import type { WebSocket } from 'ws';
+import { z } from 'zod';
+
 import { until } from '@opencrane/authz/testing';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { openComputerBridge } from '../../../../tests/fixtures/computer/src/computer-bridge.ts';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
-import { record } from '../../src/codex/http.ts';
-import { writeFile } from 'node:fs/promises';
-import type { WebSocket } from 'ws';
+import { parseJson } from '../../src/json/message.ts';
+import { BridgeExample, memoryFreeExecution, readBridgeReport } from '../support/bridge-examples.ts';
 
-function acknowledgeTurn(socket: WebSocket, frame: Record<string, unknown>) {
-  if (frame['type'] !== 'agent.turn_started') {
+const promptItem = z.record(z.string(), messageJsonSchema);
+const promptFields = z.object({
+  prompt_cache_key: z.string(),
+  input: z.array(promptItem),
+  instructions: z.optional(messageJsonSchema),
+});
+const modelRequest = promptFields.catchall(messageJsonSchema);
+type Request = z.infer<typeof modelRequest>;
+type TurnReport = ReturnType<typeof readBridgeReport>;
+const personalAssistant = 'personal';
+const InstructionRole = { Developer: 'developer', System: 'system' } as const;
+
+function briefTurn(path: string)
+{
+  return {
+    type: BridgeExample.Turn, id: 'brief-turn', conversationId: 'chat',
+    assistantId: 'assistant', requesterId: 'alice', assistantKind: personalAssistant,
+    executionMode: memoryFreeExecution, approvedPersona: 'Your name is Willow. Be warm and careful.',
+    text: `UPLOAD_PDF_PROOF Read ${path} and tell me the project code.`,
+    token: 'preparing', expiresAt: Date.now() + 60_000,
+  };
+}
+
+function isTerminal(frame: TurnReport)
+{
+  return frame.type === BridgeExample.Completed || frame.type === BridgeExample.Failed;
+}
+
+function acknowledgeTurn(socket: WebSocket, frame: TurnReport) {
+  if (frame.type !== BridgeExample.Started) {
     return;
   }
-  const acknowledgement = { type: 'ack', sequence: frame['sequence'],
+  const acknowledgement = { type: BridgeExample.Acknowledge, sequence: frame.sequence,
     token: 'fixture-turn', model: 'gpt-6.1-sol', expiresAt: Date.now() + 60_000 };
   socket.send(JSON.stringify(acknowledgement));
 }
@@ -33,20 +65,14 @@ function lastRequest(capture: string) {
 }
 
 function parseRequest(line: string) {
-  const parsed: unknown = JSON.parse(line);
-  return record(parsed);
+  return modelRequest.parse(JSON.parse(line));
 }
 
-function expectBrief(request: Record<string, unknown>, persona: string) {
-  expect(request['prompt_cache_key']).toBeTypeOf('string');
-  const instructions = [request['instructions']];
-  const input = request['input'];
-  if (!Array.isArray(input)) {
-    throw new Error('Expected model input items');
-  }
-  for (const value of input) {
-    const item = record(value);
-    if (item['role'] === 'developer' || item['role'] === 'system') {
+function expectBrief(request: Request, persona: string) {
+  expect(request.prompt_cache_key).toBeTypeOf('string');
+  const instructions = [request.instructions];
+  for (const item of request.input) {
+    if (item['role'] === InstructionRole.Developer || item['role'] === InstructionRole.System) {
       instructions.push(item['content']);
     }
   }
@@ -63,7 +89,7 @@ function expectBrief(request: Record<string, unknown>, persona: string) {
 }
 
 async function checkSavedThread(computer: Awaited<ReturnType<typeof uploadComputer>>,
-  turn: Record<string, unknown>, since: number) {
+  turn: ReturnType<typeof briefTurn>, since: number) {
   const before = await computer.requests();
   const trimmedBefore = before.trim();
   const beforeLines = trimmedBefore.split('\n');
@@ -71,11 +97,10 @@ async function checkSavedThread(computer: Awaited<ReturnType<typeof uploadComput
   const socket = await openComputerBridge(computer.url, computer.credential.value);
   let terminal: string | undefined;
   function receive(bytes: Buffer) {
-    const line = bytes.toString();
-    const frame = parseRequest(line);
+    const frame = readBridgeReport(bytes);
     acknowledgeTurn(socket, frame);
-    if (frame['type'] === 'agent.turn_completed' || frame['type'] === 'agent.turn_failed') {
-      terminal = frame['type'];
+    if (isTerminal(frame)) {
+      terminal = frame.type;
     }
   }
   function finished() {
@@ -83,17 +108,17 @@ async function checkSavedThread(computer: Awaited<ReturnType<typeof uploadComput
   }
   socket.on('message', receive);
   try {
-    const resume = { type: 'resume', since };
+    const resume = { type: BridgeExample.Resume, since };
     socket.send(JSON.stringify(resume));
     const nextTurn = { ...turn, id: 'brief-after-restart', expiresAt: Date.now() + 60_000 };
     socket.send(JSON.stringify(nextTurn));
     await until(finished, 30_000);
-    expect(terminal).toBe('agent.turn_completed');
+    expect(terminal).toBe(BridgeExample.Completed);
     const capture = await captureRequests(computer, 'saved-thread');
     const trimmed = capture.trim();
     const lines = trimmed.split('\n');
     const request = parseRequest(lines[beforeLines.length]!);
-    expect(request['prompt_cache_key']).toBe(lastRequest(before)['prompt_cache_key']);
+    expect(request.prompt_cache_key).toBe(lastRequest(before).prompt_cache_key);
     expectBrief(request, 'Your name is Cedar.');
     expect(JSON.stringify(request)).not.toContain('Your name is Willow.');
   } finally {
@@ -105,13 +130,12 @@ async function usesToolsWithTheReplacementSoul() {
   // Exercise the installed bridge and templates; a source mount hides stale image pins.
   const fixtureOptions = { installedSource: true };
   const computer = await uploadComputer(true, '', fixtureOptions);
-  const frames: Record<string, unknown>[] = [];
+  const frames: TurnReport[] = [];
   let terminals = 0;
   let expectedTerminals = 1;
   const socket = await openComputerBridge(computer.url, computer.credential.value);
   function receive(bytes: Buffer) {
-    const line = bytes.toString();
-    const frame = parseRequest(line);
+    const frame = readBridgeReport(bytes);
     frames.push(frame);
     if (isTerminal(frame)) {
       terminals++;
@@ -121,25 +145,18 @@ async function usesToolsWithTheReplacementSoul() {
   function finished() {
     return terminals === expectedTerminals;
   }
-  function isTerminal(frame: Record<string, unknown>) {
-    return frame['type'] === 'agent.turn_completed' || frame['type'] === 'agent.turn_failed';
-  }
   socket.on('message', receive);
   try {
     const version = await computer.exec('node', '/usr/local/bin/codex', '--version');
     expect(version).toBe('codex-cli 0.159.2');
     const path = '/workspace/uploads/chat/file/project.pdf.md';
     await computer.write(path, 'Project code: Willow-47.');
-    const resume = { type: 'resume', since: 0 };
+    const resume = { type: BridgeExample.Resume, since: 0 };
     socket.send(JSON.stringify(resume));
-    const turn = { type: 'turn', id: 'brief-turn', conversationId: 'chat',
-      assistantId: 'assistant', requesterId: 'alice', assistantKind: 'personal',
-      executionMode: 'memory_free', approvedPersona: 'Your name is Willow. Be warm and careful.',
-      text: `UPLOAD_PDF_PROOF Read ${path} and tell me the project code.`,
-      token: 'preparing', expiresAt: Date.now() + 60_000 };
+    const turn = briefTurn(path);
     socket.send(JSON.stringify(turn));
     await until(finished, 30_000);
-    expect(frames.at(-1)?.['type']).toBe('agent.turn_completed');
+    expect(frames.at(-1)?.type).toBe(BridgeExample.Completed);
     const capture = await captureRequests(computer, 'new-thread');
     const trimmedCapture = capture.trim();
     const lines = trimmedCapture.split('\n');
@@ -152,16 +169,16 @@ async function usesToolsWithTheReplacementSoul() {
     const sameTurn = { ...turn, id: 'brief-same-persona' };
     socket.send(JSON.stringify(sameTurn));
     await until(finished, 30_000);
-    expect(frames.at(-1)?.['type']).toBe('agent.turn_completed');
+    expect(frames.at(-1)?.type).toBe(BridgeExample.Completed);
     const loadedCapture = await captureRequests(computer, 'loaded-thread');
     const loadedRequest = lastRequest(loadedCapture);
     expectBrief(loadedRequest, 'Your name is Willow.');
-    expect(loadedRequest['prompt_cache_key']).toBe(firstRequest['prompt_cache_key']);
+    expect(loadedRequest.prompt_cache_key).toBe(firstRequest.prompt_cache_key);
     expectedTerminals = 3;
     const nextTurn = { ...turn, id: 'brief-second', approvedPersona: 'Your name is Cedar.' };
     socket.send(JSON.stringify(nextTurn));
     await until(finished, 30_000);
-    expect(frames.at(-1)?.['type']).toBe('agent.turn_completed');
+    expect(frames.at(-1)?.type).toBe(BridgeExample.Completed);
     const nextCapture = await captureRequests(computer, 'resumed-thread');
     const trimmedNextCapture = nextCapture.trim();
     const nextLines = trimmedNextCapture.split('\n');
@@ -169,9 +186,9 @@ async function usesToolsWithTheReplacementSoul() {
     const loadedRequestLines = loadedLines.split('\n');
     const nextRequest = parseRequest(nextLines[loadedRequestLines.length]!);
     expectBrief(nextRequest, 'Your name is Cedar.');
-    expect(nextRequest['prompt_cache_key']).toBe(firstRequest['prompt_cache_key']);
+    expect(nextRequest.prompt_cache_key).toBe(firstRequest.prompt_cache_key);
     expect(JSON.stringify(nextRequest)).not.toContain('Your name is Willow.');
-    const sequence = Number(frames.at(-1)?.['sequence']);
+    const sequence = Number(frames.at(-1)?.sequence);
     socket.terminate();
     await checkSavedThread(computer, nextTurn, sequence);
   } finally {
@@ -200,7 +217,7 @@ process.stdout.write(JSON.stringify(result));
   try {
     const output = await computer.exec('node', '--experimental-strip-types',
       '--input-type=module', '-e', script);
-    const result: unknown = JSON.parse(output);
+    const result = parseJson(output);
     expect(result).toEqual({ webExit: 1, socketExit: 0, socketOutput: 'blocked\n' });
     const responseNames = await computer.exec('ls', '/run/computer-web/responses');
     expect(responseNames).toMatch(/^[a-f0-9-]{36}\.json$/u);
