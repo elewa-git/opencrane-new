@@ -18,7 +18,7 @@ flowchart LR
   ci["GitHub packaging job<br/>approved images"] --> package
   package -->|installs apps and workers with bounded database pools| apps["Apps and assistant computers<br/>sign-in, chat, web requests and spending"]
   tailnet["Pilot users<br/>Tailscale Serve"] -->|through the loopback forwarder| apps
-  package -->|starts services and Memory policy, warms sign-in and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
+  package -->|starts services and refreshes the virus list| services["Private databases, event log,<br/>keys, file store and scanner"]
   apps --> models["Model gateway<br/>model and personal Memory calls"]
   package -.-> isolation["libs/isolation<br/>computer and volume checks"]
   package -->|backup and current Memory deletions| recovery["Empty recovery install"]
@@ -52,10 +52,10 @@ Not built yet:
    Preparation records ownership and creates private settings in the chosen cluster.
 2. **The package starts.** Host, image and settings checks run before Helm installs.
    The approved computer image must reach every eligible node. Failed pulls stop setup or update.
-   Setup prepares the databases, event log and development owner;
-   public-address mode waits for a signed-in person to claim with a one-time token.
-   Workers start computers when needed. Routine read tables support removal reviews;
-   routine execution stays off. Readiness checks events, backup, sign-in and images.
+   Setup prepares databases, the log and a development owner or a one-time public claim.
+   Workers start computers on demand. Routines stay off but removal reviews can read them.
+   Setup waits for tables filled from events to catch up. After backup restarts Server,
+   it opens sign-in once and checks that each eligible node has the Computer image.
    Survey, persona and Memory keys survive restarts on private storage.
    Installation publishes the built-in Memory tools. Completing onboarding gives only
    the member and their own personal assistant permission to read and change their Memory.

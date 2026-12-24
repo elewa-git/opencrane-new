@@ -379,3 +379,14 @@ form or selection state when moving it to a store.
 `npm run audit:jsdoc` lists missing module and public declaration descriptions.
 `npm run audit:implementations` checks all named implementations, including older
 helpers. The ordinary `lint:jsdoc` step still checks every reviewed module in full.
+
+## Package tests and independent jobs
+
+`quality:tools` runs the Node test files in this directory. An explicit shell
+glob keeps Node test discovery within this project. Separate spike projects
+have their own dependencies and test runners. The package selection test
+compares the files under `infra/package` with Vitest and the workflow. Only
+the live provider journey needs a claimed installation and a supplier account.
+The checks job runs host requirements, pinned source comparisons and licence
+mutation tests separately. A failed audit or lint command still fails CI,
+while independent compiler, test and build steps can report their own results.

@@ -25,7 +25,7 @@
     "quality": "node scripts/ci/quality.mjs source",
     "quality:full": "node scripts/ci/quality.mjs full",
     "quality:strict": "node scripts/ci/quality.mjs strict",
-    "quality:tools": "node --test scripts/ci/*.test.mjs",
+    "quality:tools": "sh scripts/ci/check-tools.sh",
     "quality:web-build": "npm run build -w apps/web",
     "quality:web-test": "npm run test -w apps/web",
     "typecheck": "npm run typecheck --workspaces && npm run typecheck:package && npm run typecheck:dev-stack",

@@ -63,16 +63,17 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci --no-audit --no-fund
 
       - name: List every root test file
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: |
           mkdir -p .tools/ci
           nice -n 10 npx vitest list --filesOnly --json > .tools/ci/expected.json
 
       - uses: actions/upload-artifact@v4
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         with:
           name: expected-test-files
           path: .tools/ci/expected.json
@@ -82,7 +83,7 @@ jobs:
 
       - name: Check shipped npm dependencies
         id: audit
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         timeout-minutes: 5
         run: |
           npm audit --omit=dev --audit-level=high
@@ -93,11 +94,12 @@ jobs:
           npm audit --omit=dev --audit-level=high --prefix "$audit_dir"
 
       - name: Install pinned Lychee
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: sh scripts/fetch-lychee.sh && .tools/lychee --version
 
       - name: Lint
         id: lint
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         # Public runners have 16 GB of memory.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -107,16 +109,16 @@ jobs:
 
       - name: Typecheck
         id: types
-        if: ${{ !cancelled() && needs.select.outputs.mode != 'docs' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: nice -n 10 npm run typecheck
 
       - name: Check the event catalogue matches the registry
         id: events
-        if: ${{ !cancelled() && needs.select.outputs.mode != 'docs' }}
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: npm run check:events
 
       - name: Read Chromium package cache versions
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         id: chromium-cache-key
         run: |
           playwright_version=$(node -p 'require("playwright/package.json").version')
@@ -124,22 +126,24 @@ jobs:
             "$RUNNER_OS" "$RUNNER_ARCH" "$ImageVersion" "$playwright_version" >> "$GITHUB_OUTPUT"
 
       - name: Cache Chromium system packages
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         uses: actions/cache@v4
         with:
           path: .tools/ci/chromium-debs/*.deb
           key: ${{ steps.chromium-cache-key.outputs.key }}
 
       - name: Install Chromium for demo recording checks
-        if: needs.select.outputs.mode != 'docs'
+        id: chromium
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: bash scripts/ci/install-chromium.sh
 
       - name: Check CI test grouping
         id: tools
-        if: needs.select.outputs.mode != 'docs'
-        run: nice -n 10 node --test scripts/ci/*.test.mjs
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
+        run: nice -n 10 npm run quality:tools
 
       - name: Report test size
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -147,7 +151,7 @@ jobs:
 
       - name: Check local provider setup and model stub
         id: stack
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: >-
           nice -n 10 node --experimental-strip-types --test
           infra/dev-stack/computer-admission.test.mjs
@@ -213,8 +217,23 @@ jobs:
           infra/package/pilot-route.test.ts infra/package/pilot-archive-import.test.ts
           infra/vm/bootstrap.test.mjs
 
+      - name: Check package source and host requirements
+        id: source
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
+        run: >-
+          nice -n 10 node --experimental-strip-types --test
+          infra/package/host-preflight.test.mjs
+          infra/package/native-runtime-source.test.mjs
+          infra/package/warm-up-wording.test.mjs
+
+      - name: Verify the licence checks against pinned and deliberately changed inventories
+        id: licences
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
+        run: nice -n 10 python3 infra/package/licences.test.py
+
       - name: Check image approvals and digest publication
         id: images
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           nice -n 10 python3 infra/package/image-layers.test.py SourceReviewTests
           nice -n 10 python3 infra/package/check-application.test.py
@@ -222,7 +241,7 @@ jobs:
 
       - name: Check the budget editor and ownership controls in Chromium
         id: browser
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: >-
           nice -n 10 node --experimental-strip-types --test --test-concurrency=1
           infra/dev-stack/browser-budget-editor.test.ts
@@ -231,12 +250,12 @@ jobs:
       # apps/web builds and tests through the Angular CLI, so it needs its own steps.
       - name: Build apps/web
         id: web_build
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: nice -n 10 npm run build -w apps/web
 
       - name: Test apps/web
         id: web_test
-        if: needs.select.outputs.mode != 'docs'
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.select.outputs.mode != 'docs' }}
         run: nice -n 10 npm run test -w apps/web
 
       - name: Check documentation
@@ -269,6 +288,8 @@ jobs:
             echo '| Event catalogue | ${{ steps.events.outcome }} |'
             echo '| CI tools | ${{ steps.tools.outcome }} |'
             echo '| Development stack | ${{ steps.stack.outcome }} |'
+            echo '| Package source and host | ${{ steps.source.outcome }} |'
+            echo '| Package licence tests | ${{ steps.licences.outcome }} |'
             echo '| Image approval | ${{ steps.images.outcome }} |'
             echo '| Browser checks | ${{ steps.browser.outcome }} |'
             echo '| Angular build | ${{ steps.web_build.outcome }} |'
