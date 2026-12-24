@@ -136,3 +136,146 @@ function trackMainPackage() {
 }
 
 test('only keeps existing omissions in unchanged functions moved into main', trackMainPackage);
+
+const moduleFolder = 'libs/example/main/src';
+const modulePath = moduleFolder + '/modes.ts';
+const introduction = '/** @file Describe the access choices a member can save. */';
+const summary = '/** Deny access until the member chooses a mode. */';
+
+function checkModule(...lines)
+{
+  write(modulePath, lines.join('\n'));
+  return check('', '--modules', moduleFolder);
+}
+
+function requireModuleIntroductions()
+{
+  const badHeaders = [
+    '// @file Describe the available choices.',
+    '/** Describe the available choices. */',
+    '/** @file */',
+    '/** @file TODO explain modes. */',
+    '/** @file modes */',
+    '/** @file Header 5. */',
+    'const text = "/** @file Describe the available choices. */";',
+    'import { read } from "./read.ts";\n' + introduction,
+  ];
+  for (const [index, header] of badHeaders.entries())
+  {
+    const file = moduleFolder + '/header-' + index + '.ts';
+    write(file, [header, summary, 'export const fallback = "deny";'].join('\n'));
+  }
+  const result = check('', '--modules', moduleFolder);
+  expect(result.status).toBe(1);
+  for (const index of badHeaders.keys())
+    expect(result.stderr).toContain('/header-' + index + '.ts:1 @file');
+}
+
+test('requires a leading JSDoc @file tag with a purpose', requireModuleIntroductions);
+
+function requireSeparateSummaries()
+{
+  const result = checkModule(
+    '/** Choose a starting value. @file Describe available permissions. */',
+    'export const fallback = "deny";',
+    '/** @returns a useful value */',
+    'export const tags = 1;',
+    '/** TODO explain this choice. */',
+    'export const pending = 2;',
+    '/** Access modes. */',
+    'export const ACCESS_MODES = {};',
+    summary,
+    'export const first = 1, second = 2;',
+    'export { original as PUBLIC_NAME, local as default };',
+    'const original = "name";',
+    'const local = {};',
+    'export const { visible: alias } = options;',
+  );
+  expect(result.status).toBe(1);
+  const missing = [
+    'fallback', 'tags', 'pending', 'ACCESS_MODES', 'first', 'second', 'original', 'local', 'alias',
+  ];
+  for (const name of missing)
+    expect(result.stderr).toContain(' ' + name + '\n');
+}
+
+test('requires each public constant to explain its own purpose', requireSeparateSummaries);
+
+function requireDefaultSummaries()
+{
+  const defaults = [
+    'export default { mode: "deny" };',
+    'export default function () { return false; }',
+    'export default (() => false);',
+    'export default async function () { return false; }',
+  ];
+  for (const [index, statement] of defaults.entries())
+  {
+    const missing = [introduction, '/** @returns the default */', statement];
+    const documented = [introduction, summary, statement];
+    write(moduleFolder + '/missing-' + index + '.ts', missing.join('\n'));
+    write(moduleFolder + '/valid-' + index + '.ts', documented.join('\n'));
+  }
+  const result = check('', '--modules', moduleFolder);
+  expect(result.status).toBe(1);
+  for (const index of defaults.keys())
+    expect(result.stderr).toContain('/missing-' + index + '.ts:3 default');
+  expect(result.stderr).not.toContain('/valid-');
+}
+
+test('checks anonymous default objects and functions', requireDefaultSummaries);
+
+function distinguishLocalExports()
+{
+  const result = checkModule(
+    introduction,
+    summary,
+    'export const fallback = "deny";',
+    summary,
+    'const member = { mode: fallback };',
+    'export { member as active };',
+    'export default (member);',
+    'const unrelated = true;',
+    'const privateMode = 1;',
+    'export { unrelated } from "./foreign.ts";',
+    'export type { privateMode };',
+    'export { type unrelated };',
+    'export type Choice = typeof member;',
+  );
+  expect(result.status, result.stderr).toBe(0);
+
+  const missing = checkModule(introduction, 'const member = {};', 'export default member;');
+  expect(missing.status).toBe(1);
+  expect(missing.stderr).toContain(modulePath + ':2 member');
+}
+
+test('follows local value exports and leaves types, private values and re-exports alone',
+  distinguishLocalExports);
+
+function checkReviewedModules()
+{
+  const reviewed = 'apps/web/state/tools/tool-changes.types.ts';
+  write(reviewed, 'export const kind = "new";');
+  write(modulePath, 'export const outside = 1;');
+  const base = commitBase(repository);
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(reviewed + ':1 @file');
+  expect(result.stderr).toContain(reviewed + ':1 kind');
+  expect(result.stderr).not.toContain('outside');
+  expect(check(base, '--all').status).toBe(0);
+  expect(check(base, '--modules', modulePath).stderr).toContain(modulePath + ':1 outside');
+}
+
+test('checks reviewed paths in full even without a diff and preserves the function census',
+  checkReviewedModules);
+
+function requireTargets()
+{
+  expect(check('', '--modules').status).toBe(1);
+  expect(check('', '--modules', 'missing.ts').status).toBe(1);
+  write('libs/example/README.md', '# Example');
+  expect(check('', '--modules', 'libs/example').status).toBe(1);
+}
+
+test('fails an explicit check that cannot find its target', requireTargets);

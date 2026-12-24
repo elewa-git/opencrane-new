@@ -408,6 +408,26 @@ Deployable packages also document, in README.robot.md, required configuration/de
 
 Every ADR records date/status, the concrete problem, decision and reason, meaningful alternatives, costs/risks, supporting evidence and supersession links. Normally 40–100 lines; longer proof belongs in linked evidence. “Accepted” means a decision was accepted, not that it passed live. Do not write ADRs for routine refactors or scheduling. Supersede decisions with a link instead of deleting a referenced record.
 
+### File introductions and public values
+
+Start each production JavaScript or TypeScript file with a JSDoc `@file` tag.
+Explain what this module contributes to its service, library or caller. Include
+files that define only types. Keep the introduction separate from the first
+declaration so each description still makes sense when read on its own.
+
+Explain each exported constant where it is declared. Give each one a separate
+declaration, even when a later export renames it. Describe when to use the value
+or what behaviour depends on it. Put a separate summary above an anonymous
+default export. A file introduction, tags alone and a restatement of the name
+cannot serve as that summary. For example, the
+[log redaction helper](../../libs/observability/main/src/redact.ts) explains
+which data it removes and why operators need a marker for a hidden field.
+
+Run `nice -n 10 npm run lint:jsdoc -- --modules <path>` on the files or folders
+under review. The check includes unchanged declarations. Add fully documented
+modules to `reviewedModules` in [the checker](../../scripts/check-jsdoc.mjs)
+so the regular lint command continues to check them.
+
 ### Function documentation
 
 Write a short JSDoc summary for **every named JavaScript and TypeScript implementation**

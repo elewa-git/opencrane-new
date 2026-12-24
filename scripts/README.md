@@ -6,7 +6,8 @@ test runs.
 ## What it is responsible for
 
 Use `npm run lint:readmes` to check folder guides. Run `npm run lint:jsdoc` to find new or
-changed named functions that lack a description outside tests. Use `npm run audit:functions`
+changed named functions that lack a description outside tests. It also checks file
+introductions and public values in reviewed modules. Use `npm run audit:functions`
 to count anonymous callbacks and review possible duplicates across files. Run the dependency
 checks when moving a responsibility between packages.
 
@@ -17,7 +18,8 @@ checks when moving a responsibility between packages.
   `nice -n 10 node scripts/check-live-view-production.mjs` to check that Chromium
   displays the expected pixel on desktop and phone screens.
 - [`check-folder-readmes.mjs`](check-folder-readmes.mjs) checks the documentation rules.
-- [`check-jsdoc.mjs`](check-jsdoc.mjs) checks which functions have a purpose in JSDoc.
+- [`check-jsdoc.mjs`](check-jsdoc.mjs) checks JSDoc for named functions, file introductions
+  and public values.
 - [`check-typescript-style.mjs`](check-typescript-style.mjs) rejects explicit `any`
   across the repository. Its audit lists strings used in decisions and schemas
   so you can review which values belong to the domain.
@@ -48,6 +50,7 @@ Run this from the repository root.
 ```sh
 nice -n 10 npm run lint:readmes
 nice -n 10 npm run lint:jsdoc
+nice -n 10 npm run lint:jsdoc -- --modules apps/demo-mcp/src libs/observability/main/src
 nice -n 10 npm run lint:style
 nice -n 10 npm run lint:web-types
 nice -n 10 npm run lint:protocol-types
@@ -58,6 +61,17 @@ nice -n 10 npm run audit:types -- apps/web/tsconfig.app.json apps/web/state
 nice -n 10 npm run audit:types -- tsconfig.lint.json libs/auth/main/src
 nice -n 10 npm run audit:functions
 ```
+
+`lint:jsdoc` compares named functions with the base revision. It also checks
+every production file listed in `reviewedModules`, including untracked files under
+a listed directory. Use `--modules` with one or more file or directory paths to
+run only this second check. Start each module with `/** @file ... */` and give
+each exported constant or anonymous default value a separate JSDoc summary.
+The check follows local export aliases to the declaration. Document re-exported
+values in the module that defines them. The
+[engineering standard](../docs/process/standards.md#file-introductions-and-public-values)
+explains how to introduce a new module. The `--all` and `audit:functions` commands
+continue to report on functions alone.
 
 [`lint:web-requests`](check-web-requests.mjs) checks components and production files in
 Web features for HTTP calls. Keep requests in [state](../apps/web/state/README.md).

@@ -143,6 +143,13 @@ any agent skill that prefers short code.
 - No nested ternaries; use `if`/`else` or a small named function. Keep lines
   to about 100 characters.
 - Use descriptive names; no one-letter names except loop indexes.
+- Introduce each production JavaScript and TypeScript file with a
+  `/** @file ... */` comment. Explain its job in the service or library.
+  Give each exported constant a separate declaration and its own JSDoc
+  explaining what it means and when to use it. Document local constants
+  at their declaration even when exported later under another name.
+  Give anonymous default exports their own summary too. Check a file or
+  directory with `nice -n 10 npm run lint:jsdoc -- --modules <path>`.
 - Give every named JavaScript and TypeScript implementation a JSDoc summary
   explaining why it exists. Include private methods, local helpers, constructors,
   accessors and functions assigned to names. Leave tests and anonymous callbacks
