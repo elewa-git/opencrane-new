@@ -5,7 +5,7 @@ import { conversations, ProjectionRunner, readConversation } from '@opencrane/pr
 import { createLogger } from '@opencrane/observability';
 import { memorySink } from '@opencrane/observability/testing';
 import { chatCommand } from '@opencrane/conversations/commands';
-import { recordReport } from '../src/chat/reports.ts';
+import { recordReport } from '../../../src/chat/reports.ts';
 
 const canary = 'private-chat-storage-canary';
 const unsupported = ['\u0000', '\ud800', '\udfff'];

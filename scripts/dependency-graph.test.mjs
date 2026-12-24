@@ -1067,7 +1067,7 @@ function _refusesDirectChatTest(operation)
 {
   const name = _chatRouteFixture(operation);
   const dynamic = 'await import(' + name + ');';
-  write('apps/server/test/chat-http.test.ts', dynamic);
+  write('apps/server/test/conversations/messages/chat-http.test.ts', dynamic);
   expect(ruleNames(['apps'], testConfig)).toEqual([operation.guard]);
 }
 test.each(checkedChatRoutes)('rejects a direct chat test import for $entry', _refusesDirectChatTest);

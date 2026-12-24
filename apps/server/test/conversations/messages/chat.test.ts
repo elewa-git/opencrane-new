@@ -20,7 +20,7 @@ import { BudgetScope } from '@opencrane/events-fields/budget';
 import { MemberRole, type memberRemovedDataSchema } from '@opencrane/events-people-membership';
 import type { MemberJoinedData } from '@opencrane/events-people-membership/types';
 
-import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
+import { recordReport, recordReports, reportPosition } from '../../../src/chat/reports.ts';
 
 const memberJoined = 'member.joined';
 const memberRemoved = 'member.removed';

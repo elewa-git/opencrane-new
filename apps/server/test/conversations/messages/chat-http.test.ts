@@ -3,12 +3,12 @@ import type { EventStore } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
 import { once } from 'node:events';
 import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol';
-import { attachWebSocketServer } from '../src/websocket.ts';
+import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { chatRows } from '../src/chat/history.ts';
+import { chatRows } from '../../../src/chat/history.ts';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
@@ -18,11 +18,11 @@ import { members, computers, conversations, pgDb, ProjectionRunner, connectMembe
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 
-import { appendWelcomeExample, completeChatWelcome } from './support/completed-welcome.ts';
+import { appendWelcomeExample, completeChatWelcome } from '../../support/completed-welcome.ts';
 
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 async function refusesRoutineIdentifiers(app: FastifyInstance, store: EventStore,
   headers: Record<string, string>, conversationId: string) {

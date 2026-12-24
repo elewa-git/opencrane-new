@@ -233,7 +233,7 @@ ask for this status when preparing the page.
 The live subscription checks it on its existing 100 ms cycle and sends a new `ready`
 frame when it changes, even if no conversation event was saved. Direct and group
 chats report `true`. Production has no dev marker and reports `true`.
-`test/chat-http.test.ts` checks the HTTP reply and both live readiness values.
+`test/conversations/messages/chat-http.test.ts` checks the HTTP reply and both live readiness values.
 
 The [server contract](../../README.robot.md) describes the existing chat commands.
 The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.md)

@@ -13,6 +13,8 @@ and the reply that another participant receives.
 [Side conversations](children/README.md) exercise a request to continue a
 message in a separate chat, from choosing participants to sharing an answer.
 
+[Sending messages](messages/README.md) checks new chat requests and the text that can be saved.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the

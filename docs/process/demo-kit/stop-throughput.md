@@ -242,7 +242,7 @@ No owner resources were removed.
 ### CI correction
 
 FAIL: the first CI run on `5d2a84fc0` exposed a shared-summary regression.
-`chat-http.test.ts` could no longer post a later message after an old memory record
+`apps/server/test/conversations/messages/chat-http.test.ts` could no longer post a later message after an old memory record
 that strict memory reads reject. That record must still refuse memory operations,
 but previously did not block ordinary chat commands. A new failing-first test,
 `313ce3bc6`, reproduces that error. The summary now retains the memory refusal

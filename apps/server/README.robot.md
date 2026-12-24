@@ -2645,7 +2645,7 @@ summary storage, not the complete server running on a live silo.
 Chat feed reads use the `computers` projection for state, the last loss time and the
 recovered marker. They never read lifecycle history. Existing installations need a
 computers rebuild before serving these routes. Assistant kind is joined into the list
-query. `test/chat-http.test.ts` checks the response fields, cold resume and lost list status.
+query. `test/conversations/messages/chat-http.test.ts` checks the response fields, cold resume and lost list status.
 
 The recovered marker describes the computer. The browser shows the lost-request notice
 only if this chat's last agent turn is lost or failed and ended at or after the last

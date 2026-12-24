@@ -360,7 +360,7 @@ calling `displayHistory`. A socket subscription supplies its last checked
 join position. Both paths use [`chatDisplayData`](src/turns/messages/display.ts).
 Only assistant sessions ask Server about the dispatcher. See
 [the access checks](../../../apps/server/test/chat-access-regression.test.ts)
-and [the HTTP and socket tests](../../../apps/server/test/chat-http.test.ts).
+and [the HTTP and socket tests](../../../apps/server/test/conversations/messages/chat-http.test.ts).
 
 The browser contract stays in
 [Protocol](../../protocol/README.md). The reader rejects unknown event types
