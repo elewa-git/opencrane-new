@@ -6,7 +6,7 @@ import { chatInput } from '@opencrane/conversations-commands';
 import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-commands/types';
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { CheckBeforeChatWrite } from '@opencrane/conversations-commands/write-check.types';
-import { chatWrite } from '@opencrane/conversations-turns/write-priority';
+import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
 import { serverEvent } from '@opencrane/event-store';
 import { AppendStatus } from '@opencrane/event-store-receipts';
 import { readEventAt,
@@ -159,7 +159,7 @@ export async function chatCommand(
   const input = chatInput.parse(value);
   const save = saveChatCommand.bind(null, store, context, input, fresh);
   if ('stopTurnId' in input) {
-    return chatWrite(store, `conversation-${input.conversationId}`, 'stop', save);
+    return chatWrite(store, `conversation-${input.conversationId}`, ChatWriteKind.Stop, save);
   }
   return save();
 }

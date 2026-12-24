@@ -2,7 +2,9 @@
 
 ## Write order
 
-Import `chatWrite` from `@opencrane/conversations-turns/write-priority`.
+Import `chatWrite` and `ChatWriteKind` from `@opencrane/conversations-turns/write-priority`.
+Use `ChatWriteKind.Stop` for a member's request to stop a reply and
+`ChatWriteKind.Report` when the Computer sends a report.
 Pass the same store object and conversation subject to the Stop and report
 writers. Stop waits for active reports on that pair. Reports wait for any
 pending Stop requests. Neither operation waits for another store or subject.

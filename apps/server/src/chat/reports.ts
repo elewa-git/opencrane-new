@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencrane/auth';
 import { agentSessionData, ReportRejected } from '@opencrane/conversations';
-import { chatWrite } from '@opencrane/conversations-turns/write-priority';
+import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import { reportData } from '@opencrane/conversations/computer-report';
@@ -178,7 +178,7 @@ export async function recordReport<Frame extends ComputerFrame>(store: EventStor
   const event = reportEvent(report, context, batch, digest);
   const command: AppendCommand = { expectedSequence: facts.sequence, historyChecked: true, event };
   const append = store.append.bind(store, command);
-  const result = await chatWrite(store, subject, 'report', append);
+  const result = await chatWrite(store, subject, ChatWriteKind.Report, append);
   if (result.status === 'conflict' && performance.now() < deadline) {
     // Reload after a competing append, including memory evidence. Never repeat an uncertain append.
     return recordReport(store, context, value, batch, deadline);
