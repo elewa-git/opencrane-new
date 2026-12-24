@@ -1,12 +1,12 @@
-import { memberAuthorisation } from '@opencrane/authz';
-import { LoadedMemoryRefused, type memoryRights } from '@opencrane/models';
+import { memberAuthorisation, type AuthorityPermissions } from '@opencrane/authz';
+import { LoadedMemoryRefused } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import type { MemoryOptions } from '@opencrane/memory';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
-type Permissions = NonNullable<Parameters<typeof memoryRights>[7]>;
+import type { PermissionArguments } from './initial.types.ts';
 
 /** Confirm saved membership before making any request to the permission service. */
 async function savedMember(options: MemoryOptions, requester: string, deadline: number) {
@@ -17,7 +17,7 @@ async function savedMember(options: MemoryOptions, requester: string, deadline: 
 }
 
 /** Share repeated permission checks only within the same initial load. */
-function cached<Arguments extends unknown[], Result>(
+function cached<Arguments extends PermissionArguments, Result>(
   read: (...args: Arguments) => Promise<Result>,
 ) {
   const results = new Map<string, Promise<Result>>();
@@ -36,7 +36,7 @@ function cached<Arguments extends unknown[], Result>(
 
 /** Measure the first access check using the caller’s existing deadline. */
 export async function initialMemoryAccess(options: MemoryOptions, requester: string,
-  deadline: number): Promise<Permissions> {
+  deadline: number): Promise<AuthorityPermissions> {
   /** Use one membership check for the initial load and its later confirmations. */
   function read() {
     return readInitialMemoryAccess(options, requester, deadline);
@@ -46,7 +46,7 @@ export async function initialMemoryAccess(options: MemoryOptions, requester: str
 
 /** Check that saved membership and the permission service agree before loading facts. */
 async function readInitialMemoryAccess(options: MemoryOptions, requester: string,
-  deadline: number): Promise<Permissions> {
+  deadline: number): Promise<AuthorityPermissions> {
   // Establish saved membership before any catalogue, permission or qualification read.
   const membership = await savedMember(options, requester, deadline);
   const head = await options.store.head(undefined, deadline);

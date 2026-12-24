@@ -6,8 +6,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
 import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
   foldMemoryContext,
-  memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory,
-  type MemoryContext } from '@opencrane/models';
+  memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory } from '@opencrane/models';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
@@ -18,11 +17,9 @@ import { memorySnapshot } from '@opencrane/memory-history';
 import { turnMemoryPreview } from './preview.ts';
 import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 
-const initialMemoryStepMs = 10_000;
+import type { ContextRecord, InitialIdentity, InitialSelection } from './initial.types.ts';
 
-type Identity = Pick<MemoryContext, 'silo' | 'requester' | 'assistant' | 'computer' |
-  'generation' | 'conversation' | 'turn' | 'thread'>;
-type RecordEvent = z.infer<typeof memoryContextRecordedEventSchema>;
+const initialMemoryStepMs = 10_000;
 
 /** Check that the private directory still belongs to the same deployment. */
 async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
@@ -33,7 +30,7 @@ async function requirePrivateKeys(options: MemoryOptions, directoryId: string) {
   return current.confirm;
 }
 /** Describe the Recall permission to check locally before preparing a turn. */
-function requestFor(identity: Identity, scopeId: string) {
+function requestFor(identity: InitialIdentity, scopeId: string) {
   const metadata = { threadId: identity.thread, callId: 'initial-memory',
     'io.modelcontextprotocol/protocolVersion': '2026-07-28',
     'io.modelcontextprotocol/clientCapabilities': {} };
@@ -55,7 +52,7 @@ function recordEvent(silo: string, data: MemoryContextRecord) {
 
 // Keep the selected text only in this live preparation; replay cannot recreate its consumer.
 /** Prepare private input for this turn and keep it in memory until release. */
-export async function prepareInitialMemory(options: MemoryOptions, identity: Identity,
+export async function prepareInitialMemory(options: MemoryOptions, identity: InitialIdentity,
   ...unexpectedArguments: unknown[]) {
   /** Measure the whole preparation, including refusals. */
   function prepare() {
@@ -65,7 +62,7 @@ export async function prepareInitialMemory(options: MemoryOptions, identity: Ide
 }
 
 /** Save the chosen references before making private input available to the caller. */
-async function prepareInitialSelection(options: MemoryOptions, identity: Identity,
+async function prepareInitialSelection(options: MemoryOptions, identity: InitialIdentity,
   unexpectedArguments: unknown[]) {
   const deadline = performance.now() + initialMemoryStepMs;
   try {
@@ -124,12 +121,8 @@ async function prepareInitialSelection(options: MemoryOptions, identity: Identit
   }
 }
 
-type Selection = { scope: ReturnType<typeof scopeFor>;
-  snapshot: Awaited<ReturnType<typeof memorySnapshot>>; loaded: RecordEvent;
-  keyDirectoryId: string; binding: Identity };
-
 /** Keep the prepared input with its original requester and release it only once. */
-function initialCommands(options: MemoryOptions, selection: Selection, preparedId: string,
+function initialCommands(options: MemoryOptions, selection: InitialSelection, preparedId: string,
   retainedBlock: string | undefined) {
   const { binding, loaded } = selection;
   let consumed = false;
@@ -206,8 +199,8 @@ function initialCommands(options: MemoryOptions, selection: Selection, preparedI
 }
 
 /** Check the turn and access again before saving a preparation or a load. */
-async function appendInitialRecord(options: MemoryOptions, selection: Selection,
-  event: RecordEvent, permissions: Awaited<ReturnType<typeof initialMemoryAccess>>,
+async function appendInitialRecord(options: MemoryOptions, selection: InitialSelection,
+  event: ContextRecord, permissions: Awaited<ReturnType<typeof initialMemoryAccess>>,
   deadline: number, preparedId?: string) {
   const { binding, scope, snapshot, loaded, keyDirectoryId } = selection;
   await requirePrivateKeys(options, keyDirectoryId);
@@ -285,7 +278,7 @@ async function appendInitialRecord(options: MemoryOptions, selection: Selection,
 }
 
 /** Check the saved load, current rights and revisions before passing any text on. */
-async function confirmInitialRelease(options: MemoryOptions, selection: Selection,
+async function confirmInitialRelease(options: MemoryOptions, selection: InitialSelection,
   permissions: Awaited<ReturnType<typeof initialMemoryAccess>>, deadline: number,
   release: () => void | Promise<void>) {
   const { binding, scope, loaded, keyDirectoryId } = selection;
@@ -349,7 +342,7 @@ async function confirmInitialRelease(options: MemoryOptions, selection: Selectio
 }
 
 /** Check the grants that apply to this person, assistant and scope. */
-async function initialReleaseAccess(options: MemoryOptions, selection: Selection,
+async function initialReleaseAccess(options: MemoryOptions, selection: InitialSelection,
   activity: Awaited<ReturnType<typeof approvalActivity>>, deadline: number,
   include: (...subjects: string[]) => void) {
   const { binding, scope } = selection;
@@ -378,7 +371,7 @@ async function initialReleaseAccess(options: MemoryOptions, selection: Selection
 }
 
 /** Check changes since the first read without waiting for unrelated chats. */
-async function releaseChanges(options: MemoryOptions, selection: Selection,
+async function releaseChanges(options: MemoryOptions, selection: InitialSelection,
   accessSubjects: Set<string>, scopeRows: StoredEvent[], from: number,
   deadline: number) {
   const { binding, scope } = selection;

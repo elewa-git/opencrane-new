@@ -14,6 +14,7 @@ a fact. Check again before returning the preview.
   checked for this load.
 - [delivery.ts](delivery.ts) records the selected revisions. It checks
   the keys, turn and access again before handing over the text once.
+- [initial.types.ts](initial.types.ts) ties permission checks and saved revisions to one turn.
 - [preview.ts](preview.ts) selects permitted preferences and pinned facts.
   It checks the size of the block the computer would receive.
 
