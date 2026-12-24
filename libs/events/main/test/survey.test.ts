@@ -82,7 +82,7 @@ function boundsAnswers() {
     { ...work, workDescription: 'a\u0000' },
     { ...work, groupIds: ['group', 'group'] },
     { ...style, tone: 'system' },
-    { ...tasks, tasks: Array.from({ length: 17 }, taskName) },
+    { ...tasks, tasks: Array.from<undefined, string>({ length: 17 }, taskName) },
     { ...tasks, ownTask: 'a'.repeat(4097) },
     { ...tasks, grant: 'admin' },
   ];
@@ -90,7 +90,7 @@ function boundsAnswers() {
     expect(surveyAnswersSchema.safeParse(answers).success).toBe(false);
   }
 }
-function taskName(_value: unknown, index: number) {
+function taskName(_value: undefined, index: number) {
   return `task-${index}`;
 }
 it('treats survey text as bounded data and validates all four answer shapes', boundsAnswers);
