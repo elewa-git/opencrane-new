@@ -5,6 +5,7 @@ import type { Logger } from '@opencrane/observability';
 
 import type { PersonalPlanOptions } from '../chatgpt/route.ts';
 import type { McpDispatchOptions } from '../mcp-dispatch.ts';
+import type { toolRequests } from '../mcp-dispatch-request.ts';
 import type { models } from '../selection/pricing.ts';
 import type { DecisionConversationReader } from './decision-conversation.ts';
 import type { ChildStartHandler, MaintenancePrepare } from './decision-operations.types.ts';
@@ -21,6 +22,20 @@ export interface DecisionListener
   /** Supply the model prices used by the decision handler. */
   models: typeof models;
   /** Disconnect active requests and wait for the listener to stop. */
+  close: () => Promise<void>;
+}
+
+/** Allow Approver to bind and issue a permit without giving it the operation that sends a call. */
+export type ToolPermitIssuer = ReturnType<typeof toolRequests>['permits'];
+
+/** Keep the tool receiver and its outstanding permits under the same gateway owner. */
+export interface ToolListener
+{
+  /** Send authorised tool requests to this private address. */
+  url: string;
+  /** Supply only the permit operations to the permission handler. */
+  permits: ToolPermitIssuer;
+  /** Stop accepting calls and disconnect requests that have not finished. */
   close: () => Promise<void>;
 }
 

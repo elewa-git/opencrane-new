@@ -21,6 +21,7 @@ describes the remaining work to run the gateway in a separate Pod.
 flowchart LR
   agent["Agent on a Computer"] -->|Request a connection| gateway["Agent Gateway"]
   gateway -->|Check permission| approver["Approver"]
+  gateway -->|Present a tool permit| tools["Private tool listener"]
   gateway -->|Connect to the permitted port| listener["Local listener"]
   listener -->|Hand over the socket| relay["Models relay"]
   relay -->|Check the destination| isolation["Isolation"]
@@ -34,6 +35,10 @@ the budget writer. For an outside connection, open a temporary port and hand the
 [Models](../../libs/models/main/src/admission/egress-relay.ts). Models checks
 that the permit is still valid and asks [Isolation](../../libs/isolation/README.md)
 to check the destination. Knowing a port number alone grants no access.
+
+The [tool listener](src/tool-listener.ts) accepts one use of an approved MCP
+request. It gives Approver the operations for issuing a permit. Only the
+gateway keeps the receiver that can consume it.
 
 ## Processes it handles
 

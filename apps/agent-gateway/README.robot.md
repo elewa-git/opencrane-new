@@ -20,6 +20,16 @@ The child has no standard input. Models reads stdout for usage, filters stderr
 and waits for both the readiness endpoint and the request port.
 Shutdown drains the output before the budget leader releases its lease.
 
+## Tool permits
+
+[startToolListener](src/tool-listener.ts) binds an unused loopback port.
+It returns the address, a shutdown function and the three operations that
+Approver may use to check the installed catalogue, bind the policy and issue
+a permit. It keeps the receiver private. Only paths under `/dispatch/mcp/`
+reach [the permit check](../../libs/models/main/src/mcp-dispatch-request.ts).
+Other paths return `404`. Missing and invalid permits return `403`.
+Shutdown interrupts incomplete requests and releases the port.
+
 ## Socket lifetime
 
 [createRelayListener](src/relay-listener.ts) uses Node's TCP server.
