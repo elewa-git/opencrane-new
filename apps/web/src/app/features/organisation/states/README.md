@@ -16,7 +16,7 @@ meaning and the [styles](state-specimen.component.css) arrange them on a phone.
 
 ## How it connects
 
-The [page selector](../../../app-page.component.ts) opens this view.
+The [page selector](../../../navigation/app-page.component.ts) opens this view.
 [Status messages](../../../elements/status/README.md) and
 [loading indicators](../../../elements/status/loaders/README.md)
 are the same controls used on the other screens.

@@ -19,7 +19,7 @@ shares the [navigation menu](../../../elements/dialogs/menu/navigation-menu.comp
 
 ## How it connects
 
-[Page selection](../../../app-page.component.ts) supplies the current destination.
+[Page selection](../../../navigation/app-page.component.ts) supplies the current destination.
 The [menu store](../../../../../state/organisation/organisation-shell.store.ts)
 keeps the [phone menu](../../../../../state/navigation/phone-menu.store.ts)
 open only while the page offers destinations.

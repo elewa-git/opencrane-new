@@ -17,7 +17,7 @@ retries, refused requests and navigation during a check.
 
 ## How it connects
 
-[The page](../../../src/app/app-page.component.ts) reads the signals.
+[The page](../../../src/app/navigation/app-page.component.ts) reads the signals.
 [Onboarding](../../onboarding/README.md#entry-after-sign-in) reads the saved
 progress through the member's browser session. Each destination still checks
 its own permissions.

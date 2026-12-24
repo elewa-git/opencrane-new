@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { renderedFixture } from '../../test/support/fixture-element';
-import { AppComponent } from './app.component';
+import { renderedFixture } from '../../../test/support/fixture-element';
+import { AppComponent } from '../app.component';
 
 afterEach(function restoreAddress() {
   history.replaceState(null, '', '/');

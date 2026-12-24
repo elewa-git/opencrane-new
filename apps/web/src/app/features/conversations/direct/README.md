@@ -54,7 +54,7 @@ group and initially includes people who could read the source message.
 
 ## How it connects
 
-[The app](../../../app-page.component.ts) opens this screen for human chats.
+[The app](../../../navigation/app-page.component.ts) opens this screen for human chats.
 [The picker](../recipients/README.md) returns the reviewed recipients. The
 [conversation controls](../elements/README.md) supply the message box and close
 dialog. [The connection service](../../../../../state/connection/README.md)

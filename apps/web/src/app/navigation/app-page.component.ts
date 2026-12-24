@@ -2,49 +2,49 @@
 
 import { ChangeDetectionStrategy, Component, inject,
   type OnDestroy, type OnInit } from '@angular/core';
-import { ClaimComponent } from './features/identity/claim/claim.component';
-import { AuditComponent } from './features/record/history/audit.component';
-import { McpInstallComponent } from './features/tools/installation/setup/mcp-install.component';
-import { ModelRegistryComponent } from './features/models/providers/model-registry.component';
-import { SpendingComponent } from './features/models/spending/spending.component';
-import { IntegrationRegisterComponent } from './features/tools/integrations/integration-register.component';
-import { IntegrationDetailComponent } from './features/tools/integrations/details/integration-detail.component';
-import { ToolAccessExplanationComponent } from './features/tools/integrations/explanation/tool-access-explanation.component';
-import { ToolPolicyComponent } from './features/tools/policy/rules/tool-policy.component';
-import { WorkspaceComponent } from './features/conversations/workspace/workspace.component';
-import { DirectChatComponent } from './features/conversations/direct/direct-chat.component';
-import { ConversationsComponent } from './features/conversations/conversations.component';
-import { SignInComponent } from './features/identity/sign-in/sign-in.component';
-import { SharedStateComponent } from './elements/status/shared-state.component';
-import { StateSpecimenComponent } from './features/organisation/states/state-specimen.component';
-import { OrganisationShellComponent } from './features/organisation/shell/organisation-shell.component';
-import { OverviewComponent } from './features/organisation/overview/overview.component';
+import { ClaimComponent } from '../features/identity/claim/claim.component';
+import { AuditComponent } from '../features/record/history/audit.component';
+import { McpInstallComponent } from '../features/tools/installation/setup/mcp-install.component';
+import { ModelRegistryComponent } from '../features/models/providers/model-registry.component';
+import { SpendingComponent } from '../features/models/spending/spending.component';
+import { IntegrationRegisterComponent } from '../features/tools/integrations/integration-register.component';
+import { IntegrationDetailComponent } from '../features/tools/integrations/details/integration-detail.component';
+import { ToolAccessExplanationComponent } from '../features/tools/integrations/explanation/tool-access-explanation.component';
+import { ToolPolicyComponent } from '../features/tools/policy/rules/tool-policy.component';
+import { WorkspaceComponent } from '../features/conversations/workspace/workspace.component';
+import { DirectChatComponent } from '../features/conversations/direct/direct-chat.component';
+import { ConversationsComponent } from '../features/conversations/conversations.component';
+import { SignInComponent } from '../features/identity/sign-in/sign-in.component';
+import { SharedStateComponent } from '../elements/status/shared-state.component';
+import { StateSpecimenComponent } from '../features/organisation/states/state-specimen.component';
+import { OrganisationShellComponent } from '../features/organisation/shell/organisation-shell.component';
+import { OverviewComponent } from '../features/organisation/overview/overview.component';
 import { assistantCreateGroupId, normalisePathname, organisationPage,
   organisationPageLabel, peopleGroupId, peopleMemberId, toolExplanationServerId }
-  from '../../state/navigation/organisation/organisation-pages';
-import { OrganisationPage } from '../../state/navigation/organisation/organisation-pages.types';
-import { AccountScreenComponent } from './features/account/profile/account-screen.component';
-import { MyToolsComponent } from './features/tools/personal/my-tools.component';
-import { PersonalSettingsShellComponent } from './features/account/personal-settings-shell.component';
-import { PeopleScreenComponent } from './features/people/directory/people-screen.component';
-import { GroupDetailScreenComponent } from './features/people/groups/group-detail-screen.component';
-import { MemberDetailScreenComponent } from './features/people/members/member-detail-screen.component';
-import { SharedAssistantAdminComponent } from './features/people/shared-assistants/shared-assistant-admin.component';
-import { OwnershipScreenComponent } from './features/people/ownership/ownership-screen.component';
-import { InvitationJoinComponent, invitationLink } from './features/people/invitations/invitation-join.component';
-import { SharedAssistantPickerComponent } from './features/conversations/shared/shared-assistant-picker.component';
+  from '../../../state/navigation/organisation/organisation-pages';
+import { OrganisationPage } from '../../../state/navigation/organisation/organisation-pages.types';
+import { AccountScreenComponent } from '../features/account/profile/account-screen.component';
+import { MyToolsComponent } from '../features/tools/personal/my-tools.component';
+import { PersonalSettingsShellComponent } from '../features/account/personal-settings-shell.component';
+import { PeopleScreenComponent } from '../features/people/directory/people-screen.component';
+import { GroupDetailScreenComponent } from '../features/people/groups/group-detail-screen.component';
+import { MemberDetailScreenComponent } from '../features/people/members/member-detail-screen.component';
+import { SharedAssistantAdminComponent } from '../features/people/shared-assistants/shared-assistant-admin.component';
+import { OwnershipScreenComponent } from '../features/people/ownership/ownership-screen.component';
+import { InvitationJoinComponent, invitationLink } from '../features/people/invitations/invitation-join.component';
+import { SharedAssistantPickerComponent } from '../features/conversations/shared/shared-assistant-picker.component';
 import {
   accountAddress, personalSettingsPage, personalSettingsPageLabel,
-} from '../../state/navigation/personal-pages';
-import { PersonalSettingsPage } from '../../state/navigation/personal-pages.types';
-import { SurveyComponent } from './features/agents/welcome/survey/survey.component';
-import { PersonaReviewComponent } from './features/agents/welcome/persona/persona-review.component';
-import { WelcomeChatComponent } from './features/agents/welcome/chat/welcome-chat.component';
-import { WorkspaceEntry } from '../../state/navigation/workspace/workspace-entry.types';
-import { entryPaths } from '../../state/onboarding/entry';
-import { AppPageStore } from '../../state/navigation/workspace/app-page.store';
-import { NAVIGATE } from './core/navigate';
-import { organisationName } from './core/organisation-name';
+} from '../../../state/navigation/personal-pages';
+import { PersonalSettingsPage } from '../../../state/navigation/personal-pages.types';
+import { SurveyComponent } from '../features/agents/welcome/survey/survey.component';
+import { PersonaReviewComponent } from '../features/agents/welcome/persona/persona-review.component';
+import { WelcomeChatComponent } from '../features/agents/welcome/chat/welcome-chat.component';
+import { WorkspaceEntry } from '../../../state/navigation/workspace/workspace-entry.types';
+import { entryPaths } from '../../../state/onboarding/entry';
+import { AppPageStore } from '../../../state/navigation/workspace/app-page.store';
+import { NAVIGATE } from '../core/navigate';
+import { organisationName } from '../core/organisation-name';
 
 /** Render the permitted page and its navigation after the browser checks this visit. */
 @Component({
