@@ -2,7 +2,7 @@
   "known": {
     "libs/people/main/src/membership/departure/cleanup.ts": 1,
     "libs/tools/catalogue/src/hosted/hosted-image-check.ts": 1,
-    "apps/ops/src/hosted-image-inputs.ts": 1,
+    "apps/ops/src/dispatcher/hosted-image-inputs.ts": 1,
     "libs/tools/catalogue/src/instances/mcp-stop.ts": 1,
     "libs/memory/changes/src/cleanup/memory-cleanup.ts": 1,
     "apps/ops/src/nightly-memory.ts": 2,

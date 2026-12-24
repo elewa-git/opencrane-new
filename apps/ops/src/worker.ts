@@ -35,7 +35,7 @@ import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers'
 import { connectDispatcherDb } from './dispatcher/dispatcher-database.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
-import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
+import { trustedHostedImageInputs } from './dispatcher/hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';

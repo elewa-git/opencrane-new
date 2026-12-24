@@ -502,7 +502,7 @@ The [local tests](test/README.md) use real binaries with sample inputs.
 The [packaged runtime](../../../infra/package/Dockerfile) omits the shared
 Python checker and the scanner binaries. It cannot complete these checks alone.
 
-[Ops](../../../apps/ops/src/hosted-image-inputs.ts) calls the
+[Ops](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts) calls the
 [image verifier](src/hosted/hosted-verification.ts) with the current image.
 It has no event writer.
 It accepts an operator trust snapshot separately from the image request. Trust names

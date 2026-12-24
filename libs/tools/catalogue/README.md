@@ -84,7 +84,7 @@ asks what the service offers. A reply with the wrong request identifier
 cannot supply tools for the review.
 
 **An administrator submits a hosted image.** The [handler](src/hosted/hosted-image-check.ts)
-checks the saved request before [Ops](../../../apps/ops/src/hosted-image-inputs.ts)
+checks the saved request before [Ops](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
 loads the operator’s settings. A restart restores missing jobs.
 The worker refuses an image with a bad signature. A second worker checks
 for the [saved claim](src/hosted/hosted-admission.ts) before fetching image bytes.

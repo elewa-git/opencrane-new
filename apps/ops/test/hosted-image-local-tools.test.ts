@@ -22,7 +22,7 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
-import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';
+import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
 
 const silo = 'test';
 const serverId = 'local-tools-image';

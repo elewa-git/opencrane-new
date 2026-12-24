@@ -444,7 +444,7 @@ checks the saved attempt and restores jobs in Catalogue. Its recovery query
 still names the image queue and matches its payload to the saved event.
 The inventory proposes moving shared recovery into Handlers. Keep these checks
 together until a shared operation can preserve both the job and receipt checks.
-[Ops](../../apps/ops/src/hosted-image-inputs.ts) supplies the private settings.
+[Ops](../../apps/ops/src/dispatcher/hosted-image-inputs.ts) supplies the private settings.
 
 The inventory keeps the [tool explanation route](../../apps/server/src/integrations/explanation-routes.ts)
 in Server. Server checks the session, origin and query and limits the wait.

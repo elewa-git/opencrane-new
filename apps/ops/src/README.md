@@ -26,7 +26,7 @@ verify a code change without starting a replay.
 - [Projector](projector/README.md) resumes a live read without repeating a table update.
 - [Computer lifecycle](../../../libs/computers/lifecycle/src/README.md) provides the
   reactions and watcher that the worker runs for assistant computers.
-- [hosted-image-inputs.ts](hosted-image-inputs.ts) supplies trusted settings for the
+- [hosted-image-inputs.ts](dispatcher/hosted-image-inputs.ts) supplies trusted settings for the
   [Tools image checks](../../../libs/tools/catalogue/src/hosted/hosted-image-check.ts).
 - [The Tools stop handler](../../../libs/tools/catalogue/src/instances/mcp-stop.ts) checks a saved stop request before asking Isolation to stop a tool server.
 - [routine-leadership.ts](routine-leadership.ts) coordinates workers that scan for due routines.

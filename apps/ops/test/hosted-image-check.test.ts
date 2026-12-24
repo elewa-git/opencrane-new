@@ -20,7 +20,7 @@ import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
-import { trustedHostedImageInputs } from '../src/hosted-image-inputs.ts';
+import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../../../infra/clamav/service.mjs';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';

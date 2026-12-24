@@ -715,7 +715,7 @@ and its two named regression files are unchanged.
 
 [Tools](../../tools/catalogue/README.robot.md#hosted-publisher-verification) checks the
 publisher, reviewed packages and vulnerability report for the
-[Ops worker](../../../apps/ops/src/hosted-image-inputs.ts).
+[Ops worker](../../../apps/ops/src/dispatcher/hosted-image-inputs.ts).
 Tools records the image decision and reads the saved result on replay.
 
 ## Acknowledged generation admission (P3-4 PR 4a; Part of #45)
