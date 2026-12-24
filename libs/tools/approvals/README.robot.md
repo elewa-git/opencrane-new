@@ -90,9 +90,9 @@ sends any saved Stop and rechecks the computer before sending a retry.
 
 ## Tests
 
-[Proof tests](test/non-dispatch.test.ts) cover all outcome and evidence pairs
+[Proof tests](test/retry.test.ts) cover all outcome and evidence pairs
 and missing fields without starting a service.
-[Retry tests](test/saved-retry.test.ts) require a current approval and a final
+They also require a current approval and a final
 retry request from Server before checking the dispatch evidence.
 The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 [Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
