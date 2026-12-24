@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
+import type { joinInputSchema } from '@opencrane/people/join';
+import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import { encodeSession } from '@opencrane/auth';
 import { memberInvitedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -53,7 +55,7 @@ function server(db: Query = pgDb(dbs.queue)) {
   return buildServer(config, { invitationEmail: options, membership, audit: options,
     memberReads: options });
 }
-export interface FixtureAppendOptions {
+interface FixtureAppendOptions {
   subject: string;
   type: string;
   data: EventPayload;
@@ -96,7 +98,16 @@ async function closeFixture() {
   await nats?.close();
 }
 afterEach(closeFixture);
-function request(method: 'GET' | 'POST', payload: unknown = input,
+/** Include the deliberately missing assistant choice and extra fields sent by older clients. */
+type InvitationExample = Omit<typeof input, 'personalAssistant' | 'memberId'> & {
+  memberId: string;
+  personalAssistant?: string | undefined;
+  invitedBy?: string;
+};
+type JoinInput = ReturnType<typeof joinInputSchema.parse>;
+type InvitationReply = Awaited<ReturnType<typeof request>>;
+
+function request(method: 'GET' | 'POST', payload: InvitationExample = input,
   sub = 'admin', orgId = 'org-acme', origin = 'https://app.example.test') {
   const session = { sub, orgId, roles: ['owner'], authTime: 1790856000, exp: 2000000000 };
   const headers = { origin, 'content-type': 'application/json',
@@ -142,7 +153,7 @@ const invalidBodies = [
   { ...input, email: 'K@example.test' }, { ...input, commandId: 'x'.repeat(201) },
   { ...input, email: ' '.repeat(1024) + email },
 ];
-async function refusesInvalidBody(body: unknown) {
+async function refusesInvalidBody(body: typeof invalidBodies[number]) {
   expect((await request('POST', body)).statusCode).toBe(400);
   expect(await records()).toEqual([]);
 }
@@ -212,7 +223,7 @@ async function renews(expired: boolean) {
   expect(after.at(-1)?.event.data).not.toMatchObject({ invitationId: prior.invitationId });
 }
 it.each([false, true])('renews a pending or expired invitation (%s)', renews);
-async function refusesChangedReplay(field: string, value: unknown) {
+async function refusesChangedReplay(field: string, value: string | number) {
   const first = await request('POST');
   expect(first.statusCode).toBe(200);
   const before = await records();
@@ -463,7 +474,7 @@ it('stores one event when two admins invite the same target with different comma
 async function refusesStatusAccess(kind: string) {
   expect((await request('POST')).statusCode).toBe(200);
   const before = await records();
-  let response;
+  let response: InvitationReply;
   if (kind === 'session') {
     const url = `/api/invitations/${memberId}/changes/${input.commandId}`;
     const options = { method: 'GET' as const, url };
@@ -663,7 +674,7 @@ async function createCompetingInvitations() {
   return { firstCommand, secondCommand };
 }
 
-function acceptInvitation(payload: unknown) {
+function acceptInvitation(payload: JoinInput) {
   const identity = { sub: 'person', orgId: 'org-acme', roles: [], email,
     emailVerified: true, authTime: clock.getTime() / 1000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test', 'content-type': 'application/json',
@@ -934,7 +945,7 @@ it.each(renewalIntervals)('refuses a superseded Admin invitation renewed %s',
   refusesRenewedInvitation);
 
 async function boundsRefusalsPerDay() {
-  const attempts = [];
+  const attempts: ReturnType<typeof request>[] = [];
   for (let index = 0; index < 12; index += 1) {
     const attempt = { ...input, commandId: `refused-command-${index}` };
     attempts.push(request('POST', attempt, 'member'));
@@ -1060,8 +1071,8 @@ async function rebuildsSafeInvitationHistory() {
   await runner.rebuild(auditTrail);
   const before = await organisationHistory();
   expect(before.statusCode).toBe(200);
-  const records = before.json<{ rows: { records: unknown[] }[] }>();
-  const summaries: unknown[] = [];
+  const records = before.json<{ rows: { records: AuditRecord[] }[] }>();
+  const summaries: AuditRecord[] = [];
   for (const row of records.rows) summaries.push(...row.records);
   expect(summaries).toEqual(expect.arrayContaining([
     expect.objectContaining({ type: 'member.invited', memberId,
@@ -1160,7 +1171,7 @@ it('sets no-store on successful invitation and refusal audit history', neverCach
 
 async function neverCachesAuditError(kind: string, status: number) {
   await prepareAuditProjection();
-  let response;
+  let response: InvitationReply;
   if (kind === 'no_session') {
     const options = { method: 'GET' as const, url: '/api/org/history' };
     response = await app.inject(options);
@@ -1212,7 +1223,7 @@ async function refusesReadWithoutCurrentPermissions(route: string, failure: stri
     expect((await memberAuthorisation(binding).check('admin', 'admin')).allowed).toBe(true);
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
-  let response;
+  let response: InvitationReply;
   if (route === 'audit') {
     response = await organisationHistory();
   } else if (route === 'legacy') {
@@ -1237,7 +1248,11 @@ async function refusesAuditAuthorityLossDuringRead() {
   await prepareAuditProjection();
   const db = pgDb(dbs.queue);
   let removed = false;
-  async function query<Row extends Record<string, unknown>>(sql: string, parameters?: unknown[]) {
+  type ProjectionRow = Awaited<ReturnType<Query['query']>>['rows'][number];
+  type QueryValues = Parameters<Query['query']>[1];
+  async function query<Row extends ProjectionRow, Values extends QueryValues>(
+    sql: string, parameters?: Values,
+  ) {
     const result = await db.query<Row>(sql, parameters);
     if (sql.startsWith('SELECT * FROM audit_entries') && !removed) {
       removed = true;
@@ -1297,7 +1312,7 @@ it.each([
   ['admin', 'system', 'invite'], ['admin', 'human', 'join'],
 ] as const)('does not recover refusal evidence for %s/%s/%s', limitsRefusalRecovery);
 
-async function excludesInvalidInvitationRequestsFromAudit(body: unknown) {
+async function excludesInvalidInvitationRequestsFromAudit(body: typeof invalidBodies[number]) {
   const appendSpy = vi.spyOn(nats.store, 'append');
   expect((await request('POST', body)).statusCode).toBe(400);
   expect(appendSpy).not.toHaveBeenCalled();
@@ -1344,7 +1359,7 @@ async function excludesInvalidJoinHistoryFromAudit() {
 it('records neither a join nor refusal audit for invalid invitation history',
   excludesInvalidJoinHistoryFromAudit);
 
-function wrongAccountJoin(payload: unknown, sub = 'another-account', orgId = 'org-acme') {
+function wrongAccountJoin(payload: JoinInput, sub = 'another-account', orgId = 'org-acme') {
   const session = { sub, orgId, roles: [], email: 'private-address@example.test',
     emailVerified: true, authTime: clock.getTime() / 1000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test', 'content-type': 'application/json',
@@ -1356,7 +1371,7 @@ function wrongAccountJoin(payload: unknown, sub = 'another-account', orgId = 'or
 
 async function boundsJoinRefusalsPerDay() {
   const created = (await request('POST')).json<{ invitationId: string }>();
-  const attempts = [];
+  const attempts: ReturnType<typeof wrongAccountJoin>[] = [];
   for (let index = 0; index < 12; index += 1) {
     const payload = { memberId, invitationId: created.invitationId,
       commandId: `wrong-account-${index}`, displayName: 'Private name' };
