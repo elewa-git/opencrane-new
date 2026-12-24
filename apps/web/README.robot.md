@@ -138,7 +138,7 @@ behaviour explanations moved out of the package overview.
 
 ## Upload refusal wording
 
-`chat/upload.ts` maps the upload response's fixed `reason` to plain UK English.
+`state/files/upload.ts` maps the upload response's fixed `reason` to plain UK English.
 It reads reasons only for HTTP 400 and 415. Unknown codes and damaged responses
 keep the existing status message; HTTP 413 and 429 keep their existing wording.
 Retry upload keeps the selected file and request key.
@@ -1612,7 +1612,7 @@ with multiple chips against an intercepted API.
 Composer and sent states were captured at 1280 and 390 px with intercepted
 replies in `docs/process/chat-attachments/`. The file-sharing journey records fresh-install checks separately from these intercepted captures.
 `file-drop.spec.ts` checks workspace drag events at the upload request boundary.
-The batch cases use Angular signals and run in `chat/upload-batch.spec.ts` with the
+The batch cases use Angular signals and run in `state/files/upload-batch.spec.ts` with the
 other Angular tests.
 `composer.spec.ts` checks that chats without Attach have no drop controls.
 `workspace.spec.ts` supplies the dialog methods missing from the test browser and
@@ -1620,12 +1620,12 @@ restores them after each test. Access-loss checks open the preview before cleari
 `npm run visual:chat-drag-drop` builds the app and captures intercepted API screens.
 Images are in `docs/process/chat-drag-drop/`.
 
-`chat/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
+`state/files/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
 GET succeeds. It reuses `fetchConversationRead`: HTTP 425 or 409 retries every
 100 ms for at most 50 attempts, within a ten-second request limit. Other failures
 return immediately. The upload's abort function cancels both the POST and these
 reads. `UploadBatch` then keeps the chip preparing until workspace delivery.
-The tests in `chat/upload.spec.ts` hold the file-list reply to check that accepting
+The tests in `state/files/upload.spec.ts` hold the file-list reply to check that accepting
 the POST alone does not mark the upload ready.
 
 ## Website behaviour details retained during the guide update

@@ -37,7 +37,7 @@ import { UsageToggle } from './usage-toggle';
 import { ChatSession } from './chat-session';
 import { canShareFile, requestFileShare } from './file-sharing';
 import { PayingGroupName } from '../../../state/conversations/paying-group-name';
-import { ScreenshotCapture, captureView } from './screenshot-capture';
+import { ScreenshotCapture, captureView } from '../../../state/files/screenshot-capture';
 import {
   budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, rejectedScreenshotIds,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,

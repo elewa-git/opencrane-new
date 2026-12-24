@@ -3,7 +3,7 @@
 import type { ChatSession } from './chat-session';
 import { ChatIcon } from './icon';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import type { UploadChip } from './upload-batch';
+import type { UploadChip } from '../../../state/files/upload-batch';
 
 @Component({ selector: 'oc-chat-composer', imports: [ChatIcon], templateUrl: './composer.html', styleUrl: './composer.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class ChatComposer {

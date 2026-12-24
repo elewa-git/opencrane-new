@@ -2,9 +2,9 @@
 import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal-assignment';
 import { PrivateReplyState } from '../../../state/conversations/private-reply';
-import { sendUpload } from './upload';
+import { sendUpload } from '../../../state/files/upload';
 import { canStartUpload, uploadWaitReason } from '../../../state/conversations/chat-session-upload';
-import { UploadBatch } from './upload-batch';
+import { UploadBatch } from '../../../state/files/upload-batch';
 import { toolTransitionAnnouncement } from './chat-announcement';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatFeedSchema, chatListSchema, chatSubscribeSchema, chatUpdateKind,

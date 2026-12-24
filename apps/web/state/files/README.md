@@ -5,12 +5,22 @@ a file in a conversation. Server checks access on every request.
 
 ## What it is responsible for
 
+Keep an upload's request key until Server confirms the file. For a screenshot
+with a lost reply, wait for a fresh file list before offering to repeat the
+same request.
+
 Keep the conversation id and path separate from the option to show a preview.
 An ampersand or question mark in a filename must stay part of the name.
 Stop reading after 20 MiB. Cancel the previous read on retry or close,
 clear the saved text and release any local image or PDF address.
 
 ## Main files
+
+The [upload request](upload.ts) waits for the file list to catch up.
+The [batch](upload-batch.ts) tracks progress and lets a person send the
+attachment once its delivery appears in the conversation.
+[Screenshot capture](screenshot-capture.ts) keeps the original reference
+when a reply goes missing and ignores late replies after a reset.
 
 [File refusal messages](file-refusal-words.ts) explain rejected uploads and
 files the assistant could not publish. A reason the reader does not recognise
@@ -31,8 +41,9 @@ the member can still read the file.
 
 ## How to run or test it
 
-Run the [address](file-url.spec.ts) and [preview](file-preview.store.spec.ts)
-checks from the repository root.
+Run the [upload](upload.spec.ts), [batch](upload-batch.spec.ts),
+[screenshot](screenshot-capture.spec.ts), [address](file-url.spec.ts)
+and [preview](file-preview.store.spec.ts) checks from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false --include='../state/files/*.spec.ts'

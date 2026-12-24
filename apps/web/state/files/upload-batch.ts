@@ -1,7 +1,7 @@
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import type { sendUpload } from './upload';
-import type { UploadReceipt } from '../../../state/conversations/chat-state';
+import type { UploadReceipt } from '../conversations/chat-state';
 
 export interface PendingUpload {
   file: File;
@@ -39,6 +39,7 @@ export class UploadBatch {
   private readonly upload: (file?: File, key?: string) => Promise<void>;
   private readonly revision: () => number;
 
+  /** Use the current chat and its history to decide which files can still be sent. */
   constructor(
     upload: (file?: File, key?: string) => Promise<void>,
     revision: () => number,
@@ -49,6 +50,7 @@ export class UploadBatch {
     this.rows = rows;
   }
 
+  /** Queue files in order and stop when the person changes chats. */
   async send(files: File[]): Promise<void> {
     const revision = this.revision();
     const queued: { file: File; key: string }[] = [];
@@ -76,6 +78,7 @@ export class UploadBatch {
     }
   }
 
+  /** Retry the original file and key only when the batch is free. */
   async retry(failure: UploadFailure): Promise<void> {
     if (this.uploading() || this.batchRunning()) {
       return;
@@ -84,7 +87,9 @@ export class UploadBatch {
     await this.upload();
   }
 
+  /** Avoid retrying a file that is already queued or no longer failed. */
   retryKey(key: string, queued: boolean): Promise<void> {
+    /** Match a selection by request key even when filenames repeat. */
     function hasKey(failure: UploadFailure): boolean {
       return failure.key === key;
     }
@@ -95,6 +100,7 @@ export class UploadBatch {
     return this.retry(failure);
   }
 
+  /** Restore a retry or start a new transfer and clear its previous error. */
   start(file: File | undefined, conversation: string, key?: string): PendingUpload | undefined {
     if (file) {
       this.pending = { file, key: key ?? crypto.randomUUID(), conversation };
@@ -103,6 +109,7 @@ export class UploadBatch {
     if (!pending) {
       return undefined;
     }
+    /** Keep failures that belong to other selected files. */
     function hasAnotherKey(failure: UploadFailure): boolean {
       return failure.key !== pending?.key;
     }
@@ -122,6 +129,7 @@ export class UploadBatch {
     return pending;
   }
 
+  /** Retain the file and key for retry unless the person already removed it. */
   failed(pending: PendingUpload, error: string): void {
     if (!this.hasChip(pending.key)) {
       return;
@@ -158,6 +166,7 @@ export class UploadBatch {
     this.pending = undefined;
   }
 
+  /** Show scanning once the browser has finished sending the bytes. */
   reportProgress(percent: number): void {
     this.progress.set(percent);
     const pending = this.pending;
@@ -174,6 +183,7 @@ export class UploadBatch {
     this.updateChip(pending.key, chip);
   }
 
+  /** Mark a file ready only when its delivery appears in this chat. */
   private deliveryChips(): UploadChip[] {
     const deliveredIds = new Set<string>();
     for (const row of this.rows()) {
@@ -181,6 +191,7 @@ export class UploadBatch {
         deliveredIds.add(row.data['fileId']);
       }
     }
+    /** Match the saved receipt to its delivery in either arrival order. */
     function applyDelivery(chip: UploadChip): UploadChip {
       if (chip.state === 'preparing' && chip.fileId && deliveredIds.has(chip.fileId)) {
         return { ...chip, state: 'ready' };
@@ -190,6 +201,7 @@ export class UploadBatch {
     return this.selectedChips().map(applyDelivery);
   }
 
+  /** List selected files with a saved receipt, including those awaiting delivery. */
   confirmedIds(): string[] {
     const ids: string[] = [];
     for (const chip of this.chips()) {
@@ -200,13 +212,16 @@ export class UploadBatch {
     return ids;
   }
 
+  /** Tell the composer when a saved file still needs to arrive. */
   awaitingDelivery(): boolean {
+    /** Identify a file that has a receipt but no delivery yet. */
     function isPreparing(chip: UploadChip): boolean {
       return chip.state === 'preparing';
     }
     return this.chips().some(isPreparing);
   }
 
+  /** Include only delivered files in the next message. */
   readyIds(): string[] {
     const ids: string[] = [];
     for (const chip of this.chips()) {
@@ -217,14 +232,18 @@ export class UploadBatch {
     return ids;
   }
 
+  /** Tell the composer when a file is still waiting to start. */
   hasQueued(): boolean {
+    /** Identify a file that has not started uploading. */
     function isQueued(chip: UploadChip): boolean {
       return chip.state === 'queued';
     }
     return this.chips().some(isQueued);
   }
 
+  /** Hide the selected file and interrupt its transfer if still active. */
   remove(key: string): void {
+    /** Match a selection by request key even when filenames repeat. */
     function hasKey(chip: UploadChip): boolean {
       return chip.key === key;
     }
@@ -232,20 +251,25 @@ export class UploadBatch {
     const fileId = removed?.fileId;
     if (fileId) {
       const hiddenFileId = fileId;
+      /** Remember a removed receipt so the composer can keep it hidden. */
       function includeHiddenFile(ids: string[]): string[] {
         return [...ids, hiddenFileId];
       }
       this.hiddenIds.update(includeHiddenFile);
     }
+    /** Leave other selections in their original order. */
     function keepChip(chip: UploadChip): boolean {
       return chip.key !== key;
     }
+    /** Preserve retries for other files. */
     function keepFailure(failure: UploadFailure): boolean {
       return failure.key !== key;
     }
+    /** Drop the selected file from the visible batch. */
     function removeChip(chips: UploadChip[]): UploadChip[] {
       return chips.filter(keepChip);
     }
+    /** Remove the matching retry together with its file. */
     function removeFailure(failures: UploadFailure[]): UploadFailure[] {
       return failures.filter(keepFailure);
     }
@@ -257,6 +281,7 @@ export class UploadBatch {
     }
   }
 
+  /** Clear selection and failure messages once the chat accepts the files. */
   sent(): void {
     this.selectedChips.set([]);
     this.failures.set([]);
@@ -265,12 +290,15 @@ export class UploadBatch {
     this.error.set('');
   }
 
+  /** Add or update a file without reordering the other selections. */
   private updateChip(key: string, next: UploadChip): void {
     const current = this.selectedChips();
+    /** Match a selection by request key even when filenames repeat. */
     function hasKey(chip: UploadChip): boolean {
       return chip.key === key;
     }
     if (current.some(hasKey)) {
+      /** Change only the entry for this request. */
       function replaceChip(chip: UploadChip): UploadChip {
         if (hasKey(chip)) {
           return next;
@@ -284,7 +312,9 @@ export class UploadBatch {
     this.selectedChips.set([...current, next]);
   }
 
+  /** Ignore late results for files the person removed. */
   hasChip(key: string): boolean {
+    /** Match a selection by request key even when filenames repeat. */
     function hasKey(chip: UploadChip): boolean {
       return chip.key === key;
     }

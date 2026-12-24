@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { fileRefusalWords } from '../../../state/files/file-refusal-words.ts';
-import { fetchConversationRead } from '../../../state/conversations/direct/chat-api';
-import { uploadReceipt, type UploadReceipt } from '../../../state/conversations/chat-state';
+import { fileRefusalWords } from './file-refusal-words.ts';
+import { fetchConversationRead } from '../conversations/direct/chat-api';
+import { uploadReceipt, type UploadReceipt } from '../conversations/chat-state';
 
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',
@@ -15,6 +15,7 @@ const unavailable = 'Upload unavailable. Retry when the connection returns.';
 
 const refusalDetails = z.object({ reason: z.string() });
 
+/** Explain recognised refusals and fall back to the HTTP status for unreadable replies. */
 function uploadRefusal(xhr: XMLHttpRequest) {
   const fallback = uploadRefusals[xhr.status] ?? unavailable;
   if (xhr.status !== 400 && xhr.status !== 415) return fallback;
@@ -36,6 +37,7 @@ export function sendUpload(conversation: string, file: File, key: string,
 
   /** Send the selected bytes once and pass the saved receipt to the composer. */
   function startUpload(resolve: (receipt: UploadReceipt) => void, reject: (error: Error) => void) {
+    /** Update the percentage only when the browser knows the total transfer size. */
     function reportProgress(event: ProgressEvent) {
       if (event.lengthComputable) {
         progress(Math.round(event.loaded / event.total * 100));
@@ -55,6 +57,7 @@ export function sendUpload(conversation: string, file: File, key: string,
         reject(new Error('Upload acknowledgement unavailable. Retry.'));
       }
     }
+    /** Check the file list after a save or pass the refusal to the composer. */
     function receiveUpload() {
       if (xhr.status === 201) {
         void confirmUpload();
@@ -63,6 +66,7 @@ export function sendUpload(conversation: string, file: File, key: string,
       const refusal = uploadRefusal(xhr);
       reject(new Error(refusal));
     }
+    /** Keep a failed or interrupted transfer available for a retry. */
     function failUpload() {
       reject(new Error(unavailable));
     }
@@ -78,6 +82,7 @@ export function sendUpload(conversation: string, file: File, key: string,
     xhr.onabort = failUpload;
     xhr.send(file);
   }
+  /** Cancel the transfer and any check still waiting for the saved file. */
   function abort() {
     applying.abort();
     xhr.abort();

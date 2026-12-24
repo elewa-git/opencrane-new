@@ -1,7 +1,7 @@
 import { Injectable, signal, type OnDestroy } from '@angular/core';
-import type { ChatAttachment } from '../../../state/conversations/chat-state';
-import { utcDateTime } from '../../../state/presentation';
-import type { PresentationState } from '../shared-state/shared-state';
+import type { ChatAttachment } from '../conversations/chat-state';
+import { utcDateTime } from '../presentation';
+import type { PresentationState } from '../presentation';
 
 const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the screenshot. '
   + 'Trying again repeats the same request, so it cannot make a second copy.';
@@ -36,6 +36,7 @@ export class ScreenshotCapture implements OnDestroy {
   private abort = new AbortController();
   private requestNumber = 0;
 
+  /** Begin a new capture unless a previous request is still waiting for a check. */
   async start(conversationId: string, knownScreenshotIds: string[]): Promise<void> {
     const state = this.state();
     if (state.phase === 'saving') return;
@@ -44,6 +45,7 @@ export class ScreenshotCapture implements OnDestroy {
     await this.send(commandId, conversationId, knownScreenshotIds);
   }
 
+  /** Reuse the command id only after a recoverable failure or a status check. */
   async repeat(conversationId: string, knownScreenshotIds: string[]): Promise<void> {
     const state = this.state();
     if (state.phase === 'saving') return;
@@ -53,6 +55,7 @@ export class ScreenshotCapture implements OnDestroy {
     }
   }
 
+  /** Offer a repeat only for the request whose file list was checked. */
   markChecked(startedAt: string): void {
     const state = this.state();
     if (state.phase === 'unknown' && state.startedAt === startedAt) {
@@ -62,6 +65,7 @@ export class ScreenshotCapture implements OnDestroy {
     }
   }
 
+  /** Keep repeat unavailable when the file list could not be read. */
   markCheckFailed(startedAt: string): void {
     const state = this.state();
     if (state.phase === 'unknown' && state.startedAt === startedAt) {
@@ -71,6 +75,7 @@ export class ScreenshotCapture implements OnDestroy {
     }
   }
 
+  /** Cancel the active capture and ignore any late reply. */
   reset(): void {
     this.requestNumber++;
     this.abort.abort();
@@ -78,10 +83,12 @@ export class ScreenshotCapture implements OnDestroy {
     this.state.set({ phase: 'idle' });
   }
 
+  /** Cancel outstanding work when its owner leaves the page. */
   ngOnDestroy(): void {
     this.reset();
   }
 
+  /** Save the current screenshot and retain its reference if the reply is lost. */
   private async send(
     commandId: string,
     conversationId: string,
@@ -112,6 +119,7 @@ export class ScreenshotCapture implements OnDestroy {
     }
   }
 
+  /** Choose the next action from the HTTP status and any saved file id. */
   private applyReply(
     commandId: string,
     status: number,
@@ -149,6 +157,7 @@ export class ScreenshotCapture implements OnDestroy {
 
 type CaptureReply = { status?: string; fileId?: string };
 
+/** Keep the HTTP outcome usable even when the response body is damaged. */
 async function readReply(response: Response): Promise<CaptureReply> {
   try {
     const value: unknown = await response.json();
@@ -162,10 +171,12 @@ async function readReply(response: Response): Promise<CaptureReply> {
   }
 }
 
+/** Check whether the response has properties before reading individual fields. */
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** Explain the capture result and the actions safe to offer for that result. */
 export function captureView(
   state: CaptureState,
   attachments: ChatAttachment[],
@@ -207,11 +218,13 @@ export function captureView(
   return unknownCaptureView(state);
 }
 
+/** Distinguish a lost reply from a failed or completed file list check. */
 function unknownCaptureView(
   state: Extract<CaptureState, { phase: 'unknown' }>,
 ): CaptureViewModel {
   if (state.checkedAt) {
     return view('unknown', 'Screenshot outcome unknown',
+      /** Show when the files were checked and how to repeat without making a copy. */
       checkedUnknownDetail(state.checkedAt, state.commandId), false, true);
   }
   if (state.checkFailedAt) {
@@ -224,16 +237,19 @@ function unknownCaptureView(
     `${UNKNOWN_SCREENSHOT_DETAIL} ${state.commandId}.`, false, false);
 }
 
+/** Show when the files were checked and how to repeat without making a copy. */
 function checkedUnknownDetail(checkedAt: string, commandId: string): string {
   const readTime = utcDateTime(checkedAt);
   return `Files read again at ${readTime}. If your screenshot is not there, send the same `
     + `request again. It cannot make a second copy. Reference: ${commandId}.`;
 }
 
+/** Find the matching saved screenshot to show when it was captured. */
 function findAttachmentById(fileId: string, attachment: ChatAttachment): boolean {
   return attachment.fileId === fileId;
 }
 
+/** Pair the message with the two retry options shown in the workspace. */
 function view(
   kind: PresentationState,
   message: string,
