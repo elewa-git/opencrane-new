@@ -1,4 +1,3 @@
-import { freePort } from '@opencrane/event-store/testing';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, cp, mkdir, writeFile, rm } from 'node:fs/promises';
@@ -6,26 +5,38 @@ import { createServer, connect, type Server, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
+import { freePort } from '@opencrane/event-store/testing';
 
-function listeningPort(server: Server) {
+const BuildPhase = { Download: 'download', Contents: 'contents' } as const;
+const Shutdown = { Terminate: 'SIGTERM', Interrupt: 'SIGINT' } as const;
+
+function listeningPort(server: Server)
+{
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Missing TCP address');
+  if (!address || typeof address === 'string')
+    throw new Error('Missing TCP address');
   return address.port;
 }
 
-async function hasExited(child: ChildProcess, deadline = 3000) {
+async function hasExited(child: ChildProcess, deadline = 3000)
+{
   const start = Date.now();
   while (child.exitCode === null && child.signalCode === null) {
-    if (Date.now() - start >= deadline) return false;
+    if (Date.now() - start >= deadline)
+      return false;
     await delay(20);
   }
   return true;
 }
 
-async function stopsWithOpenConnection() {
+async function stopsWithOpenConnection()
+{
   const sockets = new Set<Socket>();
-  function accepted(socket: Socket) { sockets.add(socket); }
+  function accepted(socket: Socket)
+  {
+    sockets.add(socket);
+  }
   const registry = createServer(accepted);
   registry.listen(0, '127.0.0.1');
   await once(registry, 'listening');
@@ -40,18 +51,23 @@ async function stopsWithOpenConnection() {
     await once(client, 'connect');
     client.write('keep this connection open');
     await delay(50);
-    child.kill('SIGTERM');
-    expect(await hasExited(child)).toBe(true);
-    expect(child.exitCode).toBe(0);
+    child.kill(Shutdown.Terminate);
+    assert.strictEqual(await hasExited(child), true);
+    assert.strictEqual(child.exitCode, 0);
   } finally {
     client?.destroy();
-    for (const socket of sockets) socket.destroy();
+    for (const socket of sockets)
+      socket.destroy();
     registry.close();
     child.kill('SIGKILL');
   }
 }
 
-async function interruptsBuild(signal: 'SIGTERM' | 'SIGINT', phase = 'download') {
+async function interruptsBuild(
+  signal: typeof Shutdown[keyof typeof Shutdown],
+  phase: typeof BuildPhase[keyof typeof BuildPhase] = BuildPhase.Download,
+)
+{
   // Keep -i in the volume path to distinguish it from Docker's interactive argument.
   const directory = await mkdtemp(join(tmpdir(), 'computer-build-stop-i'));
   const bin = join(directory, 'bin');
@@ -61,7 +77,7 @@ async function interruptsBuild(signal: 'SIGTERM' | 'SIGINT', phase = 'download')
   await cp('apps/computer/test', join(directory, 'test'), { recursive: true });
   let dockerScript = '#!/bin/sh\necho 127.0.0.1\n';
   let curlScript = '#!/bin/sh\ncase "$*" in\n *v2*) exit 0;;\nesac\necho waiting\nsleep 60\n';
-  if (phase === 'contents') {
+  if (phase === BuildPhase.Contents) {
     dockerScript = `#!/bin/sh
 if [ "$1 $2 $3" = "run --rm -i" ]; then
   cat >/dev/null &
@@ -86,13 +102,16 @@ fi
     detached: true, env: { ...process.env, PATH: `${bin}:${process.env['PATH']}` },
   });
   let output = '';
-  function collect(chunk: Buffer) { output += chunk.toString(); }
+  function collect(chunk: Buffer)
+  {
+    output += chunk.toString();
+  }
   child.stdout.on('data', collect);
   child.stderr.on('data', collect);
   let socket: Socket | undefined;
   try {
     let readinessSignal = 'waiting';
-    if (phase === 'contents') {
+    if (phase === BuildPhase.Contents) {
       readinessSignal = 'image-check-ready';
     }
     // Allow a heavily loaded CI worker a full minute to start the shell and both child processes.
@@ -104,11 +123,12 @@ fi
       await delay(20);
     }
     child.kill(signal);
-    expect(await hasExited(child)).toBe(true);
+    assert.strictEqual(await hasExited(child), true);
     await delay(100);
     socket = connect(port, '127.0.0.1');
-    await expect(once(socket, 'connect')).rejects.toThrow('ECONNREFUSED');
-    expect(child.exitCode).toBe(signal === 'SIGTERM' ? 143 : 130);
+    const connection = expect(once(socket, 'connect'));
+    await connection.rejects.toThrow('ECONNREFUSED');
+    assert.strictEqual(child.exitCode, signal === Shutdown.Terminate ? 143 : 130);
   } finally {
     socket?.destroy();
     if (child.pid) {
@@ -118,12 +138,21 @@ fi
   }
 }
 
-async function terminatesBuild() { await interruptsBuild('SIGTERM'); }
-async function interruptsBuildWithInt() { await interruptsBuild('SIGINT'); }
+async function terminatesBuild()
+{
+  await interruptsBuild(Shutdown.Terminate);
+}
+async function interruptsBuildWithInt()
+{
+  await interruptsBuild(Shutdown.Interrupt);
+}
 it('closes open registry sockets before exiting', stopsWithOpenConnection);
 it('removes the listener when only the build shell receives TERM', terminatesBuild, 75_000);
 it('removes the listener when only the build shell receives INT', interruptsBuildWithInt, 75_000);
 
-async function terminatesContentsCheck() { await interruptsBuild('SIGTERM', 'contents'); }
+async function terminatesContentsCheck()
+{
+  await interruptsBuild(Shutdown.Terminate, BuildPhase.Contents);
+}
 it('stops the listener while an image check is reading standard input',
   terminatesContentsCheck, 75_000);
