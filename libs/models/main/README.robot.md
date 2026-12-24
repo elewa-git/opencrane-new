@@ -71,6 +71,13 @@ Run the [call](../../../apps/server/test/spending.test.ts),
 [current charge](../../../apps/server/test/current-effects.test.ts) tests
 with PostgreSQL, NATS and OpenFGA.
 
+## Private listener
+
+[Approver](../../../apps/approver/README.md) uses `@opencrane/models/decision`
+to create a request handler. `@opencrane/models/decision-types` describes the
+inputs and lifetime of that listener. The pricing table comes from
+`@opencrane/models/pricing`. The application opens and closes the socket.
+
 ## Run and test
 
 `@opencrane/models/testing/members` exports `joinMembers(options, people)`.

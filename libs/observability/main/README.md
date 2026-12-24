@@ -61,7 +61,7 @@ nice -n 10 npm run typecheck -w libs/observability/main
 A small example writes a startup log line:
 
 ```ts
-import { createLogger } from '@opencrane/observability';
+import { createLogger } from '@opencrane/observability/logger';
 
 const logger = createLogger('example');
 logger.info({ operation: 'startup' }, 'ready');

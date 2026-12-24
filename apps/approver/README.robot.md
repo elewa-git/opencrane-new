@@ -14,6 +14,11 @@ model list and close function. Binding errors reject startup.
 
 ## Request handling and shutdown
 
+Import the handler from `@opencrane/models/decision`. The listener reads prices
+from `@opencrane/models/pricing` and reports failures through
+`@opencrane/observability/logger`. The shared listener types are available from
+`@opencrane/models/decision-types`.
+
 [Models](../../libs/models/main/src/admission/README.robot.md#private-listener-routes)
 describes current internal routes. One handler owns the permission state for
 this listener. The current single-use dispatch checks require the same process

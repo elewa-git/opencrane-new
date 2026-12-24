@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./decision": "./src/decision.ts",
+    "./decision-types": "./src/admission/decision-listener.types.ts",
+    "./pricing": "./src/selection/pricing.ts",
     "./gateway-publication": "./src/admission/gateway-publication.ts",
     "./routing": "./src/selection/routing.ts",
     "./hosted-tool-command": "./src/hosted-tool-command.ts",

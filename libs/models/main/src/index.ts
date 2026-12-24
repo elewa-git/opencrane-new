@@ -27,7 +27,6 @@ export type { DecisionListener, DecisionServiceIdentity, DispatchOptions }
   from './admission/decision-listener.types.ts';
 export type { DecisionConversationReader } from './admission/decision-conversation.ts';
 export type { EgressRelayRegistry } from './admission/egress-relay.ts';
-export { decisionHandler } from './decision.ts';
 export type { ChildStartRequest } from './admission/decision-operations.types.ts';
 export { startGateway, ingestUsage, gatewayUsage } from './admission/gateway.ts';
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
