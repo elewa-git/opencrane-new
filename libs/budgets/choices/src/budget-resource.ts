@@ -1,22 +1,32 @@
 /** @file Check that a selected payer or assistant can still receive a spending limit. */
 
-import { readStreamSummary, wireSubject, WrongSiloError,
-  type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import {
-  assistantCreatedDataSchema,
-  assistantSettingsChangedDataSchema,
+  readStreamSummary, wireSubject, WrongSiloError, type StoredEvent, type SummaryKind,
+} from '@opencrane/event-store';
+import {
+  AssistantEventType, assistantCreatedDataSchema, assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
-import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { computerRetired } from '@opencrane/events-computers/lifecycle';
+import { BudgetScope } from '@opencrane/events-fields/budget';
+import { teamCreated, teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import { MemberAccessRefused } from '@opencrane/people';
 
-import type {
-  ChoiceKind, ResourceChoice, ResourceFacts, ResourceLookup,
+import {
+  ResourceStream, type ChoiceKind, type ResourceChoice, type ResourceFacts, type ResourceLookup,
 } from './budget-resource.types.ts';
+import { spendingChoiceUnavailable } from './refusal.ts';
+
+const summaryOverheadBytes = 512;
+const retainedSizeFactor = 2;
+const maximumSummaries = 64;
+const maximumSummaryBytes = 2 * 1024 * 1024;
 
 /**
  * Start each spending choice with no recorded owner or identity until its creation event arrives.
  */
-function emptyResource(): ResourceFacts {
+function emptyResource(): ResourceFacts
+{
   return { active: true, personal: false, retired: false };
 }
 
@@ -24,70 +34,95 @@ function emptyResource(): ResourceFacts {
  * Track the selected resource’s identity and lifecycle, rejecting changes that belong to a
  * different resource.
  */
-function addResource(facts: ResourceFacts, row: StoredEvent, subject: string, id: string) {
+function addResource(facts: ResourceFacts, row: StoredEvent, subject: string, id: string)
+{
   const { event } = row;
-  if (event.subject !== subject) throw new MemberAccessRefused('Spending choice unavailable');
-  if (event.type === 'team.created') {
+  if (event.subject !== subject)
+    throw new MemberAccessRefused(spendingChoiceUnavailable);
+  if (event.type === teamCreated)
+  {
     const group = teamCreatedDataSchema.parse(event.data);
-    if (group.teamId !== id) throw new MemberAccessRefused('Spending choice unavailable');
+    if (group.teamId !== id)
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
     facts.group = group;
   }
-  if (event.type === 'assistant.created') {
+  if (event.type === AssistantEventType.Created)
+  {
     const assistant = assistantCreatedDataSchema.parse(event.data);
-    if (assistant.assistantId !== id) throw new MemberAccessRefused('Spending choice unavailable');
+    if (assistant.assistantId !== id)
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
     facts.assistant = assistant;
-    if (assistant.kind === 'personal') facts.personal = true;
+    if (assistant.kind === AssistantKind.Personal)
+      facts.personal = true;
   }
-  if (event.type === 'assistant.settings_changed') {
+  if (event.type === AssistantEventType.SettingsChanged)
+  {
     const settings = assistantSettingsChangedDataSchema.parse(event.data);
-    if (settings.assistantId !== id) throw new MemberAccessRefused('Spending choice unavailable');
-    if (settings.active !== undefined) facts.active = settings.active;
+    if (settings.assistantId !== id)
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
+    if (settings.active !== undefined)
+      facts.active = settings.active;
   }
   // Keep retirement even if a later lifecycle record appears in the same stream.
-  if (event.type === 'computer.retired') facts.retired = true;
+  if (event.type === computerRetired)
+    facts.retired = true;
 }
 
 /**
  * Estimate memory used by each saved summary so the cache accounts for longer names and
  * identifiers.
  */
-function resourceSize(facts: ResourceFacts) {
+function resourceSize(facts: ResourceFacts)
+{
   // Include variable-length saved names and ids in the retained memory allowance.
-  return 512 + Buffer.byteLength(JSON.stringify(facts)) * 2;
+  const serialised = JSON.stringify(facts);
+  const bytes = Buffer.byteLength(serialised);
+  return summaryOverheadBytes + bytes * retainedSizeFactor;
 }
 
 /** Read one spending choice and remember its log position so later checks can detect a change. */
-async function readResource(lookup: ResourceLookup, category: string, id: string)
+async function readResource(lookup: ResourceLookup, category: ResourceStream, id: string)
 {
   const { store, silo, deadline, positions } = lookup;
   const subject = `${category}-${id}`;
   wireSubject(subject);
   /** Bind each update to the category and identifier requested by this lookup. */
-  function add(facts: ResourceFacts, row: StoredEvent) {
+  function add(facts: ResourceFacts, row: StoredEvent)
+  {
     addResource(facts, row, subject, id);
   }
   /**
    * Copy the resource details with their position so later updates cannot change an earlier
    * result.
    */
-  function take(facts: ResourceFacts, sequence: number) {
-    return { facts: structuredClone(facts), sequence };
+  function take(facts: ResourceFacts, sequence: number)
+  {
+    const saved = structuredClone(facts);
+    return { facts: saved, sequence };
   }
   const summary: SummaryKind<ResourceFacts> = {
-    name: `budget-resource-${category}`, keep: 64, empty: emptyResource, add,
-    budget: { limit: 2 * 1024 * 1024, size: resourceSize },
+    name: `budget-resource-${category}`,
+    keep: maximumSummaries,
+    empty: emptyResource,
+    add,
+    budget: { limit: maximumSummaryBytes, size: resourceSize },
   };
-  try {
+  try
+  {
     const result = await readStreamSummary(store, silo, subject, summary, deadline, take);
     const currentPosition = await store.head(subject, deadline);
-    if (currentPosition < result.sequence) {
-      throw new MemberAccessRefused('Spending choice unavailable');
+    if (currentPosition < result.sequence)
+    {
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
     }
     positions.set(subject, result.sequence);
     return result;
-  } catch (error) {
-    if (error instanceof WrongSiloError) {
-      throw new MemberAccessRefused('Spending choice unavailable');
+  }
+  catch (error)
+  {
+    if (error instanceof WrongSiloError)
+    {
+      throw new MemberAccessRefused(spendingChoiceUnavailable);
     }
     throw error;
   }
@@ -101,17 +136,22 @@ export async function readBudgetResource(
   lookup: ResourceLookup, kind: ChoiceKind, id: string,
 ): Promise<ResourceChoice | undefined>
 {
-  if (kind === 'paying_group') {
-    const resource = await readResource(lookup, 'team', id);
-    if (!resource.facts.group) return undefined;
+  if (kind === BudgetScope.PayingGroup)
+  {
+    const resource = await readResource(lookup, ResourceStream.Team, id);
+    if (!resource.facts.group)
+      return undefined;
     return { id, displayName: resource.facts.group.name, sequence: resource.sequence };
   }
-  const resource = await readResource(lookup, 'assistant', id);
+  const resource = await readResource(lookup, ResourceStream.Assistant, id);
   const { assistant, active, personal } = resource.facts;
-  if (!assistant || personal || !active) return undefined;
-  const computer = await readResource(lookup, 'computer', id);
-  if (computer.facts.retired) return undefined;
-  const group = await readBudgetResource(lookup, 'paying_group', assistant.ownerId);
-  if (!group) return undefined;
+  if (!assistant || personal || !active)
+    return undefined;
+  const computer = await readResource(lookup, ResourceStream.Computer, id);
+  if (computer.facts.retired)
+    return undefined;
+  const group = await readBudgetResource(lookup, BudgetScope.PayingGroup, assistant.ownerId);
+  if (!group)
+    return undefined;
   return { id, displayName: assistant.name ?? id, sequence: resource.sequence };
 }

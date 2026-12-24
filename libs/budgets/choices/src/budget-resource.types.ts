@@ -7,6 +7,19 @@ import type { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import type { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import type { budgetChoicesQuerySchema } from '@opencrane/protocol-models-budgets';
 
+/** Select the saved facts needed to check a spending choice. */
+export const ResourceStream = {
+  /** Find a group's original name and identity. */
+  Team: 'team',
+  /** Read the assistant's owner, kind and current settings. */
+  Assistant: 'assistant',
+  /** Check whether the assistant's Computer has retired. */
+  Computer: 'computer',
+} as const;
+
+/** Restrict resource summaries to the three stream types checked by the editor. */
+export type ResourceStream = typeof ResourceStream[keyof typeof ResourceStream];
+
 /** Limit the editor to the payer and assistant kinds accepted by the query contract. */
 export type ChoiceKind = z.infer<typeof budgetChoicesQuerySchema>['kind'];
 

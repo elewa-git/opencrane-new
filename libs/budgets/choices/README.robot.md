@@ -18,7 +18,8 @@ ends the read. Preserve a confirmed zero as a set limit.
 ## Choosing a resource
 
 [Resource summaries](src/budget-resource.ts) retain up to 64 streams and
-2 MiB per resource kind. Check the group, assistant and computer as needed.
+2 MiB per resource kind. Each estimate allows 512 bytes plus twice the
+serialised byte length of the saved facts. Check the group, assistant and computer as needed.
 Retirement remains effective even when a later lifecycle event exists.
 A [resource lookup](src/budget-resource.types.ts) shares the caller's silo,
 store, deadline and observed positions. Each row on a page gets its own map.

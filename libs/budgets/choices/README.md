@@ -13,7 +13,9 @@ list and saving the limit. Check it at both points.
 Within [Budgets](../README.md), the [Server route](../../../apps/server/src/models/budget-choices.ts)
 asks for one page at a time. PostgreSQL supplies candidates. Saved events
 show which ones still qualify. The [budget page reader](../pages/README.md) supplies
-the spending limits. The [signed command handler](../../models/main/src/budgets/budget-config.ts)
+the spending limits. [Assistant records](../../events/agents/README.md) identify
+the owner and saved settings. [Computer records](../../events/computers/README.md)
+show when a Computer was retired. The [signed command handler](../../models/main/src/budgets/budget-config.ts)
 checks the choice again before asking the writer to save a change.
 
 ```mermaid
@@ -23,6 +25,7 @@ flowchart LR
   choices -.-> candidates["Directory projections"]
   choices -.-> pages["Budget pages"]
   choices -.-> events["Event Store"]
+  choices -.-> checks["Assistant, team and Computer records"]
 ```
 
 ## What it is responsible for

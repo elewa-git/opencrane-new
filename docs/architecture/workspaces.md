@@ -41,7 +41,7 @@ for the rules that apply when adding a dependency.
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events`, `events-fields` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `events-grants`, `events-people-ownership`, `handlers`, `observability`, `projections`, `protocol` |
 | [`libs/budgets/ceilings`](../../libs/budgets/ceilings/README.md) | `budgets-ceilings` | `authz`, `budgets-replay`, `event-store`, `events`, `events-budgets`, `people` |
-| [`libs/budgets/choices`](../../libs/budgets/choices/README.md) | `budgets-choices` | `auth`, `budgets-pages`, `event-store`, `events-agents`, `events-budgets`, `events-fields`, `events-people-membership`, `models-decision-request`, `people`, `projections`, `protocol-models-budgets` |
+| [`libs/budgets/choices`](../../libs/budgets/choices/README.md) | `budgets-choices` | `auth`, `budgets-pages`, `event-store`, `events-agents`, `events-budgets`, `events-computers`, `events-fields`, `events-people-membership`, `models-decision-request`, `people`, `projections`, `protocol-models-budgets` |
 | [`libs/budgets/pages`](../../libs/budgets/pages/README.md) | `budgets-pages` | `budgets-replay`, `event-store`, `projections` |
 | [`libs/budgets/replay`](../../libs/budgets/replay/README.md) | `budgets-replay` | `events`, `events-budgets`, `events-models-usage`, `models-pricing` |
 | [`libs/computers/destinations`](../../libs/computers/destinations/README.md) | `computers-destinations` | `authz`, `event-store`, `events`, `isolation`, `models`, `people` |
