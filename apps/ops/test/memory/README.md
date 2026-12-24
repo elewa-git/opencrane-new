@@ -10,6 +10,8 @@ the worker reports a malformed database address without printing credentials.
 
 ## Main files
 
+- [Saved records](records.ts) give the correction and nightly checks
+  independent examples of event names and actors.
 - [Cleanup](memory-cleanup.test.ts) checks the records and keys left
   after a correction or a request to forget information.
 - [Correction checks](memory-correction.test.ts) verify which revisions can
