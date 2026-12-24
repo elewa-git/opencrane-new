@@ -1,5 +1,5 @@
 import { expect, it, onTestFinished, vi } from 'vitest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { requireOnlyAdmissions, requireTrackedPosition } from '../src/index.ts';
 

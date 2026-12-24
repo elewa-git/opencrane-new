@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Query } from '@opencrane/projections/db';
 
 import { applyBudget } from '@opencrane/budgets-replay';

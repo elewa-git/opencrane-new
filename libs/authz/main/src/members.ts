@@ -1,5 +1,5 @@
 import { applyRoutine, checkRoutine, loadRoutineAccess } from './routines.ts';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { createLogger } from '@opencrane/observability';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';

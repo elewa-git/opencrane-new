@@ -1,7 +1,7 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
 import { expect, it } from 'vitest';
-import { readStreamSummary } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { event } from '@opencrane/event-store/testing';
 import { computerSummary, type ComputerSummary } from '../src/index.ts';
 

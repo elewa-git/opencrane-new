@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import type { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import type { budgetChoicesQuerySchema } from '@opencrane/protocol-models-budgets';

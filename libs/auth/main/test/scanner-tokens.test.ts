@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Socket } from 'node:net';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { decodeJwt, importPKCS8, SignJWT, type JWTPayload } from 'jose';
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest';
 import { scannerTokenAudience, tokenIssuer, tokenVerifier } from '../src/index.ts';

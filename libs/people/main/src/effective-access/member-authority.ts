@@ -1,5 +1,5 @@
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 
 import { AuthorityApplying } from '../membership/paying-group.ts';

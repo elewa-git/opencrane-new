@@ -1,5 +1,6 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock, type StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { grantStream, readDecisionGrants } from '../src/index.ts';

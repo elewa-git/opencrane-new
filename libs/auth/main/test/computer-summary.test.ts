@@ -1,7 +1,8 @@
 import { afterEach, expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { computerSummary, type ComputerSummary } from '../src/index.ts';
 

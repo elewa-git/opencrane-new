@@ -1,6 +1,13 @@
 /** @file Recover conditional writes for one silo before accepting another spending change. */
-import { sameCommand, type AppendCommand, type AppendOutcome, type AppendResult, type EventStore,
-  type StoredEvent, type Clock, systemClock } from '@opencrane/event-store';
+import {
+  sameCommand,
+  type AppendCommand,
+  type AppendOutcome,
+  type AppendResult,
+  type StoredEvent,
+} from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { type Clock, systemClock } from '@opencrane/event-store/clock';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 // Keep the saved admission with this error. Preserve the error type for access refusals.

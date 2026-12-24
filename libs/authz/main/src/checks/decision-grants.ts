@@ -6,8 +6,9 @@ import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
 import type { EventEnvelope, EventFields } from '@opencrane/events-envelope/types';
-import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
 import { data, readEventFields } from '@opencrane/events-envelope/fields';
 

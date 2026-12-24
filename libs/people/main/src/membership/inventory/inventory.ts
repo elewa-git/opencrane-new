@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections';
 import { providerRoutinePresence } from '@opencrane/projections';

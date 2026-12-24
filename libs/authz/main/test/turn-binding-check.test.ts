@@ -1,6 +1,6 @@
 import { damageEventData } from '@opencrane/events-envelope/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { requireRecordedActiveTurn } from '../src/index.ts';
