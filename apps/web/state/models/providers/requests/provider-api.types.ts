@@ -1,7 +1,11 @@
 /** @file Describe provider replies and the registry entries available to the setup forms. */
 
 import type { z } from 'zod';
-import type { ProviderChoiceRefusal, providerChangeReceiptSchema, providerRegistrySchema } from '@opencrane/protocol';
+import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals';
+import type {
+  providerChangeReceiptSchema,
+  providerRegistrySchema,
+} from '@opencrane/protocol-models-providers/registry';
 import type { TaskRouting } from './provider.types';
 
 /** Distinguish permission loss, a refused operation and an unconfirmed result. */

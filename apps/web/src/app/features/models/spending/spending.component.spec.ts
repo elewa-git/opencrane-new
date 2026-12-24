@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { providerListSchema } from '@opencrane/protocol';
+import type { providerListSchema } from '@opencrane/protocol-models-providers/registry';
 import {
   budgetCommandSchema, type budgetChoicesResponseSchema,
 } from '@opencrane/protocol-models-budgets';

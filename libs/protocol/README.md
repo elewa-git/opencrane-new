@@ -31,6 +31,7 @@ checks the position and contents of live directory messages. [Desktop viewing](c
 checks a viewing ticket and how long Web may keep showing the picture.
 [Groups](people/groups/README.md) checks who belongs to a group and how to
 recognise a saved change before all permissions have updated.
+[Provider replies](models/providers/README.md) explain model usage and refused choices.
 [Model reports](models/README.md) use [spending contracts](models/spending/README.md)
 to separate public charges from the private work behind each call.
 [Budget contracts](models/budgets/README.md) check saved limits and explain stopped turns.

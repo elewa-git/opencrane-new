@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { providerBindingSchema } from '@opencrane/events-models-providers';
 
 import { providerDrainStatusSchema } from './chat-default.ts';
-import { providerChangeReceiptSchema } from './registry.ts';
+import { providerChangeReceiptSchema } from '@opencrane/protocol-models-providers/registry';
 
 /** Use the saved event's kind when looking for the background worker's first choice. */
 export const ProviderBindingKind = providerBindingSchema.shape.kind.enum;

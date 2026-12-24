@@ -1,6 +1,6 @@
 # Model and spending contracts
 
-Find the fields Server accepts and returns when an administrator reviews charges.
+Find the fields Server accepts and returns for model connections and spending reviews.
 
 ## What it is responsible for
 
@@ -8,6 +8,8 @@ Keep each model report limited to the details needed to explain a charge.
 The [Models domain](../../models/README.md) decides what was spent.
 
 ## Main files
+
+[Provider replies](providers/README.md) check connection details, model usage and refusal reasons.
 
 [Budget contracts](budgets/README.md) check limits, stopped turns and the private
 monthly summary in chat. [Spending](spending/README.md) describes the three reports, from the original

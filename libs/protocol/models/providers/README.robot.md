@@ -1,0 +1,29 @@
+# Provider reply contracts
+
+## Settings and receipts
+
+Import [registry checks](src/registry.ts) from
+`@opencrane/protocol-models-providers/registry`.
+`providerRowSchema` checks the saved revision, position, status, enabled models
+and optional check results. `providerListSchema` adds the load time and grant
+availability. `providerDetailsSchema` only needs the rows.
+`providerRegistrySchema` reads prices and task routing.
+`providerChangeReceiptSchema` requires the appended status and checks any
+revision, sequence, verification outcome and projection progress supplied.
+
+## Usage
+
+Import [usage checks](src/model-usage.ts) from
+`@opencrane/protocol-models-providers/model-usage`. A model choice includes
+a target, task, state, model name and non-negative assistant count. The
+[JSON check](../../json/README.robot.md) preserves additional JSON fields
+on model choices and assistant rows.
+
+## Refusals
+
+Import [refusals](src/refusals.ts) from
+`@opencrane/protocol-models-providers/refusals`.
+`providerChoiceRefusalSchema` accepts `permission_denied`,
+`connection_not_ready` and `model_not_enabled`. A failed provider check
+can also return `unknown_price`. Only `providerForbiddenSchema` accepts
+that additional reason.

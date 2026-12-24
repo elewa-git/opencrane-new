@@ -1,8 +1,11 @@
 import { z } from 'zod';
+import type { providerChatBindingsSchema, providerDrainStatusSchema } from '@opencrane/protocol';
 import type {
-  providerListSchema, providerDetailsSchema, providerChangeReceiptSchema,
-  providerRegistrySchema, providerChatBindingsSchema, providerDrainStatusSchema,
-} from '@opencrane/protocol';
+  providerListSchema,
+  providerDetailsSchema,
+  providerChangeReceiptSchema,
+  providerRegistrySchema,
+} from '@opencrane/protocol-models-providers/registry';
 
 /** Serve the same provider data as the registry, including refusals and test results. */
 export type ProviderSample =

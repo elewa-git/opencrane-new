@@ -11,10 +11,9 @@ position so that one administrator cannot silently overwrite another's change.
 
 ## Main files
 
-- [registry.ts](registry.ts) checks connections, models, tasks and saved command replies.
+- [Provider replies](../../../models/providers/README.md) cover connections, routing and model usage.
 - [chat-default.ts](chat-default.ts) checks the default, the state of the pause
   and the [command](chat-default.types.ts) to start managed calls.
-- [model-usage.ts](model-usage.ts) checks the model list and assistant names.
 - [setup.ts](setup.ts) checks the saved revision and positions before setup sends a change.
   Its [types](setup.types.ts) come from the same validators.
 

@@ -1,10 +1,11 @@
 /** @file Collect the separate checks used to explain model access and usage in the table. */
 
 import type { z } from 'zod';
+import { type ModelAccessResponse } from '@opencrane/protocol';
 import {
   modelBindingSchema as bindingSchema,
-  type modelAssistantsSchema as assistantsSchema, type ModelAccessResponse,
-} from '@opencrane/protocol';
+  type modelAssistantsSchema as assistantsSchema,
+} from '@opencrane/protocol-models-providers/model-usage';
 
 /** Ignore a paused model choice when checking which assistants need access. */
 export const BindingState = bindingSchema.shape.state.enum;

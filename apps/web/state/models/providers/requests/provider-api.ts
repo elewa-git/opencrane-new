@@ -4,12 +4,14 @@ import type { z } from 'zod';
 
 import {
   providerChangeReceiptSchema as receiptSchema,
-  providerForbiddenReason,
-  providerForbiddenSchema,
   providerDetailsSchema as responseSchema,
   providerListSchema as providersSchema,
   providerRegistrySchema as registrySchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-providers/registry';
+import {
+  providerForbiddenReason,
+  providerForbiddenSchema,
+} from '@opencrane/protocol-models-providers/refusals';
 
 import {
   ProviderResult, type ApiResult, type ProviderFailure, type ProviderReceipt, type Registry, type RegistryModel,

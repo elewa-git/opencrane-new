@@ -1,10 +1,11 @@
 /** @file Use checked provider details to describe connections, model grants and task routing. */
 
 import type { z } from 'zod';
+import { modelAccessGrantSchema } from '@opencrane/protocol';
 import {
-  modelAccessGrantSchema, providerRowSchema as providerSchema,
+  providerRowSchema as providerSchema,
   type providerRegistrySchema as registrySchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-providers/registry';
 
 /** Use the same provider names as the checked registry. */
 export const ProviderKind = providerSchema.shape.provider.enum;

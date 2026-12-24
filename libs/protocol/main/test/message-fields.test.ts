@@ -2,9 +2,16 @@ import { expect, it } from 'vitest';
 import type { ZodType } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
-  chatRowSchema, modelAssistantsSchema, modelBindingSchema, type ChatRow,
-  sharedAssistantListSchema, sharedAssistantModelsSchema, validateEventMessageSchema,
+  chatRowSchema,
+  type ChatRow,
+  sharedAssistantListSchema,
+  sharedAssistantModelsSchema,
+  validateEventMessageSchema,
 } from '../src/index.ts';
+import {
+  modelAssistantsSchema,
+  modelBindingSchema,
+} from '@opencrane/protocol-models-providers/model-usage';
 
 const details = { enabled: false, revisions: [1, null, 'earlier'] };
 const invalidDetails = { revisions: [1, 2n] };

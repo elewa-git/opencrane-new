@@ -1,0 +1,20 @@
+{
+  "name": "@opencrane/protocol-models-providers",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the provider details, model usage and refusal reasons shown in settings.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./model-usage": "./src/model-usage.ts",
+    "./refusals": "./src/refusals.ts",
+    "./registry": "./src/registry.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/protocol-json": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

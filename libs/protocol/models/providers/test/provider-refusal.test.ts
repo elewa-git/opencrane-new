@@ -1,5 +1,6 @@
+/** @file Pin which refusals apply to model choices and which apply only to provider tests. */
 import { expect, it } from 'vitest';
-import { providerChoiceRefusalSchema, providerForbiddenSchema } from '../src/index.ts';
+import { providerChoiceRefusalSchema, providerForbiddenSchema } from '@opencrane/protocol-models-providers/refusals';
 
 function refusalReasons()
 {

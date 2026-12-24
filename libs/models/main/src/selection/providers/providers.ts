@@ -7,7 +7,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import type { ProviderChoiceRefusal } from '@opencrane/protocol';
+import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';

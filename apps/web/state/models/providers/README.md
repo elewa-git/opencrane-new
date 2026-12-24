@@ -72,7 +72,7 @@ read-only signals for progress, consent and the saved facts.
 
 The [model table](../../../src/app/features/models/providers/table/model-table.component.ts) supplies the
 enabled connections and the registry for this visit.
-[Protocol](../../../../../libs/protocol/main/src/providers/README.md) checks
+[Protocol](../../../../../libs/protocol/models/providers/README.md) checks
 the replies from [Server](../../../../server/README.md). A refusal stops the
 other reads and clears protected information. Closing the access editor
 checks just the model that the person was editing.

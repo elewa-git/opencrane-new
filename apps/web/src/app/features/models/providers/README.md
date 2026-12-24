@@ -53,7 +53,7 @@ changes keep setup open so the person can still check their original requests.
 
 [Organisation](../../organisation/README.md) supplies navigation, and [Spending](../spending/README.md)
 handles budgets. [Shared controls](../../../elements/README.md) supply fact cards.
-[Protocol](../../../../../../../libs/protocol/main/src/providers/README.md) checks provider replies.
+[Protocol](../../../../../../../libs/protocol/models/providers/README.md) checks provider replies.
 [The server](../../../../../../server/README.md) stores keys and performs checks and permission changes.
 Access-request references can survive reload without storing names. Access loss clears them
 and protected page details. [Detailed notes](../../../../../README.robot.md#model-access-editor)

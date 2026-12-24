@@ -4,9 +4,14 @@ import { effect, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 
 import {
-  modelAccessResponseSchema, modelAssistantsSchema as assistantsSchema,
-  modelBindingsSchema as bindingsSchema, ProviderBindingKind, type ModelAccessResponse,
+  modelAccessResponseSchema,
+  ProviderBindingKind,
+  type ModelAccessResponse,
 } from '@opencrane/protocol';
+import {
+  modelAssistantsSchema as assistantsSchema,
+  modelBindingsSchema as bindingsSchema,
+} from '@opencrane/protocol-models-providers/model-usage';
 import {
   GranteeKind, GrantProjection, ProviderKind, type ProviderRow, type TaskRouting,
 } from '../requests/provider.types';
