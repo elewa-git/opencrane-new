@@ -5,7 +5,7 @@ import type { Subscription } from 'rxjs';
 import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
 
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
-import { CloseReview } from '../close-review.store';
+import { CloseReview } from '../controls/close-review.store';
 import { DirectUpdateKind, ParticipantEvent, type ParticipantChange } from './updates/direct-update.types';
 import { ReadMarker } from '../history/read-marker.store';
 import type { Colleague } from './recipients/recipient-picker.types';

@@ -16,7 +16,7 @@ beside the [confirmation sheet](close-review-dialog.component.html).
 ## How it connects
 
 The [workspace](../../workspace/README.md) and [direct chat](../../direct/README.md)
-supply the selection. The [close review](../../../../../../state/conversations/close-review.store.ts)
+supply the selection. The [close review](../../../../../../state/conversations/controls/close-review.store.ts)
 keeps the original request when the response goes missing.
 
 ## How to run or test it

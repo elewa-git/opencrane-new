@@ -4,7 +4,7 @@
 // The parent owns the draft and outputs. Native controls handle Enter and Stop instead of PrimeNG.
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { AttachmentMenu } from '../../../../../state/conversations/chat-controls.store';
+import { AttachmentMenu } from '../../../../../state/conversations/controls/chat-controls.store';
 import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { outdatedScanWarning } from '../../../../../state/files/file-presentation';

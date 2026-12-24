@@ -3,7 +3,7 @@ import { ChatIconComponent } from '../../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../../state/conversations/turns/chat-state';
-import { Disclosure } from '../../../../../../state/conversations/chat-controls.store';
+import { Disclosure } from '../../../../../../state/conversations/controls/chat-controls.store';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { utcDateTime } from '../../../../../../state/presentation';
 

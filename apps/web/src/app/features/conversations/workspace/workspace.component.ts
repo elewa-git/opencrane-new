@@ -51,7 +51,7 @@ import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conver
 import { ChatComposerComponent, composerReason } from '../elements/chat-composer.component';
 import { ChatSetupComponent } from '../../../elements/chat/chat-setup.component';
 import { DraftWelcomeComponent } from './welcome/draft-welcome.component';
-import { CloseReview } from '../../../../../state/conversations/close-review.store';
+import { CloseReview } from '../../../../../state/conversations/controls/close-review.store';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';

@@ -16,7 +16,7 @@ to send the same request again.
 
 ## Main files
 
-Each [chat control](chat-controls.store.ts) has its own lifetime. Closing the
+Each [chat control](controls/chat-controls.store.ts) has its own lifetime. Closing the
 attachment menu keeps the composer notice. Expanding one tool leaves the
 other rows alone. Opening AI usage starts the budget feed for that button.
 The ring keeps updating after the dialog closes.
@@ -76,8 +76,8 @@ A shared assistant can charge a group without sharing
 the group's name. The [name lookup](usage/paying-group-name.ts) clears the old name
 as soon as the group or access changes.
 
-The [close review](close-review.store.ts) lets a member close a conversation
-when Server allows it. It keeps the [original command](close-review.types.ts)
+The [close review](controls/close-review.store.ts) lets a member close a conversation
+when Server allows it. It keeps the [original command](controls/close-review.types.ts)
 in the current browser tab. If the reply is lost, the member can check the
 same command without sending it again. Closing one conversation leaves its
 related conversations alone. Dismissing the dialog hides the question. A

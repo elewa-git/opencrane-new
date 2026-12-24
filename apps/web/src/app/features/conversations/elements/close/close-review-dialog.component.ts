@@ -3,7 +3,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { OverlayPanelComponent } from '../../../../elements/dialogs/overlay-panel.component';
-import { CloseDialog, type CloseReview } from '../../../../../../state/conversations/close-review.store';
+import { CloseDialog, type CloseReview } from '../../../../../../state/conversations/controls/close-review.store';
 
 /** Keep the confirmation tied to the conversation that opened the dialog. */
 @Component({

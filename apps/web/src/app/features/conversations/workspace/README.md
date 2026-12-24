@@ -57,7 +57,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Assistant session](../../../../../state/conversations/chat-session.ts), [transcript](../../../../../state/conversations/turns/chat-state.ts), [announcements](../../../../../state/conversations/turns/chat-announcement.ts) | Load history, send messages with files, derive reply status and announce new activity. |
 | [Assistant session state](../../../../../state/conversations/README.md) | Check upload availability and keep private replies and paying group names tied to the selected chat. |
 | [Direct chat](../direct/README.md) | Share the message editor and close dialog with the colleague chat screen. |
-| [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/close-review.store.ts) checks the original request. |
+| [Close dialog](../elements/close/close-review-dialog.component.ts) | Ask for confirmation and return focus. [Conversation state](../../../../../state/conversations/controls/close-review.store.ts) checks the original request. |
 | [Conversation screen](../conversations.component.ts), [conversation list](../../../../../state/conversations/list/conversation-list.store.ts) | Show Recent and Archived chats and find saved links. |
 | [Session details](../../../../../state/conversations/conversations-data.ts), [read marker](../../../../../state/conversations/history/read-marker.store.ts) | Resume assistant sessions and save the last message read. |
 | [Approval cards](../../tools/approvals/README.md), [activity row](activity/tool-activity-line.component.ts) | Show tool reviews, personal choices, decisions, saved times and safe activity details. |
