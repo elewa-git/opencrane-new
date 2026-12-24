@@ -90,21 +90,30 @@ export const chatInput = z.union([
   messageWithContent,
   stopRequest,
 ]);
+/** Read only the fields that belong to one of the supported requests. */
+type ProposedCommand = z.input<typeof chatInput>;
+
+/** Select an assistant request before filling in the default session mode. */
+type AssistantStart = Extract<ProposedCommand, { assistantId: string }>;
+
+/** Select a post before the member's requested execution mode has been checked. */
+type IncomingPost = Extract<ProposedCommand, { text: string }>;
+
 /** Check a proposed session mode before accepting an assistant choice. */
-type AssistantSubmission = Omit<z.input<typeof assistantRequest>, 'mode'> & {
+type AssistantSubmission = Omit<AssistantStart, 'mode'> & {
   mode?: string | undefined;
 };
 
 /** Check the requested execution mode before the message can reach a Computer. */
-type MessageSubmission = Omit<z.input<typeof messageRequest>, 'executionMode'> & {
+type MessageSubmission = Omit<IncomingPost, 'executionMode'> & {
   executionMode?: string | undefined;
 };
 
 /** Accept a proposed mode from a caller before checking the whole command. */
-type Submission = z.input<typeof chatInput> | AssistantSubmission | MessageSubmission;
+type ChatSubmission = ProposedCommand | AssistantSubmission | MessageSubmission;
 
 /** Keep the exact validated choices for access checks, retries and writes. */
-type Input = z.infer<typeof chatInput>;
+type ChatCommand = z.infer<typeof chatInput>;
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
 export class InvalidChatRequest extends Error {}
@@ -152,7 +161,7 @@ export function readChatCommand(
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
 /** Select the event type that must match when the same command is sent again. */
-function commandType(input: Input)
+function commandType(input: ChatCommand)
 {
   if ('mode' in input)
     return ConversationEventType.Created;
@@ -163,7 +172,7 @@ function commandType(input: Input)
 
 /** Reject a reused command id unless the sender and requested change match the saved event. */
 function verifyRetry(
-  previous: StoredEvent, input: Input, context: Context,
+  previous: StoredEvent, input: ChatCommand, context: Context,
 ) {
   verifyCommandIdentity(previous, input, context);
   const data = eventFields(previous.event);
@@ -189,7 +198,7 @@ function verifyRetry(
 /** Check that a repeated send keeps the original content, execution mode and payer. */
 function sameMessageRetry(
   data: StoredEvent['event']['data'],
-  input: Extract<Input, { text: string }>,
+  input: Extract<ChatCommand, { text: string }>,
   context: Context,
 ): boolean {
   const saved = messagePostedDataSchema.parse(data);
@@ -201,7 +210,7 @@ function sameMessageRetry(
 }
 
 /** Refuse to reuse an ID for a different kind of change or a different sender. */
-function verifyCommandIdentity(previous: StoredEvent, input: Input, context: Context) {
+function verifyCommandIdentity(previous: StoredEvent, input: ChatCommand, context: Context) {
   const event = previous.event;
   if (event.type !== commandType(input) ||
       !matchesHumanChatCommand(event, input.id, input.conversationId, context)) {
@@ -220,7 +229,7 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
 
 /** Compare the same group snapshot and participants regardless of their order. */
 function sameGroupCreation(data: StoredEvent['event']['data'],
-  input: Extract<Input, { participantIds: string[] }>, memberId: string) {
+  input: Extract<ChatCommand, { participantIds: string[] }>, memberId: string) {
   const created = conversationCreatedDataSchema.parse(data);
   if (created.mode !== ConversationMode.Group)
     return false;
@@ -258,7 +267,7 @@ function comparePosition(first: StoredEvent, second: StoredEvent) {
 /** Load command facts before the short access check, then append one event. */
 export async function chatCommand(
   store: Store, context: Context,
-  value: Submission, fresh?: (operation: 'retry' | 'append') => Promise<number>,
+  value: ChatSubmission, fresh?: (operation: 'retry' | 'append') => Promise<number>,
 ) {
   const input = chatInput.parse(value);
   const save = saveChatCommand.bind(null, store, context, input, fresh);
@@ -269,7 +278,7 @@ export async function chatCommand(
 }
 
 /** Look up the original request only when the caller wants to stop a turn. */
-function stoppedTurnId(input: Input) {
+function stoppedTurnId(input: ChatCommand) {
   if ('stopTurnId' in input) return input.stopTurnId;
   return undefined;
 }
@@ -277,7 +286,7 @@ function stoppedTurnId(input: Input) {
 /** Check access before saving and verify the result in case another request saved the id first. */
 async function saveChatCommand(
   store: Store, context: Context,
-  input: Input, fresh?: (operation: 'retry' | 'append') => Promise<number>,
+  input: ChatCommand, fresh?: (operation: 'retry' | 'append') => Promise<number>,
 ): Promise<AppendResult>
 {
   const subject = `conversation-${input.conversationId}`;
@@ -335,7 +344,7 @@ function reportUnavailableAppend(result: AppendResult)
 }
 
 /** Build the event with the sender and any confirmed plan supplied by the server. */
-function commandData(input: Input, context: Context) {
+function commandData(input: ChatCommand, context: Context) {
   const conversationId = input.conversationId;
   if ('assistantId' in input) {
     const data = {
@@ -390,14 +399,14 @@ async function verifyAttachments(
 }
 
 /** Read attachment history only for messages that name uploads. */
-async function verifyInputAttachments(store: Store, context: Context, input: Input): Promise<void> {
+async function verifyInputAttachments(store: Store, context: Context, input: ChatCommand): Promise<void> {
   if (!('text' in input) || !input.attachmentIds) return;
   await verifyAttachments(store, context, input.conversationId, input.attachmentIds);
 }
 
 /** Refuse incompatible commands and keep personal plans in the creator's private chat. */
 function validateConversation(facts: { created: StoredEvent | undefined; closed: boolean;
-  position: number | undefined; sequence: number }, input: Input, context: Context) {
+  position: number | undefined; sequence: number }, input: ChatCommand, context: Context) {
   if ('mode' in input) {
     if (facts.sequence) throw new ChatConflict('Conversation state conflict');
     return;
