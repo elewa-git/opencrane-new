@@ -2,11 +2,11 @@
 import { TestBed } from '@angular/core/testing';
 import { assert, it, vi } from 'vitest';
 
-import { MemoryFocusStore } from './dialog-focus.store';
+import { DialogFocusStore } from './dialog-focus.store';
 
 function createStore()
 {
-  return new MemoryFocusStore();
+  return new DialogFocusStore();
 }
 
 function separateDialogs()

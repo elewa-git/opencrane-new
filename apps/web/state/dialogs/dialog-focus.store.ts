@@ -1,8 +1,8 @@
-/** @file Keep each Memory dialog's keyboard target within the current visit. */
+/** @file Keep each dialog's keyboard target within the current visit. */
 import { afterNextRender, inject, Injector, signal, type AfterRenderRef } from '@angular/core';
 
 /** Create a store in Angular's injection context for each nested dialog. */
-export class MemoryFocusStore
+export class DialogFocusStore
 {
   private readonly target = signal<HTMLElement | undefined>(undefined);
   private readonly renderOptions = { injector: inject(Injector) };
