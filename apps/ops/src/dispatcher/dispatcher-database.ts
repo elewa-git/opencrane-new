@@ -1,10 +1,11 @@
 /** @file Reserve separate connections for dispatcher transactions and short queue queries. */
+import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 import { handlerWorkerConcurrency } from '@opencrane/handlers/queue';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { dispatcherHandlerNames } from '@opencrane/handlers/dispatcher/handlers';
 
 /** Keep one connection for the lock that prevents competing dispatchers. */
 const dispatcherLockConnections = 1;
+
 /** Bound the short queue queries independently of the number of reactions. */
 const queueOperationConnections = 4;
 
@@ -29,7 +30,8 @@ export function connectDispatcherDb(
   connectionString: string,
   onError: (error: Error) => void,
   env: NodeJS.ProcessEnv,
-) {
+)
+{
   const handlers = dispatcherHandlerNames(env);
   const reactionConnections = handlers.length * handlerWorkerConcurrency;
   const heldConnections = reactionConnections + dispatcherLockConnections;
@@ -41,7 +43,8 @@ export function connectDispatcherDb(
   const db = { ...reactions.db, query };
 
   /** Wait for both pools to close and report every failure in pool order. */
-  async function close() {
+  async function close()
+  {
     const results = await Promise.all([closePool(reactions), closePool(queries)]);
     const errors: Error[] = [];
     for (const failure of results)
