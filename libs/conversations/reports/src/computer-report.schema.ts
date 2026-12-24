@@ -25,11 +25,22 @@ export const maxReportTextLength = 128_000;
 /** Keep the original failure reason when a Computer omits the cause. */
 export const legacyBridgeInterruption = 'bridge_interrupted';
 
+const integer = z.int();
+const previousSequence = integer.nonnegative();
+const text = z.string();
+const optionalText = text.optional();
+const reportText = storageSafeTextSchema.max(maxReportTextLength);
+const commandDigest = text.regex(/^[a-f0-9]{64}$/u);
+const maxPreviewLength = 16_384;
+const nonemptyPreview = storageSafeTextSchema.min(1);
+const commandPreview = nonemptyPreview.max(maxPreviewLength);
+const failureReason = z.enum([legacyBridgeInterruption, ...turnFailureReasons]);
+
 const reportIdentity = {
-  sequence: z.int().positive(),
-  previousSequence: z.int().nonnegative().optional(),
-  assistantId: z.string(),
-  requesterId: z.string().optional(),
+  sequence: integer.positive(),
+  previousSequence: previousSequence.optional(),
+  assistantId: text,
+  requesterId: optionalText,
 };
 
 // Preserve the order of parsed fields. Computer report digests must still match after an upgrade.
@@ -39,22 +50,22 @@ const existingReportSchema = z.strictObject({
   sequence: reportIdentity.sequence,
   previousSequence: reportIdentity.previousSequence,
   conversationId: recordIdSchema,
-  turnId: z.string(),
+  turnId: text,
   assistantId: reportIdentity.assistantId,
   requesterId: reportIdentity.requesterId,
-  threadId: z.string().optional(),
-  messageId: z.string().optional(),
-  text: storageSafeTextSchema.max(maxReportTextLength).optional(),
-  rootId: z.string().optional(),
-  senderAttemptId: z.string().optional(),
-  commandDigest: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-  exitCode: z.int().optional(),
+  threadId: optionalText,
+  messageId: optionalText,
+  text: reportText.optional(),
+  rootId: optionalText,
+  senderAttemptId: optionalText,
+  commandDigest: commandDigest.optional(),
+  exitCode: integer.optional(),
   activityLabel: commandActivityLabelSchema.optional(),
-  preview: storageSafeTextSchema.min(1).max(16_384).optional(),
+  preview: commandPreview.optional(),
   executionMode: turnExecutionModeSchema.optional(),
   sharingClass: turnSharingClassSchema.optional(),
   nativeTermination: agentTurnFailedDataSchema.shape.nativeTermination,
-  reason: z.enum([legacyBridgeInterruption, ...turnFailureReasons]).optional(),
+  reason: failureReason.optional(),
   type: z.enum([
     ComputerReportType.OutputLost,
     ComputerReportType.PrivateExited,
