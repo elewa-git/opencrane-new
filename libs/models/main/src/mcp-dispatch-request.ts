@@ -2,6 +2,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { sha256Hex } from '@opencrane/events/digest';
+import { ToolDispatchEvidence, ToolDispatchOutcome } from '@opencrane/events/tool-dispatch';
 import { LoadedMemoryRefused, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';
 
 import { readBody } from './admission/decision-request-body.ts';
@@ -131,15 +132,17 @@ export async function dispatchRemoteTarget(route: Route, deadline: number, netwo
 
 // Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
 /** Match the transport result to the evidence Models saves for this request. */
-export function remoteEvidence(outcome: 'responded' | 'outcome_unknown' | 'not_dispatched')
+export function remoteEvidence(
+  outcome: typeof ToolDispatchOutcome[keyof typeof ToolDispatchOutcome],
+)
 {
-  if (outcome === 'not_dispatched')
+  if (outcome === ToolDispatchOutcome.NotDispatched)
   {
-    return 'adapter_dispatch_refused' as const;
+    return ToolDispatchEvidence.AdapterDispatchRefused;
   }
-  if (outcome === 'responded')
+  if (outcome === ToolDispatchOutcome.Responded)
   {
-    return 'adapter_response_received' as const;
+    return ToolDispatchEvidence.AdapterResponseReceived;
   }
-  return 'adapter_transport_uncertain' as const;
+  return ToolDispatchEvidence.AdapterTransportUncertain;
 }

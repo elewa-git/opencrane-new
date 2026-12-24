@@ -1,5 +1,11 @@
 /** @file Use one permitted tool call and record whether it reached its destination. */
 
+import { DecisionEventType } from '@opencrane/events-decisions';
+import {
+  remoteDispatchAdapter,
+  ToolDispatchEvidence,
+  ToolDispatchOutcome,
+} from '@opencrane/events/tool-dispatch';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
@@ -37,7 +43,8 @@ export interface McpDispatchOptions {
   credentialDispatch?: PersonalCredentialDispatch;
 }
 type Policy = Awaited<ReturnType<typeof mcpPolicy>> & { dispatchBinding?: string };
-type RemoteObserver = (outcome: 'responded' | 'outcome_unknown' | 'not_dispatched',
+/** Allow one outcome for the start saved by this dispatch. */
+type RemoteObserver = (outcome: Parameters<typeof remoteEvidence>[0],
   deadline?: number) => Promise<void>;
 const remoteErrorSchema = z.strictObject({
   code: z.int(), message: z.string(), data: z.unknown().optional(),
@@ -306,14 +313,16 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     }
   }
 
+  /** Record proof that the gateway declined to send a call whose permit it already consumed. */
   async function recordRefusedStart(permit: Permit, observe: RemoteObserver | undefined,
-    startedAt: number) {
+    startedAt: number)
+  {
     // Allow one second to save evidence only. This cannot extend permission to send.
     const deadline = performance.now() + 1000;
     if (permit.route.locator) {
       // Record proof only after a confirmed start and before opening any connection.
       if (observe) {
-        await observe('not_dispatched', deadline);
+        await observe(ToolDispatchOutcome.NotDispatched, deadline);
       }
       return;
     }
@@ -321,8 +330,8 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       return;
     }
     // Close the saved start before replying. No upstream connection has been opened.
-    const observation = { id: permit.requestId, toolOutcome: 'not_dispatched' as const,
-      evidence: 'dispatch_refused' as const, observedAt: new Date().toISOString(),
+    const observation = { id: permit.requestId, toolOutcome: ToolDispatchOutcome.NotDispatched,
+      evidence: ToolDispatchEvidence.DispatchRefused, observedAt: new Date().toISOString(),
       durationMs: Math.ceil(performance.now() - startedAt) };
     await recordToolObservation(actor, observation, deadline);
   }
@@ -343,7 +352,9 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
       acknowledged, deadline);
   }
 
-  async function recordStarted(permit: Permit, deadline: number) {
+  /** Save the start before allowing the network adapter to send the request. */
+  async function recordStarted(permit: Permit, deadline: number)
+  {
     const binding = permit.gatewayBinding;
     if (!binding) {
       return;
@@ -358,9 +369,9 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     const payload = { requestId: permit.requestId, serverId: permit.route.serverId,
       connectionId: permit.route.connectionId, generation: binding.generation,
       recordDigest: binding.recordDigest, reviewRevision: permit.reviewRevision,
-      ...(permit.route.locator ? { adapter: 'remote_https' } : {}) };
+      ...(permit.route.locator ? { adapter: remoteDispatchAdapter } : {}) };
     const eventId = `${permit.requestId}:tool-dispatch-started`;
-    const event = envelope(silo, subject, 'tool.dispatch_started', payload, eventId);
+    const event = envelope(silo, subject, DecisionEventType.ToolDispatchStarted, payload, eventId);
     // Consume once in this process. Never recover a failed save reply by sending later.
     const command = { event, expectedSequence, deadline, historyChecked: true as const };
     const result = await store.append(command);
@@ -371,8 +382,12 @@ export function mcpDispatch(actor: BudgetActor, options?: McpDispatchOptions) {
     const adapter = { silo: permit.silo, decisionId: permit.budget.decisionId,
       startId: event.id, connectionId: payload.connectionId, generation: payload.generation,
       recordDigest: payload.recordDigest, reviewRevision: payload.reviewRevision! };
-    async function observe(outcome: 'responded' | 'outcome_unknown' | 'not_dispatched',
-      evidenceDeadline?: number) {
+    /** Bind the reported outcome to this exact decision, start and reviewed connection. */
+    async function observe(
+      outcome: Parameters<typeof remoteEvidence>[0],
+      evidenceDeadline?: number,
+    ): Promise<void>
+    {
       const evidence = remoteEvidence(outcome);
       const observation = { id: permit.requestId, toolOutcome: outcome, evidence,
         observedAt: new Date().toISOString(),
@@ -482,9 +497,11 @@ function forward(route: Route, permit: Permit, body: string, res: ServerResponse
   upstream.end(body);
 }
 
+/** Forward the authorised bytes once and save evidence before replying to the gateway. */
 async function forwardRemote(target: RemoteTarget, permit: Permit,
   raw: string, res: ServerResponse, network: RemoteNetwork, observe: RemoteObserver,
-  material?: string) {
+  material?: string)
+{
   if (material !== undefined && !/^[\x21-\x7e]+$/u.test(material)) {
     throw new Error('MCP credential refused');
   }
@@ -506,7 +523,8 @@ async function forwardRemote(target: RemoteTarget, permit: Permit,
     // Keep every failed exchange unknown, including refusal before confirmed receipt.
   } finally { clearTimeout(timer); }
   try {
-    await observe(reply ? 'responded' : 'outcome_unknown');
+    const outcome = reply ? ToolDispatchOutcome.Responded : ToolDispatchOutcome.OutcomeUnknown;
+    await observe(outcome);
   } catch {
     res.writeHead(503);
     res.end();
