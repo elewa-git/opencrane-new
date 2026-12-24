@@ -3,10 +3,18 @@
 import {
   ChangeDetectionStrategy, Component, input, type OnDestroy, type OnInit,
 } from '@angular/core';
+import { CheckedGrant, ProfileStatus } from '@opencrane/protocol-people-inventory/review';
 import type {
   MemberAccessSource, MemberGrantStatus,
 } from '../../../../../../state/people/members/members.types';
+import {
+  AccessCheck, GrantSource, unnamedRequester,
+} from '../../../../../../state/tools/access/tool-access.types';
 import { ToolAccessExplanationStore } from '../../../../../../state/tools/access/tool-access-explanation.store';
+
+const noSource = '—';
+const unnamedGroup = 'a group';
+const unfamiliarExplanation = "Another check didn't pass";
 
 const reasonText: Record<string, string> = {
   missing_requester_grant: 'This person needs access to this integration.',
@@ -31,25 +39,33 @@ const reasonText: Record<string, string> = {
   styleUrl: './tool-access-explanation.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ToolAccessExplanationComponent implements OnInit, OnDestroy {
+export class ToolAccessExplanationComponent implements OnInit, OnDestroy
+{
+  protected readonly AccessCheck = AccessCheck;
+  protected readonly CheckedGrant = CheckedGrant;
+
   /** Identify the integration whose access the administrator is checking. */
   readonly serverId = input.required<string>();
   protected readonly store = new ToolAccessExplanationStore(this.serverId, scheduleFocus);
 
   /** Pass this visit’s query parameters to the explanation check. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     this.store.start(globalThis.location.search);
   }
 
   /** Stop pending explanation reads when this page closes. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Date the displayed explanation using the time supplied by the server. */
-  protected checkedTime(): string {
+  protected checkedTime(): string
+  {
     const checkedAt = this.store.explanation()?.checkedAt;
-    if (!checkedAt) return '';
+    if (!checkedAt)
+      return '';
     const date = new Date(checkedAt);
     const day = date.getUTCDate();
     const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
@@ -61,109 +77,142 @@ export class ToolAccessExplanationComponent implements OnInit, OnDestroy {
   }
 
   /** Use only the time of day for the shorter status label. */
-  protected checkedClock(): string {
+  protected checkedClock(): string
+  {
     const time = this.checkedTime();
     return time.slice(time.indexOf(', ') + 2);
   }
 
   /** Distinguish a grant from a missing permission or an unknown result. */
-  protected grantStatus(grant: MemberGrantStatus): string {
-    if (grant === 'allowed') return 'Granted';
-    if (grant === 'denied') return 'Missing';
+  protected grantStatus(grant: MemberGrantStatus): string
+  {
+    if (grant === CheckedGrant.Allowed)
+      return 'Granted';
+    if (grant === CheckedGrant.Denied)
+      return 'Missing';
     return "Couldn't check";
   }
 
   /** Match the visible state to the checked permission. */
-  protected grantClass(grant: MemberGrantStatus): string {
-    if (grant === 'allowed') return 'granted';
-    if (grant === 'denied') return 'missing';
+  protected grantClass(grant: MemberGrantStatus): string
+  {
+    if (grant === CheckedGrant.Allowed)
+      return 'granted';
+    if (grant === CheckedGrant.Denied)
+      return 'missing';
     return 'unknown';
   }
 
   /** Identify how the person received access. */
-  protected requesterSource(): string {
+  protected requesterSource(): string
+  {
     const reply = this.store.explanation();
-    if (!reply || !('sources' in reply)) return '—';
+    if (!reply || !('sources' in reply))
+      return noSource;
     const sources = reply.sources.filter(isRequesterSource);
-    return sources.map(sourceLabel).join(', ') || '—';
+    const labels = sources.map(sourceLabel);
+    return labels.join(', ') || noSource;
   }
 
   /** Identify the permission granted to the assistant. */
-  protected assistantSource(): string {
+  protected assistantSource(): string
+  {
     const reply = this.store.explanation();
-    if (!reply || !('sources' in reply)) return '—';
+    if (!reply || !('sources' in reply))
+      return noSource;
     const sources = reply.sources.filter(isAssistantSource);
-    return sources.map(sourceLabel).join(', ') || '—';
+    const labels = sources.map(sourceLabel);
+    return labels.join(', ') || noSource;
   }
 
   /** Describe the account check only when the server returned it. */
-  protected accountStatus(): string {
+  protected accountStatus(): string
+  {
     const reply = this.store.explanation();
-    if (!reply || !('profile' in reply)) return 'Not checked';
-    if (reply.profile === 'not_required') return 'No account needed';
-    if (reply.profile === 'absent_on_version') return 'Not connected';
+    if (!reply || !('profile' in reply))
+      return 'Not checked';
+    if (reply.profile === ProfileStatus.NotRequired)
+      return 'No account needed';
+    if (reply.profile === ProfileStatus.Absent)
+      return 'Not connected';
     return "Couldn't check";
   }
 
   /** Explain which account applies to this access check. */
-  protected accountSource(): string {
+  protected accountSource(): string
+  {
     const reply = this.store.explanation();
-    if (!reply || !('profile' in reply)) return '—';
-    if (reply.profile === 'absent_on_version') return 'Settings → My tools';
-    return '—';
+    if (!reply || !('profile' in reply))
+      return noSource;
+    if (reply.profile === ProfileStatus.Absent)
+      return 'Settings → My tools';
+    return noSource;
   }
 
   /** Explain the next step for an account that still needs attention. */
-  protected accountHint(): string {
+  protected accountHint(): string
+  {
     const reply = this.store.explanation();
-    if (reply && 'profile' in reply && reply.profile === 'absent_on_version') {
-      if (this.store.requesterName() === 'This person') return 'Only this person can connect it';
+    if (reply && 'profile' in reply && reply.profile === ProfileStatus.Absent) {
+      if (this.store.requesterName() === unnamedRequester)
+        return 'Only this person can connect it';
       return `Only ${this.store.requesterName()} can connect it`;
     }
     return '';
   }
 
   /** Translate the saved reasons into explanations a person can use. */
-  protected reasons(): string[] {
+  protected reasons(): string[]
+  {
     const reply = this.store.explanation();
-    if (!reply) return [];
+    if (!reply)
+      return [];
     return reply.reasons.map(plainReason);
   }
 
   /** Show permission details only when the server supplied their sources. */
-  protected hasDetail(): boolean {
+  protected hasDetail(): boolean
+  {
     const reply = this.store.explanation();
     return !!reply && 'sources' in reply;
   }
 }
 
 /** Wait for the refusal to replace the explanation before moving focus. */
-function scheduleFocus(): void {
+function scheduleFocus(): void
+{
   requestAnimationFrame(focusRefusal);
 }
 
 /** Accept a direct or group permission as a source for the person. */
-function isRequesterSource(source: MemberAccessSource): boolean {
-  return source.kind === 'direct' || source.kind === 'group';
+function isRequesterSource(source: MemberAccessSource): boolean
+{
+  return source.kind === GrantSource.direct || source.kind === GrantSource.group;
 }
 
 /** Keep the assistant’s permission separate from the requester’s. */
-function isAssistantSource(source: MemberAccessSource): boolean {
-  return source.kind === 'assistant';
+function isAssistantSource(source: MemberAccessSource): boolean
+{
+  return source.kind === GrantSource.assistant;
 }
 
 /** Use the group name when known and explain a direct grant otherwise. */
-function sourceLabel(source: MemberAccessSource): string {
-  if (source.kind === 'group') return `Via ${source.groupName || 'a group'}`;
+function sourceLabel(source: MemberAccessSource): string
+{
+  if (source.kind === GrantSource.group)
+    return `Via ${source.groupName || unnamedGroup}`;
   return 'Direct grant';
 }
 
 /** Give an unfamiliar reason a safe explanation. */
-function plainReason(reason: string): string {
-  return reasonText[reason] ?? "Another check didn't pass";
+function plainReason(reason: string): string
+{
+  return reasonText[reason] ?? unfamiliarExplanation;
 }
 
 /** Move keyboard focus to the refusal when the explanation disappears. */
-function focusRefusal(): void {
-  globalThis.document.getElementById('tool-access-refusal')?.focus();
+function focusRefusal(): void
+{
+  const notice = globalThis.document.getElementById('tool-access-refusal');
+  notice?.focus();
 }

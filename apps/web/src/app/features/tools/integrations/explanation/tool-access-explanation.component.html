@@ -1,8 +1,8 @@
-@if (store.state() === 'refused' || store.state() === 'sign-in') {
+@if (store.state() === AccessCheck.Refused || store.state() === AccessCheck.SignIn) {
   <h1 id="tool-access-refusal" tabindex="-1">
-    {{ store.state() === 'sign-in' ? 'Sign in again' : 'Access refused' }}
+    {{ store.state() === AccessCheck.SignIn ? 'Sign in again' : 'Access refused' }}
   </h1>
-  <p>{{ store.state() === 'sign-in' ? 'Please sign in again to check access.' :
+  <p>{{ store.state() === AccessCheck.SignIn ? 'Please sign in again to check access.' :
     'You no longer have access to this explanation.' }}</p>
 } @else {
   <nav class="breadcrumb" aria-label="Breadcrumb">
@@ -10,13 +10,13 @@
     <a [href]="'/org/integrations/' + serverId()">{{ serverId() }}</a>
     <span aria-hidden="true">›</span><span aria-current="page">Access</span>
   </nav>
-  @if (store.state() === 'incomplete') {
+  @if (store.state() === AccessCheck.Incomplete) {
     <h1>Tool access</h1>
     <p>The link is incomplete. Open an explanation from a person’s access page.</p>
-  } @else if (store.state() === 'loading') {
+  } @else if (store.state() === AccessCheck.Loading) {
     <h1>Tool access</h1>
     <p role="status">Checking access…</p>
-  } @else if (store.state() === 'failed') {
+  } @else if (store.state() === AccessCheck.Failed) {
     <h1>Tool access</h1>
     <p role="alert">We couldn't check access just now. This doesn't mean access is missing.</p>
     <button type="button" (click)="store.retry()">Try again</button>
@@ -43,7 +43,7 @@
             <th scope="row">{{ store.requesterName() }} can ask<small>Requester grant</small></th>
             <td>{{ requesterSource() }}</td>
             <td><strong [class]="grantClass(reply.person)">{{ grantStatus(reply.person) }}</strong>
-              @if (reply.person === 'denied') {
+              @if (reply.person === CheckedGrant.Denied) {
                 <small>Give this person access to this integration</small>
               }
             </td>
@@ -52,7 +52,7 @@
             <th scope="row">{{ store.assistantName() }} can call it<small>Assistant grant</small></th>
             <td>{{ assistantSource() }}</td>
             <td><strong [class]="grantClass(reply.assistant)">{{ grantStatus(reply.assistant) }}</strong>
-              @if (reply.assistant === 'denied') {
+              @if (reply.assistant === CheckedGrant.Denied) {
                 <small>Give this assistant access to this integration</small>
               }
               <small>Acts for this person: {{ grantStatus(reply.actsFor) }}</small>
@@ -70,7 +70,7 @@
           <h2>{{ store.requesterName() }} can ask</h2><p>Requester grant</p>
           <dl><dt>Source</dt><dd>{{ requesterSource() }}</dd>
             <dt>Status</dt><dd [class]="grantClass(reply.person)">{{ grantStatus(reply.person) }}
-              @if (reply.person === 'denied') {
+              @if (reply.person === CheckedGrant.Denied) {
                 <small>Give this person access to this integration</small>
               }
             </dd></dl>
@@ -79,7 +79,7 @@
           <h2>{{ store.assistantName() }} can call it</h2><p>Assistant grant</p>
           <dl><dt>Source</dt><dd>{{ assistantSource() }}</dd>
             <dt>Status</dt><dd [class]="grantClass(reply.assistant)">{{ grantStatus(reply.assistant) }}
-              @if (reply.assistant === 'denied') {
+              @if (reply.assistant === CheckedGrant.Denied) {
                 <small>Give this assistant access to this integration</small>
               }
               <small>Acts for this person: {{ grantStatus(reply.actsFor) }}</small>
