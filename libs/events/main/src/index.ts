@@ -1,14 +1,4 @@
 export { personalToolRequestSchema } from './decision-events.ts';
-export {
-  data,
-  readEventFields,
-  correlationIdsSchema,
-  eventEnvelopeSchema,
-  principalSchema,
-  type CorrelationIds,
-  type EventEnvelope,
-  type Principal,
-} from './envelope.ts';
 
 export {
   effectObservedDataSchema,
@@ -19,16 +9,8 @@ export {
   type MessagePostedData,
 } from './examples.ts';
 
-export {
-  eventRegistry,
-  type EventDefinition,
-} from './registry.ts';
-export { getEventDefinition, listEventTypes } from './event-lookup.ts';
-
-export { parseEventByType, type ParseEventByTypeResult } from './parse.ts';
 export { memoryCleanupRecordedDataSchema, memoryCleanupRecordedEventSchema } from './memory.ts';
 
-export { handlerSubscriptions, type HandlerName } from './handlers.ts';
 export { memberInvitedDataSchema, memberRoleChangedDataSchema, memberRemovedDataSchema,
   grantRevokedDataSchema } from './data.ts';
 
