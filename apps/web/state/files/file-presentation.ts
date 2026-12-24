@@ -9,6 +9,9 @@ import { utcDateTime } from '../presentation';
 import { fileUrl } from './file-url';
 import { FileCreator, type ScreenshotFacts } from './screenshots/screenshot-capture.types';
 
+const fallbackFileLabel = 'FILE';
+const missingScreenshotPath = '';
+
 const maximumExtensionLength = 5;
 const bytesPerKilobyte = 1024;
 const bytesPerMegabyte = bytesPerKilobyte * bytesPerKilobyte;
@@ -28,7 +31,7 @@ export function fileType(path: string): string
 {
   const name = fileName(path);
   const parts = name.split('.');
-  const extension = parts.at(-1) ?? 'FILE';
+  const extension = parts.at(-1) ?? fallbackFileLabel;
   const label = extension.toUpperCase();
   return label.slice(0, maximumExtensionLength);
 }
@@ -147,7 +150,7 @@ export function hasTranscriptScreenshot(
 {
   const matches = screenshotWithId.bind(undefined, fileId);
   const screenshot = screenshots.find(matches);
-  const screenshotPath = screenshot?.path ?? '';
+  const screenshotPath = screenshot?.path ?? missingScreenshotPath;
   for (const turn of turns) {
     if (turn.files.includes(screenshotPath))
       return true;
