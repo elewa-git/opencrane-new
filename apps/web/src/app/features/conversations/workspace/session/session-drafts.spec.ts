@@ -208,7 +208,7 @@ async function keepDraftOnUpload(outdated: boolean)
     assert.notInclude(chip.textContent, 'Retry upload');
     const delivery = { id: 'delivered', position: 1, type: wire.delivered,
       time: '2026-12-08T09:00:00Z', data: { fileId: 'file' } };
-    view.chat.rows.set([delivery]);
+    view.chat.transcript.replace([delivery]);
     view.fixture.detectChanges();
     assert.deepEqual(view.chat.uploadBatch.readyIds(), ['file']);
     assert.include(chip.textContent, 'Ready');
@@ -225,7 +225,7 @@ async function keepDraftOnUpload(outdated: boolean)
     assert.include(view.root.querySelector('.attachment-chip')?.textContent, 'note.txt');
     assert.strictEqual(view.root.textContent?.includes(warning), outdated);
     assert.strictEqual(view.chat.canSend(field.value), false);
-    view.chat.rows.set([delivery]);
+    view.chat.transcript.replace([delivery]);
     await view.workspace['send'](field.value);
     assert.lengthOf(view.posts, 1);
     assert.deepInclude(view.posts[0], { text: 'Summarise this file', attachmentIds: ['file'] });

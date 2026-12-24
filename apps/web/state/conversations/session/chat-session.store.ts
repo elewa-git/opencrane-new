@@ -7,9 +7,10 @@ import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
 import { PrivateReplyStore } from '../personal/private-reply.store';
 import { canStartUpload, uploadWaitReason } from '../files/chat-session-upload';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
+import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
+import { sessionDefaults, chatListSchema, type ChatConversation }
   from '@opencrane/protocol';
 import type { ComputerState } from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
@@ -38,8 +39,10 @@ export class ChatSessionStore implements OnDestroy {
   readonly sessions = new SessionListStore();
   /** Offer sessions the current member can open. */
   readonly conversations = this.sessions.conversations;
+  /** Combine saved, earlier and pending messages for this visit. */
+  readonly transcript = new TranscriptStore();
   /** Keep the saved rows used to build the visible transcript. */
-  readonly rows = signal<ChatRow[]>([]);
+  readonly rows = this.transcript.rows;
   private readonly privateState = new PrivateReplyStore(this);
   /** Show a private answer only while it is available on this connection. */
   readonly privateReply = this.privateState.reply;
@@ -259,7 +262,7 @@ export class ChatSessionStore implements OnDestroy {
     this.switchDraft(id);
     this.socket.disconnect();
     this.selected.set(id);
-    this.rows.set([]);
+    this.transcript.replace([]);
     this.history.resetPosition();
     const conversation = this.conversations().find(row => row.conversationId === id);
     this.readMarker.setRow(conversation);
@@ -298,7 +301,7 @@ export class ChatSessionStore implements OnDestroy {
     ++this.revision;
     this.switchDraft('');
     this.assignment.openDraft();
-    this.selected.set(''); this.rows.set([]); this.error.set('');
+    this.selected.set(''); this.transcript.replace([]); this.error.set('');
     this.readMarker.clear();
     this.history.resetPosition();
     this.computer.set('ready');
@@ -469,12 +472,7 @@ export class ChatSessionStore implements OnDestroy {
       await sendChatMessage(command);
       if (revision !== this.revision) return;
     }
-    // Give the temporary row the saved event's id so the later event replaces it.
-    this.rows.update(rows => rows.some(row => row.id === command.id) ? rows : [...rows, {
-      id: command.id, position: 0, type: 'message.posted', time: new Date().toISOString(),
-      data: { text: command.text, authorId: this.memberId(),
-        attachmentIds: command.attachmentIds },
-    }]);
+    this.transcript.submitted(command, this.memberId());
     this.drafts.confirmed(command.id);
     this.pending = undefined;
     this.socket.connect();
@@ -564,7 +562,7 @@ export class ChatSessionStore implements OnDestroy {
     this.denied.set(true);
     this.drafts.clear();
     this.uploadBatch.clear();
-    this.rows.set([]);
+    this.transcript.replace([]);
     this.sessions.clear();
     this.assignment.clear();
     this.computer.set('ready');

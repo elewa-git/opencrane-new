@@ -373,8 +373,7 @@ async function preservesScrollThroughUpdate(): Promise<void>
   transcript.scrollTop = 100;
   const pending = workspace['loadOlder'](transcript);
   const liveRow = chatRowSchema.parse(postedRow(61));
-  const previousRows = chat.rows();
-  chat.rows.set([...previousRows, liveRow]);
+  chat.transcript.confirm(liveRow);
   capture.fixture.detectChanges();
   await new Promise(requestAnimationFrame);
   assert.deepInclude(workspace['scroll'].pending, { top: 100, height: 3000 });

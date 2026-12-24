@@ -154,7 +154,7 @@ async function blocksUnavailableSessions() {
   const rows = chat.rows();
   const closed = { id: 'close', position: 4, type: 'conversation.closed' as const, time,
     data: { conversationId: 'chat', closedBy: 'me' } };
-  chat.rows.set([...rows, closed]);
+  chat.transcript.replace([...rows, closed]);
   expect(chat.canSend('Share')).toBe(false);
   expect(await chat.send('Share')).toBe(false);
   expect(context.posted).toHaveLength(0);

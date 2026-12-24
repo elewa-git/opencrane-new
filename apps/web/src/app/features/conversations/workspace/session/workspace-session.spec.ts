@@ -418,7 +418,7 @@ it('shows the fresh-computer lost-request notice only for the affected last turn
     chat.computerLostAt.set('2026-10-06T10:03:00Z');
     capture.fixture.detectChanges();
     expect(capture.root.textContent).not.toContain("Your last request didn't complete");
-    chat.rows.set(recoveredTurnRows('lost'));
+    chat.transcript.replace(recoveredTurnRows('lost'));
     capture.fixture.detectChanges();
     expect(capture.root.textContent).toContain("Your last request didn't complete");
     chat.computerLostAt.set('2026-10-06T10:04:00Z');
@@ -431,10 +431,10 @@ it('shows the fresh-computer lost-request notice only for the affected last turn
     later[1]!['position'] = 4;
     later[1]!['data'] = { turnId: 'later' };
     const updatedRows = [...chat.rows(), ...later];
-    chat.rows.set(updatedRows);
+    chat.transcript.replace(updatedRows);
     capture.fixture.detectChanges();
     expect(capture.root.textContent).not.toContain("Your last request didn't complete");
-    chat.rows.set([]);
+    chat.transcript.replace([]);
     capture.fixture.detectChanges();
     expect(capture.root.textContent).not.toContain("Your last request didn't complete");
   } finally {
@@ -528,12 +528,12 @@ it('sends team turns privately by default and resets memory-free after a 200 rec
     const chat = capture.fixture.componentInstance['chat'];
     expect(await chat.send('Default private')).toBe(true);
     expect(capture.postBodies.at(-1)).not.toHaveProperty('executionMode');
-    chat.rows.set([]);
+    chat.transcript.replace([]);
     chat.chooseMemoryFree();
     expect(await chat.send('One memory-free turn')).toBe(true);
     expect(capture.postBodies.at(-1)).toMatchObject({ executionMode: 'memory_free' });
     expect(chat.executionMode()).toBe('restricted');
-    chat.rows.set([]);
+    chat.transcript.replace([]);
     expect(await chat.send('Private again')).toBe(true);
     expect(capture.postBodies.at(-1)).not.toHaveProperty('executionMode');
     expect(capture.postBodies.at(-1)).not.toMatchObject({ id: requirePostedCommand(capture.postBodies.at(-2)).id });
@@ -575,7 +575,7 @@ it('keeps partial lost output and counts only a genuinely completed turn as conf
     expect(capture.root.textContent).toContain('Your last confirmed turn was at 10:01');
     const chat = capture.fixture.componentInstance['chat'];
     const withoutCompletion = chat.rows().slice(0, -1);
-    chat.rows.set(withoutCompletion);
+    chat.transcript.replace(withoutCompletion);
     chat.computer.set('ready');
     capture.fixture.detectChanges();
     const stopButtons = [...capture.root.querySelectorAll('button')]
@@ -662,7 +662,7 @@ it('checks a lost send reply with a 200 receipt and clears its pending command',
     expect(capture.postBodies).toHaveLength(1);
     expect(capture.calls).toContain(`GET /api/conversations/chat/changes/${command.id}`);
     expect(chat.queued()).toBe(false);
-    chat.rows.set([]);
+    chat.transcript.replace([]);
     capture.setMessageStatus(200);
     expect(await chat.send('Next message')).toBe(true);
     expect(capture.postBodies.at(-1)).not.toMatchObject({ id: command.id });

@@ -5,7 +5,6 @@ import {
   chatFeedSchema, chatSubscribeSchema, chatUpdateKind, type ChatRow, type ServerMessage,
 } from '@opencrane/protocol';
 
-import { transcriptOrder } from './transcript.store';
 import { isPrivateFrame } from '../../connection/private-frame';
 import { ConnectionState, type WebSocketService } from '../../connection/websocket.service';
 import { shortTime } from '../../presentation';
@@ -149,12 +148,7 @@ export class ChatHistoryStore
         await this.catchUp(conversationId, revision);
         return false;
       }
-      /** Retain live rows that arrived while this page was loading. */
-      function prependPage(rows: ChatRow[]): ChatRow[]
-      {
-        return [...feed.rows, ...rows];
-      }
-      this.chat.rows.update(prependPage);
+      this.chat.transcript.prepend(feed.rows);
       this.olderBeforeValue.set(feed.before ?? null);
       return true;
     }
@@ -184,7 +178,7 @@ export class ChatHistoryStore
   resetForNewJoin(): void
   {
     this.resetHistoryRead();
-    this.chat.rows.set([]);
+    this.chat.transcript.replace([]);
     this.resetPosition();
     this.socket.disconnect();
   }
@@ -298,7 +292,7 @@ export class ChatHistoryStore
     if (!this.isCurrentHistoryRun(revision, run))
       return;
     this.privateState.checkProjection(feed.generation);
-    this.chat.rows.set(feed.rows);
+    this.chat.transcript.replace(feed.rows);
     this.position = feed.position;
     this.generation = feed.generation;
     this.olderBeforeValue.set(feed.before ?? null);
@@ -324,7 +318,7 @@ export class ChatHistoryStore
   /** Refresh list titles and statuses only after the new rows are visible. */
   private updateSummaries(): void
   {
-    this.chat.sessions.updateSummaries(this.chat.selected(), this.chat.rows(), this.chat.turns());
+    this.chat.sessions.updateSummaries(this.chat.selected(), this.chat.transcript.rows(), this.chat.turns());
   }
 
   /** Apply buffered updates only after the newest read succeeds. */
@@ -343,7 +337,7 @@ export class ChatHistoryStore
     if (!this.position || generation === this.generation)
       return false;
     this.position = 0;
-    this.chat.rows.set([]);
+    this.chat.transcript.replace([]);
     this.bufferedRows = [];
     this.olderBeforeValue.set(null);
     return true;
@@ -449,19 +443,7 @@ export class ChatHistoryStore
       return false;
     this.privateState.apply(row, liveStart);
     this.position = row.position;
-    /** Replace only the pending message with this saved id. */
-    function keepOtherRows(existing: ChatRow): boolean
-    {
-      return existing.id !== row.id;
-    }
-    /** Place the confirmed row at its saved position without changing the previous page. */
-    function addSavedRow(rows: ChatRow[]): ChatRow[]
-    {
-      const retained = rows.filter(keepOtherRows);
-      retained.push(row);
-      return retained.sort(transcriptOrder);
-    }
-    this.chat.rows.update(addSavedRow);
+    this.chat.transcript.confirm(row);
     this.updateSummaries();
     this.stopState.apply(row);
     return true;
