@@ -12,9 +12,10 @@ import type {
   PersonalDispatchRequest, RemoteTarget, Route,
 }
   from './mcp-dispatch.types.ts';
-import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
+import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
   toolDispatchPrefix, toolReceiver }
   from './mcp-dispatch-request.ts';
+import { remoteEvidence } from '@opencrane/tools-dispatch/observation';
 import { requireRemoteReply } from '@opencrane/tools-remote/reply';
 import { requireRemoteRevision } from '@opencrane/tools-remote/revision';
 import { createLogger } from '@opencrane/observability';

@@ -4,7 +4,8 @@
 
 Check the destination of a permitted tool call. A computer asks the Agent
 Gateway to use a tool. A destination tells the gateway which service can
-receive the request after approval.
+receive the request after approval. A separate check interprets what the gateway
+or remote adapter saw when it tried to send the request.
 
 ## Where it fits
 
@@ -25,6 +26,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Distinguish a response from a refusal or an uncertain result. Only the
+  remote adapter can supply evidence that it sent a request.
 - Check that a destination names one service, one connection and one host with a port.
 - Recognise the optional generation and header used to check which version will receive the call.
 
@@ -32,6 +35,9 @@ flowchart LR
 
 **Memory starts.** The installer supplies a host, port and generation. Server
 checks the settings together before making the route available to the gateway.
+
+**A connection fails.** A refusal before sending leaves a different record
+from a timeout while waiting. An uncertain result cannot justify a retry.
 
 **A setting contains a URL.** The route check rejects the scheme and path.
 The caller can report the configuration error before an agent needs the tool.

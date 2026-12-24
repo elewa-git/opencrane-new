@@ -1,4 +1,4 @@
-# Tool destinations
+# Tool destinations and dispatch observations
 
 Check the settings that pick the receiving service.
 
@@ -10,6 +10,8 @@ decision to send to the [dispatcher](../../../models/main/src/mcp-dispatch.ts).
 ## Main files
 
 [Route](route.ts) describes the fields the gateway can use for a local tool.
+
+[Observation](observation.ts) interprets gateway log lines and remote outcomes separately.
 
 ## How it connects
 

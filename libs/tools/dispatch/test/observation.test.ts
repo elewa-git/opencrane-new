@@ -1,8 +1,7 @@
 /** @file Check which observations each transport can contribute to a saved tool call. */
 import { assert, it } from 'vitest';
 
-import { remoteEvidence } from '../src/mcp-dispatch-request.ts';
-import { toolObservationSchema } from '../src/tool-dispatch.ts';
+import { remoteEvidence, toolObservationSchema } from '../src/observation.ts';
 
 /** Distinguish a refusal before the send from an unconfirmed response after the send. */
 function recordsRemoteOutcome()

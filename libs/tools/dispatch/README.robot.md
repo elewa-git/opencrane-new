@@ -12,6 +12,19 @@ An optional `generation` follows the same identifier rules. If present,
 `revisionHeader` must equal `x-opencrane-mcp-revision`. Reject any other fields,
 including a remote locator. The dispatcher obtains that from the checked policy.
 
+## Observations
+
+Import `toolObservation`, `toolObservationSchema` and `remoteEvidence` from
+`@opencrane/tools-dispatch/observation`. A gateway log must name a tool route,
+a request id, an instant and a duration. Round a fraction of a millisecond up.
+A confirmed connection refusal proves the tool did not receive a request.
+A response alone says nothing about whether the tool succeeded. Treat any
+other transport failure as uncertain.
+
+The remote adapter supplies its own evidence. Reject adapter evidence in the
+gateway log. [Models](../../models/main/src/tool-dispatch.ts) checks the saved
+decision and dispatch start before it appends an observation.
+
 ## Verification
 
 Run the [package tests](README.md#how-to-run-or-test-it) and the

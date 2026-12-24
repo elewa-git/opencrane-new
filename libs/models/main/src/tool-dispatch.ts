@@ -1,5 +1,4 @@
 /** @file Record only tool observations that match the checked decision and dispatch start. */
-import { constants } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 
 import { z } from 'zod';
@@ -11,30 +10,15 @@ import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   remoteDispatchAdapter,
   ToolDispatchEvidence,
-  ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
   toolDispatchStartedDataSchema,
 } from '@opencrane/events/tool-dispatch';
+import { toolObservationSchema } from '@opencrane/tools-dispatch/observation';
 
 import type { BudgetActor } from './budgets/actor.ts';
 
-const dispatchFields = toolDispatchRecordedDataSchema.shape;
 const unavailable = 'Tool dispatch evidence unavailable';
 const appended = 'appended';
-
-/** Accept gateway log evidence only. A remote adapter must supply its own binding. */
-export const toolObservationSchema = z.strictObject({
-  id: dispatchFields.requestId,
-  toolOutcome: dispatchFields.outcome,
-  evidence: dispatchFields.evidence.extract([
-    ToolDispatchEvidence.ConnectionRefused,
-    ToolDispatchEvidence.DispatchRefused,
-    ToolDispatchEvidence.ResponseReceived,
-    ToolDispatchEvidence.TransportUncertain,
-  ]),
-  observedAt: dispatchFields.startedAt,
-  durationMs: dispatchFields.durationMs,
-});
 
 type DispatchContext = {
   decisionEvent: EventEnvelope;
@@ -47,68 +31,6 @@ type AdapterBinding = NonNullable<RecordedDispatch['adapter']>;
 type Observation = Omit<GatewayObservation, 'evidence'> & {
   evidence: RecordedDispatch['evidence'];
 };
-
-const millisecondsPerUnit: Record<string, number> = {
-  ns: 0.000001,
-  µs: 0.001,
-  ms: 1,
-  s: 1000,
-};
-
-/** Round a gateway duration up so that a fraction of a millisecond still counts. */
-function durationMilliseconds(line: string): number | undefined
-{
-  const duration = /\bduration=(\d+(?:\.\d+)?)(ns|µs|ms|s)(?=\s|$)/u.exec(line);
-  if (!duration)
-  {
-    return;
-  }
-  const scale = millisecondsPerUnit[duration[2]!]!;
-  const milliseconds = Math.ceil(Number(duration[1]) * scale);
-  if (Number.isSafeInteger(milliseconds))
-  {
-    return milliseconds;
-  }
-  return undefined;
-}
-
-/** Recognise only the pinned gateway's TCP refusal before any HTTP bytes could leave. */
-function connectionRefused(line: string): boolean
-{
-  const refused = constants.errno.ECONNREFUSED;
-  const reason = `upstream call failed: Connect: Connection refused (os error ${refused})`;
-  return line.includes(`error="${reason}"`);
-}
-
-/** Report a transport response without claiming that the tool succeeded. */
-export function toolObservation(line: string): GatewayObservation | undefined
-{
-  if (!/\broute=default\/mcp-/u.test(line))
-  {
-    return;
-  }
-  const request = /\btoolRequestId="([^"]+)"/u.exec(line);
-  const id = dispatchFields.requestId.safeParse(request?.[1]);
-  const observedAt = toolObservationSchema.shape.observedAt.safeParse(line.split(/\s/u)[0]);
-  const durationMs = durationMilliseconds(line);
-  if (!id.success || !observedAt.success || durationMs === undefined)
-  {
-    return;
-  }
-  let toolOutcome: GatewayObservation['toolOutcome'] = ToolDispatchOutcome.OutcomeUnknown;
-  let evidence: GatewayObservation['evidence'] = ToolDispatchEvidence.TransportUncertain;
-  if (connectionRefused(line))
-  {
-    toolOutcome = ToolDispatchOutcome.NotDispatched;
-    evidence = ToolDispatchEvidence.ConnectionRefused;
-  }
-  else if (!/\berror=/u.test(line) && /\bhttp.status=\d{3}(?=\s|$)/u.test(line))
-  {
-    toolOutcome = ToolDispatchOutcome.Responded;
-    evidence = ToolDispatchEvidence.ResponseReceived;
-  }
-  return { id: id.data, toolOutcome, evidence, observedAt: observedAt.data, durationMs };
-}
 
 /** Reject adapter evidence from the gateway log before reading the decision stream. */
 export async function recordToolObservation(

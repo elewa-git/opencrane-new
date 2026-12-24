@@ -1,4 +1,4 @@
-# Tool route examples
+# Tool route and observation examples
 
 Check valid and invalid destinations without contacting a tool.
 
@@ -9,6 +9,8 @@ Pin the fields a caller may supply and reject addresses that mix a host with a U
 ## Main files
 
 [Route tests](route.test.ts) cover service names, connection identifiers and Memory settings.
+
+[Observation tests](observation.test.ts) check which transport can supply each kind of evidence.
 
 ## How it connects
 
