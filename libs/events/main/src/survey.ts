@@ -59,7 +59,12 @@ export const surveyStepSavedDataSchema = z.strictObject({
 }).refine(hasMatchingCiphertextDigest, {
   path: ['ciphertextDigest'], message: 'Ciphertext digest does not match encrypted bytes',
 });
+/** Check the member and generation shared by restarts and skipped surveys. */
 export const surveyGenerationDataSchema = z.strictObject(identity);
+
+/** Keep the published restart name bound to the same generation check. */
+export { surveyGenerationDataSchema as surveyRestartedDataSchema };
+
 function hasMatchingPersonaDigest(data: { encrypted: string; encryptedDigest: string }) {
   const ciphertext = data.encrypted;
   const ciphertextDigest = data.encryptedDigest;
