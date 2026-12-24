@@ -1,5 +1,5 @@
 /** @file Sign and verify short-lived passes for computers, turns and service requests. */
-import { algorithm } from '@opencrane/auth-workloads/public-keys';
+import { algorithm, signatureUse } from '@opencrane/auth-workloads/public-keys';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
@@ -206,7 +206,7 @@ export async function tokenIssuer(options: TokenOptions) {
   const key = await importPKCS8(pem, algorithm);
   const publicPem = createPublicKey(pem).export({ type: 'spki', format: 'pem' }).toString();
   const publicKey = await importSPKI(publicPem, algorithm);
-  const jwks = { keys: [{ ...await exportJWK(publicKey), kid: 'lifecycle', alg: algorithm, use: 'sig' }] };
+  const jwks = { keys: [{ ...await exportJWK(publicKey), kid: 'lifecycle', alg: algorithm, use: signatureUse }] };
   const now = options.now ?? (() => Math.floor(Date.now() / 1000));
 
   async function issue(payload: JWTPayload, audience: string, ttl: number,

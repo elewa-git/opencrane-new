@@ -8,6 +8,9 @@
   "exports": {
     "./public-keys": "./src/public-keys.ts"
   },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   }

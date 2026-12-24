@@ -31,7 +31,7 @@ import { ingestUsage,
 import { startEgress } from '@opencrane/models/egress';
 import { providerSecrets, connectionCustodyFromFile } from '@opencrane/secrets';
 import { createLogger } from '@opencrane/observability';
-import { z } from 'zod';
+import { verificationKeys } from '@opencrane/auth-workloads/public-keys';
 import type { JSONWebKeySet } from 'jose';
 import { tokenIssuer } from '@opencrane/auth';
 import type { RelayHost } from '@opencrane/models/egress-types';
@@ -99,9 +99,9 @@ async function openServices()
   const silo = required('SILO_ID');
   const directory = required('MODEL_STATE_DIR');
   await mkdir(directory, { recursive: true, mode: 0o700 });
-  const jwks = z.object({ keys: z.array(z.object({ kty: z.literal('EC'), kid: z.string(), crv: z.literal('P-256'),
-    alg: z.literal('ES256').default('ES256'), use: z.literal('sig').default('sig'), x: z.string(), y: z.string() }).strict()).min(1) })
-    .parse(JSON.parse(await readFile(required('MODEL_JWKS_FILE'), 'utf8'))) satisfies JSONWebKeySet;
+  const publicKeyFile = required('MODEL_JWKS_FILE');
+  const encodedKeys = await readFile(publicKeyFile, 'utf8');
+  const jwks = verificationKeys.parse(JSON.parse(encodedKeys)) satisfies JSONWebKeySet;
   const memoryRoute = memoryModelRoute(process.env);
   const mcpRoutes: NonNullable<ReturnType<typeof memoryModelRoute>>[] = [];
 

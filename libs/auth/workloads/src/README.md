@@ -9,6 +9,7 @@ Name the signature algorithm used by OpenCrane services.
 ## Main files
 
 [Public keys](public-keys.ts) defines the signature algorithm for both sides.
+The same file checks the list of public keys before a service accepts requests.
 
 ## How it connects
 
