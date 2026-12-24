@@ -7,7 +7,9 @@ This folder lets owners and admins choose who may use each AI model. It serves t
 - Returns bounded current effect states with original payers and reported charges.
 - Returns bounded saved effect records separately from current effect state.
 - Returns bounded call spending pages to current owners and admins, optionally by original UTC month.
-- Lists recorded model access and suitable recipients from the same customer installation.
+- Lists saved model grants and suitable recipients from the same customer installation.
+  [Models](../../../../libs/models/main/src/admission/access-projection.ts) reports
+  whether the list has caught up with recent changes.
 - Gives or revokes one [grant](../../../../GLOSSARY.md#grant), a saved permission for a person, group or assistant.
 - Checks the original request when a save reply is lost.
 - Reports read-table progress separately from permission progress.

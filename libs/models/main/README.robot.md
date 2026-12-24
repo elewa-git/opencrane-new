@@ -5,6 +5,10 @@ Use `@opencrane/people` for saved membership and ownership checks.
 
 ## Checking grant results
 
+For lists, use `modelAccessCheckpoint`, `modelAccessProjectionStatus` and `modelGrantRow`
+from `@opencrane/models`. [Grant progress](src/admission/access-projection.ts)
+compares table updates with a saved event position. Server checks access first.
+
 Use the [shared errors](src/admission/access-change-errors.ts) through
 `@opencrane/models`. The [grant routes](../../../apps/server/src/models/access-routes.ts)
 match the same classes for both models and tools, so an uncertain write

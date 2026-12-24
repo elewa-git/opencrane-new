@@ -14,6 +14,13 @@ See the [Models contracts](../../README.robot.md) for related topics and [test s
 
 ## Grant changes
 
+After an Owner or Admin asks to see grants or candidates, Server checks access
+and records the latest event position. [List progress](access-projection.ts)
+uses the smallest checkpoint across `members`, `groups` and `model-access`, or
+zero if a checkpoint is missing. The list shows `applying` until every table
+has reached the recorded position. Each grant compares its own position with
+the same checkpoint. The grant source is `direct`, `group` or `assistant`.
+
 [Server](../../../../../apps/server/src/models/access-routes.ts) handles both
 model and tool grants. Its error checks use the same
 [classes](access-change-errors.ts) as the operations that save them.

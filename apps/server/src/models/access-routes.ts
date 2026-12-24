@@ -10,8 +10,9 @@ import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { providerModelIdSchema } from '@opencrane/events';
 import { modelAccessCandidatesQuerySchema,
   modelAccessCandidatesResponseSchema, modelAccessResponseSchema } from '@opencrane/protocol';
-import { readModelAccessCandidates, readModelGrantRows, type Query,
-  type ModelGrantState } from '@opencrane/projections';
+import { readModelAccessCandidates, readModelGrantRows } from '@opencrane/projections';
+import { modelGrantRow as publicGrantRow, modelAccessCheckpoint as projectionCheckpoint,
+  modelAccessProjectionStatus as projectionStatus } from '@opencrane/models';
 import { z } from 'zod';
 import { writeAccess, readChange } from './access-changes.ts';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
@@ -159,32 +160,6 @@ async function readCandidates(request: FastifyRequest, reply: FastifyReply,
   return reply.send(response);
 }
 
-function sourceFor(kind: 'member' | 'team' | 'assistant') {
-  if (kind === 'member') return 'direct' as const;
-  if (kind === 'team') return 'group' as const;
-  return 'assistant' as const;
-}
-
-function publicGrantRow(row: ModelGrantState, checkpoint: number) {
-  let projection: 'current' | 'applying';
-  if (checkpoint >= row.position) {
-    projection = 'current';
-  } else {
-    projection = 'applying';
-  }
-  return {
-    granteeKind: row.granteeKind,
-    granteeId: row.granteeId,
-    displayName: row.displayName,
-    source: sourceFor(row.granteeKind),
-    state: row.state,
-    eventId: row.eventId,
-    eventTime: row.eventTime,
-    projection,
-    sequence: row.position,
-  };
-}
-
 function readErrorStatus(error: unknown) {
   if (error instanceof BadReadInput || error instanceof z.ZodError) return 400;
   if (error instanceof ProviderRefused || error instanceof MemberAccessRefused) return 403;
@@ -211,18 +186,4 @@ function readErrorBody(status: number, error: unknown) {
   if (error instanceof ChangeUnknown) return { status: 'unknown' as const };
   if (status === 503) return { status: 'unavailable' as const };
   return { status: 'refused' as const };
-}
-
-async function projectionCheckpoint(db: Query) {
-  // Use the slowest table. Show zero if a checkpoint is missing so the response stays applying.
-  const result = await db.query<{ sequence: string | number; count: number }>(
-    `SELECT MIN(sequence) AS sequence, COUNT(*)::int AS count FROM projection_checkpoints
-      WHERE name = ANY($1::text[])`, [['members', 'groups', 'model-access']]);
-  if (result.rows[0]?.count !== 3) return 0;
-  return Number(result.rows[0]?.sequence ?? 0);
-}
-
-function projectionStatus(checkpoint: number, position: number) {
-  return { content: checkpoint >= position ? 'current' as const : 'applying' as const,
-    sequence: checkpoint };
 }

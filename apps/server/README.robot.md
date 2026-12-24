@@ -2806,10 +2806,10 @@ Candidates require `kind=member|team|assistant`, accept `limit` from 1 to 100 an
 use the last returned id as the optional `after` cursor. Member choices include
 active members only. Group counts use current joined membership rows. Assistant
 choices use assistant creation events and contain no private conversation data.
-The response reports the oldest checkpoint among the member, group and model
-access tables. A lagging table is marked applying instead of being presented as
-current. Reads check authority once before loading their result; they do not keep
-a change watcher open while the result is assembled.
+After checking access, Server captures the latest event position. Both lists use
+[Models](../../libs/models/main/src/admission/access-projection.ts) to show
+whether the member, group and model access tables have all reached it. A missing
+checkpoint counts as zero. Server checks access once before loading each list.
 
 ## Bound invitation checks
 

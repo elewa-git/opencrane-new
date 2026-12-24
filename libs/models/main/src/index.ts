@@ -41,6 +41,8 @@ export { losslessJson } from '@opencrane/events/lossless-json';
 export { readEffect, readEffectChange, listEffects, resolveEffect, resolutionCommandSchema } from './budgets/settlement/reconciliation.ts';
 
 export { ChangeUnknown, TargetConflict } from './admission/access-change-errors.ts';
+export { publicGrantRow as modelGrantRow, projectionCheckpoint as modelAccessCheckpoint,
+  projectionStatus as modelAccessProjectionStatus } from './admission/access-projection.ts';
 export { commandBody as providerCommandBodySchema, readChange as readProviderChange,
   providerRow } from './selection/providers/provider-change.ts';
 export { providerCommand, providerCommandSchema, providerAuthority,
