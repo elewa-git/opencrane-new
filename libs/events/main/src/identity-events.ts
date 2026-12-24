@@ -62,7 +62,6 @@ export const identityEvents = [
     'org',
     'A new silo (customer organisation) was installed.',
     orgCreatedDataSchema,
-  siloOwnerBootstrappedDataSchema,
     { orgName: 'Acme Ltd' },
   ),
   event(
