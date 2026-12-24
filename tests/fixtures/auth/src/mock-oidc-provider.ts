@@ -1,8 +1,9 @@
 /** @file Start a loopback OpenID Connect provider for sign-in and logout tests. */
 
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { exportJWK, generateKeyPair, SignJWT, type CryptoKey, type JWK } from 'jose';
+import { sha256Hex } from '@opencrane/events/digest';
 import type {
   MockClaims,
   MockOidcOptions,
@@ -232,9 +233,9 @@ function consumeCode(provider: Provider, body: ProviderFields)
   const pending = code ? provider.codes.get(code) : undefined;
   if (!pending || pending.used || !codeVerifier || body['redirect_uri'] !== pending.redirectUri)
     return;
-  const digest = createHash('sha256');
-  digest.update(codeVerifier);
-  const expectedChallenge = digest.digest('base64url');
+  const digest = sha256Hex(codeVerifier);
+  const bytes = Buffer.from(digest, 'hex');
+  const expectedChallenge = bytes.toString('base64url');
   if (expectedChallenge !== pending.codeChallenge)
     return;
   pending.used = true;
