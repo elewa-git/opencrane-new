@@ -5,8 +5,8 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { loadPage } from '@opencrane/models/spending-effects-page';
 import { SpendingRestart } from '@opencrane/models-spending-cursors/effects';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { spendingEffectsQuerySchema, spendingEffectsResponseSchema }
-  from '@opencrane/protocol-models-spending/effects';
+import { spendingEffectsQuerySchema } from '@opencrane/protocol-models-spending/queries';
+import { spendingEffectsResponseSchema } from '@opencrane/protocol-models-spending/responses';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 

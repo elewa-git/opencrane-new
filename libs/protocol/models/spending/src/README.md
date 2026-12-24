@@ -9,9 +9,8 @@ Check all monetary amounts as whole euro cents.
 
 ## Main files
 
-- [Calls](spending.ts) check the payer, assistant and month of the reservation.
-- [Recorded changes](spending-effects.ts) check observations and resolutions for a permit.
-- [Current charges](current-effects.ts) check the latest amount and any conflict.
+- [Queries](queries.ts) check each report's filters and set the page limit.
+- [Responses](responses.ts) check each row and use the same limit for the reply.
 - [Report types](reports.types.ts) give Models the checked filters and public reply fields.
 
 ## How it connects

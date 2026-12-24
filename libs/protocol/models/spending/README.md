@@ -20,6 +20,7 @@ flowchart LR
   server["apps/server<br/>spending routes"] -.-> contracts["Protocol spending<br/>queries and rows"]
   models["Models<br/>report readers"] -.-> contracts
   cursors["Spending cursors<br/>page filters"] -.-> contracts
+  contracts -.-> values["Protocol<br/>charge states"]
   contracts -.-> zod["Zod<br/>field checks"]
 ```
 
@@ -51,7 +52,7 @@ nice -n 10 npx vitest run libs/protocol/models/spending/test
 Check a call query before asking Models for a page.
 
 ```ts
-import { spendingCallsQuerySchema } from '@opencrane/protocol-models-spending/calls';
+import { spendingCallsQuerySchema } from '@opencrane/protocol-models-spending/queries';
 
 const filters = { month: '2026-10', limit: '5' };
 const query = spendingCallsQuerySchema.parse(filters);

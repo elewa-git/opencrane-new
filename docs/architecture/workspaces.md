@@ -78,7 +78,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations-reports`, `events-decisions`, `events-people-membership`, `events-tools-approvals`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-people-updates` |
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
-| [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | None |
+| [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | `protocol` |
 | [`libs/protocol/people/groups`](../../libs/protocol/people/groups/README.md) | `protocol-people-groups` | `events`, `events-fields`, `events-people-membership` |
 | [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | None |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events` |

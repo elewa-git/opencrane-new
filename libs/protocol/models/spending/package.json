@@ -6,15 +6,15 @@
   "description": "Check the filters and public rows for three spending reports.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./calls": "./src/spending.ts",
-    "./effects": "./src/spending-effects.ts",
-    "./current": "./src/current-effects.ts",
+    "./queries": "./src/queries.ts",
+    "./responses": "./src/responses.ts",
     "./types": "./src/reports.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/protocol": "0.1.0",
     "zod": "4.6.6"
   }
 }

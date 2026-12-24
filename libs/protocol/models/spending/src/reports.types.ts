@@ -3,14 +3,11 @@
 import type { z } from 'zod';
 
 import type {
-  spendingCallsQuerySchema, spendingCallsResponseSchema,
-} from './spending.ts';
+  spendingCallsQuerySchema, spendingEffectsQuerySchema, currentEffectsQuerySchema,
+} from './queries.ts';
 import type {
-  spendingEffectsQuerySchema, spendingEffectsResponseSchema,
-} from './spending-effects.ts';
-import type {
-  currentEffectsQuerySchema, currentEffectsResponseSchema,
-} from './current-effects.ts';
+  spendingCallsResponseSchema, spendingEffectsResponseSchema, currentEffectsResponseSchema,
+} from './responses.ts';
 
 /** Use the checked query when loading calls by the month in which the reservation was made. */
 export type SpendingCallsQuery = z.infer<typeof spendingCallsQuerySchema>;

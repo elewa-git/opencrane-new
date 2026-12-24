@@ -1,14 +1,11 @@
 import { assert, it } from 'vitest';
 
 import {
-  spendingCallsQuerySchema, spendingCallsResponseSchema,
-} from '../src/spending.ts';
+  spendingCallsQuerySchema, spendingEffectsQuerySchema, currentEffectsQuerySchema,
+} from '../src/queries.ts';
 import {
-  spendingEffectsQuerySchema, spendingEffectsResponseSchema,
-} from '../src/spending-effects.ts';
-import {
-  currentEffectsQuerySchema, currentEffectsResponseSchema,
-} from '../src/current-effects.ts';
+  spendingCallsResponseSchema, spendingEffectsResponseSchema, currentEffectsResponseSchema,
+} from '../src/responses.ts';
 
 // Use examples from the reports independently of the names in the validators.
 const reportExample = {
