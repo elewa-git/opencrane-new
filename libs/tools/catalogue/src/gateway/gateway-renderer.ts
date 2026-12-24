@@ -2,20 +2,16 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdPattern } from '@opencrane/events/ids';
 import { gatewayConfigurationSchema } from '@opencrane/events';
 import { gatewayConfig, loopbackListener, mcpRoute } from '@opencrane/models/gateway';
-import type { GatewayModelRoute } from '@opencrane/models/gateway-types';
+import type { GatewayEndpoints, McpRoute } from '@opencrane/models/gateway-types';
 import { publicationDigest } from '@opencrane/models/publication';
 
 type Configuration = ReturnType<typeof gatewayConfigurationSchema.parse>;
 type Entry = Configuration['members'][number]['entry'];
 
-export type GatewayRenderSettings = GatewayModelRoute & {
-  port: number;
-  readinessPort: number;
-  decisionUrl: string;
-  issuer: string;
-  upstream?: string;
-  egressDecisionUrl?: string;
-  memoryRoute?: Parameters<typeof mcpRoute>[0];
+/** Preserve access to built-in Memory when a tool catalogue replaces the active routes. */
+export type GatewayRenderSettings = GatewayEndpoints & {
+  /** Keep the installation's private Memory connection alongside the reviewed tools. */
+  memoryRoute?: McpRoute;
 };
 
 const DECISION_HEADERS = {

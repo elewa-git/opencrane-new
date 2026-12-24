@@ -37,14 +37,8 @@ export type GatewayModelRoute =
       keyFile: string;
     };
 
-/** Give the launcher the same approved routes and settings as the running silo. */
-export type GatewaySettings = GatewayModelRoute & {
-  /** Verify this executable against the expected digest before starting it. */
-  binary: string;
-  /** Write the reviewed routes to this private configuration file. */
-  configFile: string;
-  /** Save only validated usage records for later settlement. */
-  usageFile: string;
+/** Keep startup and replacement routes on the same model and permission endpoints. */
+export type GatewayEndpoints = GatewayModelRoute & {
   /** Accept requests from agent computers on this port. */
   port: number;
   /** Check readiness on a separate local port. */
@@ -55,10 +49,24 @@ export type GatewaySettings = GatewayModelRoute & {
   issuer: string;
   /** Override the model endpoint for a local provider. */
   upstream?: string;
-  /** Install routes for the tool connections this silo has reviewed. */
-  mcpRoutes?: McpRoute[];
   /** Send requests for outside sites to the permission service when configured. */
   egressDecisionUrl?: string;
+};
+
+/** Add the tool connections available before the first catalogue publication. */
+export type GatewayRoutes = GatewayEndpoints & {
+  /** Install routes for the tool connections this silo has reviewed. */
+  mcpRoutes?: McpRoute[];
+};
+
+/** Give the launcher the same approved routes and settings as the running silo. */
+export type GatewaySettings = GatewayRoutes & {
+  /** Verify this executable against the expected digest before starting it. */
+  binary: string;
+  /** Write the reviewed routes to this private configuration file. */
+  configFile: string;
+  /** Save only validated usage records for later settlement. */
+  usageFile: string;
   /** Register the child for configuration updates before waiting for readiness. */
   onChildSpawn?: (child: ChildProcess, stop: (signal?: NodeJS.Signals) => Promise<void>) => void;
 };
