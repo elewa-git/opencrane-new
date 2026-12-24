@@ -65,12 +65,6 @@ export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
 } from './tool-publication.ts';
 
-export {
-  toolExplanationNamePattern, initialReviewAudienceSchema, type InitialReviewAudience,
-  toolAudienceSchema, toolAudienceChangeSchema, toolAudienceReferenceSchema,
-  toolAudienceStatusSchema, type ToolAudience, type ToolAudienceReference,
-} from './tool-access.ts';
-
 export { hostedAdmissionSchema } from './integrations.ts';
 export { childReviewInputSchema, childReviewResponseSchema, staleChildReviewSchema,
   childStartInputSchema, ChildRequestState, childRequestStatusSchema,

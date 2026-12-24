@@ -16,6 +16,8 @@ explanation](tool-access-explanation.store.ts) checks a person and assistant tog
 
 ## How it connects
 
+The [access checks](../../../../../libs/protocol/tools/access/README.md) read the
+grants and the original command reference before Web updates the editor.
 The [policy page](../../../src/app/features/tools/policy/README.md) chooses the audience.
 [Integration details](../../../src/app/features/tools/integrations/README.md) display access
 checks and allowed domains.

@@ -35,7 +35,7 @@ reader may do now.
 - [Add-on requests](addon-requests.ts) share [checked types](addon-requests.types.ts)
   for the member's request, the admin's decision and the public reply.
 - [Personal tool choices](../../tools/permissions/README.md) use the same check in Server and Tools.
-- [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
+- [Tool access](../../tools/access/src/README.md) checks tool audiences, changes and explanation links.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [Budget data](../../models/budgets/src/README.md) checks limits, saved charges and spending choices.
 - [Budget scope](../../../events/fields/src/budget.types.ts) identifies the payer.

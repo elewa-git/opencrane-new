@@ -15,6 +15,8 @@ the short period for which Web may keep showing the picture.
 
 ## Where it fits
 
+[Tool access](../tools/access/README.md) covers who can use a tool server.
+
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
 use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
 read chat rows. [Membership](../../events/people/membership/README.md) supplies the role check

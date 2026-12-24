@@ -10,7 +10,7 @@ import {
   toolAudienceStatusSchema,
   type ToolAudience,
   type ToolAudienceReference,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-tools-access';
 import {
   type modelAccessCommandSchema,
   modelAccessCandidatesResponseSchema,

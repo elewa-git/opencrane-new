@@ -5,7 +5,7 @@ import {
   type toolAudienceChangeSchema,
   type ToolAudience,
   type ToolAudienceReference,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-tools-access';
 import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access/types';
 import type { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';

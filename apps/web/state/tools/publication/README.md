@@ -17,6 +17,8 @@ check](publication-ready.ts) identify which result applies.
 
 ## How it connects
 
+The [audience checks](../../../../../libs/protocol/tools/access/README.md) require
+current grants before an admin confirms a first publication.
 The [integration detail store](../details/integration-detail.store.ts) follows the command. The
 [policy editor](../../../src/app/features/tools/policy/rules/README.md) supplies the
 selected modes.

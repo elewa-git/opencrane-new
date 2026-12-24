@@ -388,7 +388,7 @@ The [audience store](state/tools/access/tool-audience.store.ts) checks the origi
 permission change by ID after a lost reply. The
 [confirmation store](state/tools/publication/initial-review-confirmation.store.ts)
 checks the complete audience separately. Both use the
-[Protocol checks](../../libs/protocol/main/README.robot.md#tool-audience-and-first-review).
+[tool access checks](../../libs/protocol/tools/access/README.robot.md).
 Closing an editor cancels its own reads. A refusal clears protected details
 before notifying the containing page.
 

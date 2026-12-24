@@ -1,9 +1,10 @@
 /** @file Prepare the final checks before publishing an integration for the first time. */
 
 import { signal, type Signal } from '@angular/core';
+import type { ToolPolicy } from '@opencrane/protocol';
 import {
-  initialReviewAudienceSchema, type InitialReviewAudience, type ToolPolicy,
-} from '@opencrane/protocol';
+  initialReviewAudienceSchema, type InitialReviewAudience,
+} from '@opencrane/protocol-tools-access';
 
 /** Tie acknowledgement to the reviewed policy and its saved audience. */
 export class InitialReviewConfirmationStore {

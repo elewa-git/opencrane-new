@@ -319,21 +319,10 @@ results, registration and discovery replies before Web displays them.
 
 ## Tool audience and first review
 
-[Tool access](src/tool-access.ts) defines separate checks for audience
-editing and confirmation. The editor can show up to 100 grants, including
-permission changes still applying. A saved reference holds only the original
-command ID and action. A receipt identifies the server, command and operation.
-
-First publication needs current content and permissions. Each grant carries
-a current permission result and a recognised membership status or null.
-This check has no limit of 100 grants. The
-[confirmation store](../../../apps/web/state/tools/publication/initial-review-confirmation.store.ts)
-also requires a complete reply for this server before accepting confirmation.
-
-A tool name in an explanation link contains 1 to 100 ASCII letters, digits,
-underscores, full stops or hyphens. The [reply](../people/inventory/src/member-inventory.ts)
-can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
-check these name limits and the different audience rules.
+[Tool access](../tools/access/README.robot.md) checks the original permission
+command and the grant list needed to confirm a first publication.
+[Integration facts](src/integrations.ts) use the same recipient choices as
+[model access](../models/access/README.md).
 
 ## Tool publication
 

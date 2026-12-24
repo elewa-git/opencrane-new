@@ -1,7 +1,7 @@
 /** @file Load a tool permission explanation for one requester and assistant. */
 
 import { signal, type Signal } from '@angular/core';
-import { toolExplanationNamePattern } from '@opencrane/protocol';
+import { toolExplanationNamePattern } from '@opencrane/protocol-tools-access';
 import {
   toolAccessExplanationSchema,
 } from '@opencrane/protocol-people-inventory';

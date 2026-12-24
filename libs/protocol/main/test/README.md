@@ -27,7 +27,7 @@ optional fields appear.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
 - [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
-- [`tool-access.test.ts`](tool-access.test.ts) checks audience limits and permission receipts.
+- [Tool access tests](../../tools/access/test/README.md) check audience limits and permission receipts.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,
