@@ -37,6 +37,7 @@ progress. Other cases exercise the server's connection to a computer.
   saved fact. The test checks refusal after revocation and the organisation's spending.
 - [bridge-replay.test.ts](bridge-replay.test.ts) checks what happens after reconnecting.
 - [Report batches](report-batch.test.ts) check which pieces of an assistant reply can be saved together.
+- [Computer reports](report-events.test.ts) check each message against its saved event definition.
 - [Support](support/README.md) sets up identities, services and controlled failures.
 
 ## How it connects
