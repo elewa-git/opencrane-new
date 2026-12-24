@@ -1,7 +1,8 @@
 /** @file Describe files entering a Computer and scanner results leaving its workspace. */
 
 /** Metadata that describes the completed file expected by the receiver. */
-export interface WorkspaceFile {
+export interface WorkspaceFile
+{
   /** Conversation that owns the upload. */
   conversationId: string;
   /** Identity assigned to the transferred file. */

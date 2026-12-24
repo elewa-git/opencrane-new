@@ -5,54 +5,68 @@ import { workspaceProcess } from './files.ts';
 import type { Artifact } from './metadata/files.types.ts';
 
 /** Capture a bounded set of file identities and signatures before execution. */
-export async function artifactSnapshot() {
+export async function artifactSnapshot()
+{
   const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', '--snapshot'];
   const result = await workspaceProcess(args, Buffer.alloc(0));
-  if (result.exitCode !== 0) throw new Error('Artifact snapshot unavailable');
+  if (result.exitCode !== 0)
+    throw new Error('Artifact snapshot unavailable');
   const value = record(JSON.parse(result.output.toString()) as unknown);
   const snapshot: Record<string, string> = {};
   const entries = Object.entries(value);
-  if (entries.length > 128) throw new Error('Invalid artifact snapshot');
+  if (entries.length > 128)
+    throw new Error('Invalid artifact snapshot');
   for (const [id, signature] of entries) {
     if (!/^[a-f0-9]{64}$/u.test(id) || typeof signature !== 'string'
-  || !/^[a-f0-9]{64}$/u.test(signature)) throw new Error('Invalid artifact snapshot');
+  || !/^[a-f0-9]{64}$/u.test(signature))
+      throw new Error('Invalid artifact snapshot');
     snapshot[id] = signature;
   }
   return snapshot;
 }
 
 /** Check which files changed since the supplied snapshot. */
-export async function artifactList(before: Record<string, string>) {
+export async function artifactList(before: Record<string, string>)
+{
   const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace'];
   const input = Buffer.from(`${JSON.stringify(before)}\n`);
   const result = await workspaceProcess(args, input);
-  if (result.exitCode !== 0) throw new Error('Artifact list unavailable');
+  if (result.exitCode !== 0)
+    throw new Error('Artifact list unavailable');
   return parseArtifacts(JSON.parse(result.output.toString()) as unknown);
 }
 
 /** Read one portion of a workspace file after validating its identity and offset. */
-export async function readArtifact(id: string, offset: number) {
+export async function readArtifact(id: string, offset: number)
+{
   if (!/^[a-f0-9]{64}$/u.test(id) || !Number.isSafeInteger(offset) || offset < 0
-    || offset >= 20 * 1024 * 1024) throw new Error('Artifact read refused');
+    || offset >= 20 * 1024 * 1024)
+    throw new Error('Artifact read refused');
   const args = ['/opt/python/bin/python', '/app/src/files/artifacts.py', '/workspace', id, String(offset)];
   const result = await workspaceProcess(args, Buffer.alloc(0));
-  if (result.exitCode !== 0) throw new Error('Artifact read unavailable');
+  if (result.exitCode !== 0)
+    throw new Error('Artifact read unavailable');
   return result.output;
 }
 
 /** Require a bounded list of scanner results. */
-export function parseArtifacts(value: unknown): Artifact[] {
-  if (!Array.isArray(value) || value.length > 17) throw new Error('Invalid artifacts');
+export function parseArtifacts(value: unknown): Artifact[]
+{
+  if (!Array.isArray(value) || value.length > 17)
+    throw new Error('Invalid artifacts');
   return value.map(parseArtifact);
 }
 
 /** Check one file descriptor or refusal before it leaves the workspace. */
-function parseArtifact(value: unknown): Artifact {
+function parseArtifact(value: unknown): Artifact
+{
   const file = record(value);
   const id = file['id'];
-  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/u.test(id)) throw new Error('Invalid artifact');
+  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/u.test(id))
+    throw new Error('Invalid artifact');
   const reason = file['reason'];
-  if (typeof reason === 'string' && /^[a-z_]{1,40}$/u.test(reason)) return { id, reason };
+  if (typeof reason === 'string' && /^[a-z_]{1,40}$/u.test(reason))
+    return { id, reason };
   const name = file['name'];
   const size = file['size'];
   const sha256 = file['sha256'];

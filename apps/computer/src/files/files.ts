@@ -8,7 +8,8 @@ import { record } from '../codex/http.ts';
 import type { WorkspaceFile } from './metadata/files.types.ts';
 
 /** Check the metadata before accepting any chunks. */
-function metadata(value: Record<string, unknown>): WorkspaceFile {
+function metadata(value: Record<string, unknown>): WorkspaceFile
+{
   const conversationId = value['conversationId'];
   const fileId = value['fileId'];
   const name = value['name'];
@@ -29,21 +30,24 @@ function metadata(value: Record<string, unknown>): WorkspaceFile {
 /** Assemble one bounded file transfer at a time. */
 export function filePackets(
   receive: (file: WorkspaceFile, bytes: Buffer) => Promise<void | 'kept_existing'>,
-) {
+)
+{
   let file: WorkspaceFile | undefined;
   let parts: Buffer[] = [];
   let size = 0;
   let busy = false;
 
   /** Open a transfer with checked identity and size. */
-  function beginFile(input: Record<string, unknown>) {
+  function beginFile(input: Record<string, unknown>)
+  {
     file = metadata(input);
     parts = [];
     size = 0;
   }
 
   /** Keep only the next chunk for the active file. */
-  function appendChunk(input: Record<string, unknown>, currentFile: WorkspaceFile) {
+  function appendChunk(input: Record<string, unknown>, currentFile: WorkspaceFile)
+  {
     if (input['offset'] !== size || typeof input['bytes'] !== 'string'
       || input['bytes'].length > 88_000) {
       throw new Error('Invalid chunk');
@@ -57,7 +61,8 @@ export function filePackets(
   }
 
   /** Verify the completed bytes before handing them to the receiver. */
-  async function finishFile(currentFile: WorkspaceFile) {
+  async function finishFile(currentFile: WorkspaceFile)
+  {
     if (size !== currentFile.size) {
       throw new Error('Incomplete file');
     }
@@ -83,7 +88,8 @@ export function filePackets(
   }
 
   /** Handle the next packet and return the transfer result. */
-  return async function receivePacket(input: Record<string, unknown>) {
+  return async function receivePacket(input: Record<string, unknown>)
+  {
     if (busy) {
       throw new Error('File delivery busy');
     }
@@ -107,7 +113,8 @@ export function filePackets(
 }
 
 /** Use the socket-denied tools executor: the Codex UID cannot write workspace files. */
-export async function receiveFile(file: WorkspaceFile, bytes: Buffer) {
+export async function receiveFile(file: WorkspaceFile, bytes: Buffer)
+{
   const result = await workspaceProcess(
     ['/opt/python/bin/python', '/app/src/files/receive-file.py', JSON.stringify(file)],
     bytes,
@@ -121,22 +128,26 @@ export async function receiveFile(file: WorkspaceFile, bytes: Buffer) {
   return;
 }
 
-interface PendingCall {
+interface PendingCall
+{
   resolve(value: unknown): void;
   reject(error: Error): void;
 }
 
 /** Fail all outstanding calls if their executor disappears. */
-function rejectPendingCalls(pending: Map<number, PendingCall>) {
+function rejectPendingCalls(pending: Map<number, PendingCall>)
+{
   for (const call of pending.values()) {
     call.reject(new Error('Workspace executor unavailable'));
   }
 }
 
 /** Build a response reader for this connection's pending requests. */
-function createResponseHandler(pending: Map<number, PendingCall>) {
+function createResponseHandler(pending: Map<number, PendingCall>)
+{
   /** Resolve or reject the matching executor call. */
-  return function handleResponseLine(line: string) {
+  return function handleResponseLine(line: string)
+  {
     const message = record(JSON.parse(line) as unknown);
     const id = message['id'];
     if (typeof id !== 'number') {
@@ -156,13 +167,16 @@ function createResponseHandler(pending: Map<number, PendingCall>) {
 }
 
 /** Associate outgoing executor requests with their responses. */
-function createRpc(socket: ReturnType<typeof connect>, pending: Map<number, PendingCall>) {
+function createRpc(socket: ReturnType<typeof connect>, pending: Map<number, PendingCall>)
+{
   let nextId = 0;
   /** Send a numbered operation and await its reply. */
-  return function rpc(method: string, params: Record<string, unknown>) {
+  return function rpc(method: string, params: Record<string, unknown>)
+  {
     const id = ++nextId;
     /** Register the pending call before sending its arguments. */
-    function sendRequest(resolve: (value: unknown) => void, reject: (error: Error) => void) {
+    function sendRequest(resolve: (value: unknown) => void, reject: (error: Error) => void)
+    {
       pending.set(id, { resolve, reject });
       const request = { id, method, params };
       socket.write(`${JSON.stringify(request)}\n`);
@@ -173,7 +187,8 @@ function createRpc(socket: ReturnType<typeof connect>, pending: Map<number, Pend
 
 /** Send a bounded portion of the process input. */
 function writeChunk(rpc: ReturnType<typeof createRpc>, processId: string,
-  offset: number, bytes: Buffer) {
+  offset: number, bytes: Buffer)
+{
   const chunkEnd = offset + 64 * 1024;
   const chunkBytes = bytes.subarray(offset, chunkEnd);
   const encodedChunk = chunkBytes.toString('base64');
@@ -186,7 +201,8 @@ function writeChunk(rpc: ReturnType<typeof createRpc>, processId: string,
 }
 
 /** Write all input in order and finish the stream. */
-async function sendInput(rpc: ReturnType<typeof createRpc>, processId: string, bytes: Buffer) {
+async function sendInput(rpc: ReturnType<typeof createRpc>, processId: string, bytes: Buffer)
+{
   for (let offset = 0; offset < bytes.length; offset += 64 * 1024) {
     const response = record(await writeChunk(rpc, processId, offset, bytes));
     if (response['status'] !== 'accepted') {
@@ -196,7 +212,8 @@ async function sendInput(rpc: ReturnType<typeof createRpc>, processId: string, b
 }
 
 /** Read process output until the executor confirms completion. */
-async function readOutput(rpc: ReturnType<typeof createRpc>, processId: string) {
+async function readOutput(rpc: ReturnType<typeof createRpc>, processId: string)
+{
   let afterSeq: number | null = null;
   let length = 0;
   const output: Buffer[] = [];
@@ -237,7 +254,8 @@ async function readOutput(rpc: ReturnType<typeof createRpc>, processId: string) 
 }
 
 /** Run a file operation as the workspace user and collect its output. */
-export async function workspaceProcess(argv: string[], bytes: Buffer) {
+export async function workspaceProcess(argv: string[], bytes: Buffer)
+{
   const socket = connect('/run/executor/exec.sock');
   const lines = createInterface({ input: socket });
   const pending = new Map<number, PendingCall>();
@@ -246,12 +264,14 @@ export async function workspaceProcess(argv: string[], bytes: Buffer) {
   const timeout = setTimeout(destroySocketForTimeout, 80_000);
 
   /** Close the executor connection if the operation exceeds its deadline. */
-  function destroySocketForTimeout() {
+  function destroySocketForTimeout()
+  {
     socket.destroy(new Error('Workspace delivery timed out'));
   }
 
   /** Release waiting callers when the executor socket closes. */
-  function rejectCalls() {
+  function rejectCalls()
+  {
     rejectPendingCalls(pending);
   }
 
