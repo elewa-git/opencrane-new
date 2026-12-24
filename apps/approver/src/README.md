@@ -9,6 +9,7 @@ budget leader stops the current process.
 
 ## Main files
 
+[main.types.ts](main.types.ts) describes which silo credentials and services the caller supplies.
 [main.ts](main.ts) binds the port and returns a private address and a close function.
 
 ## How it connects
