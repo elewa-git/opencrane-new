@@ -558,9 +558,9 @@ already prepares its NATS stream before creating the fixture.
 
 `test/recovery-stop.test.ts` checks restart recovery with the real journal, runner,
 report writer and browser transcript. Other integration tests use the computer and
-operator test helpers. The demo tool tests use `test/inventory.ts` to check their
-public catalogue with the real inventory parser. Tests cannot import another
-application’s source directly.
+operator test helpers. The demo tool and development stack tests read the
+[public catalogue](../../libs/tools/catalogue/src/inventory.ts) directly.
+Tests cannot import another application’s source directly.
 
 `test/write-routes.test.ts` records routes through Fastify's `onRoute` hook and
 waits for `ready()` to include routes declared inside plugins. It calls the same

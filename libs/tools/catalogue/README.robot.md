@@ -267,7 +267,9 @@ qualification is NOT RUN. The approval journey prints SKIP until rows 4, 5 and 1
 
 ## Reviewing a catalogue
 
-[discoverInventory](src/inventory.ts) checks at most ten pages. The first request
+Import [discoverInventory](src/inventory.ts) from `@opencrane/tools-catalogue/inventory`
+and [remoteRequest](src/remote.ts) from `@opencrane/tools-catalogue/remote` for
+a remote catalogue. The reader checks at most ten pages. The first request
 sets the start for every expiry, capped at five minutes. Repeated cursors,
 duplicate accepted names or an oversized inventory fail the request.
 [Reply checks](src/inventory.validator.ts) use the saved cost and review rules.
