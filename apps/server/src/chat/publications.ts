@@ -10,6 +10,7 @@ import { childResultPublishedDataSchema, chatIdSchema } from '@opencrane/events'
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { chatAccess, conversationParticipation, isChatRefused, ChatRefused } from '@opencrane/conversations/access';
+import type { ParticipationOptions } from '@opencrane/conversations';
 import type { ChatOptions } from './options.ts';
 import { inheritedChildSubjects } from '@opencrane/conversations';
 import { chatHistory } from '@opencrane/conversations/commands';
@@ -65,7 +66,7 @@ function verify(secret: string, review: string) {
     throw new ChatRefused();
   }
 }
-async function load(options: ChatOptions, memberId: string, child: string) {
+async function load(options: ParticipationOptions, memberId: string, child: string) {
   const access = await conversationParticipation(options, memberId, child);
   if (!('contextKind' in access.created)) throw new ChatRefused();
   const origin = access.created.origin;
@@ -76,7 +77,7 @@ async function load(options: ChatOptions, memberId: string, child: string) {
   return { access, origin, parentRows, childRows, child };
 }
 type Loaded = Awaited<ReturnType<typeof load>>;
-async function check(options: ChatOptions, memberId: string, loaded: Loaded,
+async function check(options: ParticipationOptions, memberId: string, loaded: Loaded,
   deadline = performance.now() + 2000, retry = false) {
   await chatAccess(options, { memberId, conversationId: loaded.child, deadline });
   const parent = await chatAccess(options, { memberId,
@@ -125,7 +126,7 @@ function result(loaded: Loaded, selection: Pick<Binding, 'publicationKind' | 're
   if (!shared || completed !== needsCompletion) throw new PublicationConflict('review_stale');
   return { resultEventId: selected.event.id, resultPosition: selected.sequence, turnId: fields.turnId };
 }
-async function review(options: ChatOptions, memberId: string, loaded: Loaded,
+async function review(options: ParticipationOptions, memberId: string, loaded: Loaded,
   value: unknown, secret: string) {
   const input = reviewInput.parse(value);
   const parent = await check(options, memberId, loaded);
@@ -140,7 +141,7 @@ async function review(options: ChatOptions, memberId: string, loaded: Loaded,
     parentConversationId: binding.parentConversationId, audience: parent.participantIds,
     publishedBy: memberId, review: sign(secret, binding), expiresAt };
 }
-function verifySaved(row: StoredEvent, options: ChatOptions, binding: Binding,
+function verifySaved(row: StoredEvent, options: ParticipationOptions, binding: Binding,
   input: z.infer<typeof publishInput>) {
   const event = row.event;
   const parsed = childResultPublishedDataSchema.safeParse(event.data);
@@ -172,7 +173,7 @@ function streamPosition(rows: StoredEvent[], subject: string) {
   }
   return position;
 }
-async function refreshHistory(options: ChatOptions, rows: StoredEvent[], subject: string,
+async function refreshHistory(options: ParticipationOptions, rows: StoredEvent[], subject: string,
   deadline: number) {
   const position = streamPosition(rows, subject);
   const laterRows = options.store.readStream(subject, position + 1, deadline);
@@ -181,7 +182,7 @@ async function refreshHistory(options: ChatOptions, rows: StoredEvent[], subject
     rows.push(row);
   }
 }
-async function publish(options: ChatOptions, memberId: string, loaded: Loaded,
+async function publish(options: ParticipationOptions, memberId: string, loaded: Loaded,
   value: unknown, secret: string) {
   const input = publishInput.parse(value);
   const binding = verify(secret, input.review);
@@ -209,7 +210,7 @@ async function publish(options: ChatOptions, memberId: string, loaded: Loaded,
   }
   throw new Error('Publication unavailable');
 }
-async function appendPublication(options: ChatOptions, memberId: string, loaded: Loaded,
+async function appendPublication(options: ParticipationOptions, memberId: string, loaded: Loaded,
   binding: Binding, input: z.infer<typeof publishInput>, expectedGlobalSequence: number,
   deadline: number) {
   const selected = currentResult(loaded, binding, input.text);
