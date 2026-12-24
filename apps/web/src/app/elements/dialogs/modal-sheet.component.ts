@@ -8,7 +8,7 @@ import { DogEar, PaperSurface } from '../appearance/paper';
 @Component({
   selector: 'oc-modal-sheet',
   imports: [Overlay, DogEar, PaperSurface],
-  templateUrl: './overlay-panel.html',
+  templateUrl: './overlay-panel.component.html',
   styleUrls: ['./overlay/overlay.css', './modal-sheet.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
