@@ -46,8 +46,8 @@ import {
   providerModelIdSchema,
 } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { models, providerAuthority, ProviderConflict, ProviderRefused }
-  from '@opencrane/models';
+import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
+import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
@@ -137,6 +137,8 @@ function acceptModel()
 test('keeps the six model grant reads with one handler and the original Models errors', acceptModel);
 
 const modelChanges = [
+  ['the retired pricing import', admin, handler.replace('@opencrane/models-pricing', '@opencrane/models')],
+  ['a different pricing source', admin, handler.replace('models-pricing', 'other-pricing')],
   ['a retained Server file', server, 'export {};'],
   ['a changed role', admin, handler.replace("'admin'", "'member'")],
   ['a changed deadline', admin, handler.replace('1, deadline', '1, later')],
