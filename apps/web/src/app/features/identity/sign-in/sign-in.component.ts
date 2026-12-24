@@ -5,8 +5,8 @@ import {
 import { NAVIGATE } from '../../../core/navigate';
 import { organisationName } from '../../../core/organisation-name';
 import { SignOutComponent } from '../../../elements/sign-out.component';
-import { SignInPath } from '../../../../../state/identity/sign-in.types';
-import { SignInStore } from '../../../../../state/identity/sign-in.store';
+import { SignInPath } from '../../../../../state/identity/sign-in/sign-in.types';
+import { SignInStore } from '../../../../../state/identity/sign-in/sign-in.store';
 import { DogEar, PaperSurface } from '../../../elements/paper';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 

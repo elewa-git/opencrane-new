@@ -384,6 +384,10 @@ its full configuration, including the two shared-assistant modes and payer misma
 
 ## Verification and dependencies
 
+Read organisation, invitation, acceptance, role, removal and team payloads directly from
+[`@opencrane/events-people-membership`](../people/membership/README.robot.md).
+[Identity events](src/identity-events.ts) connects those checks to the registry.
+
 `member.invited` and `member.joined` accept optional
 `personalAssistant: provision|none`. Missing fields remain valid for older events.
 The server supplies `provision` when accepting an older invitation. Bootstrap
@@ -1082,6 +1086,7 @@ matching running memory-free turn while the takeover gate remains open.
 Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.
 The validator in that module checks both values when reading a saved dispatch.
 
+The [dispatch contracts](src/tool-dispatch.ts) validate the start and the outcome.
 `tool.dispatch_started.adapter` optionally identifies `remote_https`; older records still
 parse. `tool.dispatch_recorded.adapter` is a strict binding containing `decisionId`,
 `startId`, `connectionId`, `generation`, `recordDigest` and `reviewRevision`. The envelope

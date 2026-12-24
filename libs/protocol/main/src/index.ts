@@ -47,7 +47,6 @@ export {
   type ComputerState,
   type MemoryAdmission,
   chatColleaguesSchema,
-  chatAppendReceiptSchema,
   chatChangeSchema,
   chatMessageRefusalSchema,
   savedChatMessageSchema,
@@ -62,7 +61,6 @@ export {
 export {
   readSavedToolPolicy, toolPolicySchema, toolPolicyReplySchema, type ToolPolicy, type ToolModeCommand,
 } from './integrations.ts';
-export { appendReceiptSchema, fileUploadReceiptSchema } from './append-receipt.ts';
 export {
   isReadyPublication, toolPublicationStatusSchema, toolPublicationCommandSchema,
 } from './tool-publication.ts';
@@ -209,7 +207,7 @@ export type {
 } from './addon-requests.types.ts';
 
 export { memberBudgetSchema, type MemberBudget } from './member-budget.ts';
-export { personalToolPermissionsSchema, personalToolChoiceSchema, personalToolChoiceReceiptSchema,
+export { personalToolPermissionsSchema, personalToolChoiceSchema,
   type PersonalToolPermission } from './tool-permissions.ts';
 export type { PersonalToolChoice } from './tool-permissions.types.ts';
 export { egressDomainsSchema, egressDomainsCommandSchema, egressDomainsStateSchema }

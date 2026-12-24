@@ -1,10 +1,11 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  appendReceiptSchema, toolPublicationStatusSchema, type toolPublicationCommandSchema,
+  toolPublicationStatusSchema, type toolPublicationCommandSchema,
   integrationsResponseSchema, isReadyPublication, toolPolicySchema,
   type IntegrationRow, type ToolPolicy,
 } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { canReviewUnpublished } from './tool-policy-choices';
 import { isOlderPublication, publicationRecordSchema } from './publication-ready';
 import { readStoredPublication, removeStoredPublication, storePublication }

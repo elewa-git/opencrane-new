@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
 import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
-import { chatAppendReceiptSchema } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
@@ -1050,7 +1050,7 @@ async function browserFollowUp() {
     const messageRequest = { method: 'POST' as const, url, headers, payload };
     const posted = await app.inject(messageRequest);
     expect(posted.statusCode, posted.body).toBe(200);
-    const result = chatAppendReceiptSchema.parse(posted.json());
+    const result = appendReceiptSchema.parse(posted.json());
     expect(result).toMatchObject({ status: 'appended' });
     return payload.id;
   } finally {

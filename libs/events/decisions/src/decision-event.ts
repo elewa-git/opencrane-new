@@ -3,6 +3,8 @@
 export const DecisionEventType = {
   /** Keep the outcome checked before an assistant can proceed. */
   Recorded: 'decision.recorded',
+  /** Mark a used permit before the gateway sends the call. This does not prove delivery. */
+  ToolDispatchStarted: 'tool.dispatch_started',
   /** Identify the saved outcome of a tool dispatch. */
   ToolDispatchRecorded: 'tool.dispatch_recorded',
 } as const;

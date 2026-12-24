@@ -6,8 +6,8 @@ connections. This package starts no service.
 
 ## Approvals
 
-[Approvals](../approvals/README.robot.md) provides `readOriginalCallStatus`
-and the `RetainedCall` reply type to Server. A status result never starts a
+Server imports `readOriginalCallStatus` and the `RetainedCall` reply type
+directly from [Approvals](../approvals/README.robot.md). A status result never starts a
 second call. Models still owns approval decisions and saved retry requests.
 
 ## Catalogue

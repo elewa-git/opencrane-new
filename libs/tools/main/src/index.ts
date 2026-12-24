@@ -1,4 +1,4 @@
-/** @file Expose the tool registration, account and approval operations used by Server and Ops. */
+/** @file Expose the tool registration and account operations used by Server and Ops. */
 export { gatewayDelivery } from '@opencrane/tools-catalogue';
 export { renderGatewayConfiguration, type GatewayRenderSettings }
   from '@opencrane/tools-catalogue';
@@ -48,4 +48,3 @@ export { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
 export { registerHosted, hostedRegistrationChange } from '@opencrane/tools-catalogue';
 export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
   from '@opencrane/tools-catalogue';
-export { readOriginalCallStatus, type RetainedCall } from '@opencrane/tools-approvals';

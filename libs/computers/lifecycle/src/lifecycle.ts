@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { IssuedToken, tokenIssuer } from '@opencrane/auth';
 import { readBeforeDeadline, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { memberJoinedDataSchema } from '@opencrane/events';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { computerActivity } from './computer-activity.ts';

@@ -1,14 +1,12 @@
-import type { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { memberJoinedDataSchema } from '@opencrane/events';
+import type { MemberJoinedData } from '@opencrane/events-people-membership/types';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';
 import type { memberAuthorisation } from '@opencrane/authz';
 import type { Query } from '@opencrane/projections';
 
-type MemberData = z.infer<typeof memberJoinedDataSchema>;
-export type TestMember = Pick<MemberData, 'memberId' | 'role'> &
-  Partial<Pick<MemberData, 'email' | 'displayName'>>;
+export type TestMember = Pick<MemberJoinedData, 'memberId' | 'role'> &
+  Partial<Pick<MemberJoinedData, 'email' | 'displayName'>>;
 
 export interface JoinMembersOptions {
   store: EventStore;

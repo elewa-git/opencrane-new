@@ -16,7 +16,7 @@ This folder lets someone watch the assistant's [computer](../../../../../../../G
 | --- | --- |
 | `live-view.component.ts`, `live-view.component.html`, `live-view.component.css` | Open the viewing dialog and show connection and screenshot status. |
 | [Viewing store](../../../../../state/computers/live-view/README.md) | Checks the ticket, opens the socket and manages permission to show images. |
-| `viewer.ts`, `novnc.d.ts` | Load noVNC, the desktop display library, and describe its browser interface. |
+| [Desktop viewer](viewer/README.md) | Load noVNC, the desktop display library, and describe its browser interface. |
 
 ## How it connects
 
@@ -32,5 +32,5 @@ Browse [all website pages and shared controls](../../../README.md).
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/computers/live-view/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/computers/live-view/**/*.spec.ts'
 ```

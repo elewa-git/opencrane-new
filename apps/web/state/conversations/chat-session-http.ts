@@ -1,12 +1,13 @@
 import { z } from 'zod';
 
 import {
-  chatAppendReceiptSchema, chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
+  chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
   savedChatMessageSchema, type ChatContext,
 } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
-import { retryRead } from '../connection/read-retry';
+import { retryRead } from '../connection/reads/read-retry';
 import { ChatSendFailure, type ChatCommand, type SendFailure } from './chat-session-http.types';
 import type { PendingChatMessage } from './pending-message.types';
 
@@ -121,7 +122,7 @@ export async function requestChat<T>(
 /** A successful write needs a saved sequence even when the screen discards the receipt. */
 export async function postChat(path: string, body: ChatCommand, personalPlan = false): Promise<void>
 {
-  await requestChat(path, chatAppendReceiptSchema, body, personalPlan);
+  await requestChat(path, appendReceiptSchema, body, personalPlan);
 }
 
 /** Read a bounded history page that confirms access to the requested conversation. */

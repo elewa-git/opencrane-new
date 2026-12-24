@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { type RetainedCall } from '@opencrane/tools';
+import type { RetainedCall } from '@opencrane/tools-approvals/types';
 import { envelope, history } from '@opencrane/event-store';
 import { messagePostedDataSchema, type MessagePostedData } from '@opencrane/events';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';

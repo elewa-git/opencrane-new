@@ -17,7 +17,7 @@ app. People can open ChatGPT to check their usage if a reading is missing.
 
 ## Where it fits
 
-The [Account page](account-screen.component.ts) opens a [store for each visit](../../../../state/account/README.md).
+The [Account page](profile/account-screen.component.ts) opens a [store for each visit](../../../../state/account/README.md).
 It checks the signed-in identity before opening the [budget and ChatGPT controls](elements/README.md).
 The menu links to the apps the organisation has added.
 People can search by name, connect an account, choose which assistants may use it, save Ask

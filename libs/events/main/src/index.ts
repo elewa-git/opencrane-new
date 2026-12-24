@@ -2,15 +2,12 @@ export { personalToolRequestSchema } from './decision-events.ts';
 
 export {
   effectObservedDataSchema,
-  memberJoinedDataSchema,
   messagePostedDataSchema,
   type EffectObservedData,
-  type MemberJoinedData,
   type MessagePostedData,
 } from './examples.ts';
 
-export { memberInvitedDataSchema, memberRoleChangedDataSchema, memberRemovedDataSchema,
-  grantRevokedDataSchema } from './data.ts';
+export { grantRevokedDataSchema } from './data.ts';
 
 export { budgetCeilingSetDataSchema, decisionRecordedDataSchema } from './data.ts';
 
@@ -44,7 +41,7 @@ export { conversationEventId, chatIdSchema, groupConversationCommandSchema } fro
 export { providerTurnBindingSchema, optionalProviderTurnBindingSchema } from './turn-binding.ts';
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
-export { grantGivenDataSchema, teamCreatedDataSchema } from './data.ts';
+export { grantGivenDataSchema } from './data.ts';
 export { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
   from './conversation.ts';
 export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';

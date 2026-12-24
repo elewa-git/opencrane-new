@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { Pool } from 'pg';
 import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events';
+import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { parseEventByType } from '@opencrane/events/parse';
 import { memberAuthorisation } from '@opencrane/authz';
 import { currentMembership, seedDevelopmentOwnership } from '@opencrane/people';

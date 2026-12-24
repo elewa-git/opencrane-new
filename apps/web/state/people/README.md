@@ -52,7 +52,7 @@ refused appointment. A receipt with the wrong event data remains unconfirmed.
 [Protocol](../../../../libs/protocol/main/README.robot.md#member-reads) checks
 the public replies. [Server](../../../server/src/members/README.md) decides
 what the caller may see or change. When the page closes, its cancellation
-signal stops any [wait for another read](../connection/read-retry.ts).
+signal stops any [wait for another read](../connection/reads/read-retry.ts).
 Both the member and tool pages use the [same types](members/members.types.ts) to
 show where access came from and whether the service could check it.
 Member and group details also share the same five read states. A missing

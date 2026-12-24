@@ -1,0 +1,27 @@
+# Waiting for a saved change
+
+After a command succeeds, its result can take a moment to appear in a
+list. The website may read that list again without repeating the command.
+
+## What it is responsible for
+
+Space out the reads. Stop when the page closes, the deadline expires or
+the caller accepts the reply. Let each feature decide which replies allow another read.
+
+## Main files
+
+[Read retries](read-retry.ts) use a single deadline across all attempts.
+The same file provides a cancellable wait for features that manage their own reads.
+
+## How it connects
+
+[Conversation reads](../../conversations/direct/chat-api.ts) and
+[member search](../../people/members/search/member-search-api.ts) decide whether
+to retry. [Group changes](../../people/groups/requests/groups-api.ts) wait
+between their own checks. The [connection service](../websocket.service.ts)
+handles live updates separately.
+
+## How to run or test it
+
+Use the [connection checks](../README.md#how-to-run-or-test-it).
+The [wait tests](read-retry.spec.ts) cover the delay and cancellation.

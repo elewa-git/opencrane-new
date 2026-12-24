@@ -9,13 +9,14 @@ reached the service and whether the same call can still be retried.
 
 ## Main files
 
-- [index.ts](index.ts) exports the reader and the computer reply and callback types.
+- [requests.types.ts](requests.types.ts) describes the settings and the live computer reply.
 - [requests.ts](requests.ts) checks the audit index against saved events, includes
   newer requests and asks about waiting calls through the
   [callback](requests.types.ts) that Server supplies.
 - [waiting.ts](waiting.ts) matches a waiting call and checks the proof for a retry.
 - [original-call-status.ts](original-call-status.ts) matches the decision,
   recorded outcome and computer before reporting that a retry is possible.
+  Both readers use `provedUnsent` to recognise a refusal before the tool ran.
 
 ## How it connects
 

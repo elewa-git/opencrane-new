@@ -1,0 +1,107 @@
+@let current = store.state();
+<section class="account">
+  <header class="page-heading">
+    <h1 #accountHeading tabindex="-1">Account</h1>
+    <p>Your sign-in details, organisation membership and personal assistant.</p>
+  </header>
+  <p class="sr-only" role="status" aria-live="polite">{{ store.message() }}.</p>
+  <div [attr.aria-busy]="current.kind === stages.Loading ? 'true' : null">
+    @if (current.kind === stages.Loading) {
+      <oc-shared-state [kind]="notices.Checking" [message]="store.message()" [showAction]="false" />
+    } @else if (current.kind === stages.SignedOut) {
+      <oc-shared-state [kind]="notices.AccessChanged" [message]="store.message()" [showAction]="false" />
+      <a class="account-link" href="/">Sign in again</a>
+    } @else if (current.kind === stages.Refused) {
+      <oc-shared-state [kind]="notices.AccessChanged" [message]="store.message()"
+        detail="Ask an owner or admin in your organisation to check your membership."
+        [showAction]="false" />
+    } @else if (current.kind === stages.Failed) {
+      <oc-shared-state [kind]="notices.Failed" [message]="store.message()"
+        [safeToRetry]="true" (action)="store.retryAccount(returnFocus)" />
+    } @else if (current.kind === stages.Ready) {
+      <div class="account-details">
+        <section class="card">
+          <h2>Sign-in details</h2>
+          <p class="muted">Read-only. Name and email come from your identity provider.</p>
+          <dl>
+            <div>
+              <dt>Name</dt>
+              <dd class="profile-name">{{ displayValue(current.details.name) }}</dd>
+            </div>
+            <div>
+              <dt>Email</dt>
+              <dd class="profile-email">{{ displayValue(current.details.email) }}</dd>
+            </div>
+            <div>
+              <dt>Identity provider</dt>
+              <dd class="profile-provider">{{ current.details.provider }}</dd>
+            </div>
+          </dl>
+        </section>
+        <section class="card">
+          <h2>Organisation membership</h2>
+          <p class="muted">Your current role and groups. Read-only.</p>
+          <dl>
+            <div>
+              <dt>Organisation</dt>
+              <dd class="membership-org">{{ orgName }}</dd>
+            </div>
+            <div>
+              <dt>Role</dt>
+              <dd class="membership-role">{{ roleLabels[current.details.role] }}</dd>
+            </div>
+            <div>
+              <dt>Groups</dt>
+              <dd>
+                @if (current.details.groups === null) {
+                  Group memberships are updating
+                } @else if (current.details.groups.length) {
+                  <ul class="groups" role="list">
+                    @for (group of current.details.groups; track $index) {
+                      <li>
+                        {{ group.name }}
+                        <span class="muted">
+                          {{ group.membershipSource === membershipSource.local
+                            ? 'Assigned in OpenCrane' : 'Supplied by your identity provider' }}
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  No group memberships
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+      <section class="card assistant">
+        <h2>Personal assistant</h2>
+        @switch (current.details.assistant) {
+          @case (assignment.assigned) {
+            <p>Personal assistant assigned</p>
+          }
+          @case (assignment.provisioning) {
+            <p>Personal assistant setup in progress</p>
+          }
+          @case (assignment.not_requested) {
+            <p>No personal assistant was requested. You can still browse your apps in My tools.</p>
+          }
+        }
+        <div class="actions">
+          @if (current.details.next === nextStep.survey) {
+            <a class="account-link next-step" href="/welcome/survey">Continue welcome survey</a>
+          } @else if (current.details.next === nextStep.persona) {
+            <a class="account-link next-step" href="/welcome/persona">Review your persona</a>
+          }
+          <a class="account-link" href="/account/tools">My tools</a>
+          @if (current.details.assistant === assignment.not_requested) {
+            <a class="account-link" [href]="workspace">Back to workspace</a>
+          }
+        </div>
+      </section>
+      <oc-account-budget (accessRefused)="store.budgetAccessRefused()" />
+      <oc-chatgpt-connection (accessRefused)="store.chatGptAccessRefused($event)" />
+    }
+  </div>
+</section>

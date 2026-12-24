@@ -19,8 +19,7 @@ time. The two SQL queries have no separate deadline.
 ## Read order
 
 Import `readOriginalCallStatus` from `@opencrane/tools-approvals`.
-The [chat route](../../../apps/server/src/chat/approvals.ts) currently uses the same
-reader through `@opencrane/tools`.
+The [chat route](../../../apps/server/src/chat/approvals.ts) uses this reader directly.
 The [reader](src/original-call-status.ts) accepts a deadline or
 `ActivityReadOptions`, with a ten-second default. It reads the approval,
 then the decision stream for each valid permit id, then the turn activity.
@@ -34,7 +33,9 @@ The [route](../../../apps/server/src/chat/approvals.ts) checks current access
 even after a failed history read. Only the original requester may see the
 result, in the same conversation and within their permitted history.
 Only then does Server ask the [computer](../../../apps/server/src/chat/bridge-retained-call.ts)
-for a `RetainedCall`. The [callback](src/requests.types.ts) takes the approval,
+for a `RetainedCall`. Import `ReadRetainedCall` and `RetainedCall` from
+`@opencrane/tools-approvals/types`.
+The [callback](src/requests.types.ts) takes the approval,
 assistant and computer ids. Missing evidence leaves retry uncertain.
 `approvalRetryStatus` checks the requester and conversation before calling
 `updateLiveStatus`. A status read appends no event.
@@ -45,7 +46,9 @@ A cancelled, denied or expired approval, a later invalidation, an ended
 turn or a replacement computer produces `ended`.
 For `eligible`, the approval must be `outcome_unknown` with exactly one attempt.
 The matching decision and dispatch record must prove `not_dispatched` with
-`connection_refused` or `adapter_dispatch_refused`.
+`connection_refused` or `adapter_dispatch_refused`. The status reader and
+bridge both use `provedUnsent` from `@opencrane/tools-approvals`. A gateway
+refusal alone (`dispatch_refused`) does not meet this condition.
 
 The computer reply must name the same approval, conversation, turn, call,
 server, connection, tool, computer and generation. Its expiry must be in the
@@ -67,7 +70,9 @@ sends any saved Stop and rechecks the computer before sending a retry.
 
 ## Tests
 
-Use the local PostgreSQL, NATS and OpenFGA test fixtures.
+[Proof tests](test/non-dispatch.test.ts) cover all outcome and evidence pairs
+and missing fields without starting a service.
+The following tests use local PostgreSQL, NATS and OpenFGA fixtures.
 [Listing tests](../../../apps/server/test/approval-listing-reads.test.ts) cover
 a large history and a stopped audit projection.
 [Route tests](../../../apps/server/test/approvals.test.ts) check lost access,

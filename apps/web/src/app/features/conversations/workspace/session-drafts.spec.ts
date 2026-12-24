@@ -105,7 +105,7 @@ async function clearAfterDenial() {
     typeWorkspaceMessage(view, 'Personal note');
     view.chat.uploadBatch.start(new File(['hello'], 'private.txt'), 'chat');
     view.chat.uploadBatch.confirmed('private-file');
-    view.chat.uploadBatch.uploading.set(false);
+    view.chat.uploadBatch.finish();
     await view.chat.select('sales');
     expect(view.chat.uploadBatch.chips()).toEqual([]);
     view.fixture.detectChanges();
@@ -222,7 +222,7 @@ async function removeRestoredFile() {
     const batch = view.chat.uploadBatch;
     batch.start(new File(['hello'], 'remove.txt'), 'chat', 'remove');
     batch.confirmed('removed-file');
-    batch.uploading.set(false);
+    batch.finish();
     await view.chat.select('sales');
     await view.chat.select('chat');
     expect(batch.confirmedIds()).toEqual(['removed-file']);

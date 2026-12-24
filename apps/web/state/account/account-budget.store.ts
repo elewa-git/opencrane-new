@@ -1,3 +1,5 @@
+/** @file Keep the monthly budget in step with the member’s live connection. */
+
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
 import { chatContextSubscribeSchema, type MemberBudget, type ServerMessage } from '@opencrane/protocol';
 import { ConnectionState, WebSocketService } from '../connection/websocket.service';
@@ -20,8 +22,11 @@ export class AccountBudgetStore
   private readonly socket = inject(WebSocketService);
   private readonly budgetValue = signal<MemberBudget | undefined>(undefined);
   private readonly accessLostValue = signal(false);
+  /** Expose the amounts supplied for this member until the connection closes. */
   readonly budget = this.budgetValue.asReadonly();
+  /** Stop automatic retries after Server refuses the subscription. */
   readonly accessLost = this.accessLostValue.asReadonly();
+  /** Show when a connection attempt has failed and a retry is possible. */
   readonly connectionState = this.socket.state;
   private readonly messages = this.socket.received.subscribe(this.receive.bind(this));
   private readonly refused = this.socket.accessLost.subscribe(this.clearAccess.bind(this));

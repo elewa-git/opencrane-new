@@ -2,11 +2,11 @@ import { bothProjectionsCurrent } from '../projections';
 import { computed, signal } from '@angular/core';
 
 import {
-  chatAppendReceiptSchema,
   chatChangeSchema,
   sessionAssistantListSchema,
   type SessionAssistant,
 } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 import { assistantListPath, eligibleSessionAssistant } from './session-assistants';
 import { SessionStage, type PendingSession, type SharedSessionControls } from './shared-session.types';
@@ -206,7 +206,7 @@ export class SharedSessionStore
         return;
       if (!response.ok)
         throw new Error('Session receipt unavailable');
-      chatAppendReceiptSchema.parse(await response.json());
+      appendReceiptSchema.parse(await response.json());
       if (this.request.signal.aborted)
         return;
       this.active.set({ ...pending, stage: SessionStage.Recorded });

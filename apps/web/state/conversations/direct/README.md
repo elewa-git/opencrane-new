@@ -56,7 +56,7 @@ socket. It handles focus, scrolling and the address. It reports when messages
 are visible so the page can use the same [read marker](../read-marker.store.ts)
 as the assistant workspace.
 The [list store](../conversation-list.store.ts) looks up a missing saved link.
-The [retry helper](../../connection/read-retry.ts) stops when the page closes.
+The [retry helper](../../connection/reads/read-retry.ts) stops when the page closes.
 The request helper sends a command once. When Server reports that it is still
 applying access, the sending store can try the same message again with its
 original id. A lost reply calls for a status check before another send.

@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type {
-  appendReceiptSchema, toolPublicationStatusSchema, IntegrationsResponse, ToolPolicy,
+  toolPublicationStatusSchema, IntegrationsResponse, ToolPolicy,
 } from '@opencrane/protocol';
+import type { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 /** Distinguish status checks from the list and policy reads that supply their context. */
 export type PublicationRead =

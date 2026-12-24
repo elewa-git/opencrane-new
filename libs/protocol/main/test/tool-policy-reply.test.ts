@@ -1,8 +1,8 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import {
-  appendReceiptSchema, chatAppendReceiptSchema, personalToolChoiceReceiptSchema,
   readSavedToolPolicy, toolPolicySchema,
 } from '../src/index.ts';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 function savedReply() {
   const policy = toolPolicySchema.parse({
@@ -29,18 +29,18 @@ it('accepts a valid appended tool policy and rejects incomplete replies', savedR
 
 function acceptsRecordedPositions()
 {
-  expect(chatAppendReceiptSchema).toBe(appendReceiptSchema);
-  expect(personalToolChoiceReceiptSchema).toBe(appendReceiptSchema);
   const receipt = { status: 'appended', sequence: 3 };
   const reply = { ...receipt, extra: true };
-  for (const schema of [chatAppendReceiptSchema, personalToolChoiceReceiptSchema])
+  const checked = appendReceiptSchema.parse(reply);
+  assert.deepEqual(checked, receipt);
+  const wrongStatus = { ...receipt, status: 'confirmed' };
+  const refused = appendReceiptSchema.safeParse(wrongStatus);
+  assert.isFalse(refused.success);
+  for (const sequence of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1, '3'])
   {
-    expect(schema.parse(reply)).toEqual(receipt);
-    expect(schema.safeParse({ ...receipt, status: 'confirmed' }).success).toBe(false);
-    for (const sequence of [0, -1, 1.1, Number.MAX_SAFE_INTEGER + 1, '3'])
-    {
-      expect(schema.safeParse({ ...receipt, sequence }).success).toBe(false);
-    }
+    const damaged = { ...receipt, sequence };
+    const result = appendReceiptSchema.safeParse(damaged);
+    assert.isFalse(result.success);
   }
 }
 

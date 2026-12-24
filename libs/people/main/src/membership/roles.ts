@@ -1,8 +1,8 @@
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
-import { memberRoleChangedDataSchema, ownershipTransferredSchema,
-  ownershipConfirmedSchema } from '@opencrane/events';
+import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
+import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane/events';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { activeMember, readActiveMember, MemberAccessRefused } from '../effective-access/member-authority.ts';

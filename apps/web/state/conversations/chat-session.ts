@@ -1,16 +1,15 @@
 import { SessionDrafts } from './session-drafts';
 import { PersonalAssignment } from './personal-assignment';
 import { PrivateReplyState } from './private-reply';
-import { sendUpload } from '../files/upload';
 import { canStartUpload, uploadWaitReason } from './chat-session-upload';
-import { UploadBatch } from '../files/upload-batch';
+import { UploadBatchStore } from '../files/uploads/upload-batch.store';
 import { ChatHistoryStore } from './chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
 import { WebSocketService } from '../connection/websocket.service';
-import { waitForRead } from '../connection/read-retry';
+import { waitForRead } from '../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from './chat-state';
@@ -84,7 +83,7 @@ export class ChatSession implements OnDestroy {
   // Create Stop after its active turn signal exists.
   private readonly stopState: ChatSessionStop = new ChatSessionStop(this.stopScreen());
   readonly attachments = computed(() => this.rows().flatMap(row => { const file = uploadedFile(row); return file ? [file] : []; }));
-  readonly uploadBatch = new UploadBatch(
+  readonly uploadBatch = new UploadBatchStore(
     this.upload.bind(this), this.currentRevision.bind(this), this.rows);
   readonly uploadWaitReason = computed(() =>
     uploadWaitReason(this.uploadBatch.batchRunning() || this.uploadBatch.uploading()
@@ -487,11 +486,7 @@ export class ChatSession implements OnDestroy {
       if (revision !== this.revision) return;
       if (!this.uploadBatch.hasChip(pending.key)) return;
       if (!this.connected()) this.socket.connect();
-      const reportProgress = this.uploadBatch.reportProgress.bind(this.uploadBatch);
-      this.uploadBatch.transfer = sendUpload(
-        pending.conversation, pending.file, pending.key, reportProgress,
-      );
-      const receipt = await this.uploadBatch.transfer.completed;
+      const receipt = await this.uploadBatch.sendFile(pending);
       if (revision !== this.revision) return;
       if (!this.uploadBatch.hasChip(pending.key)) return;
       this.uploadBatch.confirmed(receipt.fileId, receipt.scanWarning);
@@ -502,7 +497,8 @@ export class ChatSession implements OnDestroy {
       }
     }
     finally {
-      if (revision === this.revision) this.uploadBatch.uploading.set(false);
+      if (revision === this.revision)
+        this.uploadBatch.finish();
     }
   }
   /** Retry only a file that still belongs to the current draft. */

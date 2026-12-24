@@ -12,7 +12,7 @@ from the first attempt before the member can try again.
 
 This library runs inside [Server](../../../apps/server/README.md).
 The [chat route](../../../apps/server/src/chat/approvals.ts) reads saved
-calls through [Tools](../main/README.md). It also asks this package for
+calls through [the status reader](src/original-call-status.ts). It lists
 [requests](src/requests.ts) from the part of the chat the member can see.
 The audit index in PostgreSQL points to saved requests. If the index falls
 behind, [Projections](../../projections/main/README.md) helps read the
@@ -27,9 +27,8 @@ dates and retry result that can appear in the participant's reply.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat and computer connection"] -.-> tools["libs/tools/main<br/>saved call lookup"]
-  tools -.-> approvals["libs/tools/approvals<br/>attempts and waiting calls"]
-  server -.->|lists requests and checks waiting calls| approvals
+  server["apps/server<br/>chat and computer connection"] -.-> approvals["libs/tools/approvals<br/>saved and waiting calls"]
+  approvals -.-> status["Protocol Tools<br/>participant fields"]
   approvals -.-> models["libs/models<br/>approval and turn state"]
   approvals -.-> store["libs/event-store<br/>saved attempts"]
   approvals -.-> projections["libs/projections<br/>events after indexing"]
@@ -65,6 +64,7 @@ Run from the repository root with the [test services](README.robot.md#tests).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/tools-approvals
+nice -n 10 npx vitest run libs/tools/approvals/test
 nice -n 10 npx vitest run apps/server/test/approvals.test.ts apps/server/test/bridge-approvals.test.ts
 ```
 
@@ -89,3 +89,4 @@ export function inspectCall(store: EventStore, silo: string, approvalId: string)
 - [The domain map](../../../docs/architecture/areas.md#tools-and-accounts) explains who decides access.
 - [Source guide](src/README.md) links the reader and its callers.
 - [Retry rules](README.robot.md) cover matching, expiry and access.
+- [Proof tests](test/README.md) check which failures rule out a repeated call.

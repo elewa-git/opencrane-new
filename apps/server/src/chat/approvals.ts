@@ -1,6 +1,7 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { approvalDecisionSchema } from '@opencrane/protocol';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
 import { readStoredApprovalReview, decisionConversationReader } from '@opencrane/models';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { createHmac } from 'node:crypto';
@@ -10,7 +11,7 @@ import type { AuthConfig, SessionData } from '@opencrane/auth';
 import { approvalCards, readApproval, decideApproval, ApprovalNotFound,
   approvalActivity }
   from '@opencrane/models';
-import { readOriginalCallStatus } from '@opencrane/tools';
+import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 import { currentAuthority } from '@opencrane/authz';
 import { writeChatAccess, isChatRefused, conversationParticipation, ChatAccessApplying } from '@opencrane/conversations/access';
 import { requireMember, MemberRefusal, sameOrigin } from '../members/guard.ts';
@@ -192,7 +193,7 @@ async function decide(req: FastifyRequest, reply: FastifyReply, context: Approva
   if (input.decision === 'retry') {
     const retryStatus = await approvalRetryStatus(options, input.approvalId, memberId,
       conversationId, activityOptions);
-    if (retryStatus !== 'eligible') {
+    if (retryStatus !== CallRetry.Eligible) {
       reply.code(retryStatus === 'refused' ? 403 : 409);
       const response = { status: retryStatus };
       return reply.send(response);

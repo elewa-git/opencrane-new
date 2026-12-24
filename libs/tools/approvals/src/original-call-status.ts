@@ -1,25 +1,25 @@
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
-import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
+/** @file Check the original decision, dispatch and live computer before offering a retry. */
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
-import { history } from '@opencrane/event-store';
-import { invalidatesApproval, readApproval } from '@opencrane/models';
-import { approvalActivity, activityReadOptions, type ActivityReadOptions } from '@opencrane/models';
-import { utcInstant } from '@opencrane/models';
 
-export interface RetainedCall {
-  approvalId: string;
-  turnId: string;
-  callId: string;
-  conversationId: string;
-  computerId: string;
-  generation: number;
-  serverId: string;
-  connectionId: string;
-  toolName: string;
-  expiresAt: string;
-}
+import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import {
+  ToolDispatchEvidence,
+  ToolDispatchOutcome,
+  toolDispatchRecordedDataSchema,
+} from '@opencrane/events/tool-dispatch';
+import {
+  activityReadOptions,
+  approvalActivity,
+  invalidatesApproval,
+  readApproval,
+  utcInstant,
+  type ActivityReadOptions,
+} from '@opencrane/models';
+import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
+
+import type { RetainedCall } from './requests.types.ts';
+
 const permitIdSchema = z.uuid();
 
 type RequestBinding = {
@@ -93,10 +93,13 @@ async function savedAttempt(store: EventStore, silo: string,
 }
 
 /** Only two recorded refusals show that the service never received the call. */
-function provedUnsent(attempt: OriginalCallStatus['attempts'][number]) {
-  return attempt.outcome === 'not_dispatched' &&
-    (attempt.evidence === 'connection_refused' ||
-      attempt.evidence === 'adapter_dispatch_refused');
+export function provedUnsent(attempt: OriginalCallStatus['attempts'][number] | undefined): boolean
+{
+  if (attempt?.outcome !== ToolDispatchOutcome.NotDispatched)
+    return false;
+
+  return attempt.evidence === ToolDispatchEvidence.ConnectionRefused ||
+    attempt.evidence === ToolDispatchEvidence.AdapterDispatchRefused;
 }
 
 /** Match the chat turn to the computer that started it. */
@@ -150,15 +153,18 @@ function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
   attempts: OriginalCallStatus['attempts'], activity: Awaited<ReturnType<typeof approvalActivity>>,
   retained: RetainedCall | undefined, callId: string | undefined,
   now: Date): OriginalCallStatus['retry'] {
-  if (!liveOriginalCall(current, activity, now)) return 'ended';
+  if (!liveOriginalCall(current, activity, now))
+    return CallRetry.Ended;
+
   const last = attempts.at(-1);
-  if (current.state !== 'outcome_unknown' || attempts.length !== 1 ||
-      !last || !provedUnsent(last)) return 'unknown';
+  if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
+    return CallRetry.Unknown;
+
   const computer = originalComputer(activity);
-  if (!matchingRetainedCall(retained, current.request, callId, computer, now)) {
-    return 'unknown';
-  }
-  return 'eligible';
+  if (!matchingRetainedCall(retained, current.request, callId, computer, now))
+    return CallRetry.Unknown;
+
+  return CallRetry.Eligible;
 }
 
 /** Read saved attempts and turn activity before Server checks current access. */

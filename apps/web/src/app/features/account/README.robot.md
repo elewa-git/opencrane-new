@@ -4,7 +4,7 @@ For people, read [README.md](README.md) first.
 
 The [account store](../../../../state/account/account.store.ts) reads `GET /api/account`
 with no-store, refuses redirects and checks the reply against `accountResponseSchema`.
-The [page](account-screen.component.ts) shows verified sign-in claims, the configured provider
+The [page](profile/account-screen.component.ts) shows verified sign-in claims, the configured provider
 and organisation label, the member's role and the source of each group membership. A null
 group list shows Group memberships are updating and leaves the other details visible. Missing
 name, email or organisation label shows Not provided. Assignment and welcome links come from
@@ -16,10 +16,11 @@ An expired session or membership refusal hides all private details and panels. A
 read offers a fresh GET. The page aborts old reads on navigation and sign-out. It discards private
 details when the tab is hidden or the browser caches the page for Back navigation. On return it
 reads the account again before opening new budget and ChatGPT connections.
-`personal-settings-shell.component.*` renders desktop navigation and the phone menu.
+The [settings shell](personal-settings-shell.component.ts) renders desktop navigation and the phone menu.
+Its [stylesheet](personal-settings-shell.component.css) imports the shared layout first.
 [Personal pages](../../../../state/navigation/personal-pages.ts) name Account, Preferences, Assistant and My tools routes.
 
-The [connection store](../../../../state/account/chatgpt-connection.store.ts)
+The [connection store](../../../../state/account/plan/chatgpt-connection.store.ts)
 reads `/api/me/chatgpt` only after the Account read succeeds.
 The same control appears on Spending after the admin read succeeds. On Account an expired ChatGPT session
 clears the page. A ChatGPT access refusal rechecks membership and preserves the failed connection
@@ -38,14 +39,14 @@ out on the open page without another request. Missing windows show “Limits una
 in OpenCrane” and explain that the local Codex app is separate. The only source of
 these limits is the status response. Disconnecting removes the link.
 
-Account and private chat share `elements/plan-usage.component.*` and [the expiry check](../../../../state/account/current-plan-usage.ts) to show
+Account and private chat share [the usage display](elements/usage/README.md) and [the expiry check](../../../../state/account/plan/current-plan-usage.ts) to show
 the same limits and retire them at the same deadlines. The private chat budget
 card accepts updates only for the member who opened the workspace. In this view,
 the meter shows what that member has spent against the monthly limit. Other
 members can exhaust a shared limit before this person reaches it.
 
 The [budget store](../../../../state/account/account-budget.store.ts) subscribes to
-the existing `chat-context` socket with `budget: true`. The [budget card](elements/account-budget.component.ts)
+the existing `chat-context` socket with `budget: true`. The [budget card](elements/budget/account-budget.component.ts)
 shows the assigned monthly limit, the member’s own used and remaining cents,
 per-model amounts and the UTC reset date. The remaining budget meter uses the
 server’s `leftCents` and `limitCents`. It appears only for a known remaining amount
@@ -54,7 +55,7 @@ its own usage limits. Null limits show “No limit set” and ask an owner. One 
 clears amounts. A budget policy refusal clears private details and panels immediately, then
 one Account read distinguishes an expired session from a membership refusal. If the read still
 confirms membership, the person can retry without automatically reopening the refused socket.
-Normal socket reconnects subscribe again. `elements/account-budget.component.spec.ts` covers display, live replacement,
+Normal socket reconnects subscribe again. [The budget test](elements/budget/account-budget.component.spec.ts) covers display, live replacement,
 refusal and switching between signed-in accounts.
 
 [My tools](../tools/personal/my-tools.component.ts) creates a

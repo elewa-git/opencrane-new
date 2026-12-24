@@ -36,5 +36,5 @@ receives only the binary messages.
 From the repository root, run
 
 ```sh
-nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/computers/live-view/*.spec.ts' --include='../state/computers/live-view/*.spec.ts'
+nice -n 10 npm run test -w apps/web -- --watch=false --include='src/app/features/computers/live-view/**/*.spec.ts' --include='../state/computers/live-view/*.spec.ts'
 ```

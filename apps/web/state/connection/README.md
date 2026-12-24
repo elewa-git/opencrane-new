@@ -27,7 +27,7 @@ can be retried. Cancelling a read also stops the pending wait.
 
 ## Main files
 
-- [Read retry](read-retry.ts) spaces attempts and shares one deadline across them.
+- [Read retry](reads/README.md) spaces attempts and shares one deadline across them.
 
 - [WebSocket service](websocket.service.ts) manages the connection, retries and delivery.
 - [Socket types](websocket.types.ts) describe browser frames and the connection
@@ -43,16 +43,16 @@ The service connects to `/ws` on the page's host. HTTPS pages use a secure socke
 The [browser session](../identity/README.md) blocks new private replies while it checks
 a returning tab. A notice to clear earlier output still gets through.
 [Direct chat](../../src/app/features/conversations/direct/direct-chat.component.ts) subscribes from the last position it
-has seen. The [account card](../../src/app/features/account/elements/account-budget.component.ts) accepts a budget
+has seen. The [account card](../../src/app/features/account/elements/budget/account-budget.component.ts) accepts a budget
 only for the expected member.
 
 ## How to run or test it
 
-Run the [wait tests](read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
+Run the [wait tests](reads/read-retry.spec.ts), [connection tests](websocket.service.spec.ts) and
 [private delivery tests](../conversations/private-reply.spec.ts) from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \\
-  --include='../state/connection/*.spec.ts' \\
+  --include='../state/connection/**/*.spec.ts' \\
   --include='../state/conversations/private-reply.spec.ts'
 ```

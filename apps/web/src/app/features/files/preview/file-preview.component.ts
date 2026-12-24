@@ -1,3 +1,5 @@
+/** @file Choose the file viewer and release preview data when the dialog closes. */
+
 // File-view interaction follows Open Terminal; commit b58442aa8599755525878f917b621e0145b0e8f7 (MIT).
 // See docs/design/chat/OPEN-TERMINAL-LICENSE.txt for its preview fallback and workspace root.
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
@@ -10,13 +12,13 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
 } from '../../../../../state/files/file-presentation';
-import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
+import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshots/screenshot-capture.types';
 import { fileUrl } from '../../../../../state/files/file-url';
 
-import { FilePreviewStore } from '../../../../../state/files/file-preview.store';
+import { FilePreviewStore } from '../../../../../state/files/preview/file-preview.store';
 import {
   PreviewAction, PreviewKind, PreviewStatus,
-} from '../../../../../state/files/file-preview.types';
+} from '../../../../../state/files/preview/file-preview.types';
 
 /** Show a checked preview and ask the workspace for a fresh access check when needed. */
 @Component({
@@ -26,14 +28,23 @@ import {
   templateUrl: './file-preview.component.html',
   styleUrl: './file-preview.component.css',
 })
-export class FilePreviewComponent implements OnDestroy {
+export class FilePreviewComponent implements OnDestroy
+{
+  /** Identify the exact saved file, including its directory. */
   readonly path = input.required<string>();
+  /** Ask for the attachment from the current conversation only. */
   readonly conversationId = input.required<string>();
+  /** Describe the original computer and dimensions for a screenshot. */
   readonly screenshot = input<ScreenshotFacts | undefined>();
+  /** Identify the person who captured the screenshot. */
   readonly createdBy = input<ScreenshotCreator>(FileCreator.You);
+  /** Name the conversation the user will return to on close. */
   readonly conversationTitle = input('');
+  /** Show the original file link only when the workspace offers downloads. */
   readonly downloadAllowed = input(true);
+  /** Ask the workspace to close the dialog and return focus. */
   readonly closed = output<void>();
+  /** Ask the workspace to check access again before retrying a refused preview. */
   readonly accessCheckRequested = output<void>();
   protected readonly originalUrl = computed(this.originalFileUrl.bind(this));
   protected readonly filename = computed(this.displayFileName.bind(this));
@@ -48,12 +59,14 @@ export class FilePreviewComponent implements OnDestroy {
   private readonly sanitizer = inject(DomSanitizer);
 
   /** Wait for the preview sheet to render before starting the download. */
-  constructor() {
+  constructor()
+  {
     afterNextRender(this.startLoading.bind(this));
   }
 
   /** Cancel the download and release the browser’s copy of the file. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
@@ -64,18 +77,21 @@ export class FilePreviewComponent implements OnDestroy {
   }
 
   /** Tell the workspace to check access before trying the file again. */
-  protected async checkAccessAndReload(): Promise<void> {
+  protected async checkAccessAndReload(): Promise<void>
+  {
     this.accessCheckRequested.emit();
     await this.reload();
   }
 
   /** Show the size of the captured screen in pixels. */
-  protected dimensions(facts: ScreenshotFacts): string {
+  protected dimensions(facts: ScreenshotFacts): string
+  {
     return imageSize(facts.width, facts.height);
   }
 
   /** Show the file size beside the screenshot. */
-  protected size(facts: ScreenshotFacts): string {
+  protected size(facts: ScreenshotFacts): string
+  {
     return fileSize(facts.size);
   }
 
@@ -96,29 +112,35 @@ export class FilePreviewComponent implements OnDestroy {
   }
 
   /** Keep downloads scoped to this conversation and file path. */
-  private originalFileUrl(): string {
+  private originalFileUrl(): string
+  {
     return fileUrl(this.conversationId(), this.path());
   }
 
   /** Show the name without its containing folders. */
-  private displayFileName(): string {
+  private displayFileName(): string
+  {
     return fileName(this.path());
   }
 
   /** Identify who captured the screenshot when that information is available. */
-  private screenshotLine(): string {
+  private screenshotLine(): string
+  {
     const facts = this.screenshot();
-    if (!facts) return 'File preview';
+    if (!facts)
+      return 'File preview';
     return capturedByLine(this.createdBy(), facts, false);
   }
 
   /** Give the preview sheet a description for screen readers. */
-  private sheetDescription(): string {
+  private sheetDescription(): string
+  {
     return this.screenshot() ? this.screenshotDescription() : 'File preview';
   }
 
   /** Name a screenshot by its computer and other images by their filename. */
-  private previewImageAlt(): string {
+  private previewImageAlt(): string
+  {
     const facts = this.screenshot();
     return facts ? screenshotCaption(facts.computerId) : this.filename();
   }

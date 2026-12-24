@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { WebSocket } from 'ws';
-import type { RetainedCall } from '@opencrane/tools';
+import type { RetainedCall } from '@opencrane/tools-approvals/types';
 
 const signalSchema = z.strictObject({
   approvalId: z.string().regex(/^[a-f0-9]{64}$/u),

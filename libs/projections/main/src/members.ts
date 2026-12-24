@@ -4,10 +4,9 @@ import {
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
   ownershipConfirmedSchema,
-  memberInvitedDataSchema,
   siloOwnerBootstrappedDataSchema,
-  memberJoinedDataSchema,
 } from "@opencrane/events";
+import { memberInvitedDataSchema, memberJoinedDataSchema } from "@opencrane/events-people-membership";
 import { getEventDefinition } from "@opencrane/events/event-lookup";
 import type { EventEnvelope } from "@opencrane/events/envelope";
 import type { Query } from "./db.ts";

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ChangeDetectorRef } from '@angular/core';
-import { chatAppendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol';
+import { appendReceiptSchema, fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 const messageFields = {
   id: z.string(),
@@ -30,8 +30,8 @@ export function typeWorkspaceMessage(
 /** Return the same saved sequence that the server sends after a chat write. */
 export function appendedChatResponse(sequence: number): Response
 {
-  const receipt = { status: chatAppendReceiptSchema.shape.status.value, sequence };
-  return Response.json(chatAppendReceiptSchema.parse(receipt));
+  const receipt = { status: appendReceiptSchema.shape.status.value, sequence };
+  return Response.json(appendReceiptSchema.parse(receipt));
 }
 
 /** Return the saved file identity and stream position sent for uploads and screenshots. */

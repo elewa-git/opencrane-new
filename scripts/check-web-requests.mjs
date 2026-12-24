@@ -98,7 +98,7 @@ const requestModules = new Map([
   ['state/tools/approvals/approval-tool-choice', ['saveApprovalToolChoice']],
   ['state/memory/requests/memory-change', ['requestChange']],
   ['state/memory/requests/memory-panel-reads', ['readScopes', 'readPage', 'readDetail']],
-  ['state/files/upload', ['sendUpload']],
+  ['state/files/uploads/upload', ['sendUpload']],
 ]);
 
 /** Check the imported name before an alias can hide a request or pass it to another function. */

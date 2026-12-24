@@ -153,8 +153,9 @@ between a saved revocation and confirmation of the exact event type.
 ## Saved command positions
 
 [Append receipts](src/append-receipt.ts) require `appended` and a positive, safe integer
-sequence. `chatAppendReceiptSchema` and `personalToolChoiceReceiptSchema` are the same
-check. A saved position alone cannot prove that a publication has taken effect.
+sequence. Chat and personal tool choices use `appendReceiptSchema` from
+`@opencrane/protocol/append-receipt`. A saved position alone cannot prove
+that a publication has taken effect.
 
 For uploads and screenshots, `fileUploadReceiptSchema` also checks `fileId` and
 the optional `scanWarning` against the [file event](../../events/main/src/file-events.ts).
@@ -544,7 +545,7 @@ Attempt numbers are positive integers; queued requests contain no checks.
 
 ## Chat write replies
 
-`chatAppendReceiptSchema` checks for an appended event and its positive sequence.
+`appendReceiptSchema` checks for an appended event and its positive sequence.
 `chatMessageRefusalSchema` distinguishes a required welcome from a refusal on a
 personal plan. The chat client checks the HTTP status before acting on a reason.
 If a send reply is missing or malformed, `savedChatMessageSchema` checks the

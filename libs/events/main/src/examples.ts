@@ -1,27 +1,8 @@
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { conversationProseSchema } from './conversation-prose.ts';
-// Keep these four example event schemas together. They share the field shapes in data.ts,
-// and each other event type has its own strict schema there too.
 import { z } from 'zod';
 import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import { fileUploadedDataSchema } from './file-events.ts';
-
-// member.joined — an invitation was accepted and someone became a member.
-// docs/architecture/events.md: "OpenFGA `member`; emit `assistant.created`".
-export const memberJoinedDataSchema = z
-  .object({
-    memberId: z.string().min(1),
-    email: z.email(),
-    displayName: z.string().min(1),
-    role: z.enum(['owner', 'admin', 'member']),
-    // Optional for older events. The server acceptance command always sets it.
-    invitationId: z.string().min(1).optional(),
-    personalAssistant: z.enum(['provision', 'none']).optional(),
-    identity: z.object({ issuer: z.url(), sub: z.string().min(1) }).strict().optional(),
-  })
-  .strict();
-
-export type MemberJoinedData = z.infer<typeof memberJoinedDataSchema>;
 
 // Retain readable message prose in the conversation event.
 export const messagePostedDataSchema = z

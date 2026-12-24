@@ -1,3 +1,5 @@
+/** @file Check the event position returned after a save and the file identity for an attachment. */
+
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events';
 

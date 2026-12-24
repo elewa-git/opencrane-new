@@ -1,26 +1,43 @@
-import type { EventStore } from '@opencrane/event-store';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
-import { readOriginalCallStatus } from './original-call-status.ts';
+/** @file Track changes to a waiting approval and check the evidence for a retry. */
 import { z } from 'zod';
 
+import type { EventStore } from '@opencrane/event-store';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+
+import { provedUnsent, readOriginalCallStatus } from './original-call-status.ts';
+
+/** Admit only the original approval, chat and turn sent by the computer. */
 const waitingSchema = z.object({
   type: z.literal('approval_waiting'),
   approvalId: z.string().regex(/^[a-f0-9]{64}$/u),
   conversationId: z.string().min(1).max(200),
   turnId: z.string().min(1).max(200),
 }).strict();
+/** Track saved event positions and pending checks for one waiting call. */
 type Waiting = z.infer<typeof waitingSchema> & {
+  /** Remember which approval event the bridge has checked. */
   approvalHead?: number;
+  /** Detect a stop or a replacement of the original computer. */
   computerHead?: number;
+  /** Notice a later change in the turn or conversation. */
   conversationHead?: number;
+  /** Notice when the original participant loses access. */
   participationHead?: number;
+  /** Detect a change in the tool permissions. */
   policyHead?: number;
+  /** Select the service whose policy the bridge should watch. */
   serverId?: string;
+  /** Avoid reading individual streams until some event has arrived. */
   overallHead?: number;
+  /** Wait until this time in milliseconds before another read. */
   retryAt?: number;
+  /** Space failed reads apart by this many milliseconds. */
   retryDelay?: number;
+  /** Check expiry at this time even if no event has arrived. */
   expiresAt?: number;
+  /** Keep at most one active check for each waiting call. */
   pending?: Promise<void> | undefined;
+  /** Avoid sending the same outcome twice on this connection. */
   outcomeSent?: boolean;
 };
 
@@ -74,9 +91,7 @@ async function hasSavedNonDispatch(store: EventStore, silo: string,
     original.status.turnId === entry.turnId &&
     Date.parse(original.status.expiresAt) > Date.now() &&
     original.status.attempts.length === 1 &&
-    attempt?.outcome === 'not_dispatched' &&
-    (attempt.evidence === 'connection_refused' ||
-      attempt.evidence === 'adapter_dispatch_refused');
+    provedUnsent(attempt);
 }
 
 export { waitingSchema, type Waiting, matchesRequest, isSavedRetry, shouldRead,

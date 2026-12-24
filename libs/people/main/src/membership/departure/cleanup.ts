@@ -3,8 +3,8 @@ import {
   assistantCreatedDataSchema,
   grantGivenDataSchema,
   grantRevokedDataSchema,
-  memberRemovedDataSchema,
 } from '@opencrane/events';
+import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { inventoryCategoryPositions, inventoryIndexState, readInventoryReferences,

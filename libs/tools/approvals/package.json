@@ -5,10 +5,9 @@
   "type": "module",
   "description": "Check the outcome of a tool call and whether the original call is still waiting.",
   "license": "AGPL-3.0-or-later",
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts",
+    ".": "./src/original-call-status.ts",
+    "./types": "./src/requests.types.ts",
     "./requests": "./src/requests.ts",
     "./waiting": "./src/waiting.ts"
   },

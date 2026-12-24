@@ -21,14 +21,14 @@ import {
   type ViewerConstructor,
   type ViewerLoader,
 } from '../../../../../state/computers/live-view/live-view.types';
-import type { CaptureViewModel } from '../../../../../state/files/screenshot-capture.types';
+import type { CaptureViewModel } from '../../../../../state/files/screenshots/screenshot-capture.types';
 
 const captureState = sharedStateKindSchema.enum;
 
 /** Load noVNC only when someone has permission to watch the desktop. */
 async function loadViewer(): Promise<ViewerConstructor>
 {
-  const viewer = await import('./viewer');
+  const viewer = await import('./viewer/novnc-constructor');
   return viewer.default;
 }
 

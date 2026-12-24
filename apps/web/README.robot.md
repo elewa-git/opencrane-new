@@ -138,7 +138,7 @@ behaviour explanations moved out of the package overview.
 
 ## Upload refusal wording
 
-`state/files/upload.ts` maps the upload response's fixed `reason` to plain UK English.
+`state/files/uploads/upload.ts` maps the upload response's fixed `reason` to plain UK English.
 It reads reasons only for HTTP 400 and 415. Unknown codes and damaged responses
 keep the existing status message; HTTP 413 and 429 keep their existing wording.
 Retry upload keeps the selected file and request key.
@@ -833,7 +833,7 @@ after a lost reply, a malformed reply or a conflicting HTTP status.
 ## Sign-in
 
 Each [sign-in card](src/app/features/identity/sign-in/README.md) owns a
-[SignInStore](state/identity/sign-in.store.ts). Both this store and
+[SignInStore](state/identity/sign-in/sign-in.store.ts). Both this store and
 [BrowserSession](state/identity/browser-session.ts) check only the
 `authenticated` flag through [Protocol](../../libs/protocol/identity/sessions/README.robot.md).
 On a readable but invalid reply, the card focuses single sign-on. A tab
@@ -1617,13 +1617,14 @@ supports one member or assistant at a time. Group and bulk changes remain outsid
 ## Upload readiness
 
 [The drop target](src/app/features/files/file-drop.directive.ts) accepts desktop file drops over the transcript and composer.
-Text and link drops do nothing. Document handlers prevent file drops elsewhere from
+The [drop store](state/files/file-drop.store.ts) counts nested targets and clears the
+highlight on blur or resize. Text and link drops do nothing. Document handlers prevent file drops elsewhere from
 opening a browser page. Layouts up to 700 px keep Attach without a drop state.
 Disabled, queued and shared-assistant sessions do not accept drops.
 Direct and group chats have no Attach button, drop label or drop highlight.
 The composer uses the existing accent colours, a dashed outline and the polite
 label “Drop files to add them”. The Attach path remains available to keyboards.
-`UploadBatch` sends files in order through the existing `ChatSession.upload` flow.
+`UploadBatchStore` sends files in order through the existing `ChatSession.upload` flow.
 A failed file keeps its request key for Retry upload while later files continue.
 Leaving the session discards files held for retry.
 The composer shows an upload chip for each selected file. Typing stays available.
@@ -1634,7 +1635,7 @@ and Files use the warning saved in `file.uploaded`. They match the full file pat
 including its id, so files with the same name can have different warnings.
 HTTP 422 still refuses malware. HTTP 503 still reports an unavailable upload.
 Send and Enter wait for the upload and workspace delivery; a refused chip does not
-hold other files. `UploadBatch` derives chip readiness and sendable file ids from
+hold other files. `UploadBatchStore` derives chip readiness and sendable file ids from
 `file.delivered`, in either order relative to the HTTP acknowledgement. Before delivery,
 the chip and Send both say Preparing files…. The saved message command keeps the
 ready file ids with its text.
@@ -1647,7 +1648,7 @@ with multiple chips against an intercepted API.
 Composer and sent states were captured at 1280 and 390 px with intercepted
 replies in `docs/process/chat-attachments/`. The file-sharing journey records fresh-install checks separately from these intercepted captures.
 [The drop tests](src/app/features/files/file-drop.directive.spec.ts) check workspace drag events at the upload request boundary.
-The batch cases use Angular signals and run in `state/files/upload-batch.spec.ts` with the
+The batch cases use Angular signals and run in `state/files/uploads/upload-batch.store.spec.ts` with the
 other Angular tests.
 [The composer tests](src/app/features/conversations/elements/chat-composer.component.spec.ts)
 check that chats without Attach have no drop controls.
@@ -1662,12 +1663,12 @@ A damaged receipt leaves the upload available to retry or the screenshot
 waiting for a file check. HTTP 422 still reports a rejected screenshot,
 even when the body is unreadable.
 
-`state/files/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
+`state/files/uploads/upload.ts` keeps the upload promise pending after HTTP 201 until the file-list
 GET succeeds. It reuses `fetchConversationRead`: HTTP 425 or 409 retries every
 100 ms for at most 50 attempts, within a ten-second request limit. Other failures
 return immediately. The upload's abort function cancels both the POST and these
-reads. `UploadBatch` then keeps the chip preparing until workspace delivery.
-The tests in `state/files/upload.spec.ts` hold the file-list reply to check that accepting
+reads. `UploadBatchStore` then keeps the chip preparing until workspace delivery.
+The tests in `state/files/uploads/upload.spec.ts` hold the file-list reply to check that accepting
 the POST alone does not mark the upload ready.
 
 ## Website behaviour details retained during the guide update
@@ -1934,7 +1935,7 @@ Builds reuse compiled files locally and in CI. Browser fixture checks prepare a
 development build before starting their test servers.
 
 The desktop viewer first asks for access, then connects its socket and display.
-`src/app/features/computers/live-view/viewer.ts` selects the noVNC constructor from the development or production
+`src/app/features/computers/live-view/viewer/novnc-constructor.ts` selects the noVNC constructor from the development or production
 CommonJS import shape. Its type declaration describes both shapes. The production
 browser regression builds `test/live-view-main.ts` and checks decoded RFB pixels at
 1280 and 390 pixels through the shared website proxy. The viewer clears the picture
@@ -1977,7 +1978,7 @@ captures at 1280 and 390 pixels against the built app with ordinary browser fixt
 
 ## Assistant files
 
-The [preview store](state/files/file-preview.store.ts) counts bytes as it reads.
+The [preview store](state/files/preview/file-preview.store.ts) counts bytes as it reads.
 It cancels the stream above 20 MiB even without a length header. A retry or
 close cancels the old read and discards text, the read time and the local URL.
 The [dialog](src/app/features/files/preview/file-preview.component.ts) only

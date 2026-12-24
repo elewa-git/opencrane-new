@@ -10,7 +10,7 @@ account of the call.
 ## Where it fits
 
 Within [Events](../README.md), the [registry](../main/README.md) uses the
-names when it registers the two records.
+names when it registers a decision, a dispatch start and its eventual outcome.
 [Protocol](../../protocol/main/src/chat.ts) uses them when checking rows for
 the chat feed. Both can import the names without opening a connection to the
 silo or loading a service.

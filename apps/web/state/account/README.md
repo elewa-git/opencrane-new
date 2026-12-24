@@ -17,11 +17,11 @@ distinguish an expired session, refused access and an unavailable check.
 The screen reads the next welcome step, assistant status and membership source
 from the same [reply contract](../../../../libs/protocol/main/src/members.ts).
 
-A [budget store](account-budget.store.ts) and a [plan store](chatgpt-connection.store.ts)
-each handle one card. A plan [action](chatgpt-connection.types.ts) can start
+A [budget store](account-budget.store.ts) and a [plan store](plan/README.md)
+each handle one card. A plan [action](plan/chatgpt-connection.types.ts) can start
 consent, disconnect a link or request current status.
 
-[Current plan usage](current-plan-usage.ts) follows the latest reading.
+[Current plan usage](plan/current-plan-usage.ts) follows the latest reading.
 It checks again at the next deadline or when the person returns to the tab.
 
 ## How it connects
@@ -38,9 +38,9 @@ the provider for another reading.
 
 ## How to run or test it
 
-Run all [account tests](../../src/app/features/account/account-screen.component.spec.ts)
-to check sign-out, private details, cancellation and [budget refusal](../../src/app/features/account/elements/account-budget.component.spec.ts).
-The [plan tests](../../src/app/features/account/elements/chatgpt-connection.component.spec.ts)
+Run all [account tests](../../src/app/features/account/profile/account-screen.component.spec.ts)
+to check sign-out, private details, cancellation and [budget refusal](../../src/app/features/account/elements/budget/account-budget.component.spec.ts).
+The [plan tests](../../src/app/features/account/elements/connection/chatgpt-connection.component.spec.ts)
 check how the display changes as the reported windows expire.
 
 ```sh

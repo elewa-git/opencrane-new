@@ -1,9 +1,11 @@
-import { expect, it } from 'vitest';
+/** @file Check the records that distinguish a tool dispatch start from its outcome. */
+import { assert, it } from 'vitest';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
+  toolDispatchStartedDataSchema,
 } from '../src/tool-dispatch.ts';
 
 const definition = getEventDefinition('tool.dispatch_recorded')!;
@@ -12,30 +14,32 @@ const adapter = { decisionId: '00000000-0000-4000-8000-000000000001',
   startId: '00000000-0000-4000-8000-000000000001:tool-dispatch-started',
   connectionId: 'installed', generation: 1, recordDigest: 'a'.repeat(64), reviewRevision: 1 };
 
-function checksAdapterEvidence() {
+function checksAdapterEvidence()
+{
   const response = { ...example, outcome: 'responded', evidence: 'adapter_response_received',
     adapter };
-  expect(toolDispatchRecordedDataSchema.safeParse(response).success).toBe(true);
-  const unknown = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
-  expect(toolDispatchRecordedDataSchema.safeParse(unknown).success).toBe(true);
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(response).success);
+  const uncertain = { ...response, outcome: 'outcome_unknown', evidence: 'adapter_transport_uncertain' };
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(uncertain).success);
   const invalid = [
     { ...response, adapter: undefined }, { ...response, outcome: 'not_dispatched' },
-    { ...unknown, outcome: 'responded' }, { ...example, adapter },
+    { ...uncertain, outcome: 'responded' }, { ...example, adapter },
     { ...response, adapter: { ...adapter, generation: 0 } },
     { ...response, adapter: { ...adapter, startId: 'unrelated' } },
     { ...response, requestId: '00000000-0000-4000-8000-000000000002' },
     { ...response, adapter: { ...adapter, url: 'https://external.example.test' } },
   ];
   for (const value of invalid) {
-    expect(toolDispatchRecordedDataSchema.safeParse(value).success).toBe(false);
+    assert.isFalse(toolDispatchRecordedDataSchema.safeParse(value).success);
   }
 }
 it('requires strict adapter bindings and matching remote outcomes', checksAdapterEvidence);
 
-function checksUnsentAdapterEvidence() {
+function checksUnsentAdapterEvidence()
+{
   const refused = { ...example, outcome: 'not_dispatched',
     evidence: 'adapter_dispatch_refused', adapter };
-  expect(toolDispatchRecordedDataSchema.safeParse(refused).success).toBe(true);
+  assert.isTrue(toolDispatchRecordedDataSchema.safeParse(refused).success);
   const invalid = [
     { ...refused, adapter: undefined },
     { ...refused, outcome: 'responded' },
@@ -43,7 +47,7 @@ function checksUnsentAdapterEvidence() {
     { ...refused, requestId: '00000000-0000-4000-8000-000000000002' },
   ];
   for (const value of invalid) {
-    expect(toolDispatchRecordedDataSchema.safeParse(value).success).toBe(false);
+    assert.isFalse(toolDispatchRecordedDataSchema.safeParse(value).success);
   }
 }
 it('binds proved remote non-dispatch to the original start', checksUnsentAdapterEvidence);
@@ -65,10 +69,34 @@ function checksWireValues()
     AdapterDispatchRefused: 'adapter_dispatch_refused',
   };
   const fields = toolDispatchRecordedDataSchema.shape;
-  expect(ToolDispatchOutcome).toEqual(outcomes);
-  expect(ToolDispatchEvidence).toEqual(evidence);
-  expect(fields.outcome.options).toEqual(Object.values(outcomes));
-  expect(fields.evidence.options).toEqual(Object.values(evidence));
+  assert.deepEqual(ToolDispatchOutcome, outcomes);
+  assert.deepEqual(ToolDispatchEvidence, evidence);
+  assert.deepEqual(fields.outcome.options, Object.values(outcomes));
+  assert.deepEqual(fields.evidence.options, Object.values(evidence));
 }
 
 it('keeps the recorded outcomes and evidence readable on replay', checksWireValues);
+
+/** Replay starts saved before remote tools existed and refuse unrecognised adapters. */
+function checksStartedDispatch()
+{
+  const startDefinition = getEventDefinition('tool.dispatch_started')!;
+  assert.strictEqual(startDefinition.dataSchema, toolDispatchStartedDataSchema);
+  const start = {
+    requestId: '00000000-0000-4000-8000-000000000001',
+    serverId: 'mcp_1',
+    connectionId: 'installed',
+    generation: 1,
+    recordDigest: 'a'.repeat(64),
+    reviewRevision: 1,
+  };
+  const remote = { ...start, adapter: 'remote_https' };
+  const unsupported = { ...start, adapter: 'other' };
+  const invalid = { ...remote, generation: 0 };
+  assert.isTrue(startDefinition.dataSchema.safeParse(start).success);
+  assert.isTrue(startDefinition.dataSchema.safeParse(remote).success);
+  assert.isFalse(startDefinition.dataSchema.safeParse(unsupported).success);
+  assert.isFalse(startDefinition.dataSchema.safeParse(invalid).success);
+}
+
+it('recognises local and remote starts and rejects invalid bindings', checksStartedDispatch);

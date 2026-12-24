@@ -12,7 +12,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { ApprovalsComponent } from '../../tools/approvals/approvals.component';
 import { AssistantMarkdownComponent } from '../markdown/assistant-markdown.component';
 import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-notice.component';
-import { ConversationFileCardComponent } from '../../files/conversation-file-card.component';
+import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './tool-activity-line.component';
 import { ActivityPanelStore } from '../../../../../state/conversations/activity-panel.store';
@@ -39,10 +39,10 @@ import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
-import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
+import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
-import { WorkspaceFilesStore } from '../../../../../state/files/workspace-files.store';
+import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';
 import {
   budgetStoppedTurnIds, isAgentTurn,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
@@ -52,7 +52,7 @@ import { ChatComposerComponent, composerReason } from '../elements/chat-composer
 import { ChatSetupComponent } from '../../../elements/chat-setup.component';
 import { DraftWelcomeComponent } from './draft-welcome.component';
 import { CloseReview } from '../../../../../state/conversations/close-review.store';
-import { CloseReviewDialogComponent } from '../elements/close-review-dialog.component';
+import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import { FoldLoaderComponent } from '../../../elements/status/fold-loader.component';
@@ -86,7 +86,7 @@ const sessionStatusLabels = {
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,
     NgTemplateOutlet, ChatIconComponent, BrandMarkComponent, SignOutComponent, UsageToggleComponent, UsageRecoveryComponent,
   ],
-  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCapture],
+  providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
     './workspace.component.css', '../markdown/transcript.css', './panel.css', './tool-details.css',
@@ -110,7 +110,7 @@ export class WorkspaceComponent implements OnInit
     Boolean(this.chat.memberId()) && this.chat.sessionListLoaded() && !this.chat.railLoading();
   protected readonly closeReview = new CloseReview(
     this.chat.load.bind(this.chat), this.chat.clearAfterAccessChange.bind(this.chat));
-  protected readonly capture = inject(ScreenshotCapture);
+  protected readonly capture = inject(ScreenshotCaptureStore);
   protected readonly draft = this.chat.drafts.text.asReadonly();
   protected readonly view = new WorkspacePanelStore(this.chat, globalThis.innerWidth);
   protected readonly tabs = WorkspaceTab;
