@@ -9,8 +9,9 @@ or links from an unavailable record.
 
 ## Main files
 
-[Checks](reads.ts) validate the values. [Types](reads.types.ts) derive the
-fields a caller can use after validation.
+[Named values](read-values.ts) define scope kinds, fact kinds, statuses
+and reasons. [Checks](reads.ts) validate the values. [Types](reads.types.ts)
+derive the fields a caller can use after validation.
 
 ## How it connects
 

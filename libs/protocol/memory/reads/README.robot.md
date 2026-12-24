@@ -2,6 +2,10 @@
 
 Import validators from `@opencrane/protocol-memory-reads`. Import the
 [inferred types](src/reads.types.ts) from `@opencrane/protocol-memory-reads/types`.
+Use `@opencrane/protocol-memory-reads/values` for the names that Web compares.
+The [definitions](src/read-values.ts) supply `MemoryScopeKind`, `MemoryFactKind`,
+`MemoryReadStatus` and `MemoryReadReason`. Tests keep their own examples so
+that a changed value fails even if every caller imports it.
 
 ## Scopes, pages and details
 

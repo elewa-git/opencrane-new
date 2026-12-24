@@ -15,6 +15,8 @@
   late worker messages after shutdown and prevent reuse of a failed permit.
 - Run supervised private Memory checks from Server. Validate the reply to
   each challenge and keep incomplete or changed installations unqualified.
+- Give model usage, Computer report names and Memory read replies separate
+  packages. Check every Protocol package and its tests as it joins the repository.
 - Check nested workspaces in CI and show their application dependencies in
   the [workspace map](../../docs/architecture/workspaces.md).
 - Check invitations, role changes, ownership and removals in People. Use

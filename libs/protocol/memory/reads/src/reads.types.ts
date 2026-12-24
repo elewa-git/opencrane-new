@@ -1,5 +1,7 @@
 /** @file Derive the Memory panel types from the checks that admit a reply. */
 import type { z } from 'zod';
+
+import type { MemoryReadStatus } from './read-values.ts';
 import type { memoryDetailSchema, memoryPageSchema, memoryScopesSchema } from './reads.ts';
 
 /** Describe a personal, group or assistant collection and the current right to read it. */
@@ -13,7 +15,7 @@ export type MemoryDetail = z.infer<typeof memoryDetailSchema>;
 /** Expose the fact and the actions Server permits after excluding removal notices. */
 export type ReadableMemoryDetail = Exclude<MemoryDetail, {
   /** Exclude removal notices so the caller can read the fact and its sources. */
-  status: 'unavailable'
+  status: typeof MemoryReadStatus.Unavailable;
 }>;
 /** Identify the revision a member viewed before requesting a change. */
 export type MemoryFact = ReadableMemoryDetail['fact'];
@@ -21,7 +23,7 @@ export type MemoryFact = ReadableMemoryDetail['fact'];
 export type MemorySource = ReadableMemoryDetail['sources'][number];
 type AvailableSource = Extract<MemorySource, {
   /** Only an accessible source may include a link to the original message. */
-  status: 'available'
+  status: typeof MemoryReadStatus.Available;
 }>;
 /** Locate a message only after a source passes the access check. */
 export type MemorySourceReference = NonNullable<AvailableSource['reference']>;

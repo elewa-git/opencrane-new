@@ -11,6 +11,8 @@ links to confirm that the checked output discards them.
 
 [Read tests](memory-reads.test.ts) cover collections, pages, sources,
 removal notices and the temporary delay while permissions take effect.
+[Wire examples](read-values.test.ts) exercise all scope and fact kinds and
+check that an unavailable source loses its previous link and label.
 
 ## How it connects
 

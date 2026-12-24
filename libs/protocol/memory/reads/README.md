@@ -25,6 +25,8 @@ flowchart LR
 ## What it is responsible for
 
 - Check each scope, the collection of facts selected by the member.
+- Share [named values](src/read-values.ts) with the website so that its
+  controls and the checks on incoming replies agree.
 - Check that each page has the number of rows Server reported.
 - Discard references to hidden sources and text from removal notices.
 - Recognise a delay while new access rights take effect.
