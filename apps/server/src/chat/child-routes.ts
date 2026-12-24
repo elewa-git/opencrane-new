@@ -1,8 +1,12 @@
-import { childStartFailure, type ChildRequestInput } from '@opencrane/conversations/children';
+/** @file Review and start a side conversation with a group’s chosen assistant. */
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyError, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
+import { AssistantEventType } from '@opencrane/events-agents';
+import { AssistantKind } from '@opencrane/events-agents/kinds';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
 import { ChildRequestState, childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
@@ -16,12 +20,14 @@ import type { ChatOptions } from './options.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { reviewChildRequest, requestChild, createRequestedChild, addChildFirstInput,
   ChildRequestRefused, ChildRequestClosed, ChildRequestChanged, ChildRequestFailed,
-  retryChildRequest }
+  childStartFailure, retryChildRequest, type ChildRequestInput }
   from '@opencrane/conversations/children';
 
 const bindingSchema = z.strictObject({ silo: chatIdSchema, data: childRequestedDataSchema,
   expiresAt: z.int().positive() });
-function signature(secret: string, encoded: string) {
+/** Bind the signed review to the exact audience and request that the member saw. */
+function signature(secret: string, encoded: string)
+{
   const hmac = createHmac('sha256', secret);
   hmac.update(`child-review:${encoded}`);
   return hmac.digest();
@@ -42,23 +48,29 @@ function verify(secret: string, review: string) {
     throw new ChildRequestRefused();
   }
 }
-async function requireGroup(options: ChatOptions, conversationId: string) {
-  const schema = z.object({ mode: z.literal('group') });
+/** Refuse a side conversation unless the parent was created as a group in this silo. */
+async function requireGroup(options: ChatOptions, conversationId: string)
+{
+  const schema = z.object({ mode: z.literal(ConversationMode.Group) });
   for await (const row of options.store.readStream(`conversation-${conversationId}`, 1,
     performance.now() + 10_000)) {
-    if (row.event.silo !== options.silo || row.event.type !== 'conversation.created' ||
-        !schema.safeParse(row.event.data).success) throw new ChildRequestRefused();
+    if (row.event.silo !== options.silo || row.event.type !== ConversationEventType.Created ||
+        !schema.safeParse(row.event.data).success)
+      throw new ChildRequestRefused();
     return;
   }
   throw new ChildRequestRefused();
 }
-async function payer(options: ChatOptions, assistantId: string) {
-  const schema = z.object({ kind: z.literal('team'), payingGroupId: chatIdSchema });
+/** Take the paying group from the team assistant’s creation record. */
+async function payer(options: ChatOptions, assistantId: string)
+{
+  const schema = z.object({ kind: z.literal(AssistantKind.Team), payingGroupId: chatIdSchema });
   for await (const row of options.store.readStream(`assistant-${assistantId}`, 1,
     performance.now() + 10_000)) {
     const parsed = schema.safeParse(row.event.data);
-    if (row.event.silo !== options.silo || row.event.type !== 'assistant.created' ||
-        !parsed.success) throw new ChildRequestRefused();
+    if (row.event.silo !== options.silo || row.event.type !== AssistantEventType.Created ||
+        !parsed.success)
+      throw new ChildRequestRefused();
     return parsed.data.payingGroupId;
   }
   throw new ChildRequestRefused();
@@ -76,7 +88,9 @@ async function review<Body>(options: ChatOptions, memberId: string, conversation
   const review = `${encoded}.${signature(secret, encoded).toString('base64url')}`;
   return { ...input, payingGroupId, review, expiresAt };
 }
-function participantId(join: ChildRequest['initialJoins'][number]) {
+/** Pass only reviewed participant ids to the start command. */
+function participantId(join: ChildRequest['initialJoins'][number])
+{
   return join.participantId;
 }
 /** Require the signed review for the same requester, source message and parent chat. */
@@ -148,7 +162,7 @@ async function status(options: ChatOptions, memberId: string, conversationId: st
     };
     for await (const child of options.store.readStream(`conversation-${data.childConversationId}`,
       1, performance.now() + 10_000)) {
-      if (child.event.silo !== options.silo || child.event.type !== 'conversation.created') {
+      if (child.event.silo !== options.silo || child.event.type !== ConversationEventType.Created) {
         throw new Error('Child creation unavailable');
       }
       response.childConversationId = data.childConversationId;
