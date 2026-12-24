@@ -1,3 +1,4 @@
+/** @file Check the access, tool explanations and departure details shown to a reviewer. */
 import { z } from 'zod';
 
 const checkedGrant = z.enum(['allowed', 'denied', 'unavailable']);
@@ -27,10 +28,13 @@ const missingGrantExplanation = z.object({
   checkedAt: z.iso.datetime(), person: checkedGrant, assistant: checkedGrant, actsFor: checkedGrant,
   reasons: z.array(z.string()), complete: z.literal(false), availability: z.literal('unavailable'),
 }).strict();
+/** Reject private grant or policy details in a missing-grant reply. */
 export const toolAccessExplanationSchema = z.union([
   detailedToolAccessExplanation, missingGrantExplanation,
 ]);
+/** Describe the safe reply to a request to explain one tool. */
 export type ToolAccessExplanation = z.infer<typeof toolAccessExplanationSchema>;
+/** Describe the checked tool information a reviewer can see for one grant. */
 export type ToolExplanation = z.infer<typeof toolExplanationSchema>;
 
 const accessRow = z.object({
@@ -44,6 +48,7 @@ const accessRow = z.object({
     toolExplanationTotal: z.int().nonnegative().nullable().optional(),
   }).strict(),
 }).strict();
+/** Keep the review time and missing checks with the list of recorded grants. */
 export const memberAccessSchema = z.object({
   checkedAt: z.iso.datetime(), complete: z.boolean(), unavailableSections: z.array(z.string()),
   rows: z.array(accessRow),
@@ -51,6 +56,7 @@ export const memberAccessSchema = z.object({
 const versionAbsence = z.object({
   status: z.enum(['absent_on_version', 'unsupported_history', 'unavailable']), message: z.string(),
 }).strict();
+/** Require the checked positions and removal decision for a departure review. */
 export const memberDepartureSchema = memberAccessSchema.omit({ rows: true }).extend({
   memberSequence: z.int().nonnegative(), ownershipSequence: z.int().nonnegative(),
   reviewRevision: z.string(), accessLost: z.array(accessRow),
@@ -64,4 +70,5 @@ export const memberDepartureSchema = memberAccessSchema.omit({ rows: true }).ext
   }).strict().nullable(),
   permissions: z.object({ remove: z.boolean() }).strict(),
 }).strict();
+/** Describe one resource, how access arose and which permissions were checked. */
 export type MemberAccessRow = z.infer<typeof accessRow>;

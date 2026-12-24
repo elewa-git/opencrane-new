@@ -11,7 +11,8 @@ them.
 ## Main files
 
 [MemberDetailStore](member-detail.store.ts) owns a visit and its pending requests. [Member
-requests](members-api.ts) check replies against Protocol. [Member types](members.types.ts)
+requests](members-api.ts) check the [access review](../../../../../libs/protocol/people/inventory/README.md)
+before showing what the member would lose. [Member types](members.types.ts)
 distinguish a restricted header from the full details.
 
 ## How it connects

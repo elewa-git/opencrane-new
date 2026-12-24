@@ -1,8 +1,9 @@
 import type { z } from 'zod';
 import type {
   AccountResponse, addonRequestsSchema, egressDomainsStateSchema, groupsResponseSchema,
-  IntegrationsResponse, myToolsSchema, ToolAccessExplanation,
+  IntegrationsResponse, myToolsSchema,
 } from '@opencrane/protocol';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory';
 
 /** Distinguish the pages' saved data from the exact failures the app shell must display. */
 export type AppReply =

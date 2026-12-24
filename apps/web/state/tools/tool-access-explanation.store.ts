@@ -1,10 +1,10 @@
 /** @file Load a tool permission explanation for one requester and assistant. */
 
 import { signal, type Signal } from '@angular/core';
+import { toolExplanationNamePattern } from '@opencrane/protocol';
 import {
-  toolAccessExplanationSchema, toolExplanationNamePattern,
-  type ToolAccessExplanation,
-} from '@opencrane/protocol';
+  toolAccessExplanationSchema, type ToolAccessExplanation,
+} from '@opencrane/protocol-people-inventory';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
 type PageState = 'loading' | 'ready' | 'failed' | 'incomplete' | 'refused' | 'sign-in';

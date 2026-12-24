@@ -38,7 +38,8 @@ flowchart LR
   [record identifiers](../record/ids/README.md) directly before making a request.
 - Check invitation replies after [Identity](../identity/sessions/README.md)
   confirms the format of the sign-in reply.
-- Check the [removal command](src/member-removal.types.ts) against the fields from a departure review.
+- Check the [removal command](src/member-removal.types.ts) against the fields
+  from a [departure review](../people/inventory/README.md).
 - Check the [saved file receipt](src/append-receipt.ts) for an upload or a screenshot.
 - Check the [provider command](src/providers/README.md) for the reviewed revision
   and both saved positions before an administrator starts managed calls.

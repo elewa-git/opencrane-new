@@ -37,6 +37,7 @@ reader may do now.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
 - [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
   role changes, the [reviewed removal command](member-removal.types.ts) and its receipt.
+  [People](../../people/inventory/README.md) checks the access reviewed before removal.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
 - [`spending.types.ts`](spending.types.ts) names the budgets an admin can edit, the

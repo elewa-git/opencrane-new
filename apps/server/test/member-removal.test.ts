@@ -14,7 +14,7 @@ import { currentMembership, currentOwnershipMembership, seedOwnership } from '@o
 import { history } from '@opencrane/event-store';
 import { computers, conversations, members, routines, pgDb, ProjectionRunner,
   readEvents, memoryScopeId } from '@opencrane/projections';
-import { memberDepartureSchema } from '@opencrane/protocol';
+import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../src/server.ts';
 import type { GroupOptions } from '@opencrane/tools';
 import { removalStatus } from '@opencrane/people/removal';

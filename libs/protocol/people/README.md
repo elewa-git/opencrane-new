@@ -11,6 +11,8 @@ a connected reader applies it.
 
 ## Main files
 
+[Access reviews](inventory/README.md) check recorded grants, tool details and
+the changes an administrator must review before removing a member.
 [Ownership](ownership/README.md) checks owner lists, requests and receipts.
 [Live updates](updates/README.md) checks subscriptions and changes for
 owners and admins. [Member details](../main/src/members.ts) covers the wider directory, invitations

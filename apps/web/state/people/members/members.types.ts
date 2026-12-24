@@ -2,10 +2,12 @@
 
 import type { z } from 'zod';
 import type {
-  memberHeaderSchema, memberDetailSchema, memberAccessSchema, memberDepartureSchema,
-  MemberAccessRow,
-  memberRoleCommandSchema, memberRoleReceiptSchema, memberRoleStatusSchema, MemberRemovalReceipt,
+  memberHeaderSchema, memberDetailSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
+  memberRoleStatusSchema, MemberRemovalReceipt,
 } from '@opencrane/protocol';
+import type {
+  memberAccessSchema, memberDepartureSchema, MemberAccessRow,
+} from '@opencrane/protocol-people-inventory';
 
 /** Show a name and role without exposing private contact details. */
 export type Header = z.output<typeof memberHeaderSchema>;

@@ -128,11 +128,7 @@ export {
   type ModelAccessResponse,
   type ModelAccessCandidatesResponse,
 } from './model-access.ts';
-export { memberAccessSchema, memberDepartureSchema, type MemberAccessRow } from './member-inventory.ts';
 
-export {
-  toolAccessExplanationSchema, type ToolAccessExplanation, type ToolExplanation,
-} from './member-inventory.ts';
 export {
   toolExplanationNamePattern, initialReviewAudienceSchema, type InitialReviewAudience,
   toolAudienceSchema, toolAudienceChangeSchema, toolAudienceReferenceSchema,

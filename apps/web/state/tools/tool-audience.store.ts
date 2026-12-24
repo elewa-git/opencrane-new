@@ -2,11 +2,12 @@ import { bothProjectionsCurrent } from '../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  type modelAccessCommandSchema, memberAccessSchema,
-  modelAccessCandidatesResponseSchema, type ModelAccessCandidatesResponse,
-  toolAudienceSchema, toolAudienceReferenceSchema, toolAudienceChangeSchema,
-  toolAudienceStatusSchema, type ToolAudience, type ToolAudienceReference,
+  type modelAccessCommandSchema, modelAccessCandidatesResponseSchema,
+  type ModelAccessCandidatesResponse, toolAudienceSchema, toolAudienceReferenceSchema,
+  toolAudienceChangeSchema, toolAudienceStatusSchema, type ToolAudience,
+  type ToolAudienceReference,
 } from '@opencrane/protocol';
+import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import type { PresentationState } from '../presentation';
 
 type Edit = { action: 'grant' | 'revoke'; granteeKind: 'member' | 'assistant';

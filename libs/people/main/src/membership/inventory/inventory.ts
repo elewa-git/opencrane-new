@@ -7,7 +7,7 @@ import { readInventoryReferences, inventoryCategoryPositions,
   inventoryIndexState, inventoryCategories } from '@opencrane/projections';
 import { providerRoutinePresence } from '@opencrane/projections';
 import { memberAuthorisation } from '@opencrane/authz';
-import type { MemberAccessRow } from '@opencrane/protocol';
+import type { MemberAccessRow } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '../groups/options.ts';
 import { retainedContent } from './retained-content.ts';
 

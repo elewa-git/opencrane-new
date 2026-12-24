@@ -7,7 +7,7 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { createLogger } from '@opencrane/observability';
 import { conversations, members, routines, computers, pgDb, ProjectionRunner,
   type Query } from '@opencrane/projections';
-import { memberDepartureSchema } from '@opencrane/protocol';
+import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

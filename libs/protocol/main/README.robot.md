@@ -418,12 +418,8 @@ picker replies. `chatListSchema` accepts human group rows with their explicit
 participants and optional recorded group association. See the
 [group API](../../../docs/api/group-chats.md) for the server checks and limits.
 
-`memberAccessSchema` and `memberDepartureSchema` check recorded access and versioned
-departure reviews. They keep recorded grant sources separate from checked
-person/assistant permissions and unavailable use readiness. Departure revisions bind
-the actual checked inputs. Missing permission evidence makes the review incomplete.
-`permissions.remove` is a boolean. The server enables it only for a complete
-review of an active non-owner. The removal route still checks the review again.
+[Member access](../people/inventory/README.robot.md) checks the latest
+access and departure reviews before Web offers a removal command.
 
 ## Tool installation
 
@@ -444,7 +440,7 @@ This check has no limit of 100 grants. The
 also requires a complete reply for this server before accepting confirmation.
 
 A tool name in an explanation link contains 1 to 100 ASCII letters, digits,
-underscores, full stops or hyphens. The [reply](src/member-inventory.ts)
+underscores, full stops or hyphens. The [reply](../people/inventory/src/member-inventory.ts)
 can omit private details after a missing grant. The [tests](test/tool-access.test.ts)
 check these name limits and the different audience rules.
 
@@ -510,11 +506,6 @@ has a tool server id, a name, the member’s status and a connection action flag
 and event positions. `personalToolChoiceSchema` accepts only a tool name, mode,
 expected position and command id. The caller cannot supply a member id.
 
-Departure routines and personal connections carry `absent_on_version` only after
-a complete check. Known unsupported records carry `unsupported_history`. Missing,
-changed or over-limit inventory inputs carry `unavailable`, with removal disabled.
-The member inventory integration tests check overflow and the shared reply schema.
-
 `chatListSchema` accepts optional nullable `nextCursor` alongside the existing rows.
 New list replies include it; older replies remain valid. A non-null value requests the
 next page of visible matches. Empty successful pages have a null cursor.
@@ -524,19 +515,8 @@ current participants, without the original creator or group snapshot. See the
 
 ## Tool access explanation messages
 
-`toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
-rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
-A null total means the full count could not be checked. Grant sources distinguish `direct`, `group`
-and `assistant`. Profile history absence and IAM failure remain separate fields.
-Publication and availability stay unavailable until the missing checks are built.
-See the [API contract](../../../docs/api/members.md#tool-access-explanations).
-
-The tool access route accepts either a full permitted explanation or a strict
-missing-grant reply. The latter contains request ids, check time, permission results,
-permission reasons, `complete: false` and `availability: unavailable`. It contains
-no policy, catalogue, account, source or review-revision fields. Refused and failed
-reads use the route's ordinary status replies. Member inventory rows retain their
-admin-only tool explanation shape.
+[Member access](../people/inventory/README.robot.md#tool-explanations)
+distinguishes a full explanation from a reply without private grant details.
 
 ## Publication preparation (P3-4 PR 2a; Part of #45)
 

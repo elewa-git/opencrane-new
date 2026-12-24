@@ -1,4 +1,4 @@
-import type { ToolAccessExplanation } from '@opencrane/protocol';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory';
 
 /** Keep the person, assistant and tool together when checking what the viewer may see. */
 export type ExplanationTarget = Pick<ToolAccessExplanation, 'requesterId' | 'assistantId' | 'toolName'>;

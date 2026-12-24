@@ -3,8 +3,9 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import {
   accountResponseSchema, addonRequestsSchema, egressDomainsStateSchema, groupsResponseSchema,
-  myToolsSchema, type IntegrationRow, type IntegrationsResponse, type ToolAccessExplanation,
+  myToolsSchema, type IntegrationRow, type IntegrationsResponse,
 } from '@opencrane/protocol';
+import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory';
 import type { AppReply } from '../../test/support/app-reply.types';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';

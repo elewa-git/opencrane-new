@@ -32,6 +32,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/protocol": "0.1.0",
+    "@opencrane/protocol-people-inventory": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",
     "zod": "4.6.6"
   },

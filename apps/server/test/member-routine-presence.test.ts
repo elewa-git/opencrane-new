@@ -11,7 +11,7 @@ import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fix
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memberInventory } from '@opencrane/people/inventory';
 import { removalCommand } from '@opencrane/people/removal';
-import { memberDepartureSchema } from '@opencrane/protocol';
+import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { GroupOptions } from '@opencrane/tools';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';

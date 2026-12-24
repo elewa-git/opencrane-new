@@ -1,9 +1,11 @@
 /** @file Read member access and follow role changes and removals by command ID. */
 
-import { memberAccessSchema, memberDepartureSchema, memberDetailSchema,
-  memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
+import {
+  memberDetailSchema, memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,
-  type MemberRemovalCommand } from '@opencrane/protocol';
+  type MemberRemovalCommand,
+} from '@opencrane/protocol';
+import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { z } from 'zod';
 import { fetchMemberRead } from './search/member-search-api';
 import {
