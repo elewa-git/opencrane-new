@@ -53,7 +53,25 @@ export interface PreviewFailure
 
 /** Supply only the data used by the chosen viewer. */
 export type FilePreview =
-  | { kind: typeof PreviewKind.Image; url: string }
-  | { kind: typeof PreviewKind.Pdf; url: string }
-  | { kind: typeof PreviewKind.Text; text: string }
-  | { kind: typeof PreviewKind.Download };
+  | {
+    /** Display a checked image inside the dialog. */
+    kind: typeof PreviewKind.Image;
+    /** Use a local image address or the protected SVG route. */
+    url: string;
+  }
+  | {
+    /** Embed a checked PDF in the document viewer. */
+    kind: typeof PreviewKind.Pdf;
+    /** Use a local address that the store releases on close. */
+    url: string;
+  }
+  | {
+    /** Render the contents as plain text. */
+    kind: typeof PreviewKind.Text;
+    /** Use the decoded file contents without interpreting markup. */
+    text: string;
+  }
+  | {
+    /** Leave files without a safe inline viewer to the download action. */
+    kind: typeof PreviewKind.Download;
+  };

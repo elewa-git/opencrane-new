@@ -1,3 +1,5 @@
+/** @file Derive account display choices and membership details from the checked reply. */
+
 import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol';
 
 /** Distinguish a missing session from lost access or a temporary failure. */
@@ -14,6 +16,7 @@ export const AccountStage = {
   Ready: 'ready',
 } as const;
 
+/** Describe how much of the account can be shown at this point. */
 export type AccountStage = typeof AccountStage[keyof typeof AccountStage];
 
 /** Decide how a new read affects the controls already open. */
@@ -26,12 +29,21 @@ export const AccountRead = {
   BudgetRefused: 'budget-refused',
 } as const;
 
+/** Distinguish a new visit from a check prompted by a refused card. */
 export type AccountRead = typeof AccountRead[keyof typeof AccountRead];
 
 /** Show private details only when this visit has a checked reply. */
 export type AccountState =
-  | { kind: Exclude<AccountStage, typeof AccountStage.Ready> }
-  | { kind: typeof AccountStage.Ready; details: AccountResponse };
+  | {
+    /** Keep private details hidden while loading or when the check failed. */
+    kind: Exclude<AccountStage, typeof AccountStage.Ready>;
+  }
+  | {
+    /** Allow the page to show the checked account and open the live cards. */
+    kind: typeof AccountStage.Ready;
+    /** Supply the organisation, memberships and assistant for this member. */
+    details: AccountResponse;
+  };
 
 /** Use the assignment status reported by the account check. */
 export const Assignment = accountResponseSchema.shape.assistant.enum;

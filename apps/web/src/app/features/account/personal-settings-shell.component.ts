@@ -1,3 +1,5 @@
+/** @file Link the personal settings pages on desktop and phone. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
 import { NavigationMenuComponent } from '../../elements/dialogs/navigation-menu.component';
@@ -8,6 +10,7 @@ import {
 } from '../../../../state/navigation/personal-pages';
 import type { PersonalSettingsPage } from '../../../../state/navigation/personal-pages.types';
 
+/** Keep the selected page and the phone menu in step with personal navigation. */
 @Component({
   selector: 'oc-personal-settings-shell',
   imports: [NavigationMenuComponent, PaperSurface, BrandMarkComponent],
@@ -18,6 +21,7 @@ import type { PersonalSettingsPage } from '../../../../state/navigation/personal
 })
 export class PersonalSettingsShellComponent
 {
+  /** Mark the page that is currently open in the personal settings menu. */
   readonly activePage = input<PersonalSettingsPage>();
   protected readonly pages = personalSettingsPages;
   protected readonly workspace = workspaceLink(toolsConversation());

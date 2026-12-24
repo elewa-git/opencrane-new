@@ -1,3 +1,5 @@
+/** @file Check membership before showing private account data on each visit. */
+
 import { afterNextRender, computed, inject, signal } from '@angular/core';
 import { accountResponseSchema } from '@opencrane/protocol';
 import { BrowserSession } from '../identity/browser-session';
@@ -51,7 +53,9 @@ export class AccountStore
   private request?: AbortController;
   private pageHidden = document.visibilityState === hiddenTab;
   private readonly stateValue = signal<AccountState>({ kind: AccountStage.Loading });
+  /** Expose details only for the current, successful membership check. */
   readonly state = this.stateValue.asReadonly();
+  /** Explain why private account details are unavailable. */
   readonly message = computed(this.stateMessage.bind(this));
 
   /** Start the private account read when the browser opens this page. */

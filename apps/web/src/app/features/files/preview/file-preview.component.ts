@@ -1,3 +1,5 @@
+/** @file Choose the file viewer and release preview data when the dialog closes. */
+
 // File-view interaction follows Open Terminal; commit b58442aa8599755525878f917b621e0145b0e8f7 (MIT).
 // See docs/design/chat/OPEN-TERMINAL-LICENSE.txt for its preview fallback and workspace root.
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
@@ -27,13 +29,21 @@ import {
   styleUrl: './file-preview.component.css',
 })
 export class FilePreviewComponent implements OnDestroy {
+  /** Identify the exact saved file, including its directory. */
   readonly path = input.required<string>();
+  /** Ask for the attachment from the current conversation only. */
   readonly conversationId = input.required<string>();
+  /** Describe the original computer and dimensions for a screenshot. */
   readonly screenshot = input<ScreenshotFacts | undefined>();
+  /** Identify the person who captured the screenshot. */
   readonly createdBy = input<ScreenshotCreator>(FileCreator.You);
+  /** Name the conversation the user will return to on close. */
   readonly conversationTitle = input('');
+  /** Show the original file link only when the workspace offers downloads. */
   readonly downloadAllowed = input(true);
+  /** Ask the workspace to close the dialog and return focus. */
   readonly closed = output<void>();
+  /** Ask the workspace to check access again before retrying a refused preview. */
   readonly accessCheckRequested = output<void>();
   protected readonly originalUrl = computed(this.originalFileUrl.bind(this));
   protected readonly filename = computed(this.displayFileName.bind(this));

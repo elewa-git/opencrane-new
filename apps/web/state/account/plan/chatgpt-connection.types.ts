@@ -23,7 +23,10 @@ export const PlanStatus = {
 } as const satisfies Record<string, ChatGptResult['status']>;
 
 /** A redirect is a navigation instruction and never a state to display. */
-export type Status = Exclude<ChatGptResult, { status: typeof PlanStatus.Redirect }>;
+export type Status = Exclude<ChatGptResult, {
+  /** Keep the instruction to open consent out of the stored card details. */
+  status: typeof PlanStatus.Redirect;
+}>;
 
 /** Keep personal checks distinct from requests that change the link. */
 export const Action = {
