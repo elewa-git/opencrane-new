@@ -824,7 +824,9 @@ Only Host, Content-Type, Accept, Content-Length, MCP version/method/name and the
 schema digest leave the process. Replies must be HTTP 200 JSON, at most 1 MiB and without
 an MCP session; only Content-Type is forwarded. Errors return fixed 502/504 responses.
 The whole HTTPS exchange has a 30-second deadline and never retries or follows redirects.
-Remote starts carry `adapter: remote_https`. Only the consumed permit's private callback
+[Dispatch evidence](src/mcp-dispatch-request.ts) distinguishes a confirmed response,
+a refusal before sending and an uncertain result. Remote starts carry `adapter: remote_https`.
+Only the consumed permit's private callback
 can save `adapter_response_received`, `adapter_transport_uncertain` or
 `adapter_dispatch_refused`. The last requires a confirmed start and a refusal before
 opening a connection. It allows the requester to record `approval.retry_requested`

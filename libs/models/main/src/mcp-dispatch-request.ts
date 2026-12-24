@@ -57,3 +57,15 @@ export async function dispatchRemoteTarget(route: Route, deadline: number, netwo
   const signal = AbortSignal.timeout(duration);
   return prepareRemote(route.locator, network, signal);
 }
+
+// Adapted from OpenCrane 1 commit 10abd0ef6182f36bec13d8f1358e43b15ead7cd5.
+/** Match the transport result to the evidence Models saves for this request. */
+export function remoteEvidence(outcome: 'responded' | 'outcome_unknown' | 'not_dispatched') {
+  if (outcome === 'not_dispatched') {
+    return 'adapter_dispatch_refused' as const;
+  }
+  if (outcome === 'responded') {
+    return 'adapter_response_received' as const;
+  }
+  return 'adapter_transport_uncertain' as const;
+}

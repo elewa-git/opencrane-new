@@ -40,6 +40,7 @@ concurrent calls can finish and that the next paid call stops at the limit.
   check replacement, observation and replay across Tools and Models.
 - [The Tools renderer](../../../tools/catalogue/test/gateway-renderer.test.ts) checks the personal route, headers
   and usage reporting at startup and after a catalogue change.
+- [Dispatch evidence](mcp-dispatch-evidence.test.ts) distinguishes an unsent request from an uncertain reply.
 - [`mcp-dispatch.test.ts`](mcp-dispatch.test.ts) checks whether a tool call can proceed.
 - [fixtures](fixtures/README.md) holds sample requests from a specific Codex version.
 - [support](support/README.md) builds reusable scenarios for these tests.

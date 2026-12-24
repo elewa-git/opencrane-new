@@ -1,14 +1,14 @@
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import type { BudgetBinding, McpAccessCheck, MemorySend, Permit, Route }
   from './mcp-dispatch-contract.ts';
-import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest,
+import { consumePermit, dispatchRemoteTarget, dispatchDigest as digest, remoteEvidence,
   type PersonalDispatchRequest, type RemoteTarget }
   from './mcp-dispatch-request.ts';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets';
 /* eslint max-lines: ["error", { max: 672, skipBlankLines: true, skipComments: true }] */
 import { createLogger } from '@opencrane/observability';
 import { privateDecisionReason } from './decision-refusal.ts';
-import { exchangeRemote, remoteEvidence, type RemoteNetwork } from './remote-https.ts';
+import { exchangeRemote, type RemoteNetwork } from './remote-https.ts';
 import { recordAdapterObservation, recordToolObservation } from './tool-dispatch.ts';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import type { GatewayAcknowledgement } from '@opencrane/events';
