@@ -10,7 +10,8 @@ import {
   memberAccessSchema, type memberDepartureSchema,
 } from '@opencrane/protocol-people-inventory';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
-import { PeopleNotice, ScreenState } from '../people.types';
+import { ScreenState } from '../../connection/reads/read-state.types';
+import { PeopleNotice } from '../people.types';
 
 /** Identify the current role, including owners managed through the separate ownership page. */
 export const MemberRole = memberHeaderSchema.shape.role.enum;

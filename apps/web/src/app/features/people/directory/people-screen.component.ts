@@ -9,8 +9,9 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { PeopleStore } from '../../../../../state/people/people.store';
+import { LoadState } from '../../../../../state/connection/reads/read-state.types';
 import {
-  accessChangedMessage, groupsUnavailable, loadingGroups, LoadState, PeopleNotice, Tab,
+  accessChangedMessage, groupsUnavailable, loadingGroups, PeopleNotice, Tab,
 } from '../../../../../state/people/people.types';
 import { checkTimeLabel } from '../../../../../state/presentation';
 import { GroupsListComponent } from '../elements/group-list/groups-list.component';

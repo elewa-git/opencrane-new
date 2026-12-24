@@ -5,7 +5,7 @@ import type {
   OwnershipChange, OwnershipCommand, OwnershipOwner,
 } from '@opencrane/protocol-people-ownership/types';
 
-import type { ScreenState } from '../people.types';
+import type { ScreenState } from '../../connection/reads/read-state.types';
 
 /** An empty owner list still counts as a successful read. */
 export type OwnerListState = Exclude<ScreenState, typeof ScreenState.Missing>;

@@ -3,7 +3,7 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
 import { bothProjectionsCurrent } from '../../projections';
-import { ScreenState } from '../people.types';
+import { ScreenState } from '../../connection/reads/read-state.types';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole } from './members-api';
 import {

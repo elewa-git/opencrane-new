@@ -13,6 +13,9 @@ member's connection names.
 
 ## Main files
 
+[Read states](read-state.types.ts) keep a failed refresh separate from a refusal.
+They identify an absent record on a detail screen and a refresh on a list.
+
 [Request problems](request-problem.types.ts) give shared chat and My tools the
 same words for unreadable replies and failed requests.
 

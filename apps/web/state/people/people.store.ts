@@ -7,8 +7,9 @@ import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/gr
 import { checkTimeLabel } from '../presentation';
 import { isDuplicateName, groupSearchKey, newGroupId } from './group-wording';
 import { GroupReply, type GroupFailure } from './groups/requests/groups.types';
+import { LoadState } from '../connection/reads/read-state.types';
 import {
-  accessChangedMessage, groupsUnavailable, loadingGroups, LoadState, noGroupRecord, PeopleNotice,
+  accessChangedMessage, groupsUnavailable, loadingGroups, noGroupRecord, PeopleNotice,
   Tab, type DirectoryNotice, type PendingCreate,
 } from './people.types';
 

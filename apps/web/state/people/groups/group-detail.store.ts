@@ -13,9 +13,9 @@ import {
   confirmedMessage, refusedMessage, resendingMessage, unconfirmedMessage,
 } from './group-change-messages';
 import type { MemberDirectory } from '../members/search/member-search.types';
+import { ScreenState } from '../../connection/reads/read-state.types';
 import {
   accessChangedMessage, groupsUnavailable, MembershipSource, noGroupRecord, PeopleNotice,
-  ScreenState,
 } from '../people.types';
 import { checkTimeLabel } from '../../presentation';
 

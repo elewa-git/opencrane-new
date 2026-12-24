@@ -14,8 +14,9 @@ import { GroupDetailComponent } from '../elements/membership/group-detail.compon
 import type { RemoveRequested } from '../elements/membership/group-detail.types';
 import { grantResourceLabel, isSharedAssistant } from '../../../../../state/people/group-wording';
 import { ActionState } from '../../../../../state/people/groups/group-detail.types';
+import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
 import {
-  MembershipSource, PeopleNotice, ScreenState,
+  MembershipSource, PeopleNotice,
 } from '../../../../../state/people/people.types';
 
 /** Pass additions and reviewed removals to one store for the visit. */

@@ -10,8 +10,9 @@ import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.c
 import { ProjectionPart, ProjectionState } from '../../../../../state/projections.types';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { checkTimeLabel } from '../../../../../state/presentation';
+import { ScreenState } from '../../../../../state/connection/reads/read-state.types';
 import {
-  GrantResource, MembershipSource, ScreenState,
+  GrantResource, MembershipSource,
 } from '../../../../../state/people/people.types';
 import {
   AccessState, GrantSource, MemberRole, RemovalState, RoleChangeState, roleWithArticle,
