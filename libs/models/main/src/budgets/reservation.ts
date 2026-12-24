@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalProviderTurnBindingSchema } from '@opencrane/events';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 

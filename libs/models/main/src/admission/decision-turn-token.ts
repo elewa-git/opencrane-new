@@ -1,7 +1,7 @@
 /** @file Match a private request to its route and check the signed turn claims. */
 import { z } from 'zod';
 
-import { providerTurnBindingSchema } from '@opencrane/events';
+import { providerTurnBindingSchema } from '@opencrane/events/turn-binding';
 
 import { ModelRequestRefused as RequestRefused } from '../budgets/state.ts';
 import type { CheckedDecisionCredentials } from '../decision-context.types.ts';

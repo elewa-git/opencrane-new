@@ -34,7 +34,6 @@ export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './d
 
 export { conversationEventId, chatIdSchema, groupConversationCommandSchema } from './conversation.ts';
 
-export { providerTurnBindingSchema, optionalProviderTurnBindingSchema } from './turn-binding.ts';
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
 export { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }

@@ -1,4 +1,5 @@
-import { messagePostedDataSchema, providerTurnBindingSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events';
+import { providerTurnBindingSchema } from '@opencrane/events/turn-binding';
 import type { IncomingHttpHeaders } from 'node:http';
 import { readStreamSummary, WrongSiloError, type EventStore } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from './computer-summary.ts';

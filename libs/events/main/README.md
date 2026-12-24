@@ -19,8 +19,9 @@ Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes a
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.
 Use [Budget events](../budgets/README.md) for limits and final charges.
-The [reservation checks](src/budget-reservations.ts) also require the provider
-selected for a turn.
+The [reservation checks](src/budget-reservations.ts) use the
+[saved provider choice](src/turn-binding.ts) from the turn. Earlier turns
+can lack that choice. A provider ID alone cannot identify the saved selection.
 
 Use [the envelope](src/envelope.ts) to read shared metadata without loading every event.
 Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
