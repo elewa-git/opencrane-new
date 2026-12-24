@@ -114,15 +114,16 @@ async function waitForCatalogueCheck() {
   const deadline = performance.now() + 30_000;
   while (performance.now() < deadline) {
     const rows = await history(events.store, `mcp-${serverId}`, 'dev', deadline);
-    let outcome: unknown;
+    let unchanged = false;
     for (const row of rows) {
       if (row.event.type === 'mcp.catalogue_checked') {
         const check = row.event.data;
         assert(check !== null && typeof check === 'object' && 'outcome' in check);
-        outcome = check.outcome;
+        unchanged = check['outcome'] === 'unchanged';
       }
     }
-    if (outcome === 'unchanged') return;
+    if (unchanged)
+      return;
     await delay(200);
   }
   assert.fail('The models process checks the local catalogue before review');
