@@ -17,7 +17,7 @@ import { privateConfig, privateEnvironments } from './codex-config.ts';
 import { privateCodexLaunch } from './private-codex.ts';
 import { supervisorStop } from './supervisor-stop.ts';
 import { supervisePrivateChild } from './private-supervisor.ts';
-import { workerExecutor } from './worker-executor.ts';
+import { workerExecutor } from './workers/worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
 import { startSupervisorProtection } from './service-protection.ts';
 

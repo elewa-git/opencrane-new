@@ -1,5 +1,5 @@
 import { Transform, type TransformCallback } from 'node:stream';
-import { record } from './http.ts';
+import { record } from '../http.ts';
 import { workerRequest } from './worker-request.ts';
 
 function noRegistration() { return undefined; }

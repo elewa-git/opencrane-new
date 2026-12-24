@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { expect, it } from 'vitest';
-import { workerExecutor } from '../src/worker-executor.ts';
+import { workerExecutor } from '../src/workers/worker-executor.ts';
 
 async function exchange(chunks: Buffer[]) {
 const replies: unknown[] = [];

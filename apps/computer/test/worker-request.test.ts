@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { workerRequest } from '../src/worker-request.ts';
+import { workerRequest } from '../src/workers/worker-request.ts';
 
 const npmArgv = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
 const gitArgv = ['git', 'clone', '--no-checkout', 'https://github.com/elewa-git/demo.git'];

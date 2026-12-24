@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { workerRegistrations } from '../src/worker-registrations.ts';
-import { workerRequest } from '../src/worker-request.ts';
+import { workerRegistrations } from '../src/workers/worker-registrations.ts';
+import { workerRequest } from '../src/workers/worker-request.ts';
 
 function fixture() {
   let time = 1000;

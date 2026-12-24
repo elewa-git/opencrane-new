@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { afterEach, expect, it, vi } from 'vitest';
-import { workerRegistrations } from '../src/worker-registrations.ts';
-import { dispatchWorker } from '../src/worker-dispatch.ts';
+import { workerRegistrations } from '../src/workers/worker-registrations.ts';
+import { dispatchWorker } from '../src/workers/worker-dispatch.ts';
 import { record } from '../src/http.ts';
 
 const npmArgs = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];

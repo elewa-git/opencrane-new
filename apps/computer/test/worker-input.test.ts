@@ -2,9 +2,9 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { homedir } from 'node:os';
 import { afterEach, expect, it, vi } from 'vitest';
-import { workerRequest } from '../src/worker-request.ts';
-import { workerRegistrations } from '../src/worker-registrations.ts';
-import { prepareWorkerInput } from '../src/worker-input.ts';
+import { workerRequest } from '../src/workers/worker-request.ts';
+import { workerRegistrations } from '../src/workers/worker-registrations.ts';
+import { prepareWorkerInput } from '../src/workers/worker-input.ts';
 
 const npmArgv = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
 const gitArgv = ['git', 'clone', '--no-checkout', 'https://github.com/example/demo.git'];
