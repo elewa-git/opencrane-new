@@ -246,7 +246,7 @@ test.each([
   "import { onboardingEntry } from '../../state/onboarding/entry'",
   "import { sendUpload } from '../../state/files/uploads/upload'",
   "import { readBudget } from '../../state/models/spending/spending-reads'",
-  "const api = import('../../state/tools/approvals/approval-requests')",
+  "const api = import('../../state/tools/approvals/requests/approval-requests')",
 ])('keeps known HTTP transports out of components via %s', rejectsWrapper);
 
 function checksFeatureHelper(source)

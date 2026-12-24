@@ -1,8 +1,10 @@
+/** @file Ask Server for approval cards and verify receipts for submitted decisions. */
+
 import {
   approvalDecisionReceiptSchema, approvalDecisionSchema, type ApprovalDecision,
 } from '@opencrane/protocol';
 import { approvalReadSignal, approvalTimeoutMs } from './approval-read-signal';
-import type { ApprovalRead } from './approval-cards.types';
+import type { ApprovalRead } from '../approval-cards.types';
 
 /** Only explicit refusals let the browser offer another decision after a refresh. */
 export const approvalResponse = {

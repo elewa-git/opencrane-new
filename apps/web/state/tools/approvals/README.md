@@ -16,10 +16,10 @@ personal tool choice only when the reviewed request permits it.
 and checks whether a person can act. Leaving the conversation stops any
 pending permission save from also approving the original action.
 [Approval state](approval-state.ts) compares the last choice with the current card.
-[Requests](approval-requests.ts) send the session token and check the receipt.
+[Requests](requests/README.md) send the session token and check the receipt.
 [The drawer](approval-drawer.store.ts) remembers which card a person opened.
-[Read cancellation](approval-read-signal.ts) limits how long a check can take.
-[A personal choice](approval-tool-choice.ts) saves a permission against the version
+[Read cancellation](requests/approval-read-signal.ts) limits how long a check can take.
+[A personal choice](requests/approval-tool-choice.ts) saves a permission against the version
 the person reviewed.
 
 ## How it connects

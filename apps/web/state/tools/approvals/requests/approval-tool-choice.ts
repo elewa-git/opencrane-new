@@ -1,9 +1,11 @@
+/** @file Save a reviewed personal tool rule only when this request permits it. */
+
 import {
   personalToolChoiceSchema, type ApprovalCard,
 } from '@opencrane/protocol';
 import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { approvalTimeoutMs } from './approval-read-signal';
-import type { LastingChoice } from './approval-cards.types';
+import type { LastingChoice } from '../approval-cards.types';
 
 /** Require an eligible personal connection for a lasting tool choice. */
 export function canSaveApprovalToolChoice(card: ApprovalCard, mode: LastingChoice)

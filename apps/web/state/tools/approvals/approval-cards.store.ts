@@ -5,10 +5,10 @@ import {
   type ApprovalConversation, type ApprovalMessages, type ApprovalRead, type ApprovalReadPurpose,
   type CardFocus, type LastingChoice, type LocalState,
 } from './approval-cards.types';
-import { startApprovalPolling } from './approval-read-signal';
+import { startApprovalPolling } from './requests/approval-read-signal';
 import type { ApprovalDrawerStore } from './approval-drawer.store';
-import { approvalResponse, requestApprovalPage, submitApprovalDecision } from './approval-requests';
-import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './approval-tool-choice';
+import { approvalResponse, requestApprovalPage, submitApprovalDecision } from './requests/approval-requests';
+import { canSaveApprovalToolChoice, saveApprovalToolChoice } from './requests/approval-tool-choice';
 import {
   canDenyCard, checkedState, findApprovalCard, hasApprovalWaitingOnViewer, isCurrentConversation,
   localStatesAfterRead, missingFieldReason, newRequestAnnouncement,

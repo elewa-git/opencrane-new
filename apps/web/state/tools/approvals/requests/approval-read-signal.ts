@@ -1,5 +1,7 @@
+/** @file Stop approval reads when the conversation changes or the request expires. */
+
 import { untracked } from '@angular/core';
-import { ReadPurpose, type ApprovalReadPurpose } from './approval-cards.types';
+import { ReadPurpose, type ApprovalReadPurpose } from '../approval-cards.types';
 
 /** A stalled request must release its controls when the laptop wakes. */
 export const approvalTimeoutMs = 15_000;
