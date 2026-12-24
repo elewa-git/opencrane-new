@@ -1,8 +1,7 @@
 /** @file Keep the desktop viewer and Server on the same ticket and permission time limits. */
 import { z } from 'zod';
 
-/** Bound the time an old picture can stay visible after access changes. */
-export const viewLeaseMs = 1_500;
+import { viewLeaseMs } from './lease-values.ts';
 
 /** Only Server can issue a viewing ticket for the current conversation. */
 export const liveViewAdmissionSchema = z.object({

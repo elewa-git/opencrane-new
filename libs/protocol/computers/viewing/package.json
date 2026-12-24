@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/live-view.ts",
-    "./types": "./src/live-view.types.ts"
+    "./types": "./src/live-view.types.ts",
+    "./values": "./src/lease-values.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

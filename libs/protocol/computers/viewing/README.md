@@ -26,7 +26,7 @@ flowchart LR
 
 - Require both a ticket and a viewing session before Web opens the socket.
 - Distinguish a pause from permission to keep showing a picture.
-- Check each time limit against the same maximum that Server uses.
+- Check each time limit against the [maximum](src/lease-values.ts) Server uses.
 
 ## Processes it handles
 

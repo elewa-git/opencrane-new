@@ -10,8 +10,9 @@ Refuse any period longer than the maximum Server can grant.
 
 ## Main files
 
-[Viewing checks](live-view.ts) define the fields and the maximum
-time. [Reply types](live-view.types.ts) distinguish a paused view
+[Viewing checks](live-view.ts) validate the fields against the
+[time limit](lease-values.ts) used by Server. [Reply types](live-view.types.ts)
+distinguish a paused view
 from a notice that carries a deadline.
 
 ## How it connects
