@@ -8,8 +8,8 @@ import { readJson, readProviderChange, sendProviderCommand } from '../requests/p
 import { ProviderResult, type ApiResult, type ProviderFailure } from '../requests/provider-api.types';
 import { ProviderAction, ProviderOperation, type ChatPositions, type ChatSelection } from '../requests/provider-command.types';
 import { ChatPath, type Drain, type Bindings } from './provider-chat.types';
-import { CheckOutcome } from '../provider-setup.types';
-import { isSettledOutcome } from '../provider-display';
+import { CheckOutcome } from '../setup/provider-setup.types';
+import { isSettledOutcome } from '../setup/provider-display';
 import { ProviderStatus, type ProviderRow } from '../requests/provider.types';
 
 /** Explain whether the viewer needs to refresh access or retry reading the chat default. */

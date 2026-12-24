@@ -1,5 +1,5 @@
-import type { ProviderRow } from './requests/provider.types';
-import type { CheckAction } from './requests/provider-command.types';
+import type { ProviderRow } from '../requests/provider.types';
+import type { CheckAction } from '../requests/provider-command.types';
 import type { PendingChange } from './provider-setup.types';
 import { isSettledOutcome } from './provider-display';
 

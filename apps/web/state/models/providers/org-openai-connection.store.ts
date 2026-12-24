@@ -4,8 +4,8 @@ import { ProviderChecksStore } from './provider-checks.store';
 import { ProviderResult } from './requests/provider-api.types';
 import { CheckAction } from './requests/provider-command.types';
 import { ProviderStatus, ProviderKind, type ProviderRow } from './requests/provider.types';
-import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './provider-setup.types';
-import { without } from './provider-list';
+import { CheckOutcome, LoadState, SetupStep, type ProviderView } from './setup/provider-setup.types';
+import { without } from './setup/provider-list';
 
 /** Exclude retired OpenAI connections from the organisation’s spending controls. */
 function currentOpenAi(row: ProviderRow)

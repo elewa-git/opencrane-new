@@ -8,7 +8,7 @@ import { ProviderSetupAccessComponent } from './provider-setup-access.component'
 import { ModelTableComponent } from './model-table.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
+import { SetupStep, SetupProgress } from '../../../../../state/models/providers/setup/provider-setup.types';
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
 import { ProviderControls, inputValue } from './provider-controls';

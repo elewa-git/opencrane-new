@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { providerStatus } from './provider-display';
-import type { ProviderRow } from './requests/provider.types';
+import type { ProviderRow } from '../requests/provider.types';
 
 function readsProviderStatus(status: string, expected: string)
 {

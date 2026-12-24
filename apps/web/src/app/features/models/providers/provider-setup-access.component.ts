@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, input, output } from '@angular/core';
-import { SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
+import { SetupProgress } from '../../../../../state/models/providers/setup/provider-setup.types';
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 import {
   ProviderSetupAccessStore,
@@ -8,7 +8,7 @@ import { GranteeKind, ProviderKind, type ProviderRow } from '../../../../../stat
 import {
   AccessPhase, GrantAction, type AccessOutcome,
 } from '../../../../../state/models/providers/access/model-access.types';
-import { formatTime, providerFacts } from '../../../../../state/models/providers/provider-display';
+import { formatTime, providerFacts } from '../../../../../state/models/providers/setup/provider-display';
 
 @Component({
   selector: 'oc-provider-setup-access',

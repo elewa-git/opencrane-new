@@ -15,9 +15,9 @@ assistant both need access before they can use a model together.
 
 The [Models screen](model-registry.store.ts) and the
 [OpenAI panel in Spending](org-openai-connection.store.ts) each own a store.
-Both use the [same setup steps](provider-setup.types.ts) and request code.
+Both use the [same setup steps](setup/provider-setup.types.ts) and request code.
 The [page store](provider-page.store.ts) reads the list and clears protected
-details on access loss. The [list helpers](provider-list.ts) replace a changed
+details on access loss. The [list helpers](setup/provider-list.ts) replace a changed
 row and restore outstanding checks for that revision. The [key store](provider-key-changes.store.ts)
 distinguishes the first save from a replacement. The [checks](provider-checks.store.ts)
 use up consent before sending a paid test. A lost reply keeps the original
@@ -34,9 +34,9 @@ keeps its HTTP status when available. A missing price stops a paid test
 without treating the refusal as a signed-out member. The setup stores keep
 an unconfirmed command for a status read. Session loss clears all private
 data. A definite refusal ends the attempt without resending it.
-[Display rules](provider-display.ts) distinguish a saved key, a reachable
+[Display rules](setup/provider-display.ts) distinguish a saved key, a reachable
 provider and a model that has answered a test. An unfamiliar provider status
-uses the [fallback label](provider-display.spec.ts) even when its name
+uses the [fallback label](setup/provider-display.spec.ts) even when its name
 matches a property of a JavaScript object.
 
 Each [chat store](chat/provider-chat.store.ts) keeps the selected model and

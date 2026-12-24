@@ -3,11 +3,11 @@ import { ProviderResult } from './requests/provider-api.types';
 import { CheckAction, ProviderAction, ProviderOperation, type ProviderCommand } from './requests/provider-command.types';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderChecksStore } from './provider-checks.store';
-import { without } from './provider-list';
+import { without } from './setup/provider-list';
 import { Denial } from './table/model-table.types';
 import { ProviderKind, type ProviderRow } from './requests/provider.types';
-import { SetupProgress, SetupStep, type PendingChange } from './provider-setup.types';
-import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './provider-display';
+import { SetupProgress, SetupStep, type PendingChange } from './setup/provider-setup.types';
+import { formatTime, providerStatus, providerFacts, isSettledOutcome } from './setup/provider-display';
 import type { IntegrationFact } from '../../tools/details/facts/integration-facts.types';
 
 /** Keep provider setup, model selection and the command references for one Models visit. */

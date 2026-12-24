@@ -1,8 +1,8 @@
-import { knownLabel } from '../../presentation';
-import { ProviderStatus, type ProviderRow } from './requests/provider.types';
-import { CheckAction } from './requests/provider-command.types';
+import { knownLabel } from '../../../presentation';
+import { ProviderStatus, type ProviderRow } from '../requests/provider.types';
+import { CheckAction } from '../requests/provider-command.types';
 import { SetupProgress, CheckOutcome, SetupStep } from './provider-setup.types';
-import type { IntegrationFact } from '../../tools/details/facts/integration-facts.types';
+import type { IntegrationFact } from '../../../tools/details/facts/integration-facts.types';
 
 export const steps: readonly SetupStep[] = Object.values(SetupStep);
 export const stepLabels: Record<SetupStep, string> = {

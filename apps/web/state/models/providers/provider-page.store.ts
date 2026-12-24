@@ -2,8 +2,8 @@
 
 import { signal } from '@angular/core';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
-import { matchesProvider, replaceProvider, unfinishedCheck } from './provider-list';
-import { formatTime, steps, stepLabels, stepNames } from './provider-display';
+import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
+import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
 
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { ProviderKind, type ProviderRow, type TaskRouting } from './requests/provider.types';
@@ -13,7 +13,7 @@ import {
   SetupStep, LoadState, SetupProgress,
   type ProviderView, type PendingChange, type PendingChanges,
   type ProviderDraft, type ModelTestConsent,
-} from './provider-setup.types';
+} from './setup/provider-setup.types';
 
 /** Distinguish loss of permission from an unsuccessful provider check. */
 const accessLost = 'access_changed';

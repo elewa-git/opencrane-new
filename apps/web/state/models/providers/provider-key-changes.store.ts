@@ -7,9 +7,9 @@ import {
 } from './requests/provider-command.types';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import { ProviderPageStore } from './provider-page.store';
-import { without } from './provider-list';
+import { without } from './setup/provider-list';
 import { ProviderKind, type ProviderRow } from './requests/provider.types';
-import { LoadState, SetupProgress, SetupStep, type PendingChange, type ProviderDraft } from './provider-setup.types';
+import { LoadState, SetupProgress, SetupStep, type PendingChange, type ProviderDraft } from './setup/provider-setup.types';
 
 /** Track first saves and replacements under the same key operation. */
 const pendingKey = 'key';

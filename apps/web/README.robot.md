@@ -1068,7 +1068,7 @@ writes and status checks. The [request forms](state/models/providers/requests/pr
 keep the reviewed revision with the command id. A 401 response needs no
 body. A 403 response can name a binding refusal or a missing price.
 Any other 403 remains a refusal without a specific cause.
-[Display rules](state/models/providers/provider-display.ts)
+[Display rules](state/models/providers/setup/provider-display.ts)
 format server facts without turning unknown results into failures. Each open modal has its own
 status region, and closing it returns focus to its own opening control.
 The visual fixture checks request bodies with the real verification schema and

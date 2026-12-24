@@ -7,9 +7,9 @@ import {
 import { ProviderKeyChangesStore } from './provider-key-changes.store';
 import { mayForgetSetupCommand, sendProviderCommand } from './requests/provider-api';
 import type { ProviderRow } from './requests/provider.types';
-import { without } from './provider-list';
-import { CheckOutcome, SetupProgress, type ModelTestConsent, type PendingChange } from './provider-setup.types';
-import { isSettledOutcome, outcomeKind, outcomeText } from './provider-display';
+import { without } from './setup/provider-list';
+import { CheckOutcome, SetupProgress, type ModelTestConsent, type PendingChange } from './setup/provider-setup.types';
+import { isSettledOutcome, outcomeKind, outcomeText } from './setup/provider-display';
 
 /** Require fresh consent for every paid test and keep its first reference after a lost reply. */
 export abstract class ProviderChecksStore extends ProviderKeyChangesStore
