@@ -1,7 +1,7 @@
 /** @file Collect every page and retain the exact definitions an administrator will review. */
 import { Ajv } from 'ajv';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { z } from 'zod';
+import type { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
@@ -150,7 +150,7 @@ function _validateTool(raw: z.core.util.JSONType, original: JsonValue)
   if (!checked.success)
   {
     const reason = _declarationRejection(checked.error);
-    const name = z.object({ name: checks.toolName }).safeParse(raw);
+    const name = checks.rejectedIdentity.safeParse(raw);
     const rejection = name.success ? { name: name.data.name, reason } : { reason };
     return { success: false as const, rejection };
   }
@@ -167,7 +167,10 @@ function _validateTool(raw: z.core.util.JSONType, original: JsonValue)
 }
 
 /** Accept only supported cost and review declarations from the server. */
-function _declaredEvidence(original: JsonValue, metadata: Record<string, z.core.util.JSONType> = {})
+function _declaredEvidence(
+  original: JsonValue,
+  metadata: Record<string, z.core.util.JSONType> = {},
+)
 {
   const declarations: inventory.ToolDeclarations = {};
   if (Object.hasOwn(metadata, costField))
@@ -200,6 +203,14 @@ function _declaresExactZero(original: JsonValue): boolean
   return cost?.kind === JsonKind.Number && /^-?0(?:\.0+)?(?:[eE][+-]?\d+)?$/u.test(cost.canonical);
 }
 
+/** Use the published order when both supplied schemas are malformed. */
+const schemaFields = [
+  ['inputSchema', inventory.ToolRefusal.Input],
+  ['outputSchema', inventory.ToolRefusal.Output],
+] as const;
+
+const draftSevenUri = 'http://json-schema.org/draft-07/schema#';
+
 /** Report the first invalid field without copying the server's value into an event. */
 const fieldRefusals = new Map<string, inventory.ToolRefusal>([
   ['name', inventory.ToolRefusal.Name],
@@ -208,8 +219,7 @@ const fieldRefusals = new Map<string, inventory.ToolRefusal>([
   ['annotations', inventory.ToolRefusal.Annotations],
   ['icons', inventory.ToolRefusal.Icons],
   ['_meta', inventory.ToolRefusal.Metadata],
-  ['inputSchema', inventory.ToolRefusal.Input],
-  ['outputSchema', inventory.ToolRefusal.Output],
+  ...schemaFields,
 ]);
 
 /** A malformed definition may have no field name to report. */
@@ -222,14 +232,14 @@ function _declarationRejection(error: z.ZodError<z.infer<typeof checks.tool>>)
 /** Check the declared schemas before allowing a tool into the catalogue. */
 function _schemaRejection(definition: z.infer<typeof checks.tool>)
 {
-  for (const field of ['inputSchema', 'outputSchema'] as const)
+  for (const [field, refusal] of schemaFields)
   {
     const candidate = definition[field];
     if (!candidate)
       continue;
 
     const options = { strict: false, validateFormats: false, logger: false as const };
-    const draftSeven = candidate['$schema'] === 'http://json-schema.org/draft-07/schema#';
+    const draftSeven = candidate['$schema'] === draftSevenUri;
     const validator = draftSeven ? new Ajv(options) : new Ajv2020(options);
     try
     {
@@ -237,16 +247,18 @@ function _schemaRejection(definition: z.infer<typeof checks.tool>)
     }
     catch
     {
-      return field === 'inputSchema' ? inventory.ToolRefusal.Input : inventory.ToolRefusal.Output;
+      return refusal;
     }
   }
 
   return _headerRejection(definition.inputSchema);
 }
 
+const namedProperties = 'properties';
+
 /** These JSON Schema keywords map names to nested schemas. */
 const schemaMaps = new Set([
-  'properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies',
+  namedProperties, 'patternProperties', '$defs', 'definitions', 'dependentSchemas', 'dependencies',
 ]);
 
 /** These keywords contain a schema or a list of schemas, never a property name. */
@@ -257,8 +269,11 @@ const schemaNodes = new Set([
 ]);
 
 /** Check nested inputs in order, stopping at the first unsafe or ambiguous header. */
-function _headerRejection(schema: z.core.util.JSONType, headers = new Set<string>(),
-  reachable?: boolean): inventory.ToolRefusal | undefined
+function _headerRejection(
+  schema: z.core.util.JSONType,
+  headers = new Set<string>(),
+  reachable?: boolean,
+): inventory.ToolRefusal | undefined
 {
   if (!_isObject(schema))
     return;
@@ -270,7 +285,7 @@ function _headerRejection(schema: z.core.util.JSONType, headers = new Set<string
   for (const [keyword, value] of Object.entries(schema))
   {
     const children = _nestedSchemas(keyword, value);
-    const isProperty = keyword === 'properties' && reachable !== false;
+    const isProperty = keyword === namedProperties && reachable !== false;
     for (const child of children)
     {
       const reason = _headerRejection(child, headers, isProperty);
@@ -309,8 +324,11 @@ function _supportedHeaderType(type: z.core.util.JSONType | undefined)
 }
 
 /** Require each header to have one reachable source with a supported scalar type. */
-function _headerAnnotationRejection(node: Record<string, z.core.util.JSONType>, headers: Set<string>,
-  reachable: boolean)
+function _headerAnnotationRejection(
+  node: Record<string, z.core.util.JSONType>,
+  headers: Set<string>,
+  reachable: boolean,
+)
 {
   const header = node['x-mcp-header'];
   if (header === undefined)
@@ -322,7 +340,8 @@ function _headerAnnotationRejection(node: Record<string, z.core.util.JSONType>, 
   if (!reachable)
     return inventory.ToolRefusal.HeaderPath;
 
-  const types: (z.core.util.JSONType | undefined)[] = Array.isArray(node['type']) ? node['type'] : [node['type']];
+  const declared = node['type'];
+  const types = Array.isArray(declared) ? declared : [declared];
   if (!types.every(_supportedHeaderType))
     return inventory.ToolRefusal.HeaderValue;
 

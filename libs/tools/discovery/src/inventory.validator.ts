@@ -94,7 +94,10 @@ function _acceptsObject(schema: Record<string, z.core.util.JSONType>)
 const nameFormat = text.regex(/^[a-zA-Z0-9_.-]{1,128}$/u);
 
 /** Reuse the same rule to decide whether to name a rejected tool. */
-export const toolName = nameFormat.refine(_safeName);
+const toolName = nameFormat.refine(_safeName);
+
+/** Keep a refused tool's name only when it meets the same rules as an accepted name. */
+export const rejectedIdentity = z.object({ name: toolName });
 
 /** Accept optional MCP metadata prefixes and their local names. */
 const metaKey = text.regex(/^(?:[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\/)?(?:[A-Za-z0-9](?:[A-Za-z0-9_.-]*[A-Za-z0-9])?)?$/u);
