@@ -34,4 +34,6 @@ export const CodexItem = {
   ContextCompaction: 'contextCompaction',
   /** A local command that can appear on the shared desktop. */
   CommandExecution: 'commandExecution',
+  /** Codex invoked a tool supplied by an MCP server. */
+  McpToolCall: 'mcpToolCall',
 } as const;
