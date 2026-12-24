@@ -22,7 +22,11 @@ search still clears protected details.
 - [invite-panel.component.ts](invite/README.md) handles focus and copying. Its
   [invitation store](../../../../../state/people/invitations/invite.store.ts) checks the
   address and requests a link with an expiry.
-- `people.css` supplies shared styles for the screens and these controls.
+- [People styles](people.css) keep buttons and notices consistent across screens.
+  The [member list](member-list/members-list.component.css),
+  [group list](group-list/groups-list.component.css) and
+  [group membership](membership/group-detail.component.css) each arrange their own
+  rows and actions for wide and narrow screens.
 
 ## How it connects
 
