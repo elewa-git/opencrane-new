@@ -57,3 +57,48 @@ function cancelAfterAccessLoss()
 it('keeps the detail and save controls separate when a nested form closes', separateDialogs);
 it('uses only the last removal callback after the next render', restoreAfterRemoval);
 it('cancels deferred focus when the visit ends before the next render', cancelAfterAccessLoss);
+
+function focusesAfterTask()
+{
+  const detail = TestBed.runInInjectionContext(createStore);
+  const row = document.createElement('button');
+  const focus = vi.fn<() => void>();
+  vi.useFakeTimers();
+  try {
+    detail.openAfterTask(row, focus);
+    assert.strictEqual(detail.opener(), row);
+    assert.lengthOf(focus.mock.calls, 0);
+    vi.advanceTimersByTime(0);
+    assert.lengthOf(focus.mock.calls, 1);
+    detail.openAfterTask(row, focus);
+    detail.release();
+    vi.advanceTimersByTime(0);
+    assert.lengthOf(focus.mock.calls, 1);
+    assert.isUndefined(detail.opener());
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+function focusesAfterFrame()
+{
+  const panel = TestBed.runInInjectionContext(createStore);
+  const focus = vi.fn<() => void>();
+  vi.useFakeTimers();
+  try {
+    panel.focusOnFrame(focus);
+    vi.advanceTimersByTime(0);
+    assert.lengthOf(focus.mock.calls, 0);
+    vi.advanceTimersToNextFrame();
+    assert.lengthOf(focus.mock.calls, 1);
+    panel.focusOnFrame(focus);
+    panel.release();
+    vi.advanceTimersToNextFrame();
+    assert.lengthOf(focus.mock.calls, 1);
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+it('opens on the next task unless the selected row has been released', focusesAfterTask);
+it('waits for a browser frame and cancels the move when the panel closes', focusesAfterFrame);

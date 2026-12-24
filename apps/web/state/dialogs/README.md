@@ -11,8 +11,9 @@ changes when the person leaves the visit or loses access.
 ## Main files
 
 [The focus store](dialog-focus.store.ts) keeps one return target and one
-pending action. [The tests](dialog-focus.store.spec.ts) cover nested forms,
-a second removal and access loss.
+pending action. The [tests](dialog-focus.store.spec.ts) check nested forms,
+a second removal, access loss and the difference between a browser task and
+an animation frame.
 
 ## How it connects
 
