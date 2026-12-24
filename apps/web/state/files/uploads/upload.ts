@@ -1,8 +1,10 @@
+/** @file Send one attachment and wait for its checked receipt and the updated Files list. */
+
 import { z } from 'zod';
 import { fileUploadReceiptSchema } from '@opencrane/protocol';
-import { fileRefusalWords } from './file-refusal-words.ts';
-import { fetchConversationRead } from '../conversations/direct/chat-api';
-import type { UploadReceipt } from '../conversations/chat-state';
+import { fileRefusalWords } from '../file-refusal-words.ts';
+import { fetchConversationRead } from '../../conversations/direct/chat-api';
+import type { UploadReceipt } from '../../conversations/chat-state';
 
 const uploadRefusals: Record<number, string> = {
   400: 'Invalid filename or empty file.',

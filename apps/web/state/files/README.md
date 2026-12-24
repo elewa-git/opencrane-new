@@ -33,10 +33,10 @@ The next attempt gets a fresh address without changing the file path.
 [File details](file-presentation.ts) match a screenshot to its saved id and
 transcript path. They also provide the file card and preview labels.
 
-The [upload request](upload.ts) and [screenshot capture](screenshots/README.md)
+The [upload request](uploads/upload.ts) and [screenshot capture](screenshots/README.md)
 check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
 before reporting success. An upload then waits for the file list to catch up.
-The [batch](upload-batch.ts) tracks progress and lets a person send the
+The [batch](uploads/README.md) tracks progress and lets a person send the
 attachment once its delivery appears in the conversation.
 [Screenshot state](screenshots/screenshot-capture.types.ts) keeps the original reference
 when a reply goes missing and ignores late replies after a reset.
@@ -60,7 +60,7 @@ the member can still read the file.
 
 ## How to run or test it
 
-Run the [upload](upload.spec.ts), [batch](upload-batch.spec.ts),
+Run the [upload](uploads/upload.spec.ts), [batch](uploads/upload-batch.store.spec.ts),
 [screenshot](screenshots/screenshot-capture.store.spec.ts), [address](file-url.spec.ts)
 and [preview](preview/file-preview.store.spec.ts) checks from the repository root.
 

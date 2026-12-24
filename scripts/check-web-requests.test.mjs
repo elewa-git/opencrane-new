@@ -244,7 +244,7 @@ test.each([
   "import { fetchOwnership } from '../../state/people/ownership/ownership-api'",
   "import { readScopes } from '../../state/memory/requests/memory-panel-reads'",
   "import { onboardingEntry } from '../../state/onboarding/entry'",
-  "import { sendUpload } from '../../state/files/upload'",
+  "import { sendUpload } from '../../state/files/uploads/upload'",
   "import { readBudget } from '../../state/models/spending/spending-reads'",
   "const api = import('../../state/tools/approvals/approval-requests')",
 ])('keeps known HTTP transports out of components via %s', rejectsWrapper);

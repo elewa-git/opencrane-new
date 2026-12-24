@@ -1,7 +1,9 @@
+/** @file Keep selected uploads in order and wait for delivery before a message can include them. */
+
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import type { sendUpload } from './upload';
-import type { UploadReceipt } from '../conversations/chat-state';
+import type { UploadReceipt } from '../../conversations/chat-state';
 
 export interface PendingUpload {
   file: File;
@@ -21,20 +23,32 @@ export interface UploadChip extends Partial<UploadReceipt> {
   error?: string;
 }
 
+/** Track one composer’s selected files and the receipts waiting for delivery. */
 export class UploadBatch {
+  /** Show the file currently being uploaded. */
   readonly name = signal('');
+  /** Report how many per cent of the file the browser has transferred. */
   readonly progress = signal(0);
+  /** Show the current transfer failure until a new attempt starts. */
   readonly error = signal('');
+  /** Block another transfer while the selected file is in progress. */
   readonly uploading = signal(false);
+  /** Keep Send disabled while moving between files in one selection. */
   readonly batchRunning = signal(false);
+  /** Track the most recent receipt while the conversation catches up. */
   readonly pendingDelivery = signal('');
+  /** Abort an active upload when its file is removed. */
   transfer: ReturnType<typeof sendUpload> | undefined;
+  /** Keep each failed selection with the reference needed to retry it. */
   readonly failures = signal<UploadFailure[]>([]);
   private readonly selectedChips = signal<UploadChip[]>([]);
   private readonly saved = new Map<string, UploadChip[]>();
+  /** Show each selected file with its current delivery status. */
   readonly chips = computed(this.deliveryChips.bind(this));
   private readonly rows: () => ChatRow[];
+  /** Keep removed attachments out of the draft even after delivery. */
   readonly hiddenIds = signal<string[]>([]);
+  /** Retain the selected bytes and request key until the attempt finishes. */
   pending: PendingUpload | undefined;
   private readonly upload: (file?: File, key?: string) => Promise<void>;
   private readonly revision: () => number;
