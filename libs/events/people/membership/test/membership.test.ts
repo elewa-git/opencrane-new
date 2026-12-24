@@ -1,6 +1,8 @@
 /** @file Pin the stored invitation, membership and team formats used during replay. */
 import { assert, it } from 'vitest';
 
+import type { MemberJoinedData } from '../src/membership.types.ts';
+
 import {
   MemberRole,
   MembershipSource,
@@ -43,14 +45,14 @@ function checksMembershipValues()
 
 function readsAcceptance()
 {
-  const earlier = {
+  const earlier: MemberJoinedData = {
     memberId: 'member',
     email: 'sam@example.org',
     displayName: 'Sam',
     role: 'member',
   };
   assert.deepEqual(memberJoinedDataSchema.parse(earlier), earlier);
-  const current = {
+  const current: MemberJoinedData = {
     ...earlier,
     invitationId: 'invite',
     identity: { issuer: 'https://example.org', sub: 'sam' },
@@ -92,7 +94,7 @@ function checksTeamHistory()
     teamId: 'team',
     memberId: 'member',
     addedBy: 'owner',
-    membershipSource: 'identity_provider',
+    membershipSource: 'identity_provider' as const,
   };
   assert.deepEqual(teamMemberAddedDataSchema.parse(addition), addition);
   const removal = { teamId: 'team', memberId: 'member', removedBy: 'owner' };
