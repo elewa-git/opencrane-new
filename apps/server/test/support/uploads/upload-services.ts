@@ -1,52 +1,166 @@
 /** @file Start disposable storage and scanning services for Server file tests. */
 
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
-import { storageClient } from '@opencrane/files';
 import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { Client } from 'minio';
+import { AssumeRoleProvider } from 'minio/dist/esm/AssumeRoleProvider.mjs';
 import { until } from '@opencrane/authz/testing';
-import { scanFile } from './clamd.ts';
+import { storageClient } from '@opencrane/files';
+import { scanFile, ScanResult } from './clamd.ts';
 
 const exec = promisify(execFile);
-export async function uploadServices() {
-  const containers: string[] = [], directory = await mkdtemp(`${tmpdir()}/upload-lease-`);
-  const docker = async (...args: string[]) => (await exec('docker', args, { timeout: 120_000 })).stdout.trim();
-  const close = async () => { for (const id of containers) await docker('rm', '-f', '-v', id); await rm(directory, { recursive: true, force: true }); };
+const minioImage = 'mirror.gcr.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:' +
+  'f93b327d2d9a81ef9d9a966d2c7fbe3ea4d657d23ed412566c20d488e9f73332';
+const scannerImage = 'opencrane-upload-clamav:1.5.2-no-unrar';
+const loopback = '127.0.0.1';
+const dockerTimeoutMs = 120_000;
+const scannerStartupMs = 120_000;
+const testUser = 'upload-test';
+const testPassword = 'disposable-upload-test';
+const leaseSeconds = 900;
+const usableLeaseMs = 840_000;
+
+/** Capture the container id or published port returned by the local Docker client. */
+async function docker(...args: string[])
+{
+  const options = { timeout: dockerTimeoutMs };
+  const result = await exec('docker', args, options);
+  return result.stdout.trim();
+}
+
+/** Read the loopback port assigned to one service in this test. */
+async function port(id: string, target: string)
+{
+  const address = await docker('port', id, target);
+  const fields = address.split(':');
+  return Number(fields[1]);
+}
+
+/** Give the storage client a short lease scoped to the two upload buckets. */
+async function leaseStorage(endpoint: string, directory: string)
+{
+  const statement = {
+    Effect: 'Allow',
+    Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:ListBucket'],
+    Resource: [
+      'arn:aws:s3:::quarantine', 'arn:aws:s3:::quarantine/*',
+      'arn:aws:s3:::files', 'arn:aws:s3:::files/*',
+    ],
+  };
+  const policy = { Version: '2012-10-17', Statement: [statement] };
+  const settings = {
+    stsEndpoint: endpoint,
+    accessKey: testUser,
+    secretKey: testPassword,
+    durationSeconds: leaseSeconds,
+    policy: JSON.stringify(policy),
+  };
+  const provider = new AssumeRoleProvider(settings);
+  const lease = await provider.getCredentials();
+  const leaseFile = `${directory}/lease`;
+  const savedLease = { ...lease, expiresAt: Date.now() + usableLeaseMs };
+  const permissions = { mode: 0o600 };
+  await writeFile(leaseFile, JSON.stringify(savedLease), permissions);
+  return storageClient(endpoint, leaseFile);
+}
+
+/** Wait for both services to accept real requests before the first test upload. */
+async function waitForServices(client: Client, scannerPort: number)
+{
+  /** Require storage to accept the test credentials before creating buckets. */
+  async function storageReady()
+  {
+    try {
+      await client.listBuckets();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Wait for the daemon to finish loading signatures and return a clean scan. */
+  async function scannerReady()
+  {
+    try {
+      const bytes = Buffer.from('clean');
+      const result = await scanFile(loopback, scannerPort, bytes);
+      return result === ScanResult.Clean;
+    } catch {
+      return false;
+    }
+  }
+
+  await until(storageReady);
+  await until(scannerReady, scannerStartupMs);
+}
+
+/** Start both services and return their clients. The caller must close them after the test. */
+export async function uploadServices()
+{
+  const containers: string[] = [];
+  const directory = await mkdtemp(`${tmpdir()}/upload-lease-`);
+
+  /** Remove only these containers and the file that contains this test's lease. */
+  async function close()
+  {
+    for (const id of containers)
+      await docker('rm', '-f', '-v', id);
+    const options = { recursive: true, force: true };
+    await rm(directory, options);
+  }
+
   try {
-    const minio = await docker('run', '-d', '--user', '0:0', '--name', `upload-minio-${randomUUID()}`, '-p', '127.0.0.1::9000',
-      '-e', 'MINIO_ROOT_USER=upload-test', '-e', 'MINIO_ROOT_PASSWORD=disposable-upload-test',
-      'mirror.gcr.io/alpine/minio:RELEASE.2025-10-15T17-29-55Z@sha256:f93b327d2d9a81ef9d9a966d2c7fbe3ea4d657d23ed412566c20d488e9f73332', 'server', '/data');
+    const minio = await docker(
+      'run', '-d', '--user', '0:0', '--name', `upload-minio-${randomUUID()}`,
+      '-p', `${loopback}::9000`,
+      '-e', `MINIO_ROOT_USER=${testUser}`,
+      '-e', `MINIO_ROOT_PASSWORD=${testPassword}`,
+      minioImage, 'server', '/data',
+    );
     containers.push(minio);
-    await docker('build', '-t', 'opencrane-upload-clamav:1.5.2-no-unrar', 'infra/clamav');
-    const clam = await docker('run', '-d', '--name', `upload-clam-${randomUUID()}`, '-p', '127.0.0.1::3310',
-      '-v', `${resolve('infra/clamav/clamd.conf')}:/etc/clamav/upload.conf:ro`, '--entrypoint', '/usr/sbin/clamd',
-      'opencrane-upload-clamav:1.5.2-no-unrar', '--config-file=/etc/clamav/upload.conf');
+    await docker('build', '-t', scannerImage, 'infra/clamav');
+    const config = resolve('infra/clamav/clamd.conf');
+    const clam = await docker(
+      'run', '-d', '--name', `upload-clam-${randomUUID()}`, '-p', `${loopback}::3310`,
+      '-v', `${config}:/etc/clamav/upload.conf:ro`, '--entrypoint', '/usr/sbin/clamd',
+      scannerImage, '--config-file=/etc/clamav/upload.conf',
+    );
     containers.push(clam);
-    const port = async (id: string, target: string) => Number((await docker('port', id, target)).split(':')[1]);
     const minioPort = await port(minio, '9000/tcp');
-    const client = new Client({ endPoint: '127.0.0.1', port: minioPort, useSSL: false, accessKey: 'upload-test', secretKey: 'disposable-upload-test' });
+    const settings = {
+      endPoint: loopback,
+      port: minioPort,
+      useSSL: false,
+      accessKey: testUser,
+      secretKey: testPassword,
+    };
+    const client = new Client(settings);
     const clamPort = await port(clam, '3310/tcp');
-    await until(async () => { try { await client.listBuckets(); return true; } catch { return false; } });
-    await until(async () => { try { return await scanFile('127.0.0.1', clamPort, Buffer.from('clean')) === 'clean'; } catch { return false; } }, 120_000);
-    for (const bucket of ['quarantine', 'files']) await client.makeBucket(bucket);
-    const lease = await new AssumeRoleProvider({ stsEndpoint: `http://127.0.0.1:${minioPort}`, accessKey: 'upload-test', secretKey: 'disposable-upload-test', durationSeconds: 900,
-      policy: JSON.stringify({ Version: '2012-10-17', Statement: [{ Effect: 'Allow', Action: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject', 's3:ListBucket'],
-        Resource: ['arn:aws:s3:::quarantine', 'arn:aws:s3:::quarantine/*', 'arn:aws:s3:::files', 'arn:aws:s3:::files/*'] }] }) }).getCredentials();
-    const leaseFile = `${directory}/lease`;
-    await writeFile(leaseFile, JSON.stringify({ ...lease, expiresAt: Date.now()+840_000 }), { mode: 0o600 });
-    const objects = storageClient(`http://127.0.0.1:${minioPort}`, leaseFile);
-    async function scan(bytes: Buffer) {
-      const verdict = await scanFile('127.0.0.1', clamPort, bytes);
-      function validate() {
+    await waitForServices(client, clamPort);
+    for (const bucket of ['quarantine', 'files'])
+      await client.makeBucket(bucket);
+    const objects = await leaseStorage(`http://${loopback}:${minioPort}`, directory);
+
+    /** Scan once and let the upload route check the result when it admits the file. */
+    async function scan(bytes: Buffer)
+    {
+      const verdict = await scanFile(loopback, clamPort, bytes);
+
+      /** Keep this result tied to the bytes that the daemon examined. */
+      function validate()
+      {
         return verdict;
       }
       return validate;
     }
+
     return { client, objects, scan, close };
-  } catch (error) { await close(); throw error; }
+  } catch (error) {
+    await close();
+    throw error;
+  }
 }

@@ -6,24 +6,49 @@
 import { connect, type Socket } from 'node:net';
 import { FileUnavailable, isDependencyOutage } from '@opencrane/files';
 
-type ScanVerdict = 'clean' | 'infected';
+const scanTimeoutMs = 60_000;
+const maximumResponseLength = 4096;
+const scanChunkBytes = 64 * 1024;
+const lengthBytes = 4;
+const cleanReply = 'stream: OK\0';
+const invalidReply = 'Invalid scanner response';
 
-export function scanFile(host: string, port: number, bytes: Buffer): Promise<ScanVerdict> {
-  function startScan(resolve: (verdict: ScanVerdict) => void, reject: (error: Error) => void) {
+/** Distinguish a completed scan from an unavailable or invalid daemon reply. */
+export const ScanResult = {
+  /** No signature matched the uploaded bytes. */
+  Clean: 'clean',
+  /** The scanner reported a matching signature. */
+  Infected: 'infected',
+} as const;
+
+type ScanVerdict = typeof ScanResult[keyof typeof ScanResult];
+
+/** Resolve only clean or infected replies and report a scanner outage on timeout. */
+export function scanFile(host: string, port: number, bytes: Buffer): Promise<ScanVerdict>
+{
+  /** Start a separate socket and deadline for this file. */
+  function startScan(resolve: (verdict: ScanVerdict) => void, reject: (error: Error) => void)
+  {
     const connection = { host, port };
     const socket = connect(connection);
     let response = '';
 
-    function timeOutScan() {
+    /** Close the socket with the same typed error used for a scanner outage. */
+    function timeOutScan()
+    {
       socket.destroy(new FileUnavailable('scanner'));
     }
-    const timeout = setTimeout(timeOutScan, 60_000);
+    const timeout = setTimeout(timeOutScan, scanTimeoutMs);
 
-    function clearScanTimeout() {
+    /** Stop the deadline when the socket closes. */
+    function clearScanTimeout()
+    {
       clearTimeout(timeout);
     }
 
-    function failScan(error: Error) {
+    /** Keep the original network error as the cause of an unavailable scan. */
+    function failScan(error: Error)
+    {
       if (isDependencyOutage(error) && !(error instanceof FileUnavailable)) {
         const cause = { cause: error };
         reject(new FileUnavailable('scanner', cause));
@@ -32,32 +57,38 @@ export function scanFile(host: string, port: number, bytes: Buffer): Promise<Sca
       reject(error);
     }
 
-    function readScanResponse(chunk: Buffer) {
+    /** Wait for the complete reply and reject truncated or invalid verdicts. */
+    function readScanResponse(chunk: Buffer)
+    {
       response += chunk.toString();
-      if (response.length > 4096) {
-        socket.destroy(new Error('Invalid scanner response'));
+      if (response.length > maximumResponseLength) {
+        socket.destroy(new Error(invalidReply));
         return;
       }
       if (!response.includes('\0')) {
         return;
       }
       socket.destroy();
-      if (response === 'stream: OK\0') {
-        resolve('clean');
+      if (response === cleanReply) {
+        resolve(ScanResult.Clean);
       } else if (/^stream: .+ FOUND\0$/u.test(response)) {
-        resolve('infected');
+        resolve(ScanResult.Infected);
       } else {
-        reject(new Error('Invalid scanner response'));
+        reject(new Error(invalidReply));
       }
     }
 
-    function finishScanResponse() {
+    /** Reject an incomplete reply if the daemon closes its end of the connection. */
+    function finishScanResponse()
+    {
       if (!response.includes('\0')) {
         reject(new Error('Scanner disconnected'));
       }
     }
 
-    function sendScanRequest() {
+    /** Send the file only after the scanner has accepted the connection. */
+    function sendScanRequest()
+    {
       writeScanRequest(socket, bytes);
     }
 
@@ -70,15 +101,17 @@ export function scanFile(host: string, port: number, bytes: Buffer): Promise<Sca
   return new Promise(startScan);
 }
 
-function writeScanRequest(socket: Socket, bytes: Buffer) {
+/** Write each chunk length before its bytes and end with a zero length. */
+function writeScanRequest(socket: Socket, bytes: Buffer)
+{
   socket.write('zINSTREAM\0');
   // The HTTP limit bounds memory; clamd receives the complete body in fixed-size chunks.
-  for (let offset = 0; offset < bytes.length; offset += 64 * 1024) {
-    const chunk = bytes.subarray(offset, offset + 64 * 1024);
-    const size = Buffer.alloc(4);
+  for (let offset = 0; offset < bytes.length; offset += scanChunkBytes) {
+    const chunk = bytes.subarray(offset, offset + scanChunkBytes);
+    const size = Buffer.alloc(lengthBytes);
     size.writeUInt32BE(chunk.length);
     socket.write(size);
     socket.write(chunk);
   }
-  socket.write(Buffer.alloc(4));
+  socket.write(Buffer.alloc(lengthBytes));
 }
