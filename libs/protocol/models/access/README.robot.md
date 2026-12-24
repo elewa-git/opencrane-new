@@ -1,6 +1,9 @@
 # Model access contracts
 
 Import [the validators](src/model-access.ts) from `@opencrane/protocol-models-access`.
+Import `ModelAccessResponse` and `ModelAccessCandidatesResponse` from
+`@opencrane/protocol-models-access/types`. Both [types](src/model-access.types.ts)
+come from the reply validators.
 The [grant examples](test/model-access.test.ts) cover the command, receipt and
 progress fields used by the browser.
 

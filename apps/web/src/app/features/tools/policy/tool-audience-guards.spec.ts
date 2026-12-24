@@ -6,7 +6,7 @@ import {
   type ToolAudience,
   type ToolAudienceReference,
 } from '@opencrane/protocol';
-import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access';
+import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access/types';
 import type { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import type { MemberAccessRow } from '@opencrane/protocol-people-inventory/types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';

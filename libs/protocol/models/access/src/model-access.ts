@@ -93,11 +93,6 @@ export const modelAccessCandidatesResponseSchema = z.strictObject({
   projection: projectionPosition,
 });
 
-/** Describe a checked reply about access to one model. */
-export type ModelAccessResponse = z.infer<typeof modelAccessResponseSchema>;
-/** Describe one checked page of possible recipients. */
-export type ModelAccessCandidatesResponse = z.infer<typeof modelAccessCandidatesResponseSchema>;
-
 /** Require an explicit recipient and expected sequence for an access change. */
 export const modelAccessCommandSchema = z.strictObject({
   commandId: id,

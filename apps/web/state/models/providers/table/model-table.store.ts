@@ -3,7 +3,8 @@
 import { effect, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 
-import { modelAccessResponseSchema, type ModelAccessResponse } from '@opencrane/protocol-models-access';
+import { modelAccessResponseSchema } from '@opencrane/protocol-models-access';
+import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
 import { ProviderBindingKind } from '@opencrane/protocol-models-chat-default/setup';
 import {
   modelAssistantsSchema as assistantsSchema,

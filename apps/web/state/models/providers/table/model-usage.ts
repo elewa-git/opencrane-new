@@ -1,6 +1,6 @@
 /** @file Explain who may use a model and which tasks or assistants depend on it. */
 
-import type { ModelAccessResponse } from '@opencrane/protocol-models-access';
+import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
 import { GrantState, type TaskRouting } from '../requests/provider.types';
 
 /** Count only grants that currently give access. */

@@ -14,8 +14,8 @@ import {
 import {
   type modelAccessCommandSchema,
   modelAccessCandidatesResponseSchema,
-  type ModelAccessCandidatesResponse,
 } from '@opencrane/protocol-models-access';
+import type { ModelAccessCandidatesResponse } from '@opencrane/protocol-models-access/types';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 

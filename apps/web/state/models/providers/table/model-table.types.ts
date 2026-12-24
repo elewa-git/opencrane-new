@@ -1,7 +1,7 @@
 /** @file Collect the separate checks used to explain model access and usage in the table. */
 
 import type { z } from 'zod';
-import type { ModelAccessResponse } from '@opencrane/protocol-models-access';
+import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
 import {
   modelBindingSchema as bindingSchema,
   type modelAssistantsSchema as assistantsSchema,

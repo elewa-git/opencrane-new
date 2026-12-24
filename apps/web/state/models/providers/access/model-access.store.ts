@@ -4,10 +4,16 @@ import { bothProjectionsCurrent } from '../../../projections';
 import { effect, signal, untracked, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  modelAccessResponseSchema, modelAccessCandidatesResponseSchema,
-  modelAccessWriteReplySchema, modelAccessChangeSchema, type modelAccessReceiptSchema,
-  type ModelAccessResponse, type ModelAccessCandidatesResponse,
+  modelAccessResponseSchema,
+  modelAccessCandidatesResponseSchema,
+  modelAccessWriteReplySchema,
+  modelAccessChangeSchema,
+  type modelAccessReceiptSchema,
 } from '@opencrane/protocol-models-access';
+import type {
+  ModelAccessResponse,
+  ModelAccessCandidatesResponse,
+} from '@opencrane/protocol-models-access/types';
 import { knownLabel } from '../../../presentation';
 import { GranteeKind, GrantProjection, type TaskRouting } from '../requests/provider.types';
 import { isGranted, taskNames } from '../table/model-usage';

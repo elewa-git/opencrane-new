@@ -8,8 +8,8 @@ import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol';
 import {
   modelAccessResponseSchema,
-  type ModelAccessResponse,
 } from '@opencrane/protocol-models-access';
+import type { ModelAccessResponse } from '@opencrane/protocol-models-access/types';
 import { modelForTask } from '@opencrane/models';
 import { browserSessions } from './browser-signin.ts';
 import { authEnv, readEnv, root } from './config.ts';

@@ -9,6 +9,7 @@ Keep each recipient with its grant, the recorded change and the progress of the 
 ## Main files
 
 [Model access](model-access.ts) checks searches, commands, receipts and progress.
+[Reply types](model-access.types.ts) follow the grant and candidate checks.
 
 ## How it connects
 

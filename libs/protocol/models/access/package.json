@@ -6,7 +6,8 @@
   "description": "Check who can use a model and how an administrator can change that access.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/model-access.ts"
+    ".": "./src/model-access.ts",
+    "./types": "./src/model-access.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
