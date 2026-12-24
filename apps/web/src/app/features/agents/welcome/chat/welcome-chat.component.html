@@ -1,22 +1,22 @@
 @let chat = store.chatReadiness();
-@let canStartChat = chat !== null && chat.kind === 'ready' && chat.firstChatReady;
-@if (store.state() === 'loading' || store.state() === 'checking_chat' || store.state() === 'chat_setup'
-    || store.state() === 'signed_out' || store.state() === 'refused' || store.state() === 'unavailable') {
+@let canStartChat = chat !== null && chat.kind === ChatAccess.Ready && chat.firstChatReady;
+@if (store.state() === WelcomeState.Loading || store.state() === WelcomeState.CheckingChat || store.state() === WelcomeState.Setup
+    || store.state() === WelcomeState.SignedOut || store.state() === WelcomeState.Refused || store.state() === WelcomeState.Unavailable) {
   <main class="setup-page" aria-label="Welcome to OpenCrane" #setupPage tabindex="-1">
     <header class="brand setup-brand">
       <oc-brand-mark /> <strong>Open<span>Crane</span></strong>
     </header>
     <div class="setup-content">
-      @if (chat !== null && chat.kind === 'blocked') {
+      @if (chat !== null && chat.kind === ChatAccess.Blocked) {
         <oc-chat-setup [issue]="chat.issue" [role]="chat.role" [onboarding]="true"
           (retry)="refreshSetup()" />
       } @else {
         <section class="setup-notice">
-          @if (store.state() === 'loading' || store.state() === 'checking_chat') {
+          @if (store.state() === WelcomeState.Loading || store.state() === WelcomeState.CheckingChat) {
             <h1>Welcome to OpenCrane</h1>
-            <p role="status">{{ store.state() === 'checking_chat' ? 'Checking personal chat…'
+            <p role="status">{{ store.state() === WelcomeState.CheckingChat ? 'Checking personal chat…'
               : 'Loading your saved welcome…' }}</p>
-          } @else if (store.state() === 'signed_out' || store.state() === 'refused') {
+          } @else if (store.state() === WelcomeState.SignedOut || store.state() === WelcomeState.Refused) {
             <h1>Welcome unavailable</h1>
             <p role="alert">Your access has changed. Private welcome words were cleared.</p>
             <a href="/">Sign in again</a>
@@ -47,52 +47,52 @@
   <header class="topbar">
     <button #menuOpener class="menu-toggle" type="button" aria-label="Open navigation"
       [attr.aria-expanded]="store.navigationOpen()" (click)="store.setNavigationOpen(true)">☰</button>
-    @if (store.state() === 'completed') {
+    @if (store.state() === WelcomeState.Completed) {
       <a class="back-link" [href]="store.listHref()">Back to list</a>
     }
     <strong><span class="desktop-title">Welcome to OpenCrane</span>
       <span class="phone-title"># welcome</span></strong>
-    @if (store.state() === 'completed') {
+    @if (store.state() === WelcomeState.Completed) {
       <span class="header-status">✓ Saved</span>
       <span class="read-only-label">Read-only</span>
-    } @else if (store.state() === 'active') {
+    } @else if (store.state() === WelcomeState.Active) {
       <span class="header-status">▲ Onboarding</span>
     }
   </header>
-  @if (store.state() === 'survey') {
+  @if (store.state() === WelcomeState.Survey) {
     <section class="notice">
       <h1>Finish your survey</h1>
       <p>Save all four steps before starting your welcome.</p>
       <a href="/welcome/survey">Continue survey</a>
     </section>
-  } @else if (store.state() === 'persona') {
+  } @else if (store.state() === WelcomeState.Persona) {
     <section class="notice">
       <h1>Approve your persona</h1>
       <p>Review and approve your persona before starting with your assistant.</p>
       <a href="/welcome/persona">Review persona</a>
     </section>
-  } @else if (store.state() === 'start') {
+  } @else if (store.state() === WelcomeState.Start) {
     <section class="notice">
       <h1>Welcome</h1>
       <p>One last question about your week. Your answer stays in this welcome conversation.</p>
       @if (store.assigned()) {
-        <button type="button" (click)="store.start('assistant')">Continue with your assistant</button>
+        <button type="button" (click)="store.start(WelcomeVariant.Assistant)">Continue with your assistant</button>
       } @else {
         <p>No assistant is assigned yet. You can still finish your welcome.</p>
-        <button type="button" (click)="store.start('no_assistant')">Continue without an assistant</button>
+        <button type="button" (click)="store.start(WelcomeVariant.WithoutAssistant)">Continue without an assistant</button>
       }
     </section>
-  } @else if (store.state() === 'changed') {
+  } @else if (store.state() === WelcomeState.Changed) {
     <section class="notice" role="status">
       <h1>Welcome changed</h1>
       <p>The saved progress changed. Review it before continuing.</p>
       <button type="button" (click)="store.refresh()">Review saved welcome</button>
     </section>
   } @else if (store.saved(); as welcome) {
-    @if (welcome.status !== 'not_started') {
-      @if (store.state() === 'completed' && welcome.variant === 'no_assistant') {
+    @if (welcome.status !== WelcomeStatus.NotStarted) {
+      @if (store.state() === WelcomeState.Completed && welcome.variant === WelcomeVariant.WithoutAssistant) {
         <section class="no-assistant-notice" aria-label="Completed welcome">
-          @if (welcome.assignmentStatus === 'not_requested') {
+          @if (welcome.assignmentStatus === noAssignmentRequested) {
             <p>Your invitation didn’t include a personal assistant. You can chat with colleagues.</p>
           } @else {
             <p>You finished welcome without a personal assistant. You can chat with colleagues.</p>
@@ -112,10 +112,10 @@
         <div class="assistant-row">
           <span class="avatar" aria-hidden="true">▲</span>
           <div class="message">
-            <strong>{{ welcome.variant === 'assistant' ? 'Your assistant' : 'OpenCrane' }}</strong>
+            <strong>{{ welcome.variant === WelcomeVariant.Assistant ? 'Your assistant' : 'OpenCrane' }}</strong>
             <time [attr.datetime]="welcome.startedAt">{{ welcome.startedAt | date:'HH:mm':'UTC' }}</time>
-            <p>{{ welcome.question || (welcome.variant === 'assistant'
-              ? 'What would make this week easier?' : 'Continue to workspace') }}</p>
+            <p>{{ welcome.question || (welcome.variant === WelcomeVariant.Assistant
+              ? assistantPrompt : acknowledgement) }}</p>
           </div>
         </div>
         @if (welcome.answer) {
@@ -124,7 +124,7 @@
             <span>✓ Saved</span>
           </div>
         }
-        @if (store.state() === 'completed') {
+        @if (store.state() === WelcomeState.Completed) {
           <div class="assistant-row">
             <span class="avatar" aria-hidden="true">▲</span>
             <div class="message">
@@ -144,56 +144,56 @@
         }
       </section>
       }
-      @if (store.state() === 'active') {
+      @if (store.state() === WelcomeState.Active) {
         <form class="dock" (submit)="submit($event)">
           <div class="composer-frame">
-          @if (welcome.variant === 'assistant') {
+          @if (welcome.variant === WelcomeVariant.Assistant) {
             <label class="visually-hidden" for="welcome-answer">Your answer</label>
             <textarea #answer id="welcome-answer" placeholder="Your answer"
               [value]="store.draft()" (input)="updateDraft($event)" maxlength="4096"></textarea>
           } @else {
             <p>No assistant is assigned. This welcome uses a saved acknowledgement.</p>
           }
-          <button type="submit" [disabled]="welcome.variant === 'assistant' && !store.draft().trim()">
-            {{ welcome.variant === 'assistant' ? 'Send answer' : 'Continue to workspace' }}
+          <button type="submit" [disabled]="welcome.variant === WelcomeVariant.Assistant && !store.draft().trim()">
+            {{ welcome.variant === WelcomeVariant.Assistant ? 'Send answer' : 'Continue to workspace' }}
           </button>
           </div>
         </form>
-      } @else if (store.state() === 'saving') {
+      } @else if (store.state() === WelcomeState.Saving) {
         <p class="dock" role="status">Saving your answer…</p>
-      } @else if (store.state() === 'unknown') {
+      } @else if (store.state() === WelcomeState.Unconfirmed) {
         <div class="dock" role="status">
           <p>Save status unknown. Check the original change before continuing.</p>
           <button type="button" (click)="store.checkStatus()">Check status</button>
         </div>
-      } @else if (store.state() === 'pending') {
+      } @else if (store.state() === WelcomeState.Pending) {
         <div class="dock" role="status">
           <p>{{ store.stillSaving() ? 'Your answer is still saving. You can check again.'
             : 'Checking completion of your saved answer…' }}</p>
           <button type="button" (click)="store.refresh()">Check completion</button>
         </div>
-      } @else if (store.state() === 'completed') {
+      } @else if (store.state() === WelcomeState.Completed) {
         <div class="dock completed-dock">
           <p>{{ store.archive.row()?.archived ? 'Completed welcome — archived for you. It won’t reopen or become an assistant turn.'
             : 'Your welcome is saved and read-only.' }}</p>
-          @if (store.archive.state() === 'ready') {
+          @if (store.archive.state() === ArchiveState.Ready) {
             <button type="button" class="secondary" (click)="store.changeArchive()">
               {{ store.archive.row()?.archived ? 'Restore to list' : 'Archive welcome' }}
             </button>
-          } @else if (store.archive.state() === 'unknown') {
+          } @else if (store.archive.state() === ArchiveState.Unconfirmed) {
             <span role="status">List choice unknown.</span>
             <button type="button" class="secondary" (click)="store.checkArchive()">Check status</button>
-          } @else if (store.archive.state() === 'changed') {
+          } @else if (store.archive.state() === ArchiveState.Changed) {
             <span role="status">List choice changed on another device.</span>
             <button type="button" class="secondary" (click)="store.reloadArchive()">Review saved choice</button>
-          } @else if (store.archive.state() === 'unavailable') {
+          } @else if (store.archive.state() === ArchiveState.Unavailable) {
             <span role="status">List choice unavailable.</span>
             <button type="button" class="secondary" (click)="store.reloadArchive()">Try again</button>
           } @else {
-            <span role="status">{{ store.archive.state() === 'saving' ? 'Saving list choice…'
+            <span role="status">{{ store.archive.state() === ArchiveState.Saving ? 'Saving list choice…'
               : 'Loading list choice…' }}</span>
           }
-          @if (welcome.variant === 'assistant') {
+          @if (welcome.variant === WelcomeVariant.Assistant) {
             @if (canStartChat) {
               <a class="primary" href="/workspace?new=1">Start a new chat</a>
             } @else {

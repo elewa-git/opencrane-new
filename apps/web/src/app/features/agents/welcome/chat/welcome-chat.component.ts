@@ -7,6 +7,10 @@ import { BrandMarkComponent } from '../../../../elements/brand-mark.component';
 import { DatePipe } from '@angular/common';
 import { NavigationMenuComponent } from '../../../../elements/dialogs/navigation-menu.component';
 import { WelcomeChatStore } from '../../../../../../state/onboarding/chat/welcome-chat.store';
+import { WelcomeStatus } from '../../../../../../state/onboarding/onboarding.types';
+import {
+  ArchiveState, ChatAccess, WelcomeState, WelcomeVariant,
+} from '../../../../../../state/onboarding/chat/welcome-chat.types';
 
 /** Forward one answer at a time and release the visit when the page closes. */
 @Component({
@@ -18,6 +22,14 @@ import { WelcomeChatStore } from '../../../../../../state/onboarding/chat/welcom
 })
 export class WelcomeChatComponent implements OnDestroy
 {
+  protected readonly WelcomeStatus = WelcomeStatus;
+  protected readonly ArchiveState = ArchiveState;
+  protected readonly ChatAccess = ChatAccess;
+  protected readonly WelcomeState = WelcomeState;
+  protected readonly WelcomeVariant = WelcomeVariant;
+  protected readonly noAssignmentRequested = 'not_requested';
+  protected readonly assistantPrompt = 'What would make this week easier?';
+  protected readonly acknowledgement = 'Continue to workspace';
   protected readonly store = new WelcomeChatStore();
   protected readonly navigationOpener = viewChild<ElementRef<HTMLButtonElement>>('menuOpener');
   protected readonly setupPage = viewChild<ElementRef<HTMLElement>>('setupPage');

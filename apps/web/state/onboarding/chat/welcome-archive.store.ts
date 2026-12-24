@@ -5,13 +5,18 @@ import {
   type WelcomeListRow, type WelcomeArchiveCommand,
 } from '@opencrane/protocol';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-import type { ArchiveState } from './welcome-chat.types';
+import { ArchiveState, ConversationList } from './welcome-chat.types';
+
+const listSections = [ConversationList.Recent, ConversationList.Archived];
+const welcomeRow = 'welcome';
+const listLimit = '50';
+const accessChanged = 'access_changed';
 
 /** Confirm the choice against the saved list position before updating the row. */
 export class WelcomeArchiveStore
 {
   private readonly rowValue = signal<WelcomeListRow | null>(null);
-  private readonly stateValue = signal<ArchiveState>('loading');
+  private readonly stateValue = signal<ArchiveState>(ArchiveState.Loading);
 
   /** Show the checked list entry for this welcome conversation. */
   readonly row = this.rowValue.asReadonly();
@@ -39,7 +44,7 @@ export class WelcomeArchiveStore
     this.pending = null;
     this.welcomeId = '';
     this.rowValue.set(null);
-    this.stateValue.set('loading');
+    this.stateValue.set(ArchiveState.Loading);
   }
 
   /** Read the saved archive choice and reject a row older than its receipt. */
@@ -47,23 +52,23 @@ export class WelcomeArchiveStore
   {
     const revision = ++this.revision;
     this.welcomeId = welcomeId;
-    this.stateValue.set('loading');
+    this.stateValue.set(ArchiveState.Loading);
     try {
       const row = await this.findRow(welcomeId, signal);
       if (!this.current(revision, signal))
         return;
       if (!row || row.archivePosition < minimumPosition) {
-        this.stateValue.set('unavailable');
+        this.stateValue.set(ArchiveState.Unavailable);
         return;
       }
       this.rowValue.set(row);
-      this.stateValue.set('ready');
+      this.stateValue.set(ArchiveState.Ready);
     } catch (error) {
       if (!this.current(revision, signal))
         return;
-      if (error instanceof Error && error.message === 'access_changed')
+      if (error instanceof Error && error.message === accessChanged)
         return;
-      this.stateValue.set('unavailable');
+      this.stateValue.set(ArchiveState.Unavailable);
     }
   }
 
@@ -71,11 +76,11 @@ export class WelcomeArchiveStore
   async change(signal: AbortSignal): Promise<void>
   {
     const row = this.row();
-    if (this.state() !== 'ready' || !row || this.pending)
+    if (this.state() !== ArchiveState.Ready || !row || this.pending)
       return;
     this.pending = { commandId: crypto.randomUUID(), welcomeId: row.welcomeId,
       archived: !row.archived, expectedArchivePosition: row.archivePosition };
-    this.stateValue.set('saving');
+    this.stateValue.set(ArchiveState.Saving);
     await this.send(signal);
   }
 
@@ -83,9 +88,9 @@ export class WelcomeArchiveStore
   async check(signal: AbortSignal): Promise<void>
   {
     const pending = this.pending;
-    if (!pending || this.state() !== 'unknown')
+    if (!pending || this.state() !== ArchiveState.Unconfirmed)
       return;
-    this.stateValue.set('saving');
+    this.stateValue.set(ArchiveState.Saving);
     try {
       const response = await this.fetcher(
         `/api/personal/changes/${encodeURIComponent(pending.commandId)}`,
@@ -93,13 +98,13 @@ export class WelcomeArchiveStore
       if (this.checkDenied(response.status) || signal.aborted)
         return;
       if (!response.ok) {
-        this.stateValue.set('unknown');
+        this.stateValue.set(ArchiveState.Unconfirmed);
         return;
       }
       await this.confirm(response, pending, signal);
     } catch {
       if (!signal.aborted)
-        this.stateValue.set('unknown');
+        this.stateValue.set(ArchiveState.Unconfirmed);
     }
   }
 
@@ -115,17 +120,17 @@ export class WelcomeArchiveStore
         return;
       if (response.status === 409) {
         this.pending = null;
-        this.stateValue.set('changed');
+        this.stateValue.set(ArchiveState.Changed);
         return;
       }
       if (!response.ok) {
-        this.stateValue.set('unknown');
+        this.stateValue.set(ArchiveState.Unconfirmed);
         return;
       }
       await this.confirm(response, pending, signal);
     } catch {
       if (!signal.aborted)
-        this.stateValue.set('unknown');
+        this.stateValue.set(ArchiveState.Unconfirmed);
     }
   }
 
@@ -137,7 +142,7 @@ export class WelcomeArchiveStore
     if (signal.aborted || this.pending !== pending)
       return;
     if (!parsed.success || parsed.data.commandId !== pending.commandId) {
-      this.stateValue.set('unknown');
+      this.stateValue.set(ArchiveState.Unconfirmed);
       return;
     }
     this.pending = null;
@@ -147,24 +152,24 @@ export class WelcomeArchiveStore
   /** Search the recent and archived lists for this person’s saved welcome. */
   private async findRow(welcomeId: string, signal: AbortSignal): Promise<WelcomeListRow | null>
   {
-    for (const section of ['recent', 'archived']) {
+    for (const section of listSections) {
       let cursor: string | null = null;
       do {
         const url = new URL('/api/conversations', location.origin);
         url.searchParams.set('section', section);
-        url.searchParams.set('q', 'welcome');
-        url.searchParams.set('limit', '50');
+        url.searchParams.set('q', welcomeRow);
+        url.searchParams.set('limit', listLimit);
         if (cursor)
           url.searchParams.set('cursor', cursor);
         const response = await this.fetcher(url.pathname + url.search,
           { cache: 'no-store', signal });
         if (this.checkDenied(response.status))
-          throw new Error('access_changed');
+          throw new Error(accessChanged);
         if (!response.ok)
           throw new Error('list_unavailable');
         const page = chatListWithWelcomeSchema.parse(await response.json());
         for (const row of page.rows) {
-          if (row.kind === 'welcome' && row.welcomeId === welcomeId)
+          if (row.kind === welcomeRow && row.welcomeId === welcomeId)
             return row;
         }
         cursor = page.nextCursor ?? null;
