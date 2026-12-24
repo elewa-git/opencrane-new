@@ -11,7 +11,7 @@ import { auditTrail, members, computers, conversations, files, pgDb, ProjectionR
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store';
 import { Client } from 'minio/dist/esm/minio.mjs';
-import type { ChatOptions } from '../../src/chat/routes.ts';
+import type { ChatOptions } from '../../src/chat/options.ts';
 import { buildServer } from '../../src/server.ts';
 
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

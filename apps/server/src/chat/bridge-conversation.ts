@@ -27,7 +27,7 @@ import { resumeComputer } from '@opencrane/computers';
 import { requiredExecutionMode, TurnAdmissionRejected, type ExecutionMode } from '@opencrane/computers-lifecycle/turns';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { agentSession } from './reports.ts';
-import type { ChatOptions } from './routes.ts';
+import type { ChatOptions } from './options.ts';
 import { buildTurnTools } from '@opencrane/tools-catalogue/turn-tools';
 import { toolsForMessage, type TurnDelivery } from '@opencrane/conversations/tool-delivery';
 import { cleanClosedConversation, recoverTerminalTurns,

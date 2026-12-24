@@ -24,7 +24,7 @@ import {
 import { createLogger } from '@opencrane/observability';
 import { envelope } from '@opencrane/event-store';
 import { chatMessageSchema, chatParticipantsSchema, chatFeedSchema } from '@opencrane/protocol';
-import type { ChatOptions } from '../src/chat/routes.ts';
+import type { ChatOptions } from '../src/chat/options.ts';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 

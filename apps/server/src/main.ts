@@ -20,7 +20,7 @@ import { requireLegacyClosesProjected } from '@opencrane/conversations/participa
 import { conversationKeys } from '@opencrane/projections';
 import { startChildRecovery } from './chat/child-recovery.ts';
 import { startBridges } from './chat/start.ts';
-import type { ChatOptions } from './chat/routes.ts';
+import type { ChatOptions } from './chat/options.ts';
 import { dispatcherReady } from './chat/dispatcher-status.ts';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';

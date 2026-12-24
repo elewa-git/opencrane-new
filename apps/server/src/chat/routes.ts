@@ -56,7 +56,6 @@ import { stateCommand, stateChange, listPreference } from '@opencrane/conversati
 import { closeCommand } from '@opencrane/conversations';
 import { welcomeListChoice } from '@opencrane/conversations/list-welcome';
 
-export type { ChatOptions } from './options.ts';
 type Fresh = Awaited<ReturnType<typeof writeChatAccess>>;
 const id = idSchema;
 

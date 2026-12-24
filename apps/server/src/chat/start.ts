@@ -6,7 +6,7 @@ import { createLogger } from '@opencrane/observability';
 import type { connectMcpCatalogue } from '@opencrane/projections';
 import { SandboxClient } from '@opencrane/isolation';
 import { watchBridges } from './bridge.ts';
-import type { ChatOptions } from './routes.ts';
+import type { ChatOptions } from './options.ts';
 
 /** The dev host reaches private Pods through its scoped Kubernetes identity. No public listener. */
 export async function startBridges(options: ChatOptions & {

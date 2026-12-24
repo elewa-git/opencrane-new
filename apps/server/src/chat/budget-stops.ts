@@ -12,7 +12,7 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import type { ChatOptions } from './routes.ts';
+import type { ChatOptions } from './options.ts';
 
 const parameters = z.object({ conversationId: idSchema });
 const query = z.object({ turnId: idSchema }).strict();

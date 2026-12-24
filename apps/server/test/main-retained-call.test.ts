@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import type { ChatOptions } from '../src/chat/routes.ts';
+import type { ChatOptions } from '../src/chat/options.ts';
 import type { BuildServerOptions } from '../src/server.ts';
 
 const wiring = vi.hoisted(() => {

@@ -1,5 +1,5 @@
 /** @file Set up two members and a conversation for colleague chat tests. */
-import type { ChatOptions } from '../../src/chat/routes.ts';
+import type { ChatOptions } from '../../src/chat/options.ts';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect } from 'vitest';

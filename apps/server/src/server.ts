@@ -54,7 +54,8 @@ import { registerMcpInstanceWorkerRoutes } from './integrations/instance-worker.
 import { registerComputerRoutes, type ComputerOptions } from './computers/routes.ts';
 
 import { registerAuditRoutes, type AuditOptions } from './audit/routes.ts';
-import { registerChatRoutes, type ChatOptions } from './chat/routes.ts';
+import { registerChatRoutes } from './chat/routes.ts';
+import type { ChatOptions } from './chat/options.ts';
 import { registerMemoryReads } from './memory/routes.ts';
 import { registerMemoryMcp } from './memory/mcp.ts';
 import { registerMemoryCommands } from './memory/commands-routes.ts';

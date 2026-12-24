@@ -41,7 +41,7 @@ import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';
 import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations';
 import { resumeBridgeReports } from './bridge-resume.ts';
-import type { ChatOptions } from './routes.ts';
+import type { ChatOptions } from './options.ts';
 
 type BridgeOptions = ArtifactPublication & Pick<ChatOptions, 'silo' | 'store'> &
   Partial<Pick<ChatOptions, 'binding' | 'db' | 'feed' | 'memoryDb'>> & { keyDirectory?: string } &
