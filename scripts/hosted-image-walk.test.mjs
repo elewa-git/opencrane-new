@@ -330,6 +330,20 @@ async function rejectMalformedManifest()
 }
 test('returns only the public refusal for malformed inventory data', rejectMalformedManifest);
 
+async function refuseZstdLayer()
+{
+  const image = fixture([[{ name: 'one', bytes: Buffer.from('one') }]]);
+  const manifest = JSON.parse(image.manifest.toString());
+  const zstd = 'application/vnd.oci.image.layer.v1.tar+zstd';
+  manifest.layers[0].mediaType = zstd;
+  image.layers[0].mediaType = zstd;
+  image.manifest = Buffer.from(JSON.stringify(manifest));
+  image.imageDigest = hash(image.manifest);
+  const result = await scanHostedImage(image, scanner, cleanPart);
+  assert.deepEqual(result, { verdict: 'unavailable', reasonCode: 'image_scan_unavailable' });
+}
+test('refuses a Zstandard layer before attempting to unpack it', refuseZstdLayer);
+
 const badFiles = [
   ['path escape', { name: '../outside', bytes: Buffer.from('x') }],
   ['absolute path', { name: '/outside', bytes: Buffer.from('x') }],

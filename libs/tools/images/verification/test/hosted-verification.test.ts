@@ -13,6 +13,8 @@ import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
 import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
 
+import { manifestSchema } from '../src/schemas.ts';
+
 const keyFormat = 'spki';
 const defaultArchitecture = 'amd64';
 const layerLayout = 'layers';
@@ -449,3 +451,14 @@ async function refusesBounds(mode: typeof excessive[number])
   assert.deepEqual(await image.verify(), { verdict: 'fail', reasonCode });
 }
 it.each(excessive)('refuses excess %s bytes or count', refusesBounds);
+
+function recogniseZstdLayer()
+{
+  const image = fixture();
+  const manifest = image.manifestFields;
+  const zstd = 'application/vnd.oci.image.layer.v1.tar+zstd';
+  const layer = { ...manifest.layers[0]!, mediaType: zstd };
+  const reply = manifestSchema.safeParse({ ...manifest, layers: [layer] });
+  assert.equal(reply.success, true);
+}
+it('recognises a Zstandard layer in a publisher manifest', recogniseZstdLayer);
