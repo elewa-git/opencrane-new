@@ -6,8 +6,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { effectResolvedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { BudgetActor, priceTableId, readEffectChange,
-  resolveEffect } from '@opencrane/models';
+import { BudgetActor, readEffectChange, resolveEffect } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { pgDb } from '@opencrane/projections';

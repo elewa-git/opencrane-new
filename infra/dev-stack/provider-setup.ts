@@ -4,7 +4,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { ZodType } from 'zod';
 
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
-import { modelForTask, priceTableId } from '@opencrane/models';
+import { modelForTask } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import {
   ProviderBindingKind,
   memberAccessApplyingSchema,

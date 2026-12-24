@@ -4,8 +4,11 @@ import { createEventStore } from '@opencrane/event-store';
 import { encodeSession } from '@opencrane/auth';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
-import { BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled,
-  priceTableId, providerCommand, providerSecretRef, readBudget, readEffect, resolveEffect, totals } from '@opencrane/models';
+import {
+  BudgetActor, budgets, ingestUsage, managedProviderCallsEnabled, providerCommand,
+  providerSecretRef, readBudget, readEffect, resolveEffect, totals,
+} from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import { history } from '@opencrane/event-store';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../src/server.ts';

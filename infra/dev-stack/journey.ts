@@ -19,7 +19,7 @@ import { connectEventStore } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { connectProjectionDb, memoryScopeId, readEvents } from '@opencrane/projections';
-import { models } from '@opencrane/models';
+import { models } from '@opencrane/models/pricing';
 import { history as modelHistory } from '@opencrane/event-store';
 import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';

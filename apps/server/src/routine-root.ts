@@ -3,7 +3,8 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { isComputerLifecycle } from '@opencrane/auth';
 import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
-import { priceTableId, providerTurnAdmission, type BudgetActor } from '@opencrane/models';
+import { providerTurnAdmission, type BudgetActor } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }
   from '@opencrane/conversations/children';
 import { loadRoutineInput } from './routine-input.ts';

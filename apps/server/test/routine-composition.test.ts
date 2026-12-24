@@ -11,7 +11,8 @@ import { natsFixture, event } from '@opencrane/event-store/testing';
 import { foldRoutine } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { BudgetActor, priceTableId, rootTotals } from '@opencrane/models';
+import { BudgetActor, rootTotals } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import { history } from '@opencrane/event-store';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';

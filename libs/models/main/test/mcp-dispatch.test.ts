@@ -33,8 +33,10 @@ import { mcpCatalogueWatch } from '@opencrane/tools';
 import { auditTrail, conversations } from '@opencrane/projections';
 import { budgetStopHandler } from '../src/index.ts';
 import { grantStream } from '@opencrane/authz';
-import { decideApproval, ingestUsage, priceTableId, readApproval, readToolPolicy,
-  setToolPolicy } from '../src/index.ts';
+import {
+  decideApproval, ingestUsage, readApproval, readToolPolicy, setToolPolicy,
+} from '../src/index.ts';
+import { priceTableId } from '../src/selection/pricing.ts';
 import { history } from '@opencrane/event-store';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };

@@ -8,8 +8,8 @@ import { countReads, expectNoWholeReads, lostReplyStore, natsFixture } from '@op
 import { databases } from '@opencrane/authz/testing';
 import { createLogger } from '@opencrane/observability';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
-import { BudgetActor, budgets, budgetSummary, priceTableId,
-  readBudget, totals } from '../src/index.ts';
+import { BudgetActor, budgets, budgetSummary, readBudget, totals } from '../src/index.ts';
+import { priceTableId } from '../src/selection/pricing.ts';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 

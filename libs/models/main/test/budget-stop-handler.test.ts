@@ -2,7 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { conversations, type Query } from '@opencrane/projections';
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { budgetStopHandler, priceTableId } from '../src/index.ts';
+import { budgetStopHandler } from '../src/index.ts';
+import { priceTableId } from '../src/selection/pricing.ts';
 import { history } from '@opencrane/event-store';
 import { fixture } from './fixture.ts';
 

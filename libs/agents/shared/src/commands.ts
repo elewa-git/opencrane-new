@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { assistantCreatedDataSchema, assistantGrantSchema } from '@opencrane/events';
-import { models } from '@opencrane/models';
+import { models } from '@opencrane/models/pricing';
 import { history } from '@opencrane/event-store';
 import { activeMember, GroupConflict, GroupRefused } from '@opencrane/people';
 

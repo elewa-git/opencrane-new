@@ -8,7 +8,7 @@ import type { Locator, Page, Request as BrowserRequest, Response as BrowserRespo
   from 'playwright';
 import type { EventStore } from '@opencrane/event-store';
 import { grantStream } from '@opencrane/authz';
-import { models } from '@opencrane/models';
+import { models } from '@opencrane/models/pricing';
 import { ownershipSubject } from '@opencrane/people';
 import { modelForTask } from '@opencrane/models/routing';
 import { readEvents } from '@opencrane/projections';

@@ -22,8 +22,6 @@ export { ingestUsage, gatewayUsage } from './admission/gateway.ts';
 export { readAccountingProgress } from './budgets/accounting/accounting-progress.ts';
 export { readBudget } from './budgets/budget-read.ts';
 export { budgetSummary, totals } from './budgets/state.ts';
-export { models, priceTableId, costCents, isActiveModel, shortContextTokens }
-  from './selection/pricing.ts';
 export { taskRouting, modelForTask, type TaskKind } from './selection/routing.ts';
 export { readToolModeChange, readToolPolicy, toolPolicyFromRows,
   setToolPolicy, reviewToolPolicy } from './tool-policy.ts';

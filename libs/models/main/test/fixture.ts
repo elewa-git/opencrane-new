@@ -23,7 +23,11 @@ import { HandlerRuntime } from '@opencrane/handlers';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage, models, settlementHandler } from '../src/index.ts';
+import {
+  reviewToolPolicy, readToolPolicy, modelGrantHandler, BudgetActor, budgets, ingestUsage,
+  settlementHandler,
+} from '../src/index.ts';
+import { models } from '../src/selection/pricing.ts';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';

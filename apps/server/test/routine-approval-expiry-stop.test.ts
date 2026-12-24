@@ -1,7 +1,8 @@
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
 import { afterEach, expect, it } from 'vitest';
-import { BudgetActor, priceTableId } from '@opencrane/models';
+import { BudgetActor } from '@opencrane/models';
+import { priceTableId } from '@opencrane/models/pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { rootTotals } from '../../../libs/models/main/src/budgets/root-budget.ts';

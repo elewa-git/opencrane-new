@@ -6,9 +6,11 @@ import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events/memory';
-import { isActiveModel, modelForTask,
-  priceTableId, providerTurnAdmission, readToolPolicy, decisionProvider, RootBudgetRefused,
-  type BudgetActor } from '@opencrane/models';
+import {
+  modelForTask, providerTurnAdmission, readToolPolicy, decisionProvider, RootBudgetRefused,
+  type BudgetActor,
+} from '@opencrane/models';
+import { isActiveModel, priceTableId } from '@opencrane/models/pricing';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';

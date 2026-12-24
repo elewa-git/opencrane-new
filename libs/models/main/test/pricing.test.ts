@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { costCents, isActiveModel, models } from '../src/index.ts';
+import { costCents, isActiveModel, models } from '../src/selection/pricing.ts';
 
 it('prices Astra short context in whole euro cents at the pinned planning FX', () => {
   // 100k input ($1) + 100k output ($5), at EUR 0.95/USD = 570 cents.
