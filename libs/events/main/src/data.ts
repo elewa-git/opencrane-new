@@ -1,6 +1,7 @@
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import {
+  nativeTurnCompleted,
   turnExecutionModeSchema,
   turnSharingClassSchema,
   TurnStatus,
@@ -224,7 +225,7 @@ const computerTurnClosedFieldsSchema = optionalProviderTurnBindingSchema.safeExt
   ...computerTurnStartedFieldsSchema.shape,
   threadId: id.optional(), status: z.enum([TurnStatus.Completed, TurnStatus.Failed]),
   budgetStopId: id.optional(),
-  nativeTermination: z.literal('turn_completed').optional(),
+  nativeTermination: z.literal(nativeTurnCompleted).optional(),
 });
 const chatTurnClosed = computerTurnClosedFieldsSchema
   .refine(hasProviderTurnModel, 'Provider turns require a model');

@@ -42,3 +42,6 @@ export const MessageContentType = {
 
 /** Accept the same formats on posted messages and assistant replies. */
 export const messageContentTypeSchema = z.enum(Object.values(MessageContentType));
+
+/** Record that Codex confirmed the matching native turn has ended, even if it failed. */
+export const nativeTurnCompleted = 'turn_completed';

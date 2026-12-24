@@ -37,3 +37,13 @@ export const CodexItem = {
   /** Codex invoked a tool supplied by an MCP server. */
   McpToolCall: 'mcpToolCall',
 } as const;
+
+/** Identify the native outcomes that can confirm a turn has stopped. */
+export const CodexTurnStatus = {
+  /** Codex finished producing the reply. */
+  Completed: 'completed',
+  /** Codex stopped work in response to an interruption. */
+  Interrupted: 'interrupted',
+  /** Codex ended the turn because processing failed. */
+  Failed: 'failed',
+} as const;
