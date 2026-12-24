@@ -48,7 +48,8 @@ async function keepsBindFailure() {
   occupied.listen(setup.options.readinessPort, '127.0.0.1');
   await once(occupied, 'listening');
   try {
-    await expect(startTestGateway(setup.options)).rejects.toThrow(/address (?:already )?in use/iu);
+    const startup = expect(startTestGateway(setup.options));
+    await startup.rejects.toThrow(/address (?:already )?in use/iu);
   } finally {
     const closed = once(occupied, 'close');
     occupied.close();

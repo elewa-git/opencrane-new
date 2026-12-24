@@ -353,7 +353,9 @@ export async function prepareGateway(options: GatewaySettings): Promise<GatewayC
 {
   const build = process.platform === 'linux' ? 'linux-amd64' : 'darwin-arm64';
   const expected = AGENTGATEWAY_SHA256_BY_BUILD[build];
-  if (sha256Hex(await readFile(options.binary)) !== expected) throw new Error('Gateway digest mismatch');
+  const binary = await readFile(options.binary);
+  if (sha256Hex(binary) !== expected)
+    throw new Error('Gateway digest mismatch');
   const config = gatewayConfig(options.port, options.readinessPort, options.decisionUrl,
     options.keyFile, options.issuer, options.upstream, options.mcpRoutes,
     options.egressDecisionUrl, options.managedCalls);
@@ -366,64 +368,147 @@ export async function prepareGateway(options: GatewaySettings): Promise<GatewayC
   };
 }
 
+const diagnosticLineLimit = 10;
+const listenerTimeoutMs = 1000;
+const readinessAttempts = 100;
+const readinessIntervalMs = 50;
+const localHost = '127.0.0.1';
+
+/** Readiness can precede the request listener. A TCP probe creates no request audit. */
+async function checkGatewayPorts(options: GatewaySettings): Promise<boolean>
+{
+  const status = await fetch(`http://${localHost}:${options.readinessPort}/healthz/ready`);
+  if (!status.ok)
+    return false;
+  const probe = connect(options.port, localHost);
+  /** Release a connection that has not reached the listener within its deadline. */
+  function timedOut()
+  {
+    probe.destroy(new Error('Gateway listener timed out'));
+  }
+  probe.setTimeout(listenerTimeoutMs, timedOut);
+  try
+  {
+    await once(probe, 'connect');
+    return true;
+  }
+  finally
+  {
+    probe.destroy();
+  }
+}
+
+/** Keep only safe diagnostics and usage records from the process output. */
+function observeOutput(child: GatewayChild, usageFile: string)
+{
+  let writes = Promise.resolve();
+  let failed = false;
+  const stderrTail: string[] = [];
+  const stderr = createInterface({ input: child.stderr });
+  const lines = createInterface({ input: child.stdout });
+
+  /** Retain a short list of safe diagnostics for a startup failure. */
+  function recordStderr(line: string)
+  {
+    stderrTail.push(safeGatewayStderr(line));
+    if (stderrTail.length > diagnosticLineLimit)
+      stderrTail.shift();
+  }
+
+  /** Stop accepting traffic when the budget writer can no longer recover usage. */
+  function writeFailed()
+  {
+    failed = true;
+    child.kill('SIGTERM');
+  }
+
+  /** Serialise validated usage in arrival order. Never persist raw lines or credentials. */
+  function recordUsage(line: string)
+  {
+    const value = gatewayUsage(line);
+    if (!value)
+      return;
+    const parsed = observation.safeParse(value);
+    if (!parsed.success)
+    {
+      failed = true;
+      return;
+    }
+    const record = `${JSON.stringify(parsed.data)}\n`;
+    /** Append only when the previous record has finished writing. */
+    function appendRecord()
+    {
+      return appendFile(usageFile, record, { mode: 0o600 });
+    }
+    const pending = writes.then(appendRecord);
+    writes = pending.catch(writeFailed);
+  }
+  stderr.on('line', recordStderr);
+  lines.on('line', recordUsage);
+
+  /** Exit can precede the final output. Wait until both pipes and the usage file drain. */
+  const closed = once(child, 'close');
+  /** Stop the child before releasing its usage log and diagnostic streams. */
+  async function stop(signal: NodeJS.Signals = 'SIGTERM')
+  {
+    if (child.exitCode === null && child.signalCode === null)
+      child.kill(signal);
+    await closed;
+    await writes;
+    lines.close();
+    stderr.close();
+  }
+
+  /** Require a running gateway and valid usage reports. */
+  function healthy()
+  {
+    return child.exitCode === null && child.signalCode === null && !failed;
+  }
+
+  /** Pass the listener error to the caller without disclosing private configuration. */
+  function startupFailure()
+  {
+    const status = child.signalCode ? `signal ${child.signalCode}` : `exit code ${child.exitCode}`;
+    const tail = stderrTail.join('\n');
+    const detail = tail.trim();
+    const diagnostic = detail ? `: ${detail}` : '';
+    return new Error(`Gateway stopped (${status})${diagnostic}`);
+  }
+  return { stop, healthy, startupFailure };
+}
+
 /** Wait for both listeners and keep the usage log open until the last report is saved. */
 export async function observeGateway(
   child: GatewayChild, options: GatewaySettings,
 ): Promise<RunningGateway>
 {
-  let writes = Promise.resolve(), failed = false;
-  const stderrTail: string[] = [];
-  const stderr = createInterface({ input: child.stderr });
-  /** Retain a short list of safe diagnostics for a startup failure. */
-  function recordStderr(line: string) {
-    stderrTail.push(safeGatewayStderr(line));
-    if (stderrTail.length > 10) {
-      stderrTail.shift();
-    }
-  }
-  stderr.on('line', recordStderr);
-  const lines = createInterface({ input: child.stdout });
-  // Adapted from S0.1c: never persist raw gateway diagnostics, credentials or request bodies.
-  lines.on('line', line => {
-    const value = gatewayUsage(line);
-    if (!value) return;
-    const parsed = observation.safeParse(value);
-    if (!parsed.success) { failed = true; return; }
-    writes = writes.then(() => appendFile(options.usageFile, `${JSON.stringify(parsed.data)}\n`, { mode: 0o600 }))
-      .catch(() => { failed = true; child.kill('SIGTERM'); });
-  });
-  // Exit can precede the final stdout records; close waits for the pipes to drain.
-  const closed = once(child, 'close');
-  /** Wait for the final gateway output and pending writes before finishing shutdown. */
-  const stop = async (signal: NodeJS.Signals = 'SIGTERM') => {
-    if (child.exitCode === null && child.signalCode === null) child.kill(signal);
-    await closed;
-    await writes;
-    lines.close();
-    stderr.close();
-  };
+  const { stop, healthy, startupFailure } = observeOutput(child, options.usageFile);
   options.onChildSpawn?.(child, stop);
-  try {
-    for (let i = 0; i < 100; i++) {
-      if (child.exitCode !== null || child.signalCode !== null || failed) {
+  try
+  {
+    for (let i = 0; i < readinessAttempts; i++)
+    {
+      if (!healthy())
+      {
         await stop();
-        const status = child.signalCode ? `signal ${child.signalCode}` : `exit code ${child.exitCode}`;
-        const detail = stderrTail.join('\n').trim();
-        const diagnostic = detail ? `: ${detail}` : '';
-        throw new Error(`Gateway stopped (${status})${diagnostic}`);
+        throw startupFailure();
       }
-      try {
-        if ((await fetch(`http://127.0.0.1:${options.readinessPort}/healthz/ready`)).ok) {
-          // Readiness can precede the request listener. A TCP probe creates no request audit.
-          const probe = connect(options.port, '127.0.0.1');
-          probe.setTimeout(1000, () => probe.destroy(new Error('Gateway listener timed out')));
-          await once(probe, 'connect').finally(() => probe.destroy());
-          return { stop, healthy: /** Require a running gateway and valid usage reports. */
-            () => child.exitCode === null && child.signalCode === null && !failed };
-        }
-      } catch { /* Listener is still starting. */ }
-      await delay(50);
+      try
+      {
+        if (await checkGatewayPorts(options))
+          return { stop, healthy };
+      }
+      catch
+      {
+        // The listeners may still be starting. Check the child before probing again.
+      }
+      await delay(readinessIntervalMs);
     }
     throw new Error('Gateway readiness timed out');
-  } catch (error) { await stop(); throw error; }
+  }
+  catch (error)
+  {
+    await stop();
+    throw error;
+  }
 }
