@@ -131,6 +131,69 @@ it('explains an empty closed session without inviting another message', async ()
   }
 });
 
+/** Allow session screenshots without describing the current member as their author. */
+async function showsAnotherMembersScreenshot()
+{
+  const row = screenshotRow(1);
+  row.data['uploadedBy'] = 'another-member';
+  const context = await createCaptureWorkspace([row]);
+  const card = context.root.querySelector('.screenshot-card');
+  expect(card?.textContent).toContain('Captured by another participant');
+  expect(card?.querySelector('a')).not.toBeNull();
+  context.fixture.destroy();
+}
+
+it('keeps a screenshot available when another member took it', showsAnotherMembersScreenshot);
+
+/** A closed transcript stays readable but cannot start or repeat a capture. */
+async function refusesCaptureAfterClose()
+{
+  const closed: ChatRow = {
+    id: 'closed', position: 1, type: 'conversation.closed',
+    time: '2026-10-03T10:00:01Z', data: { conversationId: 'chat', closedBy: 'me' },
+  };
+  const context = await createCaptureWorkspace([closed]);
+  const screen = context.fixture.componentInstance;
+  const capture = screen['capture'];
+  const start = vi.spyOn(capture, 'start');
+  const repeat = vi.spyOn(capture, 'repeat');
+  const refresh = vi.spyOn(screen['chat'], 'refresh');
+  await screen['startCapture']();
+  await screen['repeatCapture']();
+  expect(start).not.toHaveBeenCalled();
+  expect(repeat).not.toHaveBeenCalled();
+  expect(refresh).not.toHaveBeenCalled();
+  context.fixture.destroy();
+}
+
+it('ignores both screenshot actions in a closed conversation', refusesCaptureAfterClose);
+
+/** Keep repeated clicks on the same unresolved screenshot to one history refresh. */
+async function checksOnlyOnce()
+{
+  const width = { configurable: true, value: 1280 };
+  Object.defineProperty(globalThis, 'innerWidth', width);
+  const context = await createCaptureWorkspace();
+  const screen = context.fixture.componentInstance;
+  context.setReply(0);
+  await screen['startCapture']();
+  expect(screen['captureCanStart']()).toBe(false);
+  const refresh = vi.spyOn(screen['chat'], 'refresh');
+  refresh.mockResolvedValue(true);
+  const first = screen['checkCaptureStatus']();
+  expect(screen['captureBusy']()).toBe(true);
+  const second = screen['checkCaptureStatus']();
+  await Promise.all([first, second]);
+  expect(refresh).toHaveBeenCalledOnce();
+  expect(screen['captureBusy']()).toBe(false);
+  expect(screen['captureCanStart']()).toBe(true);
+  expect(screen['panelTab']()).toBe('files');
+  expect(screen['panel']()).toBe(true);
+  context.fixture.destroy();
+}
+
+it('checks a lost screenshot reply once before reopening Files', checksOnlyOnce);
+
 it('reads status without sending another screenshot request', async () => {
   const context = await createCaptureWorkspace();
   context.setReply(0);
