@@ -4,8 +4,8 @@ import {
   approvalDecidedDataSchema,
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
+import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import {
-  budgetRootAllowanceSetDataSchema,
   conversationCreatedDataSchema,
   toolApprovalRequestedDataSchema,
   type RoutineState,

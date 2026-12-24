@@ -4,10 +4,12 @@ import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope'
 import {
   budgetExhaustedDataSchema,
   budgetStopReasonSchema,
-  budgetCallDispatchAdmittedDataSchema,
+} from '@opencrane/events-budgets/limits';
+import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-budgets/roots';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 import {
   callSchema, readCharge, readOutcome, readReservation, reservationSchema,

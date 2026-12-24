@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./budget-reservations": "./src/budget-reservations.ts",
     "./chat-event-type": "./src/chat-event-type.ts",
     "./envelope": "./src/envelope.ts",
     "./event-lookup": "./src/event-lookup.ts",
@@ -37,6 +38,7 @@
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",
+    "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",

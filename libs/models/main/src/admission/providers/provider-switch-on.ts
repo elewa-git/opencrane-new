@@ -5,7 +5,9 @@ import type { Binding } from '@opencrane/authz';
 import {
   budgetCallDispatchAdmittedDataSchema,
   budgetReservedDataSchema,
-  budgetSettledDataSchema,
+} from '@opencrane/events/budget-reservations';
+import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
+import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
   providerBindingSchema,

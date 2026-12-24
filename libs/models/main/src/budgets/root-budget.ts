@@ -3,8 +3,11 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { budgetRootAllowanceSetDataSchema, type budgetCallDispatchAdmittedDataSchema,
-  type budgetRootStoppedDataSchema } from '@opencrane/events';
+import {
+  budgetRootAllowanceSetDataSchema,
+  type budgetRootStoppedDataSchema,
+} from '@opencrane/events-budgets/roots';
+import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
   requireDispatchReservation, settledUnits, wholeCents,
   type BudgetState, type ModelCall } from './state.ts';

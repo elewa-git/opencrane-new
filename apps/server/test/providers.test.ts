@@ -1,7 +1,8 @@
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 import { freePort } from '@opencrane/event-store/testing';
 import { z } from 'zod';
-import { budgetCallDispatchAdmittedDataSchema, providerDispatchedSchema } from '@opencrane/events';
+import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
+import { providerDispatchedSchema } from '@opencrane/events';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';

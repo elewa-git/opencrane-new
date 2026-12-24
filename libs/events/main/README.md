@@ -15,6 +15,10 @@ In the [Record domain](../../../docs/architecture/areas.md#record), this
 package checks data in memory. [Event Store](../../event-store/main/src/contract.ts)
 uses those checks when it saves and reads changes.
 
+Use [Budget events](../budgets/README.md) for limits and final charges.
+The [reservation checks](src/budget-reservations.ts) also require the provider
+selected for a turn.
+
 Use [the envelope](src/envelope.ts) to read shared metadata without loading every event.
 Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
 to inspect one type. The [module guide](README.robot.md#choose-the-event-reader) lists the
@@ -32,10 +36,9 @@ uses the same records to build tables for readers.
 flowchart LR
   store["libs/event-store<br/>event storage"] -.->|checks saved records| events["libs/events/main<br/>event definitions"]
   handlers["libs/handlers<br/>background jobs"] -.->|looks up subscriptions| events
+  events -.-> budgets["libs/events/budgets<br/>spending records"]
   events -.-> reports["libs/events/conversations/reports<br/>agent reports"]
   events -.-> fields["libs/events/fields<br/>shared value checks"]
-  events -.-> usage["libs/events/models/usage<br/>token count checks"]
-  events -.-> people["libs/events/people<br/>membership changes"]
   events -.-> tools["libs/events/tools<br/>tool discovery and credential checks"]
 ```
 

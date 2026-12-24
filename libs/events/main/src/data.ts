@@ -1,11 +1,9 @@
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
-import { budgetCallRetrySchema } from './budget-root.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
@@ -363,79 +361,6 @@ export const grantRevokedDataSchema = z
     granteeKind: z.enum(['member', 'team', 'assistant']).optional(), revokedBy: id })
   .strict();
 
-
-// --- Budgets (single-writer actor per silo) -----------------------------
-
-// A ceiling or exhaustion applies to one scope: the whole silo ("global",
-// no scopeId), one paying group, or one assistant (those two must name
-// which one). Three strict shapes keyed on `scope` make "assistant with no
-// scopeId" and "global with a scopeId" invalid instead of silently legal.
-const ceilingFields = { ceilingCents: centsSchema, dailyCeilingCents: centsSchema.optional(), setBy: id };
-export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global'), ...ceilingFields, defaultPayingGroupId: id.optional() }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id, ...ceilingFields }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id, ...ceilingFields }).strict(),
-]);
-
-// A single call identity binds later usage to the original paying group and assistant.
-// Earlier events carried a hold in amountCents. New calls always record zero.
-const reservedModelCallDataSchema = optionalProviderTurnBindingSchema.safeExtend({
-  requestId: id.optional(), model: id, priceTableId: id,
-  computerId: id, assistantId: id, requesterId: id, conversationId: id,
-  generation: z.int().nonnegative().optional(),
-  turnId: id, threadId: id, payingGroupId: id.optional(), contextDigest: digestSchema,
-});
-export const budgetReservedDataSchema = budgetCallRetrySchema.extend({
-  reservationId: id, permitId: id, amountCents: centsSchema, rootId: id.optional(),
-  payingGroupId: id, assistantId: id, modelCall: reservedModelCallDataSchema.optional(),
-}).strict();
-
-export const budgetReservationExpiredDataSchema = z.object({ reservationId: id }).strict();
-
-export const budgetCallDispatchAdmittedDataSchema = z.object({
-  callId: id, decisionId: id, bodyDigest: digestSchema, reservationId: id.optional(),
-  rootId: id.optional(),
-  modelCall: reservedModelCallDataSchema.safeExtend({ payingGroupId: id }),
-}).strict();
-
-export const budgetSettledDataSchema = z
-  .object({ reservationId: id, permitId: id, settledCents: centsSchema,
-    usage: modelUsageSchema.optional(),
-    outcome: z.enum(['not_dispatched', 'unknown']).optional() })
-  .strict()
-  .refine(data => data.settledCents > 0 || !data.usage, 'Only charged calls carry pricing evidence')
-  .refine(data => data.outcome !== 'not_dispatched' || data.settledCents === 0, 'Undispatched calls have no cost');
-
-export const budgetPeriodStartedDataSchema = z
-  .object({ periodStart: z.iso.datetime({ offset: true }) })
-  .strict();
-
-const stopFields = {
-  kind: z.enum(['daily', 'monthly']),
-  reason: z.enum(['limit_reached', 'bound_refused', 'zero_ceiling', 'ceiling_lowered', 'legacy_exhaustion']),
-  periodStart: z.iso.datetime({ offset: true }), resetAt: z.iso.datetime({ offset: true }),
-  ceilingCents: centsSchema, settledCents: centsSchema, reservedCents: centsSchema,
-  attemptedBoundCents: centsSchema, configurationId: id,
-};
-export const budgetStopReasonSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global'), ...stopFields }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id, ...stopFields,
-    kind: z.literal('monthly') }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id, ...stopFields,
-    kind: z.literal('monthly') }).strict(),
-]);
-const legacyBudgetExhaustedSchema = z.discriminatedUnion('scope', [
-  z.object({ scope: z.literal('global') }).strict(),
-  z.object({ scope: z.literal('paying_group'), scopeId: id }).strict(),
-  z.object({ scope: z.literal('assistant'), scopeId: id }).strict(),
-]);
-const budgetStoppedWorkSchema = z.object({ conversationId: id, turnId: id }).strict();
-export const budgetExhaustedDataSchema = z.union([
-  legacyBudgetExhaustedSchema,
-  z.object({ reasons: z.array(budgetStopReasonSchema).min(1).max(4),
-    work: budgetStoppedWorkSchema.optional() }).strict(),
-  z.object({ stopId: id, work: budgetStoppedWorkSchema }).strict(),
-]);
 
 // --- Company brain -------------------------------------------------------
 

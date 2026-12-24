@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
-import { providerIdSchema, providerModelIdSchema,
-  assistantCreatedDataSchema, budgetCeilingSetDataSchema } from '@opencrane/events';
+import {
+  providerIdSchema,
+  providerModelIdSchema,
+  assistantCreatedDataSchema,
+} from '@opencrane/events';
+import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
 import type { ProviderState, Query } from '@opencrane/projections';

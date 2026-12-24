@@ -6,13 +6,13 @@ import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@o
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import {
   assistantSettingsChangedDataSchema,
-  budgetCallDispatchAdmittedDataSchema,
   egressPolicySubject,
   egressObservationId,
   legacyMemberRole,
   sessionAssistantSchema,
   type SessionAssistant,
 } from '@opencrane/events';
+import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import { readEgressDomains } from '@opencrane/isolation';
 import { egressHistory } from './egress-history.ts';

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { budgetRootStoppedDataSchema } from '../src/index.ts';
+import { budgetRootStoppedDataSchema } from '@opencrane/events-budgets/roots';
 
 const reasons = ['requester_stop', 'turn_ended', 'access_revoked', 'routine_stop'] as const;
 function acceptsSource(reason: typeof reasons[number]) {

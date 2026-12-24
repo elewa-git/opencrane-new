@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { budgetReservedDataSchema, budgetSettledDataSchema } from '../src/index.ts';
+import { budgetReservedDataSchema } from '../src/budget-reservations.ts';
+import { budgetSettledDataSchema } from '@opencrane/events-budgets/settlements';
 import { getEventDefinition } from '../src/event-lookup.ts';
 
 /** Every reader must recognise the same hold and the same unresolved settlement as the writer. */

@@ -2,14 +2,18 @@
 import { event } from './definition.ts';
 import {
   budgetCallDispatchAdmittedDataSchema,
+  budgetReservedDataSchema,
+} from './budget-reservations.ts';
+import {
   budgetCeilingSetDataSchema,
   budgetExhaustedDataSchema,
   budgetPeriodStartedDataSchema,
+} from '@opencrane/events-budgets/limits';
+import {
   budgetReservationExpiredDataSchema,
-  budgetReservedDataSchema,
   budgetSettledDataSchema,
-} from './data.ts';
-import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from './budget-root.ts';
+} from '@opencrane/events-budgets/settlements';
+import { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from '@opencrane/events-budgets/roots';
 
 /** Keep the allowance, spending and stop records in catalogue order. */
 export const budgetEvents = [

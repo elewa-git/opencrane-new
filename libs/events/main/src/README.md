@@ -10,6 +10,9 @@ producers and readers.
 
 ## Main files
 
+- [Budget events](budget-events.ts) register the [spending checks](../../budgets/README.md).
+  [Reservations](budget-reservations.ts) bind each model request to its provider choice.
+
 - [Tool catalogue](../../tools/catalogue/README.md) checks tool discovery and hosted runs.
 - [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { budgetExhaustedDataSchema } from '../src/index.ts';
+import { budgetExhaustedDataSchema } from '@opencrane/events-budgets/limits';
 
 const refusedWork = { conversationId: 'conversation', turnId: 'turn' };
 const refusal = { stopId: 'existing-stop', work: refusedWork };

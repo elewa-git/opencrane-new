@@ -9,7 +9,6 @@ export {
 
 export { grantRevokedDataSchema } from './data.ts';
 
-export { budgetCeilingSetDataSchema } from './data.ts';
 
 export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
@@ -51,10 +50,7 @@ export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
-export { agentTurnCompletedDataSchema, agentTurnFailedDataSchema,
-  budgetExhaustedDataSchema, budgetStopReasonSchema } from './data.ts';
-export { budgetReservedDataSchema, budgetCallDispatchAdmittedDataSchema,
-  budgetSettledDataSchema } from './data.ts';
+export { agentTurnCompletedDataSchema, agentTurnFailedDataSchema } from './data.ts';
 export { takeoverRefusedDataSchema, takeoverRequestedDataSchema, takeoverPausingDataSchema,
   takeoverPausedDataSchema, takeoverFailedDataSchema, takeoverStartedLeaseDataSchema,
   takeoverRenewedDataSchema, takeoverReturnRequestedDataSchema,
@@ -77,7 +73,6 @@ export { readRecordedContext } from './recorded-context.ts';
 export type { GatewayAcknowledgement } from './gateway-configuration.ts';
 export { gatewayEntrySchema, gatewayConfigurationSchema, gatewayObservationSchema,
   mcpConfigurationObservationSchema } from './gateway-configuration.ts';
-export { budgetRootAllowanceSetDataSchema, budgetRootStoppedDataSchema } from './budget-root.ts';
 export { hostedImageInstallationSchema, hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema, hostedImageScanClaimedSchema } from './hosted-image.ts';
 export { departureCleanupCompletedSchema } from './identity-events.ts';

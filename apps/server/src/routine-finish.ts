@@ -9,6 +9,8 @@ import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-sto
 import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
+} from '@opencrane/events-budgets/roots';
+import {
   computerTurnStartedDataSchema,
   computerTurnClosedDataSchema,
   type RoutineState,

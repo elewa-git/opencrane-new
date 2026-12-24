@@ -47,6 +47,7 @@
     "@opencrane/authz": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/isolation": "0.1.0",

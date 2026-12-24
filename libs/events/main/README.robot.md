@@ -263,8 +263,10 @@ or provider request reference, optional reservation and the trusted model-call
 binding. Optional `rootId` equals the hold's root for paid calls and the verified
 turn's root for zero-cost calls. The actor checks it after refreshing access and
 refuses stopped roots. Old records without this field still replay.
-The public `budgetReservedDataSchema` and `budgetSettledDataSchema` check the
-same reservation ids and recorded outcomes used by the event catalogue.
+Import `budgetReservedDataSchema` and `budgetCallDispatchAdmittedDataSchema` from
+`@opencrane/events/budget-reservations`. Both use the optional provider binding.
+Import `budgetSettledDataSchema` from `@opencrane/events-budgets/settlements`.
+[Budget events](../budgets/README.robot.md) lists the limits, root and stop checks.
 New reservations carry `dispatchGate: 1`; older records remain readable.
 Rooted model holds add optional SHA-256 `retryDigest` and `bodyDigest` fields.
 Native holds also save `accessExpiresAt`, a nonnegative safe integer of Unix milliseconds.

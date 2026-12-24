@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { budgetCeilingSetDataSchema } from '@opencrane/events';
+import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { history } from '@opencrane/event-store';
 import { applyBudget, emptyBudget, type BudgetState } from './state.ts';
 
