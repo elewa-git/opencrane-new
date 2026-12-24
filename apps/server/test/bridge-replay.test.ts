@@ -9,8 +9,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { BudgetActor } from '@opencrane/models';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { assistantReply, type AssistantReply } from './support/shared-assistant-messages.ts';
-import { socketClose } from './support/socket-close.ts';
-import { readSocketMessage, socketInbox } from './support/socket-inbox.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
+import { readSocketMessage, socketInbox } from './support/sockets/socket-inbox.ts';
 import {
   isConversationQuery, observeFourPasses, replayedInput, selectedThread,
   type ReplayedReport, type ReplayedInput, type SelectedThread,

@@ -37,8 +37,8 @@ import { recordReport } from '../../../src/chat/reports.ts';
 import {
   assistantReply, conversationList, isTurnAppend, turnStarted,
 } from '../../support/shared-assistant-messages.ts';
-import { socketInbox } from '../../support/socket-inbox.ts';
-import { socketClose } from '../../support/socket-close.ts';
+import { socketInbox } from '../../support/sockets/socket-inbox.ts';
+import { socketClose } from '../../support/sockets/socket-close.ts';
 import { attachWebSocketServer } from '../../../src/websocket.ts';
 import { buildServer } from '../../../src/server.ts';
 import { assistantSnapshot } from '../../../src/chat/bridge-conversation.ts';

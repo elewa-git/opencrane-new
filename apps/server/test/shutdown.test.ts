@@ -1,6 +1,6 @@
 import { connect } from 'node:net';
 import { once } from 'node:events';
-import { socketClose } from './support/socket-close.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { WebSocket } from 'ws';

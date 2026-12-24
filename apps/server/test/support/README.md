@@ -40,9 +40,7 @@ conditions, keeping each expected result with its scenario.
 - [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
   available to tests that look for private details in another member's chat.
   They also identify the start of a turn so tests can check when Server read its history.
-- [socket-inbox.ts](socket-inbox.ts) checks each message with the validator
-  for that connection. Tests inspect the checked fields in arrival order.
-- [socket-close.ts](socket-close.ts) checks the code and reason when a WebSocket closes.
+- [WebSocket helpers](sockets/README.md) validate each received message, close code and reason.
 - [Shutdown hooks](process/README.md) check the NATS adapter before adding test faults.
 - [process.ts](process.ts) starts Server and reads its output. Pass a validator to
   `parseJsonLines` to collect only the checked fields needed by a test.

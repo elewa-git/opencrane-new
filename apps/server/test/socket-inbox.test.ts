@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { socketInbox } from './support/socket-inbox.ts';
+import { socketInbox } from './support/sockets/socket-inbox.ts';
 
 function sequenceNumber(sequence: string): number {
   return Number(sequence);

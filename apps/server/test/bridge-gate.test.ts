@@ -2,8 +2,8 @@
 import { once } from 'node:events';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
-import { socketInbox } from './support/socket-inbox.ts';
-import { socketClose } from './support/socket-close.ts';
+import { socketInbox } from './support/sockets/socket-inbox.ts';
+import { socketClose } from './support/sockets/socket-close.ts';
 import { createServer } from 'node:http';
 
 import { z } from 'zod';
