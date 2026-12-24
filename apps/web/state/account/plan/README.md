@@ -17,7 +17,7 @@ windows and expired manual resets without asking the provider again.
 ## How it connects
 
 The [personal controls](../../../src/app/features/account/elements/README.md)
-send requests through this store to Server. The [chat display](../../conversations/ai-usage.ts)
+send requests through this store to Server. The [chat display](../../conversations/usage/ai-usage.ts)
 shares the expiry check. Organisation spending cannot establish a plan limit.
 
 ## How to run or test it

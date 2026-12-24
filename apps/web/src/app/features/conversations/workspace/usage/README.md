@@ -15,7 +15,7 @@ on request. Keep a recovered draft unsent when a member switches payment source.
 ## How it connects
 
 The [workspace](../workspace.component.ts) supplies the session status. The
-[usage state](../../../../../../state/conversations/ai-usage.ts) checks the
+[usage state](../../../../../../state/conversations/usage/ai-usage.ts) checks the
 allowance and keeps the selected plan. The account components display the details.
 
 ## How to run or test it

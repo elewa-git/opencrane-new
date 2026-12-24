@@ -5,7 +5,7 @@ import { AccountBudgetComponent } from '../../../account/elements/budget/account
 import { PlanUsageComponent } from '../../../account/elements/usage/plan-usage.component';
 import { Overlay } from '../../../../elements/dialogs/overlay/overlay';
 import { UsageDialog } from '../../../../../../state/conversations/chat-controls.store';
-import { AiUsage } from '../../../../../../state/conversations/ai-usage';
+import { AiUsage } from '../../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage-recovery.component';
 
 @Component({

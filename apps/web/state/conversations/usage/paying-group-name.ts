@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { chatGroupSnapshotSchema } from '@opencrane/protocol';
-import { ReadFailure, requestChat } from './chat-session-http';
+import { ReadFailure, requestChat } from '../chat-session-http';
 
 export class PayingGroupName {
   readonly name = signal('');

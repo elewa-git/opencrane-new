@@ -1,6 +1,6 @@
 import { computed, inject, Injectable } from '@angular/core';
-import { currentPlanUsage } from '../account/plan/current-plan-usage';
-import { ChatSession } from './chat-session';
+import { currentPlanUsage } from '../../account/plan/current-plan-usage';
+import { ChatSession } from '../chat-session';
 
 @Injectable()
 export class AiUsage {

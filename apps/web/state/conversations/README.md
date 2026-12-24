@@ -34,7 +34,7 @@ pick the assistant, payer and title.
 
 The [assistant session](chat-session.ts) loads the member and their chats.
 It owns the draft, access checks and socket for one workspace. On access loss it
-clears private content and ignores late replies. [AI usage](ai-usage.ts) follows
+clears private content and ignores late replies. [AI usage](usage/ai-usage.ts) follows
 the chosen plan. [File sharing](files/file-sharing.ts) asks the assistant for a new
 copy through the usual message flow without overwriting an existing draft.
 
@@ -73,7 +73,7 @@ offer another file. [Computer status](chat-session-status.ts) tells the person
 when sending can resume. If several [reasons for waiting](chat-session-status.types.ts)
 apply, the queued message comes first, then startup, then reconnection.
 A shared assistant can charge a group without sharing
-the group's name. The [name lookup](paying-group-name.ts) clears the old name
+the group's name. The [name lookup](usage/paying-group-name.ts) clears the old name
 as soon as the group or access changes.
 
 The [close review](close-review.store.ts) lets a member close a conversation
