@@ -34,6 +34,12 @@ checks when moving a responsibility between packages.
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
+  If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
+  verifies the first committed copy against the original file. Import paths can change,
+  bindings can split across imports and new JSDoc can explain the code. The same commit
+  must delete the old path and transfer its allowance. Later edits, including type
+  extractions, must preserve every read expression and the recorded count. When history
+  is unavailable, the original comparison still applies.
   When departure cleanup moves, each recorded read and writer can follow its operation once.
   The [permission checks](permission-moves.mjs) compare Admin, Models and Catalogue with
   the original Server handlers. Each read must have one owner after the split.
