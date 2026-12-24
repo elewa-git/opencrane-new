@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { ViewLeaseStatus } from '../src/lease-values.ts';
 import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/live-view.ts';
 
@@ -9,10 +9,10 @@ function _requireAdmission()
   const missingTicket = { sessionId: 'session' };
   const missingSession = { ticket: 'ticket' };
   const empty = { ...accepted, ticket: '' };
-  expect(liveViewAdmissionSchema.parse(accepted)).toEqual(accepted);
-  expect(liveViewAdmissionSchema.safeParse(missingTicket).success).toBe(false);
-  expect(liveViewAdmissionSchema.safeParse(missingSession).success).toBe(false);
-  expect(liveViewAdmissionSchema.safeParse(empty).success).toBe(false);
+  assert.deepEqual(liveViewAdmissionSchema.parse(accepted), accepted);
+  assert.isFalse(liveViewAdmissionSchema.safeParse(missingTicket).success);
+  assert.isFalse(liveViewAdmissionSchema.safeParse(missingSession).success);
+  assert.isFalse(liveViewAdmissionSchema.safeParse(empty).success);
 }
 
 /** Accept both ends of the interval even when Server's clock starts above zero. */
@@ -22,7 +22,7 @@ function _checkRemainingTime()
   const shortest = { lease: 'valid', at: 19, until: 20 };
   const longest = { lease: 'valid', at: 31, until: 1531 };
   for (const notice of [paused, shortest, longest])
-    expect(viewLeaseNoticeSchema.parse(notice)).toEqual(notice);
+    assert.deepEqual(viewLeaseNoticeSchema.parse(notice), notice);
 }
 
 /** A malformed notice must never extend access to an old picture. */
@@ -42,7 +42,7 @@ function _rejectUnsafeNotices()
     { ...valid, keep: true },
   ];
   for (const notice of invalid)
-    expect(viewLeaseNoticeSchema.safeParse(notice).success).toBe(false);
+    assert.isFalse(viewLeaseNoticeSchema.safeParse(notice).success);
 }
 
 it('checks the viewing ticket and session', _requireAdmission);
@@ -52,11 +52,11 @@ it('refuses malformed notices and stale or excessive time', _rejectUnsafeNotices
 /** Keep the browser and Server on the same two permission notices. */
 function checkLeaseStatus()
 {
-  expect(ViewLeaseStatus).toEqual({ Paused: 'paused', Valid: 'valid' });
+  assert.deepEqual(ViewLeaseStatus, { Paused: 'paused', Valid: 'valid' });
   const closed = { lease: 'stopped' };
   const pending = { lease: 'proving' };
-  expect(viewLeaseNoticeSchema.safeParse(closed).success).toBe(false);
-  expect(viewLeaseNoticeSchema.safeParse(pending).success).toBe(false);
+  assert.isFalse(viewLeaseNoticeSchema.safeParse(closed).success);
+  assert.isFalse(viewLeaseNoticeSchema.safeParse(pending).success);
 }
 
 it('keeps internal access checks and shutdown off the viewing socket', checkLeaseStatus);

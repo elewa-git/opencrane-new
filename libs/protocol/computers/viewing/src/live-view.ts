@@ -3,17 +3,21 @@ import { z } from 'zod';
 
 import { viewLeaseMs, ViewLeaseStatus } from './lease-values.ts';
 
+const text = z.string();
+const requiredText = text.min(1);
+const milliseconds = z.int();
+
 /** Only Server can issue a viewing ticket for the current conversation. */
 export const liveViewAdmissionSchema = z.object({
-  ticket: z.string().min(1),
-  sessionId: z.string().min(1),
+  ticket: requiredText,
+  sessionId: requiredText,
 });
 
 const paused = z.strictObject({ lease: z.literal(ViewLeaseStatus.Paused) });
 const permitted = z.strictObject({
   lease: z.literal(ViewLeaseStatus.Valid),
-  at: z.int().nonnegative(),
-  until: z.int().positive(),
+  at: milliseconds.nonnegative(),
+  until: milliseconds.positive(),
 });
 
 /** Measure the permission period on Server's clock, independent of transport delay. */
