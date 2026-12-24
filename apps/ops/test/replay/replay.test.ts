@@ -11,7 +11,7 @@ import { databases, openfga } from "@opencrane/authz/testing";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { createLogger } from "@opencrane/observability";
 import { mcpCatalogue, pgDb, ProjectionRunner } from "@opencrane/projections";
-import { replay } from "../src/replay.ts";
+import { replay } from "../../src/replay.ts";
 import { BudgetActor, budgets } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';

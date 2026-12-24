@@ -27,6 +27,6 @@ Server checks current access before showing a page.
 ## Verification
 
 [Accounting](../../models/main/test/accounting.test.ts) checks spending
-after later events. [Ops](../../../apps/ops/test/replay.test.ts) compares
+after later events. [Ops](../../../apps/ops/test/replay/replay.test.ts) compares
 the projection with writer state across replay. [Server](../../../apps/server/test/budget-choices.test.ts)
 checks a missing or stale snapshot and a blocked read.

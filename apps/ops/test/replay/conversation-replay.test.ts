@@ -3,7 +3,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { conversations, pgDb, ProjectionRunner, readConversation } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { replay } from '../src/replay.ts';
+import { replay } from '../../src/replay.ts';
 
 async function refusesOnlineReplay() {
   await expect(replay(['conversations'], {})).rejects.toThrow('--confirm-conversations-stopped');

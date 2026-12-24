@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import * as projections from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
-import { replay } from '../src/replay.ts';
+import { replay } from '../../src/replay.ts';
 
 afterEach(function restoreMocks() {
   vi.restoreAllMocks();

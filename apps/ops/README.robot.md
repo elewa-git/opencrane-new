@@ -323,8 +323,8 @@ status file does not collect these workers' logs. Gaps, malformed data, failed
 writes and exhaustion stop the worker. A retry never runs a transaction again.
 Manual replay and any budget rebuild during startup keep their original error handling.
 
-`test/projection-reader.test.ts` checks the read boundary and cancellation.
-`test/projection-worker-interruption.test.ts` uses PGlite to compare member changes
+`test/replay/projection-reader.test.ts` checks the read boundary and cancellation.
+`test/replay/projection-worker-interruption.test.ts` uses PGlite to compare member changes
 and the saved position with a full rebuild and to check rollback on a failed write.
 
 `-- dispatcher` runs durable dispatch, OpenFGA and the lifecycle reactions. It uses

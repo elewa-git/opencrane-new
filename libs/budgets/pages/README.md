@@ -43,7 +43,7 @@ PostgreSQL and NATS services.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/budgets-pages
-nice -n 10 npx vitest run apps/ops/test/replay.test.ts -t 'legacy budget projections'
+nice -n 10 npx vitest run apps/ops/test/replay/replay.test.ts -t 'legacy budget projections'
 ```
 
 Use the existing database and the authenticated silo. Supply the event
