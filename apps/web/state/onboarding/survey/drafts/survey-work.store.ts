@@ -3,7 +3,7 @@ import { computed, signal, type Signal } from '@angular/core';
 import { savedWork } from '@opencrane/protocol-agents-survey';
 import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
 import { SurveyStep } from '@opencrane/protocol-agents-survey/choices';
-import type { Progress } from '@opencrane/protocol-agents-onboarding/progress';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
 import {
   checkedWorkDescription,

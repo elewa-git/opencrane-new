@@ -7,7 +7,8 @@ import {
 import type {
   NameAnswers, WorkAnswers, StyleAnswers, TaskAnswers,
 } from '@opencrane/protocol-agents-survey/types';
-import { progressSchema, type Progress } from '@opencrane/protocol-agents-onboarding/progress';
+import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
+import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
 const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };
 const work: WorkAnswers = { step: 2, workDescription: 'Teaching', groupIds: ['school'] };

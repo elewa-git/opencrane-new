@@ -29,8 +29,6 @@ const welcomeProgressSchema = z.object({
 const welcomeReceiptSchema = z.object({ status: z.enum(['confirmed', 'completion_pending']),
   commandId: z.string(), operation: z.enum(['onboarding.welcome_started',
     'onboarding.welcome_answer_recorded']) });
-/** Use these checked fields to reopen the current welcome after a reload. */
-type SavedWelcome = z.infer<typeof savedWelcomeSchema>;
 
 /** Apply an archive choice only to the welcome and position the member saw. */
 const archiveInput = z.strictObject({
@@ -48,6 +46,6 @@ const welcomeArchiveReceiptSchema = z.object({
 });
 
 export {
-  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
+  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
   welcomeArchiveReceiptSchema,
 };

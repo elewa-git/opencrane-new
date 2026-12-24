@@ -2,7 +2,7 @@
 
 Use `@opencrane/protocol-agents-welcome` for [saved replies](src/welcome.ts)
 and archive requests. Use `@opencrane/protocol-agents-welcome/commands` for
-the start and answer checks. Their [command types](src/commands.types.ts)
+the start and answer checks. `SavedWelcome` and the [command types](src/commands.types.ts)
 are available from `@opencrane/protocol-agents-welcome/types`.
 
 ## Welcome chat

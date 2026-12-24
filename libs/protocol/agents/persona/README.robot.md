@@ -1,6 +1,7 @@
 # Persona review fields
 
 Use `@opencrane/protocol-agents-persona` to check the [revision and approval replies](src/persona.ts).
+Use `@opencrane/protocol-agents-persona/types` for `PersonaProgress` and `PersonaDetail`.
 The [survey commands](../survey/README.robot.md#changing-the-survey-or-persona)
 specify the accepted changes.
 

@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     "./entry": "./src/entry.ts",
-    "./progress": "./src/progress.ts"
+    "./progress": "./src/progress.ts",
+    "./types": "./src/progress.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

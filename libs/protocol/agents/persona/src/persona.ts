@@ -43,13 +43,9 @@ const surveyRestartReceiptSchema = z.object({
 const welcomeAvailabilitySchema = z.object({
   status: z.string(), assistantAssigned: z.boolean().optional(),
 });
-/** Use the checked summary to decide which revision to load. */
-type PersonaProgress = z.infer<typeof personaProgressSchema>;
-/** Use the checked draft to present the member’s private text for review. */
-type PersonaDetail = z.infer<typeof personaDetailSchema>;
 
 export {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, type PersonaProgress, type PersonaDetail,
+  welcomeAvailabilitySchema,
 };

@@ -43,7 +43,5 @@ const progressSchema = z.object({
     steps: z.array(savedStep).refine(inSurveyOrder),
   }),
 });
-/** Use the checked survey to restore drafts for the current visit. */
-type Progress = z.infer<typeof progressSchema>;
 
-export { progressSchema, type Progress };
+export { progressSchema };

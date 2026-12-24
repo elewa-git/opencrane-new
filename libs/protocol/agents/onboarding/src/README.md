@@ -11,6 +11,7 @@ restore and give later screens only the step numbers.
 ## Main files
 
 - [entry.ts](entry.ts) checks the next page without loading the survey or private answers.
+- [progress.types.ts](progress.types.ts) describes the survey Web can restore.
 - [progress.ts](progress.ts) checks saved steps, their times and the next step.
 
 ## How it connects

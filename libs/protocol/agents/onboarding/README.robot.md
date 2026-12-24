@@ -19,7 +19,8 @@ check all four names and reject arbitrary addresses.
 
 ## Progress and commands
 
-`progressSchema` checks the GET reply. Its `Progress` type includes the state,
+`progressSchema` checks the GET reply. The `Progress` type from
+`@opencrane/protocol-agents-onboarding/types` includes the state,
 optional allowed actions and survey details. The generation must be positive
 and the position non-negative. A numeric next step must be from one to four.
 A null next step means all answers are saved. Saved steps start at one and

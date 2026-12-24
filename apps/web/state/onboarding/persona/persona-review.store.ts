@@ -3,9 +3,10 @@ import { computed, signal } from '@angular/core';
 import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, type PersonaProgress, type PersonaDetail,
+  welcomeAvailabilitySchema,
 } from '@opencrane/protocol-agents-persona';
 import { matchesCurrentRevision } from '@opencrane/protocol-agents-persona/review';
+import type { PersonaDetail, PersonaProgress } from '@opencrane/protocol-agents-persona/types';
 import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { RevisionMode } from '@opencrane/protocol-agents-survey/choices';
