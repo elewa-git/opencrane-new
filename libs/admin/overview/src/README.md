@@ -9,6 +9,8 @@ Order and deduplicate rows, check a saved position and report source progress.
 ## Main files
 
 [Task pages](rows.ts) checks whether the same result can continue from the supplied cursor.
+[Source and row types](rows.types.ts) add saved references and positions to the
+[organisation fields](../../../protocol/organisation/overview/README.md).
 
 ## How it connects
 

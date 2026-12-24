@@ -6,12 +6,14 @@
   "description": "Order organisation tasks and resume a page while the checked results are still current.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/rows.ts"
+    ".": "./src/rows.ts",
+    "./types": "./src/rows.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@opencrane/protocol-organisation-overview": "0.1.0",
     "zod": "4.6.6"
   }
 }

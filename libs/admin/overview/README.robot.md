@@ -1,7 +1,10 @@
 # Organisation overview paging
 
 Read the [package guide](README.md) first.
-Import `buildOverview`, `OverviewRow` and `OverviewSource` from `@opencrane/admin-overview`.
+Import `buildOverview` from `@opencrane/admin-overview`.
+Import `OverviewRow` and `OverviewSource` from `@opencrane/admin-overview/types`.
+They use the [organisation reply fields](../../protocol/organisation/overview/README.robot.md)
+alongside the private record references and checkpoints needed for paging.
 
 ## Source data
 

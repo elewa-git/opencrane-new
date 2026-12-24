@@ -3,47 +3,9 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 
-/** Identify the part of the organisation supplying a result. */
-export type OverviewName = 'people' | 'providers' | 'integrations' | 'spending' |
-  'publication' | 'memory' | 'routines';
-/** Name the urgency of a result before ordering the page. */
-export type OverviewPriority = 'unknown' | 'needs_input' | 'failure' | 'ready';
-type OverviewStatus = 'current' | 'applying' | 'unavailable';
+import type { OverviewPriority } from '@opencrane/protocol-organisation-overview/values';
 
-/** Keep a task tied to its saved record when two sources report the same change. */
-export interface OverviewRow {
-  /** Name the source used to interpret the task. */
-  source: OverviewName;
-  /** Break ties between tasks of the same priority, time and source. */
-  id: string;
-  /** Identify repeated reports about the same underlying record. */
-  sourceId: string;
-  /** Order unresolved outcomes before results already checked. */
-  priority: OverviewPriority;
-  /** Use the recorded event time when the source supplies one. */
-  eventAt: string | null;
-  /** Retain the version used to prepare the task. */
-  revision: number;
-  /** Describe what the person can do next. */
-  action: 'check_status' | 'review_tools' | 'view_invitation_links' |
-    'view_evidence';
-  /** Supply the destination Web must check before offering a link. */
-  href: string;
-}
-
-/** Keep the progress of one read alongside the tasks it produced. */
-export interface OverviewSource {
-  /** Name the checked view of organisation activity. */
-  name: OverviewName;
-  /** Report whether the result is current, catching up or unavailable. */
-  status: OverviewStatus;
-  /** Keep the last applied event position if the source could report one. */
-  checkpoint: number | null;
-  /** Tell Web when Server checked this source. */
-  checkedAt: string;
-  /** List the tasks that could be read, including any from a partial result. */
-  rows: OverviewRow[];
-}
+import type { OverviewRow, OverviewSource } from './rows.types.ts';
 
 const cursorSchema = z.tuple([
   z.string().length(64),

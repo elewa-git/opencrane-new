@@ -16,7 +16,7 @@ import { budgetSummarySchema } from '@opencrane/protocol-models-budgets';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { loadSource } from '../src/overview/routes.ts';
-import type { OverviewRow } from '@opencrane/admin-overview';
+import type { OverviewRow } from '@opencrane/admin-overview/types';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 

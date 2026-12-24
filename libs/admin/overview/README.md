@@ -19,6 +19,7 @@ flowchart LR
   web["Web<br/>organisation overview"] -->|requests a page| server["Server<br/>overview route"]
   server -->|reads saved results| views["PostgreSQL<br/>read tables"]
   server -.-> pages["Admin Overview<br/>task order and cursor"]
+  pages -.-> fields["Protocol Organisation<br/>task and source fields"]
   pages -.-> zod["Zod<br/>cursor fields"]
 ```
 
@@ -51,7 +52,8 @@ nice -n 10 npx vitest run --maxWorkers=1 libs/admin/overview/test apps/server/te
 Keep an unavailable source visible even when it supplied no rows.
 
 ```ts
-import { buildOverview, type OverviewSource } from '@opencrane/admin-overview';
+import { buildOverview } from '@opencrane/admin-overview';
+import type { OverviewSource } from '@opencrane/admin-overview/types';
 
 const people: OverviewSource = {
   name: 'people', status: 'unavailable', checkpoint: null,

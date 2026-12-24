@@ -8,8 +8,11 @@ import type { Query } from '@opencrane/projections';
 import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { buildOverview, type OverviewName, type OverviewPriority,
-  type OverviewRow, type OverviewSource } from '@opencrane/admin-overview';
+import { buildOverview } from '@opencrane/admin-overview';
+import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';
+import type {
+  OverviewPriority, OverviewSourceName as OverviewName,
+} from '@opencrane/protocol-organisation-overview/values';
 
 const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional(),
@@ -17,8 +20,7 @@ const querySchema = z.object({
 }).strict();
 
 type ReadOptions = GroupOptions & { modelDb: Query | undefined };
-type AvailableName = 'people' | 'providers' | 'integrations' | 'spending' | 'memory' |
-  'routines';
+type AvailableName = Exclude<OverviewName, typeof OverviewName.Publication>;
 const checkpointNames: Record<AvailableName, string> = {
   people: 'members', providers: 'providers', integrations: 'mcp catalogue',
   spending: 'model-budgets',

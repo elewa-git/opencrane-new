@@ -1,6 +1,7 @@
 import { assert, it } from 'vitest';
 
-import { buildOverview, type OverviewSource } from '../src/rows.ts';
+import { buildOverview } from '../src/rows.ts';
+import type { OverviewSource } from '../src/rows.types.ts';
 
 /** Use a fixed cursor so a change to both encoding and decoding cannot hide a broken link. */
 const savedCursor =
