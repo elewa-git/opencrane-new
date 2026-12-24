@@ -18,4 +18,9 @@ const reasonCodeSchema = z
   .string()
   .regex(/^[a-z][a-z0-9_]{1,63}$/, 'reason must be a short snake_case code such as "model_error", not free text');
 
-export { reasonCodeSchema };
+/** Reject a NUL in a team or assistant name without changing the recorded text. */
+function hasNoNul(value: string) {
+  return !value.includes('\0');
+}
+
+export { hasNoNul, reasonCodeSchema };

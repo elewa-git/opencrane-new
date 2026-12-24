@@ -1,6 +1,6 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
-import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
+import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
@@ -124,9 +124,6 @@ export const memberRemovedDataSchema = z
     reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u).optional() })
   .strict();
 
-function hasNoNul(value: string) {
-  return !value.includes('\0');
-}
 export const teamCreatedDataSchema = z.object({
   teamId: id, name: id.refine(hasNoNul), createdBy: id,
   membershipSource: z.enum(['local', 'identity_provider']).optional(),

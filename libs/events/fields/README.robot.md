@@ -7,6 +7,9 @@ Both modules construct Zod schemas in memory without loading the event registry.
 
 ## Text stored in PostgreSQL
 
+`hasNoNul` rejects only U+0000 in a supplied string. Team and assistant names use this
+predicate with their own length checks. It does not replace the stricter JSONB check.
+
 `storageSafeTextSchema` rejects U+0000 and unpaired UTF-16 surrogates.
 A valid surrogate pair passes unchanged. The schema preserves whitespace
 and allows the empty string. Each caller sets its own length and content rules.

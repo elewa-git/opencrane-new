@@ -27,6 +27,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check whole euro cents and non-empty identifiers.
+- Reject NUL characters in team and assistant names.
 - Require a lower-case SHA-256 digest when the original value must stay private.
 - Keep free text out of a field intended for a short reason code.
 - Check that text can be stored in JSONB, the format PostgreSQL uses for JSON data.

@@ -13,6 +13,8 @@ Check amounts, identifiers, digests, reason codes and text in memory.
 
 ## How it connects
 
+The shared `hasNoNul` check also protects team and assistant names during replay.
+
 [Event definitions](../../main/src/data.ts) compose the checks with their own fields.
 The [package guide](../README.md) explains how to use them.
 
