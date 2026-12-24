@@ -1,4 +1,5 @@
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
+
 import {
   modelAccessChangeSchema,
   modelAccessCommandSchema,
@@ -7,47 +8,74 @@ import {
   modelAccessWriteReplySchema,
 } from '../src/model-access.ts';
 
+const appended = 'appended';
+const given = 'grant.given';
+const revoked = 'grant.revoked';
+const operations = [given, revoked] as const;
 const receipt = {
-  status: 'appended', modelId: 'model-a', commandId: 'original',
-  operation: 'grant.given', sequence: 9, changeId: 'grant-change',
-};
+  status: appended,
+  modelId: 'model-a',
+  commandId: 'original',
+  operation: given,
+  sequence: 9,
+  changeId: 'grant-change',
+} as const;
 
 /** The browser needs the complete receipt before checking a saved command. */
 function acceptsReceipt()
 {
-  for (const operation of ['grant.given', 'grant.revoked'])
+  for (const operation of operations)
   {
     const saved = { ...receipt, operation };
-    expect(modelAccessWriteReplySchema.parse(saved)).toEqual(saved);
-    expect(modelAccessReceiptSchema.parse(saved)).toEqual(saved);
+    const writeReply = modelAccessWriteReplySchema.parse(saved);
+    const checked = modelAccessReceiptSchema.parse(saved);
+    assert.deepEqual(writeReply, saved);
+    assert.deepEqual(checked, saved);
   }
-  const applying = { ...receipt, currentSequence: 9, projection: { content: 'current', iam: 'applying' } };
-  expect(modelAccessChangeSchema.parse(applying)).toEqual(applying);
+  const projection = { content: 'current', iam: 'applying' } as const;
+  const applying = { ...receipt, currentSequence: 9, projection };
+  const change = modelAccessChangeSchema.parse(applying);
+  assert.deepEqual(change, applying);
 }
 
 /** A malformed receipt may supply an error status but never proof of a grant. */
 function rejectsFalseReceipts()
 {
+  const unexpected = 'grant.updated';
   const extra = { ...receipt, extra: 'discard this' };
-  const wrong = { ...receipt, operation: 'grant.updated' };
-  const incomplete = { status: 'appended', commandId: 'original' };
+  const wrong = { ...receipt, operation: unexpected };
+  const incomplete = { status: appended, commandId: 'original' };
+  const unconfirmed = { status: appended };
   for (const value of [extra, wrong, incomplete])
   {
     const checked = modelAccessWriteReplySchema.parse(value);
-    expect(checked).toEqual({ status: 'appended' });
-    expect(modelAccessReceiptSchema.safeParse(value).success).toBe(false);
+    const proof = modelAccessReceiptSchema.safeParse(value);
+    assert.deepEqual(checked, unconfirmed);
+    assert.isFalse(proof.success);
   }
 }
 
 /** Keep a recognised refusal independent of optional extra fields. */
 function distinguishesRefusals()
 {
-  const stale = { status: 'conflict', reason: 'target_changed' };
-  expect(modelAccessWriteReplySchema.parse({ ...stale, detail: 'ignored' })).toEqual(stale);
-  for (const status of ['no_effect', 'unavailable', 'other'])
-    expect(modelAccessWriteReplySchema.parse({ status })).toEqual({ status });
-  expect(modelAccessWriteReplySchema.safeParse({ ...stale, reason: 0 }).success).toBe(false);
-  expect(modelAccessWriteReplySchema.safeParse({}).success).toBe(false);
+  const conflict = 'conflict';
+  const targetChanged = 'target_changed';
+  const stale = { status: conflict, reason: targetChanged };
+  const extra = { ...stale, detail: 'ignored' };
+  const checked = modelAccessWriteReplySchema.parse(extra);
+  assert.deepEqual(checked, stale);
+  const replies = ['no_effect', 'unavailable', 'other'];
+  for (const status of replies)
+  {
+    const reply = { status };
+    const refusal = modelAccessWriteReplySchema.parse(reply);
+    assert.deepEqual(refusal, reply);
+  }
+  const malformed = { ...stale, reason: 0 };
+  const invalidReason = modelAccessWriteReplySchema.safeParse(malformed);
+  const missingStatus = modelAccessWriteReplySchema.safeParse({});
+  assert.isFalse(invalidReason.success);
+  assert.isFalse(missingStatus.success);
 }
 
 it('keeps both operations and waits for the two recorded permission updates', acceptsReceipt);
@@ -60,11 +88,10 @@ function checkAccessChoices()
   const sources = ['direct', 'group', 'assistant'];
   const actions = { grant: 'grant', revoke: 'revoke' };
   const progress = { current: 'current', applying: 'applying' };
-  const saved = 'appended';
   assert.deepEqual(modelAccessGrantSchema.shape.source.options, sources);
   assert.deepEqual(modelAccessCommandSchema.shape.action.enum, actions);
   assert.deepEqual(modelAccessGrantSchema.shape.projection.enum, progress);
-  assert.equal(modelAccessReceiptSchema.shape.status.value, saved);
+  assert.equal(modelAccessReceiptSchema.shape.status.value, appended);
 }
 
 /** Keep dotted model names valid and refuse an incomplete or extended progress report. */
@@ -74,7 +101,7 @@ function checkChangeFields()
   const fields = { ...receipt, modelId, currentSequence: 9 };
   const content = 'current';
   const iam = 'applying';
-  const projection = { content, iam };
+  const projection = { content, iam } as const;
   const complete = { ...fields, projection };
   const missing = { ...fields, projection: { content } };
   const extra = { ...fields, projection: { ...projection, other: content } };
