@@ -10,20 +10,26 @@ and the complete message.
 
 This [Events](../../README.md) package is a list of values used in the
 browser and in the customer installation. [Protocol](../../../protocol/main/src/chat.ts)
-uses them to recognise tool updates in chat. The package has no runtime dependencies.
-Importing the names opens no connection and grants no right to write.
+uses them to recognise tool updates in chat. Importing the names
+loads no validators and grants no right to write. The [registry](../../main/src/registry.ts)
+also imports two private reports. They use the [turn checks](../turns/README.md)
+and [event definitions](../../definitions/README.md).
 
 ```mermaid
 flowchart LR
   server["Server<br/>turn checks"] -.-> reports["Computer reports<br/>saved names"]
   conversations["Conversations<br/>incoming reports"] -.-> reports
-  events["Events<br/>conversation records"] -.-> reports
+  events["Events<br/>conversation records"] -.-> private["Private reports<br/>loss and exit"]
+  private -.-> reports
+  private -.-> turns["Turns<br/>report fields"]
+  private -.-> definitions["Definitions<br/>typed examples"]
   protocol["Protocol<br/>chat replies"] -.-> reports
 ```
 
 ## What it is responsible for
 
 - Give each reported change one name that survives replay.
+- Describe the reports that tell Server when a private process exits or loses part of its reply.
 - Distinguish a report about the agent's work from Server admitting a turn.
 - Let a browser recognise a tool update without loading the event registry.
 
@@ -33,6 +39,10 @@ The agent reports that it started work. [Conversations](../../../conversations/m
 checks the report. [Server](../../../../apps/server/src/chat/reports.ts)
 checks the turn before it writes to the conversation in NATS JetStream.
 The Computer cannot report a turn admission on Server's behalf.
+
+If the Computer restarts before Server saves the complete reply, it can report
+the loss against the original conversation and turn. The
+[private reports](src/private-reports.ts) record the identifiers without the missing text.
 
 ## How to run or test it
 

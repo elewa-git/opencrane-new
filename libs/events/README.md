@@ -14,7 +14,8 @@ Use [Budget events](budgets/README.md) for limits, allowances, stops and final c
 Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
 [Message text](conversations/prose/README.md) checks the words a participant sent.
-The [report package](conversations/reports/README.md) names the updates from a Computer.
+The [report package](conversations/reports/README.md) names the updates from a Computer
+and defines the reports about lost replies and private processes exiting.
 The [turn package](conversations/turns/README.md) describes when a reply starts and stops.
 Use [Decisions](decisions/README.md) to tell permission and dispatch records apart.
 Use [Grants](grants/README.md) for records that give or withdraw access to a resource.

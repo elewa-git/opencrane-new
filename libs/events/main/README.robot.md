@@ -50,7 +50,8 @@ and `budget.settled`. Models checks the reported counts against the original pri
 Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
 event from a Computer report. The [contract tests](../../../apps/server/test/report-events.test.ts)
 pin all thirteen names and compare the saved data with the event registry.
-Only Server can write `computer.turn_started`.
+Only Server can write `computer.turn_started`. Import the [private report definitions](../conversations/reports/src/private-reports.ts)
+for lost output and private process exits.
 
 ## Chat events
 

@@ -49,7 +49,7 @@ for the rules that apply when adding a dependency.
 | [`libs/events/budgets`](../../libs/events/budgets/README.md) | `events-budgets` | `events-fields`, `events-models-usage` |
 | [`libs/events/computers`](../../libs/events/computers/README.md) | `events-computers` | `events-fields` |
 | [`libs/events/conversations/prose`](../../libs/events/conversations/prose/README.md) | `events-conversations-prose` | `events-fields` |
-| [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | None |
+| [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | `events-conversations-turns`, `events-definitions` |
 | [`libs/events/conversations/turns`](../../libs/events/conversations/turns/README.md) | `events-conversations-turns` | `events-conversations-prose`, `events-fields` |
 | [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/definitions`](../../libs/events/definitions/README.md) | `events-definitions` | None |
