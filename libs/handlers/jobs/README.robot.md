@@ -9,6 +9,9 @@ then `created_on`. Each row contains `id`, `name`, `stream`, `retry_count`
 and `output`. The stream is the nullable `singleton_key`. Output is the
 stored JSON value, including null.
 
+`failedJobs` supplies only `id`, `name` and `stream` to the subscription upgrade.
+It uses the same order and excludes the same rows as the operator list.
+
 ## Cancellation
 
 `npm run ops -- jobs --cancel <id>` requires a UUID. `cancelFailedJob`

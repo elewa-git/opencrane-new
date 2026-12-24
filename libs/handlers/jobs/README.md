@@ -9,13 +9,15 @@ job after checking why the worker could not finish it.
 
 The [Handlers domain](../README.md) runs background jobs for saved events.
 The [Ops command](../../../apps/ops/src/dispatcher/jobs.ts) sends an operator's
-request here. The command owns its database connection. This package uses
+request here. The [subscription upgrade](../main/src/upgrade.ts) asks for a shorter
+report that excludes retry counts and saved output. The command owns its database connection. This package uses
 the [Projections database interface](../../projections/main/src/db.ts) to
 access the pg-boss queue in PostgreSQL.
 
 ```mermaid
 flowchart LR
   ops["Ops command"] -->|requests a report or cancellation| jobs["Failed jobs"]
+  upgrade["Subscription upgrade"] -->|requests the short report| jobs
   jobs -->|reads or cancels one original| postgres["PostgreSQL queue"]
 ```
 

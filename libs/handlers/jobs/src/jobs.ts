@@ -1,7 +1,7 @@
 /** @file Find failed original jobs and record a deliberate cancellation in the queue. */
 import type { Db, Query } from '@opencrane/projections/db';
 
-import type { FailedJobDetails, JobIdentity } from './jobs.types.ts';
+import type { FailedJob, FailedJobDetails, JobIdentity } from './jobs.types.ts';
 
 /** List only failed originals, with the oldest failure first within each queue. */
 async function listFailedJobs(db: Query): Promise<FailedJobDetails[]>
@@ -31,4 +31,13 @@ function cancelFailedJob(db: Db, id: string): Promise<JobIdentity>
   return db.transaction(cancel);
 }
 
-export { cancelFailedJob, listFailedJobs };
+/** Keep retry details and stored output out of subscription upgrade reports. */
+async function failedJobs(db: Query): Promise<FailedJob[]> {
+  const failed = await db.query<FailedJob>(
+    "SELECT id, name, singleton_key AS stream FROM pgboss.job " +
+    "WHERE state = 'failed' AND name NOT LIKE '%-dead' ORDER BY name, created_on",
+  );
+  return failed.rows;
+}
+
+export { cancelFailedJob, failedJobs, listFailedJobs };

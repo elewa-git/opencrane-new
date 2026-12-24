@@ -1,3 +1,4 @@
+import { failedJobs } from '@opencrane/handlers-jobs';
 import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, EventSource, Query } from "@opencrane/projections";
 import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
@@ -99,14 +100,6 @@ async function unfinishedJobs(db: Query, resuming: boolean): Promise<FailedJob[]
     throw new Error('There are unfinished handler jobs; drain them before upgrading subscriptions');
   }
   return failedJobs(db);
-}
-
-async function failedJobs(db: Query): Promise<FailedJob[]> {
-  const failed = await db.query<FailedJob>(
-    "SELECT id, name, singleton_key AS stream FROM pgboss.job " +
-    "WHERE state = 'failed' AND name NOT LIKE '%-dead' ORDER BY name, created_on",
-  );
-  return failed.rows;
 }
 
 async function progressRow(db: Query): Promise<UpgradeProgress | undefined> {
