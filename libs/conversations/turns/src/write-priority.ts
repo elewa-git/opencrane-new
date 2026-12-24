@@ -9,45 +9,62 @@ export const ChatWriteKind = {
 } as const;
 
 type WriteKind = typeof ChatWriteKind[keyof typeof ChatWriteKind];
-type Pending = WeakMap<object, Map<string, Set<Promise<void>>>>;
-const stops: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();
-const reports: Pending = new WeakMap<object, Map<string, Set<Promise<void>>>>();
+type ActiveWrites = Set<Promise<void>>;
+type Conversations = Map<string, ActiveWrites>;
+type Pending = WeakMap<object, Conversations>;
 
-/** Track pending appends independently for each store and conversation. */
-function pendingWrites(pending: Pending, store: object, subject: string) {
+const stops: Pending = new WeakMap<object, Conversations>();
+const reports: Pending = new WeakMap<object, Conversations>();
+
+/** Find active writes without creating an entry for a conversation that has none. */
+function activeWrites(pending: Pending, store: object, subject: string)
+{
+  const subjects = pending.get(store);
+  return subjects?.get(subject);
+}
+
+/** Keep active writes separate for each store and conversation. */
+function pendingWrites(pending: Pending, store: object, subject: string)
+{
   let subjects = pending.get(store);
   if (!subjects) {
-    subjects = new Map<string, Set<Promise<void>>>();
+    subjects = new Map<string, ActiveWrites>();
     pending.set(store, subjects);
   }
   let writes = subjects.get(subject);
   if (!writes) {
-    writes = new Set();
+    writes = new Set<Promise<void>>();
     subjects.set(subject, writes);
   }
-  return writes;
+  return { subjects, writes };
 }
 
 /** Let Stop follow active writes and go ahead of reports still waiting to append. */
-export async function chatWrite<Result>(store: object, subject: string,
-  kind: WriteKind, save: () => Promise<Result>): Promise<Result> {
+export async function chatWrite<Result>(
+  store: object, subject: string, kind: WriteKind, save: () => Promise<Result>,
+): Promise<Result>
+{
   if (kind === ChatWriteKind.Report) {
-    while (stops.get(store)?.get(subject)?.size) {
-      await Promise.all(stops.get(store)!.get(subject)!);
+    let waiting = activeWrites(stops, store, subject);
+    while (waiting?.size) {
+      await Promise.all(waiting);
+      waiting = activeWrites(stops, store, subject);
     }
   }
   const pending = kind === ChatWriteKind.Stop ? stops : reports;
-  const writes = pendingWrites(pending, store, subject);
+  const { subjects, writes } = pendingWrites(pending, store, subject);
   const finished = Promise.withResolvers<void>();
   writes.add(finished.promise);
   try {
-    // Wait only for report appends already running. Keep queued progress behind Stop.
-    const activeReports = reports.get(store)?.get(subject);
-    if (kind === ChatWriteKind.Stop && activeReports) await Promise.all(activeReports);
+    // Wait only for reports already saving. Later reports wait for this Stop.
+    const activeReports = activeWrites(reports, store, subject);
+    if (kind === ChatWriteKind.Stop && activeReports)
+      await Promise.all(activeReports);
     return await save();
   } finally {
     writes.delete(finished.promise);
-    if (writes.size === 0) pending.get(store)!.delete(subject);
+    if (writes.size === 0)
+      subjects.delete(subject);
     finished.resolve();
   }
 }
