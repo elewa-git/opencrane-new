@@ -9,7 +9,7 @@ import type { Configuration } from '@opencrane/tools-images-contracts/settings/t
 const refusal = 'Trusted image inputs unavailable';
 
 /** Reject invalid input without including private settings in the error. */
-function requireInput(condition: unknown): asserts condition {
+function requireInput(condition: string | boolean | undefined): asserts condition {
   if (!condition) throw new Error(refusal);
 }
 

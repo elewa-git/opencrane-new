@@ -6,13 +6,17 @@ import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licence
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import { blob } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
+import type { currentHostedVerification } from '@opencrane/tools-images-verification';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
 
 import { boundedFile, bundlePath } from './bundle.ts';
 import { requireInput } from './operator.ts';
 
+type PublisherEvidence = Parameters<typeof currentHostedVerification>[0];
+type FailedCheck = { reasonCode: string };
+
 /** Record when the evidence was checked and when it expires. */
-function datedReceipt(evidence: unknown, engineVersion: string) {
+function datedReceipt(evidence: PublisherEvidence | FailedCheck, engineVersion: string) {
   const checkedAt = new Date();
   const expiresAt = new Date(checkedAt.getTime() + 120_000);
   return { checkedAt: checkedAt.toISOString(),
@@ -21,13 +25,13 @@ function datedReceipt(evidence: unknown, engineVersion: string) {
 }
 
 /** Associate a successful check with the tool and evidence behind it. */
-function passedReceipt(evidence: unknown, engineVersion: string) {
+function passedReceipt(evidence: PublisherEvidence, engineVersion: string) {
   const dated = datedReceipt(evidence, engineVersion);
   return { ...dated, verdict: 'pass' as const };
 }
 
 /** Retain the reason for a failed check without copying the full report. */
-function failedReceipt(outcome: { reasonCode: string }, engineVersion: string) {
+function failedReceipt(outcome: FailedCheck, engineVersion: string) {
   const dated = datedReceipt(outcome, engineVersion);
   return { ...dated, verdict: 'fail' as const, reasonCodes: [outcome.reasonCode] };
 }
