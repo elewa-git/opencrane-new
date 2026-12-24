@@ -8,6 +8,7 @@
   "exports": {
     "./model-usage": "./src/model-usage.ts",
     "./refusals": "./src/refusals.ts",
+    "./refusals.types": "./src/refusals.types.ts",
     "./registry": "./src/registry.ts"
   },
   "scripts": {

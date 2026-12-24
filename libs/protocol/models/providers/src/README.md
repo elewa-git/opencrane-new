@@ -11,6 +11,7 @@ Check the fields a screen uses. The server still checks who may read or change a
 - [Registry](registry.ts) checks connections, model lists and change receipts.
 - [Usage](model-usage.ts) checks saved choices and assistant names.
 - [Refusals](refusals.ts) checks why an operation failed.
+- [Refusal type](refusals.types.ts) describes a failed choice of model.
 
 ## How it connects
 

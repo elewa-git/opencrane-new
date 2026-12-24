@@ -5,8 +5,6 @@ import { z } from 'zod';
 export const providerChoiceRefusalSchema = z.enum([
   'permission_denied', 'connection_not_ready', 'model_not_enabled',
 ]);
-/** Describe the refusal shown when an administrator cannot select a model. */
-export type ProviderChoiceRefusal = z.infer<typeof providerChoiceRefusalSchema>;
 
 /** A priced test can also be refused before it starts when the price is missing. */
 export const providerForbiddenReason = {

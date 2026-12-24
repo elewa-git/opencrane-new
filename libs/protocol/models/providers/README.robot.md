@@ -27,3 +27,5 @@ Import [refusals](src/refusals.ts) from
 `connection_not_ready` and `model_not_enabled`. A failed provider check
 can also return `unknown_price`. Only `providerForbiddenSchema` accepts
 that additional reason.
+Import the [type](src/refusals.types.ts) `ProviderChoiceRefusal` from
+`@opencrane/protocol-models-providers/refusals.types` for a failed choice of model.
