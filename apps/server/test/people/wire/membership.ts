@@ -2,6 +2,8 @@
 
 /** Keep stored examples independent of the registry that reads them. */
 export const MemberRecord = {
+  /** Record a denied request without recording the submitted personal details. */
+  Refused: 'member.command_refused',
   /** Offer access to a verified account without treating it as joined. */
   Invited: 'member.invited',
   /** Add an existing member to a local team. */
@@ -18,6 +20,10 @@ export const MemberRecord = {
 
 /** Compare the response with the published values, even when a production constant changes. */
 export const MemberReply = {
+  /** Return evidence of an earlier change. */
+  Recorded: 'recorded',
+  /** Confirm the invitation now belongs to the signed-in account. */
+  Joined: 'joined',
   /** The requested command has no visible result. */
   NotFound: 'not_found',
   /** Confirm a new event was written. */
@@ -32,6 +38,24 @@ export const MemberReply = {
 
 /** Explain why the HTTP request ended before the server could process it. */
 export const MemberRefusal = {
+  /** Withhold an operation the caller cannot request. */
+  AccessRefused: 'access_refused',
+  /** The same identifier was sent with a different request. */
+  Reused: 'command_id_reused',
+  /** The supplied invitation is no longer the one on record. */
+  UnknownInvitation: 'unknown_invitation',
+  /** The reviewed version changed before the request could be saved. */
+  Concurrent: 'concurrent_change',
+  /** The supplied identity conflicts with a saved membership. */
+  Identity: 'identity_mismatch',
+  /** Access ended before this request. */
+  Removed: 'access_removed',
+  /** The account on the session cannot accept this invitation. */
+  WrongIdentity: 'wrong_identity',
+  /** The saved events cannot establish a safe result. */
+  History: 'invalid_history',
+  /** This person has already joined the organisation. */
+  AlreadyMember: 'already_member',
   /** Reject fields outside the invitation contract. */
   InvalidRequest: 'invalid_request',
 } as const;
