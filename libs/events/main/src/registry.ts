@@ -23,7 +23,7 @@ import { egressEvents } from './egress.ts';
 
 import { takeoverEvents } from './takeover.ts';
 import { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
-  from './conversation.ts';
+  from '@opencrane/events-conversations/preferences';
 import {
   memoryWrittenExample,
   memoryWrittenDataSchema,

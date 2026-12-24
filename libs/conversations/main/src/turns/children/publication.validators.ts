@@ -1,4 +1,4 @@
-import { chatIdSchema } from '@opencrane/events';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { z } from 'zod';
 
 /** Keep a reviewed answer short enough for the parent conversation. */

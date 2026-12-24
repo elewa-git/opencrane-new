@@ -6,7 +6,7 @@ import { z } from 'zod';
 import {
   conversationArchiveSetDataSchema,
   conversationReadAdvancedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events-conversations/preferences';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';

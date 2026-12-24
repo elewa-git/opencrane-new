@@ -16,6 +16,7 @@ package checks data in memory. [Event Store](../../event-store/main/src/contract
 uses those checks when it saves and reads changes.
 
 Use [Definitions](../definitions/README.md) to describe the records that this package collects.
+Use [Conversation checks](../conversations/main/README.md) for participants and preferences.
 Use [Assistant turns](../conversations/turns/README.md) for messages, outcomes and stops.
 Use [Conversation text](../conversations/prose/README.md) for saved messages and summaries.
 Use [Grants](../grants/README.md) to check who received or lost access to a resource.

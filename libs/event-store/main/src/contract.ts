@@ -2,11 +2,9 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { getEventDefinition } from "@opencrane/events/event-lookup";
-import {
-  conversationEventId,
-  chatIdSchema,
-  groupConversationCommandSchema,
-} from "@opencrane/events";
+import { conversationEventId } from "@opencrane/events";
+import { chatIdSchema } from "@opencrane/events-conversations/ids";
+import { groupConversationCommandSchema } from "@opencrane/events-conversations/groups";
 import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events/memory";
 import { parseEventByType } from "@opencrane/events/parse";
 import type { EventEnvelope } from "@opencrane/events/envelope";

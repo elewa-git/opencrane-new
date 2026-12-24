@@ -13,6 +13,8 @@ Events belongs to the [Record domain](../../docs/architecture/areas.md#record).
 Use [Budget events](budgets/README.md) for limits, allowances, stops and final charges.
 Use [Computer events](computers/README.md) to check lifecycle records, profiles and views.
 Use [Conversation events](conversations/README.md) to follow an assistant's reply.
+The [conversation checks](conversations/main/README.md) cover identifiers, membership and
+each member’s read position and archive setting.
 [Message text](conversations/prose/README.md) checks the words a participant sent.
 The [report package](conversations/reports/README.md) names the updates from a Computer
 and defines the reports about lost replies and private processes exiting.

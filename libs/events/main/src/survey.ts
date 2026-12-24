@@ -2,7 +2,7 @@
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { z } from 'zod';
-import { chatIdSchema } from './conversation.ts';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { ciphertextSchema } from './data.ts';
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';

@@ -7,6 +7,12 @@ re-exports the same objects from `@opencrane/protocol-agents-onboarding`.
 The browser checks each `survey.steps[].answers` value in the response to
 `GET /api/onboarding` through `@opencrane/protocol`.
 
+## Command identifiers
+
+Use `chatIdSchema` from `@opencrane/events-conversations/ids` for the identifiers
+in the survey and welcome commands. [The identifier check](../../../events/conversations/main/src/ids.ts)
+also applies to welcome replies.
+
 ## Entry
 
 Import `onboardingEntrySchema` directly from

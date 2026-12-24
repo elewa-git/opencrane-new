@@ -156,7 +156,7 @@ one joined account. Other outcomes are `none` and `ambiguous`.
 
 ## Refusals
 
-`idSchema` is the same object as `chatIdSchema` from `@opencrane/events`.
+`idSchema` is the same object as `chatIdSchema` from `@opencrane/events-conversations/ids`.
 The [server guard](../../../apps/server/src/members/guard.ts) re-exports it and
 `MemberRefusal` from People. Keep one constructor so callers can recognise
 the error with `instanceof`. Server chooses the status code and response.

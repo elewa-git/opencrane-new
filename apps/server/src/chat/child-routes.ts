@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyError, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
-import { chatIdSchema, childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { childRequestedDataSchema, type ChildRequest } from '@opencrane/events';
 import { ChildRequestState, childReviewInputSchema, childStartInputSchema, childRequestStatusSchema }
   from '@opencrane/protocol';
 import { AuthorityApplying } from '@opencrane/people';

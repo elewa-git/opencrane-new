@@ -57,6 +57,10 @@ for lost output and private process exits.
 
 ## Chat events
 
+Use [conversation contracts](../conversations/main/README.robot.md) to check identifiers,
+groups, child conversations and saved read or archive settings. The
+[subject checks](src/conversation.ts) compare those records with the surrounding event.
+
 Use [ConversationEventType](src/chat-event-type.ts) for a conversation start.
 Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`
 for permission decisions and tool dispatch results.

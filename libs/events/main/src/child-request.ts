@@ -1,7 +1,8 @@
 import { childActivatedEvent } from './child-activation.ts';
 import { z } from 'zod';
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
-import { chatIdSchema, sharedChildConversationSchema } from './conversation.ts';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import { eventEnvelopeSchema } from './envelope.ts';
 import { event } from '@opencrane/events-definitions';
 

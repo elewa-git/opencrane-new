@@ -32,12 +32,10 @@ export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from 
 
 export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './data.ts';
 
-export { conversationEventId, chatIdSchema, groupConversationCommandSchema } from './conversation.ts';
+export { conversationEventId } from './conversation.ts';
 
 
 export { agentNativeConsentRefusedDataSchema } from './data.ts';
-export { conversationArchiveSetDataSchema, conversationReadAdvancedDataSchema }
-  from './conversation.ts';
 export { delegationStartedDataSchema, delegationCompletedDataSchema } from './delegation.ts';
 
 export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,

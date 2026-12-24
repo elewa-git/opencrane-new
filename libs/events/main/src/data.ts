@@ -8,8 +8,12 @@ import { artifactRefusalSchema } from './file-events.ts';
 import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
 import { hostedImageInstallationSchema } from './hosted-image.ts';
 import { optionalProviderTurnBindingSchema } from './turn-binding.ts';
-import { groupConversationSchema, sharedChildConversationSchema,
-  childParticipantAddedSchema, childParticipantRemovedSchema } from './conversation.ts';
+import { groupConversationSchema } from '@opencrane/events-conversations/groups';
+import {
+  sharedChildConversationSchema,
+  childParticipantAddedSchema,
+  childParticipantRemovedSchema,
+} from '@opencrane/events-conversations/children';
 import { isToolCallText } from './tool-call.ts';
 import { toolCallFields } from './tool-dispatch.ts';
 export { assistantGrantSchema } from './assistant-grant.ts';

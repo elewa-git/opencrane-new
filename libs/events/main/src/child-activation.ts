@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { chatIdSchema } from './conversation.ts';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { eventEnvelopeSchema } from './envelope.ts';
 import { event } from '@opencrane/events-definitions';
 

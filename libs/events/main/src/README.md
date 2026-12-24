@@ -10,6 +10,8 @@ producers and readers.
 
 ## Main files
 
+- [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
+  [Conversation checks](../../conversations/main/README.md) validate the fields.
 - [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).
 - [Tool records](mcp-events.ts) register [shared resource grants](../../grants/src/grants.ts)
   for models, integrations and other resources.

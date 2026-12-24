@@ -1,4 +1,4 @@
-import { chatIdSchema as idSchema } from '@opencrane/events';
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { z } from 'zod';
 
 const common = { commandId: idSchema, generation: z.int().positive(),

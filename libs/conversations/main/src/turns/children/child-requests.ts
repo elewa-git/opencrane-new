@@ -8,10 +8,16 @@ import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protoc
 import { groupMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
-  chatIdSchema, sessionAssistantSchema, childRequestedDataSchema, childRequestedEventSchema,
-  childRetryRequestedEventSchema, childRetryRequestedDataSchema, conversationCreatedDataSchema,
-  messagePostedDataSchema, type ChildRequest,
+  sessionAssistantSchema,
+  childRequestedDataSchema,
+  childRequestedEventSchema,
+  childRetryRequestedEventSchema,
+  childRetryRequestedDataSchema,
+  conversationCreatedDataSchema,
+  messagePostedDataSchema,
+  type ChildRequest,
 } from '@opencrane/events';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { chatHistory, ChatConflict } from '../messages/commands.ts';

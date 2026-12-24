@@ -1,7 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { chatIdSchema, childRequestedEventSchema, computerTurnStartedDataSchema,
-  conversationCreatedDataSchema } from '@opencrane/events';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
+import {
+  childRequestedEventSchema,
+  computerTurnStartedDataSchema,
+  conversationCreatedDataSchema,
+} from '@opencrane/events';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { providerTurnAdmission, requireRootStartCapacity,
   type BudgetActor } from '@opencrane/models';

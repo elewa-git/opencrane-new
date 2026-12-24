@@ -26,6 +26,7 @@
     "@opencrane/conversations": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
+    "@opencrane/events-conversations": "0.1.0",
     "@opencrane/events-budgets": "0.1.0",
     "@opencrane/events-computers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",

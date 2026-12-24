@@ -24,7 +24,7 @@ returns progress. [Personal onboarding](../../../agents/personal/onboarding/READ
 works out which answers still apply from the member’s saved events in NATS JetStream.
 Web can rebuild the form from that reply after a reload. The same package
 checks the command fields in Server using the chat ID rules in
-[Events](../../../events/main/README.md).
+[Conversation events](../../../events/conversations/main/README.md).
 
 ```mermaid
 flowchart LR

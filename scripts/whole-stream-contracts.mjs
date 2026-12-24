@@ -17,7 +17,7 @@ const welcome = {
   folder: 'libs/protocol/agents/onboarding/src',
   packageName: '@opencrane/protocol-agents-onboarding',
   file: 'welcome-commands.ts',
-  ids: ["import { chatIdSchema as idSchema } from '@opencrane/events';"],
+  ids: ["import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';"],
   publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
   inputSchema as welcomeCommandSchema };`,
   exports: ['welcomeStartSchema', 'welcomeAnswerSchema', 'welcomeCommandSchema'],

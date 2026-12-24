@@ -5,12 +5,12 @@ import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,
   agentToolCallFinishedDataSchema,
-  chatIdSchema,
   commandActivityLabelSchema,
   conversationCreatedDataSchema,
   hasDirectParticipants,
   providerModelIdSchema,
 } from '@opencrane/events';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';

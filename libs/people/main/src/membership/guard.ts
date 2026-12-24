@@ -1,4 +1,4 @@
-import { chatIdSchema } from '@opencrane/events';
+import { chatIdSchema } from '@opencrane/events-conversations/ids';
 
 export const idSchema = chatIdSchema;
 type MemberStatus = 'refused' | 'access_applying' | 'unavailable';

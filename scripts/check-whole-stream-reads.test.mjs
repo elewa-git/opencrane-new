@@ -1521,7 +1521,7 @@ import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
   folder: 'libs/protocol/agents/onboarding/src',
   packageName: '@opencrane/protocol-agents-onboarding',
   file: 'welcome-commands.ts',
-  ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
+  ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';",
   schema: `const common = { commandId: idSchema };
 const start = z.strictObject(common);
 const answer = z.strictObject(common);
@@ -1577,6 +1577,12 @@ const changedCommands = [
   ['a different validator', { schema: welcomeTransfer.schema.replace('union', 'intersection') }],
   ['a declaration inside a comment', { schema: '/*' + welcomeTransfer.schema + '*/' }],
   ['a different ID', { ids: welcomeTransfer.ids.replace('chatIdSchema', 'recordIdSchema') }],
+  ['the former conversation barrel', {
+    ids: "import { chatIdSchema as idSchema } from '@opencrane/events';",
+  }],
+  ['an unrelated conversation module', {
+    ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/groups';",
+  }],
   ['a type-only export', { barrel: welcomeTransfer.barrel.replace('export', 'export type') }],
   ['a missing export', { publish: '' }],
   ['a redirected package', { entry: './src/other.ts' }],

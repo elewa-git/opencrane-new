@@ -11,6 +11,7 @@ Check the words in a conversation and name the reports from an agent’s Compute
 
 ## Main files
 
+[Conversation checks](main/README.md) cover IDs, groups, child conversations and preferences.
 [Conversation text](prose/README.md) checks the characters and length of saved text.
 [Computer reports](reports/README.md) names the accepted updates and
 describes how to record missing text or a private process exiting.
