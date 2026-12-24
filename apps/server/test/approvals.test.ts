@@ -1,3 +1,5 @@
+/** @file Verify who can issue, use and cancel approvals and what the audit history retains. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { sha256Hex } from '@opencrane/events/digest';
 import { approvalFixture } from './support/approval-fixture.ts';
 import { substituteStoredContent } from '@opencrane/event-store/testing';
@@ -1548,7 +1550,7 @@ const recordedCancellations = [
     'mcp-fixture', 'unpublished'],
 ] as const;
 
-async function recordsCancellationCause(type: string, data: object, subject: string,
+async function recordsCancellationCause(type: string, data: EventPayload, subject: string,
   cancelReason: string) {
   const setup = await approvalFixture();
   try {

@@ -1,3 +1,5 @@
+/** @file Revoke Memory access between preparation and the final dispatch check. */
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { grantStream } from '@opencrane/authz';
 import { memoryHistory } from '@opencrane/memory/access-history';
@@ -9,7 +11,10 @@ import { expect, vi } from 'vitest';
 export const loadedChanges = ['correct', 'forget', 'member_read', 'assistant_read',
   'member_mcp', 'assistant_mcp'] as const;
 export type LoadedChange = typeof loadedChanges[number];
-export type MemoryChangeWriter = (subject: string, type: string, data: unknown) => Promise<unknown>;
+/** A normal append returns the saved record. A concurrent seed only confirms completion. */
+export type MemoryChangeWriter = (
+  subject: string, type: string, data: EventPayload,
+) => Promise<EventEnvelope | void>;
 type MemoryEventSeed = (events: EventEnvelope[]) => Promise<void>;
 
 export async function writeLoadedMemoryChange(writer: MemoryChangeWriter, scopeId: string,
@@ -35,7 +40,7 @@ export async function writeLoadedMemoryChange(writer: MemoryChangeWriter, scopeI
 }
 
 export async function seedMemoryChange(seed: MemoryEventSeed, subject: string, type: string,
-  data: unknown) {
+  data: EventPayload) {
   // Save the event alone while admission waits. Leave unrelated projection work behind.
   const event = { ...envelope('test', subject, type, data), source: 'opencrane-server' };
   await seed([event]);

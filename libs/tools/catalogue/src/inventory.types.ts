@@ -66,15 +66,14 @@ export const ToolRefusal = {
 } as const;
 
 /** Keep the submitted revision and reason even when the name itself is invalid. */
-export interface RejectedTool
-{
+export type RejectedTool = {
   /** Include a name only when it passed the MCP name check. */
   name?: string;
   /** Identify the original definition, including any rejected fields. */
   revision: string;
   /** Explain the refusal without exposing the submitted value. */
   reason: string;
-}
+};
 
 /** A declaration describes the tool. It does not mean that an admin approved it. */
 export interface ToolDeclarations

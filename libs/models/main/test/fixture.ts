@@ -1,8 +1,10 @@
+/** @file Build isolated Models histories for decisions, tool approvals and budget checks. */
 export { catalogueEvidence, toolEvidence } from './support/catalogue-evidence.ts';
 import type { DecisionConversationRead } from '../src/admission/decision-conversation.ts';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 import { freePort } from '@opencrane/event-store/testing';
 import type { McpDispatchOptions } from '../src/mcp-dispatch.types.ts';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { z } from 'zod';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -94,7 +96,7 @@ export async function fixture(daily = 2000, monthly = 20000, real = false,
   // Keep gateway reads separate from backend query probes, as in the real processes.
   const decisionDb = pgDb(dbs.queue);
   const conversationHistory = decisionConversationReader(nats.store, decisionDb, 'test');
-  const append = async (subject: string, type: string, payload: unknown) => {
+  const append = async (subject: string, type: string, payload: EventPayload) => {
     let data = payload;
     if (type === 'mcp.server_discovered') {
       const checkedAt = new Date().toISOString();
