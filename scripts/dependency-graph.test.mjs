@@ -433,6 +433,55 @@ const imageWriteImport = "import '@opencrane/tools-catalogue/image-admission-wri
 const hostedCommandImport = "import '@opencrane/models/hosted-tool-command';";
 const hostedFolder = 'libs/tools/catalogue/src/hosted/';
 
+const malwareFolder = 'libs/tools/images/malware/src/';
+const walkImport = "import '@opencrane/tools-images-malware/walk';";
+const partImport = "import '@opencrane/tools-images-malware/client';";
+
+/** Model the image scanner without starting a service or issuing a pass. */
+function malwareEntries()
+{
+  library('tools/catalogue', '@opencrane/tools-catalogue');
+  library('tools/images/malware', '@opencrane/tools-images-malware', {
+    './walk': './src/image-walk.mjs',
+    './client': './src/image-client.mjs',
+  });
+  write(malwareFolder + 'image-client.mjs', 'export const part = 1;');
+  write(malwareFolder + 'image-walk.mjs', "import './image-client.mjs';");
+}
+
+/** Only the private worker and admission check may consult the scanner directly. */
+function acceptsMalwareCallers()
+{
+  malwareEntries();
+  write('infra/clamav/image-worker.mjs', walkImport);
+  write(hostedFolder + 'image-scan-evidence.ts', walkImport);
+  write('scripts/hosted-image-worker-guards.test.mjs', walkImport);
+  write('scripts/hosted-image-walk.test.mjs', walkImport);
+  write('scripts/clamav-image-client.test.mjs', partImport);
+  expect(ruleNames(['libs', 'infra', 'scripts'])).toEqual([]);
+}
+test('keeps the private malware scan with its worker and evidence check', acceptsMalwareCallers);
+
+/** Reject public routes, neighbouring files and direct reads inside the package. */
+function refusesMalwareCallers()
+{
+  malwareEntries();
+  write('apps/server/src/images.ts', [walkImport, partImport].join('\n'));
+  write('infra/clamav/image-worker-copy.mjs', walkImport);
+  write(hostedFolder + 'hosted-request.ts', walkImport);
+  write(malwareFolder + 'unrelated.mjs', "import './image-client.mjs';");
+  const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
+  problems.sort();
+  expect(problems).toEqual([
+    'image-part-client-only-in-walk',
+    'image-part-client-only-in-walk',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+    'image-walk-only-in-worker-and-proof',
+  ]);
+}
+test('refuses direct malware scans from a route or a neighbouring module', refusesMalwareCallers);
+
 /** Keep these published paths narrower than ordinary public library exports. */
 function _hostedEntries()
 {

@@ -132,6 +132,22 @@ function _restrictedEntry(name, target, importers)
   };
 }
 
+// Only the image walk may send package contents to the private scanner.
+const imageParts = _restrictedEntry('image-part-client-only-in-walk',
+  'libs/tools/images/malware/src/image-client.mjs', [
+    'libs/tools/images/malware/src/image-walk.mjs',
+    'scripts/clamav-image-client.test.mjs',
+  ]);
+
+// Only the worker may request a walk. The admission check verifies the object it issued.
+const imageWalk = _restrictedEntry('image-walk-only-in-worker-and-proof',
+  'libs/tools/images/malware/src/image-walk.mjs', [
+    'infra/clamav/image-worker.mjs',
+    'libs/tools/catalogue/src/hosted/image-scan-evidence.ts',
+    'scripts/hosted-image-worker-guards.test.mjs',
+    'scripts/hosted-image-walk.test.mjs',
+  ]);
+
 // Only the scanner can record a checked image. Keep its existing proof and guard tests.
 const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
   'libs/tools/catalogue/src/hosted/image-admission-writer.ts', [
@@ -307,6 +323,8 @@ const catalogueFacts = _restrictedEntry('catalogue-facts-only-in-route',
 
 module.exports = {
   forbidden: [
+    imageParts,
+    imageWalk,
     imageWriter,
     hostedCommand,
     hostedAdmission,
