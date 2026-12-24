@@ -1,88 +1,10 @@
 import { z } from 'zod';
+import { ComputerReportType } from '@opencrane/events';
 
-import {
-  ComputerReportType,
-  agentNativeConsentRefusedDataSchema,
-  agentNativeRequestRefusedDataSchema,
-  agentToolCallFinishedDataSchema,
-  agentToolCallStartedDataSchema,
-  artifactListSchema,
-  commandActivityLabelSchema,
-  recordIdSchema,
-  storageSafeTextSchema,
-} from '@opencrane/events';
-import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';
-
+import { reportSchema, type existingReportSchema } from './computer-report.schema.ts';
 import type { ComputerReport } from './computer-report.types.ts';
 
-/** Apply the same limit to a single report and the combined text of adjacent reports. */
-export const maxReportTextLength = 128_000;
-
-const reportIdentity = {
-  sequence: z.int().positive(),
-  previousSequence: z.int().nonnegative().optional(),
-  assistantId: z.string(),
-  requesterId: z.string().optional(),
-};
-
-// Preserve the order of parsed fields. Computer report digests must still match after an upgrade.
-const existingReportSchema = z.strictObject({
-  artifacts: artifactListSchema.optional(),
-  sequence: reportIdentity.sequence,
-  previousSequence: reportIdentity.previousSequence,
-  conversationId: recordIdSchema,
-  turnId: z.string(),
-  assistantId: reportIdentity.assistantId,
-  requesterId: reportIdentity.requesterId,
-  threadId: z.string().optional(),
-  messageId: z.string().optional(),
-  text: storageSafeTextSchema.max(maxReportTextLength).optional(),
-  rootId: z.string().optional(),
-  senderAttemptId: z.string().optional(),
-  commandDigest: z.string().regex(/^[a-f0-9]{64}$/u).optional(),
-  exitCode: z.int().optional(),
-  activityLabel: commandActivityLabelSchema.optional(),
-  preview: storageSafeTextSchema.min(1).max(16_384).optional(),
-  executionMode: z.enum(['restricted', 'memory_free']).optional(),
-  sharingClass: z.literal('shared_only').optional(),
-  nativeTermination: z.literal('turn_completed').optional(),
-  reason: z.enum(['bridge_interrupted', ...turnFailureReasons]).optional(),
-  type: z.enum([
-    ComputerReportType.OutputLost,
-    ComputerReportType.PrivateExited,
-    ComputerReportType.CommandRan,
-    ComputerReportType.ReasoningSummarised,
-    ComputerReportType.TurnStarted,
-    ComputerReportType.TurnCompleted,
-    ComputerReportType.TurnFailed,
-    ComputerReportType.MessageDelta,
-    ComputerReportType.MessageCompleted,
-  ]),
-});
-
-const toolStartedReportSchema = agentToolCallStartedDataSchema.extend({
-  ...reportIdentity,
-  type: z.literal(ComputerReportType.ToolCallStarted),
-});
-const toolFinishedReportSchema = agentToolCallFinishedDataSchema.extend({
-  ...reportIdentity,
-  type: z.literal(ComputerReportType.ToolCallFinished),
-});
-const nativeConsentReportSchema = agentNativeConsentRefusedDataSchema.extend({
-  ...reportIdentity,
-  type: z.literal(ComputerReportType.NativeConsentRefused),
-});
-const nativeRequestReportSchema = agentNativeRequestRefusedDataSchema.extend({
-  ...reportIdentity,
-  type: z.literal(ComputerReportType.NativeRequestRefused),
-});
-const reportSchema = z.union([
-  nativeRequestReportSchema,
-  nativeConsentReportSchema,
-  existingReportSchema,
-  toolStartedReportSchema,
-  toolFinishedReportSchema,
-]);
+export { maxReportTextLength } from './computer-report.schema.ts';
 
 /** Expose a command preview only when the computer supplied one. */
 function commandReportData(report: z.infer<typeof existingReportSchema>)

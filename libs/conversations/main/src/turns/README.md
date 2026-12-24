@@ -19,7 +19,8 @@ conversation waiting until its saved start conditions match.
 - [group-close-access.ts](group-close-access.ts) checks who can close a group after its creator leaves.
 - [session-auth.ts](session-auth.ts) checks that a chat session is current and belongs to this silo.
 - [Report checks](computer-report.ts) select the fields for each saved event.
-  The [report type](computer-report.types.ts) follows the validator.
+  The [report type](computer-report.types.ts) follows the
+  [validator](computer-report.schema.ts), which preserves the saved field order.
 - [Computer messages](computer-frame.ts) expose only the [type](computer-frame.types.ts)
   until Server checks the full report or receipt.
 - [bridge-report-kind.ts](bridge-report-kind.ts) identifies routine starts and private process endings.
@@ -27,6 +28,7 @@ conversation waiting until its saved start conditions match.
 - [turn-threads.ts](turn-threads.ts) keeps a thread with its original requester and conversation.
 - [turn-authority.ts](turn-authority.ts) checks that the person requesting a turn is still a member.
 - [admission.ts](admission.ts) checks the payer, requester and spending limit for a turn.
+  The [stored turn validator](admission.schema.ts) checks which turn the computer started.
   The [admission types](admission.types.ts) distinguish a message request from the chosen mode.
 - [agent-session.ts](agent-session.ts) verifies that an assistant belongs in the conversation.
 - [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.

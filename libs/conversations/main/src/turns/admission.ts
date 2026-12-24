@@ -1,8 +1,7 @@
 import { type TurnSummary } from '@opencrane/auth';
 import { authorityFence } from '@opencrane/authz';
 import { type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssistantSchema,
-  sessionConfiguration, type SessionAssistant } from '@opencrane/events';
+import { sessionAssistantSchema, sessionConfiguration, type SessionAssistant } from '@opencrane/events';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { turnBudgetStop, providerTurnAdmission } from '@opencrane/models';
 import { MemberAccessRefused, activeMember } from '@opencrane/people';
@@ -10,6 +9,7 @@ import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { creationEvent } from '../sessions/private-session.ts';
+import { binding } from './admission.schema.ts';
 import { agentSessionData } from './agent-session.ts';
 import { admitChildTurn } from './children/child-turn.ts';
 import type {
@@ -20,16 +20,6 @@ import { ReportRejected } from './report-rejected.ts';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
   from './turn-authority.ts';
 import { requireFreshPrivateThread } from './turn-threads.ts';
-
-const bindingFields = optionalProviderTurnBindingSchema.safeExtend({
-  conversationId: z.string(), turnId: z.string(), threadId: z.string().optional(),
-  requesterId: z.string(), task: z.literal('chat_turn'), payingGroupId: z.string().optional(),
-  messageId: z.string().optional(), rootId: z.string().optional(),
-  model: z.string().optional(), sharingClass: z.literal('shared_only').optional(),
-  chatGptPlanRef: messagePostedDataSchema.shape.chatGptPlanRef,
-});
-
-const binding = bindingFields.strip();
 
 const sessionDetails = z.object({
   createdBy: z.string(), payingGroupId: z.string().optional(),
