@@ -13,7 +13,8 @@ import type { IntegrationFact } from '../../../../state/tools/integration-facts-
   styleUrl: './integration-facts.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class IntegrationFactsComponent {
+export class IntegrationFactsComponent
+{
   /** Accept the facts already checked and prepared for this screen. */
   readonly facts = input.required<readonly IntegrationFact[]>();
 }

@@ -20,7 +20,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     svg { width: 100%; height: 100%; }`,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BrandMarkComponent {
+export class BrandMarkComponent
+{
   /** Set the width in CSS pixels. */
   readonly width = input(23);
   /** Set the height in CSS pixels. */
