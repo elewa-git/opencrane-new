@@ -899,6 +899,8 @@ each corresponding guard makes its test fail.
 
 ## Declared tool evidence for mode changes
 
+[Catalogue modes](../../events/tools/catalogue/src/modes.ts) check the tool name
+and selected mode on both administrator and member commands.
 `setToolPolicy` requires both explicit zero cost and saved approval details for Allow
 and Ask. It cannot fill missing declarations. Exact review uses the same requirement
 in `reviewedToolChoices`; the projection checks it again when applying mode events.

@@ -1,3 +1,4 @@
+/** @file Check and save administrative tool reviews, publications and mode changes. */
 import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
@@ -7,6 +8,11 @@ import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
+import {
+  ToolMode,
+  toolChoiceNameSchema,
+  toolModeSchema,
+} from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
@@ -34,9 +40,13 @@ export async function readToolPolicy(store: EventStore, silo: string, serverId: 
 }
 const id = recordIdSchema;
 const commandFields = { commandId: id, expectedSequence: z.int().nonnegative() };
-const input = z.object({ ...commandFields, connectionId: id,
-  toolName: z.string().min(1).max(200), toolRevision: z.string().regex(/^[a-f0-9]{64}$/u),
-  mode: z.enum(['allow', 'ask', 'block']) }).strict();
+const input = z.strictObject({
+  ...commandFields,
+  connectionId: id,
+  toolName: toolChoiceNameSchema,
+  toolRevision: z.string().regex(/^[a-f0-9]{64}$/u),
+  mode: toolModeSchema,
+});
 const reviewFields = mcpServerReviewedDataSchema.omit({ serverId: true, reviewedBy: true });
 const reviewInput = reviewFields.extend(commandFields);
 
@@ -93,6 +103,7 @@ export async function publishToolPolicy(store: EventStore, binding: Binding, mem
     'mcp.server_published', payload, rows, result.sequence);
 }
 
+/** Save a mode change for the reviewed revision, requiring explicit evidence to allow or ask. */
 export async function setToolPolicy(store: EventStore, binding: Binding, memberId: string,
   serverId: string, raw: unknown) {
   const command = input.parse(raw);
@@ -106,7 +117,7 @@ export async function setToolPolicy(store: EventStore, binding: Binding, memberI
   }
   const tool = state.tools.find(matchesName);
   const declaration = state.catalogue?.tools?.find(matchesName);
-  const safeChoice = command.mode === 'block' || (tool?.costCents === 0 &&
+  const safeChoice = command.mode === ToolMode.Block || (tool?.costCents === 0 &&
     declaration?.review !== undefined);
   const valid = state.sequence === command.expectedSequence &&
     state.connectionId === command.connectionId && tool?.reviewed === true &&
