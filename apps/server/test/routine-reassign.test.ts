@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import type { AppendCommand } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine, routineControlSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { createLogger } from '@opencrane/observability';
@@ -78,7 +78,7 @@ async function saveRoutine(type: string) {
   const saved = record(type, 'routine-orders', type, data);
   let actorId = 'opencrane-server';
   if ('actorId' in data)
-    actorId = String(data['actorId']);
+    actorId = routineControlSchema.shape.actorId.parse(data['actorId']);
   saved.principal = { kind: actorId === 'opencrane-server' ? 'system' : 'human', id: actorId };
   await nats.seed([saved]);
   input.expectedPosition = await nats.store.head('routine-orders');
