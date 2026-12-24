@@ -9,12 +9,11 @@ export function interruptMessageReads(database: Query)
   const query = database.query.bind(database);
 
   /** Keep membership and fact reads on the real database with their original deadlines. */
-  function read(...args: Parameters<Query['query']>)
+  function read<Parameter>(sql: string, values?: Parameter[], options?: Parameters<Query['query']>[2])
   {
-    const [sql] = args;
     if (sql.includes('conversation_feed'))
       throw new Error('Message lookup unavailable');
-    return query(...args);
+    return query(sql, values, options);
   }
 
   const spy = vi.spyOn(database, 'query');
