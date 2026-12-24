@@ -1,3 +1,5 @@
+/** @file Exercise real scanning and event receipts without retaining the uploaded bytes. */
+
 import { once } from 'node:events';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -84,6 +86,7 @@ export function createOffsetClock(clock) {
   return currentTime;
 }
 
+/** Start an isolated scanner and event store and return their test controls and cleanup. */
 export async function startRealUploadFixture(inputs) {
   const directory = await mkdtemp(join(tmpdir(), 'real-upload-scan-'));
   let scanner;
@@ -167,6 +170,7 @@ export async function startRealUploadFixture(inputs) {
 
     await startScanner(inputs);
 
+    /** Bind each upload to the test silo and its own scanner credentials. */
     function optionsFor(silo) {
       const names = identity(silo);
       const settings = credentials.settings.get(silo);
@@ -174,9 +178,10 @@ export async function startRealUploadFixture(inputs) {
       async function scan(bytes, binding) {
         return scanFile(settings, bytes, binding);
       }
+      /** Return a storage receipt while retaining only the file identity and size. */
       async function putObject(_bucket, key, _bytes, size) {
-        // Keep only file identity and size; the fixture never saves customer bytes.
         savedFiles.push({ silo, key, size });
+        return { etag: 'fixture', versionId: null };
       }
       const objects = { putObject };
       return { silo, store, scan, objects, names, settings };

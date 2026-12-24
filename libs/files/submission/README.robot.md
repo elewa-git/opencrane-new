@@ -54,7 +54,9 @@ and access check for the command.
 
 `FileOptions` from `@opencrane/files-submission/options` supplies the
 silo, event store, scan function and a
-client that can write a file. Server keeps the member feed and the full
+client that can write a file. The acknowledgement contains an object tag
+and a nullable version identifier. `InspectedFileOptions` also requires the
+format check supplied by Server. Server keeps the member feed and the full
 storage client for authenticated routes and downloads.
 
 ## Upload workflow

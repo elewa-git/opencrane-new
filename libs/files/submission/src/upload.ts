@@ -7,7 +7,6 @@ import { fileCommand, ownConversation, verifySavedUpload } from './commands.ts';
 import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts';
 import { inspectionReason } from './inspection-refusal.ts';
 import type { ScanVerdict } from './scanner.ts';
-import { inspectFile } from './types.ts';
 import type { FileOptions, InspectedFileOptions } from './options.types.ts';
 
 const limit = 20 * 1024 * 1024;
@@ -15,9 +14,10 @@ export { limit as uploadLimit };
 type UploadedFile = z.infer<typeof fileUploadedDataSchema>;
 
 /** Report a fixed refusal reason without disclosing parser details. */
-async function inspectUpload(name: string, bytes: Buffer) {
+async function inspectUpload(options: InspectedFileOptions, name: string, bytes: Buffer)
+{
   try {
-    return await inspectFile(name, bytes);
+    return await options.inspectFile(name, bytes);
   } catch (error) {
     const details = { reason: inspectionReason(error) };
     throw new FileRefusal('unsupported_file', details);
@@ -72,7 +72,7 @@ export async function uploadFile(
   if (bytes.length > limit) {
     throw new FileRefusal('file_too_large');
   }
-  const mime = await inspectUpload(name, bytes);
+  const mime = await inspectUpload(options, name, bytes);
   const sha256 = sha256Digest(bytes);
   const fileId = uploadIdentity(options.silo, conversationId, memberId, key);
   const data = {
