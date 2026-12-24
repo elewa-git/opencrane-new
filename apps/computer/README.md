@@ -109,6 +109,7 @@ nice -n 10 npm run test:image -w apps/computer
 nice -n 10 npm run typecheck -w apps/computer
 ```
 
+The image tests use [Auth](../../libs/auth/main/README.md) to issue temporary passes.
 The build needs the Linux Codex downloads. It runs image checks and updates the saved
 computer image setting. [README.robot.md](README.robot.md#build-and-check) lists
 focused checks and the separate CI test image.

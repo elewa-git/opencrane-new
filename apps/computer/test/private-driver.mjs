@@ -4,7 +4,6 @@ import { connect } from 'node:net';
 import { request } from 'node:http';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
-import { generateKeyPairSync, sign } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { codexConnection } from '/app/src/codex-connection.ts';
 
@@ -34,27 +33,9 @@ function receiveReport(raw) {
   }
   socket.send(JSON.stringify(acknowledgement));
 }
-function fixtureCredential() {
-  const issuedAt = Math.floor(Date.now() / 1000);
-  const claims = { typ: 'computer', jti: 'probe', iat: issuedAt, exp: issuedAt + 600 };
-  const headerFields = { alg: 'ES256', typ: 'JWT' };
-  const headerJson = JSON.stringify(headerFields);
-  const header = Buffer.from(headerJson);
-  const payloadJson = JSON.stringify(claims);
-  const payload = Buffer.from(payloadJson);
-  const content = `${header.toString('base64url')}.${payload.toString('base64url')}`;
-  const keyOptions = { namedCurve: 'P-256' };
-  const keyPair = generateKeyPairSync('ec', keyOptions);
-  const signingOptions = { key: keyPair.privateKey, dsaEncoding: 'ieee-p1363' };
-  const signingBytes = Buffer.from(content);
-  const signature = sign('sha256', signingBytes, signingOptions);
-  const value = `${content}.${signature.toString('base64url')}`;
-  return { id: claims.jti, value, expiresAt: claims.exp * 1000 };
-}
-
-async function open() {
-  // Deliver through the root process started by authenticated Pod exec, as the server does.
-  const credential = fixtureCredential();
+/** Install a signed generation before the bridge starts a private session. */
+async function open(credential)
+{
   const argumentsForInstaller = ['-u', 'NODE_OPTIONS', '/usr/local/bin/node',
     '--disable-sigusr1', '--experimental-strip-types', '/app/src/install-credential.ts'];
   const installerOptions = { input: JSON.stringify(credential), stdio: ['pipe', 'ignore', 'ignore'] };
@@ -159,6 +140,10 @@ async function direct(data) {
   }
 }
 async function execute(data) {
+  if (data.operation === 'open') {
+    await open(data.credential);
+    return {};
+  }
   if (data.operation === 'turn') {
     const setting = { context: data.context, hold: data.hold ?? false };
     settings.set(data.frame.id, setting);
@@ -173,14 +158,13 @@ async function execute(data) {
     socket.terminate();
     await once(socket, 'close');
     since = data.since;
-    await open();
+    await open(data.credential);
     return {};
   }
   if (data.operation === 'direct') return direct(data);
   throw new Error('Unknown probe operation');
 }
 
-await open();
 write({ ready: true });
 const lines = createInterface({ input: process.stdin });
 let queue = Promise.resolve();
@@ -197,7 +181,7 @@ function receiveCommand(line) {
   queue = queue.then(run);
 }
 function close() {
-  socket.terminate();
+  socket?.terminate();
   process.exit(0);
 }
 lines.on('line', receiveCommand);

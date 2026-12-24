@@ -1,4 +1,5 @@
 import { newDumpFiles } from './private-fault-evidence.mjs';
+import { probeCredential } from './qualification/credential.ts';
 import { finishQualification } from './private-result.mjs';
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -182,6 +183,8 @@ async function startDriver() {
     const timer = setTimeout(function expired() { reject(new Error('Probe driver unavailable')); }, 15000);
     timer.unref();
   })]);
+  const credential = await probeCredential();
+  await drive('open', { credential });
 }
 function drive(operation, value = {}) {
   const id = ++nextCommand;
@@ -223,9 +226,17 @@ async function turn(marker = 'plain', member = 'alice', memoryFree = false, hold
     executionMode: memoryFree ? 'memory_free' : 'restricted', text, attachments: [],
     omittedAttachments: 0, token: 'preparing', expiresAt: Date.now() + 120000 };
   await drive('turn', { frame, context, hold });
-  await until(function started() { return reports.some(function matches(report) {
+  function admitted(report)
+  {
     return report.turnId === id && report.type === 'agent.turn_started';
-  }); }, 'turn admission', 20000);
+  }
+  function started()
+  {
+    if (reports.some(admitted)) return true;
+    if (terminal(id)) throw new Error('Bridge finished the turn before admission');
+    return false;
+  }
+  await until(started, 'turn admission', 20000);
   const currentPids = await privatePids();
   const currentHomes = await privateHomes();
   function newPid(pid) { return !previousPids.includes(pid); }
@@ -592,7 +603,8 @@ try {
   });
   await journey('J5', async function reconnects() {
     const active = await turn('heldReconnect'); await scan('J5 held', true);
-    await drive('reconnect', { since: savedPosition });
+    const credential = await probeCredential();
+    await drive('reconnect', { since: savedPosition, credential });
     await provider('release', {}); await ended(active); await scan('J5');
   });
   await journey('J6', async function restarts() {

@@ -700,6 +700,12 @@ NOT RUN or infrastructure error stops promotion. Only the owner-approved host
 swap and host crash-dump exceptions are accepted. TERM and INT stop the build and
 its loopback registry listener. Open connections are destroyed; shutdown is bounded.
 
+The host issues a Computer credential with `@opencrane/auth/tokens` for each
+private test connection. The test sends it and the public verifier over standard
+input to the disposable Pod. The installed credential reader checks the signed
+generation before the private caller can register. No test signing key enters the
+image or Pod. Reconnection issues a fresh credential.
+
 The separate [local qualification builder](../../scripts/private-memory-qualification/README.robot.md#local-qualification-image-build)
 uses this Dockerfile and labels the runtime with the committed revision. It writes
 only to the claimed spare slot, without this script's publication steps.

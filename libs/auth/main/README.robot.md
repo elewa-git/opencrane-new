@@ -101,6 +101,7 @@ identity boundaries and [server](../../../apps/server/README.md) for the logout 
 
 ## Computer and turn credentials
 
+The Computer image tests import the issuer from `@opencrane/auth/tokens`.
 `tokenIssuer` signs ES256 computer grants (10 minutes) and turn grants (2 minutes).
 It exports public `jwks`; `tokenVerifier(jwks, issuer)` applies the same strict
 signature, audience and lifetime checks without loading a private key.
