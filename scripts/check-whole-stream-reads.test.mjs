@@ -1392,9 +1392,8 @@ function moveMemoryAccess(change = {}) {
   return runCheck(base);
 }
 
-const memoryOptions = `import type { ParticipationOptions } from '@opencrane/conversations';
-import type { MemoryIdentity } from '@opencrane/events';
-import type { GroupOptions } from '@opencrane/people';
+const memoryOptions = `import type { MemoryIdentity } from '@opencrane/events';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
 import type { Db } from '@opencrane/projections';
 import type { JSONWebKeySet } from 'jose';
 
@@ -1430,7 +1429,19 @@ function acceptsGroupedAccess() {
 
 test('accepts the Memory access move from the grouped layout', acceptsGroupedAccess);
 
+const priorParticipationImport =
+  "import type { ParticipationOptions } from '@opencrane/conversations';\n";
+const priorMemoryOptions = priorParticipationImport +
+  memoryOptions.replace('GroupOptions, ParticipationOptions', 'GroupOptions');
+
 const rejectedMemoryMoves = [
+  ['the former split between Conversations and People', { options: priorMemoryOptions }],
+  ['participation from another package', {
+    options: memoryOptions.replace('@opencrane/people', '@opencrane/conversations'),
+  }],
+  ['runtime participation import', {
+    options: memoryOptions.replace('import type { GroupOptions,', 'import { GroupOptions,'),
+  }],
   ['changed type import', { options: memoryOptions.replace('@opencrane/people', 'unrelated') }],
   ['executable type module', { options: memoryOptions + '\nstart();' }],
   ['invalid type module', { options: memoryOptions + '\n}' }],
