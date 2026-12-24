@@ -14,6 +14,15 @@ The worker and the server use `SandboxClient` from `@opencrane/isolation`.
 The package backup inventory uses the same library to check computer labels,
 ownership of the home volume and suspension. These checks perform no writes.
 
+## Prepare event delivery
+
+Run `npm run provision` from the root with the silo's NATS command credentials.
+The [setup job](src/provisioning/provision.ts) requests three replicas for
+`EVENTS` by default. Local single-server tests set `NATS_REPLICAS=1`. It calls
+`provisionDispatcher` from `@opencrane/handlers/dispatcher` after the stream
+is ready and closes its connection on success or failure. A failed setup
+must be resolved before starting the workers. The job has no retry loop.
+
 ## Hosted image check jobs
 
 The [dispatcher](src/worker.ts) uses the

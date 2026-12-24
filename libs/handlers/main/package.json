@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./dispatcher": "./src/dispatcher.ts",
     "./testing": "./test/helpers.ts"
   },
   "scripts": {

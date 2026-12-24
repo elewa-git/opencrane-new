@@ -12,6 +12,7 @@ verify a code change without starting a replay.
 
 ## Main files
 
+- [Provisioning](provisioning/README.md) prepares the stream and the consumer that tracks delivery.
 - [worker.ts](worker.ts) starts workers with the [enabled reactions](../../../libs/handlers/main/src/dispatcher/README.md).
 - [Memory cleanup](../../../libs/memory/changes/src/cleanup/README.md) verifies that
   corrections and deletions have removed old keys and search results.

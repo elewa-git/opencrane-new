@@ -43,7 +43,7 @@ a fixed error before pg-boss stores the failed attempt. It does not log the raw 
 Queue errors are logged. Dispatch fails on database errors, invalid event
 delivery or exhausted JetStream recovery.
 
-`provision.ts` uses the event-store package's five-second management request
+[The Ops setup command](../../../apps/ops/src/provisioning/provision.ts) uses the event-store package's five-second management request
 timeout for EVENTS lookup and creation. The real PostgreSQL/NATS test fixture
 starts that production command against an empty, separate NATS server each time.
 It does not retry provisioning. See the event-store package's

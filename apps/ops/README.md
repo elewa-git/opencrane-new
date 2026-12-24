@@ -20,7 +20,7 @@ library to stop a [personal tool server](../../GLOSSARY.md#mcp-server-tool-serve
 
 ```mermaid
 flowchart LR
-  ops["apps/ops<br/>background workers"] -->|reads events and saves jobs| data["NATS and PostgreSQL<br/>events, jobs and content"]
+  ops["apps/ops<br/>background workers"] -->|prepares the stream, reads events and saves jobs| data["NATS and PostgreSQL<br/>events, jobs and content"]
   ops -->|checks and updates permissions| fga["OpenFGA<br/>access checks"]
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
@@ -31,6 +31,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- [Prepare the event stream](src/provisioning/README.md) and the dispatcher before workers start.
 - Keep read tables current for people, chats, providers, files, tools and personal tool choices.
 - Keep add-on requests and spending tables current.
 - Apply saved permission and outside-network rules.

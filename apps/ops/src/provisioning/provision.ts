@@ -1,7 +1,9 @@
+/** @file Prepare the silo event stream and its durable dispatcher before workers start. */
 import { connectNats, createEventStore } from "@opencrane/event-store";
-import { provisionDispatcher } from "./dispatcher.ts";
+import { provisionDispatcher } from "@opencrane/handlers/dispatcher";
 
 // Run this setup job with command credentials; reader services must not run it.
+/** Use the operator connection only for setup and close it even if creation fails. */
 const connection = await connectNats();
 try {
   const store = await createEventStore(connection);
