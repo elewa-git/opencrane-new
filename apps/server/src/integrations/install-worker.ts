@@ -3,7 +3,9 @@ import { randomBytes } from 'node:crypto';
 import type { FastifyBodyParser, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import { envelope, history, isEventStoreUnavailable, type EventStore } from '@opencrane/event-store';
+import {
+  envelope, history, isEventStoreUnavailable, type AppendResult, type EventStore,
+} from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { ToolAccountMode } from '@opencrane/events-tools-catalogue/modes';
 import { ToolRegistrationEventType } from '@opencrane/events-tools-registration/server';
@@ -13,7 +15,7 @@ import { messageJsonSchema } from '@opencrane/protocol-json';
 import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { maximumRequestBytes, remoteRequest } from '@opencrane/tools-discovery/remote';
-import { InventoryFailure } from '@opencrane/tools-discovery/types';
+import { InventoryFailure, type InventoryMethod } from '@opencrane/tools-discovery/types';
 import { discoveryRequestSchema } from '@opencrane/tools-discovery/validation';
 
 const reasons = new Set([
@@ -29,6 +31,15 @@ const remoteAddress = z.object({ kind: z.literal(ToolServerSource.Remote), locat
 const serverParams = z.object({ serverId: text });
 const installationRequired = 'install_identity_required';
 const jsonMime = 'application/json';
+const installationKeyBytes = 32;
+const defaultDeadlineMs = 30_000;
+const discoveryTimeout = 'discovery_timeout';
+const appendUnavailable = 'Discovery append unavailable';
+const refusalBody = z.object({ reason: text });
+const resultBody = z.object({ resultJson: text });
+
+/** A concurrent installer can already have saved the outcome for this registration. */
+const completedWrites = new Set<AppendResult['status']>(['appended', 'conflict']);
 
 /** Reject duplicate keys before the request reaches the installation identity check. */
 const parseRequest: FastifyBodyParser<string> = function parseRequest(_request, body, done)
@@ -45,20 +56,25 @@ const parseRequest: FastifyBodyParser<string> = function parseRequest(_request, 
   }
 };
 
-/** Limit each temporary installation identity to one registered server and live request. */
-export function installWorker(
+type InstallationLease = {
+  serverId: string;
+  signal: AbortSignal;
+};
+
+/** Serve the private discovery route only for active installation requests. */
+function registerInstallationRoute(
   app: FastifyInstance,
   store: EventStore,
   silo: string,
-  network: RemoteNetwork = {},
+  network: RemoteNetwork,
+  leases: ReadonlyMap<string, InstallationLease>,
 )
 {
-  const leases = new Map<string, { serverId: string; signal: AbortSignal }>();
-
   /** Send only a permitted read to the address saved during registration. */
   async function requestTools(req: FastifyRequest, reply: FastifyReply)
   {
-    const lease = leases.get(req.headers.authorization ?? '');
+    const authorization = req.headers.authorization;
+    const lease = authorization ? leases.get(authorization) : undefined;
     const { serverId } = serverParams.parse(req.params);
     if (!lease || lease.serverId !== serverId || lease.signal.aborted)
     {
@@ -96,88 +112,210 @@ export function installWorker(
     done();
   }
   void app.register(registerRoute);
+}
+
+/** Return only a checked discovery result from the private route. */
+async function readCataloguePage(
+  app: FastifyInstance,
+  serverId: string,
+  authorization: string,
+  method: InventoryMethod,
+  cursor?: string,
+): Promise<string>
+{
+  const payload = { method, ...(cursor ? { cursor } : {}) };
+  const request = {
+    method: 'POST' as const,
+    url: `/internal/mcp/${serverId}`,
+    headers: { authorization },
+    payload,
+  };
+  const response = await app.inject(request);
+  if (response.statusCode !== 200)
+  {
+    const refusal = refusalBody.parse(JSON.parse(response.payload));
+    throw new Error(refusal.reason);
+  }
+  const checked = resultBody.parse(JSON.parse(response.payload));
+  return checked.resultJson;
+}
+
+/** Limit each temporary installation identity to one registered server and live request. */
+export function installWorker(
+  app: FastifyInstance,
+  store: EventStore,
+  silo: string,
+  network: RemoteNetwork = {},
+)
+{
+  const leases = new Map<string, InstallationLease>();
+
+  registerInstallationRoute(app, store, silo, network, leases);
 
   /** Ignore a completed registration and send hosted installations to their image reviewer. */
-  async function discover(serverId: string) {
+  async function discover(serverId: string): Promise<void>
+  {
     const rows = await history(store, `mcp-${serverId}`, silo);
     if (rows.length !== 1 || rows[0]?.event.type !== ToolRegistrationEventType.Registered)
       return;
     const registration = registrationSource.parse(rows[0].event.data);
-    if (registration.kind === ToolServerSource.Hosted) {
+    if (registration.kind === ToolServerSource.Hosted)
+    {
       await reviewHostedRegistration(store, silo, serverId, rows[0]);
       return;
     }
-    const authorization = `Bearer ${randomBytes(32).toString('hex')}`;
+
+    const nonce = randomBytes(installationKeyBytes);
+    const authorization = `Bearer ${nonce.toString('hex')}`;
     const controller = new AbortController();
-    leases.set(authorization, { serverId, signal: controller.signal });
+    const lease = { serverId, signal: controller.signal };
+    leases.set(authorization, lease);
+    const deadline = Promise.withResolvers<never>();
+
+    /** Cancel the upstream request even if it stalls while resolving the tool address. */
+    function expire()
+    {
+      controller.abort();
+      deadline.reject(new Error(discoveryTimeout));
+    }
+
+    const requestPage = readCataloguePage.bind(undefined, app, serverId, authorization);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const deadline = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => { controller.abort(); reject(new Error('discovery_timeout')); }, network.deadlineMs ?? 30_000);
-      });
-      const run = () => discoverInventory(async (method, cursor) => {
-        const response = await app.inject({ method: 'POST', url: `/internal/mcp/${serverId}`, headers: { authorization }, payload: { method, ...(cursor ? { cursor } : {}) } });
-        if (response.statusCode !== 200) throw new Error(response.json<{ reason: string }>().reason);
-        return response.json<{ resultJson: string }>().resultJson;
-      });
-      const inventory = await Promise.race([run(), deadline]);
+    try
+    {
+      timer = setTimeout(expire, network.deadlineMs ?? defaultDeadlineMs);
+      const pending = [discoverInventory(requestPage), deadline.promise];
+      const inventory = await Promise.race(pending);
       // Keep the credential-free connection stable across worker retries and replay.
-      const data = { serverId, ...inventory,
-        connectionId: `installed-${serverId}`, accountMode: ToolAccountMode.None };
-      const discovered = envelope(silo, `mcp-${serverId}`, 'mcp.server_discovered', data,
+      const data = {
+        serverId,
+        ...inventory,
+        connectionId: `installed-${serverId}`,
+        accountMode: ToolAccountMode.None,
+      };
+      const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_discovered', data,
         `${rows[0].event.id}-discovery`);
-      const result = await store.append({ event: discovered, expectedSequence: rows[0].sequence });
-      if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Discovery append unavailable');
-    } catch (error) {
-      if (error instanceof Error && error.message === 'Discovery append unavailable') throw error;
-      const reason = error instanceof Error && (reasons.has(error.message) || error.message === 'discovery_timeout') ? error.message : InventoryFailure.Protocol;
-      const result = await store.append({ event: envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected', { serverId, reason }, `${rows[0].event.id}-discovery`), expectedSequence: rows[0].sequence });
-      if (result.status !== 'appended' && result.status !== 'conflict') throw new Error('Discovery append unavailable', { cause: error });
-    } finally { clearTimeout(timer); controller.abort(); leases.delete(authorization); }
+      const command = { event, expectedSequence: rows[0].sequence };
+      const result = await store.append(command);
+      if (!completedWrites.has(result.status))
+        throw new Error(appendUnavailable);
+    }
+    catch (error)
+    {
+      if (error instanceof Error && error.message === appendUnavailable)
+        throw error;
+      const reason = discoveryFailure(error instanceof Error ? error : undefined);
+      const data = { serverId, reason };
+      const event = envelope(silo, `mcp-${serverId}`, 'mcp.server_rejected', data,
+        `${rows[0].event.id}-discovery`);
+      const command = { event, expectedSequence: rows[0].sequence };
+      const result = await store.append(command);
+      if (!completedWrites.has(result.status))
+        throw new Error(appendUnavailable, { cause: error });
+    }
+    finally
+    {
+      clearTimeout(timer);
+      controller.abort();
+      leases.delete(authorization);
+    }
   }
+
   const start = startReconciliation.bind(undefined, app, store, silo, discover);
   return { discover, start };
 }
 
-function startReconciliation(app: FastifyInstance, store: EventStore, silo: string,
-  discover: (serverId: string) => Promise<void>) {
+/** Record only the discovery deadline or one of the failures safe for an administrator. */
+function discoveryFailure(error: Error | undefined): string
+{
+  if (error && (reasons.has(error.message) || error.message === discoveryTimeout))
+    return error.message;
+  return InventoryFailure.Protocol;
+}
+
+const reconciliationIntervalMs = 1000;
+const maximumReportedCauses = 8;
+const wrongSilo = 'Wrong silo';
+
+/** Keep the diagnostic labels independent of exception text and personal data. */
+const ReconciliationFailure = {
+  /** The event store did not answer the read. */
+  Store: 'event_store_unavailable',
+  /** The stored registration could not be checked. */
+  Registration: 'invalid_registration',
+  /** A discovery outcome could not be saved. */
+  Append: 'discovery_append_unavailable',
+  /** A read attempted to cross the silo boundary. */
+  Silo: 'wrong_silo',
+  /** No safe label describes the cause. */
+  Unclassified: 'unclassified',
+} as const;
+
+/** Catch up unfinished registrations without running installation during projection replay. */
+function startReconciliation(
+  app: FastifyInstance,
+  store: EventStore,
+  silo: string,
+  discover: (serverId: string) => Promise<void>,
+)
+{
   let active: Promise<void> | undefined;
   let stopped = false;
   let position = 0;
-  // Reconcile only unfinished registrations. Rebuilding projections never runs this worker.
-  async function run() {
-    for await (const row of store.readStream('mcp-*', position + 1)) {
-      if (stopped) {
+
+  /** Advance only after discovery succeeds so an interrupted registration is checked again. */
+  async function run()
+  {
+    for await (const row of store.readStream('mcp-*', position + 1))
+    {
+      if (stopped)
         return;
-      }
-      if (row.event.silo === silo && row.event.type === ToolRegistrationEventType.Registered) {
+
+      if (row.event.silo === silo && row.event.type === ToolRegistrationEventType.Registered)
+      {
         const data = registrationData.parse(row.event.data);
-        if (data.kind === ToolServerSource.Remote || data.kind === ToolServerSource.Hosted) {
+        if (data.kind === ToolServerSource.Remote || data.kind === ToolServerSource.Hosted)
           await discover(data.serverId);
-        }
       }
-      // Advance only after discovery succeeds so an interrupted registration is checked again.
       position = row.sequence;
     }
   }
-  function logFailure(error: unknown) {
-    const causes = reconciliationCauses(error);
-    const details = { event: 'mcp.install_reconciliation_failed', causes };
-    app.log.error(details, 'MCP install reconciliation unavailable');
-  }
-  function finished() {
-    active = undefined;
-  }
-  function tick() {
-    if (!active) {
-      const running = run();
-      const logged = running.catch(logFailure);
-      active = logged.finally(finished);
+
+  /** Keep the failed position for the next poll and report only fixed diagnostic labels. */
+  async function checkRegistrations()
+  {
+    try
+    {
+      await run();
+    }
+    catch (error)
+    {
+      const causes = reconciliationCauses(error instanceof Error ? error : undefined);
+      const details = { event: 'mcp.install_reconciliation_failed', causes };
+      app.log.error(details, 'MCP install reconciliation unavailable');
     }
   }
-  const timer = setInterval(tick, 1000);
+
+  /** Let the next tick resume from the last completed registration. */
+  function finished()
+  {
+    active = undefined;
+  }
+
+  /** Keep only one catch-up read running at a time. */
+  function tick()
+  {
+    if (active)
+      return;
+    const running = checkRegistrations();
+    active = running.finally(finished);
+  }
+  const timer = setInterval(tick, reconciliationIntervalMs);
   timer.unref();
-  async function close() {
+
+  /** Finish the active check before the server releases its event store connection. */
+  async function close()
+  {
     stopped = true;
     clearInterval(timer);
     await active;
@@ -185,34 +323,35 @@ function startReconciliation(app: FastifyInstance, store: EventStore, silo: stri
   app.addHook('onClose', close);
 }
 
-function reconciliationCauses(error: unknown): string[] {
+/** Stop at a repeated error and never include a token or message in a log entry. */
+function reconciliationCauses(error: Error | undefined): string[]
+{
   const causes: string[] = [];
   const seen = new Set<Error>();
   let current = error;
-  // Keep causal order using fixed labels. Exception messages and fields may contain credentials.
-  while (current instanceof Error && !seen.has(current) && causes.length < 8) {
+  while (current && !seen.has(current) && causes.length < maximumReportedCauses)
+  {
     seen.add(current);
     causes.push(reconciliationCause(current));
-    current = current.cause;
+    current = current.cause instanceof Error ? current.cause : undefined;
   }
-  if (causes.length === 0) {
-    causes.push('unclassified');
-  }
+  if (causes.length === 0)
+    causes.push(ReconciliationFailure.Unclassified);
+
   return causes;
 }
 
-function reconciliationCause(error: Error): string {
-  if (isEventStoreUnavailable(error)) {
-    return 'event_store_unavailable';
-  }
-  if (error instanceof z.ZodError) {
-    return 'invalid_registration';
-  }
-  if (error.message === 'Discovery append unavailable') {
-    return 'discovery_append_unavailable';
-  }
-  if (error.message === 'Wrong silo') {
-    return 'wrong_silo';
-  }
-  return 'unclassified';
+/** Classify recognised failures without propagating private exception details. */
+function reconciliationCause(error: Error): string
+{
+  if (isEventStoreUnavailable(error))
+    return ReconciliationFailure.Store;
+  if (error instanceof z.ZodError)
+    return ReconciliationFailure.Registration;
+  if (error.message === appendUnavailable)
+    return ReconciliationFailure.Append;
+  if (error.message === wrongSilo)
+    return ReconciliationFailure.Silo;
+
+  return ReconciliationFailure.Unclassified;
 }
