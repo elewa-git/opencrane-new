@@ -51,8 +51,9 @@ only whole cents when entering a charge.
 
 The [page](../../../src/app/features/models/spending/README.md) asks for the
 budget separately from the list of calls. Only opening one call fetches its
-detailed evidence. [Protocol](../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
-checks the reply from [Server](../../../../server/README.md).
+detailed evidence. [Budget checks](../../../../../libs/protocol/main/README.robot.md#account-links-and-spending)
+and [call reviews](../../../../../libs/protocol/models/effects/README.md)
+check each reply from [Server](../../../../server/README.md).
 The [euro formatter](../spending-money.ts) also formats the
 amount in a review message.
 

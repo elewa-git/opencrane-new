@@ -296,17 +296,8 @@ does not name an internal process or maintenance command.
 [Group contracts](../people/groups/README.robot.md) cover directory reads, group
 changes and confirmation that both the directory and permission updates have finished.
 
-Spending reads use `effectListResponseSchema` and
-`effectDetailResponseSchema`. Price table names can include version punctuation.
-Detail accepts optional nullable `resolutionReceipt` with only `changeRef`, `eventId`,
-`position`, `time`, `resolvedBy`, `outcome` and non-negative safe integer `settledCents`.
-The field is optional for older replies; the current server always sends it, using null
-when no resolution was saved. Unknown receipt fields are rejected. It confirms only
-the saved resolution, separately from current money. The existing detail schema and
-export are reused, so strict browser reads continue to accept the server's response.
-For a 409 reply to a resolution request, `resolutionConflictSchema` requires a
-string status. The browser reports insufficient evidence for `held`. Other
-statuses trigger a fresh read for that call.
+See the [call review contracts](../models/effects/README.robot.md) for spending
+list, detail, evidence, receipt and conflict replies.
 The browser sends one checked evidence entry when it settles or releases a hold;
 the server contract still accepts one to ten entries.
 

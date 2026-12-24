@@ -35,10 +35,10 @@ import { createLogger } from '@opencrane/observability';
 import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMemberFeed,
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
+import { integrationsResponseSchema, toolPolicySchema } from '@opencrane/protocol';
 import {
-  effectDetailResponseSchema, effectListResponseSchema, integrationsResponseSchema,
-  toolPolicySchema,
-} from '@opencrane/protocol';
+  effectDetailResponseSchema, effectListResponseSchema,
+} from '@opencrane/protocol-models-effects';
 import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';

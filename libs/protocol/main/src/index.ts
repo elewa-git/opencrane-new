@@ -78,14 +78,6 @@ export {
   type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
 } from './shared-assistants.ts';
 export type { SessionAssistant } from './session-assistant.types.ts';
-export {
-  effectStatusSchema,
-  effectListResponseSchema,
-  effectDetailResponseSchema,
-  resolutionConflictSchema,
-  type EffectStatus,
-  type EffectDetail,
-} from './effects.ts';
 
 export {
   approvalReviewSchema, approvalCardsSchema, approvalPageSchema,

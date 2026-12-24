@@ -2,7 +2,7 @@
 
 import { EffectReason, EffectState } from '@opencrane/protocol-models-spending/values';
 import { isRecordId } from '@opencrane/protocol-record-ids';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
 import { money } from '../spending-money';
 import {
   ResolutionViewState, type PendingResolution, type ResolutionCommand, type ResolutionView,

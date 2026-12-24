@@ -1,8 +1,9 @@
 import {
-  budgetResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  spendingChoiceRefusalSchema,
-  type BudgetSummary, type EffectDetail, type EffectStatus,
+  budgetResponseSchema, spendingChoiceRefusalSchema, type BudgetSummary,
 } from '@opencrane/protocol';
+import {
+  effectDetailResponseSchema, effectListResponseSchema, type EffectDetail, type EffectStatus,
+} from '@opencrane/protocol-models-effects';
 import type { z } from 'zod';
 import { BudgetEditorSaveState } from './budget-limit.types';
 import { ReadStatus, type ReadResult } from './spending.types';

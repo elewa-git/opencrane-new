@@ -120,10 +120,10 @@ the attempts and their dates without disclosing tool arguments or results.
 ### Spending and saved outcomes
 
 [Spending pages](../models/spending/README.md) list charges and their history.
-[Budget replies](src/budgets.ts) tell Spending which limits were saved. A specific
-refusal lets an admin choose a different group or assistant without losing a draft.
-[The reply checks](README.robot.md#account-links-and-spending) distinguish it from
-a lost reply.
+[Call reviews](../models/effects/README.md) check evidence and saved decisions.
+[Budget replies](src/budgets.ts) confirm saved limits. After a
+[refused choice](README.robot.md#account-links-and-spending), an admin can pick another
+group or assistant without losing the draft. A lost reply leaves the result uncertain.
 
 [History](../record/history/README.md) can show who resolved a charge,
 when they decided and what amount they recorded.

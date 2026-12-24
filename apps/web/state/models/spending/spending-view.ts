@@ -3,7 +3,7 @@
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { isRecordedNotApplied, needsReview, waitingForUsage } from './effect-rules';
 import type { BudgetEditorLoadState } from './budget-limit.types';
-import type { EffectStatus } from '@opencrane/protocol';
+import type { EffectStatus } from '@opencrane/protocol-models-effects';
 import {
   ReadStatus, SpendingReadState, type ReadResult, type PendingResolution, type PendingNotice,
 } from './spending.types';

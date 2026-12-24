@@ -1,4 +1,4 @@
-import type { EffectDetail } from '@opencrane/protocol';
+import type { EffectDetail } from '@opencrane/protocol-models-effects';
 import { EffectState } from '@opencrane/protocol-models-spending/values';
 
 /** Identify what a completed budget or evidence request returned. */

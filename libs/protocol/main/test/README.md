@@ -46,7 +46,7 @@ optional fields appear.
   how the reply labels a stop and which call amounts may appear.
 - [`member-budget.test.ts`](member-budget.test.ts) checks context messages with and without a private budget.
 - [`approvals.test.ts`](approvals.test.ts) covers approval messages.
-- [`effects.test.ts`](effects.test.ts) checks replies about action outcomes.
+- [Call review examples](../../models/effects/test/README.md) check receipts and evidence.
 - [`conversation-list.test.ts`](conversation-list.test.ts) checks the reply for an expired list cursor.
 - [`chat-update.test.ts`](chat-update.test.ts) checks the four chat update names
   and the extra turn id required for a budget stop.

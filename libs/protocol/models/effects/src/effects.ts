@@ -1,3 +1,5 @@
+/** @file Check the details an administrator may see when reviewing an unsettled model call. */
+
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import {
@@ -30,6 +32,7 @@ const evidenceSchema = z.discriminatedUnion('kind', [
 // Only final outcomes can appear on a resolution or its original receipt.
 const resolutionOutcome = z.enum([EffectState.Settled, EffectState.Released]);
 
+/** Show the reserved cost, observed usage and any decision about the final charge. */
 export const effectStatusSchema = z.object({
   permitId: id,
   reservationId: id,
@@ -56,10 +59,12 @@ export const effectStatusSchema = z.object({
   }).strict().nullable(),
 }).strict();
 
+/** Read the list of calls waiting for usage or an administrative decision. */
 export const effectListResponseSchema = z.object({
   effects: z.array(effectStatusSchema),
 }).strict();
 
+/** Check one call and the original receipt if the server sent it. */
 export const effectDetailResponseSchema = effectStatusSchema.extend({
   csrf: z.string().min(1),
   resolutionReceipt: z.object({
@@ -73,7 +78,9 @@ export const effectDetailResponseSchema = effectStatusSchema.extend({
   }).strict().nullable().optional(),
 }).strict();
 
+/** Describe a call in the spending list without the details needed to submit a decision. */
 export type EffectStatus = z.infer<typeof effectStatusSchema>;
+/** Keep the checked call details and the token needed to send a decision together. */
 export type EffectDetail = z.infer<typeof effectDetailResponseSchema>;
 
 /** Distinguish held evidence from other conflicts that require a fresh read. */

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { EffectStatus } from '@opencrane/protocol';
+import type { EffectStatus } from '@opencrane/protocol-models-effects';
 import { ObservationOutcome } from '@opencrane/protocol-models-spending/values';
 import { resolutionWord } from '../../../../../state/models/spending/effect-rules';
 import { money } from '../../../../../state/models/spending-money';

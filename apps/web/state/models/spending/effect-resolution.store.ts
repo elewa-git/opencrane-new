@@ -1,5 +1,5 @@
 import { signal, type Signal } from '@angular/core';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
 import { EffectEvidenceKind, EffectState } from '@opencrane/protocol-models-spending/values';
 import {
   canRelease, canResolve, normaliseDigest, parseCents, recordedAmounts,

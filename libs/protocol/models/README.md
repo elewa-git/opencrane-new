@@ -14,13 +14,17 @@ reservation through recorded changes to the current charge. Web uses its
 [budget choices](spending/src/spending.types.ts) when a member reviews a limit
 or an administrator records the final cost of a call.
 
+[Call reviews](effects/README.md) check evidence and saved decisions when
+an administrator opens a call from the Spending page.
+
 ## How it connects
 
 The [Server routes](../../../apps/server/src/models/README.md) check query
 filters and the resulting rows. They still check the caller's current access
-on every request.
+on every request. The [Web stores](../../../apps/web/state/models/spending/README.md)
+check evidence when a reviewer opens a call.
 
 ## How to run or test it
 
-Run `nice -n 10 npx vitest run libs/protocol/models/spending/test` from the
+Run `nice -n 10 npx vitest run libs/protocol/models` from the
 repository root. The contract tests need no running services.
