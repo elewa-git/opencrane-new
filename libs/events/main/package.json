@@ -13,6 +13,7 @@
     "./conversation": "./src/conversation.ts",
     "./envelope": "./src/envelope.ts",
     "./event-lookup": "./src/event-lookup.ts",
+    "./ownership": "./src/ownership-events.ts",
     "./parse": "./src/parse.ts",
     "./registry": "./src/registry.ts",
     "./handlers": "./src/handlers.ts",

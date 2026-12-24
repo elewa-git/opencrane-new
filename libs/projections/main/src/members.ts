@@ -1,10 +1,10 @@
+import { legacyMemberRole } from "@opencrane/events";
 import {
-  legacyMemberRole,
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
   ownershipConfirmedSchema,
-} from "@opencrane/events";
+} from "@opencrane/events/ownership";
 import {
   memberInvitedDataSchema,
   memberJoinedDataSchema,

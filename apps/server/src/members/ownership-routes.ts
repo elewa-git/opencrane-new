@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events';
+import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events/ownership';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';

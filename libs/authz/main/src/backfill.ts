@@ -1,11 +1,11 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { conversationEventId } from '@opencrane/events/conversation';
+import { legacyMemberRole } from '@opencrane/events';
 import {
-  legacyMemberRole,
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/ownership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 
 function value(event: EventEnvelope, name: string): unknown {

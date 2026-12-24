@@ -5,12 +5,14 @@ import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
 import {
   legacyMemberRole,
-  ownershipSeededSchema,
-  ownershipTransferredSchema,
-  ownershipSteppedDownSchema,
   conversationParticipantIds,
   conversationCreatedDataSchema,
 } from "@opencrane/events";
+import {
+  ownershipSeededSchema,
+  ownershipTransferredSchema,
+  ownershipSteppedDownSchema,
+} from "@opencrane/events/ownership";
 import { conversationEventId } from "@opencrane/events/conversation";
 import { grantRevokedDataSchema } from "@opencrane/events-grants";
 import { handlerSubscriptions } from "@opencrane/events/handlers";

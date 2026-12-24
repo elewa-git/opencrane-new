@@ -2,8 +2,13 @@ import { memberStateTypes } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
-import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
-  ownershipSteppedDownSchema, ownershipConfirmedSchema } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import {
+  ownershipSeededSchema,
+  ownershipTransferredSchema,
+  ownershipSteppedDownSchema,
+  ownershipConfirmedSchema,
+} from '@opencrane/events/ownership';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events/envelope';

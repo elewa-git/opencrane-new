@@ -16,8 +16,6 @@ export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema
 export { effectResolvedDataSchema, effectUncertainDataSchema } from './data.ts';
 export { legacyMemberRole, memberCommandRefusedSchema } from './identity-events.ts';
 
-export { ownershipSeededSchema, ownershipTransferredSchema,
-  ownershipConfirmedSchema, ownershipSteppedDownSchema } from './ownership-events.ts';
 export { providerDrainSchema, providerBindingSchema, providerRetiredSchema,
   providerIdSchema, providerModelIdSchema, providerKeySchema,
   providerModelsSchema, providerRequestedSchema,

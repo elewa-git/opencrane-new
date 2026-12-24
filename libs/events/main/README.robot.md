@@ -47,6 +47,13 @@ See [the event data tests](test/event-data.test.ts).
 Use the [same usage fields](../models/usage/README.robot.md) for `effect.observed`
 and `budget.settled`. Models checks the reported counts against the original price table.
 
+## Organisation ownership
+
+Import the [ownership checks](src/ownership-events.ts) directly from
+`@opencrane/events/ownership`. They cover the initial list of owners, a new appointment,
+confirmation by the selected member and an owner stepping down. The caller still
+checks who may change the owner list.
+
 ## Computer reports
 
 Use [ComputerReportType](../conversations/reports/src/computer-report-type.ts) to select a saved conversation
