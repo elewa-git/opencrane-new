@@ -1,5 +1,6 @@
-import { record as asRecord } from './record.ts';
-import { afterEach, assert, describe, expect, it, vi } from 'vitest';
+/** @file Check Server readiness, socket replies and the contents of application logs. */
+import { afterEach, assert, describe, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
@@ -21,6 +22,7 @@ const wsHeaders = { Origin: 'https://app.example.test', Cookie: `${authConfig.co
 
 // These examples are independent of the production message names.
 const wire = {
+  healthy: 'ok',
   greeting: 'hello',
   check: 'validateEvent',
   result: 'eventValidationResult',
@@ -70,8 +72,10 @@ async function health()
     const request = { method: 'GET', url: '/healthz' } as const;
     const response = await app.inject(request);
     assert.strictEqual(response.statusCode, 200);
-    const expected = { status: 'ok' };
-    assert.deepEqual(response.json(), expected);
+    const expected = { status: wire.healthy };
+    const healthReply = z.strictObject({ status: z.string() });
+    const reply = healthReply.parse(response.json());
+    assert.deepEqual(reply, expected);
   } finally {
     await app.close();
   }
@@ -152,56 +156,118 @@ function serverCases()
 
 describe('server skeleton', serverCases);
 
-describe('server logging', () => {
+const incomingRequest = 'incoming request';
+const missingRoute = 'Route GET:/nope not found';
+const logText = z.string();
+const optionalText = logText.optional();
+const loggedRequest = z.object({ url: optionalText });
+const logEntry = z.object({
+  msg: optionalText,
+  req: loggedRequest.optional(),
+  request_id: optionalText,
+  reqId: optionalText,
+});
+
+/** Reject unreadable log lines rather than dropping them from a privacy check. */
+function readLog(line: string)
+{
+  return logEntry.parse(JSON.parse(line));
+}
+
+function loggingCases()
+{
   let app: FastifyInstance | undefined;
 
-  afterEach(async () => {
+  async function closeLoggingServer()
+  {
     await app?.close();
     app = undefined;
     vi.unstubAllEnvs();
-  });
-
-  /** Build a server that logs to memory at info level (vitest.config.ts turns logging off by default). */
-  function loggingServer(): { app: FastifyInstance; text: () => string; lines: () => Record<string, unknown>[] } {
-    vi.stubEnv('LOG_LEVEL', 'info');
-    const chunks: string[] = [];
-    app = buildServer(authConfig, { logDestination: { write: (msg: string) => void chunks.push(msg) } });
-    const text = (): string => chunks.join('');
-    return { app, text, lines: () => text().split('\n').filter(Boolean).map((line) => asRecord(JSON.parse(line))) };
   }
 
-  it('redacts a token in the url of a request to a route that exists, and names the request id request_id', async () => {
+  afterEach(closeLoggingServer);
+
+  /** Capture the complete log so the assertions also see fields outside the parsed request. */
+  function loggingServer()
+  {
+    vi.stubEnv('LOG_LEVEL', 'info');
+    const chunks: string[] = [];
+
+    function write(message: string): void
+    {
+      chunks.push(message);
+    }
+
+    function text(): string
+    {
+      return chunks.join('');
+    }
+
+    function messages()
+    {
+      const captured = text();
+      const lines = captured.split('\n');
+      const entries = lines.filter(Boolean);
+      return entries.map(readLog);
+    }
+
+    const options = { logDestination: { write } };
+    app = buildServer(authConfig, options);
+    return { app, text, messages };
+  }
+
+  async function redactsRequest()
+  {
     const logs = loggingServer();
+    const request = { method: 'GET', url: '/healthz?token=SECRET_INJECT&keep=1' } as const;
+    await logs.app.inject(request);
+    assert.notInclude(logs.text(), 'SECRET_INJECT');
+    const messages = logs.messages();
+    function isIncoming(line: z.output<typeof logEntry>): boolean
+    {
+      return line.msg === incomingRequest;
+    }
+    const incoming = messages.find(isIncoming);
+    assert.strictEqual(incoming?.req?.url, '/healthz');
+    assert.strictEqual(incoming?.request_id, 'req-1');
+    assert.isUndefined(incoming?.reqId);
+  }
 
-    await logs.app.inject({ method: 'GET', url: '/healthz?token=SECRET_INJECT&keep=1' });
-
-    expect(logs.text()).not.toContain('SECRET_INJECT');
-    const incoming = logs.lines().find((line) => line['msg'] === 'incoming request');
-    expect(asRecord(incoming?.['req'])['url']).toBe('/healthz');
-    expect(incoming?.['request_id']).toBe('req-1');
-    expect(incoming?.['reqId']).toBeUndefined();
-  });
-
-  it("redacts the token in Fastify's own 'Route ... not found' line for a route that does not exist (found logged verbatim)", async () => {
+  async function redactsMissingRoute()
+  {
     const logs = loggingServer();
+    const request = { method: 'GET', url: '/nope?token=SECRET_B404&code=SECRET_CODE' } as const;
+    const response = await logs.app.inject(request);
+    assert.strictEqual(response.statusCode, 404);
+    assert.notMatch(logs.text(), /SECRET_/u);
+    const messages = logs.messages();
+    function isMissingRoute(line: z.output<typeof logEntry>): boolean
+    {
+      return line.msg === missingRoute;
+    }
+    assert.isTrue(messages.some(isMissingRoute));
+  }
 
-    const response = await logs.app.inject({ method: 'GET', url: '/nope?token=SECRET_B404&code=SECRET_CODE' });
-
-    expect(response.statusCode).toBe(404);
-    expect(logs.text()).not.toMatch(/SECRET_/u);
-    expect(logs.lines().some((line) => line['msg'] === 'Route GET:/nope not found')).toBe(true);
-  });
-
-  it('redacts a secret carried on an error a route throws', async () => {
+  async function redactsThrownError()
+  {
     const logs = loggingServer();
-    logs.app.get('/boom', () => {
-      throw Object.assign(new Error('upstream failed'), { apiKey: 'SECRET_ROUTE_KEY', config: { headers: { authorization: 'Bearer SECRET_ROUTE_AUTH' } } });
-    });
+    function throwFailure(): never
+    {
+      const headers = { authorization: 'Bearer SECRET_ROUTE_AUTH' };
+      const details = { apiKey: 'SECRET_ROUTE_KEY', config: { headers } };
+      throw Object.assign(new Error('upstream failed'), details);
+    }
+    logs.app.get('/boom', throwFailure);
+    const request = { method: 'GET', url: '/boom?access_token=SECRET_ROUTE_URL' } as const;
+    const response = await logs.app.inject(request);
+    assert.strictEqual(response.statusCode, 500);
+    assert.include(logs.text(), 'upstream failed');
+    assert.notMatch(logs.text(), /SECRET_/u);
+  }
 
-    const response = await logs.app.inject({ method: 'GET', url: '/boom?access_token=SECRET_ROUTE_URL' });
+  it('redacts tokens in known URLs and names the request identifier request_id', redactsRequest);
+  it('redacts tokens in the Fastify route not found message', redactsMissingRoute);
+  it('redacts a secret carried on an error a route throws', redactsThrownError);
+}
 
-    expect(response.statusCode).toBe(500);
-    expect(logs.text()).toContain('upstream failed');
-    expect(logs.text()).not.toMatch(/SECRET_/u);
-  });
-});
+describe('server logging', loggingCases);
