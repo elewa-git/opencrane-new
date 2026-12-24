@@ -16,8 +16,9 @@ import { history } from '@opencrane/event-store';
 import { expect, it, onTestFinished } from 'vitest';
 import { gatewayFixture } from '../../../libs/models/main/test/gateway-delivery-fixture.ts';
 import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
+import { WorkerFault, WorkerSignal } from './workers/worker-controls.ts';
 
-type PausedConnection = 'pull' | 'watcher';
+type PausedConnection = typeof WorkerFault.Pull | typeof WorkerFault.Watcher;
 
 function workerExited(child: ChildProcess) {
   return child.exitCode !== null || child.signalCode !== null;
@@ -51,7 +52,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   for (const [name, value] of Object.entries(nats.env())) {
     commandEnv[`COMMAND_${name}`] = value;
   }
-  if (proxy && pausedConnection === 'watcher') {
+  if (proxy && pausedConnection === WorkerFault.Watcher) {
     commandEnv['COMMAND_NATS_URL'] = `127.0.0.1:${proxy.port}`;
   }
   const readinessFile = `${directory}/dispatcher-ready`;
@@ -65,11 +66,15 @@ async function fixture(contentSetting?: string, pausePreparation = false,
     OPENFGA_MODEL_ID: '01ARZ3NDEKTSV4RRFFQ69G5FAV', KUBECONFIG: '/unused',
     KUBE_NAMESPACE: 'test', TOKEN_SIGNING_KEY_FILE: `${directory}/key.pem`,
     TOKEN_ISSUER: 'https://test.example', LOG_LEVEL: 'info',
-    WORKER_TEST_FAULT: pausePreparation ? 'preparation' : '',
+    WORKER_TEST_FAULT: pausePreparation ? WorkerFault.Preparation : '',
     CONNECTION_CUSTODY_FILE: '', MEMORY_KEY_DIRECTORY: '', PERSONAL_KEY_DIRECTORY: '',
     MODEL_DECISION_URL: '', MCP_KUBE_NAMESPACE: '' };
-  if (proxy && pausedConnection === 'pull') env.NATS_URL = `127.0.0.1:${proxy.port}`;
-  if (pausedConnection === 'pull') env.WORKER_TEST_FAULT = 'pull';
+  if (proxy && pausedConnection === WorkerFault.Pull) {
+    env.NATS_URL = `127.0.0.1:${proxy.port}`;
+  }
+  if (pausedConnection === WorkerFault.Pull) {
+    env.WORKER_TEST_FAULT = WorkerFault.Pull;
+  }
   const preload = new URL('./workers/worker-faults.ts', import.meta.url);
   const execArgv = ['--experimental-strip-types', '--experimental-test-module-mocks',
     '--import', preload.href];
@@ -80,8 +85,11 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   const exited = once(child, 'exit');
   const preparing = Promise.withResolvers<void>();
   const pullInboxes: string[] = [];
-  function message(value: Serializable) {
-    if (value === 'preparing') preparing.resolve();
+  function message(value: Serializable)
+  {
+    if (value === WorkerSignal.Preparing) {
+      preparing.resolve();
+    }
     if (typeof value === 'object' && value !== null && 'pullInbox' in value &&
         typeof value.pullInbox === 'string') {
       pullInboxes.push(value.pullInbox);
@@ -365,7 +373,7 @@ async function checkpoint(setup: WorkerFixture) {
 }
 
 async function recoversPull() {
-  const setup = await fixture(undefined, false, 'pull');
+  const setup = await fixture(undefined, false, WorkerFault.Pull);
   await waitForWorker(setup);
   const { first, second } = await pendingPublication(setup);
 
@@ -391,7 +399,7 @@ it('resumes the same durable pull after missed heartbeats and applies each event
   recoversPull);
 
 async function recoversWatcher() {
-  const setup = await fixture(undefined, false, 'watcher');
+  const setup = await fixture(undefined, false, WorkerFault.Watcher);
   await waitForWorker(setup);
   setup.pauseResponses(true);
   await waitForLog(setup, 'Retrying computer watcher read after JetStream failure');
@@ -406,7 +414,7 @@ it('keeps the worker running when the computer watcher times out reading stream 
   recoversWatcher);
 
 async function stopsAfterPersistentFailure() {
-  const setup = await fixture(undefined, false, 'pull');
+  const setup = await fixture(undefined, false, WorkerFault.Pull);
   await waitForWorker(setup);
   setup.pauseResponses(true);
   await waitForFailedExit(setup, 15_000);
@@ -474,7 +482,7 @@ async function expectBothPublications(setup: WorkerFixture, eventIds: readonly s
 }
 
 async function resumesAfterSocketDrop() {
-  const setup = await fixture(undefined, false, 'pull');
+  const setup = await fixture(undefined, false, WorkerFault.Pull);
   await waitForWorker(setup);
   const { first, second } = await pendingPublication(setup);
   setup.pauseResponses(true);
@@ -496,7 +504,7 @@ it('closes a pull interrupted by a dropped socket and resumes from the durable p
   resumesAfterSocketDrop);
 
 async function exhaustsSocketDrops() {
-  const setup = await fixture(undefined, false, 'pull');
+  const setup = await fixture(undefined, false, WorkerFault.Pull);
   await waitForWorker(setup);
   for (let index = 0; index < 5; index++) {
     function pulled() {
@@ -518,7 +526,7 @@ async function exhaustsSocketDrops() {
 it('charges repeated socket drops to the pull budget and withdraws readiness', exhaustsSocketDrops);
 
 async function resumesAfterUncertainAck(delivered: boolean) {
-  const setup = await fixture(undefined, false, 'pull');
+  const setup = await fixture(undefined, false, WorkerFault.Pull);
   await waitForWorker(setup);
   const first = await setup.preparePublication('alpha');
   await waitForPullAt(setup, 2);

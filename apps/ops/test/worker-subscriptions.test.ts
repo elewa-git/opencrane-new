@@ -9,6 +9,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { until, databases } from '@opencrane/authz/testing';
+import { WorkerFault, WorkerSignal } from './workers/worker-controls.ts';
 
 async function workerWaitsBeforeStartingReactions(scenario: string) {
   const changed = scenario.includes('changed');
@@ -18,9 +19,9 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const scanFailure = scenario === 'scan failure';
   let fault = '';
   if (watcherFailure) {
-    fault = 'watcher';
+    fault = WorkerFault.Watcher;
   } else if (scanFailure) {
-    fault = 'scan';
+    fault = WorkerFault.Scan;
   }
   const held = Promise.withResolvers<void>();
   let lists = 0;
@@ -106,17 +107,18 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const runtimeStopped = Promise.withResolvers<void>();
   const scanReady = Promise.withResolvers<void>();
   let storageClosing = false;
-  function received(message: Serializable) {
-    if (message === 'watcher-ready') {
+  function received(message: Serializable)
+  {
+    if (message === WorkerSignal.WatcherReady) {
       watcherReady.resolve();
     }
-    if (message === 'runtime-stopped') {
+    if (message === WorkerSignal.RuntimeStopped) {
       runtimeStopped.resolve();
     }
-    if (message === 'scan-ready') {
+    if (message === WorkerSignal.ScanReady) {
       scanReady.resolve();
     }
-    if (message === 'storage-closing') {
+    if (message === WorkerSignal.StorageClosing) {
       storageClosing = true;
     }
   }

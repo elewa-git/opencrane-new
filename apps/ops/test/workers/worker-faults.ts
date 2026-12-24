@@ -1,63 +1,86 @@
-import { eventEnvelopeSchema } from '@opencrane/events-envelope';
-import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
+/** @file Inject one controlled worker failure or pause before loading the dispatcher. */
 import { once } from 'node:events';
 import { mock } from 'node:test';
+
 import * as lifecycle from '@opencrane/computers';
+import * as eventStore from '@opencrane/event-store';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
+import { gatewayConfigurationEvent, gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import * as handlers from '@opencrane/handlers';
 import * as models from '@opencrane/tools';
-import * as eventStore from '@opencrane/event-store';
 
-async function failedWatcher(): Promise<void> {
-  process.send?.('watcher-ready');
+import { WorkerFault, WorkerSignal } from './worker-controls.ts';
+
+/** Watch only requests to the queue consumer used by the production dispatcher. */
+const dispatcherPull = '$JS.API.CONSUMER.MSG.NEXT.EVENTS.handler-dispatcher';
+
+/** Delay the watcher failure until the parent has observed a running dispatcher. */
+async function failedWatcher(): Promise<void>
+{
+  process.send?.(WorkerSignal.WatcherReady);
   await once(process, 'message');
   throw new Error('Fixture watcher read failed');
 }
 
-if (process.env['WORKER_TEST_FAULT'] === 'watcher') {
+if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Watcher) {
   const lifecycleExports = { ...lifecycle, watchComputers: failedWatcher };
   mock.module('@opencrane/computers', { namedExports: lifecycleExports });
 }
 
-async function failedScan(): Promise<void> {
-  process.send?.('scan-ready');
+/** Delay the scan failure until the parent can observe how the worker shuts down. */
+async function failedScan(): Promise<void>
+{
+  process.send?.(WorkerSignal.ScanReady);
   await once(process, 'message');
   throw new Error('synthetic-private-scan-response');
 }
 
-if (process.env['WORKER_TEST_FAULT'] === 'scan') {
+if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Scan) {
   const modelExports = { ...models, scanConnections: failedScan };
   mock.module('@opencrane/tools', { namedExports: modelExports });
 }
 
-class ObservedRuntime extends handlers.HandlerRuntime {
-  override async stop(): Promise<void> {
+/** Report handler shutdown after the real runtime has stopped. */
+class ObservedRuntime extends handlers.HandlerRuntime
+{
+  /** Let the parent compare handler shutdown with connection shutdown. */
+  override async stop(): Promise<void>
+  {
     await super.stop();
-    process.send?.('runtime-stopped');
+    process.send?.(WorkerSignal.RuntimeStopped);
   }
 }
 
 const handlerExports = { ...handlers, HandlerRuntime: ObservedRuntime };
 mock.module('@opencrane/handlers', { namedExports: handlerExports });
 
-async function observedConnection(...args: Parameters<typeof eventStore.connectEventStore>) {
+/** Watch the event store without changing how it opens or saves events. */
+async function observedConnection(...args: Parameters<typeof eventStore.connectEventStore>)
+{
   const connected = await eventStore.connectEventStore(...args);
-  async function close() {
-    process.send?.('storage-closing');
+  /** Tell the parent exactly when the event store starts closing. */
+  async function close()
+  {
+    process.send?.(WorkerSignal.StorageClosing);
     await connected.close();
   }
   return { ...connected, close };
 }
 
-async function observedPullConnection(...args: Parameters<typeof eventStore.connectNats>) {
+/** Observe only the dispatcher connection requested by the test. */
+async function observedPullConnection(...args: Parameters<typeof eventStore.connectNats>)
+{
   const connection = await eventStore.connectNats(...args);
-  if (process.env['WORKER_TEST_FAULT'] !== 'pull') {
+  if (process.env['WORKER_TEST_FAULT'] !== WorkerFault.Pull) {
     return connection;
   }
   const publish = connection.publish.bind(connection);
-  function observePull(...args: Parameters<typeof publish>) {
+  /** Publish normally before reporting the reply address to the parent. */
+  function observePull(...args: Parameters<typeof publish>)
+  {
     publish(...args);
     const [subject, , options] = args;
-    if (subject === '$JS.API.CONSUMER.MSG.NEXT.EVENTS.handler-dispatcher') {
+    if (subject === dispatcherPull) {
       process.send?.({ pullInbox: options?.reply });
     }
   }
@@ -68,21 +91,25 @@ async function observedPullConnection(...args: Parameters<typeof eventStore.conn
 const storeExports = {
   ...eventStore, connectEventStore: observedConnection, connectNats: observedPullConnection,
 };
-if (process.env['WORKER_TEST_FAULT'] !== 'preparation') {
+if (process.env['WORKER_TEST_FAULT'] !== WorkerFault.Preparation) {
   mock.module('@opencrane/event-store', { namedExports: storeExports });
 }
 
-if (process.env['WORKER_TEST_FAULT'] === 'preparation') {
+if (process.env['WORKER_TEST_FAULT'] === WorkerFault.Preparation) {
   const original = eventStore.connectEventStore;
-  async function pausedConnection(...args: Parameters<typeof original>) {
+  /** Hold preparation for one gateway generation on a real connection. */
+  async function pausedConnection(...args: Parameters<typeof original>)
+  {
     const connected = await original(...args);
     const append = connected.store.append.bind(connected.store);
-    async function pausedAppend(command: Parameters<typeof append>[0]) {
+    /** Wait for the parent before saving the second gateway generation. */
+    async function pausedAppend(command: Parameters<typeof append>[0])
+    {
       const schema = eventEnvelopeSchema(gatewayConfigurationSchema);
       const parsed = schema.safeParse(command.event);
-      if (parsed.success && parsed.data.type === 'gateway.configuration_requested' &&
+      if (parsed.success && parsed.data.type === gatewayConfigurationEvent.type &&
           parsed.data.data.generation === 2) {
-        process.send?.('preparing');
+        process.send?.(WorkerSignal.Preparing);
         await once(process, 'message');
       }
       return append(command);

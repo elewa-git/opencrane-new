@@ -12,6 +12,8 @@ Record the order of shutdown and let a test release a paused operation.
 
 - [Reaction worker](reaction-worker.ts) starts the dispatcher in the test
   process with disposable PostgreSQL databases and NATS.
+- [Worker controls](worker-controls.ts) name the selected pause or failure
+  and the messages exchanged with the worker.
 - [Worker faults](worker-faults.ts) loads before a separate worker process
   and pauses a pull, a scan or a request to prepare gateway routes.
 

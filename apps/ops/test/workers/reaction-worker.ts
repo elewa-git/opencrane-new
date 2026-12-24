@@ -1,25 +1,36 @@
-import { connectionCustody } from '@opencrane/secrets';
+/** @file Observe how the Ops dispatcher handles restarts, lost connections and queued work. */
 import { randomUUID } from 'node:crypto';
-import { databases } from '@opencrane/authz/testing';
-import { natsFixture } from '@opencrane/event-store/testing';
-import * as projections from '@opencrane/projections';
-import * as handlers from '@opencrane/handlers';
-import * as dispatcher from '@opencrane/handlers/dispatcher';
-import * as models from '@opencrane/secrets';
-import { createLogger } from '@opencrane/observability';
 import { PgBoss, TestClock } from 'pg-boss';
 import { onTestFinished, vi } from 'vitest';
-import { scheduleNightly } from '@opencrane/handlers/queue';
-import { scanNightlyMemory } from '../../src/nightly-memory.ts';
 
-export async function reactionWorker(pauseHandlers = false) {
+import { databases } from '@opencrane/authz/testing';
+import { natsFixture } from '@opencrane/event-store/testing';
+import * as handlers from '@opencrane/handlers';
+import * as dispatcher from '@opencrane/handlers/dispatcher';
+import { scheduleNightly } from '@opencrane/handlers/queue';
+import { createLogger } from '@opencrane/observability';
+import * as projections from '@opencrane/projections';
+import { connectionCustody } from '@opencrane/secrets';
+import * as models from '@opencrane/secrets';
+
+import { scanNightlyMemory } from '../../src/nightly-memory.ts';
+import { WorkerSignal } from './worker-controls.ts';
+
+const CandidatePage = { Listed: 'listed' } as const;
+
+/** Start a real dispatcher on demand and release all connections when the test finishes. */
+export async function reactionWorker(pauseHandlers = false)
+{
   const storage = await databases();
   const contentUrl = await storage.postgres();
   const content = projections.connectProjectionDb(contentUrl, connectionFailed);
-  function connectionFailed() {
+  /** Fail the fixture when a required projection connection closes unexpectedly. */
+  function connectionFailed()
+  {
     throw new Error('Fixture connection lost');
   }
-  const role = `reader_${randomUUID().replaceAll('-', '')}`;
+  const runId = randomUUID();
+  const role = `reader_${runId.replaceAll('-', '')}`;
   await storage.queue.query(`CREATE ROLE ${role} LOGIN PASSWORD 'synthetic-reader'`);
   const readerUrl = new URL(contentUrl);
   readerUrl.username = role;
@@ -32,7 +43,12 @@ export async function reactionWorker(pauseHandlers = false) {
   const keyring = { currentKeyId: 'test', keys: { test: Buffer.alloc(32) } };
   const custody = connectionCustody('http://127.0.0.1:1', 'test', keyring, '/unused');
   const candidates = vi.spyOn(custody, 'candidates');
-  const emptyPage = { status: 'listed' as const, complete: true, stages: [], continuation: undefined };
+  const emptyPage = {
+    status: CandidatePage.Listed,
+    complete: true,
+    stages: [],
+    continuation: undefined,
+  };
   candidates.mockResolvedValue(emptyPage);
   const recover = vi.spyOn(custody, 'recover');
   const remove = vi.spyOn(custody, 'remove');
@@ -49,22 +65,30 @@ export async function reactionWorker(pauseHandlers = false) {
     ['SIGTERM' as const, process.listeners('SIGTERM')],
   ]);
 
-  function connect(...args: Parameters<typeof projections.connectProjectionDb>) {
+  /** Identify the read-only connection and record the order in which connections close. */
+  function connect(...args: Parameters<typeof projections.connectProjectionDb>)
+  {
     const [url] = args;
     const connected = projections.connectProjectionDb(...args);
     if (url === readerUrl.href) {
       workerContent = connected;
     }
-    async function close() {
-      ordering.push(url === readerUrl.href ? 'content-close' : 'jobs-close');
+    /** Record whether content or job storage closes first. */
+    async function close()
+    {
+      ordering.push(url === readerUrl.href ? WorkerSignal.ContentClose : WorkerSignal.JobsClose);
       await connected.close();
     }
     return { ...connected, close };
   }
-  function selectionTime() {
+  /** Return the clock time used to select work for this nightly run. */
+  function selectionTime()
+  {
     return new Date(clock.now());
   }
-  async function timedScan(...args: Parameters<typeof scanNightlyMemory>) {
+  /** Enable the test key directory for a scan and restore the previous setting afterwards. */
+  async function timedScan(...args: Parameters<typeof scanNightlyMemory>)
+  {
     const savedDirectory = process.env['MEMORY_KEY_DIRECTORY'];
     process.env['MEMORY_KEY_DIRECTORY'] = '/synthetic-memory';
     try {
@@ -77,16 +101,21 @@ export async function reactionWorker(pauseHandlers = false) {
       }
     }
   }
-  // Replace the wall clock only; keep the real queue, callback and failed-trigger recovery.
-  class Runtime extends handlers.HandlerRuntime {
-    override async work(concurrency = 1) {
+  /** Use the test clock with the real queue, callback and recovery of failed triggers. */
+  class Runtime extends handlers.HandlerRuntime
+  {
+    /** Start the real handlers unless this test needs jobs to wait in the queue. */
+    override async work(concurrency = 1)
+    {
       // Leave room for other fixtures on the shared test database. The pool test
       // separately holds a transaction for every production worker slot.
       if (!pauseHandlers) {
         await super.work(concurrency);
       }
     }
-    override async startNightly(callback: (occurrence: Date) => Promise<void>) {
+    /** Register the production callback before telling the test that startup has finished. */
+    override async startNightly(callback: (occurrence: Date) => Promise<void>)
+    {
       scan = callback;
       const options = { connectionString: storage.queue.options.connectionString!,
         clock, schedule: false };
@@ -95,52 +124,74 @@ export async function reactionWorker(pauseHandlers = false) {
       await scheduleNightly(boss, 'test', callback);
       ready.resolve();
     }
-    override async stop() {
+    /** Stop the runtime and record when it releases the job queue. */
+    override async stop()
+    {
       await boss?.stop();
       await super.stop();
-      ordering.push('runtime-stopped');
+      ordering.push(WorkerSignal.RuntimeStopped);
     }
   }
-  async function watch(...args: Parameters<typeof import('@opencrane/computers').watchComputers>) {
+  /** Keep the simulated computer watcher alive until the real worker cancels it. */
+  async function watch(...args: Parameters<typeof import('@opencrane/computers').watchComputers>)
+  {
     const { signal } = args[4];
     await new Promise<void>(wait);
-    function wait(resolve: () => void) {
+    /** Resolve even if the worker cancelled the watcher before registration. */
+    function wait(resolve: () => void)
+    {
       if (signal.aborted) {
         resolve();
       } else {
         signal.addEventListener('abort', resolve, { once: true });
       }
     }
-    ordering.push('watcher-stopped');
+    ordering.push(WorkerSignal.WatcherStopped);
   }
-  function loadCustody() {
+  /** Use the test keyring when the worker asks for stored connections. */
+  function loadCustody()
+  {
     return Promise.resolve(custody);
   }
-  function issuer() {
+  /** Supply a test issuer that cannot grant access to a real service. */
+  function issuer()
+  {
     const tokens = { jwks: { keys: [] } };
     return Promise.resolve(tokens);
   }
   const projectionExports = { ...projections, connectProjectionDb: connect };
   const handlerExports = { ...handlers, HandlerRuntime: Runtime };
   const modelExports = { ...models, connectionCustodyFromFile: loadCustody };
-  function projectionModule() {
+  /** Observe database connections while retaining all real projection functions. */
+  function projectionModule()
+  {
     return projectionExports;
   }
-  function handlerModule() {
+  /** Substitute the clock-aware runtime while keeping the real job handlers. */
+  function handlerModule()
+  {
     return handlerExports;
   }
-  function modelModule() {
+  /** Provide the test connection store to startup. */
+  function modelModule()
+  {
     return modelExports;
   }
-  function nightlyModule() {
+  /** Run the real memory scan with the controlled clock. */
+  function nightlyModule()
+  {
     return { scanNightlyMemory: timedScan };
   }
-  async function lifecycleModule() {
+  /** Replace only the long-running watcher during worker startup. */
+  async function lifecycleModule()
+  {
     const original = await vi.importActual<typeof import('@opencrane/computers')>(
       '@opencrane/computers');
     return { ...original, watchComputers: watch };
   }
-  async function authModule() {
+  /** Keep authentication checks and substitute the test token issuer. */
+  async function authModule()
+  {
     const original = await vi.importActual<typeof import('@opencrane/auth')>('@opencrane/auth');
     return { ...original, tokenIssuer: issuer };
   }
@@ -168,13 +219,17 @@ export async function reactionWorker(pauseHandlers = false) {
   }
   process.argv = [process.execPath, 'worker.ts', 'dispatcher'];
   await dispatcher.provisionDispatcher(nats.connection);
-  async function start() {
+  /** Wait for readiness or an earlier exit from the worker entry point. */
+  async function start()
+  {
     vi.resetModules();
     ready = Promise.withResolvers<void>();
     running = import('../../src/worker.ts');
     await Promise.race([ready.promise, running]);
   }
-  async function stop() {
+  /** Signal only listeners registered by this worker and wait for its exit. */
+  async function stop()
+  {
     if (!running) {
       return;
     }
@@ -194,7 +249,9 @@ export async function reactionWorker(pauseHandlers = false) {
       }
     }
   }
-  async function close() {
+  /** Restore the process and remove the temporary role and databases after each test. */
+  async function close()
+  {
     await stop();
     vi.doUnmock('@opencrane/projections');
     vi.doUnmock('@opencrane/handlers');
@@ -214,23 +271,33 @@ export async function reactionWorker(pauseHandlers = false) {
     await nats.close();
   }
   onTestFinished(close);
-  async function grantReads() {
+  /** Grant the content reader access to the tables created by the test. */
+  async function grantReads()
+  {
     await content.db.query(`GRANT SELECT ON ALL TABLES IN SCHEMA public TO ${role}`);
   }
-  async function loseContent() {
+  /** End the worker’s PostgreSQL session and wait for the process to react. */
+  async function loseContent()
+  {
     const identity = await workerContent.db.query<{ pid: number }>('SELECT pg_backend_pid() AS pid');
     await content.db.query('SELECT pg_terminate_backend($1)', [identity.rows[0]!.pid]);
     await running;
   }
   return { storage, content, reader, nats, logger, clock, custody, candidates, recover, remove,
     ordering, start, stop, grantReads,
-    resumeHandlers() {
+    /** Allow the next worker to process queued jobs. */
+    resumeHandlers()
+    {
       pauseHandlers = false;
     },
-    scan(occurrence: Date) {
+    /** Run the callback registered by the production worker. */
+    scan(occurrence: Date)
+    {
       return scan(occurrence);
     },
-    boss() {
+    /** Return the queue used to schedule the next scan. */
+    boss()
+    {
       return boss;
     },
     loseContent };

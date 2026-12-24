@@ -9,6 +9,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
 import { reactionWorker } from './workers/reaction-worker.ts';
+import { WorkerSignal } from './workers/worker-controls.ts';
 
 function memoryEvent(subject: string, type: string, data: EventPayload, id: string, time: Date) {
   const base = fixtureEvent(id, subject, type);
@@ -269,15 +270,15 @@ async function drainOnLoss() {
   try {
     await until(stopping);
     expect(await setup.records()).toEqual([]);
-    expect(setup.ordering).not.toContain('content-close');
-    expect(setup.ordering).not.toContain('jobs-close');
+    expect(setup.ordering).not.toContain(WorkerSignal.ContentClose);
+    expect(setup.ordering).not.toContain(WorkerSignal.JobsClose);
   } finally {
     held.resolve();
     await stopped;
   }
   expect(process.exitCode).toBe(1);
-  const closeIndex = setup.ordering.indexOf('content-close');
-  for (const event of ['scan-drained', 'runtime-stopped', 'watcher-stopped']) {
+  const closeIndex = setup.ordering.indexOf(WorkerSignal.ContentClose);
+  for (const event of ['scan-drained', WorkerSignal.RuntimeStopped, WorkerSignal.WatcherStopped]) {
     expect(setup.ordering.indexOf(event)).toBeLessThan(closeIndex);
   }
 }
