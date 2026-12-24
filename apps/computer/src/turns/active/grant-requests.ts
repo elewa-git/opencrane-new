@@ -24,14 +24,16 @@ export class GrantRequests
   }
 
   /** Expire a renewal that received no answer. */
-  expireRenewal(sequence: number) {
+  expireRenewal(sequence: number)
+  {
     const settle = this.state.waiting.get(sequence);
     this.state.waiting.delete(sequence);
     settle?.(new Error('No new turn pass'));
   }
 
   /** Wait for the grant that authorises execution. */
-  waitForGrant(sequence: number, previousStart?: BridgeReport) {
+  waitForGrant(sequence: number, previousStart?: BridgeReport)
+  {
     const registerWaiter = this.registerWaiter.bind(this, sequence, previousStart);
     return new Promise<Grant>(registerWaiter);
   }
@@ -42,17 +44,23 @@ export class GrantRequests
     previousStart: BridgeReport | undefined,
     resolve: (grant: Grant) => void,
     reject: (reason: Error) => void,
-  ) {
+  )
+  {
     /** Complete the grant wait with either permission or an error. */
-    function settle(grant: Grant | Error) {
-      if (grant instanceof Error) {
+    function settle(grant: Grant | Error)
+    {
+      if (grant instanceof Error)
+      {
         reject(grant);
-      } else {
+      }
+      else
+      {
         resolve(grant);
       }
     }
     this.state.waiting.set(sequence, settle);
-    if (previousStart) {
+    if (previousStart)
+    {
       this.send(previousStart);
     }
   }
@@ -60,9 +68,7 @@ export class GrantRequests
   /** Apply a Server acknowledgement to the matching report or grant wait. */
   acknowledge<Sequence, Reply extends object>(sequence: Sequence, value?: Reply)
   {
-    if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)
-      || sequence < 1 || sequence > this.journal.reports.length)
-      throw new Error('Invalid ack');
+    assertReportedSequence(sequence, this.journal.reports.length);
     if (value && 'retryable' in value && value.retryable === true)
       return;
 
@@ -88,4 +94,15 @@ export class GrantRequests
     const grant = readAcknowledgedGrant(value, value.token, value.expiresAt);
     resolve(grant);
   }
+}
+
+/** Refuse an acknowledgement that cannot refer to a saved report. */
+function assertReportedSequence<Sequence>(
+  sequence: Sequence,
+  lastSequence: number,
+): asserts sequence is Sequence & number
+{
+  if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence)
+    || sequence < 1 || sequence > lastSequence)
+    throw new Error('Invalid ack');
 }
