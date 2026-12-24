@@ -23,6 +23,13 @@ import { replay } from '../../src/replay.ts';
 
 const exec = promisify(execFile);
 
+/** Expect the NATS error for a projection client that tries to publish. */
+const connectionError = 'error';
+const publishAttempt = 'publish';
+
+/** Pin the saved policy that replay must restore after a manual change. */
+const allowed = 'allow';
+
 const recordedAt = new Date('2026-10-03T12:00:00.000Z');
 const sales = { scope: BudgetScope.PayingGroup, scopeId: 'sales' };
 
@@ -188,7 +195,7 @@ async function checkProjectionPermissions()
     async function waitForRefusal()
     {
       for await (const status of statuses) {
-        if (status.type === 'error')
+        if (status.type === connectionError)
           return status.error;
       }
       throw new Error('Connection ended without a permission refusal');
@@ -197,7 +204,7 @@ async function checkProjectionPermissions()
     const refusal = waitForRefusal();
     connection.publish('ev.member.attack', '{}');
     const failure = expect(await refusal);
-    failure.toMatchObject({ operation: 'publish', subject: 'ev.member.attack' });
+    failure.toMatchObject({ operation: publishAttempt, subject: 'ev.member.attack' });
   } finally {
     output.mockRestore();
     await nats.close();
@@ -229,7 +236,7 @@ async function registerTool(store: EventStore)
   serverStatus.toBe('appended');
 
   const mode = event('mode', 'mcp-odoo', 'mcp.tool_mode_set');
-  const modeData = { ...mode.data, serverId: 'odoo', toolName: 'read', mode: 'allow' };
+  const modeData = { ...mode.data, serverId: 'odoo', toolName: 'read', mode: allowed };
   Reflect.deleteProperty(modeData, 'memberId');
   const modeEvent = { ...mode, data: modeData };
   const policy = await store.append({ event: modeEvent, expectedSequence: 1 });
@@ -277,7 +284,7 @@ async function rebuildCatalogue()
     const selectTools = 'SELECT tool_name, mode FROM mcp_tool_modes';
     const tools = await db.query<{ tool_name: string; mode: string }>(selectTools);
     const policy = expect(tools.rows);
-    policy.toEqual([{ tool_name: 'read', mode: 'allow' }]);
+    policy.toEqual([{ tool_name: 'read', mode: allowed }]);
     const checkpoint = expect(await runner.checkpoint(mcpCatalogue));
     checkpoint.toBe(2);
     await checkGeneration(0);
@@ -286,7 +293,7 @@ async function rebuildCatalogue()
     await exec('npm', args, { env });
     const modes = await db.query<{ mode: string }>('SELECT mode FROM mcp_tool_modes');
     const repaired = expect(modes.rows);
-    repaired.toEqual([{ mode: 'allow' }]);
+    repaired.toEqual([{ mode: allowed }]);
     await checkGeneration(1);
   } finally {
     await nats.close();
