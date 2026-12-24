@@ -1,6 +1,6 @@
+/** @file Save remote tool registrations and read their latest discovery or startup outcome. */
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex } from '@opencrane/events/digest';
-import { startupContractRejection } from './startup-credentials.ts';
 import { remoteEndpoint } from '@opencrane/isolation';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -8,7 +8,14 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events';
-import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
+import {
+  hostedCredentialContractSchema, startupRefusalSchema,
+} from '@opencrane/events-tools-credentials/startup';
+import { CredentialMode, StartupRefusal } from '@opencrane/events-tools-credentials/values';
+
+import { startupContractRejection, startupRegistrationSchema } from './startup-credentials.ts';
+
+const registrationSchema = startupRegistrationSchema.extend({ kind: z.string() });
 
 /** Give the same remote address one identity within this silo. */
 export function remoteReference(silo: string, locator: string) {
@@ -40,9 +47,7 @@ export async function discoveryStatus(store: EventStore, silo: string, serverId:
   if (!registration) return null;
   let last = rows.findLast(isDiscoveryOutcome);
   if (last && last.sequence < registration.sequence) last = undefined;
-  const registered = z.object({ kind: z.string(), locator: z.string(),
-    credentialContract: z.unknown().optional(), installation: z.unknown().optional() })
-    .parse(registration.event.data);
+  const registered = registrationSchema.parse(registration.event.data);
   if (registered.kind === 'hosted') {
     if (registered.installation !== undefined && registered.credentialContract === undefined) {
       return { serverId, changeRef: `chg_${registration.event.commandId}`, state: 'checking',
@@ -73,14 +78,15 @@ function isDiscoveryOutcome(row: StoredEvent) {
 function isStartupRefusal(row: StoredEvent) {
   if (row.event.type !== 'mcp.server_rejected') return false;
   const data = z.object({ reason: z.string() }).parse(row.event.data);
-  return data.reason === 'startup_contract_unverified' ||
-    data.reason === 'lasting_startup_secret_required';
+  const refusal = startupRefusalSchema.safeParse(data.reason);
+  return refusal.success;
 }
 
 /** Check the startup requirements before offering the administrator a next step. */
-function hostedDiscoveryStatus(locator: string, contract: unknown, last?: StoredEvent) {
+function hostedDiscoveryStatus(locator: string, contract: z.JSONType | undefined, last?: StoredEvent)
+{
   const declared = hostedCredentialContractSchema.safeParse(contract);
-  if (declared.success && declared.data.credentialMode === 'per_call') {
+  if (declared.success && declared.data.credentialMode === CredentialMode.PerCall) {
     return remoteDiscoveryStatus(last);
   }
   // Keep completed per-call reviews readable when older registrations lack a contract.
@@ -92,7 +98,7 @@ function hostedDiscoveryStatus(locator: string, contract: unknown, last?: Stored
   if (last?.event.type === 'mcp.server_rejected') {
     const data = z.object({ reason: z.string() }).parse(last.event.data);
     // Refuse an older discovery request for credentials rather than offering Connect.
-    const reason = data.reason === 'connection_required' ? 'startup_contract_unverified' : data.reason;
+    const reason = data.reason === 'connection_required' ? StartupRefusal.Unverified : data.reason;
     return { state: 'failed', reason, inventory: undefined };
   }
   return { state: 'needs_input', reason: 'pending_review', inventory: undefined };

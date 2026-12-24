@@ -1,6 +1,10 @@
+/** @file Rebuild tool policy from saved registrations, reviews and publication records. */
 import { isMemoryInstallationReview } from './memory-policy-review.ts';
 import { validateMcpCatalogue, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
-import { hostedCredentialContractSchema } from '@opencrane/events-tools-credentials/startup';
+import {
+  hostedCredentialContractSchema, startupRefusalSchema,
+} from '@opencrane/events-tools-credentials/startup';
+import { CredentialMode } from '@opencrane/events-tools-credentials/values';
 import {
   getEventDefinition,
   mcpServerReviewedDataSchema,
@@ -183,7 +187,8 @@ function applyConfigurationObservation(state: ToolPolicy, event: EventEnvelope,
 
 function applyRejection(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy {
   // Keep rejection through review until a checked discovery validates this server again.
-  if (isStartupRefusal(data)) {
+  const refusal = startupRefusalSchema.safeParse(data['reason']);
+  if (refusal.success) {
     return { ...state, rejected: true, startupReviewRequired: true };
   }
   return { ...state, rejected: true };
@@ -232,12 +237,7 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
 function requiresStartupReview(data: Record<string, unknown>) {
   const contract = hostedCredentialContractSchema.safeParse(data['credentialContract']);
   return data['kind'] === 'hosted' && (data['installation'] !== undefined ||
-    (contract.success && contract.data.credentialMode !== 'per_call'));
-}
-
-function isStartupRefusal(data: Record<string, unknown>) {
-  return data['reason'] === 'startup_contract_unverified' ||
-    data['reason'] === 'lasting_startup_secret_required';
+    (contract.success && contract.data.credentialMode !== CredentialMode.PerCall));
 }
 
 function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: Catalogue) {
