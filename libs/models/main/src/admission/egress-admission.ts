@@ -5,8 +5,9 @@ import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import {
-  assistantSettingsChangedDataSchema, sessionAssistantSchema, type SessionAssistant,
+  assistantSettingsChangedDataSchema, sessionAssistantSchema,
 } from '@opencrane/events-agents';
+import type { SessionAssistant } from '@opencrane/events-agents/types';
 import { egressPolicySubject, egressObservationId, legacyMemberRole } from '@opencrane/events';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';

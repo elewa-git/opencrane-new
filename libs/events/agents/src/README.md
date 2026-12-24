@@ -11,6 +11,7 @@ Leave permissions and saving changes to the caller.
 
 - [kinds.ts](kinds.ts) names assistant kinds and the resources a grant can cover.
 - [assistant.ts](assistant.ts) checks creation, session identity and settings changes.
+- [assistant.types.ts](assistant.types.ts) describes the identity read for a session.
 - [assistant-grant.ts](assistant-grant.ts) checks each initial model or tool server grant.
 
 ## How it connects

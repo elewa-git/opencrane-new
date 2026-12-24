@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/assistant.ts",
+    "./types": "./src/assistant.types.ts",
     "./kinds": "./src/kinds.ts",
     "./grants": "./src/assistant-grant.ts"
   },

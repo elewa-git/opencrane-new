@@ -71,6 +71,3 @@ export const sessionAssistantSchema = assistantFields.extend({
   ownerId: z.string(),
   payingGroupId: z.string().optional(),
 });
-
-/** Describe the assistant identity a session reader needs from a saved creation record. */
-export type SessionAssistant = z.infer<typeof sessionAssistantSchema>;
