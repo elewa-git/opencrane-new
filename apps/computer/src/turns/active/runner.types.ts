@@ -1,14 +1,27 @@
 /** @file Describe how a Computer tracks active turns and their Server grants. */
 
+import type { JsonObject } from '../../json/message.types.ts';
 import type { Turn } from '../input/turn-frame.ts';
 import type { PrivateSession } from '../threads/routine-threads.ts';
 
 /** Server authorisation for one request, including its expiry and optional initial input. */
-export type Grant = { token: string; expiresAt: number; model?: string | undefined; context?: unknown; initialInput?: unknown };
-
+export interface Grant
+{
+  /** Bind the turn to the credential approved by Server. */
+  token: string;
+  /** Time in milliseconds since the Unix epoch when the credential expires. */
+  expiresAt: number;
+  /** Select the approved model or use the task default when absent. */
+  model?: string | undefined;
+  /** Supply the private exchanges for the session's input checks. */
+  context?: JsonObject | undefined;
+  /** Carry the prepared text for an authorised Memory turn. */
+  initialInput?: string | undefined;
+}
 
 /** Work still owned by this bridge, indexed by the identifiers on incoming messages. */
-export interface TurnRunnerState {
+export interface TurnRunnerState
+{
   /** Find a turn by conversation before a Codex thread is available. */
   preparing: Map<string, Turn>;
   /** Look up running work by thread when Codex sends a notification. */

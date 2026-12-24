@@ -1,9 +1,38 @@
+/** @file Exercise Computer model selection at initial admission, renewal and recovery. */
+import { deepStrictEqual, ok } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { reportJournal, wireReport, type BridgeReport } from '../src/reports/report-journal.ts';
 import { turnRunner } from '../src/turns/turn-runner.ts';
 import type { TurnDriver } from '../src/turns/turn-driver.ts';
+import { readAcknowledgedGrant } from '../src/turns/active/grant.ts';
+
+function readsOnlyGrantedFields()
+{
+  const context = { omittedExchanges: 1, exchanges: [] };
+  const token = 'test-token';
+  const expiresAt = 30_000;
+  const model = 'test-model.1';
+  const input = { context, token: 'ignored', expiresAt: 0, model, extra: 'ignored' };
+  const grant = readAcknowledgedGrant(input, token, expiresAt);
+  deepStrictEqual(grant, { token, expiresAt, context, model, initialInput: undefined });
+}
+
+function refusesInvalidGrantFields()
+{
+  const token = 'test-token';
+  const expiresAt = 30_000;
+  const invalidModel = readAcknowledgedGrant({ model: 'bad name' }, token, expiresAt);
+  ok(invalidModel instanceof Error);
+  const invalidContext = readAcknowledgedGrant({ context: new Date() }, token, expiresAt);
+  ok(invalidContext instanceof Error);
+  const invalidInput = readAcknowledgedGrant({ initialInput: false }, token, expiresAt);
+  ok(invalidInput instanceof Error);
+}
+
+it('keeps only the approved fields from an acknowledgement', readsOnlyGrantedFields);
+it('rejects an invalid model, context or initial input in a grant', refusesInvalidGrantFields);
 
 function modelFixture(initialModel: unknown, executionMode: 'restricted' | 'memory_free'
   = 'memory_free') {
