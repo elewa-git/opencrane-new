@@ -193,7 +193,13 @@ function catalogueClient(binding, path)
   if (binding?.name !== 'remoteRequest')
     return false;
   if (binding.path.startsWith('.'))
-    return join(dirname(path), binding.path) === 'libs/tools/catalogue/src/remote.ts';
+  {
+    const client = join(dirname(path), binding.path);
+    return client === 'libs/tools/catalogue/src/remote.ts' ||
+      client === 'libs/tools/discovery/src/remote.ts';
+  }
+  if (binding.path === '@opencrane/tools-discovery/remote')
+    return true;
   return /^@opencrane\/tools(?:-catalogue)?(?:\/remote)?$/u.test(binding.path);
 }
 

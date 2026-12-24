@@ -9,6 +9,8 @@ function violations(source, path = 'apps/server/src/routes.ts')
   const tree = new Map([
     ['libs/models/main/package.json', '{}'],
     ['libs/tools/catalogue/package.json', '{}'],
+    ['libs/tools/discovery/package.json', '{}'],
+    ['libs/tools/remote/package.json', '{}'],
     [path, source],
   ]);
   const rules = [];
@@ -136,6 +138,30 @@ function catalogueClients()
 }
 
 test('track the remote catalogue client even when its method comes from a command', catalogueClients);
+
+/** Preserve the discovery route check when callers load the dedicated client package. */
+function directDiscoveryCalls()
+{
+  const route = 'mcp-discovery-client';
+  const caller = 'apps/server/src/discovery.ts';
+  const source = [
+    "import { remoteRequest as discover } from '@opencrane/tools-discovery/remote';",
+    "import * as remote from '@opencrane/tools-discovery/remote';",
+    'discover(host, method);',
+    'remote.remoteRequest(host, command);',
+    'function separate(discover) { discover(host, method); }',
+  ].join('\n');
+  const local = [
+    "import { remoteRequest } from './remote.ts';",
+    'remoteRequest(host, method);',
+  ].join('\n');
+  assert.deepEqual(violations(source, caller), [route, route]);
+  assert.deepEqual(violations(source, 'apps/agent-gateway/src/client.ts'), []);
+  assert.deepEqual(violations(local, 'libs/tools/discovery/src/read.ts'), [route]);
+  assert.deepEqual(violations(local, 'libs/tools/remote/src/read.ts'), []);
+}
+
+test('track direct, renamed and local calls to the discovery client', directDiscoveryCalls);
 
 function computedMethods()
 {
