@@ -5,35 +5,33 @@ import { conversationUtteranceSchema } from '@opencrane/events-conversations-pro
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tokenIssuer } from '@opencrane/auth';
 import { bridgeChannel } from '../../computer/test/server.ts';
-import { connectBridge } from '../src/chat/bridge.ts';
+import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import * as modelAuthority from '@opencrane/authz';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';
-import { watchBridges } from '../src/chat/bridge.ts';
 import { SandboxClient } from '@opencrane/isolation';
 import { once } from 'node:events';
 import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
-import { assistantReply, type AssistantReply, conversationList,
-  threadRequest } from './support/shared-assistant-messages.ts';
+import {
+  assistantReply, type AssistantReply, conversationList, isTurnAppend, threadRequest, turnStarted,
+} from './support/shared-assistant-messages.ts';
 import { socketInbox } from './support/socket-inbox.ts';
 import { socketClose } from './support/socket-close.ts';
 import { attachWebSocketServer } from '../src/websocket.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { modelGrantHandler } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope, history } from '@opencrane/event-store';
 import {
   computers, conversations, groups, members, connectMemberFeed, pgDb,
   ProjectionRunner, readEvents, readGroups,
@@ -631,7 +629,8 @@ async function refusesOnlyOneTurn(refusal: string, sharedChild = false) {
       const failures = lifecycle.filter(failedAlice);
       expect(failures).toHaveLength(1);
       function startedAlice(row: typeof lifecycle[number]) {
-        if (row.event.type !== 'computer.turn_started') return false;
+        if (row.event.type !== turnStarted)
+          return false;
         const data = computerTurnStartedDataSchema.parse(row.event.data);
         return data.turnId === `message-${prefix}-alice`;
       }
@@ -1030,9 +1029,7 @@ const readsLongPrivateContextOnlyAfterTheTurn = async () => {
       expect(fence.mock.calls[0]?.[2]).toEqual(['member-alice', `assistant-${test.context.assistantId}`,
         'team-private-long-context', 'team-private-long-context']);
       const opened = fence.mock.invocationCallOrder[0]!;
-      const turnAppendIndex = appends.mock.calls.findIndex(function isTurnAppend(call) {
-        return z.object({ type: z.string() }).parse(call[0].event).type === 'computer.turn_started';
-      });
+      const turnAppendIndex = appends.mock.calls.findIndex(isTurnAppend);
       const saved = appends.mock.invocationCallOrder[turnAppendIndex]!;
       const contextReads: number[] = [];
       for (const [index, call] of reads.mock.calls.entries()) {
@@ -1173,8 +1170,8 @@ async function refusesOnlyTheTurnWhenPrivateContextIsUnavailable() {
   let failureInjected = false;
   async function rememberAdmission(...args: Parameters<typeof appendEvent>) {
     const result = await appendEvent(...args);
-    const event = z.object({ type: z.string() }).parse(args[0].event);
-    if (event.type === 'computer.turn_started') admitted = true;
+    if (isTurnAppend(args))
+      admitted = true;
     return result;
   }
   const appends = vi.spyOn(nats.store, 'append').mockImplementation(rememberAdmission);
@@ -1264,7 +1261,7 @@ async function refusesRemovalDuringPrivateHistory() {
     if (subject === 'conversation-removed-context-alice') {
       const rows = await history(nats.store, `computer-${test.context.assistantId}`, 'test');
       function isStarted(row: typeof rows[number]) {
-        return row.event.type === 'computer.turn_started';
+        return row.event.type === turnStarted;
       }
       if (!removed && rows.some(isStarted)) {
         removed = true;
@@ -1391,10 +1388,8 @@ async function sharesOnlyChildHistory() {
     const first = await test.childReport('alice', firstId, 'agent.turn_started');
     expect(first).toHaveProperty('token');
     expect(first).not.toHaveProperty('context');
-    function isStart(call: Parameters<typeof nats.store.append>) {
-      return z.object({ type: z.string() }).parse(call[0].event).type === 'computer.turn_started';
-    }
-    const saved = appends.mock.invocationCallOrder[appends.mock.calls.findIndex(isStart)]!;
+    const turnAppendIndex = appends.mock.calls.findIndex(isTurnAppend);
+    const saved = appends.mock.invocationCallOrder[turnAppendIndex]!;
     let historyAfterAdmission = false;
     for (const [index, call] of reads.mock.calls.entries()) {
       if (call[0] === `conversation-${test.parentId}`) {
@@ -1458,7 +1453,7 @@ async function refusesMismatchedSharedHistory(sharedCreation: boolean) {
       conversationId, turnId, requesterId: 'alice',
       threadId: `${turnId}-thread`, task: 'chat_turn', payingGroupId: `private-${name}`,
       executionMode: 'restricted', ...(sharedCreation ? {} : { sharingClass: 'shared_only' }) };
-    await append(`computer-${test.context.assistantId}`, 'computer.turn_started', binding, false);
+    await append(`computer-${test.context.assistantId}`, turnStarted, binding, false);
     const extra = { conversationId, threadId: binding.threadId, executionMode: 'restricted',
       ...(sharedCreation ? { sharingClass: 'shared_only' } : {}) };
     const ack = await test.report('alice', turnId, 'agent.turn_started', extra);

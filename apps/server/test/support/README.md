@@ -37,6 +37,7 @@ conditions, keeping each expected result with its scenario.
   computer after a reconnect. It also describes the reports that the tests resend.
 - [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
   available to tests that look for private details in another member's chat.
+  They also identify the start of a turn so tests can check when Server read its history.
 - [socket-inbox.ts](socket-inbox.ts) checks each message with the validator
   for that connection. Tests inspect the checked fields in arrival order.
 - [socket-close.ts](socket-close.ts) checks the code and reason when a WebSocket closes.
