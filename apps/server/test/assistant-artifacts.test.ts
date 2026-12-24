@@ -5,7 +5,7 @@ import { assert, expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { recordReports } from '../src/chat/reports.ts';

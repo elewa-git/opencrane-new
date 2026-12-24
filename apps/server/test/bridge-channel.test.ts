@@ -1,4 +1,4 @@
-import { artifactListSchema } from '@opencrane/events';
+import { artifactListSchema } from '@opencrane/events/file-events';
 import { generateKeyPairSync } from 'node:crypto';
 import { BudgetActor } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';

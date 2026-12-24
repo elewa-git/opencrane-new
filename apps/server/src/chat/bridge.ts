@@ -15,7 +15,7 @@ import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.
 import { prepareRoutineThread } from './routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events/digest';
-import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events';
+import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
 import { setTimeout as delay } from 'node:timers/promises';

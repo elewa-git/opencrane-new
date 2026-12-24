@@ -1,4 +1,4 @@
-import { artifactListSchema } from '@opencrane/events';
+import { artifactListSchema } from '@opencrane/events/file-events';
 import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, symlink, rm, truncate } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
-import { artifactListSchema } from '@opencrane/events';
+import { artifactListSchema } from '@opencrane/events/file-events';
 import { until } from '@opencrane/authz/testing';
 import { expect, it } from 'vitest';
 import { z } from 'zod';

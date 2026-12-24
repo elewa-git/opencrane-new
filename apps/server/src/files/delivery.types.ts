@@ -1,4 +1,7 @@
-import type { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events';
+import type {
+  fileDeliveredDataSchema,
+  fileUploadedDataSchema,
+} from '@opencrane/events/file-events';
 import type { z } from 'zod';
 
 /** Send exactly the file whose size, ownership and digest the chat bridge checked. */

@@ -1,4 +1,4 @@
-import { fileDeliveredDataSchema } from '@opencrane/events';
+import { fileDeliveredDataSchema } from '@opencrane/events/file-events';
 import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
 import { FileFrame } from './delivery.types.ts';
