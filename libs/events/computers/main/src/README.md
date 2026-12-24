@@ -10,7 +10,7 @@ Check saved lifecycle changes, tool profiles and the earlier changes of control.
 
 - [Lifecycle](lifecycle.ts) names claims, readiness and retirement and checks each record.
 - [Takeover](takeover.ts) accepts the earlier start and end records.
-- [Toolset](toolset.ts) checks the image, program inventory and built-in tool settings.
+- [Toolset](toolset.ts) names the built-in tools and checks the image, inventory and settings.
 
 ## How it connects
 

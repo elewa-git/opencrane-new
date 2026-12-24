@@ -70,7 +70,7 @@ import {
   effectUncertainDataSchema,
 } from '@opencrane/events-effects';
 import { messagePostedDataSchema } from './examples.ts';
-import { toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
+import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
   agentNativeConsentRefusedDataSchema,
@@ -172,11 +172,11 @@ export const eventRegistry: readonly EventDefinition[] = [
       imageDigest: `sha256:${DIGEST_EXAMPLE}`,
       codexVersion: '0.46.0',
       builtInTools: [
-        { tool: 'shell', enabled: true },
-        { tool: 'apply_patch', enabled: true },
-        { tool: 'web_search', enabled: false },
-        { tool: 'view_image', enabled: true },
-        { tool: 'spawn_agent', enabled: true },
+        { tool: BuiltInTool.Shell, enabled: true },
+        { tool: BuiltInTool.ApplyPatch, enabled: true },
+        { tool: BuiltInTool.WebSearch, enabled: false },
+        { tool: BuiltInTool.ViewImage, enabled: true },
+        { tool: BuiltInTool.SpawnAgent, enabled: true },
       ],
       inventoryDigest: DIGEST_EXAMPLE.split('').reverse().join(''),
       publishedBy: 'mem_1',

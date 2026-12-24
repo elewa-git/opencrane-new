@@ -26,8 +26,10 @@ Successful parsing does not grant a right to control a Computer.
 
 ## Profiles
 
-Import `@opencrane/events-computers/toolset`. A profile identifies the
+Import `BuiltInTool` and `toolsetChangedDataSchema` from
+`@opencrane/events-computers/toolset`. A profile identifies the
 Computer image with a SHA-256 digest, gives the Codex version and records
 the inventory digest. The list contains at least one built-in tool.
-Each tool can occur only once. [Profile tests](../../main/test/toolset.test.ts)
+Profiles accept the shell, patching, web search, image viewing and agent creation
+settings. Each tool can occur only once, even if duplicate entries agree. [Profile tests](../../main/test/toolset.test.ts)
 check the registered format against malformed records.

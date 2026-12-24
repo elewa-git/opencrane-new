@@ -1,51 +1,58 @@
-/** @file Check changes to the tools installed on the Computer itself. */
+/** @file Check the complete Computer profile used to rebuild the toolsets projection. */
 import { z } from 'zod';
 
 import { digestSchema, id } from '@opencrane/events-fields';
 
-// A computer profile is one computer image plus the Codex built-in tool
-// settings that go with it. Publishing a profile whose tools
-// differ is `toolset.changed`; it is about the computer's own tools, not about a
-// registered MCP server (that is mcp.tools_changed). It goes on the profile's own
-// stream, `toolset-<profile>`, not on a computer's stream: one admin command
-// changes every computer that uses the profile, and a command appends to one
-// stream only. The event holds the whole profile as it now stands, not a
-// difference, so replay rebuilds the `toolsets` projection from events alone.
-// Nothing free-form travels in it: the image is named by its digest, the
-// programs and runtimes inside it (CLI programs, local stdio MCP such as
-// Playwright) by one digest of their inventory, and each built-in tool by a
-// fixed name.
-const imageDigestSchema = z
-  .string()
-  .regex(/^sha256:[0-9a-f]{64}$/, 'expected an image digest such as "sha256:<64 hex>", not a tag');
+const text = z.string();
+const maximumVersionLength = 64;
+const version = text.max(maximumVersionLength);
+const imageDigestSchema = text.regex(
+  /^sha256:[0-9a-f]{64}$/,
+  'expected an image digest such as "sha256:<64 hex>", not a tag',
+);
+const codexVersionSchema = version.regex(
+  /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/,
+  'expected a version such as "0.46.0"',
+);
 
-// A plain version number such as "0.46.0", with an optional pre-release part.
-const codexVersionSchema = z
-  .string()
-  .max(64)
-  .regex(/^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?$/, 'expected a version such as "0.46.0"');
+/** Restrict profile settings to the built-in tools whose use the gateway understands. */
+export const BuiltInTool = {
+  /** Run a command in the Computer's shell. */
+  Shell: 'shell',
+  /** Apply a change to files in the workspace. */
+  ApplyPatch: 'apply_patch',
+  /** Search the web through the model provider. */
+  WebSearch: 'web_search',
+  /** Inspect an image available on the Computer. */
+  ViewImage: 'view_image',
+  /** Start another agent to help with a task. */
+  SpawnAgent: 'spawn_agent',
+} as const;
 
-// The Codex built-in tools an admin can switch on or off. A tool not named here
-// is refused until someone has decided how the gateway treats it (a hosted tool
-// such as web_search is allowed or stripped by the gateway on the model request).
-const builtInToolSchema = z.enum(['shell', 'apply_patch', 'web_search', 'view_image', 'spawn_agent']);
-const builtInToolSettingSchema = z.object({ tool: builtInToolSchema, enabled: z.boolean() }).strict();
+const builtInToolSchema = z.enum(Object.values(BuiltInTool));
+const setting = z.strictObject({ tool: builtInToolSchema, enabled: z.boolean() });
+const settings = z.array(setting);
+const nonEmpty = settings.min(1);
 
-/** Check the image, program inventory and built-in tools saved with a Computer profile. */
-export const toolsetChangedDataSchema = z
-  .object({
-    profileId: id,
-    imageDigest: imageDigestSchema,
-    codexVersion: codexVersionSchema,
-    // One entry per tool at most, so the same tool cannot be both on and off.
-    builtInTools: z
-      .array(builtInToolSettingSchema)
-      .min(1)
-      .refine(
-        (settings) => new Set(settings.map((setting) => setting.tool)).size === settings.length,
-        'each built-in tool may be listed once',
-      ),
-    inventoryDigest: digestSchema,
-    publishedBy: id,
-  })
-  .strict();
+/** Require a single decision for each tool, even when repeated settings agree. */
+function hasUniqueTools(entries: z.infer<typeof settings>): boolean
+{
+  const tools = new Set<z.infer<typeof builtInToolSchema>>();
+  for (const entry of entries)
+  {
+    if (tools.has(entry.tool))
+      return false;
+    tools.add(entry.tool);
+  }
+  return true;
+}
+
+/** Keep the full profile in one event so replay never depends on a running Computer. */
+export const toolsetChangedDataSchema = z.strictObject({
+  profileId: id,
+  imageDigest: imageDigestSchema,
+  codexVersion: codexVersionSchema,
+  builtInTools: nonEmpty.refine(hasUniqueTools, 'each built-in tool may be listed once'),
+  inventoryDigest: digestSchema,
+  publishedBy: id,
+});
