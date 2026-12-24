@@ -10,6 +10,10 @@ with them. The website can show a logo without contacting a third party.
 
 ## Main files
 
+The build collects icons from [Google](google/README.md), [Microsoft](microsoft/README.md),
+[Odoo](odoo/README.md) and [collaboration tools](collaboration/README.md).
+All three licence and copyright notices stay beside this guide.
+
 - [Odoo](https://github.com/odoo/odoo/tree/fc8fcfdbcbb29485f7f85cf0e62ca074e96a4f9b/addons)
   supplies the application icon from `web/static/img/odoo-icon.svg`. The Sales
   and Accounting icons come from `static/description/icon.svg` in `sale` and
@@ -22,9 +26,11 @@ with them. The website can show a logo without contacting a third party.
 
 ## How it connects
 
-The [app catalogue](../../state/tools/featured-apps.ts) maps a recognised
+The [app catalogue](../../state/tools/register/featured-apps.ts) maps a recognised
 name to a filename. The logo component shows the first letter when there is
-no match. The [public files](../README.md) are copied by the website build.
+no match. The [build](../../angular.json) publishes each icon once at
+`/app-logos/<name>.svg`. A new source folder also needs an entry in the build
+to keep the existing public addresses. Keep every filename unique across folders.
 
 ## How to run or test it
 
