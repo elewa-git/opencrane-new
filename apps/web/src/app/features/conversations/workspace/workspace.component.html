@@ -167,7 +167,7 @@
             [class.agent-turn]="turn.author === authors.Assistant"
             [class.file-turn]="hasScreenshotFile(turn.files, fileView.screenshots()) || !!turn.screenshotRejected"
             [class.unroll]="turn.author === authors.Assistant && !!turn.text"
-            [class.highlighted]="isHighlighted(turn.tools)"
+            [class.highlighted]="activityPanel.isHighlighted(turn.tools)"
             [attr.aria-label]="turnLabel(turn.author)">
             @if (turn.author !== authors.You) { <span class="avatar" [class.agent]="turn.author === authors.Assistant" aria-hidden="true"><oc-icon [name]="turn.author === authors.Assistant ? 'agent' : 'open'" /></span> }
             <div class="message-content">
@@ -497,11 +497,11 @@
     @if (!chat.denied()) {
       <oc-hinge-drawer [open]="true" [title]="details.record.label"
         [description]="toolKind(details.record)" backLabel="Back to conversation"
-        [returnFocusTo]="details.opener" (closed)="closeToolDetails()">
-        @if (nativeDetailState() === 'loading') {
+        [returnFocusTo]="toolOpener" (closed)="closeToolDetails()">
+        @if (nativeDetailState() === readState.Loading) {
           <p class="native-detail-status" role="status">Checking saved details…</p>
         }
-        @if (nativeDetailState() === 'failed') {
+        @if (nativeDetailState() === readState.Failed) {
           <p class="native-detail-status" role="status">
             Saved details could not be refreshed. The recorded summary is still shown.
           </p>
@@ -718,13 +718,13 @@
       <section class="panel-section" role="tabpanel" aria-label="Activity">
         @for (tool of activity(); track tool.id) {
           <button type="button" class="activity-row" (click)="showActivity(tool)"
-            [attr.aria-expanded]="tool.preview ? activityExpanded(expandedActivity(), chat.selected(), tool.id) : null">
+            [attr.aria-expanded]="tool.preview ? activityPanel.isExpanded(tool.id) : null">
             <time>{{ time(tool.time) }}</time>
             <span>{{ tool.label }}<small>{{ tool.detail }}</small></span>
             <oc-icon class="state-mark" [attr.data-state]="tool.failed ? 'failed' : 'done'"
               [name]="tool.failed ? 'failed' : 'done'" />
           </button>
-          @if (tool.preview && activityExpanded(expandedActivity(), chat.selected(), tool.id)) {
+          @if (tool.preview && activityPanel.isExpanded(tool.id)) {
             <div class="activity-preview">
               <code>{{ tool.preview }}</code>
               <button type="button" (click)="jumpToTool(tool.id)">View in transcript</button>

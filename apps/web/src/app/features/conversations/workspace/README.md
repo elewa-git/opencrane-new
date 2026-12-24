@@ -62,7 +62,9 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Shared assistant picker](../shared/README.md), [recovery](recovery-notice.component.ts) and [Memory notices](memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
 The [activity panel](../../../../../state/conversations/activity-panel.store.ts) tracks the expanded action for this
-session. The [usage button](usage-toggle.component.ts) opens the selected
+session. The workspace keeps the original button for focus. The panel only
+uses the latest detail check while that request is still open.
+The [usage button](usage-toggle.component.ts) opens the selected
 plan or budget. The [recovery options](usage-recovery.component.ts) show
 which plan changes the member can make.
 

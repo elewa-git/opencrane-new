@@ -41,7 +41,9 @@ Leaving and reopening the same conversation still starts a new visit.
 
 [Stop](chat-session-stop.ts) checks the original command after a lost reply.
 The [activity panel](activity-panel.store.ts) keeps an expanded action with its
-conversation, even when another session uses the same tool id.
+conversation, even when another session uses the same tool id. It follows
+the [selected request](workspace.types.ts) through a history refresh. A late
+reply cannot replace a newer check or reopen a dismissed request.
 [Tool announcements](chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.
 

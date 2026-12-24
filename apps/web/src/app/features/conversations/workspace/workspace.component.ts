@@ -15,7 +15,8 @@ import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-not
 import { ConversationFileCardComponent } from '../../files/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './tool-activity-line.component';
-import { activityExpanded, nextExpandedActivity, turnTools } from '../../../../../state/conversations/activity-panel.store';
+import { ActivityPanelStore } from '../../../../../state/conversations/activity-panel.store';
+import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery-notice.component';
 import { MemoryFreeNoticeComponent } from './memory-free-notice.component';
 import { MemoryPanelComponent } from '../../memory/memory-panel.component';
@@ -40,7 +41,7 @@ import { PayingGroupName } from '../../../../../state/conversations/paying-group
 import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace-files.store';
 import {
-  budgetStoppedTurnIds, findToolRecord, hasHighlightedTool, isAgentTurn,
+  budgetStoppedTurnIds, isAgentTurn,
   toolKind as getToolKind, turnContent, turnOutcome, turnStatusIcon,
 } from '../../../../../state/conversations/chat-state';
 import { TurnAuthor, type ToolActivityRecord } from '../../../../../state/conversations/chat-state.types';
@@ -85,7 +86,8 @@ import { fileUrl } from '../../../../../state/files/file-url';
     '(window:resize)': 'resized()',
   },
 })
-export class WorkspaceComponent implements OnInit {
+export class WorkspaceComponent implements OnInit
+{
   protected readonly chat = inject(ChatSession);
   protected readonly usage = inject(AiUsage);
   protected readonly isOwnerOrAdmin = isOwnerOrAdmin;
@@ -103,12 +105,9 @@ export class WorkspaceComponent implements OnInit {
   protected readonly rail = signal(false);
   protected readonly panelTab = signal<'files' | 'activity' | 'memory'>('files');
   protected readonly approvalWaiting = signal(false);
-  protected readonly activity = computed(() => {
-    const tools = this.chat.turns().flatMap(turnTools);
-    return tools.reverse();
-  });
-  protected readonly expandedActivity = signal('');
-  protected readonly activityExpanded = activityExpanded;
+  protected readonly activityPanel = new ActivityPanelStore(this.chat);
+  protected readonly activity = this.activityPanel.activity;
+  protected readonly readState = ReadState;
   protected readonly toolKind = getToolKind;
   protected readonly desktop = signal(globalThis.innerWidth >= 1100);
   private readonly panel = signal<boolean | undefined>(undefined);
@@ -119,12 +118,9 @@ export class WorkspaceComponent implements OnInit {
     findSessions.bind(null, this.chat.conversations, this.search));
   protected readonly transcriptElement = viewChild<ElementRef<HTMLElement>>('transcript');
   private olderScroll: { height: number; top: number; conversationId: string } | undefined;
-  protected readonly toolDetails = signal<{
-    record: ToolActivityRecord;
-    opener: HTMLElement;
-  } | undefined>(undefined);
-  protected readonly nativeDetailState = signal<'ready' | 'loading' | 'failed'>('ready');
-  protected readonly highlightedToolId = signal('');
+  protected readonly toolDetails = this.activityPanel.details;
+  protected readonly nativeDetailState = this.activityPanel.detailState;
+  protected toolOpener: HTMLElement | undefined;
   protected readonly panelOverlay = signal(false);
   protected readonly searchDialog = viewChild<ElementRef<HTMLDialogElement>>('searchDialog');
   protected readonly authors = TurnAuthor;
@@ -152,7 +148,6 @@ export class WorkspaceComponent implements OnInit {
   private readonly unavailableLink = viewChild<ElementRef<HTMLElement>>('unavailableLink');
   private focusAccess = false;
   private focusedUnavailable = false;
-  private nativeDetailGeneration = 0;
   /** Track selections, access and focus changes for the lifetime of this workspace. */
   constructor() {
     effect(this.rememberRecoveryFocus.bind(this));
@@ -268,8 +263,7 @@ export class WorkspaceComponent implements OnInit {
       this.jumpToTool(tool.id);
       return;
     }
-    const next = nextExpandedActivity(this.expandedActivity(), this.chat.selected(), tool.id);
-    this.expandedActivity.set(next);
+    this.activityPanel.toggle(tool.id);
   }
   /** Return focus to the requested tool when the phone drawer finishes closing. */
   protected sessionPanelClosed(): void {
@@ -280,7 +274,7 @@ export class WorkspaceComponent implements OnInit {
   }
   /** Highlight a tool action and bring its button into view. */
   private focusTool(id: string): void {
-    this.highlightedToolId.set(id);
+    this.activityPanel.highlight(id);
     const target = document.getElementById('tool-' + id);
     if (!(target instanceof HTMLButtonElement)) return;
     target.scrollIntoView({ block: 'center' });
@@ -290,54 +284,37 @@ export class WorkspaceComponent implements OnInit {
   protected clearToolHighlight(event: MouseEvent): void {
     const target = event.target;
     if (target instanceof Element && target.closest('.tool-line, .activity-row')) return;
-    this.highlightedToolId.set('');
+    this.activityPanel.clearHighlight();
   }
-  /** Check whether a group of actions contains the one selected in Activity. */
-  protected isHighlighted(tools: ToolActivityRecord[]): boolean {
-    return hasHighlightedTool(tools, this.highlightedToolId());
-  }
-  /** Open a native tool request and refresh its saved details for this visit. */
-  protected openToolDetails(record: ToolActivityRecord, opener: HTMLElement): void {
-    if (!record.nativeRequestId) {
+  /** Only native requests use the drawer. Keep the opener here for focus restoration. */
+  protected openToolDetails(record: ToolActivityRecord, opener: HTMLElement): void
+  {
+    if (!record.nativeRequestId)
       return;
-    }
-    const generation = ++this.nativeDetailGeneration;
-    this.toolDetails.set({ record, opener });
-    this.nativeDetailState.set('loading');
-    void this.refreshNativeDetails(record.id, generation);
+    this.toolOpener = opener;
+    this.activityPanel.open(record);
   }
-  /** Invalidate outstanding detail reads when the dialog closes. */
-  protected closeToolDetails(): void {
-    this.nativeDetailGeneration += 1;
-    this.toolDetails.set(undefined);
-    this.nativeDetailState.set('ready');
+
+  /** Release the opener when the drawer closes. */
+  protected closeToolDetails(): void
+  {
+    this.activityPanel.close();
+    this.toolOpener = undefined;
   }
-  /** Apply a late result only to the same open tool, conversation and visit. */
-  private async refreshNativeDetails(recordId: string, generation: number): Promise<void> {
-    const conversationId = this.chat.selected();
-    const refreshed = await this.chat.refresh();
-    if (generation !== this.nativeDetailGeneration) return;
-    if (this.chat.denied() || this.chat.selected() !== conversationId) return;
-    if (this.toolDetails()?.record.id !== recordId) return;
-    this.nativeDetailState.set(refreshed ? 'ready' : 'failed');
-  }
+
   /** Display the saved tool time in UTC. */
   protected toolTime(record: ToolActivityRecord): string {
     return utcDateTime(record.time);
   }
-  /** Follow changes to the open request and close it when it leaves the transcript. */
-  private followOpenToolDetails(): void {
-    const details = this.toolDetails();
-    if (!details) return;
-    const currentRecord = findToolRecord(this.activity(), details.record.id);
-    if (currentRecord === details.record) return;
-    if (currentRecord) {
-      this.toolDetails.set({ ...details, record: currentRecord });
+  /** Return to the transcript if the saved request has disappeared. */
+  private followOpenToolDetails(): void
+  {
+    if (!this.activityPanel.requestDisappeared())
       return;
-    }
-    this.toolDetails.set(undefined);
+    this.toolOpener = undefined;
     requestAnimationFrame(this.focusTranscript.bind(this));
   }
+
   /** Restore keyboard focus when the selected action disappears. */
   private focusTranscript(): void {
     this.transcriptElement()?.nativeElement.focus();
@@ -384,9 +361,8 @@ export class WorkspaceComponent implements OnInit {
     if (accessWasRevoked) {
       this.focusAccess = true;
       this.search.set('');
-      this.toolDetails.set(undefined);
-      this.nativeDetailState.set('ready');
-      this.highlightedToolId.set('');
+      this.activityPanel.clearAccess();
+      this.toolOpener = undefined;
       this.approvalWaiting.set(false);
       this.panelOverlay.set(false);
       this.rail.set(false);
