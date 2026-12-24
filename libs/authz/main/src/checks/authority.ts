@@ -1,10 +1,14 @@
+/** @file Check access at the relevant stream positions and refuse stale writes or turn starts. */
 import { rememberWriteCheckMs } from '@opencrane/events/memory-recall';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { grantStream, memberAuthorisation } from '../members.ts';
-import type { Binding } from '../client.ts';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
 import { data } from '@opencrane/events-envelope/fields';
+
+import { grantStream, memberAuthorisation } from '../members.ts';
+import type { Binding } from '../client.ts';
 import { memberStateTypes } from './member-state-types.ts';
 import {
   authorityTeams,
@@ -519,9 +523,9 @@ function unrelatedDecisionEvent(event: EventEnvelope, requesterId: string,
   if (event.subject.startsWith('mcp-') && event.type === 'mcp.dispatch_admitted') {
     return true;
   }
-  if (event.type === 'grant.given' || event.type === 'grant.revoked') {
+  if (event.type === GrantEventType.Given || event.type === GrantEventType.Revoked) {
     // Refuse team grant changes because they may alter this person's access.
-    return fields['granteeKind'] !== 'team' && !matchesGrantKind(fields, grantees);
+    return fields['granteeKind'] !== GranteeKind.Team && !matchesGrantKind(fields, grantees);
   }
   if (event.subject.startsWith('ownership-')) {
     const changesOwner = ['ownership.transferred', 'ownership.stepped_down'].includes(event.type);
