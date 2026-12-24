@@ -7,7 +7,7 @@
   @for (row of store.rows(); track row.toolName) {
     <div class="choice">
       <div class="tool-name">{{ row.toolName }}
-        <span>Current choice: {{ row.mode ?? defaultMode }}</span>
+        <span>Current choice: {{ row.mode ?? inheritedLabel }}</span>
       </div>
       <div class="buttons" role="group" [attr.aria-label]="row.toolName">
         <button type="button" [attr.aria-pressed]="row.mode === ToolMode.ask" [disabled]="store.saving()"

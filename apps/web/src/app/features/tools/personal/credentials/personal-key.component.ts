@@ -80,7 +80,10 @@ export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges
   /** Leave the key out of signals and browser storage. */
   private readInput(): string
   {
-    return this.keyInput()?.nativeElement.value ?? '';
+    const field = this.keyInput();
+    if (!field)
+      return '';
+    return field.nativeElement.value;
   }
 
   /** Keep the key out of the page after submission or loss of access. */
@@ -100,12 +103,14 @@ export class PersonalKeyComponent implements OnInit, OnDestroy, OnChanges
   /** Ignore a field that disappeared while waiting for the next frame. */
   private focusKey(): void
   {
-    this.keyInput()?.nativeElement.focus();
+    const field = this.keyInput()?.nativeElement;
+    field?.focus();
   }
 
   /** Read out the verification result before the person chooses the account. */
   private focusStatus(): void
   {
-    this.status()?.nativeElement.focus();
+    const status = this.status()?.nativeElement;
+    status?.focus();
   }
 }

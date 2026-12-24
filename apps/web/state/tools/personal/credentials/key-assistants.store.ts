@@ -315,7 +315,7 @@ export class KeyAssistantsStore
       this.clearPending();
       await this.load();
     } catch (error) {
-      reportFailure(error instanceof Error ? error : undefined, ToolRequest.Status);
+      reportFailure(error instanceof Error ? error : undefined, ToolRequest.CheckResult);
       this.messageValue.set('Still unknown. Check the original change again later.');
     } finally {
       this.busyValue.set(false);

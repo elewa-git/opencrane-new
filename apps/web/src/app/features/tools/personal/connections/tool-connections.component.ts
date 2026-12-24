@@ -70,15 +70,18 @@ export class ToolConnectionsComponent implements OnInit, OnDestroy
     {
       return;
     }
-    this.review()?.nativeElement.showModal();
-    this.reviewHeading()?.nativeElement.focus();
+    const dialog = this.review()?.nativeElement;
+    dialog?.showModal();
+    const heading = this.reviewHeading()?.nativeElement;
+    heading?.focus();
   }
 
   /** Restore the button that opened the warning when the member cancels. */
   protected cancelReview(): void
   {
     this.closeReview();
-    this.reviewOpener()?.nativeElement.focus();
+    const opener = this.reviewOpener()?.nativeElement;
+    opener?.focus();
   }
 
   /** Close an open dialog after confirmation, cancellation or loss of access. */

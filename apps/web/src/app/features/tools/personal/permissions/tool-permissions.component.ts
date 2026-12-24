@@ -17,7 +17,7 @@ export class ToolPermissionsComponent implements OnInit
 
   /** Identify the integration whose personal permissions to display. */
   readonly serverId = input.required<string>();
-  protected readonly defaultMode = 'Organisation default';
+  protected readonly inheritedLabel = 'Organisation default';
   protected readonly store = new ToolPermissionsStore(this.serverId);
 
   /** Read the saved modes when the member opens a tool’s permissions. */

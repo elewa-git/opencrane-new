@@ -7,7 +7,7 @@ export const ToolRequest = {
   /** Submit one change to the server. */
   Save: 'save',
   /** Check the original command after a missing reply. */
-  Status: 'status',
+  CheckResult: 'status',
 } as const;
 
 /** Limit operation names to those used by tool requests. */
