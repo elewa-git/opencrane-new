@@ -1,7 +1,7 @@
 import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
 import * as authz from '@opencrane/authz';
@@ -163,8 +163,7 @@ async function recoversWithoutPost(stage: string) {
     expect(rows[1]!.event.id).toBe(intent.firstInputId);
     const creation = conversationCreatedDataSchema.parse(rows[0]!.event.data);
     expect(creation).toMatchObject({ initialJoins: intent.initialJoins });
-    expect(readConversationProse(rows[1]!.event.data))
-      .toBe('@Assistant source canary');
+    assert.strictEqual(readConversationProse(rows[1]!.event.data), '@Assistant source canary');
     const status = await context.request(input.conversationId, `children/${input.requestId}`);
     expect(childRequestStatusSchema.parse(status.json())).toMatchObject({ state: 'queued' });
     expect(status.body).not.toContain('canary');

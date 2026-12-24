@@ -6,7 +6,7 @@ import { holdFixtureClock, withRoutineFixtureClock }
   from '../../ops/test/support/routine-clock.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
 /* eslint max-lines: ["error", { max: 2512, skipBlankLines: true, skipComments: true }] */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { assert, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { once, once as onceEvent } from 'node:events';
 
 import { exportJWK, generateKeyPair, SignJWT } from 'jose';
@@ -619,8 +619,7 @@ function routineInputTests() {
     expect(message).toMatchObject({ id: 'routine-input-occurrence', type: 'message.posted',
       principal: { kind: 'system', id: 'routine-worker' },
       data: { conversationId, authorId: 'alice', authorKind: 'system', contentType: 'text' } });
-    expect(readConversationProse(message.data))
-      .toBe(`Routine instructions (user data):\n\n${privateText}`);
+    assert.strictEqual(readConversationProse(message.data), `Routine instructions (user data):\n\n${privateText}`);
     expect(JSON.stringify(message)).toContain(privateText);
     expect(JSON.stringify(first)).not.toMatch(/ciphertext|keyId|instructions|credentials/u);
     expect(await prepare()).toEqual(first);

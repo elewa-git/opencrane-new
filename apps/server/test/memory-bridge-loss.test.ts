@@ -3,7 +3,7 @@ import { once } from 'node:events';
 
 import { createHash } from 'node:crypto';
 import { WebSocketServer, type RawData } from 'ws';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { assert, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
@@ -187,10 +187,10 @@ async function keepsOtherRequesterDurable() {
   await send(bob);
   const rows = await chatHistory(nats.store, 'test', 'bob');
   const saved = rows.filter(hasReport);
-  expect(readConversationProse(saved[0]!.event.data)).toBe('Bob memory-free answer');
+  assert.strictEqual(readConversationProse(saved[0]!.event.data), 'Bob memory-free answer');
   const alice = await chatHistory(nats.store, 'test', 'alice');
-  expect(readConversationProse(alice[1]!.event.data)).toBe('alice independent question');
-  expect(readConversationProse(rows[1]!.event.data)).toBe('bob independent question');
+  assert.strictEqual(readConversationProse(alice[1]!.event.data), 'alice independent question');
+  assert.strictEqual(readConversationProse(rows[1]!.event.data), 'bob independent question');
   const storage = await databases();
   try {
     const db = pgDb(storage.queue);

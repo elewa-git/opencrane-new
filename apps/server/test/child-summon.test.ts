@@ -16,7 +16,7 @@ import { until } from '@opencrane/authz/testing';
 import { childRequests, listConversations } from '@opencrane/projections';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { processConversation, assistantSnapshot } from '../src/chat/bridge-conversation.ts';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { summonFixture } from './support/child-summon.ts';
@@ -133,8 +133,7 @@ async function recoversWithContext(stage: string) {
   const rows = await chatHistory(context.nats.store, 'test', saved.childConversationId);
   expect(rows).toHaveLength(2);
   expect(rows.slice(0, existing.length)).toEqual(existing);
-  expect(readConversationProse(rows[1]!.event.data))
-    .toBe('@Assistant source canary');
+  assert.strictEqual(readConversationProse(rows[1]!.event.data), '@Assistant source canary');
   const beforeRetry = await context.nats.store.head();
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 600_001);
   expect((await context.request(input.conversationId, 'children', start)).json())

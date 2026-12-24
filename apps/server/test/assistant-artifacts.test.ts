@@ -1,7 +1,7 @@
 import { buffer } from 'node:stream/consumers';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
@@ -182,7 +182,7 @@ async function savesPersonalMemoryReports() {
     function isFileCard(row: typeof rows[number]) {
       return row.event.type === 'agent.file_changed';
     }
-    expect(readConversationProse(rows.find(isReply)!.event.data)).toBe(reply.text);
+    assert.strictEqual(readConversationProse(rows.find(isReply)!.event.data), reply.text);
     expect(rows.find(isCommand)!.event.data).toMatchObject({
       commandDigest: command.commandDigest, exitCode: 0 });
     expect(rows.filter(isFile)).toHaveLength(1);

@@ -1,7 +1,7 @@
 import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { event, natsFixture } from '@opencrane/event-store/testing';
@@ -139,7 +139,7 @@ async function copiesAfterReceipt() {
     source: 'opencrane-server', principal: { kind: 'human', id: 'alice' },
     data: { authorId: 'alice', authorKind: 'human', contentType: 'markdown' } });
   expect(first.event.data).not.toHaveProperty('executionMode');
-  expect(readConversationProse(first.event.data)).toBe(sourceText);
+  assert.strictEqual(readConversationProse(first.event.data), sourceText);
   expect(await chatHistory(nats.store, 'test', data.childConversationId)).toEqual([creation, first]);
   expect(await chatHistory(nats.store, 'test', input.conversationId)).toEqual(parentBefore);
   expect(JSON.stringify(first)).not.toMatch(/canary/u);
