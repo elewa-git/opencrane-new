@@ -448,16 +448,16 @@ class ImageLayerTests(unittest.TestCase):
             "/opt/native/node_modules/@openai/codex/bin/codex.js",
         )
         computer_paths = {path for path in self.paths if path.startswith("app/apps/computer/")}
-        expected = {"app/apps/computer/src"}
+        expected = {"app/apps/computer/src", "app/apps/computer/src/codex"}
         for name in NATIVE_HELPERS:
-            expected.add("app/apps/computer/src/" + name)
+            expected.add("app/apps/computer/src/codex/" + name)
         expected.add("app/apps/computer/src/prompts")
         for name in NATIVE_PROMPTS:
             expected.add("app/apps/computer/src/prompts/" + name)
         self.assertEqual(computer_paths, expected)
         for name in NATIVE_HELPERS:
-            path = "app/apps/computer/src/" + name
-            source = Path("apps/computer/src", name).read_text()
+            path = "app/apps/computer/src/codex/" + name
+            source = Path("apps/computer/src/codex", name).read_text()
             self.assertEqual(self.sources[path[4:]], source)
         private_files = (
             path for path in self.paths
