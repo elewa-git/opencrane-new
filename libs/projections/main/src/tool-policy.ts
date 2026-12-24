@@ -185,8 +185,8 @@ function applyConfigurationObservation(state: ToolPolicy, event: EventEnvelope,
   return observed;
 }
 
+/** Keep a failed start blocked until a new discovery confirms the server is safe to use. */
 function applyRejection(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy {
-  // Keep rejection through review until a checked discovery validates this server again.
   const refusal = startupRefusalSchema.safeParse(data['reason']);
   if (refusal.success) {
     return { ...state, rejected: true, startupReviewRequired: true };
@@ -234,6 +234,7 @@ function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
   return tools?.map(blockTool) ?? null;
 }
 
+/** Ask for review when a hosted server has installation settings or uses credentials at startup. */
 function requiresStartupReview(data: Record<string, unknown>) {
   const contract = hostedCredentialContractSchema.safeParse(data['credentialContract']);
   return data['kind'] === 'hosted' && (data['installation'] !== undefined ||
