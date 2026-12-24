@@ -1,28 +1,58 @@
 /** @file Check the tool inventory against the pinned local vulnerability database. */
-import { sha256Hex as hash } from '@opencrane/events/digest';
 import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { z } from 'zod';
+
+import { sha256Hex as hash } from '@opencrane/events/digest';
 import {
   type HostedImagePlatform,
   hostedImagePlatformSchema,
 } from '@opencrane/events-tools-registration/platform';
-import type { hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { type hostedImageCheckedSchema, HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
 import {
-  digest, maximumLayers, maximumScannerOutputBytes, scannerTimeoutMs, syftVersion,
+  blobPrefix, digest, maximumLayers, maximumScannerOutputBytes, scannerTimeoutMs, syftVersion,
 } from '@opencrane/tools-images-contracts/settings';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 
 const execute = promisify(execFile);
 const pinnedBinaryDigest = 'bd511334178bc3002eb9eb58880f89e01e35f7fed7cfbe671171127a8afa3596';
-const day = 86_400_000;
-const refused = { verdict: 'unavailable', reasonCode: 'vulnerability_scan_unavailable' } as const;
+const databaseLifetimeMs = 86_400_000;
+const scanDeadlineMs = 180_000;
+const maximumArchiveBytes = 512 * 1024 * 1024;
+const maximumPackages = 50_000;
+const scanUnavailable = 'vulnerability_scan_unavailable';
+const scanRefused = 'vulnerability_refused';
+const refused = { verdict: HostedImageVerdict.Unavailable, reasonCode: scanUnavailable } as const;
+const grypeName = 'grype';
+const grypeVersion = '0.121.0';
+const syftName = 'syft';
+const imageSource = 'image';
+const linux = 'linux';
+const imageArchitecture = {
+  /** Identify the 64-bit x86 packages reported by Syft. */
+  Amd64: 'amd64',
+  /** Identify the 64-bit Arm packages reported by Syft. */
+  Arm64: 'arm64',
+} as const;
+const severity = {
+  /** Keep informational findings in the report. */
+  Negligible: 'Negligible',
+  /** Allow a low severity finding. */
+  Low: 'Low',
+  /** Allow a medium severity finding. */
+  Medium: 'Medium',
+  /** Refuse the image for a high severity finding. */
+  High: 'High',
+  /** Refuse the image for a critical finding. */
+  Critical: 'Critical',
+} as const;
 
 type ImageChecks = z.output<typeof hostedImageCheckedSchema>['checks'];
 type VulnerabilityReceipt = ImageChecks['vulnerability'];
@@ -54,61 +84,85 @@ type ScanOutcome = {
   evidence?: ScanEvidence;
   receipt?: VulnerabilityReceipt;
 };
-type Object = Record<string, unknown>;
-const objectSchema = z.record(z.string(), z.unknown());
-const artifactSchema = z.object({ id: z.string().min(1), name: z.string().min(1),
-  version: z.string().min(1), type: z.string().min(1),
-  locations: z.array(z.object({ layerID: z.string() })).min(1) });
-const sourceSchema = z.object({ type: z.literal('image'), metadata: z.object({
-  manifestDigest: z.string(), os: z.literal('linux'),
-  architecture: z.enum(['amd64', 'arm64']),
-  layers: z.array(z.object({ digest: z.string() })).min(1).max(maximumLayers),
-}) });
-const reportSourceSchema = z.object({ type: z.literal('image'),
-  target: sourceSchema.shape.metadata });
+
+const text = z.string();
+const requiredText = text.min(1);
+const locations = z.array(z.object({ layerID: text }));
+const artifactSchema = z.object({
+  id: requiredText,
+  name: requiredText,
+  version: requiredText,
+  type: requiredText,
+  locations: locations.min(1),
+});
+const layers = z.array(z.object({ digest: text }));
+const requiredLayers = layers.min(1);
+const metadataSchema = z.object({
+  manifestDigest: text,
+  os: z.literal(linux),
+  architecture: z.enum(imageArchitecture),
+  layers: requiredLayers.max(maximumLayers),
+});
+const image = z.literal(imageSource);
+const packages = z.array(artifactSchema);
+const requiredPackages = packages.min(1);
+const inventorySchema = z.object({
+  descriptor: z.object({ name: z.literal(syftName), version: z.literal(syftVersion) }),
+  source: z.object({ type: image, metadata: metadataSchema }),
+  artifacts: requiredPackages.max(maximumPackages),
+});
+const databaseSchema = z.object({ built: text, schemaVersion: requiredText });
+const importedDatabase = databaseSchema.extend({ valid: z.literal(true) });
+const findingSchema = z.object({
+  artifact: z.object({ id: text }),
+  vulnerability: z.object({ id: requiredText, severity: messageJsonSchema }),
+});
+const extraFindings = z.array(messageJsonSchema);
 const reportSchema = z.object({
-  matches: z.array(z.unknown()),
-  ignoredMatches: z.array(z.unknown()).optional(),
-  alertsByPackage: z.array(z.unknown()).optional(),
-  source: reportSourceSchema,
-  descriptor: z.object({ name: z.literal('grype'), version: z.literal('0.121.0'),
-    db: z.object({ built: z.string(), schemaVersion: z.string() }) }),
+  matches: z.array(findingSchema),
+  ignoredMatches: extraFindings.optional(),
+  alertsByPackage: extraFindings.optional(),
+  source: z.object({ type: image, target: metadataSchema }),
+  descriptor: z.object({
+    name: z.literal(grypeName),
+    version: z.literal(grypeVersion),
+    db: databaseSchema,
+  }),
 });
 
-/** Require a JSON object before reading fields from the scanner. */
-function record(value: unknown): Object {
-  return objectSchema.parse(value);
-}
-
 /** Keep future or stale dates out of the vulnerability evidence. */
-function validDate(value: unknown, now: number) {
-  if (typeof value !== 'string' ||
-      !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/u.test(value)) {
+function validDate(value: string, now: number)
+{
+  if (!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/u.test(value)) {
     throw new Error();
   }
   const time = Date.parse(value);
-  if (!Number.isFinite(time) || time > now || now - time >= day) throw new Error();
+  if (!Number.isFinite(time) || time > now || now - time >= databaseLifetimeMs)
+    throw new Error();
   return time;
 }
 
 /** Identify the expected packages and image layers in the inventory. */
-function packagesIn(input: Input) {
+function packagesIn(input: Input)
+{
   const { sbom, packageCount, imageDigest, platform } = input;
-  const document = record(JSON.parse(sbom.toString('utf8')));
-  const descriptor = record(document['descriptor']);
-  if (descriptor['name'] !== 'syft' || descriptor['version'] !== syftVersion) throw new Error();
-  const source = sourceSchema.parse(document['source']);
-  if (source.metadata.manifestDigest !== `sha256:${imageDigest}` ||
-      `${source.metadata.os}/${source.metadata.architecture}` !== platform) throw new Error();
+  const inventory = inventorySchema.parse(JSON.parse(sbom.toString('utf8')));
+  const { source, artifacts } = inventory;
+  if (source.metadata.manifestDigest !== blobPrefix + imageDigest ||
+      `${source.metadata.os}/${source.metadata.architecture}` !== platform)
+    throw new Error();
   const layerDigests = new Set<string>();
-  for (const layer of source.metadata.layers) layerDigests.add(layer.digest);
-  const artifacts = z.array(artifactSchema).min(1).max(50_000).parse(document['artifacts']);
-  if (artifacts.length !== packageCount) throw new Error();
+  for (const layer of source.metadata.layers)
+    layerDigests.add(layer.digest);
+  if (artifacts.length !== packageCount)
+    throw new Error();
   const identifiers = new Set<string>();
   for (const artifact of artifacts) {
-    if (identifiers.has(artifact.id)) throw new Error();
+    if (identifiers.has(artifact.id))
+      throw new Error();
     for (const location of artifact.locations) {
-      if (!layerDigests.has(location.layerID)) throw new Error();
+      if (!layerDigests.has(location.layerID))
+        throw new Error();
     }
     identifiers.add(artifact.id);
   }
@@ -116,30 +170,38 @@ function packagesIn(input: Input) {
 }
 
 /** Check that the finding refers to a known package before using its severity. */
-function findingSeverity(value: unknown, identifiers: Set<string>) {
-  const finding = record(value);
-  const artifact = record(finding['artifact']);
-  const vulnerability = record(finding['vulnerability']);
-  if (typeof artifact['id'] !== 'string' || !identifiers.has(artifact['id']) ||
-      typeof vulnerability['id'] !== 'string' || !vulnerability['id']) throw new Error();
-  if (vulnerability['severity'] === 'High' || vulnerability['severity'] === 'Critical') return true;
-  if (!['Negligible', 'Low', 'Medium'].includes(String(vulnerability['severity']))) throw new Error();
+function findingSeverity(finding: z.output<typeof findingSchema>, identifiers: Set<string>)
+{
+  if (!identifiers.has(finding.artifact.id))
+    throw new Error();
+  let level = finding.vulnerability.severity;
+  if (level === severity.High || level === severity.Critical)
+    return true;
+
+  // Earlier reports also allowed a single advisory label inside arrays.
+  // Keep that conversion limited to non-blocking severity labels.
+  while (Array.isArray(level) && level.length === 1)
+    level = level[0]!;
+  if (level !== severity.Negligible && level !== severity.Low && level !== severity.Medium)
+    throw new Error();
   return false;
 }
 
 /** Match the scan to the inventory and check each finding for a blocking severity. */
-function inspectReport(bytes: string, status: Object,
-  sourceMetadata: z.infer<typeof sourceSchema>['metadata'], identifiers: Set<string>) {
+function inspectReport(bytes: string, status: z.output<typeof databaseSchema>,
+  sourceMetadata: z.output<typeof metadataSchema>, identifiers: Set<string>)
+{
   const report = reportSchema.parse(JSON.parse(bytes));
   const target = report.source.target;
-  if (report.descriptor.db.built !== status['built'] ||
-      report.descriptor.db.schemaVersion !== status['schemaVersion'] ||
+  if (report.descriptor.db.built !== status.built ||
+      report.descriptor.db.schemaVersion !== status.schemaVersion ||
       target.manifestDigest !== sourceMetadata.manifestDigest ||
       target.os !== sourceMetadata.os ||
       target.architecture !== sourceMetadata.architecture ||
       target.layers.length !== sourceMetadata.layers.length ||
       report.ignoredMatches?.length ||
-      report.alertsByPackage?.length) throw new Error();
+      report.alertsByPackage?.length)
+    throw new Error();
   for (let index = 0; index < target.layers.length; index += 1) {
     if (target.layers[index]!.digest !== sourceMetadata.layers[index]!.digest) {
       throw new Error();
@@ -147,7 +209,8 @@ function inspectReport(bytes: string, status: Object,
   }
   let blocked = false;
   for (const value of report.matches) {
-    if (findingSeverity(value, identifiers)) blocked = true;
+    if (findingSeverity(value, identifiers))
+      blocked = true;
   }
   return { blocked, findingCount: report.matches.length };
 }
@@ -165,7 +228,8 @@ function validateInput(input: Input, settings: Settings)
 
 /** Refuse a result if the caller changed the inventory or settings during the scan. */
 function checkedValuesUnchanged(input: Input, settings: Settings,
-  checkedInput: Input, checkedSettings: Settings) {
+  checkedInput: Input, checkedSettings: Settings)
+{
   return input.imageDigest === checkedInput.imageDigest &&
     input.sbomDigest === checkedInput.sbomDigest &&
     input.platform === checkedInput.platform &&
@@ -177,18 +241,23 @@ function checkedValuesUnchanged(input: Input, settings: Settings,
 }
 
 /** Check the Grype release and database archive against their expected digests. */
-async function loadPinnedAssets(settings: Settings) {
+async function loadPinnedAssets(settings: Settings)
+{
   const binary = await readFile(settings.binaryPath);
-  if (hash(binary) !== pinnedBinaryDigest) throw new Error();
+  if (hash(binary) !== pinnedBinaryDigest)
+    throw new Error();
   const archiveStats = await stat(settings.databasePath);
-  if (!archiveStats.isFile() || archiveStats.size > 512 * 1024 * 1024) throw new Error();
+  if (!archiveStats.isFile() || archiveStats.size > maximumArchiveBytes)
+    throw new Error();
   const archive = await readFile(settings.databasePath);
-  if (hash(archive) !== settings.databaseDigest) throw new Error();
+  if (hash(archive) !== settings.databaseDigest)
+    throw new Error();
   return { binary, archive };
 }
 
 /** Write private copies of the verified scanner, database and package inventory. */
-async function stage(directory: string, binary: Buffer, archive: Buffer, sbom: Buffer) {
+async function stage(directory: string, binary: Buffer, archive: Buffer, sbom: Buffer)
+{
   const binaryPath = join(directory, 'grype');
   const archivePath = join(directory, 'database.tar.gz');
   const sbomPath = join(directory, 'sbom.json');
@@ -202,7 +271,8 @@ async function stage(directory: string, binary: Buffer, archive: Buffer, sbom: B
 }
 
 /** Run Grype with the private database and auto-updates turned off. */
-function scannerOptions(directory: string) {
+function scannerOptions(directory: string)
+{
   const env = { HOME: directory, TMPDIR: directory, XDG_CONFIG_HOME: directory,
     PATH: '/usr/bin:/bin', GRYPE_DB_CACHE_DIR: join(directory, 'db'),
     GRYPE_DB_AUTO_UPDATE: 'false', GRYPE_CHECK_FOR_APP_UPDATE: 'false',
@@ -211,17 +281,17 @@ function scannerOptions(directory: string) {
 }
 
 /** Check that the imported database is usable and recent enough. */
-function databaseStatus(output: string, now: number) {
-  const status = record(JSON.parse(output));
-  const databaseTime = validDate(status['built'], now);
-  if (status['valid'] !== true || typeof status['schemaVersion'] !== 'string' ||
-      !status['schemaVersion']) throw new Error();
+function databaseStatus(output: string, now: number)
+{
+  const status = importedDatabase.parse(JSON.parse(output));
+  const databaseTime = validDate(status.built, now);
   return { status, databaseTime };
 }
 
 /** Report findings only for this exact image, inventory and database. */
 export async function scanPinnedHostedSbom(input: Input, settings: Settings,
-  run: Run = execute, clock: () => number = Date.now) {
+  run: Run = execute, clock: () => number = Date.now)
+{
   let directory: string | undefined;
   let checkedInput: Input | undefined;
   let checkedSettings: Settings | undefined;
@@ -242,30 +312,32 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
       ['db', 'status', '-o', 'json', '--config', paths.configPath], options);
     const checkedAt = clock();
     const { status, databaseTime } = databaseStatus(checked.stdout, checkedAt);
-    if (checkedAt < startedAt) throw new Error();
+    if (checkedAt < startedAt)
+      throw new Error();
     const scanned = await run(paths.binaryPath,
       [`sbom:${paths.sbomPath}`, '-o', 'json', '--config', paths.configPath], options);
     const finishedAt = clock();
-    validDate(status['built'], finishedAt);
-    if (finishedAt < checkedAt || finishedAt - startedAt > 180_000) throw new Error();
+    validDate(status.built, finishedAt);
+    if (finishedAt < checkedAt || finishedAt - startedAt > scanDeadlineMs)
+      throw new Error();
     const result = inspectReport(scanned.stdout, status, sourceMetadata, identifiers);
     const evidence = { imageDigest: checkedInput.imageDigest, platform: checkedInput.platform,
       sbomDigest: checkedInput.sbomDigest, databaseDigest: checkedSettings.databaseDigest,
       databaseUpdatedAt: new Date(databaseTime).toISOString(),
-      engineVersion: '0.121.0', checkedAt: new Date(finishedAt).toISOString(),
-      expiresAt: new Date(databaseTime + day).toISOString(),
+      engineVersion: grypeVersion, checkedAt: new Date(finishedAt).toISOString(),
+      expiresAt: new Date(databaseTime + databaseLifetimeMs).toISOString(),
       reportDigest: hash(Buffer.from(scanned.stdout)), findingCount: result.findingCount,
       packageCount: checkedInput.packageCount };
     const receiptFields = { checkedAt: evidence.checkedAt, expiresAt: evidence.expiresAt,
       engineVersion: evidence.engineVersion, databaseDigest: evidence.databaseDigest,
       databaseUpdatedAt: evidence.databaseUpdatedAt, reportDigest: evidence.reportDigest };
     if (result.blocked) {
-      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: 'fail',
-        reasonCodes: ['vulnerability_refused'] };
-      outcome = { verdict: 'fail', reasonCode: 'vulnerability_refused', evidence, receipt };
+      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: HostedImageVerdict.Fail,
+        reasonCodes: [scanRefused] };
+      outcome = { verdict: HostedImageVerdict.Fail, reasonCode: scanRefused, evidence, receipt };
     } else {
-      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: 'pass' };
-      outcome = { verdict: 'pass', evidence, receipt };
+      const receipt: VulnerabilityReceipt = { ...receiptFields, verdict: HostedImageVerdict.Pass };
+      outcome = { verdict: HostedImageVerdict.Pass, evidence, receipt };
     }
   } catch {
     // Discard scanner output and paths at this boundary; they may contain private package data.
@@ -290,14 +362,16 @@ type InspectOptions = Parameters<typeof inspectHostedLicences>[3] & Settings;
 
 /** Start a vulnerability scan only after the licence checks succeed. */
 export async function inspectHostedVulnerabilities(request: PublisherRequest, trust: Partial<PublisherTrust>,
-  read: RegistryRead, options: InspectOptions, clock: () => number = Date.now) {
+  read: RegistryRead, options: InspectOptions, clock: () => number = Date.now)
+{
   /** Scan the inventory that the licence checker produced for this platform. */
-  async function checkSbom(sbom: Buffer, evidence: InventoryEvidence) {
-    if (evidence.platform !== 'linux/amd64' && evidence.platform !== 'linux/arm64') {
+  async function checkSbom(sbom: Buffer, evidence: InventoryEvidence)
+  {
+    const platform = hostedImagePlatformSchema.safeParse(evidence.platform);
+    if (!platform.success)
       return refused;
-    }
     const input: Input = { sbom, sbomDigest: evidence.sbomDigest,
-      imageDigest: evidence.imageDigest, platform: evidence.platform,
+      imageDigest: evidence.imageDigest, platform: platform.data,
       packageCount: evidence.packageCount };
     return scanPinnedHostedSbom(input, options, execute, clock);
   }

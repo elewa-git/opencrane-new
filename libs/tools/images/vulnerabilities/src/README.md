@@ -11,6 +11,9 @@ Keep the database, temporary files and report within the review limits.
 
 [hosted-vulnerabilities.ts](hosted-vulnerabilities.ts) checks the local
 Grype binary and database, runs the scanner and validates its report.
+The inventory must match the image and each finding must name a package.
+The [JSON validator](../../../../protocol/json/README.md) checks the
+extra findings that would make a report incomplete.
 
 ## How it connects
 
