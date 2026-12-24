@@ -1,5 +1,5 @@
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { registerHandler } from './registration.ts';
 
 export function memoryPrepareHandler(decisionUrl: string) {

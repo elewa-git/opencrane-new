@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PgBoss, TestClock, type Db } from 'pg-boss';
 import { scheduleNightly } from '../../../libs/handlers/main/src/queue.ts';
 import { event } from '@opencrane/event-store/testing';
-import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
 import { fixture, logger, until } from '@opencrane/handlers/testing';
