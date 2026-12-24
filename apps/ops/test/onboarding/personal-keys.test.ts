@@ -6,7 +6,7 @@ import { conversationKeys } from '@opencrane/projections';
 import { personalKeyHandler } from '@opencrane/secrets/personal';
 import { dispatcherHandlerNames } from '@opencrane/handlers';
 import { lifecycleHandlers } from '@opencrane/computers';
-import { database } from '../../../libs/projections/main/test/database.ts';
+import { database } from '@opencrane/projections/testing';
 
 async function preparesOnce() {
   const nats = await natsFixture();

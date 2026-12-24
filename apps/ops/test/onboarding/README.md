@@ -15,6 +15,8 @@ was lost. Check that the member’s answer is saved only once.
   provisioning one personal assistant with its own computer.
 - [Interrupted provisioning](assistant-choice-crash.ts) runs in a separate
   process so the test can interrupt work and inspect the saved events.
+- [Personal keys](personal-keys.test.ts) checks that a member who chose no
+  assistant still gets one private key, even after a restart.
 - [Welcome recovery](welcome-recovery.test.ts) restarts the dispatcher
   after a failed or missing job.
 
