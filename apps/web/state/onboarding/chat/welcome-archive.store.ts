@@ -4,9 +4,10 @@ import { chatListWithWelcomeSchema, type WelcomeListRow } from '@opencrane/proto
 import { welcomeArchiveReceiptSchema } from '@opencrane/protocol-agents-welcome';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
-import { ArchiveState, ConversationListStore } from './welcome-chat.types';
+import { ConversationSection } from '../../conversations/list/conversation-list.types';
+import { ArchiveState } from './welcome-chat.types';
 
-const listSections = [ConversationListStore.Recent, ConversationListStore.Archived];
+const listSections = [ConversationSection.Recent, ConversationSection.Archived];
 const welcomeRow = 'welcome';
 const listLimit = '50';
 const accessChanged = 'access_changed';

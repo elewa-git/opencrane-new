@@ -60,14 +60,6 @@ export const ChatAccess = {
   Blocked: 'blocked',
 } as const;
 
-/** Keep the selected archive view when returning to conversations. */
-export const ConversationListStore = {
-  /** Return to the active list. */
-  Recent: 'recent',
-  /** Return to completed conversations the member archived. */
-  Archived: 'archived',
-} as const;
-
 /** Use the checked chat context to choose between continuing and showing setup help. */
 export type ChatReadiness =
   | {

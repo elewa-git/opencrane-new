@@ -16,17 +16,16 @@ import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
+import { WorkspaceAddress } from '../../navigation/workspace/workspace-addresses';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 import {
-  ChatAccess, type ChatReadiness, ConversationListStore, type PendingWelcome, WelcomeRead,
+  ChatAccess, type ChatReadiness, type PendingWelcome, WelcomeRead,
   WelcomeState,
 } from './welcome-chat.types';
 
 const chatTimeoutMs = 15_000;
 const maximumCompletionChecks = 6;
 const completionDelayMs = 2_500;
-const activeListPath = '/workspace/conversations';
-const archivedListPath = activeListPath + '?section=' + ConversationListStore.Archived;
 const welcomeRequired = 'welcome';
 const chatUnavailable = WelcomeState.Unavailable;
 const firstWelcomeScript = welcomeStartSchema.shape.scriptVersion.value;
@@ -292,7 +291,7 @@ export class WelcomeChatStore
   listHref(): string
   {
     const row = this.archive.row();
-    return row?.archived ? archivedListPath : activeListPath;
+    return row?.archived ? WorkspaceAddress.Archived : WorkspaceAddress.Conversations;
   }
 
   /** Request the opposite archive choice against the saved welcome row. */
