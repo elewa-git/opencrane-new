@@ -4,8 +4,8 @@
   "nativeSource": "npm:@openai/codex@0.159.2 and npm:@openai/codex@0.159.2-linux-x64",
   "nativeLicence": "Apache-2.0",
   "nativeLicenceReview": "apps/computer/reviewed-licences.json",
-  "nativeLicenceReviewSha256": "8baad4026c3b8fec0eac1891ba2f2fa0a438083dfeb12535b50eecefd3ccd0b8",
-  "computerInventorySha256": "d83c8053fd550d7a909abe91c27f5aed35a179c1867d6a628fde861fdf54a48f",
+  "nativeLicenceReviewSha256": "a3fd6d0c7deeb20d9c97e4bce454049ed2c8c202ea6c6c0427c26e5aff3c7658",
+  "computerInventorySha256": "563737e9aa27e5bc88680c00e0cb05e4f5c7352cbf31ba089af5ec9ee51f6ede",
   "files": {
     "opt/native/node_modules/@openai/codex/bin/codex.js": "61b0194f3bb6534439c8d26a3ed57d0805f84b884588b761795323eeb92fcf70",
     "opt/native/node_modules/@openai/codex/package.json": "d4e69a623f79ede30c5abb2a4a4bef8b7ff71dbda1362ebe198676ab56113c15",

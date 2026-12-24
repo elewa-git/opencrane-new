@@ -1,47 +1,99 @@
 {
-  "date": "2026-12-19",
-  "status": "The build, installed files, licence review and private turn passed. MCP reload and removal passed on the rebuilt image. The fork was unnecessary. The wire test excludes discovery expiry.",
-  "sourceCommit": "47e2a48d8c57ac56b6ed9217a40b1991eb9f4376",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
-  "releaseDigest": "sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
-  "uncompressedBytes": 2940652992,
+  "date": "2026-12-24",
+  "status": "The published Computer passed the installed source and licence checks, fresh and resumed gVisor checks and all seven private turn journeys. The devbox allowances for host swap and crash dumps still apply.",
+  "sourceCommit": "7414724c6762e662aa8035b82bca1c113a7910a3",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070",
+  "releaseDigest": "sha256:15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070",
+  "uncompressedBytes": 2940839943,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:48a6ab25f7b10ab281551c1a4f7f82bbef011016369d39b63941a68a8e4d4021",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
   "checks": {
     "build": {
       "result": "PASS",
-      "record": "image-build.log"
+      "manifestSha256": "15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070"
     },
     "contents": {
       "result": "PASS",
-      "record": "contents.log"
+      "sourceFiles": 80,
+      "buildInputs": 34
     },
     "licences": {
       "result": "PASS",
-      "record": "licences.log",
-      "acceptedComponents": 400
-    },
-    "bridgeFixture": {
-      "result": "PASS",
-      "record": "bridge-from-archive.log"
-    },
-    "installedBridge": {
-      "result": "PASS",
-      "record": "installed-bridge.log"
+      "acceptedComponents": 402,
+      "inventorySha256": "563737e9aa27e5bc88680c00e0cb05e4f5c7352cbf31ba089af5ec9ee51f6ede"
     },
     "codexMcpWire": {
       "result": "PASS",
-      "record": "wire.json",
-      "previousImageRecord": "baseline-wire.json",
-      "failedOnPrevious": [
+      "passed": [
+        "R1_zero",
         "R2",
         "R3",
-        "R7"
+        "R4",
+        "R5",
+        "R6",
+        "shell_caller"
       ],
       "notRun": [
         "R7",
         "R8"
+      ],
+      "reasons": {
+        "R7": "Reload checks passed.",
+        "R8": "The standalone probe checks expiry; the real proxy uses a 60-second TTL."
+      }
+    },
+    "testSourceCommit": "ae712368ffa07c4ab6b3472a03704cf160541f2e",
+    "freshAndResumed": {
+      "result": "PASS",
+      "date": "2026-12-24T17:58:05.937Z",
+      "runner": "test/run.mjs",
+      "receipts": [
+        "Pod ready",
+        "runtime",
+        "health",
+        "storage",
+        "proxy grants",
+        "executor isolation",
+        "desktop",
+        "documents",
+        "network policy",
+        "fresh image checks",
+        "hostile PVC symlink",
+        "hostile PVC fifo",
+        "hostile PVC dangling",
+        "PVC resume",
+        "runtime",
+        "health",
+        "storage",
+        "proxy grants",
+        "executor isolation",
+        "desktop",
+        "documents",
+        "network policy",
+        "resumed image checks",
+        "cleanup"
       ]
+    },
+    "privateTurns": {
+      "result": "PASS",
+      "date": "2026-12-24T17:58:34.538Z",
+      "runner": "test/private-turns.mjs",
+      "passedChecks": 105,
+      "journeys": {
+        "J1": "PASS",
+        "J2": "PASS",
+        "J3": "PASS",
+        "J4": "PASS",
+        "J5": "PASS",
+        "J6": "PASS",
+        "J7": "PASS"
+      },
+      "memoryAdmission": "DISABLED",
+      "conditions": {
+        "F1": "ACCEPTED (dev box, owner 12 Oct, #366)",
+        "F2": "ACCEPTED (dev box, owner 12 Oct, #366)",
+        "F3": "PASS"
+      }
     }
   },
   "sourceFiles": {
@@ -49,10 +101,10 @@
     "apps/computer/src/artifacts.py": "9778aa50a589635352dd466329b8d22e38243f819e2c1a624d944bf0f2300698",
     "apps/computer/src/artifacts.ts": "9d919bd4bda6a204fd8e5dbe5da3c8606f786c4d122c6bf6f2857c62a3c58599",
     "apps/computer/src/assistant-brief.ts": "ee0cccff8d0d3b1d28f488cc45ba56603190a53ab6cd915b4332036bbbf623e6",
-    "apps/computer/src/bridge-gate-authority.ts": "e9b09e28edb1c818a78fcd5712889e9fa63c74c36e8b645e5a985d095a1cf321",
+    "apps/computer/src/bridge-gate-authority.ts": "9797ad8459ead1cc64ee12dd235251cc136b66e5a1eaeef88b7ccd0e288b9793",
     "apps/computer/src/bridge-gate.ts": "4b218703874b49b97a9cec0a50731237c1f47daea0f73cd267498a6ee75d00a6",
-    "apps/computer/src/bridge-socket.ts": "968f3f1b17e538fb20285a236c230632906cd81e1680b9bce32bfeb02c33973f",
-    "apps/computer/src/bridge.ts": "a2741456cceecdcc01d46b6794fd4df6dd556080ac1d0606a845e02340dcfd7f",
+    "apps/computer/src/bridge-socket.ts": "48a642aab9854de01642063182e09bfb6c07e3bc6ed753028b2dc0ff10e2398d",
+    "apps/computer/src/bridge.ts": "b5b35e5ffd20ea24df5d0a8f86390ea6ea586ce78ee3cbbb6e3fa4ac4bca421f",
     "apps/computer/src/channel.ts": "07bf5ae6db120382d81666811175eda3a04c56f3dfa7e299151ddd690ae4cc57",
     "apps/computer/src/codex-config.ts": "dffbdb97fd2e738e7fdbcc135b34bbb763e2f71812dedceb85cd7c068f17bf27",
     "apps/computer/src/codex-connection.ts": "b3ad1d74cabc65151eacac402f42a71f779287b1a017ae50e37e0774c6a9f330",
@@ -61,10 +113,10 @@
     "apps/computer/src/credential-identity.ts": "12bdae6b9c32b4413cfaa69fbeaeee9e2293614b66989b34d210974b9e3f5229",
     "apps/computer/src/desktop.ts": "b4b3734d0b44cc9de5ed9f460cea0c1c5ad2cbbb848dfde42611e45b39b22d16",
     "apps/computer/src/display-lock.ts": "b2294deb1dd34bf156b9fddaf3dbf2d9c72969a144f55cd05bd288264302dbd2",
-    "apps/computer/src/entrypoint.ts": "277172c2d3be496b7bf91e8df0092ec4d5b43bbf0bdb0ac17a7e31748c28b1df",
+    "apps/computer/src/entrypoint.ts": "cbbdc933ccc236a76828b411c5dcf5191e12ef4c077d1501a634151221025f1b",
     "apps/computer/src/execution-inventory.ts": "b3900390b30354132d8750d94c402818a1fb5d27e4d3b1f043470a8835ad7b8a",
     "apps/computer/src/executor-output.ts": "556dee5f58912cd2443544e1c5032afde6cdbf5b129eaaa4193d9f263bc536dd",
-    "apps/computer/src/file-rules.ts": "a001c5c530f8826f55cbe5150dbece617a508dbb5e5977f6aa658aa50794e159",
+    "apps/computer/src/file-rules.ts": "ba6b04dc6ffabf72e7e84557f9d90555c3397e7c8865e30b8690707a1aca38af",
     "apps/computer/src/files.ts": "e484ca0798cc2ba997e1d2cd228f86bc0c575f58b39afbea4137b90bf98afe42",
     "apps/computer/src/http.ts": "00651afc84257edbd9cb5a784ec2c67a6e1919112a66c47ec7925f7e64da86e6",
     "apps/computer/src/install-credential.ts": "f1f3fb355116e86ce89f2ab5a590da3257d7b214af76c3e7f491e6130d85db6e",
@@ -92,11 +144,12 @@
     "apps/computer/src/prompts/soul.md": "7e28fefb947d1798c11e2124786c5b8db8f0ba83bd976bda89d000c668b8506f",
     "apps/computer/src/proxy-control.ts": "8d4319bbe33a83c40b83899090e45742c3fe9734979b37f0c37b9bd55dd7ac9f",
     "apps/computer/src/proxy-requests.ts": "7e8a6d17ddde67f3b02086f2a6a375dd222ab96c5a566b90ef3683f970d5dcb6",
-    "apps/computer/src/proxy.ts": "d3b1e037b7cc821df5826b8db5f70dac32a2be7721a834354517870181bfff78",
+    "apps/computer/src/proxy.ts": "4a54875a0b07cbf059dd39b5bf45ea7f1d882edf2c4a4daaf30c3238ce0c6027",
     "apps/computer/src/read-attachment.py": "ac3ec8f5fdfc520780b45c95b64647419f8977727d44fd8303022dfb29b7ab6b",
     "apps/computer/src/receive-file.py": "53748c002363fa58390b8447105ee7e42aae4add81a77e03b1ef883fe26533bf",
     "apps/computer/src/report-journal.ts": "3b6f1860da03086c9968d38ee251a71f9132f4970fe67096a9212bf1abb071db",
     "apps/computer/src/routine-threads.ts": "a45095353113990b6a7ebd5dadc5edf21bd93e7cb8226d7601f4c6fc95736d4f",
+    "apps/computer/src/service-protection.ts": "fd6408a8f5c552499a62132b544f4d54b2ea0a5b9dba6f97eef57680031a149a",
     "apps/computer/src/stop-executor.ts": "52c9a60ef4727dcb3f6597983d3136842a1c3e0bf42c8c2ce3344a393757c6ac",
     "apps/computer/src/stop-processes.py": "9dc843c3972db6ae0a59801cb1d93873bd358a18fb56fbf6451e9f50c48353a9",
     "apps/computer/src/supervisor-stop.ts": "3f496049479c866ede1185cb7020891fd46e89c79042c04eb0e8e84558c9d27f",
@@ -110,14 +163,14 @@
     "apps/computer/src/terminal-window.py": "8491f129a3267a04283cd9fe76b0af588017a1ac7bdd6abe11c4e6fe3b023638",
     "apps/computer/src/thread-loads.ts": "35873b283a240db36be596fdb07a60abcf0389f1a8d01deb801c98074d16c769",
     "apps/computer/src/turn-driver.ts": "072f874f9c5912bd17814cd49d6dc65cdc43af4bf8d4bec71ff8348a46f68a69",
-    "apps/computer/src/turn-frame.ts": "901316a92c3e3ea8f37eb91364ca2380293744d7709356d766b4c2db63d084f6",
-    "apps/computer/src/turn-input.ts": "05b84db3f33628e1358726e62a2dff5dc0fdd59390b25ac9574cb168204bd385",
+    "apps/computer/src/turn-frame.ts": "b04c8d32644f713d85e5b082be00fe09c863d34eba479aee582f1b40b18c1e62",
+    "apps/computer/src/turn-input.ts": "9508d855e52921bf2ca2612ed7a0049e93a4e34f07f565941deb09836768f8de",
     "apps/computer/src/turn-outcome.ts": "cb6ee62cf629c7b93efed8070ddb81b336a17c4b889afe6cdea954a2aad06686",
     "apps/computer/src/turn-runner.ts": "b71e97ce21f27eef7e93414ce5b6a8b67087125df1d55c3b0907dbd9a5fe403a",
     "apps/computer/src/turn-stop.ts": "9a3a79d89ca95ea60f401e81e9a6406ff2c318f06d5b17bc740ae4cd4e2ae4e2",
     "apps/computer/src/web-access.ts": "28595cd695396897fda07786fd58887dc131bbc0c8a1a8fc424445d6efe105dc",
     "apps/computer/src/web-fetch.ts": "1bdaa8a6a0672f46f0235aa8db2fb3436f041a5b670deb1ce313c81c7fc4d797",
-    "apps/computer/src/web-requests.ts": "4b524f3d16c15a2b31d107f35c25fbd92cd13c12f60cd82b22f40b7cf8c94122",
+    "apps/computer/src/web-requests.ts": "b54c48768f6534070e7bf00174606a0024afdfc1709b7df985c7af8fb4974c0c",
     "apps/computer/src/web-responses.ts": "8bdd49c2f6ad5401903393a9ee327dfccc0c40af6d0d3613134ef3f48f6c268d",
     "apps/computer/src/worker-dispatch.ts": "373e34c16c3813ac3a525a4cffd7b7890f7e9ffcdba6b503780bb61ee14e0f77",
     "apps/computer/src/worker-executor.ts": "1ba9164a8d85a80c64a15db3d8e415d3d848a8015268eb523c9a715307f18128",
@@ -126,12 +179,39 @@
     "apps/computer/src/worker-request.ts": "cc79b914316b6ecc59110baaea4258ed1bd4a40c3be643f877fa5b270a8f428f"
   },
   "buildFiles": {
-    "apps/computer/Dockerfile": "fe08afbc7619d943d32e4ace1c367e6cea4acc665f8844d61cfbe7390bea630e",
-    "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
+    "LICENSE": "d2bf217acea2905d58d065b0c95e57ce0ce637a82181c72cb494e258a74d8f19",
+    "apps/computer/.dockerignore": "2db697f9391afe32644664471f44b975d2ab6ae658b52a9808a7d57a942ae1ad",
+    "apps/computer/Dockerfile": "cae149a7f975feae3abdc13d903beb4ba26f51fdfcaec15a1cdd005d090965d6",
     "apps/computer/apt.lock": "b22a2dcf251843132490706b8f0d4245930234154e2c4bd26e1ba10503b6f37b",
+    "apps/computer/collect-licences.py": "788ce77423901726bc00e218bf0a0117100c1027e1466ab64592666ce808a87f",
     "apps/computer/requirements.lock": "6a48196879393de636457b757c8a6784f90c672d76e15acc78ab376ac1c8e019",
-    "libs/events/package.json": "f34728ad6228a9d0eb1b2e5fe0be434b7a05549ef1a98b8bcffaa0d9688258c0",
-    "libs/events/src/bridge-failure-reason.ts": "79edbbb70ed989c09edacddc83e811d35f76992523f2d87fd15853604a891bcd",
-    "libs/events/src/session-configuration.ts": "e22de172ac7d6f04ec66848146444c5470388987a8fd8588a4ea74fb8b8a8a20"
+    "apps/computer/runtime-package-lock.json": "c70c955d0342ff2f77995b12417de8184b673a1e873d45e83132c540ec028509",
+    "apps/computer/runtime-package.json": "978153cacfb4d7612a50c0e332767c99e41ff989f673c834b0b7c37d12556c05",
+    "apps/computer/src/private-codex.ts": "97f8dfee3ca713a5b759d62c9d0adfa4a99eff78c383a658b8f3726ec63b62c9",
+    "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
+    "libs/events/fields/package.json": "0f291ff3eccbea6dee0c6e0a934bf0b90bcb32c7624fd5d24744e5f8af0b6dec",
+    "libs/events/fields/src/ids.ts": "a76aff1559cdc6768c7a28172524fc0ef573ca6db5167aae18596f38c8df9c37",
+    "libs/events/main/package.json": "eb619358a893b4638da2bc6f68ecb5f6c205f3785fd2e78f743f1074b5d1e107",
+    "libs/events/main/src/bridge-failure-reason.ts": "79edbbb70ed989c09edacddc83e811d35f76992523f2d87fd15853604a891bcd",
+    "libs/events/main/src/command-activity-label.ts": "db80a95da5f4c22e0c464043f0f37c4f8b4ee89784d422b6d93b1a15631e4ee0",
+    "libs/events/main/src/digest.ts": "6837aa1d322f3496d34323bb572d294ba37e68d59798bd71c566479631647caf",
+    "libs/events/main/src/memory-text.ts": "f7de4981ac87ab1dcb8c96a5b6579bbbc293448d831d8332cbe3f9d5d5f0aa5e",
+    "libs/events/main/src/session-configuration.ts": "e8a664d5e7fe3d4745dd34f38f09e613d2d889333a0d03cbd751666b336e4d74",
+    "libs/events/main/src/tool-call.ts": "5358074dbeef69cd4fa8d9681e58482ab68b1f974aafa3741020a111bb18cc44",
+    "libs/isolation/main/package.json": "653ca56cf9fb7ea6276336f837ea421e60f18a28eeffa897d646e43bf56ce8a0",
+    "libs/isolation/main/src/protection/runner-protection.c": "ad77802e03ad8dcf59eea3b5af2633f7c23019eb745e5c2f90c6981be9be9940",
+    "libs/isolation/main/src/protection/service-protection.ts": "52e826f5a85d4c5955acff9e66d6cacd0e7aa6c70d99a7f4ed5f1eb57a13e0e1",
+    "libs/models/main/package.json": "8f2b12cc645686053255c748f0d2cba04c3215eead76484af0cc5ed8c3310ed6",
+    "libs/models/main/src/admission/private-callers.ts": "d264b47c3b7f70d168f68ebcb96ca3a1424ee8100ad9c5c8f8ece997ffcff218",
+    "libs/models/main/src/selection/routing.ts": "4476ea4cf4c8d33498c6a814468269998bb5de5a33c2ff582ca8cd541ee71022",
+    "scripts/private-memory-qualification/bridge-check.ts": "142906b461f2405a0d034e9bc018c3e96f6cbefb4606ff6449b9ff183fe5aad7",
+    "scripts/private-memory-qualification/container-probe.ts": "0c31688ebd59a0a3c1aedd8a6dec509a5a9b700be031db8230fb274ae9727972",
+    "scripts/private-memory-qualification/live-inventory-probe.ts": "a1be982ae33ee63f0355dbac93dfe66d2261c694d18a80693f4a7ec48e43b95e",
+    "scripts/private-memory-qualification/native-checks.ts": "f2d5f8aa012ef0441d36dec43e4dcf19f3e4ea75baf9b83f2cc6c2a422324624",
+    "scripts/private-memory-qualification/native-persistence.ts": "62c5e1f77189002c57a6aa831ff7a2391312d0f10ea0ea2735844d6cd8e5abb0",
+    "scripts/private-memory-qualification/native-process-proof.ts": "959f5e92bbcd2cb20c32b77be12a0c5967cd065382697b7dcde26c8799268078",
+    "scripts/private-memory-qualification/private-processes.ts": "b004c7528109b010c9a74d0b04bab47800aa7939f97664493073e03c47f9a8f7",
+    "scripts/private-memory-qualification/proxy-check.ts": "9617ac03ddfddbcefbd67335463cdbe392aabf54a426834c1c86d2a3f7ba460f",
+    "scripts/private-memory-qualification/supervisor-check.ts": "04f47c57e83df02521842ffdc8342b634454b4d2777eb140afabbb9b0982b881"
   }
 }

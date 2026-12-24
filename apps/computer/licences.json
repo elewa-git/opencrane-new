@@ -82,6 +82,38 @@
     "unresolved": []
   },
   {
+    "name": "@opencrane/events-fields",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
+    "name": "@opencrane/isolation",
+    "version": "0.1.0",
+    "type": "npm",
+    "category": "application-osi",
+    "licences": [
+      "AGPL-3.0-or-later"
+    ],
+    "resolved": [
+      "AGPL-3.0-or-later"
+    ],
+    "archives": [],
+    "bundled": [],
+    "result": "PASS",
+    "unresolved": []
+  },
+  {
     "name": "@opencrane/models",
     "version": "0.1.0",
     "type": "npm",
