@@ -13,6 +13,8 @@ must identify the grant. A human principal must match `changedBy`.
 hostnames. The `egress.domains_set` event records the list, expected sequence
 and person who changed it on `egress-policy-<silo>`. An empty list removes the
 organisation restriction. Other access checks still apply.
+[Protocol](../../protocol/computers/destinations/README.robot.md) checks the
+administrator's update and the public reply.
 
 ## Connection observations
 

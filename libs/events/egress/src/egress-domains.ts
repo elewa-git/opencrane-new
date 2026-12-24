@@ -12,13 +12,6 @@ export const egressDomainsDataSchema = z.strictObject({
   expectedSequence: z.int().nonnegative(),
   changedBy: recordIdSchema,
 });
-/** Require a command id and leave the identity of the administrator to the API. */
-export const egressDomainsCommandSchema = egressDomainsDataSchema.omit({ changedBy: true })
-  .extend({ commandId: recordIdSchema });
-/** Send the current domains and the sequence needed to update them. */
-export const egressDomainsStateSchema = z.strictObject({
-  domains: egressDomainsSchema, sequence: z.int().nonnegative(),
-});
 /** Register a saved change to the organisation list of websites. */
 export const egressDomainsEvent = event('egress.domains_set', 'egress',
   'An admin set the organisation domain list; an empty list allows all domains.',

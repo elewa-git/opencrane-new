@@ -46,6 +46,7 @@ to separate public charges from the private work behind each call.
 [Member access](people/inventory/README.md) checks tool explanations and
 the information an administrator sees before removing someone.
 [Removal](people/removal/README.md) checks the command sent after that review.
+[Website settings](computers/destinations/README.md) check the organisation’s list of public hosts.
 [Computer inventory](computers/inventory/README.md) describes the list
 an owner or admin can request without opening a desktop.
 The [receipt package](record/receipts/README.md) checks the saved position returned to Web.
