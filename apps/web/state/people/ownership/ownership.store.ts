@@ -7,12 +7,12 @@ import type {
   OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
 import { bothProjectionsCurrent } from '../../projections';
-import { ScreenState } from '../people.types';
+import { accessChangedMessage, ScreenState } from '../people.types';
 import {
   fetchOwnership, fetchOwnershipChange, ownershipCommandFor, sendOwnershipCommand,
 } from './ownership-api';
 import {
-  OwnershipRefusal, OwnershipResult, OwnershipReview, OwnershipRole, OwnershipStatus,
+  ownersLoaded, OwnershipRefusal, OwnershipResult, OwnershipReview, OwnershipRole, OwnershipStatus,
   type OwnerListState, type OwnershipView, type PendingOwnershipChange,
 } from './ownership.types';
 
@@ -460,7 +460,7 @@ export class OwnershipStore
     this.stateValue.set(ScreenState.Ready);
     if (retryingFailedRead && this.view.buttonHasFocus()) {
       this.view.focusOwnersHeading();
-      this.statusMessageValue.set('Owners loaded');
+      this.statusMessageValue.set(ownersLoaded);
     }
     if (!initialLoad && (this.statusKind() === OwnershipStatus.Conflict ||
         this.statusKind() === OwnershipStatus.LastOwner)) {
@@ -569,7 +569,7 @@ export class OwnershipStore
     this.pendingChange = undefined;
     this.reviewValue.set(undefined);
     this.stateValue.set(ScreenState.Access);
-    this.statusMessageValue.set('Your access changed');
+    this.statusMessageValue.set(accessChangedMessage);
     this.statusDetailValue.set('Sign in again, or ask an Owner to restore your access.');
   }
 
