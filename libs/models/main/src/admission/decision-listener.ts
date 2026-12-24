@@ -1,3 +1,5 @@
+/** @file Bind the private Decisions API to loopback and close active requests at shutdown. */
+
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import type { Binding } from '@opencrane/authz';
@@ -5,7 +7,8 @@ import { createLogger, type Logger } from '@opencrane/observability';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { decisionHandler } from '../decision.ts';
 import { models } from '../selection/pricing.ts';
-import type { DecisionServiceIdentity, DispatchOptions } from './decision-listener.types.ts';
+import type { DecisionListener, DecisionServiceIdentity, DispatchOptions }
+  from './decision-listener.types.ts';
 import type { EgressRelayRegistry } from './egress-relay.ts';
 import type { ProviderVerificationOptions } from './providers/provider-verification.ts';
 
@@ -16,7 +19,7 @@ export async function startDecision(
   dispatchOptions?: DispatchOptions,
   egress?: EgressRelayRegistry,
   logger: Pick<Logger, 'warn'> = createLogger('gateway-decision'),
-) {
+): Promise<DecisionListener> {
   const options = { providers, dispatchOptions, egress, logger };
   const handle = decisionHandler(actor, identity, binding, options);
   const server = createServer(handle);

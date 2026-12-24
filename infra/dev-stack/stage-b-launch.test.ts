@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { promisify } from 'node:util';
 import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
-import type { startDecision } from '@opencrane/models';
+import type { DispatchOptions } from '@opencrane/models';
 import { checkStageBApproval } from './stage-b-evidence.ts';
 import { approvalEvidence } from './test/stage-b-evidence.ts';
 
@@ -80,7 +80,7 @@ async function suppliesDispatchNetwork() {
   const context = { stageBNetwork, acknowledged, mcpRoutes: [], requireDispatchLeader,
     watch, childStart };
   const options = runInNewContext(`(${declaration[1]})`, context) as
-    NonNullable<Parameters<typeof startDecision>[5]>;
+    DispatchOptions;
   assert.equal(options.remoteNetwork, stageBNetwork);
 }
 test('the complete models entrypoint supplies the dispatch service transport',
