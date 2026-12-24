@@ -1,10 +1,23 @@
+import { assert } from 'vitest';
 import { z } from 'zod';
 import { mountWorkspaceFixture } from '../../../../../../test/support/workspace-fixture';
 import {
   appendedChatResponse, messageCommand, savedFileReceipt, typeWorkspaceMessage,
 } from '../../../../../../test/support/workspace-message';
 
-function resetBrowser() {
+const wire = {
+  session: 'agent_session',
+  team: 'team',
+  identity: '/auth/me',
+  context: '/api/chat',
+  group: '/api/chat/groups/sales-group',
+  list: '/api/conversations',
+  ready: 'ready',
+  delivered: 'file.delivered',
+} as const;
+
+function resetBrowser()
+{
   vi.restoreAllMocks();
   history.replaceState({}, '', '/');
 }
@@ -12,32 +25,35 @@ afterEach(resetBrowser);
 
 const baseChat = {
   conversationId: 'chat', assistantId: 'assistant', createdBy: 'me',
-  createdAt: '2026-12-08T09:00:00Z', mode: 'agent_session', title: 'Monday’s customer meeting',
+  createdAt: '2026-12-08T09:00:00Z', mode: wire.session, title: 'Monday’s customer meeting',
 };
 const sales = { ...baseChat, conversationId: 'sales', assistantId: 'helper',
-  assistantKind: 'team', payingGroupId: 'sales-group', title: 'Weekly numbers' };
+  assistantKind: wire.team, payingGroupId: 'sales-group', title: 'Weekly numbers' };
 const creation = z.object({ conversationId: z.string() });
 
-async function mountDrafts() {
+async function mountDrafts()
+{
   const conversations = [baseChat, sales];
   let status = 200;
   const posts: z.infer<typeof messageCommand>[] = [];
-  function setStatus(code: number) {
+  function setStatus(code: number)
+  {
     status = code;
   }
-  function serve(input: RequestInfo | URL, init?: RequestInit) {
+  function serve(input: RequestInfo | URL, init?: RequestInit)
+  {
     const url = input instanceof Request ? input.url : String(input);
     const path = new URL(url, location.origin).pathname;
-    if (path === '/auth/me')
+    if (path === wire.identity)
       return Promise.resolve(Response.json({ authenticated: true, user: { name: 'Sam' } }));
-    if (path === '/api/chat')
+    if (path === wire.context)
       return Promise.resolve(Response.json({ memberId: 'me', assistantId: 'assistant' }));
-    if (path === '/api/chat/groups/sales-group')
+    if (path === wire.group)
     {
       const group = { groupId: 'sales-group', name: 'Sales', position: 1, members: [] };
       return Promise.resolve(Response.json(group));
     }
-    if (path === '/api/conversations')
+    if (path === wire.list)
     {
       if (init?.method === 'POST' && typeof init.body === 'string')
       {
@@ -59,7 +75,7 @@ async function mountDrafts() {
           return Promise.resolve(appendedChatResponse(2));
         return Promise.resolve(new Response('{}', { status }));
       }
-      const feed = { rows: [], position: 0, generation: 1, computerState: 'ready' };
+      const feed = { rows: [], position: 0, generation: 1, computerState: wire.ready };
       return Promise.resolve(Response.json(feed));
     }
     return Promise.resolve(Response.json({}));
@@ -67,39 +83,42 @@ async function mountDrafts() {
   const capture = await mountWorkspaceFixture(serve);
   const workspace = capture.fixture.componentInstance;
   const chat = workspace['chat'];
-  function loaded() {
+  function loaded()
+  {
     capture.fixture.detectChanges();
-    expect(chat.selected()).toBe('chat');
-    expect(chat.loading()).toBe(false);
+    assert.strictEqual(chat.selected(), 'chat');
+    assert.strictEqual(chat.loading(), false);
   }
   await vi.waitFor(loaded);
   return { ...capture, workspace, chat, setStatus, posts };
 }
 
-async function isolateDrafts() {
+async function isolateDrafts()
+{
   const view = await mountDrafts();
   try {
     const message = typeWorkspaceMessage(view, 'Personal note');
     await view.chat.select('sales');
     view.fixture.detectChanges();
-    expect(message.value).toBe('');
+    assert.strictEqual(message.value, '');
     typeWorkspaceMessage(view, 'Team note');
     view.workspace['newSession']();
     view.fixture.detectChanges();
-    expect(message.value).toBe('');
+    assert.strictEqual(message.value, '');
     await view.chat.select('chat');
     view.fixture.detectChanges();
-    expect(message.value).toBe('Personal note');
+    assert.strictEqual(message.value, 'Personal note');
     await view.chat.select('sales');
     view.fixture.detectChanges();
-    expect(message.value).toBe('Team note');
-    expect(view.posts).toEqual([]);
+    assert.strictEqual(message.value, 'Team note');
+    assert.deepEqual(view.posts, []);
   } finally {
     view.fixture.destroy();
   }
 }
 
-async function clearAfterDenial() {
+async function clearAfterDenial()
+{
   const view = await mountDrafts();
   try {
     typeWorkspaceMessage(view, 'Personal note');
@@ -107,24 +126,25 @@ async function clearAfterDenial() {
     view.chat.uploadBatch.confirmed('private-file');
     view.chat.uploadBatch.finish();
     await view.chat.select('sales');
-    expect(view.chat.uploadBatch.chips()).toEqual([]);
+    assert.deepEqual(view.chat.uploadBatch.chips(), []);
     view.fixture.detectChanges();
     typeWorkspaceMessage(view, 'Team note');
     view.chat.clearAfterAccessChange();
     view.fixture.detectChanges();
-    expect(view.workspace['draft']()).toBe('');
-    expect(view.root.querySelector('#message')).toBeNull();
-    expect(view.root.textContent).not.toContain('Personal note');
+    assert.strictEqual(view.workspace['draft'](), '');
+    assert.isNull(view.root.querySelector('#message'));
+    assert.notInclude(view.root.textContent, 'Personal note');
     view.chat.drafts.open('', 'chat');
     view.chat.uploadBatch.open('', 'chat');
-    expect(view.chat.uploadBatch.chips()).toEqual([]);
-    expect(view.workspace['draft']()).toBe('');
+    assert.deepEqual(view.chat.uploadBatch.chips(), []);
+    assert.strictEqual(view.workspace['draft'](), '');
   } finally {
     view.fixture.destroy();
   }
 }
 
-async function keepLaterDraft(status: number) {
+async function keepLaterDraft(status: number)
+{
   const view = await mountDrafts();
   try {
     view.workspace['newSession']();
@@ -135,35 +155,37 @@ async function keepLaterDraft(status: number) {
     typeWorkspaceMessage(view, 'My next thought');
     await sending;
     if (status !== 200) {
-      expect(view.chat.queued()).toBe(true);
+      assert.strictEqual(view.chat.queued(), true);
       view.fixture.detectChanges();
-      expect(field.value).toBe('Initial question');
-      expect(view.root.textContent).toContain('Your next draft is still here');
+      assert.strictEqual(field.value, 'Initial question');
+      assert.include(view.root.textContent, 'Your next draft is still here');
       await view.chat.select('sales');
-      expect(view.chat.selected()).not.toBe('sales');
+      assert.notStrictEqual(view.chat.selected(), 'sales');
       view.setStatus(200);
       await view.workspace['send'](field.value);
-      expect(view.posts[1]).toEqual(view.posts[0]);
+      assert.deepEqual(view.posts[1], view.posts[0]);
     }
     view.fixture.detectChanges();
-    expect(view.posts[0]).toMatchObject({ text: 'Initial question' });
-    expect(field.value).toBe('My next thought');
+    assert.deepInclude(view.posts[0], { text: 'Initial question' });
+    assert.strictEqual(field.value, 'My next thought');
     const created = view.chat.selected();
     view.workspace['newSession']();
     view.fixture.detectChanges();
-    expect(field.value).toBe('');
+    assert.strictEqual(field.value, '');
     await view.chat.select(created);
     view.fixture.detectChanges();
-    expect(field.value).toBe('My next thought');
+    assert.strictEqual(field.value, 'My next thought');
   } finally {
     view.fixture.destroy();
   }
 }
 
-async function keepDraftOnUpload(outdated: boolean) {
+async function keepDraftOnUpload(outdated: boolean)
+{
   const view = await mountDrafts();
   try {
-    function acknowledge(this: XMLHttpRequest) {
+    function acknowledge(this: XMLHttpRequest)
+    {
       Object.defineProperty(this, 'status', { value: 201 });
       const response = savedFileReceipt('file', 1, outdated);
       Object.defineProperty(this, 'responseText', { value: JSON.stringify(response) });
@@ -177,46 +199,47 @@ async function keepDraftOnUpload(outdated: boolean) {
     await view.chat.upload(new File(['hello'], 'note.txt'));
     view.fixture.detectChanges();
     const created = view.chat.selected();
-    expect(upload).toHaveBeenCalledOnce();
-    expect(created).toBeTruthy();
-    expect(field.value).toBe('Summarise this file');
+    assert.lengthOf(upload.mock.calls, 1);
+    assert.isOk(created);
+    assert.strictEqual(field.value, 'Summarise this file');
     const warning = 'Virus protection is out of date. Ask an admin to update it.';
     const chip = view.root.querySelector('.attachment-chip')!;
-    expect(chip.textContent?.includes(warning)).toBe(outdated);
-    expect(chip.textContent).not.toContain('Retry upload');
-    const delivery = { id: 'delivered', position: 1, type: 'file.delivered' as const,
+    assert.strictEqual(chip.textContent?.includes(warning), outdated);
+    assert.notInclude(chip.textContent, 'Retry upload');
+    const delivery = { id: 'delivered', position: 1, type: wire.delivered,
       time: '2026-12-08T09:00:00Z', data: { fileId: 'file' } };
     view.chat.rows.set([delivery]);
     view.fixture.detectChanges();
-    expect(view.chat.uploadBatch.readyIds()).toEqual(['file']);
-    expect(chip.textContent).toContain('Ready');
-    expect(chip.textContent?.includes(warning)).toBe(outdated);
-    expect(view.chat.canSend(field.value)).toBe(true);
+    assert.deepEqual(view.chat.uploadBatch.readyIds(), ['file']);
+    assert.include(chip.textContent, 'Ready');
+    assert.strictEqual(chip.textContent?.includes(warning), outdated);
+    assert.strictEqual(view.chat.canSend(field.value), true);
     view.workspace['newSession']();
     view.fixture.detectChanges();
-    expect(field.value).toBe('');
-    expect(view.chat.uploadBatch.chips()).toEqual([]);
-    expect(view.root.textContent).not.toContain(warning);
+    assert.strictEqual(field.value, '');
+    assert.deepEqual(view.chat.uploadBatch.chips(), []);
+    assert.notInclude(view.root.textContent, warning);
     await view.chat.select(created);
     view.fixture.detectChanges();
-    expect(field.value).toBe('Summarise this file');
-    expect(view.root.querySelector('.attachment-chip')?.textContent).toContain('note.txt');
-    expect(view.root.textContent?.includes(warning)).toBe(outdated);
-    expect(view.chat.canSend(field.value)).toBe(false);
+    assert.strictEqual(field.value, 'Summarise this file');
+    assert.include(view.root.querySelector('.attachment-chip')?.textContent, 'note.txt');
+    assert.strictEqual(view.root.textContent?.includes(warning), outdated);
+    assert.strictEqual(view.chat.canSend(field.value), false);
     view.chat.rows.set([delivery]);
     await view.workspace['send'](field.value);
-    expect(view.posts).toHaveLength(1);
-    expect(view.posts[0]).toMatchObject({ text: 'Summarise this file', attachmentIds: ['file'] });
+    assert.lengthOf(view.posts, 1);
+    assert.deepInclude(view.posts[0], { text: 'Summarise this file', attachmentIds: ['file'] });
     await view.chat.select('sales');
     await view.chat.select(created);
-    expect(view.chat.uploadBatch.chips()).toEqual([]);
-    expect(upload).toHaveBeenCalledOnce();
+    assert.deepEqual(view.chat.uploadBatch.chips(), []);
+    assert.lengthOf(upload.mock.calls, 1);
   } finally {
     view.fixture.destroy();
   }
 }
 
-async function removeRestoredFile() {
+async function removeRestoredFile()
+{
   const view = await mountDrafts();
   try {
     const batch = view.chat.uploadBatch;
@@ -225,38 +248,39 @@ async function removeRestoredFile() {
     batch.finish();
     await view.chat.select('sales');
     await view.chat.select('chat');
-    expect(batch.confirmedIds()).toEqual(['removed-file']);
+    assert.deepEqual(batch.confirmedIds(), ['removed-file']);
     batch.remove('remove');
     await view.chat.select('sales');
     await view.chat.select('chat');
-    expect(batch.chips()).toEqual([]);
+    assert.deepEqual(batch.chips(), []);
   } finally {
     view.fixture.destroy();
   }
 }
 
-async function searchAndIdentify() {
+async function searchAndIdentify()
+{
   const view = await mountDrafts();
   try {
     view.workspace['view'].resized(1100);
     await view.chat.select('sales');
     view.fixture.detectChanges();
-    expect(view.root.querySelector('.panel-scope')?.textContent).toContain('Shared assistant');
+    assert.include(view.root.querySelector('.panel-scope')?.textContent, 'Shared assistant');
     const field = view.root.querySelector<HTMLInputElement>('#session-search')!;
     field.value = ' CUSTOMER ';
     field.dispatchEvent(new Event('input'));
     view.fixture.detectChanges();
     const dialog = view.root.querySelector('dialog.search-dialog')!;
-    expect(dialog.textContent).toContain(baseChat.title);
-    expect(dialog.textContent).not.toContain(sales.title);
+    assert.include(dialog.textContent, baseChat.title);
+    assert.notInclude(dialog.textContent, sales.title);
     field.value = 'sales';
     field.dispatchEvent(new Event('input'));
     view.fixture.detectChanges();
-    expect(dialog.textContent).toContain(sales.title);
+    assert.include(dialog.textContent, sales.title);
     field.value = 'absent';
     field.dispatchEvent(new Event('input'));
     view.fixture.detectChanges();
-    expect(dialog.textContent).toContain('No matching sessions');
+    assert.include(dialog.textContent, 'No matching sessions');
   } finally {
     view.fixture.destroy();
   }
