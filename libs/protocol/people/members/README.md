@@ -27,10 +27,10 @@ flowchart LR
 
 ## What it is responsible for
 
+- Distinguish a saved change from the progress of updating the directory and permissions.
 - Keep a member’s profile separate from the details available to an administrator.
 - Check page sizes and search fields before the directory is read.
 - Distinguish permission to view a name from permission to change a role.
-- Tell Web which change was recorded while other services catch up.
 
 ## Processes it handles
 

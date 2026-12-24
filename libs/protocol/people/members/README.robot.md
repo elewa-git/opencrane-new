@@ -5,6 +5,10 @@ Import the checks from `@opencrane/protocol-people-members`.
 Import `AccountResponse` and `MemberRemovalReceipt` as types from
 `@opencrane/protocol-people-members/types`.
 
+`MemberChangeResult` distinguishes a saved command, a refusal and a missing receipt.
+`MemberProgress` describes the state of a read or an update. A recorded
+command can still be waiting for the directory to catch up.
+
 ## Account and role fields
 
 `accountResponseSchema` checks the reply to `GET /api/account`. Missing name

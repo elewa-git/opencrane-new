@@ -29,17 +29,24 @@ const maximumEmailLength = 254;
 const maximumReasonLength = 100;
 
 /** Distinguish a completed read from an update in progress or a missing result. */
-const Progress = {
+export const MemberProgress = {
+  /** The read tables reflect the recorded membership. */
   Current: 'current',
+  /** A saved change is still being applied. */
   Applying: 'applying',
+  /** The service could not check the current result. */
   Unavailable: 'unavailable',
+  /** This change needs no update to the permissions. */
   NotRequired: 'not_required',
 } as const;
 
 /** Only a recorded change can supply an invitation or role receipt. */
-const ChangeResult = {
+export const MemberChangeResult = {
+  /** The change was saved and has a receipt. */
   Recorded: 'recorded',
+  /** The service rejected this change. */
   Refused: 'refused',
+  /** No matching command was found. */
   NotFound: 'not_found',
 } as const;
 
@@ -121,7 +128,7 @@ export const memberDirectoryRowSchema = directoryHeader.extend({
   groups: directoryGroups.max(memberGroupLimit),
 });
 
-const unavailable = z.strictObject({ status: z.literal(Progress.Unavailable) });
+const unavailable = z.strictObject({ status: z.literal(MemberProgress.Unavailable) });
 
 /** Bind a management action to the membership and ownership versions the reviewer saw. */
 export const memberDetailSchema = memberDirectoryRowSchema.extend({
@@ -134,7 +141,7 @@ export const memberDetailSchema = memberDirectoryRowSchema.extend({
 
 /** Ownership must be transferred separately from an invitation or a role change. */
 const assignableRole = z.enum([MemberRole.Member, MemberRole.Admin]);
-const recorded = z.literal(ChangeResult.Recorded);
+const recorded = z.literal(MemberChangeResult.Recorded);
 const recordedAt = z.iso.datetime({ offset: true });
 
 /** Require the current member version before asking for a different role. */
@@ -160,8 +167,8 @@ const RoleEffect = {
   Changed: 'role_changed',
   BecameOwner: 'none_target_became_owner',
 } as const;
-const updateProgress = z.enum([Progress.Applying, Progress.Current]);
-const contentProgress = z.enum([Progress.Current, Progress.Applying]);
+const updateProgress = z.enum([MemberProgress.Applying, MemberProgress.Current]);
+const contentProgress = z.enum([MemberProgress.Current, MemberProgress.Applying]);
 
 /** Tell the caller when ownership took precedence over the saved role change. */
 export const memberRoleStatusSchema = memberRoleReceiptSchema.extend({
@@ -189,7 +196,7 @@ export const memberRemovalReceiptSchema = z.object({
 });
 
 const count = z.strictObject({
-  status: z.enum([Progress.Current, Progress.Applying, Progress.Unavailable]),
+  status: z.enum([MemberProgress.Current, MemberProgress.Applying, MemberProgress.Unavailable]),
   value: sequence.nullable(),
 });
 const rows = z.array(memberDirectoryRowSchema);
@@ -216,9 +223,9 @@ export const InvitationJoinStatus = {
   /** A previous acceptance already created this membership. */
   AlreadyJoined: 'already_joined',
   /** The person cannot join with these details. */
-  Refused: 'refused',
+  Refused: MemberChangeResult.Refused,
   /** The server cannot confirm the outcome yet. */
-  Unavailable: 'unavailable',
+  Unavailable: MemberProgress.Unavailable,
 } as const;
 
 /** Keep the browser's entry decision independent of private membership details. */
@@ -293,12 +300,12 @@ const invitationEvents = z.enum([MemberEvent.Invited, MemberEvent.Refused]);
 const invitationReason = text.max(maximumReasonLength);
 const invitationProgress = z.strictObject({
   content: contentProgress,
-  iam: z.literal(Progress.NotRequired),
+  iam: z.literal(MemberProgress.NotRequired),
 });
 
 /** Keep the saved result and progress separate from a refusal or a missing command. */
 export const invitationChangeSchema = z.strictObject({
-  status: z.enum(Object.values(ChangeResult)),
+  status: z.enum(Object.values(MemberChangeResult)),
   commandId: memberId,
   changeId: memberId.optional(),
   type: invitationEvents.optional(),
