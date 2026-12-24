@@ -8,12 +8,13 @@ import * as authz from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { eventEnvelopeSchema, conversationCreatedDataSchema } from '@opencrane/events';
+import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/protocol';
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { recoverChildRequest } from '@opencrane/conversations/child-recovery';
+import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations/child-recovery';
 import { watchChildRequests } from '../src/chat/child-recovery.ts';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { retryChildRequest } from '@opencrane/conversations/children';
@@ -21,7 +22,7 @@ import { startServer, parseJsonLines } from './support/process.ts';
 import { summonFixture } from './support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
-const eventSchema = eventEnvelopeSchema(z.unknown());
+const eventSchema = eventEnvelopeSchema(z.json());
 const logger = createLogger('child-recovery-test');
 async function setup() {
   const nats = await shortDuplicateWindowFixture();
@@ -69,8 +70,8 @@ it('does not grow team history when fixture access is unchanged', leavesUnchange
 
 async function recoveryUsesReadOnlyProjectionAccess() {
   let completedReads = 0;
-  async function readOnlyQuery<Row extends Record<string, unknown>>(
-    sql: string, parameters?: unknown[]) {
+  async function readOnlyQuery<Field, Row extends Record<string, Field>, Parameter>(
+    sql: string, parameters?: Parameter[]) {
     expect(sql.trimStart()).toMatch(/^SELECT\b/u);
     const result = await context.db.query<Row>(sql, parameters);
     completedReads++;
@@ -83,10 +84,10 @@ async function recoveryUsesReadOnlyProjectionAccess() {
   const stop = new AbortController();
   const options = { ...context.options, db: readonlyDb };
   const running = watchChildRequests(options, logger, stop.signal);
-  const result = running.then(() => undefined, (error: unknown) => error);
+  const result = Promise.allSettled([running]);
   await delay(100);
   stop.abort();
-  expect(await result).toBeUndefined();
+  expect(await result).toEqual([{ status: 'fulfilled', value: undefined }]);
   expect(completedReads).toBeGreaterThan(0);
 }
 it('recovers using a read-only projection connection', recoveryUsesReadOnlyProjectionAccess);
@@ -96,8 +97,9 @@ async function savedRequest(stage: string) {
   const { conversationId, ...payload } = input;
   const reviewed = await context.request(conversationId, 'child-review', payload);
   expect(reviewed.statusCode).toBe(200);
+  const receipt = childReviewResponseSchema.parse(reviewed.json());
   const start = { requestId: input.requestId, sourceMessageId: input.sourceMessageId,
-    review: reviewed.json<{ review: string }>().review };
+    review: receipt.review };
   const original = context.nats.store.append.bind(context.nats.store);
   async function crash(command: Parameters<typeof original>[0]) {
     const result = await original(command);
@@ -163,7 +165,7 @@ async function recoversWithoutPost(stage: string) {
     expect(readConversationProse(rows[1]!.event.data))
       .toBe('@Assistant source canary');
     const status = await context.request(input.conversationId, `children/${input.requestId}`);
-    expect(status.json()).toMatchObject({ state: 'queued' });
+    expect(childRequestStatusSchema.parse(status.json())).toMatchObject({ state: 'queued' });
     expect(status.body).not.toContain('canary');
   } finally {
     await stop();
@@ -227,13 +229,18 @@ async function racesWithPost() {
 }
 it('keeps one child and input when two workers race a retried POST', racesWithPost);
 
-async function reference(parent: string) {
+async function findReference(parent: string) {
   await context.runner.initialise(childRequests);
   await context.runner.run(childRequests);
-  const result = await context.db.query(
+  const result = await context.db.query<ChildRecoveryRow>(
     `SELECT silo, parent_id, intent_id, intent_position, child_id, first_input_id
     FROM child_requests_v4 WHERE silo = $1 AND parent_id = $2`, ['test', parent]);
-  return result.rows[0]!;
+  return result.rows.at(0);
+}
+async function reference(parent: string) {
+  const row = await findReference(parent);
+  if (!row) throw new Error('Missing the unfinished request in the child index');
+  return row;
 }
 async function refusesChangedReferences() {
   const { input } = await savedRequest('conversation.child_requested');
@@ -356,12 +363,12 @@ async function savesOneFailureAndStops() {
   const failure = parent.at(-1)!.event;
   expect(parent.filter(isFailure)).toHaveLength(1);
   const status = await context.request(input.conversationId, `children/${input.requestId}`);
-  expect(status.json()).toEqual({ state: 'failed', requestId: input.requestId,
+  expect(childRequestStatusSchema.parse(status.json())).toEqual({ state: 'failed', requestId: input.requestId,
     stage: 'create', reason: 'access_refused', attempt: 1, failureEventId: failure.id });
   expect(status.body).not.toContain('canary');
   const hidden = await context.request(input.conversationId, `children/${input.requestId}`,
     undefined, 'bob');
-  expect(hidden.json()).toEqual({ state: 'unknown' });
+  expect(childRequestStatusSchema.parse(hidden.json())).toEqual({ state: 'unknown' });
   const { conversationId, ...reviewInput } = input;
   const refused = await context.request(conversationId, 'child-review', reviewInput, 'bob');
   expect(refused.statusCode).toBe(403);
@@ -413,8 +420,9 @@ async function processRecoversAndStops(fault: string) {
     if (fault === 'fail') {
       expect(await server.exited).toMatchObject({ code: 1, signal: null });
       const lines = parseJsonLines(server.stdout());
-      function fatal(line: Record<string, unknown>) {
-        return line['msg'] === 'Child recovery stopped; restarting the server';
+      const stopped = z.object({ msg: z.literal('Child recovery stopped; restarting the server') });
+      function fatal<Line>(line: Line) {
+        return stopped.safeParse(line).success;
       }
       expect(lines.filter(fatal)).toHaveLength(1);
     } else {
@@ -731,9 +739,9 @@ async function recoversActivationAppend(saved: boolean) {
   const parent = await chatHistory(context.nats.store, 'test', input.conversationId);
   expect(parent.filter(isFailure)).toEqual([]);
   await context.runner.run(childRequests);
-  expect(await reference(input.conversationId)).toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   await context.runner.rebuild(childRequests);
-  expect(await reference(input.conversationId)).toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const stop = worker();
   await delay(1200);
@@ -832,11 +840,11 @@ async function staleFailureLosesToActivation(pause: string) {
   expect(parent.filter(isFailure)).toEqual([]);
   const status = await context.request(input.conversationId, `children/${input.requestId}`);
   expect(status.statusCode).toBe(200);
-  expect(status.json()).toMatchObject({ state: 'queued' });
+  expect(childRequestStatusSchema.parse(status.json())).toMatchObject({ state: 'queued' });
   await context.runner.run(childRequests);
-  expect(await reference(input.conversationId)).toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
   await context.runner.rebuild(childRequests);
-  expect(await reference(input.conversationId)).toBeUndefined();
+  expect(await findReference(input.conversationId)).toBeUndefined();
 }
 it.each(['before append', 'during publish retry'])(
   'refuses a stale failure when another worker activates %s', staleFailureLosesToActivation);

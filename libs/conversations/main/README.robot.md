@@ -345,6 +345,9 @@ It returns the last position for a full page and zero after a shorter page.
 An abort stops the scan before the next request. The projection only tells
 the reader where to look.
 
+`ChildRecoveryRow` accepts the position as PostgreSQL text or as the number
+from a saved event. Check the position once before advancing the page.
+Invalid or unsafe positions stop the scan before it can read another request.
 `recoverChildRequest` checks the silo, parent, event ID, child ID and first input
 against the original event at that position. It loads the attempt from parent
 history. A failed attempt stays stopped. For an unfinished request, the same
