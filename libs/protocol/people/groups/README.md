@@ -35,6 +35,7 @@ flowchart LR
 
 - Describe group members, who manages each membership and the resources a group grants.
 - Reject replies that claim membership exposes private conversations or personal memory.
+- Share the name limit with the [directory form](../../../../apps/web/src/app/features/people/directory/README.md).
 - Keep a request to create a group separate from an addition or removal.
 - Check the saved change and the two updates before the screen reports success.
 

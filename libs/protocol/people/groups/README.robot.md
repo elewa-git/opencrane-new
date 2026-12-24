@@ -27,6 +27,8 @@ row describes membership only and cannot authorise a private read.
 
 `createGroupCommandSchema` accepts only `commandId`, `groupId` and `name`.
 The trimmed name must contain 1 to 200 characters and no NUL character.
+The Web form and command check both read the 200-character limit from
+`maximumGroupNameLength`.
 `addMemberCommandSchema` and `removeMemberCommandSchema` accept only
 `commandId`, `memberId` and the matching `add` or `remove` action.
 Identifiers use the [record check](../../../events/fields/src/ids.ts) from Events.

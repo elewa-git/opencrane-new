@@ -9,7 +9,7 @@ import {
 } from '@opencrane/protocol-record-receipts/progress';
 
 /** Bound a group name after removing leading and trailing whitespace. */
-const maximumNameLength = 200;
+export const maximumGroupNameLength = 200;
 /** A group can grant resource use or permission to act for an assistant. */
 const relations = ['use', 'acts_for'] as const;
 /** Only the membership grant belongs in a group reply. */
@@ -75,7 +75,7 @@ export const groupChangeSchema = groupReceiptSchema.extend({
 
 const trimmed = text.trim();
 const requiredName = trimmed.min(1);
-const boundedName = requiredName.max(maximumNameLength);
+const boundedName = requiredName.max(maximumGroupNameLength);
 
 /** Accept only the new group identifier, name and original request identifier. */
 export const createGroupCommandSchema = z.strictObject({
