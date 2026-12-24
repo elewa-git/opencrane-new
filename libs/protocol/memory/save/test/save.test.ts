@@ -2,9 +2,10 @@
 import { assert, it } from 'vitest';
 import { commandInput } from '../src/save.ts';
 
+const wireFact = 'fact' as const;
 const newFact = {
   commandId: 'save-one',
-  kind: 'fact' as const,
+  kind: wireFact,
   text: 'Bring the printed agenda to the workshop.',
   pinned: false,
   expiresAt: null,

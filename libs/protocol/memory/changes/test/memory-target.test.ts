@@ -7,10 +7,11 @@ import { forgetInput as memoryForgetCommandSchema } from '../src/forget.ts';
 
 const target = { scopeId: 'personal', memoryId: 'fact_1' };
 const deletion = { commandId: 'change-1', expectedRevision: 1 };
+const wirePreference = 'preference' as const;
 const correction = {
   ...deletion,
   text: 'Use the short name',
-  kind: 'preference',
+  kind: wirePreference,
   pinned: false,
   expiresAt: null,
 };
