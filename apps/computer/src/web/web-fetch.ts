@@ -4,7 +4,7 @@ import { request as tunnelRequest, IncomingMessage } from 'node:http';
 import { Agent, request, type RequestOptions } from 'node:https';
 import { connect } from 'node:tls';
 import { z } from 'zod';
-import type { ProxyGrant } from './mcp-proxy.ts';
+import type { ProxyGrant } from '../gateway/mcp-proxy.ts';
 
 const passSchema = z.object({ value: z.string().min(1).max(8192) });
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;

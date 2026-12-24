@@ -19,7 +19,7 @@ list and the tariff used for an earlier reservation or a new call.
 [Spending reports](spending/README.md) use [signed cursors](spending/cursors/README.md)
 to keep each page tied to the same filters.
 [Conversations](../conversations/main/src/turns/admission.ts)
-checks whether a turn can start. The [computer proxy](../../apps/computer/src/proxy.ts)
+checks whether a turn can start. The [computer proxy](../../apps/computer/src/gateway/proxy.ts)
 uses the task to choose a model. Both import the [main package](main/README.md),
 which supplies the selection, access and spending rules.
 

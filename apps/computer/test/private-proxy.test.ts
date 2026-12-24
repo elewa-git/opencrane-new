@@ -3,10 +3,10 @@ import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { proxy } from '../src/proxy.ts';
-import { proxyControl } from '../src/proxy-control.ts';
+import { proxy } from '../src/gateway/proxy.ts';
+import { proxyControl } from '../src/gateway/proxy-control.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
-import { mcpProxy, type ProxyGrant } from '../src/mcp-proxy.ts';
+import { mcpProxy, type ProxyGrant } from '../src/gateway/mcp-proxy.ts';
 
 const tools = [{ key: 'oc_0123456789', serverId: 'fixture', connectionId: 'fixture',
   definitions: ['{"name":"read","inputSchema":{"type":"object"}}'],

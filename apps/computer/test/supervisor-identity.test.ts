@@ -12,7 +12,7 @@ const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',
 
 async function startsPackagedProxy() {
   const script = `
-import { proxy } from '/app/src/proxy.ts';
+import { proxy } from '/app/src/gateway/proxy.ts';
 const options = { callerPath: '/tmp/caller', controlSocket: '/tmp/control.sock', port: 0 };
 const service = await proxy('http://127.0.0.1:1', options);
 try {

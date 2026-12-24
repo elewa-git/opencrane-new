@@ -186,7 +186,7 @@ async function keepsShellSocketBlockWithWebExchange() {
   const computer = await uploadComputer();
   const script = `
 import { workspaceProcess } from '/app/src/files.ts';
-const command = ['/opt/python/bin/python', '/app/src/opencrane-web.py', '--session',
+const command = ['/opt/python/bin/python', '/app/src/web/opencrane-web.py', '--session',
   'conversation', 'https://example.com'];
 const refused = await workspaceProcess(command, Buffer.alloc(0));
 const probe = ['import socket', 'try:', '    socket.socket()', '    print("opened")',

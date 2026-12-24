@@ -1,8 +1,8 @@
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
-import { approvalHolds } from './approval-holds.ts';
-import { json, record } from './codex/http.ts';
-import { parseTools, type ToolServer } from './turn-frame.ts';
+import { approvalHolds } from '../approval-holds.ts';
+import { json, record } from '../codex/http.ts';
+import { parseTools, type ToolServer } from '../turn-frame.ts';
 import { proxyRequests } from './proxy-requests.ts';
 
 export interface ProxyGrant {

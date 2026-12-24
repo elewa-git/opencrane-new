@@ -7,7 +7,7 @@ import { expect, it, vi } from 'vitest';
 import type { WebSocket } from 'ws';
 import { acceptPrivateLaunch } from '../src/private/private-launch.ts';
 import { openPrivateSession } from '../src/private/private-session.ts';
-import { proxy } from '../src/proxy.ts';
+import { proxy } from '../src/gateway/proxy.ts';
 import { record } from '../src/codex/http.ts';
 import { fixture } from './bridge-gate-fixture.ts';
 

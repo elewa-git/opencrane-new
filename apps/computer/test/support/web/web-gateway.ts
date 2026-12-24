@@ -116,7 +116,7 @@ async function websiteCredentials(directory: string) {
 
 async function runWebRequest(url: string, gateway: string, certificate: string, timeout: number) {
   const script = `
-import { fetchThroughGateway } from './apps/computer/src/web-fetch.ts';
+import { fetchThroughGateway } from './apps/computer/src/web/web-fetch.ts';
 const grant = { computer: 'fixture-computer', token: 'fixture-turn', turnId: 'turn',
   expires: Date.now() + 60000 };
 try {

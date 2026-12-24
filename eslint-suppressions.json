@@ -22,7 +22,7 @@
       "count": 1
     }
   },
-  "apps/computer/src/mcp-proxy.ts": {
+  "apps/computer/src/gateway/mcp-proxy.ts": {
     "max-lines-per-function": {
       "count": 2
     },
@@ -35,7 +35,7 @@
       "count": 1
     }
   },
-  "apps/computer/src/proxy.ts": {
+  "apps/computer/src/gateway/proxy.ts": {
     "max-lines-per-function": {
       "count": 1
     }

@@ -17,8 +17,8 @@ operations the running session can perform.
 - [Supervisor](supervisor/README.md) tracks protected processes and verifies that work has stopped.
 - [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
 - [turn-runner.ts](turn-runner.ts) coordinates one turn.
-- [proxy.ts](proxy.ts) sends each model request to the gateway using the live turn pass.
-- [mcp-proxy.ts](mcp-proxy.ts) handles tool requests.
+- [Gateway](gateway/README.md) handles model and tool requests.
+- [Web access](web/README.md) fetches approved pages for the assistant.
 - [Private sessions](private/README.md) run restricted turns in a dedicated process.
 - [Codex setup](codex/README.md) prepares instructions and a connection for the current session.
 - [Prompts](prompts/README.md) supply the instructions used by the assistant.

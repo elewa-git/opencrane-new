@@ -6,7 +6,7 @@ import { expect, it, vi } from 'vitest';
 import type { ToolServer } from '../src/turn-frame.ts';
 import { turnRunner, type TurnDriver } from '../src/turn-runner.ts';
 import { reportJournal } from '../src/report-journal.ts';
-import { proxy } from '../src/proxy.ts';
+import { proxy } from '../src/gateway/proxy.ts';
 
 const definition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server', connectionId: 'installed',

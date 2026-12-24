@@ -91,7 +91,7 @@ function dispatch()
   assert.deepEqual(violations(source, 'apps/agent-gateway/src/main.ts'), ['routine-dispatch']);
   const payload = "const body = { method: 'tools/call', params };";
   assert.deepEqual(violations(payload), ['mcp-call']);
-  assert.deepEqual(violations(payload, 'apps/computer/src/mcp-proxy.ts'), []);
+  assert.deepEqual(violations(payload, 'apps/computer/src/gateway/mcp-proxy.ts'), []);
   assert.deepEqual(violations("if (input.method === 'tools/call') handle(input);"), []);
 }
 
@@ -175,7 +175,7 @@ function computedMethods()
     'if (event[key] === value) handle(event);',
   ].join('\n');
   assert.deepEqual(violations(source), ['mcp-call', 'mcp-call']);
-  assert.deepEqual(violations(source, 'apps/computer/src/mcp-proxy.ts'), []);
+  assert.deepEqual(violations(source, 'apps/computer/src/gateway/mcp-proxy.ts'), []);
 }
 
 test('identify only proven MCP method fields in computed properties', computedMethods);

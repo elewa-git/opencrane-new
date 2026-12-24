@@ -5,10 +5,10 @@ import { promisify } from 'node:util';
 import { mkdir, mkdtemp, rm, readdir, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { webRequests, type WebRequest, type WebRefusalReason } from '../src/web-requests.ts';
-import { webAccess } from '../src/web-access.ts';
-import { proxy } from '../src/proxy.ts';
-import { proxyControl } from '../src/proxy-control.ts';
+import { webRequests, type WebRequest, type WebRefusalReason } from '../src/web/web-requests.ts';
+import { webAccess } from '../src/web/web-access.ts';
+import { proxy } from '../src/gateway/proxy.ts';
+import { proxyControl } from '../src/gateway/proxy-control.ts';
 import { publishWebRequest } from './support/web/publish-web-request.ts';
 
 const exec = promisify(execFile);
@@ -22,7 +22,7 @@ async function command(path: string, output?: string) {
   const script = `
 import runpy,sys
 from pathlib import Path
-functions = runpy.run_path('apps/computer/src/opencrane-web.py')
+functions = runpy.run_path('apps/computer/src/web/opencrane-web.py')
 directory = Path(sys.argv.pop(1))
 functions['fetch_page'](directory)
 `;

@@ -1,4 +1,4 @@
-import type { ProxyGrant } from './mcp-proxy.ts';
+import type { ProxyGrant } from '../gateway/mcp-proxy.ts';
 import { fetchThroughGateway } from './web-fetch.ts';
 import { webRequests, type WebRequest } from './web-requests.ts';
 

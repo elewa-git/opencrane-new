@@ -1,8 +1,8 @@
 import { once } from 'node:events';
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
-import { proxy } from '../src/proxy.ts';
-import { proxyControl } from '../src/proxy-control.ts';
+import { proxy } from '../src/gateway/proxy.ts';
+import { proxyControl } from '../src/gateway/proxy-control.ts';
 import { fixture } from './bridge-gate-fixture.ts';
 
 const tools = [{ key: 'oc_0123456789', serverId: 'server', connectionId: 'installed',

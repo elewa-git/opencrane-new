@@ -5,7 +5,7 @@ import { requestPrivateLaunch } from './private-launch.ts';
 import { codexConnection } from '../codex/codex-connection.ts';
 import { nativeRequests } from '../native-requests.ts';
 import { record } from '../codex/http.ts';
-import type { proxy } from '../proxy.ts';
+import type { proxy } from '../gateway/proxy.ts';
 
 type SessionOptions = {
   runtimeProxy: Pick<Awaited<ReturnType<typeof proxy>>, 'privateCaller'>

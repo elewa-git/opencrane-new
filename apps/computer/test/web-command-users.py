@@ -49,7 +49,7 @@ def check_shell_replies():
     assert details.st_mode & 0o777 == 0o755
     bridge_command = [sys.executable, __file__, 'bridge']
     bridge = subprocess.Popen(bridge_command, user=1000, group=1000)
-    shell_command = [sys.executable, '/app/src/opencrane-web.py',
+    shell_command = [sys.executable, '/app/src/web/opencrane-web.py',
                      '--session', 'conversation', 'https://example.com/']
     try:
         for index in range(2):

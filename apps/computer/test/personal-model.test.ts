@@ -4,7 +4,7 @@ import { Server, type RequestListener } from 'node:http';
 import { tmpdir } from 'node:os';
 import { send } from '@opencrane/models/testing/private-chat';
 import { expect, it, vi } from 'vitest';
-import { proxy } from '../src/proxy.ts';
+import { proxy } from '../src/gateway/proxy.ts';
 
 const forward = vi.hoisted(() => vi.fn());
 

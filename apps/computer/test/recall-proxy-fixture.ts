@@ -1,9 +1,9 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { vi } from 'vitest';
-import { proxy } from '../src/proxy.ts';
-import { proxyControl, proxyGrants } from '../src/proxy-control.ts';
-import * as proxyModule from '../src/mcp-proxy.ts';
+import { proxy } from '../src/gateway/proxy.ts';
+import { proxyControl, proxyGrants } from '../src/gateway/proxy-control.ts';
+import * as proxyModule from '../src/gateway/mcp-proxy.ts';
 
 export async function recallProxy(gateway: string,
   credential: Parameters<typeof proxyGrants>[1]) {

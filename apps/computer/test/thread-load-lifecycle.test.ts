@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { threadLoads } from '../src/thread-loads.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
-import { mcpProxy } from '../src/mcp-proxy.ts';
+import { mcpProxy } from '../src/gateway/mcp-proxy.ts';
 import { parseTurn, type ToolServer } from '../src/turn-frame.ts';
 
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server',

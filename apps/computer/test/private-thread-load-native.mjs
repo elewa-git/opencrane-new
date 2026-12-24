@@ -12,7 +12,7 @@ import { parseTurn } from '../src/turn-frame.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
 import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
 import { codexConnection } from '../src/codex/codex-connection.ts';
-import { mcpProxy } from '../src/mcp-proxy.ts';
+import { mcpProxy } from '../src/gateway/mcp-proxy.ts';
 
 const home = await mkdtemp(`${tmpdir()}/private-config-`);
 const grants = new Map();

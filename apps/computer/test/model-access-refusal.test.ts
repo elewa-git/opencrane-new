@@ -3,8 +3,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
-import { proxy } from '../src/proxy.ts';
-import { proxyControl } from '../src/proxy-control.ts';
+import { proxy } from '../src/gateway/proxy.ts';
+import { proxyControl } from '../src/gateway/proxy-control.ts';
 
 interface RefusalCase {
   label: string;

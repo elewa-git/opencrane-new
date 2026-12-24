@@ -38,7 +38,7 @@ for name in ['/usr/local/bin/opencrane-web', '/usr/local/bin/node', '/usr/local/
         st = part.stat()
         assert st.st_uid == 0 and not st.st_mode & 0o022, part
 web_command = Path('/usr/local/bin/opencrane-web')
-assert web_command.resolve(strict=True) == Path('/app/src/opencrane-web.py')
+assert web_command.resolve(strict=True) == Path('/app/src/web/opencrane-web.py')
 assert web_command.stat().st_mode & 0o111 == 0o111
 assert Path('/workspace').is_symlink()
 assert Path('/workspace').readlink() == Path('/home/agent/workspace')

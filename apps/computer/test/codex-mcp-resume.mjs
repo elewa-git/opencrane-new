@@ -622,8 +622,8 @@ try {
   if (wireMode) {
     const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
     const { threadLoads } = await import('../src/thread-loads.ts');
-    const proxyModule = await import('../src/proxy.ts');
-    const controlModule = await import('../src/proxy-control.ts');
+    const proxyModule = await import('../src/gateway/proxy.ts');
+    const controlModule = await import('../src/gateway/proxy-control.ts');
     productionConfig = memoryFreeConfig;
     productionThreadLoads = threadLoads;
     const socketPath = join(probeHome, 'control.sock');
@@ -1126,8 +1126,8 @@ async function fixtureRequest(path, value) {
 }
 
 async function captureGatewayAsk(thread, runCase) {
-  const { proxy } = await import('../src/proxy.ts');
-  const { proxyControl } = await import('../src/proxy-control.ts');
+  const { proxy } = await import('../src/gateway/proxy.ts');
+  const { proxyControl } = await import('../src/gateway/proxy-control.ts');
   function forward(request, response) {
     const options = { socketPath: process.env.CAPTURE_SOCKET,
       path: request.url, method: request.method, headers: request.headers };

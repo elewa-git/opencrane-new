@@ -13,7 +13,7 @@ may use.
 This package supplies the [Models domain](../README.md) with the checks
 that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/main/src/turns/admission.ts) uses it
-to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
+to prepare chat turns. The [computer proxy](../../../apps/computer/src/gateway/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
 for the member's personal assistant.
 

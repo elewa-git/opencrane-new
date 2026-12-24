@@ -10,7 +10,7 @@ export interface TurnDriver extends ThreadLoadDriver {
   modelRefusal?(turnId: string): 'model_access_refused' | undefined;
   terminalNotification?(input: Turn, event: Record<string, unknown>): void;
   terminalEnd?(turnId: string): void;
-  retainedCall?(approvalId: string): import('./mcp-proxy.ts').RetainedCallSignal | undefined;
+  retainedCall?(approvalId: string): import('./gateway/mcp-proxy.ts').RetainedCallSignal | undefined;
   artifactSnapshot?(): Promise<Record<string, string>>;
   artifactList?(before: Record<string, string>): Promise<NonNullable<BridgeReport['artifacts']>>;
   readArtifact?(id: string, offset: number): Promise<Buffer>;

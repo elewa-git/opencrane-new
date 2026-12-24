@@ -1,10 +1,10 @@
-import { webAccess } from './web-access.ts';
+import { webAccess } from '../web/web-access.ts';
 // Give Codex one credential for this computer and a separate grant for each thread.
 import { createServer, request } from 'node:http';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { body, json, record } from './codex/http.ts';
-import { approvalHolds } from './approval-holds.ts';
+import { body, json, record } from '../codex/http.ts';
+import { approvalHolds } from '../approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
 import { proxyRequests } from './proxy-requests.ts';
 import { privateCallers } from '@opencrane/models/private-callers';

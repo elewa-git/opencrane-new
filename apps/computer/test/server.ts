@@ -5,8 +5,8 @@ export { computerSessionInstructions, memoryFreeConfig, privateConfig, privateEn
   from '../src/codex/codex-config.ts';
 export { codexConnection } from '../src/codex/codex-connection.ts';
 export { privateCodexLaunch } from '../src/codex/private-codex.ts';
-export { proxy } from '../src/proxy.ts';
-export { proxyControl } from '../src/proxy-control.ts';
+export { proxy } from '../src/gateway/proxy.ts';
+export { proxyControl } from '../src/gateway/proxy-control.ts';
 export { reportJournal, type BridgeReport } from '../src/report-journal.ts';
 export { PRIVATE_TURN_NOTE, CONTEXT_PREAMBLE, privateTurnInput, turnInput, initialMemoryInput }
   from '../src/turn-input.ts';

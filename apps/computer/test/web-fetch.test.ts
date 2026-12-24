@@ -16,7 +16,7 @@ async function returnsPlainGatewayRefusal() {
     if (!address || typeof address === 'string') {
       throw new Error('Missing gateway listener');
     }
-    const { fetchThroughGateway } = await import('../src/web-fetch.ts');
+    const { fetchThroughGateway } = await import('../src/web/web-fetch.ts');
     const grant = { computer: 'computer-pass', token: 'turn-pass', turnId: 'turn',
       expires: Date.now() + 60_000 };
     const input = { url: 'https://example.com/', thread: 'thread', grant,
