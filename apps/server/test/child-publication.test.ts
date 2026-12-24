@@ -693,3 +693,32 @@ async function removesAccessAfterHistory(change: string) {
 }
 it.each(['child', 'parent', 'source', 'member', 'role', 'close'])(
   'refuses interim publication after history and loss of %s', removesAccessAfterHistory, 120_000);
+/** Check access to both conversations before reporting a bad review or publication command. */
+async function refusesInvalidPublicationBody()
+{
+  const context = await childFixture();
+  try
+  {
+    await savedResult(context);
+    const before = await context.nats.store.head();
+    const malformed = { text: 'Sensitive draft' };
+    const refusal = { status: 'refused' };
+    const paths = ['publication-review', 'publications'];
+    for (const path of paths)
+    {
+      const hidden = await request(context, path, malformed, 'alice', 'missing');
+      expect(hidden.statusCode, hidden.body).toBe(403);
+      expect(hidden.json()).toEqual(refusal);
+      const visible = await request(context, path, malformed);
+      expect(visible.statusCode, visible.body).toBe(400);
+      expect(visible.json()).toEqual(refusal);
+    }
+    expect(await context.nats.store.head()).toBe(before);
+  }
+  finally
+  {
+    await context.close();
+  }
+}
+it('checks conversation access before reporting an invalid publication body',
+  refusesInvalidPublicationBody, 120_000);
