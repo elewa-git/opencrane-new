@@ -2,7 +2,7 @@
 import { once } from 'node:events';
 import * as crypto from 'node:crypto';
 import { dirname } from 'node:path';
-import { WebSocketServer, type RawData } from 'ws';
+import { WebSocketServer, type RawData, type WebSocket } from 'ws';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { createEventStore, type EventStore } from '@opencrane/event-store';
@@ -14,7 +14,7 @@ import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projecti
 import { buildServer } from '../src/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { privateContext } from '@opencrane/conversations';
+import { computerFrameSchema, privateContext, type ComputerFrame } from '@opencrane/conversations';
 import { recordReport, recordReports } from '../src/chat/reports.ts';
 import { ReportRejected } from '@opencrane/conversations';
 import { testAuthConfig } from './support/test-auth-config.ts';
@@ -129,7 +129,7 @@ function status(type: string, sequence: number) {
   return { sequence, previousSequence: sequence - 1, conversationId: 'conversation',
     turnId: 'turn', assistantId: 'assistant', requesterId: 'alice', type };
 }
-function save(value: unknown, store: EventStore = setup.nats.store) {
+function save<Frame extends ComputerFrame>(value: Frame, store: EventStore = setup.nats.store) {
   return recordReport(store, context, value);
 }
 async function coldHistory() {
@@ -240,8 +240,7 @@ async function rejectsEvidenceDuringAppend() {
   const append = setup.nats.store.append.bind(setup.nats.store);
   let raced = false;
   async function recallBeforeAppend(command: Parameters<typeof append>[0]) {
-    const event = command.event;
-    if (!raced && event && typeof event === 'object' && 'report' in event) {
+    if (!raced && command.event && typeof command.event === 'object' && 'report' in command.event) {
       raced = true;
       await recall();
     }
@@ -288,8 +287,8 @@ it('excludes replies saved before recall on cold replay and keeps each requester
 async function savesMemoryFreeReports() {
   const values = [report('agent.message_delta'), report('agent.message_delta', 2)];
   expect(await recordReports(setup.nats.store, context, values)).toBe('recorded');
-  expect(await save(values[0])).toBe('duplicate');
-  expect(await save(values[1])).toBe('duplicate');
+  for (const value of values)
+    expect(await save(value)).toBe('duplicate');
   expect(await save(report('agent.reasoning_summarised', 3))).toBe('recorded');
   expect(await save(report('agent.message_completed', 4))).toBe('recorded');
   expect(await save(status('agent.turn_completed', 5))).toBe('recorded');
@@ -310,31 +309,39 @@ async function permanentlyRefusesContent() {
   await once(sockets, 'listening');
   const address = sockets.address();
   if (!address || typeof address === 'string') throw new Error('Missing socket address');
-  const connection = once(sockets, 'connection');
+  const connection = Promise.withResolvers<WebSocket>();
+  sockets.once('connection', connection.resolve);
+  sockets.once('error', connection.reject);
   const options = { silo: 'test', store: setup.nats.store };
   const input = { url: `ws://127.0.0.1:${address.port}`, computerId: 'computer',
     assistantId: 'assistant', bearer: 'test' };
   const bridge = await connectBridge(options, input);
-  await connection;
-  const socket = [...sockets.clients][0]!;
-  const acknowledged = Promise.withResolvers<unknown[]>();
+  const socket = await connection.promise;
+  sockets.off('error', connection.reject);
+  const outcome = Promise.withResolvers<number | 'ack'>();
+  function closed(code: number)
+  {
+    outcome.resolve(code);
+  }
+
   function receive(raw: RawData) {
     if (!Buffer.isBuffer(raw)) throw new Error('Unexpected test frame');
-    const value: unknown = JSON.parse(raw.toString());
-    if (value && typeof value === 'object' && 'type' in value && value.type === 'ack') {
-      acknowledged.resolve(['ack']);
-    }
+    const frame = computerFrameSchema.parse(JSON.parse(raw.toString()));
+    if (frame.type === 'ack')
+      outcome.resolve(frame.type);
   }
   socket.on('message', receive);
+  socket.once('close', closed);
+  socket.once('error', outcome.reject);
   try {
-    const closed = once(socket, 'close');
     socket.send(JSON.stringify(report('agent.turn_completed')));
-    const result: unknown[] = await Promise.race([closed, acknowledged.promise]);
-    expect(result[0]).toBe(1008);
+    expect(await outcome.promise).toBe(1008);
     expect(bridge.rejection).toBe(refusal);
     await assertNoReportSaved();
   } finally {
     socket.off('message', receive);
+    socket.off('close', closed);
+    socket.off('error', outcome.reject);
     bridge.socket.terminate();
     socket.terminate();
     await bridge.settled();

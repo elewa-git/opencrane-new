@@ -1,10 +1,10 @@
 import { BudgetActor } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { WebSocket } from 'ws';
+import { WebSocket, type RawData } from 'ws';
 import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
@@ -13,6 +13,7 @@ import { bridgeChannel } from '../../computer/test/server.ts';
 import { suspendComputer } from '../../ops/test/server.ts';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
+import { computerFrameSchema } from '@opencrane/conversations';
 import { recordReport } from '../src/chat/reports.ts';
 import { bridgePod } from './support/bridge-pod.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -54,10 +55,15 @@ it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local']
   let socket = await connect();
   const input = { type: 'turn', id: 'message', conversationId: 'conversation', assistantId: 'assistant', text: 'Run once', token: 'unused', expiresAt: Date.now()+120_000 };
   try {
-    const first = new Promise<unknown>(resolve => socket.once('message', resolve)); socket.send(JSON.stringify({ type: 'resume', since: 0 })); socket.send(JSON.stringify(input));
-    const raw = await first;
+    const first = Promise.withResolvers<RawData>();
+    socket.once('message', first.resolve);
+    const resume = { type: 'resume', since: 0 };
+    socket.send(JSON.stringify(resume));
+    socket.send(JSON.stringify(input));
+    const raw = await first.promise;
     if (!Buffer.isBuffer(raw)) throw new Error('Missing report');
-    await recordReport(nats.store, context, JSON.parse(raw.toString()) as unknown);
+    const frame = computerFrameSchema.parse(JSON.parse(raw.toString()));
+    await recordReport(nats.store, context, frame);
     expect(await nats.store.head()).toBe(5);
     await suspendComputer(nats.store, { ...context, latest: ready });
     expect(await nats.store.head()).toBe(6);
@@ -78,13 +84,15 @@ it.each(process.env['BRIDGE_SUSPEND_K3D'] === '1' ? ['local', 'k3d'] : ['local']
     socket = await connect();
     const reports: string[] = [];
     socket.on('message', bytes => {
-      const report = z.object({ type: z.string(), sequence: z.number() }).parse(JSON.parse(Buffer.isBuffer(bytes) ? bytes.toString() : '') as unknown);
+      const report = z.object({ type: z.string(), sequence: z.number() }).parse(JSON.parse(Buffer.isBuffer(bytes) ? bytes.toString() : ''));
       reports.push(report.type);
       socket.send(JSON.stringify({ type: 'ack', sequence: report.sequence, token: 'fresh', expiresAt: Date.now()+120_000 }));
     });
     await turnCommand(nats.store, context, { conversationId: 'conversation', turnId: 'message', threadId: 'thread', status: 'started' });
     await suspendComputer(nats.store, { ...context, latest: replacement });
-    const computerEvents = []; for await (const row of nats.store.readStream('computer-assistant')) computerEvents.push(row);
+    const computerEvents: StoredEvent[] = [];
+    for await (const row of nats.store.readStream('computer-assistant'))
+      computerEvents.push(row);
     expect(computerEvents.at(-1)?.event.type).toBe('computer.turn_started');
     socket.send(JSON.stringify({ type: 'resume', since: 1 })); socket.send(JSON.stringify(input));
     await until(async () => reports.includes('agent.turn_failed') || await executions() > 0, 5000);

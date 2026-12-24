@@ -65,7 +65,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
   function displayRow(row: Awaited<ReturnType<typeof chatHistory>>[number]) {
     const event = row.event;
     const displayData = chatDisplayData(event.type, event.data);
-    let data: unknown = displayData;
+    let data = displayData;
     if (hasDisplayText(event.type)) {
       data = { ...displayData, text: readConversationProse(event.data) };
     }
@@ -86,15 +86,19 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const input = parseTurn(turn);
     const starting = runner.start(input);
     await vi.waitFor(hasStartReport);
-    expect(await recordReport(nats.store, context, reports[0])).toBe('recorded');
+    const startReport = reports[0];
+    if (!startReport) throw new Error('Missing start report');
+    expect(await recordReport(nats.store, context, startReport)).toBe('recorded');
     const grantReply = { token: 'fresh', expiresAt: Date.now() + 60_000 };
-    runner.acknowledge(reports[0]!.sequence, grantReply);
+    runner.acknowledge(startReport.sequence, grantReply);
     await starting;
     const partialReply = { method: 'item/agentMessage/delta', params: {
       threadId: 'thread', itemId: 'reply', delta: 'Partial reply before Stop',
     } };
     runner.complete(partialReply);
-    expect(await recordReport(nats.store, context, reports[1])).toBe('recorded');
+    const partialReport = reports[1];
+    if (!partialReport) throw new Error('Missing partial reply');
+    expect(await recordReport(nats.store, context, partialReport)).toBe('recorded');
     if (testCase.order === 'failure_then_stop') {
       modelFailed();
     }
@@ -129,7 +133,8 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     function replay(report: BridgeReport) {
       replayed.push(report);
     }
-    reloaded.replay(reports[1]!.sequence, new Map(), replay);
+    const noPendingGrants = new Map<number, never>();
+    reloaded.replay(partialReport.sequence, noPendingGrants, replay);
     expect(replayed).toHaveLength(1);
     const failure = replayed[0]!;
     expect(await recordReport(nats.store, context, failure)).toBe('recorded');

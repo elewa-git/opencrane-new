@@ -6,6 +6,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
 import { fileUploadedDataSchema, readConversationProse } from '@opencrane/events';
+import type { ComputerFrame } from '@opencrane/conversations';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
 import { viewFixture } from './support/view-fixture.ts';
@@ -34,7 +35,7 @@ async function publicationFixture(bytes: Buffer) {
   const report = { sequence: 1, previousSequence: 0, conversationId: 'chat',
     turnId: 'request', assistantId: 'assistant', type: 'agent.turn_completed',
     artifacts: [artifact] };
-  function record(value: unknown) {
+  function record<Frame extends ComputerFrame>(value: Frame) {
     return recordReport(options.store, context, value);
   }
   async function close() {
@@ -54,9 +55,10 @@ async function keepsAllowanceAfterPartialPublication() {
     const report = { ...fixture.report, artifacts: [fixture.artifact, second] };
     const append = fixture.store.append.bind(fixture.store);
     async function interruptRefusal(command: Parameters<typeof append>[0]) {
-      const event = z.object({ type: z.string(), data: z.unknown() }).parse(command.event);
+      const event = z.object({ type: z.string() }).parse(command.event);
       if (event.type === 'agent.file_changed') {
-        const data = z.object({ reason: z.string().optional() }).parse(event.data);
+        const dataSchema = z.object({ reason: z.string().optional() });
+        const { data } = z.object({ data: dataSchema }).parse(command.event);
         if (data.reason === 'too_large') throw new Error('Interrupted refusal');
       }
       return append(command);
