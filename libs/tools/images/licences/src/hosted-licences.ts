@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import { sha256Hex as digest } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   blob, blobPrefix, HostedImageRefusal, manifestFormat, maximumScannerOutputBytes, scannerTimeoutMs,
 } from '@opencrane/tools-images-contracts/settings';
@@ -15,6 +16,13 @@ import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-i
 import type {
   PublisherRequest, PublisherTrust, RegistryRead,
 } from '@opencrane/tools-images-verification/types';
+
+const fileNotFound = 'ENOENT';
+const scannerUnavailable = 'scanner_unavailable';
+const items = z.array(messageJsonSchema);
+const inventorySchema = z.object({ artifacts: items });
+const reviewEvidence = z.object({ artifacts: items.optional() });
+const reviewSchema = z.object({ evidence: reviewEvidence });
 
 const execute = promisify(execFile);
 const privateFile = { mode: 0o600 };
@@ -31,11 +39,12 @@ type ScanInventory<Reply> = (sbom: Buffer, evidence: InventoryEvidence) => Promi
 type Options = { cosign: string; syft: string; osiPath: string; reviewPath: string };
 
 /** Distinguish an absent licence review from an unreadable one. */
-async function readReview(path: string) {
+async function readReview(path: string)
+{
   try {
     return await readFile(path);
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (error instanceof Error && 'code' in error && error.code === fileNotFound) {
       return undefined;
     }
     throw error;
@@ -43,16 +52,15 @@ async function readReview(path: string) {
 }
 
 /** Identify packages the reviewer listed outside the scanner inventory. */
-function hasSupplementaryPackages(review: Buffer) {
-  const schema = z.object({ evidence: z.object({
-    artifacts: z.array(z.unknown()).optional(),
-  }) });
-  const reviewed = schema.parse(JSON.parse(review.toString('utf8')));
+function hasSupplementaryPackages(review: Buffer)
+{
+  const reviewed = reviewSchema.parse(JSON.parse(review.toString('utf8')));
   return Boolean(reviewed.evidence.artifacts?.length);
 }
 
 /** Rebuild the verified image layout in a private directory for Syft. */
-async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDigest: string) {
+async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDigest: string)
+{
   const blobDirectory = join(directory, 'blobs', 'sha256');
   const directoryOptions = { recursive: true };
   await mkdir(blobDirectory, directoryOptions);
@@ -69,7 +77,8 @@ async function stageImage(directory: string, blobs: Map<string, Buffer>, imageDi
 }
 
 /** Check a private copy of Syft before using it to scan the image. */
-async function stagePinnedScanner(source: string, directory: string) {
+async function stagePinnedScanner(source: string, directory: string)
+{
   const scannerBytes = await readFile(source);
   const scannerPath = join(directory, 'syft');
   // Run the private copy so a later change to the supplied path cannot replace Syft.
@@ -82,11 +91,18 @@ async function stagePinnedScanner(source: string, directory: string) {
 }
 
 /** Check the verified image against the operator’s review and licence policy. */
-export async function inspectHostedLicences<Extra = never>(request: PublisherRequest, trust: Partial<PublisherTrust>,
-  read: RegistryRead, options: Options, onSbom?: ScanInventory<Extra>) {
+export async function inspectHostedLicences<Extra = never>(
+  request: PublisherRequest,
+  trust: Partial<PublisherTrust>,
+  read: RegistryRead,
+  options: Options,
+  onSbom?: ScanInventory<Extra>,
+)
+{
   const blobs = new Map<string, Buffer>();
   /** Keep the exact image bytes that passed verification for the licence checks. */
-  async function capture(repository: string, resource: string, signal: AbortSignal) {
+  async function capture(repository: string, resource: string, signal: AbortSignal)
+  {
     const received = await read(repository, resource, signal);
     const bytes = Buffer.from(received);
     // Retain the same copy the verifier reads; never fetch candidate bytes a second time.
@@ -143,8 +159,7 @@ export async function inspectHostedLicences<Extra = never>(request: PublisherReq
       if (hasSupplementaryPackages(review)) {
         return { verdict: HostedImageVerdict.Fail, reasonCode: HostedImageRefusal.Licence } as const;
       }
-      const document = z.object({ artifacts: z.array(z.unknown()) }).parse(
-        JSON.parse(scanned.stdout));
+      const document = inventorySchema.parse(JSON.parse(scanned.stdout));
       const packageCount = document.artifacts.length;
       const checked = await onSbom(Buffer.from(scanned.stdout), { ...evidence, packageCount });
       if (!currentHostedVerification(verification.evidence, request, trust)) {
@@ -155,8 +170,9 @@ export async function inspectHostedLicences<Extra = never>(request: PublisherReq
     return { verdict: HostedImageVerdict.Pass, evidence } as const;
   } catch {
     // Keep subprocess output and package data out of errors, logs and receipts.
-    return { verdict: HostedImageVerdict.Unavailable, reasonCode: 'scanner_unavailable' } as const;
+    return { verdict: HostedImageVerdict.Unavailable, reasonCode: scannerUnavailable } as const;
   } finally {
-    if (directory) await rm(directory, cleanupOptions);
+    if (directory)
+      await rm(directory, cleanupOptions);
   }
 }

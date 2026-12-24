@@ -10,7 +10,9 @@ review. Refuse missing files, notices that have changed and unreviewed packages.
 ## Main files
 
 [hosted-licences.ts](hosted-licences.ts) checks the signed image, runs
-Syft and passes its inventory to any further check.
+Syft and passes its inventory to any further check. The
+[JSON validator](../../../../protocol/json/README.md) preserves each package
+entry when the checker counts the inventory and the review separately.
 [hosted-licences.py](hosted-licences.py) reads layer contents without
 extracting them and checks the review against the package list.
 
