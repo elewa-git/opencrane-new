@@ -35,7 +35,14 @@ export interface DeliverySession
   /** Keep retries and receipts with the files that the member selected. */
   readonly uploadBatch: UploadBatchStore;
   /** Reuse the same draft and payer for a retry. */
-  readonly drafts: Pick<SessionDraftsStore, 'prepare' | 'confirmed' | 'uploadId'>;
+  readonly drafts: {
+    /** Capture the sender’s text and selected payer under one command id. */
+    prepare: SessionDraftsStore['prepare'];
+    /** Remove the matching submitted text after the server accepts the command. */
+    confirmed: SessionDraftsStore['confirmed'];
+    /** Reuse the draft’s conversation id for the first file and message. */
+    uploadId: SessionDraftsStore['uploadId'];
+  };
   /** Show a confirmed message while the live feed catches up. */
   readonly transcript: Pick<TranscriptStore, 'submitted'>;
   /** Ignore late work after navigation, revocation or destruction. */
