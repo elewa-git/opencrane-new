@@ -8,7 +8,7 @@ import { PresentationState } from '../../../src/app/core/presentation.types';
 import { readStoredPublication } from '../publication/publication-reference';
 import {
   initialToolPolicy, canReviewUnpublished, initialModeDisabled, hasName, modeWords, ToolMode,
-  choicesDifferentFromSaved, showAudience,
+  choicesDifferentFromSaved, showAudience, policySummary, selectedMode,
   choicesForCurrentTools,
   choicesWithout,
 } from './tool-policy-choices';
@@ -117,14 +117,10 @@ export class ToolPolicyStore
     this.choicesValue.set(nextChoices);
   }
 
-  /** Prefer a draft only when it belongs to the current revision. */
+  /** Show the saved mode until the current revision has a local choice. */
   selected(tool: PolicyTool): ToolPolicyMode
   {
-    const choices = this.choices();
-    const choice = choices.get(tool.name);
-    if (choice?.revision === tool.revision)
-      return choice.mode;
-    return tool.mode;
+    return selectedMode(tool, this.choices());
   }
 
   /** Wait for the policy and any pending audience changes before allowing edits. */
@@ -161,7 +157,11 @@ export class ToolPolicyStore
       || !this.audienceReady())
       return;
     const tools: PolicyTool[] = [];
-    for (const tool of policy.tools) tools.push({ ...tool, mode: this.selected(tool) });
+    for (const tool of policy.tools)
+    {
+      const choice = { ...tool, mode: this.selected(tool) };
+      tools.push(choice);
+    }
     this.reviewSnapshotValue.set({ ...policy, tools });
   }
 
@@ -529,30 +529,10 @@ export class ToolPolicyStore
     globalThis.setTimeout(this.focus.action, 0);
   }
 
-  /** Explain how the selected rules affect tools and whether publication still blocks access. */
+  /** Recalculate the rule counts when the current policy or draft modes change. */
   private buildSummary(): string
   {
-    const policy = this.policy();
-    if (!policy)
-      return '';
-    let allowCount = 0;
-    let askCount = 0;
-    let blockCount = 0;
-    for (const tool of policy.tools) {
-      const mode = this.selected(tool);
-      if (mode === ToolMode.allow)
-        allowCount += 1;
-      if (mode === ToolMode.ask)
-        askCount += 1;
-      if (mode === ToolMode.block)
-        blockCount += 1;
-    }
-    const counts = `${allowCount} Allow automatically · ${askCount} Ask · ${blockCount} Block.`;
-    if (!policy.published) {
-      return `${counts} Nobody can use these tools yet: this server is not published. `
-        + 'Publishing does not create grants.';
-    }
-    return `${counts} Saved modes apply only to people and assistants who have a current grant.`;
+    return policySummary(this.policy(), this.choices());
   }
 
   /** Date the latest status for the person reviewing the change. */

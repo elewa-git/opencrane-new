@@ -122,3 +122,43 @@ const supportedModes = Object.values(ToolMode);
 
 /** Pair the access labels shown in the policy editor with the values the server accepts. */
 export const TOOL_MODE_OPTIONS = supportedModes.map(modeOption);
+
+/** Prefer a draft only when it belongs to the current revision. */
+export function selectedMode(
+  tool: PolicyTool,
+  choices: ReadonlyMap<string, ToolChoice>,
+): ToolPolicyMode
+{
+  const choice = choices.get(tool.name);
+  if (choice?.revision === tool.revision)
+    return choice.mode;
+  return tool.mode;
+}
+
+/** Explain how the selected rules affect tools and whether publication still blocks access. */
+export function policySummary(
+  policy: ToolPolicy | undefined,
+  choices: ReadonlyMap<string, ToolChoice>,
+): string
+{
+  if (!policy)
+    return '';
+  let allowCount = 0;
+  let askCount = 0;
+  let blockCount = 0;
+  for (const tool of policy.tools) {
+    const mode = selectedMode(tool, choices);
+    if (mode === ToolMode.allow)
+      allowCount += 1;
+    if (mode === ToolMode.ask)
+      askCount += 1;
+    if (mode === ToolMode.block)
+      blockCount += 1;
+  }
+  const counts = `${allowCount} Allow automatically · ${askCount} Ask · ${blockCount} Block.`;
+  if (!policy.published) {
+    return `${counts} Nobody can use these tools yet: this server is not published. `
+      + 'Publishing does not create grants.';
+  }
+  return `${counts} Saved modes apply only to people and assistants who have a current grant.`;
+}

@@ -10,8 +10,8 @@ incompatible choices for a tool without the required declaration.
 ## Main files
 
 The [policy store](tool-policy.store.ts) holds the current [edit and save
-state](tool-policy.types.ts). The [choices](tool-policy-choices.ts) explain which modes can
-be selected.
+state](tool-policy.types.ts). The [choices](tool-policy-choices.ts) identify which modes can
+be selected and count the saved and edited choices shown in the summary.
 
 The [policy requests](tool-policy-http.ts) give the editor and integration details the same
 address for the selected tool server and check the saved reply before confirming a change.
