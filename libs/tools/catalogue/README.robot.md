@@ -324,6 +324,8 @@ from the selected server within the supplied deadline.
 for the assistant. Incomplete information cannot prove a grant is absent.
 `extendToolAvailability` returns at most 50 explanations per server and leaves
 the total unknown when the catalogue is incomplete or the list overflows.
+It uses the [same limit and statuses](../../protocol/people/inventory/src/review-values.ts)
+as the validation checks in `@opencrane/protocol-people-inventory`.
 The [member inventory tests](../../../apps/server/test/member-inventory.test.ts)
 cover removals, missing grants and service failures.
 
