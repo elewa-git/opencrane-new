@@ -19,7 +19,7 @@ import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { checkNativeCall } from './native-call-check.ts';
 import { mcpDispatch, type McpDispatchOptions } from './mcp-dispatch.ts';
 import type { ProviderVerificationOptions } from './admission/providers/provider-verification.ts';
-import { providerRoutes } from './admission/providers/provider-routes.ts';
+import { providerRoutes, providerVerificationPath } from './admission/providers/provider-routes.ts';
 import { configureBudget } from './budgets/budget-config.ts';
 import { respondBudgetRefusal } from './budgets/budget-scope.ts';
 import { approvalDecision } from './approvals.ts';
@@ -429,6 +429,7 @@ async function modelGrantHistory(actor: BudgetActor, model: string, route: strin
   return readDecisionGrants(actor.store, actor.silo, model, deadline);
 }
 
+/** Handle trusted service requests separately from an assistant's model or tool call. */
 async function internalRoutes(
   req: IncomingMessage, res: ServerResponse, actor: BudgetActor,
   identity: { jwks: JSONWebKeySet; issuer: string }, binding: Binding,
@@ -446,7 +447,8 @@ async function internalRoutes(
     return true;
   }
   if (isProviderPath(req.url)) {
-    return providerRoutes(req, res, actor, identity, binding, providers);
+    const options = { identity, binding, providers };
+    return providerRoutes(req, res, actor, options);
   }
   if (req.url === '/computer-lost' && req.method === 'POST') {
     const d = z.object({ subject: z.string().max(300), eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
@@ -460,12 +462,13 @@ async function internalRoutes(
     childStart, maintenancePrepare);
 }
 
+/** Match both provider checks by their path, including a request with a query string. */
 function isProviderPath(path: string | undefined) {
   if (!path) {
     return false;
   }
   const url = new URL(path, 'http://decision');
-  return url.pathname === '/providers/verify' ||
+  return url.pathname === providerVerificationPath ||
     url.pathname.startsWith('/authorize/providers/');
 }
 
