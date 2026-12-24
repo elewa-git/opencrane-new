@@ -8,7 +8,7 @@ import { FileRefusal, FileUnavailable, isDependencyOutage } from './refusals.ts'
 import { inspectionReason } from './inspection-refusal.ts';
 import type { ScanVerdict } from './scanner.ts';
 import { inspectFile } from './types.ts';
-import type { FileOptions } from './options.types.ts';
+import type { FileOptions, InspectedFileOptions } from './options.types.ts';
 
 const limit = 20 * 1024 * 1024;
 export { limit as uploadLimit };
@@ -56,7 +56,7 @@ export interface UploadInput {
 
 /** Inspect, scan and record one file, returning the original receipt on retry. */
 export async function uploadFile(
-  options: FileOptions,
+  options: InspectedFileOptions,
   memberId: string,
   conversationId: string,
   input: UploadInput,
