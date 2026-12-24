@@ -1,7 +1,12 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { conversationEventId, legacyMemberRole, ownershipSeededSchema,
-  ownershipTransferredSchema, ownershipSteppedDownSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  conversationEventId,
+  legacyMemberRole,
+  ownershipSeededSchema,
+  ownershipTransferredSchema,
+  ownershipSteppedDownSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 
 function value(event: EventEnvelope, name: string): unknown {
   if (typeof event.data !== 'object' || event.data === null) {

@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { legacyIdentifierTextSchema, readEventFields } from '@opencrane/events';
+import { legacyIdentifierTextSchema } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events/envelope';
 
 /** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;

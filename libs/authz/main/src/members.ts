@@ -3,10 +3,19 @@ import type { EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { supersededEvent, removedParticipant, ownerAtTransfer,
   memberEventBeforeOwnershipSeed, requireEarlierRoleChanges } from './backfill.ts';
-import { legacyMemberRole, ownershipSeededSchema, ownershipTransferredSchema,
-  ownershipSteppedDownSchema, conversationParticipantIds, conversationCreatedDataSchema,
+import {
+  legacyMemberRole,
+  ownershipSeededSchema,
+  ownershipTransferredSchema,
+  ownershipSteppedDownSchema,
+  conversationParticipantIds,
+  conversationCreatedDataSchema,
   conversationEventId,
-  grantRevokedDataSchema, handlerSubscriptions, parseEventByType, type EventEnvelope } from "@opencrane/events";
+  grantRevokedDataSchema,
+} from "@opencrane/events";
+import { handlerSubscriptions } from "@opencrane/events/handlers";
+import { parseEventByType } from "@opencrane/events/parse";
+import type { EventEnvelope } from "@opencrane/events/envelope";
 import { registerHandler } from "@opencrane/handlers";
 import { objectId, TupleClient, type Binding, type Tuple } from "./client.ts";
 import { z } from 'zod';

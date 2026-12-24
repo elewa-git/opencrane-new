@@ -3,8 +3,8 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { mcpInstanceStartSchema, mcpInstanceStopSchema,
-  type EventEnvelope } from '@opencrane/events';
+import { mcpInstanceStartSchema, mcpInstanceStopSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { applyMcpInstance, type McpInstanceState } from '@opencrane/projections';
 import { history } from '@opencrane/event-store';
 import { activeMember, readActiveMember } from '@opencrane/people';
