@@ -2,13 +2,37 @@
 
 import { memberChangeConflictSchema } from '@opencrane/protocol';
 import {
-  ownershipChangeSchema, ownershipCommandSchema, ownershipResponseSchema,
+  OwnershipAction, ownershipChangeSchema, ownershipCommandSchema, ownershipResponseSchema,
 } from '@opencrane/protocol-people-ownership';
 import type {
   OwnershipCommand, OwnershipChange, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
 
-import { OwnershipResult, type OwnershipOutcome, type OwnershipFailure } from './ownership.types';
+import {
+  OwnershipResult, type OwnershipOutcome, type OwnershipFailure, type PendingOwnershipChange,
+} from './ownership.types';
+
+/** Keep an incomplete appointment invalid so the command check refuses to send it. */
+const missingSuccessor = '';
+
+/** Include a successor only when the action appoints another owner. */
+export function ownershipCommandFor(pendingChange: PendingOwnershipChange): OwnershipCommand
+{
+  if (pendingChange.action === OwnershipAction.Transfer)
+  {
+    return {
+      action: OwnershipAction.Transfer,
+      commandId: pendingChange.commandId,
+      expectedSequence: pendingChange.expectedSequence,
+      successorId: pendingChange.successorId ?? missingSuccessor,
+    };
+  }
+  return {
+    action: OwnershipAction.StepDown,
+    commandId: pendingChange.commandId,
+    expectedSequence: pendingChange.expectedSequence,
+  };
+}
 
 /** Return only a checked owner list and distinguish lost access from a failed read. */
 export async function fetchOwnership(signal: AbortSignal): Promise<OwnershipOutcome<OwnershipResponse>>

@@ -5,9 +5,11 @@ import { signal } from '@angular/core';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { OwnershipAction } from '@opencrane/protocol-people-ownership';
 import type {
-  OwnershipCommand, OwnershipChange, OwnershipOwner, OwnershipResponse,
+  OwnershipChange, OwnershipOwner, OwnershipResponse,
 } from '@opencrane/protocol-people-ownership/types';
-import { fetchOwnership, fetchOwnershipChange, sendOwnershipCommand } from './ownership-api';
+import {
+  fetchOwnership, fetchOwnershipChange, ownershipCommandFor, sendOwnershipCommand,
+} from './ownership-api';
 import { OwnershipResult, type OwnershipView, type PendingOwnershipChange } from './ownership.types';
 
 type ScreenState = 'loading' | 'ready' | 'failed' | 'access';
@@ -288,7 +290,7 @@ export class OwnershipStore {
   /** Send the reviewed command once and keep its reference if confirmation is missing. */
   private async sendChange(pendingChange: PendingOwnershipChange): Promise<void> {
     this.sendingValue.set(true);
-    const command = this.commandFor(pendingChange);
+    const command = ownershipCommandFor(pendingChange);
     const result = await sendOwnershipCommand(command, this.request.signal);
     this.sendingValue.set(false);
     if (this.request.signal.aborted || this.pendingChange !== pendingChange) return;
@@ -337,25 +339,6 @@ export class OwnershipStore {
     this.statusMessageValue.set('The change was recorded. Waiting for ownership records to update.');
     this.statusDetailValue.set('Check status to read the original change. This will not send it again.');
     await this.checkStatus();
-  }
-
-  /** Include a successor only when the action appoints another owner. */
-  private commandFor(pendingChange: PendingOwnershipChange): OwnershipCommand
-  {
-    if (pendingChange.action === OwnershipAction.Transfer)
-    {
-      return {
-        action: OwnershipAction.Transfer,
-        commandId: pendingChange.commandId,
-        expectedSequence: pendingChange.expectedSequence,
-        successorId: pendingChange.successorId ?? '',
-      };
-    }
-    return {
-      action: OwnershipAction.StepDown,
-      commandId: pendingChange.commandId,
-      expectedSequence: pendingChange.expectedSequence,
-    };
   }
 
   /** Check the saved result against the current owners before showing success. */
