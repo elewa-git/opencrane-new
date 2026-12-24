@@ -906,11 +906,17 @@ one to 1,500 ms remaining. Extra fields invalidate either kind of notice.
 
 ## Memory commands
 
-Server imports the [save](src/memory/save.ts), [correction](src/memory/correct.ts)
-and [forget](src/memory/forget.ts) input checks from Protocol. The first two
-reuse the text and content checks from Events. Both correction and removal
-require a positive expected revision. Agent corrections add dependencies
-in Server. Current access, ownership and history checks remain there.
+[Memory changes](../../memory/changes/README.robot.md) uses the
+[save](src/memory/save.ts), [correction](src/memory/correct.ts) and
+[forget](src/memory/forget.ts) input checks. The first two reuse the text
+and content checks from Events. Both correction and removal require a
+positive expected revision. The path must contain only a string `scopeId`
+and a `memoryId` that passes the Events record id check. Memory resolves
+the scope and checks access before reading the body.
+
+Use `memoryAgentCorrectionCommandSchema` for assistant corrections. It
+requires `dependsOn`, even for an empty list. A human correction refuses
+this field. The [target tests](test/memory-target.test.ts) cover both forms.
 
 The [result checks](src/memory/changes.ts) keep only fields that Web uses.
 A save needs a scope, a fact, a positive revision and the time it was saved.

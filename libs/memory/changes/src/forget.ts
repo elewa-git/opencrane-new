@@ -1,8 +1,10 @@
-import { memoryForgetCommandSchema as forgetInput } from '@opencrane/protocol';
+import {
+  memoryChangeTargetSchema as targetParams,
+  memoryForgetCommandSchema as forgetInput,
+  type MemoryForgetCommand as Input,
+} from '@opencrane/protocol';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
-import { z } from 'zod';
 import { memoryReferences } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
@@ -19,9 +21,6 @@ import { acquireMemoryWrite } from './admission.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
   from './change-authority.ts';
 
-const identifier = recordIdSchema;
-const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
-type Input = z.infer<typeof forgetInput>;
 /** Read the saved change and refuse revisions without the required identity fields. */
 function changeEvent(row: StoredEvent) {
   const saved = row.event.type === 'memory.corrected'

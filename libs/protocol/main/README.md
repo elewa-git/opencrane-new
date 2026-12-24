@@ -8,7 +8,8 @@ message must contain. Callers can check a reply before using its contents.
 For example, [tool approvals](src/approvals.ts) describe the cards a person
 can see, the decision they send and the reply that confirms it was recorded.
 [Memory](src/memory/README.md) checks each fact and leaves out links to
-source conversations the person can no longer read.
+source conversations the person can no longer read. Corrections and deletions
+share one check for the scope and fact ids.
 [Desktop viewing](src/live-view.ts) defines the ticket that opens a view and
 the short period for which Web may keep showing the picture.
 
@@ -25,6 +26,7 @@ in memory. Server decides who may read the underlying records.
 flowchart LR
   web["apps/web<br/>browser app"] -.-> protocol["protocol/main<br/>public message checks"]
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
+  changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
   models["libs/models<br/>model access and spending"] -.-> protocol
   people["libs/people<br/>member removal"] -.-> protocol

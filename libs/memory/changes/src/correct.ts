@@ -1,14 +1,17 @@
-import { memoryCorrectionCommandSchema as inputSchema } from '@opencrane/protocol';
+import {
+  memoryAgentCorrectionCommandSchema as agentInputSchema,
+  memoryChangeTargetSchema as targetParams,
+  memoryCorrectionCommandSchema as inputSchema,
+  type MemoryAgentCorrectionCommand,
+  type MemoryCorrectionCommand as Input,
+} from '@opencrane/protocol';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events';
-import { z } from 'zod';
 import { memoryReferences } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { memoryKeys, memoryIdentity } from '@opencrane/projections';
-import { memoryCorrectedEventSchema, memoryValueEventSchema,
-  memoryWrittenDataSchema } from '@opencrane/events';
+import { memoryCorrectedEventSchema, memoryValueEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, resolveScope, scopeAccess, MemoryRefused,
   type MemoryOptions, type Scope } from '@opencrane/memory';
@@ -20,11 +23,7 @@ import { changeReceipt } from './forget.ts';
 import { confirmChange, changeRefused, type AgentChange, type WriteAuthority }
   from './change-authority.ts';
 
-const identifier = recordIdSchema;
-const targetParams = z.strictObject({ scopeId: z.string(), memoryId: identifier });
-type Input = z.infer<typeof inputSchema>;
 type State = Awaited<ReturnType<typeof commandHistory>>;
-const agentInputSchema = inputSchema.extend({ dependsOn: memoryWrittenDataSchema.shape.dependsOn });
 
 /** Share a reservation across attempts to change this specific fact. */
 function factReservation(options: MemoryOptions, scopeId: string, requester: string, memoryId: string) {
@@ -54,7 +53,7 @@ function targetValue(rows: StoredEvent[], scope: Scope, memoryId: string) {
 /** Confirm the saved correction matches the retry before returning its receipt. */
 function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, memoryId: string,
   directory: string, audience: { kind: string; ownerId: string },
-  dependsOn?: z.infer<typeof agentInputSchema>['dependsOn']) {
+  dependsOn?: MemoryAgentCorrectionCommand['dependsOn']) {
   if (row.event.type !== 'memory.corrected') {
     throw new MemoryConflict();
   }

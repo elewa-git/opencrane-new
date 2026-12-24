@@ -10,4 +10,9 @@ const fields = memoryWrittenDataSchema.pick({ kind: true, pinned: true, expiresA
 const inputSchema = fields.extend({ commandId: identifier, expectedRevision: z.int().positive(),
   text: memoryTextSchema });
 
+/** Only an assistant can supply the dependencies it loaded for this correction. */
+export const memoryAgentCorrectionCommandSchema = inputSchema.extend({
+  dependsOn: memoryWrittenDataSchema.shape.dependsOn,
+});
+
 export { inputSchema };

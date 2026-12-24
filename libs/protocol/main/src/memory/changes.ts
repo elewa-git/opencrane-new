@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import { recordIdSchema } from '@opencrane/events';
+
+/** Check the fact path before Memory resolves the scope for the requester. */
+export const memoryChangeTargetSchema = z.strictObject({
+  scopeId: z.string(),
+  memoryId: recordIdSchema,
+});
 
 const revision = z.object({
   scopeId: z.string().min(1),

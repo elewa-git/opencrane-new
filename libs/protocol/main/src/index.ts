@@ -269,11 +269,14 @@ export {
 } from '@opencrane/protocol-agents-onboarding';
 export {
   memoryBusySchema,
+  memoryChangeTargetSchema,
   memoryCorrectionResultSchema,
   memoryForgetResultSchema,
   memorySaveResultSchema,
 } from './memory/changes.ts';
 export type {
+  MemoryAgentCorrectionCommand,
+  MemoryChangeTarget,
   MemoryCorrectionCommand,
   MemoryCorrectionResult,
   MemoryForgetCommand,
@@ -282,7 +285,10 @@ export type {
   MemorySaveResult,
 } from './memory/changes.types.ts';
 export { commandInput as memorySaveCommandSchema } from './memory/save.ts';
-export { inputSchema as memoryCorrectionCommandSchema } from './memory/correct.ts';
+export {
+  inputSchema as memoryCorrectionCommandSchema,
+  memoryAgentCorrectionCommandSchema,
+} from './memory/correct.ts';
 export { forgetInput as memoryForgetCommandSchema } from './memory/forget.ts';
 export {
   memoryDetailSchema,

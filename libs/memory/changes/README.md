@@ -25,6 +25,7 @@ flowchart LR
   changes -->|reads saved nightly choices| pg["PostgreSQL"]
   changes -->|saves facts, changes and settings| store
   changes -->|checks fact references| models["Models"]
+  changes -->|checks fact paths and commands| protocol["Protocol"]
   changes -->|checks message sources| history["Memory history"]
   changes -->|looks for a saved command| store["Event Store"]
   store --> nats["NATS JetStream"]

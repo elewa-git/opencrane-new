@@ -9,6 +9,8 @@ optional fields appear.
 
 ## Main files
 
+- [Memory targets](memory-target.test.ts) check the fact path and distinguish
+  a human correction from an assistant correction.
 - [File receipts](file-upload-receipt.test.ts) check the saved position and
   file id before the browser can confirm a save.
 - [Member removal](member-removal.test.ts) checks the reviewed fields and the

@@ -29,7 +29,9 @@ saved events and the original deadline rule out a delayed append.
 ## Corrections and deletions
 
 Use `/correct` and `/forget` for both HTTP requests and private tools. The
-[Protocol](../../protocol/main/src/memory/README.md) schemas check the request.
+[Protocol](../../protocol/main/src/memory/README.md) schemas check the fact
+path and command. Use the assistant correction schema only for a checked agent
+request. A human correction keeps the previous dependencies.
 Confirm the caller can use the scope before looking for the fact in PostgreSQL.
 The event history decides which revision is current. [Models](../../models/main/README.md)
 checks whether the corrected value is still available.
