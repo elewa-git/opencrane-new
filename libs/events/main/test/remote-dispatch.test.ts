@@ -5,6 +5,7 @@ import {
   ToolDispatchEvidence,
   ToolDispatchOutcome,
   toolDispatchRecordedDataSchema,
+  toolDispatchStartedDataSchema,
 } from '../src/tool-dispatch.ts';
 
 const definition = getEventDefinition('tool.dispatch_recorded')!;
@@ -80,6 +81,7 @@ it('keeps the recorded outcomes and evidence readable on replay', checksWireValu
 function checksStartedDispatch()
 {
   const startDefinition = getEventDefinition('tool.dispatch_started')!;
+  assert.strictEqual(startDefinition.dataSchema, toolDispatchStartedDataSchema);
   const start = {
     requestId: '00000000-0000-4000-8000-000000000001',
     serverId: 'mcp_1',

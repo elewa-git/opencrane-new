@@ -1,18 +1,29 @@
 /** @file Validate what the gateway knows about a tool call when it saves the dispatch result. */
 import { z } from 'zod';
 
+import { digestSchema, id } from '@opencrane/events-fields';
+
 import { recordIdSchema } from './ids.ts';
 import { isToolCallText } from './tool-call.ts';
+
+/** Identify starts whose results only the remote HTTPS adapter can confirm. */
+export const remoteDispatchAdapter = 'remote_https';
+
+const adapterName = z.literal(remoteDispatchAdapter);
+const integer = z.int();
+const revision = integer.positive();
+const text = z.string();
+const toolText = text.refine(isToolCallText);
 
 /** Match a consumed permit to its exact connection and reviewed gateway generation. */
 export const toolDispatchStartedDataSchema = z.strictObject({
   requestId: z.uuid(),
   serverId: recordIdSchema,
   connectionId: recordIdSchema,
-  generation: z.int().positive(),
-  recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-  reviewRevision: z.int().positive(),
-  adapter: z.literal('remote_https').optional(),
+  generation: revision,
+  recordDigest: digestSchema,
+  reviewRevision: revision,
+  adapter: adapterName.optional(),
 });
 
 /** Tell a reader whether the gateway can prove the tool received the request. */
@@ -50,30 +61,33 @@ export const toolCallFields = {
   /** Identify the assistant turn within the conversation. */
   turnId: recordIdSchema,
   /** Keep the provider's reference to this particular call. */
-  callId: z.string().refine(isToolCallText),
+  callId: toolText,
   /** Identify the server selected to run the tool. */
   serverId: recordIdSchema,
   /** Name the tool requested from that server. */
-  toolName: z.string().refine(isToolCallText),
+  toolName: toolText,
 };
+
+const startFields = toolDispatchStartedDataSchema.shape;
+const adapterBinding = z.strictObject({
+  decisionId: z.uuid(),
+  startId: text.regex(/^[a-f0-9-]{36}:tool-dispatch-started$/u),
+  connectionId: startFields.connectionId,
+  generation: startFields.generation,
+  recordDigest: startFields.recordDigest,
+  reviewRevision: startFields.reviewRevision,
+});
 
 const recordedDispatch = z.strictObject({
   ...toolCallFields,
-  requestId: z.uuid(),
-  logicalRequestId: z.string().regex(/^[a-f0-9]{64}$/u),
-  approvalId: z.string().min(1).optional(),
+  requestId: startFields.requestId,
+  logicalRequestId: digestSchema,
+  approvalId: id.optional(),
   startedAt: z.iso.datetime(),
-  durationMs: z.int().nonnegative(),
+  durationMs: integer.nonnegative(),
   outcome: z.enum(Object.values(ToolDispatchOutcome)),
   evidence: z.enum(Object.values(ToolDispatchEvidence)),
-  adapter: z.strictObject({
-    decisionId: z.uuid(),
-    startId: z.string().regex(/^[a-f0-9-]{36}:tool-dispatch-started$/u),
-    connectionId: recordIdSchema,
-    generation: z.int().positive(),
-    recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-    reviewRevision: z.int().positive(),
-  }).optional(),
+  adapter: adapterBinding.optional(),
 });
 
 /** Require an adapter's evidence to name this request and agree with the reported outcome. */

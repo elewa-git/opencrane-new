@@ -1086,6 +1086,7 @@ matching running memory-free turn while the takeover gate remains open.
 Use `ToolDispatchOutcome` and `ToolDispatchEvidence` from `@opencrane/events/tool-dispatch`.
 The validator in that module checks both values when reading a saved dispatch.
 
+The [dispatch contracts](src/tool-dispatch.ts) validate the start and the outcome.
 `tool.dispatch_started.adapter` optionally identifies `remote_https`; older records still
 parse. `tool.dispatch_recorded.adapter` is a strict binding containing `decisionId`,
 `startId`, `connectionId`, `generation`, `recordDigest` and `reviewRevision`. The envelope

@@ -7,6 +7,7 @@ import { DecisionEventType } from '../src/decision-event.ts';
 function savedNames()
 {
   assert.equal(DecisionEventType.Recorded, 'decision.recorded');
+  assert.equal(DecisionEventType.ToolDispatchStarted, 'tool.dispatch_started');
   assert.equal(DecisionEventType.ToolDispatchRecorded, 'tool.dispatch_recorded');
 }
 

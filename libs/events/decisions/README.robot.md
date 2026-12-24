@@ -8,6 +8,7 @@ The module has no runtime dependencies, settings or network access.
 ## Records
 
 - `Recorded` identifies `decision.recorded`. An allow result alone does not prove a send.
+- `ToolDispatchStarted` identifies `tool.dispatch_started`. It consumes the permit before sending.
 - `ToolDispatchRecorded` identifies `tool.dispatch_recorded`. It is separate
   from the earlier `tool.dispatch_started` event.
 
