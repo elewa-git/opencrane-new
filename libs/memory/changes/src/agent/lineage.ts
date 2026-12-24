@@ -10,9 +10,11 @@ const turnData = z.object({ turnId: z.string() });
 type Evidence = Awaited<ReturnType<typeof readRecallContext>>;
 type Reference = NonNullable<Evidence['chat']['memoryContext']>['references'][number];
 
+/** Distinguish revisions with the same id in different scopes. */
 function referenceKey(reference: Reference) {
   return JSON.stringify([reference.scopeId, reference.memoryId, reference.revision]);
 }
+/** Match the saved turn identity and every loaded revision before a change. */
 function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies: Reference[],
   target?: Reference) {
   const { saved, chat } = evidence;
@@ -45,6 +47,7 @@ function checkEvidence(context: MemoryContext, evidence: Evidence, dependencies:
   }
 }
 
+/** Require the original target and prevent a correction from depending on itself. */
 function checkTargetEvidence(operation: MemoryContext['operation'], dependencies: Reference[],
   supplied: Set<string>, target: Reference) {
   if (operation === 'correct') {
@@ -61,11 +64,13 @@ function checkTargetEvidence(operation: MemoryContext['operation'], dependencies
   }
 }
 
+/** Check access before and after reading changes to the turn. */
 function confirmAgentLineage(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, dependencies: Reference[], confirmRights: () => Promise<unknown>,
   deadline: number, target?: Reference) {
   checkEvidence(context, evidence, dependencies, target);
   const confirmChanges = confirmLineageChanges(options, context, evidence, confirmRights, deadline);
+  /** Confirm rights again after checking for later changes to this turn. */
   async function confirm() {
     await confirmRights();
     await confirmChanges();
@@ -78,6 +83,7 @@ export type RememberLineageAccess = {
   deadline: number;
 };
 
+/** Keep the first access check and verify the revisions behind this new fact. */
 export function confirmRememberLineage(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, dependencies: Reference[], access: RememberLineageAccess) {
   checkEvidence(context, evidence, dependencies);
@@ -85,8 +91,10 @@ export function confirmRememberLineage(options: MemoryOptions, context: MemoryCo
   return confirmLineageChanges(options, context, evidence, access.confirmRights, access.deadline);
 }
 
+/** Watch for conversation closure and changes to this turn since it loaded its input. */
 function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, confirmRights: () => Promise<unknown>, deadline: number) {
+  /** Refuse stale or withdrawn input even if the original grant was valid. */
   async function confirm() {
     // Read only changes since the saved evidence, including participation-stream closure.
     const rows = options.store.readStream(`conversation-${context.conversation}`,
@@ -115,6 +123,7 @@ function confirmLineageChanges(options: MemoryOptions, context: MemoryContext,
 }
 
 type Input = ReturnType<typeof parseMemoryRequest>['input'];
+/** Check the proof and target before allowing a correction or deletion. */
 export async function checkAgentChange(options: MemoryOptions, context: MemoryContext,
   evidence: Evidence, input: Input, secret: string, confirmRights: () => Promise<unknown>,
   deadline: number, preparedRows?: StoredEvent[]) {
@@ -145,6 +154,7 @@ export async function checkAgentChange(options: MemoryOptions, context: MemoryCo
     }
     rows.push(row);
   }
+  /** Refuse a replacement or deletion when a supporting revision is no longer current. */
   function requireReferences() {
     const references = memoryReferences(rows, options.silo, target.scopeId, 'event-only');
     for (const reference of proved) {
@@ -154,6 +164,7 @@ export async function checkAgentChange(options: MemoryOptions, context: MemoryCo
     }
   }
   requireReferences();
+  /** Verify the revisions again after the last asynchronous access check. */
   async function confirm() {
     await confirmLineage();
     requireReferences();

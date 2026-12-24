@@ -293,7 +293,7 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/agent-lineage.ts": {
+  "libs/memory/changes/src/agent/lineage.ts": {
     "max-params": {
       "count": 2
     }

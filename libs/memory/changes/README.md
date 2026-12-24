@@ -24,6 +24,7 @@ flowchart LR
   changes -->|checks membership| people["People"]
   changes -->|reads saved nightly choices| pg["PostgreSQL"]
   changes -->|saves facts, changes and settings| store
+  changes -->|checks the signed page| recall["Memory Recall"]
   changes -->|checks fact references| models["Models"]
   changes -->|checks fact paths and commands| protocol["Protocol"]
   changes -->|checks message sources| history["Memory history"]
@@ -45,10 +46,16 @@ flowchart LR
   member to the same scope.
 - Check who supplied a statement and whether a linked chat message is still
   available to that person.
-- Check membership again when an assistant changes a fact.
+- Check the facts the assistant received and confirm membership again after
+  saving a change. Withhold the receipt if the turn ended during the write.
 - Find an earlier command from the same person or assistant after a lost reply.
 
 ## Processes it handles
+
+**An assistant updates a fact.** Server supplies the turn and the signed
+page from [Recall](../recall/README.md). The package checks that the target
+is still current. The replacement cannot use its own earlier text as a
+supporting fact.
 
 **A member saves a fact from a chat.** The source check asks
 [History](../history/README.md) to open that message with the member's current

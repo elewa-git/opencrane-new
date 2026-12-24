@@ -14,6 +14,21 @@ the database and event store. Corrections and deletions take a command lock
 before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
 
+## Assistant changes
+
+Import `rememberToolResult` from `@opencrane/memory-changes/remember-tool`
+and `checkAgentChange` from `@opencrane/memory-changes/agent-lineage`.
+Server verifies the call and supplies the current rights, deadline and
+turn. [Recall](../recall/README.robot.md) checks the signed revisions.
+Use the private key check supplied by Server. Reject message sources
+on a new fact from an assistant.
+
+For Correct and Forget, combine the prepared scope history with later
+changes. Confirm the conversation, turn and grants before using the
+result. Check every supporting revision including the target. Keep the
+target out of its own replacement's dependencies. A later loss of access
+can withhold a receipt even when the command was saved.
+
 ## Tool receipts
 
 Import `RememberReply` and `ChangeReceipt` from `@opencrane/memory-changes/tool-receipts`.

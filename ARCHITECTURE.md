@@ -134,6 +134,7 @@ flowchart LR
   recall -->|checks the supporting facts| models
   server -->|write or retry| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
+  changes -->|checks the signed page| recall
   changes -->|source checks| history
   changes -->|current membership| people
   changes -->|checks fact references| models["Models"]

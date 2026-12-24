@@ -30,6 +30,7 @@ flowchart LR
   recall -->|checks the page position| history
   recall -->|reads links between revisions| tables
   changes -->|reads maintenance settings| tables
+  changes -->|checks the signed page| recall
   changes -->|checks source messages| history
   changes -->|saves changes and checks retries| log
   history -->|checks source messages| conversations["Conversations"]

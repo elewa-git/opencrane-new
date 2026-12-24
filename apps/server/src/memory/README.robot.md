@@ -122,6 +122,13 @@ for initial permission checks and turn previews. Server supplies the current tur
 and deadline. [Initial delivery](../../../../libs/memory/recall/README.robot.md#initial-delivery)
 checks the keys and releases the text once.
 
+## Assistant changes
+
+Use [Memory changes](../../../../libs/memory/changes/README.robot.md#assistant-changes)
+to check the loaded revisions and the original turn. Server supplies the
+signed context and calls the command for a correction or deletion. Confirm
+access after the command returns before sending its receipt.
+
 ## Preparing a Memory request
 
 Use [Recall preparation](../../../../libs/memory/recall/README.robot.md#preparing-a-tool-request)

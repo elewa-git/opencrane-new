@@ -1,13 +1,13 @@
-import type { RememberReply } from '@opencrane/memory-changes/tool-receipts';
+import type { RememberReply } from '../tool-receipts.types.ts';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { MemoryContext, memoryRights, parseMemoryRequest, prepareLoadedMemory }
   from '@opencrane/models';
 import type { MemoryOptions } from '@opencrane/memory';
 import type { personalMemoryReadiness } from '@opencrane/isolation';
 import type { readRecallContext } from '@opencrane/memory-recall/delivery';
-import { confirmRememberLineage } from './agent-lineage.ts';
+import { confirmRememberLineage } from './lineage.ts';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
-import { remember } from '@opencrane/memory-changes/commands';
+import { remember } from '../commands.ts';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 export type RememberAdmission = {
@@ -36,13 +36,16 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
   // Recheck Stop and computer changes as well as the original access positions.
   const access = { confirmRights: rights.confirm, deadline };
   const confirmLineage = confirmRememberLineage(options, context, evidence, input.dependsOn, access);
+  /** Apply the original deadline and access checks to a loaded fact. */
   async function confirmAccess() {
     await writeAuthority();
   }
   const fresh = Object.assign(confirmAccess, writeAuthority);
+  /** Recheck the facts the computer already received at the start of the turn. */
   async function confirmMemory() {
     await memory!.confirm(fresh);
   }
+  /** Check the private keys around the last access and turn checks. */
   async function confirm() {
     readiness?.confirm();
     if (memory) {
@@ -57,6 +60,7 @@ export async function rememberToolResult(options: MemoryOptions, secret: string,
     requestId: context.requestId, confirm, checkAccess: rights.confirm,
     ...(rows ? { scopeRows: rows } : {}) };
   const { operation: _operation, scopeId: _scopeId, recallProof: _proof, ...command } = input;
+  /** Use the same command and receipt as an ordinary save with the agent’s access checks. */
   async function saveRemember() {
     return remember(options, context.requester, rights.scope, command, agent);
   }

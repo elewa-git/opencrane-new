@@ -11,10 +11,10 @@ import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from '@opencrane/memory-recall/preparation';
-import { checkAgentChange } from './agent-lineage.ts';
+import { checkAgentChange } from '@opencrane/memory-changes/agent-lineage';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
-import { rememberToolResult } from './remember-tool.ts';
+import { rememberToolResult } from '@opencrane/memory-changes/remember-tool';
 import type { ChangeReceipt } from '@opencrane/memory-changes/tool-receipts';
 import type { MemoryCallReply } from './mcp.types.ts';
 

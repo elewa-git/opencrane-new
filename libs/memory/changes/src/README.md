@@ -9,6 +9,7 @@ when a person or assistant retries.
 
 ## Main files
 
+- [Agent writes](agent/README.md) checks the turn and the facts an assistant used.
 - [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [commands.types.ts](commands.types.ts) ties an assistant save to its turn and access deadline.
 - [command-input.ts](command-input.ts) checks a path or body with the command’s validator.

@@ -1,0 +1,31 @@
+# Changes made by an assistant
+
+[Memory changes](../../README.md) checks which facts the assistant saw
+before it can use them in a write.
+
+## What it is responsible for
+
+Tie the request to the original person, turn and computer. A fact can
+change between the initial read and the reply. Check the revisions and
+the person's access again before returning a receipt.
+
+## Main files
+
+- [lineage.ts](lineage.ts) checks the earlier facts a change depends on.
+  It also checks that the turn is still open.
+- [remember.ts](remember.ts) checks a new fact, saves it and confirms
+  access before returning the receipt.
+
+## How it connects
+
+[Server](../../../../../apps/server/src/memory/README.md) verifies the
+request from the Agent Gateway. [Recall](../../../recall/README.md)
+checks the signed revisions. The [save command](../commands.ts) uses
+the same event store and recovery file as a member's save.
+
+## How to run or test it
+
+Run the [Remember](../../../../../apps/server/test/remember-backend-delivery.test.ts),
+[Correct](../../../../../apps/server/test/correct-backend-delivery.test.ts)
+and [Forget](../../../../../apps/server/test/forget-backend-delivery.test.ts)
+tests with the [Server services](../../../../../apps/server/README.md#how-to-run-or-test-it).
