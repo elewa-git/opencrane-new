@@ -47,3 +47,25 @@ export const RevisionMode = {
   /** Use the text the member supplied. */
   Replace: 'replace',
 } as const;
+
+/** Identify a survey or persona change before Web selects the route for it. */
+export const SurveyOperation = {
+  /** Record one checked survey answer. */
+  SaveAnswer: 'save_step',
+  /** Leave setup when Server offers the choice. */
+  Skip: 'skip',
+  /** Clear the current set of answers after confirmation. */
+  Restart: 'restart',
+  /** Generate a persona or save a replacement. */
+  Revise: 'revise',
+  /** Accept the version the member has reviewed. */
+  Approve: 'approve',
+} as const;
+
+/** Separate a recorded answer from a request whose result the member must check. */
+export const SurveySaveStatus = {
+  /** Let the form advance only after the server confirms the change. */
+  Confirmed: 'confirmed',
+  /** Check the original command ID before submitting another answer. */
+  Unconfirmed: 'unknown',
+} as const;

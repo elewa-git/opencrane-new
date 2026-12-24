@@ -10,7 +10,7 @@ for a save, skip, restart, revision or approval.
 
 ## Main files
 
-- [choices.ts](choices.ts) names the steps, answer choices and ways to revise a persona.
+- [choices.ts](choices.ts) names the steps, answer choices, changes and uncertain result.
 - [survey.ts](survey.ts) checks each answer and the result of a save.
 - [survey.types.ts](survey.types.ts) gives each screen just the commands it can send.
 - [survey-commands.ts](survey-commands.ts) selects a command by its operation.

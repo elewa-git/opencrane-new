@@ -4,10 +4,10 @@ import { progressSchema, type Progress } from '@opencrane/protocol-agents-onboar
 import {
   savedName, savedStyle, savedTasks, surveyReceiptSchema, unknownSurveyStatusSchema,
 } from '@opencrane/protocol-agents-survey';
+import { SurveySaveStatus, SurveyStep } from '@opencrane/protocol-agents-survey/choices';
 import type { SurveyAction, SurveyCommand } from '@opencrane/protocol-agents-survey/types';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
-import { SurveyStep } from '@opencrane/protocol-agents-survey/choices';
 import { emptyDraft } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';
 import { SetupAction } from '../requests/onboarding-command.types';
@@ -19,7 +19,6 @@ import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
 import { SaveSubject, SurveyState, WorkDecision } from './survey.types';
 
-const confirmedSave = 'confirmed';
 const awaitingReview = 'review';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
@@ -443,7 +442,7 @@ export class SurveyStore
     const receipt = surveyReceiptSchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request)
       return;
-    if (receipt.status !== confirmedSave) {
+    if (receipt.status !== SurveySaveStatus.Confirmed) {
       this.stateValue.set(SurveyState.Unconfirmed);
       return;
     }

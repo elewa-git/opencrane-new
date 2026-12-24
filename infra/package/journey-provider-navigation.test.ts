@@ -511,6 +511,7 @@ const welcomeEntrySource = new URL('../../apps/web/state/onboarding/entry.ts', i
 const entryTypes = new URL('./entry.types.ts', welcomeEntrySource);
 const progressSource = new URL(import.meta.resolve('@opencrane/protocol-agents-onboarding/progress'));
 const surveySource = new URL(import.meta.resolve('@opencrane/protocol-agents-survey'));
+const surveyChoices = new URL(import.meta.resolve('@opencrane/protocol-agents-survey/choices'));
 const zodRoot = new URL('./', import.meta.resolve('zod'));
 
 function welcomeEntryModule(path: string | undefined): string | Buffer | undefined {
@@ -519,6 +520,8 @@ function welcomeEntryModule(path: string | undefined): string | Buffer | undefin
   }
   if (path === '/entry.types')
     return stripTypeScriptTypes(readFileSync(entryTypes, 'utf8'));
+  if (path === '/choices.ts')
+    return stripTypeScriptTypes(readFileSync(surveyChoices, 'utf8'));
   if (path === '/fixture-survey.js')
     return stripTypeScriptTypes(readFileSync(surveySource, 'utf8'));
   if (path === '/fixture-progress.js')

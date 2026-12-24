@@ -1,5 +1,7 @@
 /** @file Give the setup screens a common vocabulary for saved results and access changes. */
 
+import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
+
 /** Distinguish a failed check from a change whose result is still uncertain. */
 export const RequestState = {
   /** Wait for Server to return a checked result. */
@@ -9,7 +11,7 @@ export const RequestState = {
   /** Wait for a change the member has already submitted. */
   Saving: 'saving',
   /** Check the original id because the change may already be saved. */
-  Unconfirmed: 'unknown',
+  Unconfirmed: SurveySaveStatus.Unconfirmed,
   /** Report that Server could not complete the request. */
   Unavailable: 'unavailable',
 } as const;

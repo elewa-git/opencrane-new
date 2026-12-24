@@ -1,7 +1,7 @@
 /** @file Describe the survey screen and the groups it can show on the work step. */
 import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-import { SetupState } from '../onboarding.types';
+import { RequestState, SetupState } from '../onboarding.types';
 
 /** Select the form, progress or recovery view for the current answers. */
 export const SurveyState = {
@@ -45,7 +45,7 @@ export const SurveyNotice = {
   /** Hide private answers after losing access. */
   Access: 'access_changed',
   /** Offer a status check instead of a repeated submission. */
-  Unconfirmed: 'unknown',
+  Unconfirmed: RequestState.Unconfirmed,
   /** Wait for an outstanding access change. */
   Waiting: 'waiting',
 } as const satisfies Record<string, PresentationState>;
