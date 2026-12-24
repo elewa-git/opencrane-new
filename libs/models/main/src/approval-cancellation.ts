@@ -4,7 +4,7 @@ import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import type { EventStore } from '@opencrane/event-store';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
-import type { ApprovalCard } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { z } from 'zod';
 import { readComputerControl } from '@opencrane/auth';
 import { history } from '@opencrane/event-store';

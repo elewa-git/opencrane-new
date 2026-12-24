@@ -6,7 +6,8 @@
   "description": "Check a tool request, the choices a member can make and the reply after a decision.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/approvals.ts"
+    ".": "./src/approvals.ts",
+    "./types": "./src/approvals.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

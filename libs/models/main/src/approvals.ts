@@ -8,7 +8,8 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
-import { approvalReviewSchema, type ApprovalCard, type ApprovalDecision } from '@opencrane/protocol-tools-approvals';
+import { approvalReviewSchema } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSnapshot,

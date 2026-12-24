@@ -1,6 +1,8 @@
 # Approval messages
 
 Import the checks from `@opencrane/protocol-tools-approvals`.
+For type-only use, import `ApprovalCard`, `ApprovalPage` or `ApprovalDecision`
+from `@opencrane/protocol-tools-approvals/types`.
 
 ## Review and cards
 

@@ -3,8 +3,9 @@
 import type { OutputEmitterRef, Signal } from '@angular/core';
 import { personalToolChoiceSchema, sharedStateKindSchema } from '@opencrane/protocol';
 import {
-  approvalCardsSchema, approvalDecisionSchema, type ApprovalCard,
+  approvalCardsSchema, approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 
 /** Identify the saved card state separately from local submission progress. */
 export const CardState = approvalCardsSchema.element.shape.state.enum;

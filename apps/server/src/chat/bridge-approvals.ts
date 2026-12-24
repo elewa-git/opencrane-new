@@ -6,8 +6,9 @@ import { history } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { pendingBudgetStops, readApproval } from '@opencrane/models';
 import {
-  approvalCardsSchema, approvalDecisionSchema, type ApprovalCard,
+  approvalCardsSchema, approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { ApprovalFrame, waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 import type {
   ApprovalHistory, CheckedApprovalPositions, Waiting,

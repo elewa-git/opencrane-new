@@ -27,8 +27,6 @@ const approvalCardSchema = z.object({
 }).strict();
 /** Check every card before Web replaces the reviews for this conversation. */
 export const approvalCardsSchema = z.array(approvalCardSchema);
-/** Describe a request and the actions available to the person reading it. */
-export type ApprovalCard = z.infer<typeof approvalCardSchema>;
 
 /** Keep the cards and the token issued for their conversation together. */
 export const approvalPageSchema = z.object({
@@ -44,8 +42,3 @@ export const approvalDecisionSchema = z.strictObject({
 
 /** Server returns only the append status for a decision on a single tool call. */
 export const approvalDecisionReceiptSchema = appendReceiptSchema.pick({ status: true });
-
-/** Keep a checked set of cards with the token needed to submit a decision. */
-export type ApprovalPage = z.infer<typeof approvalPageSchema>;
-/** Identify the exact request the member approved, refused or asked to retry. */
-export type ApprovalDecision = z.infer<typeof approvalDecisionSchema>;

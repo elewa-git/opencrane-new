@@ -11,6 +11,7 @@ Leave access checks and recording the decision to Server.
 
 The [approval module](approvals.ts) checks a page before a store replaces its
 cards. It checks the decision separately from the reply.
+The [card and decision types](approvals.types.ts) come from those checks.
 
 ## How it connects
 

@@ -2,8 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { ApprovalsComponent } from './approvals.component';
 import { personalToolChoiceSchema } from '@opencrane/protocol';
 import {
-  approvalDecisionSchema, type ApprovalDecision,
+  approvalDecisionSchema,
 } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 
 type PermissionCommand = ReturnType<typeof personalToolChoiceSchema.parse>;
