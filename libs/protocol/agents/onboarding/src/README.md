@@ -11,8 +11,6 @@ restore and give later screens only the step numbers.
 ## Main files
 
 - [progress.ts](progress.ts) checks the next page, saved steps, their times and the next step.
-- [persona.ts](persona.ts) checks revisions, approval and the outcome of a restart.
-- [index.ts](index.ts) provides entry and review checks to the main Protocol package.
 
 ## How it connects
 

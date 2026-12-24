@@ -19,8 +19,8 @@ reader may do now.
 - [Provider replies](../../models/providers/README.md) cover usage and refused choices.
 - [Chat defaults](../../models/chat-default/README.md) cover setup and the switch to managed calls.
 - [Memory changes](memory/README.md) check commands for saving and changing facts.
-- [`index.ts`](index.ts) publishes the message definitions for callers, including
-  the [welcome checks](../../agents/onboarding/src/README.md).
+- [`index.ts`](index.ts) publishes the remaining main package definitions.
+  Import [assistant messages](../../agents/README.md) directly from their own packages.
 - [Saved receipts](../../record/receipts/src/append-receipt.ts) check chat and tool changes. Import
   `@opencrane/protocol-record-receipts` directly for the position and file checks.
   It also checks the file id and optional scan warning for uploads and screenshots.

@@ -52,7 +52,7 @@ of competing edits and browser checks. The tests in `survey.component.spec.ts`,
 
 [PersonaReviewStore](../../../../../state/onboarding/persona/persona-review.store.ts)
 uses the same progress reader with the
-[review contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#persona-review).
+[review contract](../../../../../../../libs/protocol/agents/persona/README.robot.md#persona-review).
 The component reads its signals, forwards text with `edit(text)` and handles
 focus and keyboard events in the dialog. The store owns the pending command,
 including the original ID if the browser loses a reply. Leaving the page

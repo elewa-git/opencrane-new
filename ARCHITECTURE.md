@@ -624,6 +624,7 @@ libs/protocol/agents/survey/src/
   survey-commands.ts          Save, skip, restart, revise or approve
 libs/protocol/agents/onboarding/src/
   progress.ts                 Shared progress reply
+libs/protocol/agents/persona/src/
   persona.ts                  Revision and approval contracts
 libs/protocol/agents/welcome/src/
   welcome.ts                  Saved replies and archive choices
@@ -644,7 +645,7 @@ delegate requests and drafts to [Web state](apps/web/state/onboarding/README.md)
 Each screen creates a store for that visit. Survey restores individual answers,
 persona review checks the current revision and welcome chat checks the
 approval needed to start. Each passes the corresponding
-[Protocol check](libs/protocol/agents/onboarding/README.md) to the same reader.
+[Protocol check](libs/protocol/agents/README.md) to the same reader.
 These boundaries leave the existing entry decisions and feature availability intact.
 
 #### Starting dependencies

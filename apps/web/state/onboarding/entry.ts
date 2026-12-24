@@ -1,7 +1,7 @@
 /** @file Read the saved welcome step and restrict redirects to known browser pages. */
 
 import { z } from 'zod';
-import { onboardingEntrySchema } from '@opencrane/protocol';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
 import { EntryKind, type EntryPage, type EntryResult } from './entry.types';
 
 /** Bound the initial check, retries and body reads together. */

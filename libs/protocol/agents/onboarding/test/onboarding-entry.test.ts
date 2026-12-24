@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { onboardingEntrySchema } from '../src/index.ts';
+import { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/progress';
 
 function recognisedDestination(next: string) {
   const reply = { next, note: 'Ignore additional fields' };

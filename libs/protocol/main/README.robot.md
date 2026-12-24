@@ -91,10 +91,9 @@ exercise those direct imports alongside the name suggestion from Identity.
 
 ## Persona review
 
-[Review contracts](../agents/onboarding/README.robot.md#persona-review) check
-progress for review, revision IDs, the current version and the confirmations
-for approval, revision and restart. [Review tests](test/persona.test.ts)
-import these objects from the main package.
+[Persona](../agents/persona/README.robot.md) checks progress, revision IDs and
+the confirmations for approval, revision and restart. Its [tests](../agents/persona/test/persona.test.ts)
+call that package directly.
 
 ## Welcome chat
 

@@ -9,6 +9,7 @@ changes consistent with the fields sent across the network.
 
 ## Main files
 
+[Entry checks](onboarding-entry.test.ts) reject arbitrary addresses after sign-in.
 [Survey examples](survey.test.ts) cover all four steps, malformed answers,
 optional suggestions from a session and requests to edit or approve a persona.
 

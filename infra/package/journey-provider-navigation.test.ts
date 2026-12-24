@@ -74,7 +74,7 @@ function serve(request: IncomingMessage, response: ServerResponse): void {
       <button>Accept invitation</button>
       </form><script type="importmap">{"imports":{
         "zod":"/fixture-zod/index.js",
-        "@opencrane/protocol":"/fixture-progress.js",
+        "@opencrane/protocol-agents-onboarding/progress":"/fixture-progress.js",
         "@opencrane/protocol-agents-survey":"/fixture-survey.js"
       }}</script>
       <script type="module">

@@ -4,7 +4,7 @@ import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-agents-persona';
 import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { RevisionMode } from '@opencrane/protocol-agents-survey/choices';

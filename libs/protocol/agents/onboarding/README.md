@@ -22,6 +22,7 @@ flowchart LR
   server -.-> personal["Personal onboarding<br/>saved changes"]
   web -.-> checks["Onboarding<br/>progress and entry"]
   chat["Welcome chat"] -.-> checks
+  review["Persona review"] -.-> checks
   checks -.-> survey["Survey<br/>answer fields"]
 ```
 
@@ -30,7 +31,7 @@ flowchart LR
 - Recognise the next setup page after sign-in or an accepted invitation.
 - Check the survey generation, position and order of the saved steps.
 - Keep the step number if an answer needs to be corrected.
-- Check a persona against the current survey when a member reviews it.
+- Share the saved step numbers with [persona review](../persona/README.md) and welcome chat.
 
 ## Processes it handles
 
@@ -54,7 +55,6 @@ Run these commands from the repository root.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
-nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{onboarding-entry,persona}.test.ts
 ```
 
 ## Where to read more

@@ -17,10 +17,9 @@ the short period for which Web may keep showing the picture.
 
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
 use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
-read chat rows. This package checks the welcome entry and page cursor.
-The [public entry point](src/index.ts) also includes [Onboarding](../agents/onboarding/README.md)
-checks for entry and persona. Web reads [Survey](../agents/survey/README.md) and
-[Welcome](../agents/welcome/README.md) answers directly. Server controls access to the records.
+read chat rows. [Onboarding](../agents/onboarding/README.md) checks the page
+named in the account reply. Web uses [assistant messages](../agents/README.md)
+directly. Server controls access to the records.
 
 ```mermaid
 flowchart LR

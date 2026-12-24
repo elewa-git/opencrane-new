@@ -3,7 +3,7 @@ import {
   personaProgressSchema, personaDetailSchema, personaRevisionListSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision,
-} from '../src/index.ts';
+} from '@opencrane/protocol-agents-persona';
 
 const survey = { generation: 2, position: 7, steps: [
     { answers: { step: 1 } }, { answers: { step: 2 } },

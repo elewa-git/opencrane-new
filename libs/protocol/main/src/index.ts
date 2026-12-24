@@ -136,12 +136,6 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
   CHATGPT_USAGE_MAX_AGE_SECONDS, type ChatGptCommand, type ChatGptResult, type ChatGptUsage }
   from './chatgpt.ts';
 
-export {
-  onboardingEntrySchema,
-  personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
-  personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
-  welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-} from '@opencrane/protocol-agents-onboarding';
 export { memoryChangeTargetSchema } from './memory/changes.ts';
 export type {
   MemoryAgentCorrectionCommand,
