@@ -6,19 +6,14 @@ import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
 import { connectionCustodyFromFile } from '@opencrane/secrets';
-import { setTimeout as delay } from 'node:timers/promises';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
-import type { Db } from '@opencrane/projections/db';
-import { auditTrail, groups, providers, members,
-  mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
-  modelAccess, egressPolicy, delegations, routines,
-  conversations, childRequests, files, personalSettings, conversationKeys, memoryKeys,
-  memoryProjection, memoryProjectionDatabaseUrl, initialiseMemoryProjectionSchema,
+import type { Projection } from '@opencrane/projections/runner';
+import { auditTrail, members, mcpCatalogue, computers, delegations, routines,
+  conversations, files, conversationKeys, memoryKeys, memoryProjection, memoryProjectionDatabaseUrl,
 } from '@opencrane/projections';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
@@ -45,7 +40,7 @@ import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
-import { createLiveProjectionRunner } from './projector/projection-reader.ts';
+import { runProjectionWorker } from './projector/startup.ts';
 import type { Handler } from '@opencrane/handlers/registration';
 import type { JetStreamRecoveryStatus } from '@opencrane/handlers-recovery/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -138,72 +133,6 @@ let runtime: HandlerRuntime | undefined;
 let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
-/** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
-async function runProjectionWorker(
-  projection: Projection, store: EventSource, startup: ProjectionStartup,
-) {
-  const { mode, logger, database, signal, prepareMemorySchema, prepareBudgets } = startup;
-  const run = createLiveProjectionRunner(database, store, logger, signal);
-  // Hold the database lock while creating shared tables. Other workers may start together.
-  async function initialiseProjection(locked: Db) {
-    if (prepareMemorySchema) {
-      await initialiseMemoryProjectionSchema(locked);
-    }
-    const lockedRunner = new ProjectionRunner(locked, store, logger);
-    await lockedRunner.initialise(projection);
-  }
-  await database.lock!('initialise', initialiseProjection);
-  async function initialiseGroups(locked: Db) {
-    const groupRunner = new ProjectionRunner(locked, store, logger);
-    await groupRunner.initialise(personalSettings);
-    await groupRunner.initialise(groups);
-    await groupRunner.initialise(providers);
-    await groupRunner.initialise(modelAccess);
-    await groupRunner.initialise(egressPolicy);
-  }
-  if (mode === 'members') {
-    await database.lock!('initialise', initialiseGroups);
-  }
-  async function initialiseConnectionProfiles(locked: Db) {
-    const profileRunner = new ProjectionRunner(locked, store, logger);
-    await profileRunner.initialise(connectionProfiles);
-    await profileRunner.initialise(addonRequests);
-    await profileRunner.initialise(personalToolPermissions);
-  }
-  if (mode === 'mcp-catalogue') {
-    await database.lock!('initialise', initialiseConnectionProfiles);
-  }
-  if (mode === 'conversations') {
-    // Build this table with the writer account; the server can only read projections.
-    async function initialiseChildRequests(locked: Db) {
-      const childRunner = new ProjectionRunner(locked, store, logger);
-      await childRunner.initialise(childRequests);
-    }
-    await database.lock!('initialise', initialiseChildRequests);
-  }
-  if (mode === 'budgets') {
-    await prepareBudgets(database, store, logger);
-  }
-  while (!signal.aborted) {
-    await run(projection);
-    if (mode === 'mcp-catalogue') {
-      await run(connectionProfiles);
-      await run(addonRequests);
-      await run(personalToolPermissions);
-    }
-    if (mode === 'conversations') {
-      await run(childRequests);
-    }
-    if (mode === 'members') {
-      await run(personalSettings);
-      await run(groups);
-      await run(providers);
-      await run(modelAccess);
-      await run(egressPolicy);
-    }
-    await delay(100, undefined, { signal });
-  }
-}
 function contentDatabaseUrl() {
   const value = required('CONTENT_DATABASE_URL');
   try {

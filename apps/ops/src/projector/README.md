@@ -11,8 +11,12 @@ to the operator.
 
 ## Main files
 
-[Projection reader](projection-reader.ts) gives each live read a recovery
-policy and reports when the worker has run out of attempts.
+- [Projector startup](startup.ts) prepares the selected tables and polls
+  them in the order in which the worker initialised them.
+- [Startup inputs](startup.types.ts) describe the database and shutdown
+  signal the worker supplies.
+- [Projection reader](projection-reader.ts) gives each live read a recovery
+  policy and reports when the worker has run out of attempts.
 
 ## How it connects
 
