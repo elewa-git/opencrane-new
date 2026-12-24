@@ -303,7 +303,7 @@ it('keeps the scroll snapshot through a live row until the older page arrives', 
   chat.rows.update(current => [...current, liveRow]);
   capture.fixture.detectChanges();
   await new Promise(requestAnimationFrame);
-  expect(workspace['olderScroll']).toMatchObject({ top: 100, height: 3000 });
+  expect(workspace['scroll'].pending).toMatchObject({ top: 100, height: 3000 });
   height = 3300;
   releasePage(new Response(JSON.stringify({ rows: [postedRow(10)], position: 61,
     generation: 1, computerState: 'ready', before: null })));
@@ -312,7 +312,7 @@ it('keeps the scroll snapshot through a live row until the older page arrives', 
   expect(chat.olderFailure()).toBe(false);
   expect(chat.rows().map(savedPosition)).toContain(10);
   await vi.waitFor(() => expect(transcript.scrollTop).toBe(400));
-  expect(workspace['olderScroll']).toBeUndefined();
+  expect(workspace['scroll'].pending).toBeUndefined();
   capture.fixture.destroy();
 });
 
@@ -345,13 +345,13 @@ it('keeps the new chat scroll snapshot when an old chat page finishes first', as
   capture.fixture.detectChanges();
   transcript.scrollTop = 80;
   const olderB = workspace['loadOlder'](transcript);
-  expect(workspace['olderScroll']).toMatchObject({
+  expect(workspace['scroll'].pending).toMatchObject({
     conversationId: 'next-chat', top: 80, height: 3000,
   });
   releaseA(new Response(JSON.stringify({ rows: [postedRow(10)], position: 60,
     generation: 1, computerState: 'ready', before: null })));
   await olderA;
-  expect(workspace['olderScroll']).toMatchObject({
+  expect(workspace['scroll'].pending).toMatchObject({
     conversationId: 'next-chat', top: 80, height: 3000,
   });
   height = 3300;
@@ -360,7 +360,7 @@ it('keeps the new chat scroll snapshot when an old chat page finishes first', as
   await olderB;
   capture.fixture.detectChanges();
   await vi.waitFor(() => expect(transcript.scrollTop).toBe(380));
-  expect(workspace['olderScroll']).toBeUndefined();
+  expect(workspace['scroll'].pending).toBeUndefined();
   capture.fixture.destroy();
 });
 
@@ -389,7 +389,7 @@ it('discards the scroll snapshot when an older page adds no rendered turn', asyn
   expect(chat.olderFailure()).toBe(false);
   expect(chat.olderBefore()).toBeNull();
   expect(chat.rows()).toHaveLength(51);
-  expect(workspace['olderScroll']).toBeUndefined();
+  expect(workspace['scroll'].pending).toBeUndefined();
   capture.fixture.destroy();
 });
 

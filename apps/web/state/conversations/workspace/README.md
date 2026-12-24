@@ -11,6 +11,7 @@ when the conversation changes. Discard late activity replies for the previous se
 
 The [workspace panel](workspace-panel.store.ts) controls navigation and previews.
 The [activity panel](activity-panel.store.ts) reads recorded tools and details.
+The [scroll store](transcript-scroll.store.ts) ties the visible position to one earlier page.
 The [workspace types](workspace.types.ts) describe the required session data.
 
 ## How it connects
@@ -21,4 +22,6 @@ handle keyboard events and return focus after a selection.
 
 ## How to run or test it
 
+The [history tests](../../../src/app/features/conversations/workspace/session/workspace-history.spec.ts)
+check scroll position through live updates, empty pages and conversation changes.
 Run the [panel checks](../../../src/app/features/conversations/workspace/panel/README.md) on desktop and phone layouts.

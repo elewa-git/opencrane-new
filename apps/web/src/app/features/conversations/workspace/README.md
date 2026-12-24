@@ -64,6 +64,10 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 | [Uploads and screenshots](../../../../../state/files/README.md), [file cards](../../files/README.md), [capture status](../../computers/capture-status.component.ts) | Upload attached and dropped files, retry failures, preview and download files, and track screenshot saves. |
 | [Shared assistant picker](../shared/README.md), [recovery](recovery/recovery-notice.component.ts) and [Memory notices](memory/memory-free-notice.component.ts), [spending stop](../../models/spending/budget-stop-notice.component.ts) | Explain shared sessions, recovery, privacy choices and spending stops. |
 
+The [scroll store](../../../../../state/conversations/workspace/transcript-scroll.store.ts)
+holds the visible position while earlier messages arrive. The component measures
+the transcript and restores that position after the browser draws the messages.
+
 The [session panel](../../../../../state/conversations/workspace/workspace-panel.store.ts)
 keeps its desktop preference separate from the temporary drawer on a phone.
 The workspace reports window changes and restores focus when the drawer closes.

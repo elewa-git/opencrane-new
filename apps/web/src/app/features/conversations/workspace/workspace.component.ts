@@ -17,6 +17,7 @@ import { BudgetStopNoticeComponent } from '../../models/spending/budget-stop-not
 import { ConversationFileCardComponent } from '../../files/card/conversation-file-card.component';
 import { CaptureStatusComponent } from '../../computers/capture-status.component';
 import { ToolActivityLineComponent } from './activity/tool-activity-line.component';
+import { TranscriptScrollStore } from '../../../../../state/conversations/workspace/transcript-scroll.store';
 import { ActivityPanelStore } from '../../../../../state/conversations/workspace/activity-panel.store';
 import { ReadState } from '../../../../../state/conversations/read-state.types';
 import { RecoveryNoticeComponent } from './recovery/recovery-notice.component';
@@ -70,6 +71,8 @@ import { knownLabel, shortTime, utcDateTime } from '../../../../../state/present
 import { fileUrl } from '../../../../../state/files/file-url';
 
 // A lost turn uses the failed status before the list looks up its label.
+const readThresholdPixels = 80;
+const earlierPageThresholdPixels = 120;
 const sessionStatusLabels = {
   working: 'Working',
   done: 'Done',
@@ -123,7 +126,7 @@ export class WorkspaceComponent implements OnInit
   protected readonly readState = ReadState;
   protected readonly toolKind = getToolKind;
   protected readonly transcriptElement = viewChild<ElementRef<HTMLElement>>('transcript');
-  private olderScroll: TranscriptPosition | undefined;
+  private readonly scroll = new TranscriptScrollStore();
   protected readonly toolDetails = this.activityPanel.details;
   protected readonly nativeDetailState = this.activityPanel.detailState;
   protected toolOpener: HTMLElement | undefined;
@@ -143,7 +146,6 @@ export class WorkspaceComponent implements OnInit
   protected readonly composerPlaceholder = computed(this.messagePlaceholder.bind(this));
   private restoreComposerAfterRecovery = false;
   private previousComputerState = this.chat.computer();
-  private lastTranscript = '';
   private pendingToolFocus = '';
   private focusComposerAfterNavigation = false;
   private previousCaptureConversation = this.chat.selected();
@@ -391,8 +393,7 @@ export class WorkspaceComponent implements OnInit
     const renderedTurns = turns.map(turnContent);
     const privateTurnId = this.chat.privateReply()?.turnId ?? '';
     const content = recovery + privateTurnId + renderedTurns.join('');
-    if (content !== this.lastTranscript) {
-      this.lastTranscript = content;
+    if (this.scroll.contentChanged(content)) {
       this.scrollAfterContentChange();
     }
     this.markReadAfterRender();
@@ -403,7 +404,7 @@ export class WorkspaceComponent implements OnInit
   private scrollAfterContentChange(): void {
     const element = this.transcriptElement()?.nativeElement;
     if (!element || this.chat.denied()) return;
-    const snapshot = this.olderScroll;
+    const snapshot = this.scroll.pending;
     if (snapshot?.conversationId === this.chat.selected()) {
       // Wait for the older page before using its saved scroll position.
       if (this.chat.olderLoading()) return;
@@ -423,8 +424,8 @@ export class WorkspaceComponent implements OnInit
     element: HTMLElement,
     snapshot: TranscriptPosition,
   ): void {
-    if (this.olderScroll !== snapshot) return;
-    this.olderScroll = undefined;
+    if (!this.scroll.release(snapshot))
+      return;
     if (snapshot.conversationId !== this.chat.selected()) return;
     element.scrollTop = snapshot.top + element.scrollHeight - snapshot.height;
     this.markReadAfterRender();
@@ -434,7 +435,7 @@ export class WorkspaceComponent implements OnInit
     const element = this.transcriptElement()?.nativeElement;
     if (!element) return;
     const remaining = element.scrollHeight - element.scrollTop - element.clientHeight;
-    void this.chat.markRendered(remaining < 80);
+    void this.chat.markRendered(remaining < readThresholdPixels);
   }
   /** Check for newly visible messages when the person returns to the page. */
   @HostListener('document:visibilitychange')
@@ -445,19 +446,19 @@ export class WorkspaceComponent implements OnInit
   protected transcriptScrolled(): void {
     this.markReadAfterRender();
     const element = this.transcriptElement()?.nativeElement;
-    if (!element || element.scrollTop > 120 || this.chat.loading()
+    if (!element || element.scrollTop > earlierPageThresholdPixels || this.chat.loading()
       || this.chat.olderLoading() || this.chat.olderFailure()) return;
     void this.loadOlder(element);
   }
   /** Remember the scroll position only for a page that adds visible messages. */
   private async loadOlder(element: HTMLElement): Promise<void> {
     const oldestTurnId = this.chat.turns()[0]?.id;
-    const snapshot = { height: element.scrollHeight, top: element.scrollTop,
-      conversationId: this.chat.selected() };
-    this.olderScroll = snapshot;
+    const snapshot = this.scroll.remember(
+      this.chat.selected(), element.scrollHeight, element.scrollTop,
+    );
     const loaded = await this.chat.loadOlder();
     if (!loaded || this.chat.turns()[0]?.id === oldestTurnId) {
-      if (this.olderScroll === snapshot) this.olderScroll = undefined;
+      this.scroll.release(snapshot);
       return;
     }
     // Restore after the page has rendered, even if a live update rendered first.
