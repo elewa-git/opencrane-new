@@ -9,12 +9,13 @@ import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testi
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { inspectHostedLicences, inspectHostedVulnerabilities, verifyHostedImage }
-  from '@opencrane/tools';
-import { readHostedAdmission } from '@opencrane/tools';
+import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-admission';
+import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
+import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
+import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
-import { connectProjectionDb } from '@opencrane/projections';
-import { HandlerRuntime } from '@opencrane/handlers';
+import { connectProjectionDb } from '@opencrane/projections/postgres';
+import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
@@ -27,12 +28,36 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 const digest = 'a'.repeat(64);
 const serverId = 'saved-image';
 const silo = 'test';
-async function mockIndependentTools(importOriginal: () => Promise<typeof import('@opencrane/tools')>) {
+async function mockLicences(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-licences')>,
+)
+{
   const original = await importOriginal();
-  return { ...original, verifyHostedImage: vi.fn(), inspectHostedLicences: vi.fn(),
-    inspectHostedVulnerabilities: vi.fn() };
+  const replacement = vi.fn<typeof original.inspectHostedLicences>();
+  return { ...original, inspectHostedLicences: replacement };
 }
-vi.mock('@opencrane/tools', mockIndependentTools);
+vi.mock('@opencrane/tools-catalogue/hosted-licences', mockLicences);
+
+async function mockVerification(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-verification')>,
+)
+{
+  const original = await importOriginal();
+  const replacement = vi.fn<typeof original.verifyHostedImage>();
+  return { ...original, verifyHostedImage: replacement };
+}
+vi.mock('@opencrane/tools-catalogue/hosted-verification', mockVerification);
+
+async function mockVulnerabilities(
+  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-vulnerabilities')>,
+)
+{
+  const original = await importOriginal();
+  const replacement = vi.fn<typeof original.inspectHostedVulnerabilities>();
+  return { ...original, inspectHostedVulnerabilities: replacement };
+}
+vi.mock('@opencrane/tools-catalogue/hosted-vulnerabilities', mockVulnerabilities);
+
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }
 const transaction = { query: unusedQuery };
