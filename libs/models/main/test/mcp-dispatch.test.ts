@@ -1,3 +1,4 @@
+/** @file Verify that each checked MCP permit authorises at most one matching delivery. */
 import { constants } from 'node:os';
 import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approvalPermit,
   reviewRestoration,
@@ -7,6 +8,7 @@ import { body, catalogue, tool, prepare, permit, send, grantToolApproval, approv
 import { remoteFixture } from './support/remote-mcp.ts';
 import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { readFile, writeFile } from 'node:fs/promises';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { applyToolPolicy, mcpCatalogue, readPublication,
   rebuildMcpCatalogueProjection, memoryScopeId } from '@opencrane/projections';
@@ -3023,7 +3025,10 @@ async function repeatsIdenticalAdapterCallback() {
   expect(rows).toHaveLength(3);
   const writer = vi.spyOn(setup.nats.store, 'append');
   try {
-    await recordAdapterObservation(setup.actor, binding, observation);
+    // A second callback may list the same fields in a different order.
+    const { decisionId, ...otherFields } = binding;
+    const reordered = { ...otherFields, decisionId };
+    await recordAdapterObservation(setup.actor, reordered, observation);
     expect(writer).not.toHaveBeenCalled();
     expect(await history(setup.nats.store, subject, 'test')).toEqual(rows);
     expect(remote.received).toHaveLength(0);
@@ -3249,6 +3254,13 @@ async function checksRemoteEvidence(mode: typeof remoteSaveFailures[number]) {
     for await (const row of readStream(...args)) {
       const copy = structuredClone(row);
       if (args[0] === subject && remote.received.length > 0) {
+        if (mode === 'lost_reply' && copy.event.type === 'tool.dispatch_recorded')
+        {
+          // Storage can reorder fields without changing the saved observation.
+          const saved = toolDispatchRecordedDataSchema.parse(copy.event.data);
+          const { evidence, ...remaining } = saved;
+          copy.event.data = { evidence, ...remaining };
+        }
         if (mode === 'silo') copy.event.silo = 'other';
         if (mode === 'decision' && copy.event.type === 'decision.recorded') {
           copy.event.id = 'foreign-decision';

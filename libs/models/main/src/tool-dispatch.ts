@@ -1,4 +1,6 @@
+/** @file Record only tool observations that match the checked decision and dispatch start. */
 import { constants } from 'node:os';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema } from '@opencrane/events';
@@ -68,6 +70,7 @@ export async function recordAdapterObservation(actor: BudgetActor,
   await recordObservation(actor, observation, adapter, deadline);
 }
 
+/** Reconcile a lost append reply against the same observation without resending the call. */
 async function recordObservation(actor: BudgetActor, observation: Observation,
   adapter: AdapterBinding | undefined, deadline: number) {
   const subject = `decision-${observation.id}`;
@@ -76,6 +79,7 @@ async function recordObservation(actor: BudgetActor, observation: Observation,
   if (!context) return;
   const { decisionEvent, decision, start } = context;
   const eventId = `${observation.id}:tool-dispatch`;
+  /** Look for the one observation linked to this request. */
   function alreadyRecorded(row: typeof rows[number]) {
     return row.event.id === eventId;
   }
@@ -92,11 +96,12 @@ async function recordObservation(actor: BudgetActor, observation: Observation,
       (lastEvent?.type !== 'tool.dispatch_started' || lastEvent.id !== startId)) {
     return;
   }
+  const approvalId = decisionEvent.correlation.approval;
   const dispatchDetails = {
     conversationId: decision.conversationId, turnId: decision.turnId,
     callId: decision.callId, serverId: decision.serverId, toolName: decision.toolName,
     requestId: decision.requestId, logicalRequestId: decision.logicalRequestId,
-    approvalId: decisionEvent.correlation.approval,
+    ...(approvalId === undefined ? {} : { approvalId }),
     outcome: observation.toolOutcome, evidence: observation.evidence,
     startedAt: adapter ? start!.time : decisionEvent.time, durationMs: observation.durationMs,
     ...(adapter ? { adapter } : {}),
@@ -113,7 +118,7 @@ async function recordObservation(actor: BudgetActor, observation: Observation,
   }
   const savedRows = await history(actor.store, subject, actor.silo, deadline);
   const saved = savedRows.find(alreadyRecorded);
-  if (!saved || JSON.stringify(saved.event.data) !== JSON.stringify(data)) {
+  if (!saved || !isDeepStrictEqual(saved.event.data, data)) {
     throw new Error('Tool dispatch evidence unavailable');
   }
 }
@@ -166,10 +171,11 @@ function requireAdapterStart(decision: EventEnvelope, start: EventEnvelope | und
   }
 }
 
+/** Refuse a repeat callback if the connection, evidence or outcome changed. */
 function requireSameAdapter(event: EventEnvelope, observation: Observation,
   adapter: AdapterBinding) {
   const saved = toolDispatchRecordedDataSchema.parse(event.data);
-  if (JSON.stringify(saved.adapter) !== JSON.stringify(adapter) ||
+  if (!isDeepStrictEqual(saved.adapter, adapter) ||
       saved.evidence !== observation.evidence || saved.outcome !== observation.toolOutcome) {
     throw new Error('Tool dispatch evidence unavailable');
   }
