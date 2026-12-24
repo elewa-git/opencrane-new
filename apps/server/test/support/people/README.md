@@ -11,6 +11,7 @@ exactly when the member loses access.
 ## Main files
 
 - [First owner](first-owner.ts) supplies the claim, ownership records and invitation settings.
+- [Admission settings](admission.types.ts) describe which account and receipt a scenario uses.
 - [Member receipts](member-receipts.ts) makes a second read of the same receipt fail.
 - [Reviewed removal](reviewed-removal.ts) signs in an admin and returns a function
   that submits the reviewed request.

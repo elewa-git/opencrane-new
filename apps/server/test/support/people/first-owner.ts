@@ -1,9 +1,10 @@
 /** @file Seed the first owner and invite a guest before the member projection catches up. */
 
 import type { Binding } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
+import type { InvitationFixtureOptions } from './admission.types.ts';
 
 export const claimTime = new Date('2026-12-01T12:00:00.000Z');
 export const claimIdentity = { issuer: 'https://issuer.example.test', sub: 'owner-subject' };
@@ -41,13 +42,8 @@ export function ownershipSeed(): StoredEvent {
   return { sequence: 2, event: saved };
 }
 
-export interface InvitationFixtureOptions {
-  store: EventStore;
-  memberId: InvitationEmailOptions['feed']['memberId'];
-}
-
-function noRows<Row extends Record<string, unknown>>(): Promise<{ rows: Row[] }> {
-  const rows: Row[] = [];
+function noRows(): Promise<{ rows: never[] }> {
+  const rows: never[] = [];
   return Promise.resolve({ rows });
 }
 

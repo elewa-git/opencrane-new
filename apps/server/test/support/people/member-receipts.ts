@@ -1,12 +1,7 @@
 /** @file Count admission receipt reads and fail any second attempt for the selected event. */
 
 import { vi } from 'vitest';
-import type { memberAuthorisation } from '@opencrane/authz';
-
-export interface ReceiptReadOptions {
-  authorisation: ReturnType<typeof memberAuthorisation>;
-  eventId: string;
-}
+import type { ReceiptReadOptions } from './admission.types.ts';
 
 export function failOnRepeatedReceiptRead(options: ReceiptReadOptions) {
   const authorisation = options.authorisation;
