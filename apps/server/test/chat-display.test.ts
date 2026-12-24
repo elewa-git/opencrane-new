@@ -55,15 +55,18 @@ const savedDispatch = {
   },
 };
 
-function displayRow(id: string, position: number, type: string, data: unknown) {
+/** Require a conversation on every saved input before selecting its display fields. */
+function displayRow<Data extends { conversationId: string }>(
+  id: string, position: number, type: string, data: Data,
+) {
   return { id, position, type, time: savedDispatch.time, data: chatDisplayData(type, data) };
 }
 
-function dispatchRow(data: unknown = savedDispatch.data) {
+function dispatchRow(data: typeof savedDispatch.data = savedDispatch.data) {
   return displayRow(savedDispatch.id, 444, savedDispatch.type, data);
 }
 
-function feedWithDispatch(data: unknown = savedDispatch.data) {
+function feedWithDispatch(data: typeof savedDispatch.data = savedDispatch.data) {
   const posted = { conversationId, authorId: 'alice', utterance: 'Read the fixture quote.' };
   const turnFields = { conversationId, turnId };
   const finished = { ...callFields, status: 'completed', durationMs: 1140 };
@@ -107,7 +110,7 @@ function displaysSavedAdapterResponse() {
 
 it('displays a saved adapter response, tool result and completed reply', displaysSavedAdapterResponse);
 
-function refusesUnexpectedDisplayField(extra: Record<string, unknown>) {
+function refusesUnexpectedDisplayField(extra: typeof unexpectedFields[number]) {
   const feed = chatFeedSchema.parse(feedWithDispatch());
   const row = dispatchRow();
   const invalid = { ...row, data: { ...row.data, ...extra } };
@@ -156,7 +159,7 @@ const adapterOutcomes = [
 ];
 it.each(adapterOutcomes)('accepts display evidence %s with outcome %s', acceptsAdapterOutcome);
 
-function refusesInvalidDisplayValue(fields: Record<string, unknown>) {
+function refusesInvalidDisplayValue(fields: typeof invalidValues[number]) {
   const feed = chatFeedSchema.parse(feedWithDispatch());
   const row = dispatchRow();
   const invalid = { ...row, data: { ...row.data, ...fields } };
