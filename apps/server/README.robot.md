@@ -4971,7 +4971,7 @@ A competing memory append makes the report's conditional append conflict. Reload
 checks the new evidence before another hash or save attempt. An uncertain append
 is never repeated automatically. For shared and routine turns, prose prepared before a competing recall
 is not saved when recall wins the append.
-`privateContext` in `@opencrane/conversations/private-context` finds turns with Memory before reading replies.
+`privateContext` in `@opencrane/conversations-context/private` finds turns with Memory before reading replies.
 It excludes replies saved before the first recall too, while preserving human records
 and the existing behaviour for turns without memory.
 

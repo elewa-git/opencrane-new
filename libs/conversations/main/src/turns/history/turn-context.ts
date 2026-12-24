@@ -1,9 +1,9 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
-import { privateContext } from '../../sessions/private-context.ts';
+import { privateContext } from '@opencrane/conversations-context/private';
 import { creationEvent } from '../../sessions/private-session.ts';
-import { sharedContext } from '../../sessions/shared-context.ts';
+import { sharedContext } from '@opencrane/conversations-context/shared';
 import type {
   TurnHistoryBinding,
   TurnHistoryOptions,

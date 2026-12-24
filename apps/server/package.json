@@ -102,6 +102,7 @@
   },
   "devDependencies": {
     "@opencrane/computers-destinations": "0.1.0",
+    "@opencrane/conversations-context": "0.1.0",
     "@opencrane/protocol-models-access": "0.1.0",
     "@opencrane/protocol-models-effects": "0.1.0",
     "@opencrane/protocol-people-ownership": "0.1.0",

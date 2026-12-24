@@ -1,3 +1,4 @@
+/** @file Select earlier turns for one requester without passing on replies that used Memory. */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';

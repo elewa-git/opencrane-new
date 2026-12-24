@@ -1,0 +1,23 @@
+{
+  "name": "@opencrane/conversations-context",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Choose the earlier exchanges an assistant may receive when a new turn starts.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    "./private": "./src/private-context.ts",
+    "./shared": "./src/shared-context.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events-conversations-prose": "0.1.0",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@opencrane/events-definitions": "0.1.0"
+  }
+}

@@ -137,8 +137,8 @@ save from a conflict, rejection or unavailable result.
 ## Sessions and history
 
 Import the history function for the session from
-[`@opencrane/conversations/private-context`](src/sessions/private-context.ts)
-or [`@opencrane/conversations/shared-context`](src/sessions/shared-context.ts).
+[`@opencrane/conversations-context/private`](../context/src/private-context.ts)
+or [`@opencrane/conversations-context/shared`](../context/src/shared-context.ts).
 Live connections check the current session with
 [`@opencrane/conversations/session-auth`](src/turns/session-auth.ts).
 

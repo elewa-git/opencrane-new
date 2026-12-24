@@ -1,3 +1,4 @@
+/** @file Rebuild the shared discussion as it stood before the current turn first started. */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store/contract';

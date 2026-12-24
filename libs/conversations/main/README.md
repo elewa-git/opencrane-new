@@ -13,7 +13,7 @@ member and ask [Conversations](../README.md) to save the message.
 Both use [the same request checks](../commands/README.md) for new chats,
 posts and requests to stop a turn.
 For an assistant turn, [Server](../../../apps/server/src/chat/bridge-conversation.ts)
-sends the [permitted history](src/turns/history/turn-context.ts),
+sends the [permitted history](src/turns/history/turn-context.ts) from [Context](../context/README.md),
 [message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
 [Frames](../frames/README.md) identifies each reply so Server can validate it.
 Server keeps private text until the saved turn matches the connection and Computer.
@@ -116,7 +116,7 @@ with [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh).
 
 ```sh
 nice -n 10 npm run typecheck -w libs/conversations/main
-nice -n 10 npx vitest run apps/server/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
+nice -n 10 npx vitest run libs/conversations/context/test/private-context.test.ts libs/conversations/turns/test/write-priority.test.ts
 nice -n 10 npx vitest run apps/server/test/conversations/summary/chat-summary.test.ts
 ```
 

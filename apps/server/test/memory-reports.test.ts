@@ -14,7 +14,7 @@ import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projecti
 import { buildServer } from '../src/server.ts';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { privateContext } from '@opencrane/conversations/private-context';
+import { privateContext } from '@opencrane/conversations-context/private';
 import { computerFrameSchema } from '@opencrane/conversations-frames';
 import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { recordReport, recordReports } from '../src/chat/reports.ts';
