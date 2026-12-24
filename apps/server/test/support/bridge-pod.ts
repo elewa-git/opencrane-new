@@ -12,13 +12,39 @@ import {
 } from '../../../../tests/fixtures/computer/pod-template.ts';
 
 const run = promisify(execFile);
+
+/** Kubernetes resources created in the disposable test namespace. */
+const resourceKinds = {
+  /** Retain the report journal when the bridge process is replaced. */
+  storage: 'PersistentVolumeClaim',
+  /** Run the driver independently of the Server process. */
+  bridge: 'Pod',
+} as const;
+
+/** Wait for proxy termination without exposing the event's untyped argument list. */
+async function waitForExit(child: ReturnType<typeof spawn>): Promise<void>
+{
+  await once(child, 'exit');
+}
+
+/** Subscribe to the exit event before signalling the process. */
+async function stopProxy(child: ReturnType<typeof spawn>): Promise<void>
+{
+  const exited = waitForExit(child);
+  child.kill();
+  await exited;
+}
+
 /** A private namespace/PVC runs the real bridge with a durable counting Codex boundary. */
 export async function bridgePod() {
   const namespace = `bridge-fence-${randomUUID().slice(0, 8)}`, directory = await mkdtemp(`${tmpdir()}/bridge-pod-`);
   const kubectl = async (...args: string[]) => (await run('kubectl', ['--context=k3d-ocn', '-n', namespace, ...args], { timeout: 120_000 })).stdout;
   let forwarding: ReturnType<typeof spawn> | undefined;
   const close = async () => {
-    if (forwarding && forwarding.exitCode === null && forwarding.signalCode === null) { const exited = once(forwarding, 'exit'); forwarding.kill(); await exited; forwarding = undefined; }
+    if (forwarding && forwarding.exitCode === null && forwarding.signalCode === null) {
+      await stopProxy(forwarding);
+      forwarding = undefined;
+    }
     await kubectl('delete', 'namespace', namespace, '--wait=false'); await rm(directory, { recursive: true, force: true });
   };
   await kubectl('create', 'namespace', namespace);
@@ -47,9 +73,9 @@ const channel = bridgeChannel(server, {
 server.listen(8081, '0.0.0.0');
 `);
     await kubectl('create', 'configmap', 'driver', `--from-file=${directory}/driver.mjs`);
-    await writeFile(`${directory}/pvc.json`, JSON.stringify({ apiVersion: 'v1', kind: 'PersistentVolumeClaim', metadata: { name: 'disk' }, spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage: '1Gi' } } } }));
+    await writeFile(`${directory}/pvc.json`, JSON.stringify({ apiVersion: 'v1', kind: resourceKinds.storage, metadata: { name: 'disk' }, spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage: '1Gi' } } } }));
     await kubectl('apply', '-f', `${directory}/pvc.json`);
-    const pod = { apiVersion: 'v1', kind: 'Pod', metadata: { name: 'bridge' }, spec: { automountServiceAccountToken: false, runtimeClassName: 'gvisor', containers: [{ name: 'bridge', image: podImage(image), ports: [{ containerPort: 8081 }], volumeMounts: [{ name: 'disk', mountPath: '/disk' }, { name: 'driver', mountPath: '/driver' }] }], volumes: [{ name: 'disk', persistentVolumeClaim: { claimName: 'disk' } }, { name: 'driver', configMap: { name: 'driver' } }] } };
+    const pod = { apiVersion: 'v1', kind: resourceKinds.bridge, metadata: { name: 'bridge' }, spec: { automountServiceAccountToken: false, runtimeClassName: 'gvisor', containers: [{ name: 'bridge', image: podImage(image), ports: [{ containerPort: 8081 }], volumeMounts: [{ name: 'disk', mountPath: '/disk' }, { name: 'driver', mountPath: '/driver' }] }], volumes: [{ name: 'disk', persistentVolumeClaim: { claimName: 'disk' } }, { name: 'driver', configMap: { name: 'driver' } }] } };
     await writeFile(`${directory}/pod.json`, JSON.stringify(pod));
     async function start() {
       await kubectl('apply', '-f', `${directory}/pod.json`);
@@ -66,7 +92,8 @@ server.listen(8081, '0.0.0.0');
     return { get url() { return url; }, runs: async () => Number(await (await fetch(url)).text()),
       complete: async () => { await fetch(`${url}/complete`); },
       async replace() {
-        const exited = once(forwarding!, 'exit'); forwarding!.kill(); await exited; forwarding = undefined;
+        await stopProxy(forwarding!);
+        forwarding = undefined;
         await kubectl('delete', 'pod', 'bridge', '--wait=true'); url = await start();
       }, close };
   } catch (error) { await close(); throw error; }

@@ -10,13 +10,20 @@ const hostRegistry = '127.0.0.1:5001';
 /** Address the cluster uses for the same registry. */
 const podRegistry = 'k3d-ocn-registry:5000';
 
+/** Name of the only container expected in the development Computer template. */
+const computerName = 'computer';
+
 // Keep the template's other fields, including its security settings and volume mounts.
-const containerSchema = z.object({ name: z.literal('computer'), image: z.string() });
+const containerSchema = z.object({ name: z.literal(computerName), image: z.string() });
 const containers = z.tuple([containerSchema.catchall(messageJsonSchema)]);
-const podSpec = z.object({ containers }).catchall(messageJsonSchema);
-const podTemplate = z.object({ spec: podSpec }).catchall(messageJsonSchema);
-const templateSpec = z.object({ podTemplate }).catchall(messageJsonSchema);
-const templateSchema = z.object({ spec: templateSpec }).catchall(messageJsonSchema);
+const podSpecFields = z.object({ containers });
+const podSpec = podSpecFields.catchall(messageJsonSchema);
+const podTemplateFields = z.object({ spec: podSpec });
+const podTemplate = podTemplateFields.catchall(messageJsonSchema);
+const templateSpecFields = z.object({ podTemplate });
+const templateSpec = templateSpecFields.catchall(messageJsonSchema);
+const templateSchemaFields = z.object({ spec: templateSpec });
+const templateSchema = templateSchemaFields.catchall(messageJsonSchema);
 
 /** Read a fresh template for each test and refuse to build from a tag or a different image. */
 export async function computerTemplate()
