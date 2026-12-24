@@ -5,8 +5,7 @@ import {
   type OnDestroy, type OnInit,
 } from '@angular/core';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../state/people/dialogs/dialog-focus.store';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type {
@@ -17,7 +16,7 @@ import { MemberDetailStore } from '../../../../../state/people/members/member-de
 /** Send each review to the current member store and restore focus on close. */
 @Component({
   selector: 'oc-member-detail-screen',
-  imports: [GrainLoaderComponent, HingeDrawerComponent, ModalSheetComponent],
+  imports: [GrainLoaderComponent, OverlayPanelComponent],
   templateUrl: './member-detail-screen.component.html',
   styleUrl: './member-detail-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

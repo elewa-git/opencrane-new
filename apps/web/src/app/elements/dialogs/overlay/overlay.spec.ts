@@ -3,8 +3,7 @@ import { LiveViewComponent } from '../../../features/computers/live-view/live-vi
 import { TestBed } from '@angular/core/testing';
 import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { HingeDrawerComponent } from '../hinge-drawer.component';
-import { ModalSheetComponent } from '../modal-sheet.component';
+import { OverlayPanelComponent } from '../overlay-panel.component';
 
 function showModal(this: HTMLDialogElement): void {
   this.setAttribute('open', '');
@@ -38,7 +37,7 @@ const presentations = ['drawer', 'sheet'] as const;
 type Presentation = typeof presentations[number];
 
 @Component({
-  imports: [HingeDrawerComponent, ModalSheetComponent],
+  imports: [OverlayPanelComponent],
   template: `
     @if (presentation() === 'drawer') {
       <oc-hinge-drawer title="Review" [open]="open()" [backLabel]="backLabel()"
@@ -133,7 +132,7 @@ async function checkDestruction(): Promise<void> {
 it('closes an open native modal when its component is destroyed', checkDestruction);
 
 @Component({
-  imports: [HingeDrawerComponent, LiveViewComponent],
+  imports: [OverlayPanelComponent, LiveViewComponent],
   template: `<oc-hinge-drawer [open]="open" title="Session">
     <oc-live-view conversationId="chat" />
   </oc-hinge-drawer>`,

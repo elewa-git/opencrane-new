@@ -5,7 +5,7 @@ import {
 } from '@angular/core';
 import { writeClipboardText } from '../../../../core/clipboard';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
-import { HingeDrawerComponent } from '../../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../../elements/dialogs/overlay-panel.component';
 import { DialogFocusStore } from '../../../../../../state/people/dialogs/dialog-focus.store';
 import { InviteStage } from '../../../../../../state/people/invitations/invite.types';
 import { InviteStore } from '../../../../../../state/people/invitations/invite.store';
@@ -14,7 +14,7 @@ import { PeopleNotice, Tab } from '../../../../../../state/people/people.types';
 /** Handle the invitation drawer and pass edits to its store. */
 @Component({
   selector: 'oc-invite-panel',
-  imports: [HingeDrawerComponent, SharedStateComponent],
+  imports: [OverlayPanelComponent, SharedStateComponent],
   templateUrl: './invite-panel.component.html',
   styleUrl: './invite-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

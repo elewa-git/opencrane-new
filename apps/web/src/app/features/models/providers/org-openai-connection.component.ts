@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
   OrgOpenAiConnectionStore,
 } from '../../../../../state/models/providers/org-openai-connection.store';
@@ -8,7 +8,7 @@ import { ProviderControls } from './provider-controls';
 
 @Component({
   selector: 'oc-org-openai-connection',
-  imports: [ModalSheetComponent],
+  imports: [OverlayPanelComponent],
   templateUrl: './org-openai-connection.component.html',
   styleUrl: './org-openai-connection.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

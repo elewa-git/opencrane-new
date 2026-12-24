@@ -3,7 +3,7 @@ import {
   inject, Injector, input, output,
 } from '@angular/core';
 import { EffectState, type EffectDetail, type EffectStatus } from '@opencrane/protocol';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
   monthPeriod, utcDateTime,
 } from '../../../../../state/models/spending/effect-rules';
@@ -16,7 +16,7 @@ import { DrawerReadState, DrawerSubmitState, type ResolutionCommand }
 
 @Component({
   selector: 'oc-effect-resolution-drawer',
-  imports: [HingeDrawerComponent, EffectEvidenceListComponent, GrainLoaderComponent],
+  imports: [OverlayPanelComponent, EffectEvidenceListComponent, GrainLoaderComponent],
   templateUrl: './effect-resolution-drawer.component.html',
   styleUrl: './effect-resolution-drawer.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

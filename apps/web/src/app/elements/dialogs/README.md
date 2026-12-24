@@ -11,8 +11,10 @@ with the arrow keys. The calling page decides when to open or close each panel.
 
 ## Main files
 
-[Side drawer](hinge-drawer.component.ts) and [modal sheet](modal-sheet.component.ts)
-share a [panel template](overlay-panel.component.html) and [layout](overlay/overlay.css).
+The [panel component](overlay-panel.component.ts) serves both the side drawer
+and modal sheet. Its [template](overlay-panel.component.html) places the body
+and footer in the same order for each. [Panel styles](overlay-panel.component.css)
+use the host element to choose between the two layouts.
 The [navigation menu](menu/README.md) has its own template.
 All three use the [overlay directive](overlay/README.md) to manage keyboard focus.
 

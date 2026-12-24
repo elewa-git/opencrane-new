@@ -4,7 +4,7 @@ import { IntegrationFactsComponent } from '../../../elements/integrations/integr
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 import { ProviderSetupAccessComponent } from './provider-setup-access.component';
 import { ModelTableComponent } from './model-table.component';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/provider-setup.types';
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/provider.types';
@@ -13,7 +13,7 @@ import { ProviderControls, inputValue } from './provider-controls';
 
 @Component({
   selector: 'oc-models',
-  imports: [SharedStateComponent, ModalSheetComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,
+  imports: [SharedStateComponent, OverlayPanelComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,
     ProviderSetupAccessComponent, ProviderChatComponent],
   templateUrl: './model-registry.component.html',
   styleUrls: ['./model-registry.component.css', './provider-setup.css'],

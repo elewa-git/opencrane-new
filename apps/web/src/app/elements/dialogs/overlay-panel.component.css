@@ -1,0 +1,78 @@
+@import './overlay/overlay.css';
+
+:host(oc-hinge-drawer) dialog {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(480px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-shadow: -28px 0 48px -26px rgba(22, 25, 26, .5);
+  transform-origin: right center;
+}
+:host(oc-hinge-drawer) dialog[open] { animation: oc-hinge 420ms var(--oc-ease-fold); }
+@media (max-width: 600px) {
+  :host(oc-hinge-drawer) dialog { width: 100%; }
+}
+
+/* The crease stays above the header and body backgrounds without intercepting input. */
+:host(oc-hinge-drawer) dialog::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  background: linear-gradient(90deg, rgba(22, 25, 26, .09), transparent 16px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  :host(oc-hinge-drawer) dialog::before { display: none; }
+}
+
+:host(oc-modal-sheet) dialog {
+  inset: 72px 0 auto;
+  margin: 0 auto;
+  width: min(760px, calc(100vw - 48px));
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 144px);
+  border-radius: var(--oc-radius-card);
+  box-shadow: 0 24px 60px -20px rgba(22, 25, 26, .5);
+}
+:host(oc-modal-sheet) dialog[open] { animation: oc-sheet-lift 420ms var(--oc-ease-fold); }
+:host(oc-modal-sheet) header { border-radius: var(--oc-radius-card) var(--oc-radius-card) 0 0; }
+:host(oc-modal-sheet) footer { border-radius: 0 0 var(--oc-radius-card) var(--oc-radius-card); }
+@media (max-width: 600px) {
+  :host(oc-modal-sheet) dialog { inset: 0; margin: 0; width: 100%; max-width: 100%; height: var(--oc-sheet-height, 100dvh);
+    max-height: var(--oc-sheet-height, 100dvh); }
+  :host(oc-modal-sheet) dialog,
+  :host(oc-modal-sheet) header,
+  :host(oc-modal-sheet) footer { border-radius: 0; }
+}
+
+:host(oc-modal-sheet) dialog.computer {
+  inset: 18px;
+  width: calc(100% - 36px);
+  max-width: calc(100% - 36px);
+  height: calc(100dvh - 36px);
+  max-height: calc(100dvh - 36px);
+  margin: 0;
+  border-radius: 12px;
+  background: var(--oc-surface-subtle);
+}
+:host(oc-modal-sheet) .computer .body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 16px;
+}
+@media (max-width: 600px) {
+  :host(oc-modal-sheet) dialog.computer {
+    inset: 0;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+}

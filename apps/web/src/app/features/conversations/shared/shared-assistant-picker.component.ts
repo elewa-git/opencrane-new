@@ -11,12 +11,12 @@ import { SharedSessionStore } from '../../../../../state/conversations/shared-se
 import { SessionStage } from '../../../../../state/conversations/shared-session.types';
 import { NAVIGATE } from '../../../core/navigate';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 
 /** Let the member check which group pays before starting a private conversation. */
 @Component({
   selector: 'oc-shared-assistant-picker',
-  imports: [SharedStateComponent, ModalSheetComponent],
+  imports: [SharedStateComponent, OverlayPanelComponent],
   templateUrl: './shared-assistant-picker.component.html',
   styleUrl: './shared-assistant-picker.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

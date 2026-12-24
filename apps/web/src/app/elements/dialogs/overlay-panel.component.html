@@ -1,5 +1,5 @@
 <dialog [ocOverlay]="open()" #overlay="ocOverlay" ocPaperSurface="plain"
-  [class.computer]="kind() === 'computer'"
+  [class.computer]="isSheet && kind() === computer"
   [returnFocusTo]="returnFocusTo()" [dismissDisabled]="dismissDisabled()"
   (overlayClosed)="closed.emit()"
   [attr.aria-labelledby]="overlay.titleId"
@@ -21,7 +21,7 @@
         [attr.aria-label]="'Close ' + title()">×</button>
     }
   </header>
-  <section class="body" [ocDogEar]="foldedCorner && kind() !== 'computer'">
+  <section class="body" [ocDogEar]="isSheet && kind() !== computer">
     <ng-content />
   </section>
   <footer><ng-content select="[overlayFooter]" /></footer>

@@ -5,7 +5,7 @@ import {
 import type { ChatRow } from '@opencrane/protocol';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { PaperSurface } from '../../../elements/appearance/paper';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
@@ -32,7 +32,7 @@ import {
 @Component({
   selector: 'oc-direct-chat',
   imports: [SharedStateComponent, ChatComposerComponent, PaperSurface, NavigationMenuComponent, RecipientPickerComponent,
-    ModalSheetComponent, CloseReviewDialogComponent, AssistantMarkdownComponent],
+    OverlayPanelComponent, CloseReviewDialogComponent, AssistantMarkdownComponent],
   templateUrl: './direct-chat.component.html',
   styleUrl: './direct-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

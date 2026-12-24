@@ -3,7 +3,7 @@ import { PersonalConnectionNoticeComponent } from '../../tools/personal/personal
 // The bridge supplies all state; the screen follows the owner's Workspace Live design.
 import { SignOutComponent } from '../../identity/elements/sign-out.component';
 import { isOwnerOrAdmin } from '../../../core/organisation-menu';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/menu/navigation-menu.component';
 import { PaperSurface, DogEar } from '../../../elements/appearance/paper';
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
@@ -80,7 +80,7 @@ const sessionStatusLabels = {
 @Component({
   selector: 'oc-workspace',
   imports: [
-    PersonalConnectionNoticeComponent, HingeDrawerComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
+    PersonalConnectionNoticeComponent, OverlayPanelComponent, NavigationMenuComponent, PaperSurface, DogEar, GrainLoaderComponent, FlutterLoaderComponent,
     SharedStateComponent, ApprovalsComponent, BudgetStopNoticeComponent, ConversationFileCardComponent, CaptureStatusComponent,
     ToolActivityLineComponent, RecoveryNoticeComponent, MemoryFreeNoticeComponent, MemoryPanelComponent, AssistantMarkdownComponent,
     FoldLoaderComponent, ChatComposerComponent, DraftWelcomeComponent, ChatSetupComponent, FileDrop, FilePreviewComponent, LiveViewComponent, CloseReviewDialogComponent,

@@ -10,7 +10,7 @@ import {
   ApprovalStatus, CardState, Decision, LastingChoice,
 } from '../../../../../state/tools/approvals/approval-cards.types';
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
-import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ApprovalLedgerComponent } from './elements/ledger/approval-ledger.component';
 import { ApprovalTerminalLineComponent } from './elements/outcome/approval-terminal-line.component';
@@ -22,7 +22,7 @@ import { ApprovalFocus } from './elements/approval-focus';
 @Component({
   selector: 'oc-approval-cards',
   imports: [
-    HingeDrawerComponent, SharedStateComponent, ApprovalLedgerComponent, ApprovalTerminalLineComponent,
+    OverlayPanelComponent, SharedStateComponent, ApprovalLedgerComponent, ApprovalTerminalLineComponent,
     ApprovalDecisionStatusComponent,
   ],
   templateUrl: './approvals.component.html',

@@ -2,13 +2,13 @@
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { ModalSheetComponent } from '../../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../../elements/dialogs/overlay-panel.component';
 import { CloseDialog, type CloseReview } from '../../../../../../state/conversations/close-review.store';
 
 /** Keep the confirmation tied to the conversation that opened the dialog. */
 @Component({
   selector: 'oc-close-review-dialog',
-  imports: [ModalSheetComponent],
+  imports: [OverlayPanelComponent],
   templateUrl: './close-review-dialog.component.html',
   styleUrl: './close-review-dialog.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

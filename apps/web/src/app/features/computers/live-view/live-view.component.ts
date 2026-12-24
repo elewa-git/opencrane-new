@@ -13,7 +13,7 @@ import {
   type OnChanges,
   type SimpleChanges,
 } from '@angular/core';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
+import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
   SharedStateComponent,
 } from '../../../elements/status/shared-state.component';
@@ -51,7 +51,7 @@ export const LIVE_VIEWER = new InjectionToken<ViewerLoader>(
 /** Open a read-only desktop and return capture actions to the conversation. */
 @Component({
   selector: 'oc-live-view',
-  imports: [SharedStateComponent, CaptureStatusComponent, ModalSheetComponent],
+  imports: [SharedStateComponent, CaptureStatusComponent, OverlayPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-view.component.html',
   styleUrl: './live-view.component.css',
