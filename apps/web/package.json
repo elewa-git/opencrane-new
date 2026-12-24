@@ -10,7 +10,7 @@
     "build": "ng build",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p test/tsconfig.json",
     "test": "ng test",
-    "build:live-view-test": "ng build --browser test/pages/live-view-main.ts --ts-config test/tsconfig.live-view.json --output-path dist/live-view"
+    "build:live-view-test": "ng build --browser test/pages/live-view-main.ts --ts-config test/pages/tsconfig.json --output-path dist/live-view"
   },
   "dependencies": {
     "@angular/common": "21.2.24",

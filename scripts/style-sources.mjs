@@ -8,7 +8,7 @@ const webProjects = [
   'apps/web/tsconfig.app.json',
   'apps/web/tsconfig.spec.json',
   'apps/web/test/tsconfig.json',
-  'apps/web/test/tsconfig.live-view.json',
+  'apps/web/test/pages/tsconfig.json',
 ];
 
 /** Every Web file must belong to a project checked by the stricter browser compiler gate. */
