@@ -31,9 +31,9 @@ arrives.
   [Publication replies](tool-publication.types.ts) let tests delay a status or omit evidence.
 - [Personal tool commands](personal-tool-commands.ts) check assistant choices and revocations
   against the [replies](personal-tool-replies.types.ts) used by the account screens.
-- [provider-paid-check.ts](provider-paid-check.ts) checks cancellation during a priced test.
-- [provider-command.types.ts](provider-command.types.ts) checks provider requests in browser tests.
-- [model-controls.ts](model-controls.ts) finds provider and model actions by their visible labels.
+- [provider-paid-check.ts](models/provider-paid-check.ts) checks cancellation during a priced test.
+- [provider-command.types.ts](models/provider-command.types.ts) checks provider requests in browser tests.
+- [model-controls.ts](models/model-controls.ts) finds provider and model actions by their visible labels.
 - [Direct chat requests](conversations/direct/direct-chat-http.ts) use [command checks](conversations/direct/direct-chat-command.validator.ts)
   for submitted fields and socket subscriptions. The [test types](conversations/direct/direct-chat-http.types.ts) keep partial replies
   available for failure cases.

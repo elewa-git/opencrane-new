@@ -1,5 +1,5 @@
 import { expect, vi } from 'vitest';
-import { deferredReply } from './deferred-reply';
+import { deferredReply } from '../deferred-reply';
 
 /** Leave the page before the priced reply and check that a second click never sends it again. */
 export async function expectSinglePaidCheck(

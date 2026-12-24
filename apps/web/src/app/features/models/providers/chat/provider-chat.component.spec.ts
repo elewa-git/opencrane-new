@@ -2,12 +2,12 @@ import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { z } from 'zod';
 import {
   providerCommand, type SeenProviderCommand,
-} from '../../../../../../test/support/provider-command.types';
+} from '../../../../../../test/support/models/provider-command.types';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ProviderChatComponent } from './provider-chat.component';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import { findButton, requiredButton } from '../../../../../../test/support/model-controls';
+import { findButton, requiredButton } from '../../../../../../test/support/models/model-controls';
 
 const provider = { providerId: 'primary', provider: 'openai' as const, name: 'Primary',
   revision: 2, position: 7, enabledModels: ['gpt-6.1-sol'], status: 'ready' };

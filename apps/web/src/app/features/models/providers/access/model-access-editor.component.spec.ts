@@ -4,7 +4,7 @@ import { modelAccessCommandSchema } from '@opencrane/protocol-models-access';
 import { z } from 'zod';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import { findButton } from '../../../../../../test/support/model-controls';
+import { findButton } from '../../../../../../test/support/models/model-controls';
 import { ModelAccessEditorComponent } from './model-access-editor.component';
 
 function openDialog(this: HTMLDialogElement): void {
