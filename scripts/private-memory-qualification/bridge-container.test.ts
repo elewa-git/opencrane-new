@@ -47,7 +47,7 @@ writeFileSync('/run/executor/supervisor/bridge-identity',
 setInterval(() => {}, 1000);
 `;
     const bridge = `
-import { startBridgeProtection } from '/app/apps/computer/src/service-protection.ts';
+import { startBridgeProtection } from '/app/apps/computer/src/supervisor/service-protection.ts';
 await startBridgeProtection();
 setInterval(() => {}, 1000);
 `;

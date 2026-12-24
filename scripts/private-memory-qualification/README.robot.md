@@ -147,7 +147,7 @@ Delivery and production admission remain disabled.
 
 The `runner-protection` build stage includes the
 [Server](../../apps/server/src/service-protection.ts) and
-[Computer](../../apps/computer/src/service-protection.ts) listener modules.
+[Computer](../../apps/computer/src/supervisor/service-protection.ts) listener modules.
 The native image tests open the real application sockets. Only the compiled
 helper is copied from that stage into the runtime image.
 

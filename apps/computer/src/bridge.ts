@@ -23,7 +23,7 @@ import { proxy } from './proxy.ts';
 import { proxyControl, proxyGrants } from './proxy-control.ts';
 import { json, record } from './http.ts';
 import type { GateIdentity } from './bridge-gate-authority.ts';
-import { startBridgeProtection, startProxyProtection } from './service-protection.ts';
+import { startBridgeProtection, startProxyProtection } from './supervisor/service-protection.ts';
 function stopped(error: unknown) {
   const name = error instanceof Error ? error.name : 'Error';
   const safeName = /^[A-Za-z][A-Za-z0-9]{0,60}$/u.test(name) ? name : 'Error';

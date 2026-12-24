@@ -72,7 +72,7 @@ function checksLiveServices(): void {
       serverDelivery: "import { startServerProtection } from " +
         "'/app/apps/server/src/service-protection.ts'; await startServerProtection();",
       bridge: "import { startBridgeProtection } from " +
-        "'/app/apps/computer/src/service-protection.ts'; await startBridgeProtection();",
+        "'/app/apps/computer/src/supervisor/service-protection.ts'; await startBridgeProtection();",
     };
     async function start(name) {
       const script = launch[name] +

@@ -1,4 +1,4 @@
-import { isTerminalProcess } from './terminal-launch.ts';
+import { isTerminalProcess } from '../terminal-launch.ts';
 import fs from 'node:fs';
 
 export const EXECUTION_UIDS: readonly number[] = [1001, 1003];

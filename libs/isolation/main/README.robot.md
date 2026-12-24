@@ -46,7 +46,7 @@ The helper disables process dumps once, then checks identity, core limits and
 dumpability again. A later identity change cannot reset protection. Missing or
 failed protection returns `undefined`. Only successful preparation returns
 `address` and `accept`. The [Server](../../../apps/server/src/service-protection.ts)
-and [Computer](../../../apps/computer/src/service-protection.ts) applications
+and [Computer](../../../apps/computer/src/supervisor/service-protection.ts) applications
 create the listeners. Any error binding the local socket rejects startup.
 
 The abstract Linux socket `opencrane-private-${role}` accepts one lowercase UUID

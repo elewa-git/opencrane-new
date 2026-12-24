@@ -15,11 +15,11 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { privateConfig, privateEnvironments } from './codex-config.ts';
 import { privateCodexLaunch } from './private-codex.ts';
-import { supervisorStop } from './supervisor-stop.ts';
+import { supervisorStop } from './supervisor/supervisor-stop.ts';
 import { supervisePrivateChild } from './private/private-supervisor.ts';
 import { workerExecutor } from './workers/worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
-import { startSupervisorProtection } from './service-protection.ts';
+import { startSupervisorProtection } from './supervisor/service-protection.ts';
 
 function recordSupervisorLaunch(): void {
   const pid = process.pid;

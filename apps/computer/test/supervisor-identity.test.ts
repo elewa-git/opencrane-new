@@ -94,7 +94,7 @@ fs.readFileSync = function readObservedFile(path, ...rest) {
 };
 syncBuiltinESMExports();
 fs.unlinkSync('/run/executor/supervisor/control.sock');
-const { supervisorStop } = await import('file:///app/src/supervisor-stop.ts');
+const { supervisorStop } = await import('file:///app/src/supervisor/supervisor-stop.ts');
 supervisorStop();
 process.stdout.write('ready');
 `;

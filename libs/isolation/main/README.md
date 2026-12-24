@@ -24,7 +24,7 @@ to manage assistant computers and stop personal tool servers.
 before writing personal Memory. [Projections](../../projections/README.md)
 supplies the checks for the key files.
 
-The [assistant computer](../../../apps/computer/src/service-protection.ts)
+The [assistant computer](../../../apps/computer/src/supervisor/service-protection.ts)
 uses the process protections to keep private text out of crash dumps.
 The [private Memory checks](../../../scripts/private-memory-qualification/README.md)
 use the [Server launcher](../../../apps/server/src/qualification/README.md) to run

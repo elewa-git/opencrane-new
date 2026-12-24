@@ -8,7 +8,7 @@ import type { Socket } from 'node:net';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
-import { body, json, record } from './http.ts';
+import { body, json, record } from '../http.ts';
 import { EXECUTION_UIDS, hasLiveExecutionTasks, desktopInventory } from './execution-inventory.ts';
 
 const execute = promisify(execFile);
@@ -54,7 +54,7 @@ async function stopProcesses(deadline: number) {
   for (const uid of EXECUTION_UIDS) {
     // Ignore tool-owned Python settings when running the termination helper.
     const args = [`--reuid=${uid}`, `--regid=${uid}`, '--clear-groups', '--no-new-privs', '--',
-      '/usr/bin/python3', '-I', '/app/src/stop-processes.py'];
+      '/usr/bin/python3', '-I', '/app/src/supervisor/stop-processes.py'];
     const remainingMs = Math.floor(deadline - performance.now());
     if (remainingMs <= 0) throw new Error('Executor exit unavailable');
     const options = { timeout: remainingMs };

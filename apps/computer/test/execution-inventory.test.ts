@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { hasLiveExecutionTasks } from '../src/execution-inventory.ts';
+import { hasLiveExecutionTasks } from '../src/supervisor/execution-inventory.ts';
 
 const processRoot = fs.mkdtempSync(join(tmpdir(), 'execution-inventory-'));
 const readFile = fs.readFileSync;

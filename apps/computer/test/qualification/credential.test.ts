@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 
 import { tokenVerifier } from '@opencrane/auth/tokens';
 
-import { credentialIdentity } from '../../src/credential-identity.ts';
+import { credentialIdentity } from '../../src/supervisor/credential-identity.ts';
 import { probeCredential } from './credential.ts';
 
 async function acceptsInstalledIdentity()

@@ -22,7 +22,7 @@ under supervision until they stop.
 ## How it connects
 
 [Server](../../../../../apps/server/src/service-protection.ts) and
-[Computer](../../../../../apps/computer/src/service-protection.ts) own their listeners.
+[Computer](../../../../../apps/computer/src/supervisor/service-protection.ts) own their listeners.
 Both ask Isolation to check each challenge. Server also supplies the
 [supervised container check](../../../../../apps/server/src/qualification/README.md).
 Isolation selects the event stream fields that the reply must contain. The

@@ -9,7 +9,7 @@ import {
   startBridgeProtection,
   startProxyProtection,
   startSupervisorProtection,
-} from '../../apps/computer/src/service-protection.ts';
+} from '../../apps/computer/src/supervisor/service-protection.ts';
 import { startServerProtection } from '../../apps/server/src/service-protection.ts';
 
 vi.mock('node:net', { spy: true });

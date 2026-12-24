@@ -242,7 +242,7 @@ it.each(['directory', 'observed-worker'])(
 async function refusesRootHelper() {
   const computer = await uploadComputer();
   try {
-    const args = ['/usr/bin/python3', '-I', '/app/src/stop-processes.py', '[]'];
+    const args = ['/usr/bin/python3', '-I', '/app/src/supervisor/stop-processes.py', '[]'];
     await expect(computer.exec(...args))
       .rejects.toThrow('Executor user required');
   } finally {

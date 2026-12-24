@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { chmodSync, chownSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { record } from './http.ts';
-import { credentialIdentity } from './credential-identity.ts';
+import { credentialIdentity } from './supervisor/credential-identity.ts';
 
 const DIRECTORY = '/run/executor/credentials';
 

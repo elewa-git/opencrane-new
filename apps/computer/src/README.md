@@ -14,8 +14,7 @@ operations the running session can perform.
 ## Main files
 
 - [entrypoint.ts](entrypoint.ts) starts the computer's processes.
-- [service-protection.ts](service-protection.ts) opens a local socket for each process
-  that must show its private data is protected from memory dumps.
+- [Supervisor](supervisor/README.md) tracks protected processes and verifies that work has stopped.
 - [bridge.ts](bridge.ts) and [bridge-socket.ts](bridge-socket.ts) connect the computer to the server.
 - [turn-runner.ts](turn-runner.ts) coordinates one turn.
 - [proxy.ts](proxy.ts) sends each model request to the gateway using the live turn pass.

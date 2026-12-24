@@ -13,7 +13,7 @@ RUN nice -n 10 gcc -shared -fPIC -Wall -Wextra -Werror -I/usr/local/include/node
 
 # Exercise the app listeners with the native helper in the isolated qualification tests.
 COPY apps/server/src/service-protection.ts /app/apps/server/src/service-protection.ts
-COPY apps/computer/src/service-protection.ts /app/apps/computer/src/service-protection.ts
+COPY apps/computer/src/supervisor/service-protection.ts /app/apps/computer/src/supervisor/service-protection.ts
 
 FROM node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3 AS native-codex
 WORKDIR /native

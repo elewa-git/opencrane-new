@@ -1,6 +1,6 @@
 # Computer image — P2-1
 
-[Computer](src/service-protection.ts) opens the local protection sockets for
+[Computer](src/supervisor/service-protection.ts) opens the local protection sockets for
 the supervisor, bridge and proxy after Isolation checks the process. The proxy
 checks `hasHeldPrivateCall` when a challenge arrives. An idle proxy closes the
 client without replying. A bind failure rejects startup.
