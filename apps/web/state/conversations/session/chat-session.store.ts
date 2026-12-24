@@ -1,12 +1,13 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
 import { SessionProgressStore } from './session-progress.store';
+import { SessionTurnStore } from './session-turn.store';
 import { SessionListStore } from './session-list.store';
 import { SessionDelayStore } from './session-delay.store';
 import { SessionDraftsStore } from '../drafts/session-drafts.store';
 import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
 import { PrivateReplyStore } from '../personal/private-reply.store';
-import { canStartUpload, uploadWaitReason } from '../files/chat-session-upload';
+import { canStartUpload } from '../files/chat-session-upload';
 import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
@@ -18,9 +19,7 @@ import { chatListSchema, computerStateSchema, type ChatConversation }
   from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';
-import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
-  recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
-  from '../turns/chat-state';
+import { hasSavedClose, shouldShowMaintenance } from '../turns/chat-state';
 import { ChatSendFailure, type SendFailure } from '../requests/chat-session-http.types';
 import { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import type { StopScreen } from '../progress/chat-session-stop.types';
@@ -78,9 +77,13 @@ export class ChatSessionStore implements OnDestroy {
   readonly computerLostAt = this.progress.computerLostAt;
   /** Keep Memory disabled until the private checks succeed. */
   readonly memoryAdmission = this.assignment.memoryAdmission;
+  /** Keep queued and confirmed uploads with their original conversation. */
+  readonly uploadBatch = new UploadBatchStore(
+    this.upload.bind(this), this.currentRevision.bind(this), this.rows);
+  private readonly timeline: SessionTurnStore = new SessionTurnStore(
+    this.rows, this.memberId, this.stoppingTurnId.bind(this), this.uploadBatch, this.progress);
   /** Identify the interrupted turn that the member can resume. */
-  readonly recoveredLostTurn = computed(() =>
-    recoveredLostTurn(this.computerRecovered(), this.computerLostAt(), this.turns()));
+  readonly recoveredLostTurn = this.timeline.recoveredLostTurn;
   private readonly executionModeValue = signal<SessionExecutionMode>(SessionExecutionMode.restricted);
   /** Record whether the current session runs without Memory. */
   readonly executionMode = this.executionModeValue.asReadonly();
@@ -130,9 +133,7 @@ export class ChatSessionStore implements OnDestroy {
   /** Use the state of this workspace’s live connection. */
   readonly connected = this.socket.isConnected;
   /** Show the recorded messages, files and assistant progress in reading order. */
-  readonly turns = computed(() =>
-    transcript(this.rows(), this.memberId(), this.stopState.stoppingTurnId(),
-      [...this.uploadBatch.confirmedIds(), ...this.uploadBatch.hiddenIds()]));
+  readonly turns = this.timeline.turns;
   /** Resolve the current id against the checked list of sessions. */
   readonly selectedConversation = computed(() =>
     this.conversations().find(row => row.conversationId === this.selected()));
@@ -142,21 +143,15 @@ export class ChatSessionStore implements OnDestroy {
   readonly selectedAssistantId = computed(
     selectedSessionAssistant.bind(null, this.selectedConversation, this.assistantId));
   /** Indicate how recently a reply was confirmed. */
-  readonly lastConfirmedTurnAt = computed(() => lastConfirmedTurnAt(this.turns()));
+  readonly lastConfirmedTurnAt = this.timeline.lastConfirmedTurnAt;
   /** Identify the latest unfinished turn before offering Stop. */
-  readonly active = computed(() => this.turns().filter(isActiveTurn).at(-1));
+  readonly active = this.timeline.active;
   // Create Stop after its active turn signal exists.
   private readonly stopState: ChatSessionStopStore = new ChatSessionStopStore(this.stopScreen());
   /** List files from the conversation’s recorded uploads. */
-  readonly attachments = computed(() => this.rows().flatMap(row => { const file = uploadedFile(row); return file ? [file] : []; }));
-  /** Keep queued and confirmed uploads with their original conversation. */
-  readonly uploadBatch = new UploadBatchStore(
-    this.upload.bind(this), this.currentRevision.bind(this), this.rows);
+  readonly attachments = this.timeline.attachments;
   /** Explain why a message must wait for file delivery. */
-  readonly uploadWaitReason = computed(() =>
-    uploadWaitReason(this.uploadBatch.batchRunning() || this.uploadBatch.uploading()
-      || this.uploadBatch.hasQueued(),
-      this.uploadBatch.awaitingDelivery()));
+  readonly uploadWaitReason = this.timeline.uploadWaitReason;
   /** Show only setup requirements that apply to this type of session. */
   readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
   /** Retain unsent text and the selected payer for each visited conversation. */
@@ -424,6 +419,12 @@ export class ChatSessionStore implements OnDestroy {
     this.connectionCloseSubscription.unsubscribe();
     this.readMarker.clear();
     this.socket.disconnect();
+  }
+
+  /** Read the current Stop request only when the transcript needs it. */
+  private stoppingTurnId(): string
+  {
+    return this.stopState.stoppingTurnId();
   }
 
   /** Distinguish a missing Stop confirmation from a saved ending for this turn. */
