@@ -17,7 +17,7 @@ const invalid = [
   { ...notice, computerLostAt: '2026-10-01T00:00:00Z' },
   { ...notice, position: -1 }, { ...notice, generation: 0.5 },
 ];
-function rejectsNotification(value: unknown) {
+function rejectsNotification(value: typeof invalid[number]) {
   expect(serverMessageSchema.safeParse(value).success).toBe(false);
 }
 it.each(invalid)('refuses a malformed or expanded notification: %j', rejectsNotification);

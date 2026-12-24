@@ -6,7 +6,7 @@ function recognisedDestination(next: string) {
   expect(onboardingEntrySchema.parse(reply)).toEqual({ next });
 }
 
-function rejectUnexpectedDestination(next: unknown) {
+function rejectUnexpectedDestination(next: string | null | undefined) {
   expect(onboardingEntrySchema.safeParse({ next }).success).toBe(false);
 }
 

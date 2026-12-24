@@ -25,7 +25,7 @@ const invalid = [
   { ...budget, requesterId: 'bob' }, { ...budget, reservations: [] },
   { ...budget, models: [{ model: 'gpt-6-luna', usedCents: -1 }] },
 ];
-function refusesInvalidBudget(input: unknown): void {
+function refusesInvalidBudget(input: typeof invalid[number]): void {
   expect(memberBudgetSchema.safeParse(input).success).toBe(false);
 }
 it.each(invalid)('refuses malformed money or additional spending detail: %j', refusesInvalidBudget);

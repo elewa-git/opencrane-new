@@ -23,7 +23,7 @@ function reviewRules() {
   const newStatus = { ...current, grants: [{ ...grant, membershipStatus: 'unconfirmed' }] };
   expect(initialReviewAudienceSchema.safeParse(newStatus).success).toBe(false);
   expect(toolAudienceSchema.safeParse(newStatus).success).toBe(true);
-  const grants = Array.from({ length: 100 }).fill(grant);
+  const grants = Array.from<typeof grant>({ length: 100 }).fill(grant);
   expect(toolAudienceSchema.safeParse({ ...current, grants }).success).toBe(true);
   grants.push(grant);
   expect(toolAudienceSchema.safeParse({ ...current, grants }).success).toBe(false);

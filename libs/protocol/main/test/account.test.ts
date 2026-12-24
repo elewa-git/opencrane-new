@@ -23,7 +23,7 @@ function rejectAdditionalData() {
 }
 
 function rejectUnboundedMembership() {
-  const groups = Array.from({ length: 100 }).fill(group);
+  const groups = Array.from<typeof group>({ length: 100 }).fill(group);
   expect(accountResponseSchema.safeParse({ ...account, groups }).success).toBe(true);
   groups.push(group);
   expect(accountResponseSchema.safeParse({ ...account, groups }).success).toBe(false);

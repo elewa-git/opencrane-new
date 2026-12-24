@@ -12,7 +12,7 @@ function checkRegistryRows() {
   expect(registrySearchReplySchema.parse(reply)).toEqual(reply);
   const unsafe = { ...app, locator: 'http://clock.example.org' };
   expect(registrySearchReplySchema.safeParse({ rows: [unsafe] }).success).toBe(false);
-  const rows = Array.from({ length: 20 }).fill(app);
+  const rows = Array.from<typeof app>({ length: 20 }).fill(app);
   expect(registrySearchReplySchema.safeParse({ rows }).success).toBe(true);
   rows.push(app);
   expect(registrySearchReplySchema.safeParse({ rows }).success).toBe(false);
