@@ -12,7 +12,8 @@ only the assistant and Computer identifiers.
 ## Desktop access
 
 Import `@opencrane/events-computers/views` for the read-only session, stop
-and refusal checks. A session has an expiry with a time zone. A refusal
+and refusal checks. Use `ViewStop` for a session that has started and
+`ViewRefusal` for a failed attempt. A session has an expiry with a time zone. A refusal
 identifies the attempt and can omit the conversation.
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end
