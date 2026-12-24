@@ -86,11 +86,17 @@ export async function completedNativeTurn()
   async function savedClosure()
   {
     const rows = await history(nats.store, 'computer-sales-assistant', 'test');
-    closure = rows.find(row => row.event.type === 'computer.turn_closed');
-    expect(closure).toBeDefined();
+    function closedTurn(row: (typeof rows)[number])
+    {
+      return row.event.type === 'computer.turn_closed';
+    }
+    closure = rows.find(closedTurn);
+    const terminal = expect(closure);
+    terminal.toBeDefined();
   }
   await vi.waitFor(savedClosure);
-  expect(closure!.event.data).toMatchObject({ conversationId, turnId,
+  const closedTurnData = expect(closure!.event.data);
+  closedTurnData.toMatchObject({ conversationId, turnId,
     task: 'chat_turn', assistantId: 'sales-assistant', computerId: 'computer',
     requesterId: 'alice' });
   const terminalEvidence = { eventId: closure!.event.id, position: closure!.sequence };

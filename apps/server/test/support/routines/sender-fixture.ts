@@ -158,7 +158,8 @@ export async function setup()
 
 async function projectPreparedSession()
 {
-  expect(preparedComputer.nativeStarts).toBe(1);
+  const preparations = expect(preparedComputer.nativeStarts);
+  preparations.toBe(1);
   const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
   const creation = rows[0]!.event;
   const auth = memberAuthorisation(binding, nats.store);
@@ -182,7 +183,11 @@ async function prepareSenderFixture()
     elapsedFixtureTime += milliseconds;
   }
   const monotonicClock = vi.spyOn(performance, 'now');
-  monotonicClock.mockImplementation(() => fixtureStartedAt + elapsedFixtureTime);
+  function fixtureTime()
+  {
+    return fixtureStartedAt + elapsedFixtureTime;
+  }
+  monotonicClock.mockImplementation(fixtureTime);
   advanceFixtureClock = advanceClock;
   const prepareSession = routineSession.prepareRoutineSession;
   let stage = 'preparation';
@@ -277,8 +282,10 @@ async function startComputer(computerId = 'computer')
     async function rpc(method: string, params: { threadId?: string })
     {
       if (method === 'thread/start') {
-        expect(params).not.toHaveProperty('threadId');
-        expect(JSON.stringify(params)).not.toContain('Private routine instructions');
+        const request = expect(params);
+        request.not.toHaveProperty('threadId');
+        const contents = expect(JSON.stringify(params));
+        contents.not.toContain('Private routine instructions');
         nativeStarts++;
         threadId = `native-thread-${nativeStarts}`;
       }
@@ -289,9 +296,12 @@ async function startComputer(computerId = 'computer')
         }
       }
       if (method === 'turn/start') {
-        expect(closed).toBe(false);
-        expect(params['threadId']).toBe(threadId);
-        expect(JSON.stringify(params)).toContain('Private routine instructions');
+        const sessionClosed = expect(closed);
+        sessionClosed.toBe(false);
+        const selectedThread = expect(params.threadId);
+        selectedThread.toBe(threadId);
+        const contents = expect(JSON.stringify(params));
+        contents.toContain('Private routine instructions');
         executedThreads.push(String(threadId));
         runningProcesses.add(String(threadId));
         starts++;
@@ -335,7 +345,8 @@ async function startComputer(computerId = 'computer')
       send(bytes);
     }
     type FrameWriter = { send: typeof tracked };
-    vi.spyOn<FrameWriter, 'send'>(link.socket, 'send').mockImplementation(tracked);
+    const outbound = vi.spyOn<FrameWriter, 'send'>(link.socket, 'send');
+    outbound.mockImplementation(tracked);
   }
   trackFrames();
   function wake()
