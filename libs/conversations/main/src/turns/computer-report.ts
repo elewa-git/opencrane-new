@@ -1,10 +1,10 @@
+/** @file Select which fields of a checked Computer report belong in its saved event. */
+
 import { z } from 'zod';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
-import { reportSchema, type existingReportSchema } from './computer-report.schema.ts';
+import type { existingReportSchema } from './computer-report.schema.ts';
 import type { ComputerReport } from './computer-report.types.ts';
-
-export { maxReportTextLength } from './computer-report.schema.ts';
 
 /** Expose a command preview only when the computer supplied one. */
 function commandReportData(report: z.infer<typeof existingReportSchema>)
@@ -17,7 +17,7 @@ function commandReportData(report: z.infer<typeof existingReportSchema>)
   return { ...data, view };
 }
 /** Keep only the fields allowed in the saved event for this kind of report. */
-function reportData(report: ComputerReport, assistantId: string)
+export function reportData(report: ComputerReport, assistantId: string)
 {
   const common = { conversationId: report.conversationId, turnId: report.turnId };
   if (report.type === ComputerReportType.NativeRequestRefused) {
@@ -66,6 +66,3 @@ function failedTurnData(report: z.infer<typeof existingReportSchema>)
   }
   return data;
 }
-
-export { reportSchema, reportData };
-export type { ComputerReport } from './computer-report.types.ts';

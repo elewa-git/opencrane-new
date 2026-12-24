@@ -530,12 +530,15 @@ reviewed tools and have an access binding for `mayOfferTurnTools` to return true
 Run `nice -n 10 npx vitest run apps/server/test/conversations/turns/tools/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
-Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
-Use `ComputerReportType` from `@opencrane/events-conversations-reports`
-for the names and `maxReportTextLength`
-for the limit of 128,000 UTF-16 code units across one report or a batch.
+Use `reportSchema` and `maxReportTextLength` from
+`@opencrane/conversations/computer-report/schema` to check the report and the
+limit of 128,000 UTF-16 code units across one report or a batch.
+Import `ComputerReport` from `@opencrane/conversations/computer-report/types`
+for the parsed result. Use `ComputerReportType` from
+`@opencrane/events-conversations-reports` for the names.
+Only the writer needs `reportData` from `@opencrane/conversations/computer-report`
+to select the fields saved with each event.
 Preserve the parsed field order because replay checks digests saved before an upgrade.
-Use the exported `ComputerReport` type for the result of `reportSchema.parse`.
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the
 requester, turn, Memory policy and report sequence. It also decides whether

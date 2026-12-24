@@ -18,7 +18,7 @@ Server keeps private text until the saved turn matches the connection and Comput
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.
 [Computers](../../computers/lifecycle/src/turns.ts) records the start or closure.
-[Conversations](src/turns/computer-report.ts) checks [Computer reports](../../events/conversations/reports/README.md) and selects the
+[Conversations](src/turns/computer-report.schema.ts) checks [Computer reports](../../events/conversations/reports/README.md) and [selects](src/turns/computer-report.ts) the
 fields for the saved event. [Server](../../../apps/server/src/chat/reports.ts)
 checks the turn, publishes files and saves the event.
 [Text checks](../../events/fields/README.md) keep messages and reports readable on replay.

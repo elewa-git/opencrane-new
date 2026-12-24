@@ -1,3 +1,5 @@
+/** @file Check each incoming Computer report before Server accepts it for replay or storage. */
+
 import { z } from 'zod';
 
 import {
@@ -24,6 +26,7 @@ const reportIdentity = {
 };
 
 // Preserve the order of parsed fields. Computer report digests must still match after an upgrade.
+/** Check turn, command and message reports without changing the order used for digests. */
 const existingReportSchema = z.strictObject({
   artifacts: artifactListSchema.optional(),
   sequence: reportIdentity.sequence,
@@ -74,6 +77,7 @@ const nativeRequestReportSchema = agentNativeRequestRefusedDataSchema.extend({
   ...reportIdentity,
   type: z.literal(ComputerReportType.NativeRequestRefused),
 });
+/** Validate every field of the Computer report before reading its payload. */
 const reportSchema = z.union([
   nativeRequestReportSchema,
   nativeConsentReportSchema,

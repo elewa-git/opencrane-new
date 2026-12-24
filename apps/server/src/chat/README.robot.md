@@ -101,8 +101,9 @@ deadline for both new requests and retries.
 [Recall](../../../../libs/memory/recall/README.robot.md#saving-reports)
 checks the saved session before Server can hash or store report content.
 Personal Memory replies, command results and checked files use the ordinary saved report path.
-[Conversations](../../../../libs/conversations/main/src/turns/computer-report.ts)
-checks the report and supplies its event fields. Server checks authority
+[Conversations](../../../../libs/conversations/main/src/turns/computer-report.schema.ts)
+checks the report. The [writer](../../../../libs/conversations/main/src/turns/computer-report.ts)
+selects the event fields. Server checks authority
 and handles replay, file publication and the conditional append.
 `bridge-conversation.ts` offers the fixed Recall, Remember, Correct and Forget definitions
 from the reviewed, free Allow policy on personal Memory turns. It shares the ordinary

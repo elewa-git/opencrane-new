@@ -8,9 +8,9 @@ import {
 } from '@opencrane/conversations';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
-import {
-  maxReportTextLength, reportData, reportSchema, type ComputerReport as Report,
-} from '@opencrane/conversations/computer-report';
+import { reportData } from '@opencrane/conversations/computer-report';
+import { maxReportTextLength, reportSchema } from '@opencrane/conversations/computer-report/schema';
+import type { ComputerReport as Report } from '@opencrane/conversations/computer-report/types';
 import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
