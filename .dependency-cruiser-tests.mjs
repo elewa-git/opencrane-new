@@ -15,6 +15,8 @@ function _checksRestrictedOperations(rule)
     rule.name === 'personal-models-only-in-setup-and-plan-check' ||
     rule.name === 'plan-access-only-in-chat-route' ||
     rule.name === 'bridge-input-only-in-message-delivery' ||
+    rule.name === 'initial-reply-only-in-turn-credentials' ||
+    rule.name === 'closure-history-only-in-closed-chat-recovery' ||
     rule.name === 'tool-explanation-only-in-checked-route' ||
     rule.name === 'personal-tool-choices-only-in-route-and-tests';
 }

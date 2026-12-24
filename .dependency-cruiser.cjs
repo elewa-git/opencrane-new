@@ -223,6 +223,18 @@ const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
     'apps/server/src/chat/routes.ts',
   ]);
 
+// Only the bridge can prepare a reply with a signed pass after all access checks.
+const initialReply = _restrictedEntry('initial-reply-only-in-turn-credentials',
+  'libs/conversations/main/src/turns/history/initial-reply.ts', [
+    'apps/server/src/chat/turn-credentials.ts',
+  ]);
+
+// Only the existing cleanup worker decides whether a closed conversation still needs a Stop.
+const closureHistory = _restrictedEntry('closure-history-only-in-closed-chat-recovery',
+  'libs/conversations/main/src/turns/history/closure-history.ts', [
+    'apps/server/src/chat/close-cleanup.ts',
+  ]);
+
 // Keep the message, selected files and original Stop decision with the bridge.
 const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
   'libs/conversations/main/src/turns/messages/bridge-input.ts', [
@@ -277,6 +289,8 @@ module.exports = {
     historyRows,
     childPublication,
     bridgeInput,
+    initialReply,
+    closureHistory,
     personalModels,
     planAccess,
     personalToolChoice,

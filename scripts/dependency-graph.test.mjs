@@ -752,6 +752,18 @@ const checkedChatRoutes = [
     guard: 'personal-models-only-in-setup-and-plan-check',
   },
   {
+    entry: 'initial-reply',
+    target: 'turns/history/initial-reply.ts',
+    route: 'apps/server/src/chat/turn-credentials.ts',
+    guard: 'initial-reply-only-in-turn-credentials',
+  },
+  {
+    entry: 'closure-history',
+    target: 'turns/history/closure-history.ts',
+    route: 'apps/server/src/chat/close-cleanup.ts',
+    guard: 'closure-history-only-in-closed-chat-recovery',
+  },
+  {
     entry: 'plan-access',
     target: 'sessions/plan-access.ts',
     route: 'apps/server/src/chat/routes.ts',
