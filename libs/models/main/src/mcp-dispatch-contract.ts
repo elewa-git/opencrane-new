@@ -1,17 +1,12 @@
-import { recordIdSchema } from '@opencrane/events/ids';
-import { z } from 'zod';
+/** @file Describe the permit and final access checks for a single tool call. */
+import type { z } from 'zod';
+
+import type { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { ModelCall } from './budgets/state.ts';
 import type { mcpPolicy } from './mcp.ts';
 
-const identifier = recordIdSchema;
-export const mcpDispatchRouteSchema = z.strictObject({
-  serverId: identifier, connectionId: identifier,
-  upstream: z.string().regex(/^[\w.-]+:\d{1,5}$/u),
-  generation: identifier.optional(),
-  revisionHeader: z.literal('x-opencrane-mcp-revision').optional(),
-});
 export type Route = z.infer<typeof mcpDispatchRouteSchema> & { locator?: string };
 export interface McpAccessCheck {
   (): Promise<void>;

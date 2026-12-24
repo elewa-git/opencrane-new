@@ -9,7 +9,8 @@ The group routes call `groupCommand` in People. Keep session selection and HTTP 
 ## Built-in Memory delivery
 
 The models process reads `MEMORY_MCP_UPSTREAM` and `MEMORY_MCP_GENERATION` together.
-It keeps that fixed Memory route both at startup and when reviewed remote routes
+The [route validator](../../libs/tools/dispatch/README.robot.md) checks the destination.
+The process keeps that fixed Memory route both at startup and when reviewed remote routes
 change. The server uses the same generation to refuse passes for another backend.
 The models process needs the existing `TOKEN_SIGNING_KEY_FILE` to sign each short
 Memory pass. Missing destination or generation refuses startup when either is set.

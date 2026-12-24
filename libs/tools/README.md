@@ -21,6 +21,7 @@ access before showing an account notice or offering a tool.
 | Package | When to use it |
 | --- | --- |
 | [Catalogue](catalogue/README.md) | Check the tools a service offers, prepare gateway settings and stop a saved run. |
+| [Dispatch](dispatch/README.md) | Check the destination for an approved tool request. |
 | [Remote tool replies](remote/README.md) | Check revision support and keep credentials out of responses. |
 | [Accounts](accounts/README.md) | Prepare accounts for a turn and remove unused personal credentials. |
 | [Approvals](approvals/README.md) | Check whether a call reached the tool and whether a waiting call matches. |

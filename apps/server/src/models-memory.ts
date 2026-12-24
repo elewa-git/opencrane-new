@@ -1,5 +1,7 @@
-import { mcpDispatchRouteSchema } from '@opencrane/models';
+/** @file Read the fixed Memory destination when the silo starts. */
+import { mcpDispatchRouteSchema } from '@opencrane/tools-dispatch/route';
 
+/** Refuse incomplete Memory settings before installing the gateway route. */
 export function memoryModelRoute(environment: NodeJS.ProcessEnv) {
   const upstream = environment['MEMORY_MCP_UPSTREAM'];
   const generation = environment['MEMORY_MCP_GENERATION'];

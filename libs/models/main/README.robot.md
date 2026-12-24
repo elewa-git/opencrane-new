@@ -313,7 +313,8 @@ The gateway sends installed tool calls to the models process at `/dispatch/mcp/.
 Only explicitly credential-free, reviewed tools priced at zero can run. Discovery
 and descriptions cannot declare a transport safe. The original JSON bytes stay intact.
 
-`mcpDispatchRouteSchema` accepts `serverId`, `connectionId`, `upstream` (host:port),
+Import `mcpDispatchRouteSchema` from [Tools](../../tools/dispatch/README.robot.md).
+It accepts `serverId`, `connectionId`, `upstream` (host:port),
 `generation` and `revisionHeader: 'x-opencrane-mcp-revision'`. Missing generation or
 revision contract denies calls. The operator must qualify that backend: it must compare
 both `x-opencrane-mcp-revision` (catalogue digest) and `x-opencrane-mcp-generation`

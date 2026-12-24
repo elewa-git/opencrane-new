@@ -52,6 +52,7 @@
     "@opencrane/tools": "0.1.0",
     "@opencrane/tools-approvals": "0.1.0",
     "@opencrane/tools-catalogue": "0.1.0",
+    "@opencrane/tools-dispatch": "0.1.0",
     "fastify": "5.12.6",
     "jose": "6.2.12",
     "minio": "8.0.7",

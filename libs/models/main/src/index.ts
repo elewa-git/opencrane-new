@@ -69,7 +69,6 @@ export { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
 
 export { admitDescendant, descendantId, readDescendantAgreement } from './admission/descendant-admission.ts';
 
-export { mcpDispatchRouteSchema } from './mcp-dispatch-contract.ts';
 
 export { connectionAccount, verifiedBearerAccount } from './connection-account.ts';
 export { connectionOperationId } from './bearer-connections.ts';
