@@ -1,10 +1,12 @@
 import {
   memoryAgentCorrectionCommandSchema as agentInputSchema,
-  memoryChangeTargetSchema as targetParams,
+  type MemoryChangeTarget,
   memoryCorrectionCommandSchema as inputSchema,
   type MemoryAgentCorrectionCommand,
   type MemoryCorrectionCommand as Input,
 } from '@opencrane/protocol';
+import { readChangeTarget, readCommandBody } from './command-input.ts';
+import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/models';
@@ -77,13 +79,10 @@ function originalReceipt(row: StoredEvent, rows: StoredEvent[], input: Input, me
   return receipt;
 }
 /** Check scope access before looking for the fact in the read table. */
-async function correctionTarget(options: MemoryOptions, requester: string, params: unknown,
-  agent?: AgentChange) {
-  const target = targetParams.safeParse(params);
-  if (!target.success) {
-    throw new MemoryRefused();
-  }
-  const scope = await resolveScope(options, requester, target.data.scopeId);
+async function correctionTarget(options: MemoryOptions, requester: string,
+  params: MemoryInput<MemoryChangeTarget>, agent?: AgentChange) {
+  const target = readChangeTarget(params);
+  const scope = await resolveScope(options, requester, target.scopeId);
   if (agent && (scope.scopeKind !== 'person' || scope.ownerId !== requester)) {
     throw new MemoryRefused();
   }
@@ -91,7 +90,7 @@ async function correctionTarget(options: MemoryOptions, requester: string, param
   if (!access.canCorrect) {
     throw new MemoryRefused();
   }
-  const { memoryId } = target.data;
+  const { memoryId } = target;
   const known = await options.db.query(`SELECT memory_id FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [options.silo, scope.scopeId, memoryId]);
   if (known.rows.length === 0) {
@@ -100,10 +99,11 @@ async function correctionTarget(options: MemoryOptions, requester: string, param
   return { scope, memoryId };
 }
 /** Check the current revision and access before attempting to replace a fact. */
-export async function correct(options: MemoryOptions, requester: string, params: unknown,
-  raw: unknown, agent?: AgentChange) {
+export async function correct(options: MemoryOptions, requester: string,
+  params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange) {
   const { scope, memoryId } = await correctionTarget(options, requester, params, agent);
-  const input = agent ? agentInputSchema.parse(raw) : inputSchema.parse(raw);
+  const validator = agent ? agentInputSchema : inputSchema;
+  const input = readCommandBody(raw, validator);
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
   if (!options.keyDirectory || !options.db.lock) {
     throw new Error('Memory custody unavailable');

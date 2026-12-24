@@ -1253,7 +1253,7 @@ async function recalledRemember(commandId: string, query = 'deliver') {
   // Choose an original test fact. Earlier tests deliberately erase sources of derived facts.
   const fact = page.facts.find(independentFact)!;
   const dependency = { scopeId, memoryId: fact.memoryId, revision: fact.revision };
-  const argumentsValue = { scopeId, commandId, text: 'Derived deliveries fact', kind: 'fact',
+  const argumentsValue = { scopeId, commandId, text: 'Derived deliveries fact', kind: 'fact' as const,
     pinned: false, expiresAt: null, sources: [], dependsOn: [dependency],
     recallProof: page.recallProof };
   return { ...call, params: { ...call.params, name: 'remember', arguments: argumentsValue } };
@@ -1889,7 +1889,7 @@ async function refusesSharedScope(scopeKind: 'group' | 'assistant_notes') {
     const fact = page.facts[0]!;
     const dependency = { scopeId: selectedId, ...fact };
     const argumentsValue = { scopeId: selectedId, commandId: `shared-${scopeKind}`,
-      text: 'Derived shared fact', kind: 'fact', pinned: false, expiresAt: null,
+      text: 'Derived shared fact', kind: 'fact' as const, pinned: false, expiresAt: null,
       sources: [], dependsOn: [dependency], recallProof: page.recallProof };
     const writeBody = { ...call, params: { ...call.params, name: 'remember',
       arguments: argumentsValue } };

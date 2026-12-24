@@ -496,7 +496,7 @@ async function refusesWriteWithReadOnlyAccess(check: 'initial' | 'final') {
     scopeAccess.mockResolvedValueOnce(fullAccess);
   }
   scopeAccess.mockResolvedValueOnce(readOnly);
-  const fact = { commandId: `denied-${check}`, text: 'Synthetic note', kind: 'fact',
+  const fact = { commandId: `denied-${check}`, text: 'Synthetic note', kind: 'fact' as const,
     pinned: false, expiresAt: null, sources: [], dependsOn: [] };
   try {
     await expect(remember(options, requester, scope, fact))

@@ -15,7 +15,7 @@ import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 import { rememberToolResult } from './remember-tool.ts';
-import type { MemoryCallReply } from './mcp.types.ts';
+import type { ChangeReceipt, MemoryCallReply } from './mcp.types.ts';
 
 const cache = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
 const toolList = { ...cache, tools: [recallTool] };
@@ -101,7 +101,7 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
     const change = await checkAgentChange(options!, context, evidence, parsed.input, config.cookieSecret,
       rights.confirm, deadline, prepared && 'rows' in prepared ? prepared.rows : undefined);
     if (change) {
-      const { operation, scopeId, memoryId, recallProof: _proof, ...command } = change.input;
+      const { scopeId, memoryId, recallProof: _proof, ...input } = change.input;
       function confirmReadiness() {
         try {
           readiness?.confirm();
@@ -118,8 +118,17 @@ export function registerMemoryMcp(app: FastifyInstance, config: AuthConfig,
       const agent = { ...change, confirm, checkAccess: rights.writeAuthority!,
         conversation: context.conversation, turn: context.turn, requestId: context.requestId };
       const target = { scopeId, memoryId };
-      const save = operation === 'correct' ? correct : forget;
-      const receipt = await save(options!, context.requester, target, command, agent);
+      let receipt: ChangeReceipt;
+      if (input.operation === 'correct')
+      {
+        const { operation: _operation, ...correction } = input;
+        receipt = await correct(options!, context.requester, target, correction, agent);
+      }
+      else
+      {
+        const { operation: _operation, ...deletion } = input;
+        receipt = await forget(options!, context.requester, target, deletion, agent);
+      }
       // Withhold the receipt if access or the turn ended while the save reply was delayed.
       await confirm();
       result = { content: [], structuredContent: receipt };

@@ -1,8 +1,10 @@
 import {
-  memoryChangeTargetSchema as targetParams,
+  type MemoryChangeTarget,
   memoryForgetCommandSchema as forgetInput,
   type MemoryForgetCommand as Input,
 } from '@opencrane/protocol';
+import { readChangeTarget, readCommandBody } from './command-input.ts';
+import type { MemoryInput } from './command-input.types.ts';
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { memoryReferences } from '@opencrane/models';
@@ -141,21 +143,18 @@ async function requireTarget(rows: StoredEvent[], options: MemoryOptions, scope:
   }
 }
 /** Verify the exact fact and revision before allowing the caller to forget it. */
-export async function forget(options: MemoryOptions, requester: string, params: unknown,
-  raw: unknown, agent?: AgentChange) {
-  const target = targetParams.safeParse(params);
-  if (!target.success) {
-    throw new MemoryRefused();
-  }
-  const scope = await resolveScope(options, requester, target.data.scopeId);
+export async function forget(options: MemoryOptions, requester: string,
+  params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange) {
+  const target = readChangeTarget(params);
+  const scope = await resolveScope(options, requester, target.scopeId);
   if (agent && (scope.scopeKind !== 'person' || scope.ownerId !== requester)) {
     throw new MemoryRefused();
   }
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
   const initialAccess = await scopeAccess(options, requester, scope, true);
   requireForgetAccess(initialAccess);
-  const { memoryId } = target.data;
-  const input = forgetInput.parse(raw);
+  const { memoryId } = target;
+  const input = readCommandBody(raw, forgetInput);
   // Refuse unknown ids before reading private history. The events still decide the revision.
   const known = await options.db.query(`SELECT memory_id FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [options.silo, scope.scopeId, memoryId]);

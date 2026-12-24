@@ -13,7 +13,7 @@ export type MemoryToolReply<Result> = {
 /** Use the receipt of the command that ran, including an unconfirmed outcome. */
 export type RememberReply = MemoryToolReply<Awaited<ReturnType<typeof remember>>>;
 
-type ChangeReceipt = Awaited<ReturnType<typeof correct>> | Awaited<ReturnType<typeof forget>>;
+export type ChangeReceipt = Awaited<ReturnType<typeof correct>> | Awaited<ReturnType<typeof forget>>;
 type FactPage = Awaited<ReturnType<typeof listFacts>>['page'];
 type RecalledFacts = FactPage & { recallProof: ReturnType<typeof recallProof> };
 

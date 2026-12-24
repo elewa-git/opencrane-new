@@ -1,5 +1,7 @@
 import { memorySaveCommandSchema as commandInput } from '@opencrane/protocol';
 import type { MemorySaveCommand as Input } from '@opencrane/protocol';
+import { readCommandBody } from './command-input.ts';
+import type { MemoryInput } from './command-input.types.ts';
 import type { AgentWrite } from './commands.types.ts';
 import { rememberLockWaitMs } from '@opencrane/events/memory-recall';
 import { serverEvent } from '@opencrane/event-store';
@@ -18,7 +20,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
 import { bindingReceipt } from './maintenance/binding.ts';
-import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
+import { limits, MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
 import { checkSources } from './sources.ts';
 import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory, type PrincipalKind }
@@ -122,9 +124,27 @@ async function initialRememberHistory(options: MemoryOptions, requester: string,
   return commandHistory(options, lookup, deadline, rows);
 }
 
+/** Apply the command size limit before adding a default source to a human statement. */
+function checkedSave(raw: MemoryInput<Input>, scope: Scope, requester: string,
+  principalKind: PrincipalKind): Input
+{
+  const parsed = readCommandBody(raw, commandInput);
+  // The strict save schema preserves every field and value of an accepted HTTP body.
+  const content = typeof raw === 'function' ? parsed : raw;
+  const bytes = Buffer.byteLength(JSON.stringify(content));
+  if (bytes > limits.commandBytes)
+    throw new z.ZodError([]);
+  if (parsed.kind === 'preference' && scope.scopeKind !== 'person')
+    throw new z.ZodError([]);
+  if (principalKind === 'agent')
+    return parsed;
+  const sources = statementSources(parsed, requester);
+  return { ...parsed, sources };
+}
+
 /** Check access and sources before taking a place in the write queue. */
 export async function remember(options: MemoryOptions, requester: string, scope: Scope,
-  raw: unknown, agent?: AgentWrite) {
+  raw: MemoryInput<Input>, agent?: AgentWrite) {
   let principalKind: PrincipalKind = 'human';
   if (agent) {
     requireAgentPersonScope(scope, requester);
@@ -135,14 +155,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   if (!initialAccess.canWrite) {
     throw new MemoryRefused();
   }
-  const parsed = commandInput.parse(raw);
-  if (Buffer.byteLength(JSON.stringify(raw)) > 16384 ||
-      (parsed.kind === 'preference' && scope.scopeKind !== 'person')) {
-    throw new z.ZodError([]);
-  }
-  let sources = parsed.sources;
-  if (!agent) sources = statementSources(parsed, requester);
-  const input = { ...parsed, sources };
+  const input = checkedSave(raw, scope, requester, principalKind);
   if (!options.keyDirectory || !options.db.lock) {
     throw new Error('Memory custody unavailable');
   }

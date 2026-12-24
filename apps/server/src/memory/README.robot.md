@@ -11,6 +11,11 @@ to save, correct or forget a fact and recover the outcome. It owns the database
 locks and conditional append. Server supplies the connections and starts a
 recovery scan when it is ready to accept requests.
 
+For a save, correction or deletion, pass the request body reader to Memory.
+It supplies the Protocol validator after checking permission. A malformed
+fact path gives the same 404 as a refusal. A permitted request with an
+invalid command gives 422. Keep Fastify's 16 KiB limit before either check.
+
 The maintenance GET returns at most 20 safe receipts and 16 KiB per page.
 It reads at most 21 saved runs for a page. Detail reads one run by its saved
 position and checks the keyed reference before returning it. Database reads

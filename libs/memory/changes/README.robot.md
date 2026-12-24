@@ -14,6 +14,17 @@ the database and event store. Corrections and deletions take a command lock
 before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
 
+## Reading a request
+
+Use [the command reader](src/command-input.ts) for paths and bodies. Server
+passes a function that applies the requested Protocol validator. A private
+tool supplies a value which the reader checks against the same contract.
+Return the validator's output even when it has a different type from its input.
+
+A malformed path raises `MemoryRefused`. Check permission before asking for
+the body. A rejected body raises the original Zod validation error so Server
+can distinguish these responses without exposing private fields.
+
 ## Saving a fact
 
 Use `/commands` for `remember`, `readCommand` and `reconcileCommands`. A new
