@@ -525,16 +525,19 @@ function restrictPermissionRoutes()
   write('libs/admin/permissions/src/models/access-routes.ts', register);
   write('apps/server/src/server.ts', settings);
   write('apps/server/test/permission-routes.test.ts', settings);
+  write('apps/admin-api/src/permission-setter/listener.ts', settings);
   expect(ruleNames(['libs', 'apps'])).toEqual([]);
 
+  write('apps/admin-api/src/other.ts', settings);
+  write('apps/admin-api/src/permission-setter/direct.ts', register);
   write('apps/server/src/other.ts', settings);
   write('libs/admin/permissions/src/index.ts', "export * from './models/access-routes.ts';");
   write('apps/server/src/routes.ts', "await import('@opencrane/admin-requests');");
   write('libs/admin/requests/src/other.ts', "import './permission-routes.ts';");
-  const mount = 'admin-settings-only-in-server-and-route-test';
+  const mount = 'admin-settings-only-at-checked-entry-points';
   const routes = 'permission-routes-only-in-admin-settings-and-test';
   const problems = ruleNames(['libs', 'apps']);
-  expect(problems.sort()).toEqual([mount, mount, routes, routes]);
+  expect(problems.sort()).toEqual([mount, mount, mount, routes, routes, routes]);
 }
 test('restricts registration of Admin permission routes to their owners', restrictPermissionRoutes);
 

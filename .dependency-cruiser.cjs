@@ -262,10 +262,11 @@ const toolExplanation = _restrictedEntry('tool-explanation-only-in-checked-route
     'apps/server/src/integrations/explanation-routes.ts',
   ]);
 
-// Server mounts the Admin settings once. Only Admin supplies the checked operations.
+// Limit registration to the Admin listener, the current Server host and its route test.
 const settingsRoute = 'libs/admin/permissions/src/models/access-routes.ts';
-const adminSettings = _restrictedEntry('admin-settings-only-in-server-and-route-test',
+const adminSettings = _restrictedEntry('admin-settings-only-at-checked-entry-points',
   settingsRoute, [
+    'apps/admin-api/src/permission-setter/listener.ts',
     'apps/server/src/server.ts',
     'apps/server/test/permission-routes.test.ts',
   ]);
