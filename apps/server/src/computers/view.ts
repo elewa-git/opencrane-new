@@ -1,5 +1,8 @@
-import { ViewSessions, type ViewTicket as Ticket, type ViewStopReason as StopReason }
-  from './view-sessions.ts';
+import type {
+  ViewRefusalReason,
+  ViewStopReason as StopReason,
+} from '@opencrane/events-computers/views.types';
+import { ViewSessions, type ViewTicket as Ticket } from './view-sessions.ts';
 import { LiveViewSession } from './view-session.ts';
 import { hasRoom } from './view-delivery.ts';
 import { viewTiming } from './view-timing.ts';
@@ -58,8 +61,6 @@ function closeCode(reason: StopReason) {
   if (reason === 'slow_viewer') return 1013;
   return 1000;
 }
-
-type ViewRefusalReason = 'admission' | 'upgrade' | 'capacity' | 'unavailable';
 
 // Check sign-in separately so an Origin refusal still records a signed-in attempt.
 function readViewSession(app: FastifyInstance, config: AuthConfig, headers: IncomingHttpHeaders) {

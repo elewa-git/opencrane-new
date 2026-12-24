@@ -1,5 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
+import type { ViewStopReason } from '@opencrane/events-computers/views.types';
+
 // Allow time to connect without keeping unused tickets indefinitely.
 const TICKET_TTL_MS = 15_000;
 // Require a new admission after two minutes, or sooner when the sign-in expires.
@@ -15,8 +17,6 @@ export type ViewTicket = {
   expires: number;
   redeemBy: number;
 };
-export type ViewStopReason = 'disconnected' | 'access_changed' | 'expired' | 'protocol'
-  | 'slow_viewer' | 'upstream' | 'shutdown' | 'unavailable';
 type StopSession = (reason: ViewStopReason) => void;
 
 export class ViewSessions {

@@ -2,7 +2,7 @@ import { ViewDelivery } from './view-delivery.ts';
 import { monotonicClock, ViewLease } from '@opencrane/computers-viewing/lease';
 import { relativeLeaseExpiry } from '@opencrane/computers-viewing/lease';
 import type { viewTiming } from './view-timing.ts';
-import type { ViewStopReason } from './view-sessions.ts';
+import type { ViewStopReason } from '@opencrane/events-computers/views.types';
 
 type CheckPhase = 'post_audit' | 'renewal';
 interface SessionSteps<Computer> {

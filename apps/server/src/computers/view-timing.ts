@@ -1,12 +1,11 @@
 import type { FastifyBaseLogger } from 'fastify';
+import type { ViewStopReason } from '@opencrane/events-computers/views.types';
 import type { ViewCheckBoundary } from '@opencrane/computers-viewing/access';
 
 type Stage = 'ticket_issue' | 'websocket_upgrade' | 'start_audit' | 'upstream_open'
   | 'pod_lookup' | 'first_upstream_bytes' | 'first_browser_frame'
   | 'lease_check' | 'lease_pause' | 'lease_resume' | 'stop';
-type Outcome = 'started' | 'ok' | 'unavailable' | 'denied' | 'error'
-  | 'disconnected' | 'access_changed' | 'expired' | 'protocol' | 'slow_viewer'
-  | 'upstream' | 'shutdown';
+type Outcome = 'started' | 'ok' | 'denied' | 'error' | ViewStopReason;
 interface Details {
   boundary?: ViewCheckBoundary;
   phase?: 'admission' | 'upgrade' | 'post_audit' | 'renewal';

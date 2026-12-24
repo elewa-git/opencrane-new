@@ -10,6 +10,7 @@ Check saved lifecycle changes, tool profiles and the records of desktop access.
 
 - [Lifecycle](lifecycle.ts) checks the Computer and token reference from claim to retirement.
 - [Views](views.ts) checks read-only desktop sessions, stops and refused attempts.
+- [View reason types](views.types.ts) give Server the choices accepted during replay.
 - [Takeover](takeover.ts) accepts the earlier start and end records.
 - [Toolset](toolset.ts) checks the image, program inventory and built-in tool settings.
 

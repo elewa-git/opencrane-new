@@ -9,7 +9,8 @@
     "./lifecycle": "./src/lifecycle.ts",
     "./takeover": "./src/takeover.ts",
     "./toolset": "./src/toolset.ts",
-    "./views": "./src/views.ts"
+    "./views": "./src/views.ts",
+    "./views.types": "./src/views.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

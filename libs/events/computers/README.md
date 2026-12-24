@@ -20,6 +20,7 @@ processes. This package starts no Pod and has no access to the desktop.
 ```mermaid
 flowchart LR
   store["Event store<br/>write and replay"] -.-> registry["Events<br/>registered records"]
+  server["Server<br/>desktop sessions"] -.-> computers
   registry -.-> computers["Computer events<br/>record checks"]
   computers -.-> fields["Shared fields<br/>identifiers and digests"]
 ```
