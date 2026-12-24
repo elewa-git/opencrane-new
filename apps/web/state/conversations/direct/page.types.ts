@@ -1,21 +1,7 @@
 import type { Signal, WritableSignal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { DirectResult } from './chat-api.types';
-
-/** Describe one list or transcript read independently of page access. */
-export const ReadState = {
-  /** No conversation has been selected or the visit ended. */
-  Idle: 'idle',
-  /** Wait for the current request to finish. */
-  Loading: 'loading',
-  /** Show the latest accepted rows. */
-  Ready: 'ready',
-  /** Offer a retry without hiding an earlier successful read. */
-  Failed: 'failed',
-} as const;
-
-/** Restrict each list and transcript read to the states the screen can show. */
-export type ReadState = typeof ReadState[keyof typeof ReadState];
+import { ReadState } from '../read-state.types';
 
 /** Track page access separately from the last successful read. */
 export const PageState = {

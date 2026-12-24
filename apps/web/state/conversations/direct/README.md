@@ -20,7 +20,7 @@ command id when a reply goes missing so the screen can check the result.
   the member leaves and clears protected content when access ends. Switching
   chats cancels the old selection. Its late replies cannot start another
   assistant lookup or move keyboard focus, even after reopening the same chat.
-- [Page and read states](page.types.ts) distinguish lost access to the page
+- [Page states](page.types.ts) and [read states](../read-state.types.ts) distinguish lost access to the page
   from a single failed read. They also describe which actions need the browser.
 - [Conversation rows](rows.store.ts) look up the selected chat only in the
   visible list. They keep it visible when it is on an older page and discard a

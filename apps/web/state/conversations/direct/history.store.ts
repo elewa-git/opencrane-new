@@ -4,7 +4,8 @@ import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { conversationSubscription, readDirectUpdate } from '../direct-update';
 import { fetchDirectHistory } from './chat-api';
 import { DirectResult, type DirectHistory } from './chat-api.types';
-import { ReadState, type DirectHistoryControls } from './page.types';
+import { ReadState } from '../read-state.types';
+import type { DirectHistoryControls } from './page.types';
 import { appendDirectMessage, hasDirectMessage, hasNewerLiveMessages } from './transcript';
 
 /** Reconcile one authorised transcript with later updates from its socket. */

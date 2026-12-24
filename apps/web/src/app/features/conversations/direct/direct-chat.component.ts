@@ -23,8 +23,9 @@ import {
 } from './direct-chat-display';
 import { DirectPageStore } from '../../../../../state/conversations/direct/page.store';
 import { ChildAssistantState } from '../../../../../state/conversations/direct/child-review.types';
+import { ReadState } from '../../../../../state/conversations/read-state.types';
 import {
-  PageState, ReadState, type DirectPageView,
+  PageState, type DirectPageView,
 } from '../../../../../state/conversations/direct/page.types';
 
 /** Show direct and group messages and keep focus and scrolling with this screen. */
