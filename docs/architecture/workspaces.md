@@ -74,7 +74,7 @@ for the rules that apply when adding a dependency.
 | [`libs/models/spending/cursors`](../../libs/models/spending/cursors/README.md) | `models-spending-cursors` | `events`, `protocol-models-spending` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
 | [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `events-grants`, `events-people-membership`, `handlers`, `projections`, `protocol`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-record-history` |
-| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration`, `observability`, `protocol`, `protocol-computers-inventory`, `protocol-people-updates`, `protocol-record-history` |
+| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `events-tools-credentials`, `events-tools-registration`, `observability`, `protocol`, `protocol-computers-inventory`, `protocol-people-updates`, `protocol-record-history` |
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events` |
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |

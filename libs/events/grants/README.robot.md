@@ -26,6 +26,10 @@ from the same [module](src/changes.ts) for the latest recorded state,
 either `granted` or `revoked`. The [Protocol examples](../../protocol/main/test/model-access.test.ts)
 cover both sets of values.
 
+Import `GrantRecipientKind` and `RecordedGrantState` from
+`@opencrane/events-grants/types` for the [types](src/grants.types.ts)
+used when replaying grants.
+
 ## Permission checks
 
 Validate the record against the expected silo, resource and recipient

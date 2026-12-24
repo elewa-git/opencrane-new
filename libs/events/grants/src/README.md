@@ -15,7 +15,8 @@ earlier revocations can omit the kind of recipient.
 reject other values.
 
 [Grant changes](changes.ts) name the events confirmed by a receipt and
-the states displayed in Web.
+the states displayed in Web. The [grant types](grants.types.ts) follow
+the same values when Projections reads a row.
 
 ## How it connects
 

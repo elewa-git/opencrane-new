@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/grants.ts",
     "./changes": "./src/changes.ts",
-    "./recipients": "./src/recipients.ts"
+    "./recipients": "./src/recipients.ts",
+    "./types": "./src/grants.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

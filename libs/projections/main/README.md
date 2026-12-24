@@ -32,7 +32,8 @@ flowchart LR
 - Prepare [spending tables](src/budgets/README.md) and compare them with a fresh replay.
 - Turn saved events into tables and keep each worker's saved position with its changes.
 - Share the database through two-connection pools, unless a caller supplies its own limit.
-- Keep membership, participation and grant history, and index saved chat records with coverage counts for call checks.
+- Keep membership, participation and [grant history](../../events/grants/README.md).
+- Index saved chat records with coverage counts for call checks.
 - Keep chat messages, activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.

@@ -1,19 +1,31 @@
+/** @file Rebuild model grants and recipient names for the access list shown to admins. */
 import { assistantCreatedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { GrantRecipientKind, RecordedGrantState } from '@opencrane/events-grants/types';
 import { z } from 'zod';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';
 
+/** Describe the latest saved grant for one model and recipient. */
 export type ModelGrantState = {
-  granteeKind: 'member' | 'team' | 'assistant';
+  /** Distinguish members, teams and assistants with the same identifier. */
+  granteeKind: GrantRecipientKind;
+  /** Identify the recipient within its kind. */
   granteeId: string;
+  /** Show the current recipient name or fall back to the recorded identifier. */
   displayName: string;
-  state: 'granted' | 'revoked';
+  /** Report what was saved, even if the recipient has since left. */
+  state: RecordedGrantState;
+  /** Identify the grant or revocation that last changed this row. */
   eventId: string;
+  /** Preserve the recorded time whether the database returns text or a date. */
   eventTime: string | Date;
+  /** Locate the change in the ordered event log. */
   position: number;
 };
+
+type RecipientRow = { grantee_kind: GrantRecipientKind };
 
 const MODEL_GRANT_LIMIT = 100;
 
@@ -61,7 +73,7 @@ function projection(name: string, suffix: string): Projection {
     const granteeId = z.string().parse(parsed['granteeId']);
     if (resourceType !== 'model') return;
 
-    let kinds: ('member' | 'team' | 'assistant')[];
+    let kinds: (GrantRecipientKind)[];
     if (event.type === 'grant.given') {
       kinds = [z.enum(['member', 'team', 'assistant']).parse(parsed['granteeKind'])];
     } else {
@@ -85,13 +97,13 @@ function projection(name: string, suffix: string): Projection {
 }
 
 async function kindsForRevocation(db: Query, table: string, silo: string, modelId: string,
-  granteeId: string, granteeKind?: 'member' | 'team' | 'assistant') {
+  granteeId: string, granteeKind?: GrantRecipientKind) {
   if (granteeKind) return [granteeKind];
-  const result = await db.query<{ grantee_kind: 'member' | 'team' | 'assistant' }>(
+  const result = await db.query<RecipientRow>(
     `SELECT grantee_kind FROM ${table}
       WHERE silo = $1 AND model_id = $2 AND grantee_id = $3`,
     [silo, modelId, granteeId]);
-  function kindForRow(row: { grantee_kind: 'member' | 'team' | 'assistant' }) {
+  function kindForRow(row: RecipientRow) {
     return row.grantee_kind;
   }
   return result.rows.map(kindForRow);
@@ -145,7 +157,7 @@ export async function readModelGrantRows(db: Query, silo: string, modelId: strin
 }
 
 export async function readModelAccessCandidates(db: Query, silo: string,
-  kind: 'member' | 'team' | 'assistant', after: string | undefined, limit: number) {
+  kind: GrantRecipientKind, after: string | undefined, limit: number) {
   if (kind === 'member') return memberCandidates(db, silo, after, limit);
   if (kind === 'team') return teamCandidates(db, silo, after, limit);
   return assistantCandidates(db, silo, after, limit);
