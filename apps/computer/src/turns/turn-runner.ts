@@ -240,7 +240,7 @@ class TurnRunner {
   /** Check whether the bridge has finished all outstanding work. */
   private async bridgeQuiet() {
     if (this.gate.failed || this.gate.pending || this.gate.awaitingTerminal.size
-      || this.preparingCount || this.access.renewals.size || this.state.preparing.size
+      || this.preparingCount || this.access.renewing || this.state.preparing.size
       || this.state.running.size || this.approvals?.size) return false;
     await this.loads.quiet();
     return true;
@@ -279,7 +279,7 @@ class TurnRunner {
     if (threadId) this.approvals?.endThread(threadId);
     deleteTurn(this.state, turnId);
     this.state.codexTurns.delete(turnId);
-    this.access.turnModels.delete(turnId);
+    this.access.releaseModel(turnId);
     this.artifactStarts.delete(turnId);
     this.state.cancelled.delete(turnId);
     this.state.refusedTools.delete(turnId);
