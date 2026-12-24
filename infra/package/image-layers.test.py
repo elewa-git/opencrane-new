@@ -236,7 +236,8 @@ class ImageLayerTests(unittest.TestCase):
                     "infra/dev-stack/model-stub.ts", "infra/dev-stack/stage-b-model.ts",
                     "infra/dev-stack/chat-links-model.ts", "infra/dev-stack/file-sharing-model.ts",
                     "infra/dev-stack/exec-tool-call.ts", "infra/dev-stack/terminal-masking-example.ts",
-                    "infra/dev-stack/private-services.ts", "apps/approver/src/main.ts",
+                    "infra/dev-stack/private-services.ts", "infra/dev-stack/private-gateway.ts",
+                    "apps/approver/src/main.ts",
                     "apps/agent-gateway/src/main.ts", "apps/agent-gateway/src/relay-listener.ts",
                     "apps/budget/src/main.ts", "apps/server/src/models-main.ts")
         for module in required:
@@ -285,7 +286,8 @@ class ImageLayerTests(unittest.TestCase):
                    "chat-links-model.ts", "file-sharing-model.ts", "exec-tool-call.ts",
                    "memory-tool-model.ts",
                    "terminal-masking-example.ts",
-                   "secondary-models.ts", "private-services.ts", "journey-guard.ts", "zitadel.json"}
+                   "secondary-models.ts", "private-services.ts", "private-gateway.ts",
+                   "journey-guard.ts", "zitadel.json"}
         package_files = {"bootstrap.ts", "web.mjs", "web-page.mjs", "worker.mjs", "kubeconfig.mjs",
                          "scanner.mjs", "object-credentials.mjs", "object-lease-ready.mjs",
                          "model-settings.ts", "provider-secrets.mjs",
