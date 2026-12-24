@@ -5,7 +5,14 @@ import { z } from 'zod';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { BudgetActor } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope, type StoredEvent } from '@opencrane/event-store';
+import { assistantReply, type AssistantReply } from './support/shared-assistant-messages.ts';
+import { socketClose } from './support/socket-close.ts';
+import { readSocketMessage, socketInbox } from './support/socket-inbox.ts';
+import {
+  isConversationQuery, observeFourPasses, replayedInput, selectedThread,
+  type ReplayedReport, type ReplayedInput, type SelectedThread,
+} from './support/bridge-replay.ts';
 import { tokenIssuer, turnTokenAudience } from '@opencrane/auth';
 import { createLogger } from '@opencrane/observability';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
@@ -79,8 +86,11 @@ async function replayFixture(conversationIds = ['alice', 'bob'], kind = 'persona
   }
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
-  const messages: unknown[] = [];
-  wss.on('connection', socket => socket.on('message', raw => messages.push(JSON.parse(Buffer.isBuffer(raw) ? raw.toString() : '') as unknown)));
+  const { frames: messages, receive } = socketInbox(assistantReply);
+  function connected(socket: WebSocket) {
+    socket.on('message', receive);
+  }
+  wss.on('connection', connected);
   return { ...nats, context, messages, wss, directory, url: `http://127.0.0.1:${address.port}`,
     async connect(tokens?: Awaited<ReturnType<typeof tokenIssuer>>) {
       const connected = new Promise<import('ws').WebSocket>(resolve => wss.once('connection', resolve));
@@ -116,7 +126,7 @@ it.each([true, false])('acknowledges completed-start duplicates and keeps other 
     link.peer.send(JSON.stringify({ ...alice, sequence: 4, previousSequence: 1, text: 'Still recovering' }));
     await until(() => fixture.messages.length === 5, 1000);
     expect(fixture.messages.at(-1)).toEqual({ type: 'ack', sequence: 4 });
-    const lifecycle = [];
+    const lifecycle: StoredEvent[] = [];
     for await (const row of fixture.store.readStream('computer-assistant')) lifecycle.push(row);
     expect(lifecycle.map(row => row.event.type)).toEqual(['computer.turn_closed']);
     const bob = await chatHistory(fixture.store, 'test', 'bob');
@@ -135,9 +145,12 @@ it('replays an older Alice/Bob journal in its global computer sequence', async (
     type: 'agent.message_delta', messageId: 'reply', text: `Report ${index + 1}`,
   }));
   await writeFile(`${directory}/reports`, reports.map(report => JSON.stringify(report)).join('\n') + '\n');
+  function refuseReplayTurn(): Promise<never> {
+    return Promise.reject(new Error('Replay must not execute a turn'));
+  }
   const channel = bridgeChannel(server, { journal: `${directory}/reports`,
     credential: () => ({ value: 'test', expiresAt: Date.now() + 60_000 }),
-    rpc: () => Promise.reject(new Error('Replay must not execute a turn')), grant: () => Promise.resolve(),
+    rpc: refuseReplayTurn, grant: () => Promise.resolve(),
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const address = server.address(); if (!address || typeof address === 'string') throw new Error('No port');
@@ -171,8 +184,10 @@ it('reconnects after credential expiry and delivers the pending message once', a
       data: { computerId: 'computer', assistantId: 'assistant', generation: 1, ...(type === 'computer.claimed' ? { tokenId: 'token:test' } : { podUid: 'pod' }) } } });
     if (result.status !== 'appended') throw new Error('Computer fixture failed'); sequence = result.sequence;
   }
-  const credentials: { value: string; expiresAt: number }[] = [], connections: unknown[] = [], delivered: unknown[] = [];
-  const deliveryCredentials: unknown[] = [];
+  const credentials: { value: string; expiresAt: number }[] = [];
+  const connections: string[] = [];
+  const delivered: ReplayedInput[] = [];
+  const deliveryCredentials: Array<string | undefined> = [];
   type ExpiryClose = { closedAt: number };
   let resolveExpiryClose!: (close: ExpiryClose) => void;
   function captureExpiryResolver(resolve: (close: ExpiryClose) => void) {
@@ -187,14 +202,20 @@ it('reconnects after credential expiry and delivers the pending message once', a
   }
   server.once('connection', listenForExpiryClose);
   // Stand in for the Kubernetes proxy path; the real channel handles authentication and expiry.
-  server.on('upgrade', request => { connections.push(request.headers['x-bridge-token']); request.url = '/bridge'; });
+  function proxyRequest(request: import('node:http').IncomingMessage) {
+    const bearer = z.string().parse(request.headers['x-bridge-token']);
+    connections.push(bearer);
+    request.url = '/bridge';
+  }
+  server.on('upgrade', proxyRequest);
   const channel = bridgeChannel(server, {
     journal: `${fixture.directory}/reports`, credential: () => credentials.at(-1)!,
     grant: () => Promise.resolve(),
-    async rpc(method, input) {
+    async rpc<Params>(method: string, input: Params) {
       if (method === 'thread/start') await expired; // Keep the message pending across expiry.
       if (method === 'turn/start') {
-        delivered.push(input['input']);
+        const turn = replayedInput.parse(input);
+        delivered.push(turn.input);
         deliveryCredentials.push(connections.at(-1));
       }
       return { thread: { id: 'thread' } };
@@ -309,7 +330,13 @@ it('wakes another conversation without rereading the archive of an already close
     const result = await fixture.store.append({ expectedSequence: (await history(fixture.store, 'computer-assistant')).at(-1)!.sequence,
       event: { ...ready, id: 'new-ready', commandId: 'new-ready', data: { computerId: 'computer', assistantId: 'assistant', generation: 1, podUid: 'new-pod' } } });
     expect(result.status).toBe('appended');
-    await until(() => fixture.messages.some(message => typeof message === 'object' && message !== null && Reflect.get(message, 'id') === 'message-bob'), 3000);
+    function bobReceivedMessage() {
+      return fixture.messages.some(isBobTurn);
+    }
+    function isBobTurn(message: AssistantReply) {
+      return message.id === 'message-bob';
+    }
+    await until(bobReceivedMessage, 3000);
     expect(archiveReads).toBe(1);
     expect((await history(fixture.store, 'computer-assistant')).filter(row => row.event.type === 'computer.turn_closed')).toHaveLength(1);
   } finally {
@@ -380,9 +407,8 @@ async function deliversNewMessagesAfterIdle() {
     expect(state).not.toHaveBeenCalled();
     const command = { id: 'next-message', conversationId: 'alice', text: 'New work' };
     await chatCommand(fixture.store, { silo: 'test', memberId: 'alice' }, command);
-    function receivedNextMessage(message: unknown) {
-      return typeof message === 'object' && message !== null &&
-        Reflect.get(message, 'id') === 'next-message';
+    function receivedNextMessage(message: AssistantReply) {
+      return message.id === 'next-message';
     }
     function nextMessageArrived() {
       return fixture.messages.some(receivedNextMessage);
@@ -414,10 +440,6 @@ async function waitsQuietlyForAnUnclaimedComputer() {
   const options = { silo: 'test', store: fixture.store, db };
   const work = watchBridges(options, tokens, kube, fixture.url, stop.signal);
   function conversationQueryCount() {
-    function isConversationQuery(call: typeof queries.mock.calls[number]) {
-      return typeof call[0] === 'string' &&
-        call[0].includes("type IN ('conversation.created'");
-    }
     return queries.mock.calls.filter(isConversationQuery).length;
   }
   try {
@@ -457,16 +479,11 @@ async function deliversAfterTableCatchesUp() {
   const queries = vi.spyOn(db, 'query');
   const options = { silo: 'test', store: fixture.store, db };
   const work = watchBridges(options, tokens, kube, fixture.url, stop.signal);
-  function queriedConversations(call: typeof queries.mock.calls[number]) {
-    return typeof call[0] === 'string' && call[0].includes("type IN ('conversation.created'");
-  }
   function twoPollsFinished() {
-    const conversationQueries = queries.mock.calls.filter(queriedConversations);
-    return conversationQueries.length >= 2;
+    return queries.mock.calls.filter(isConversationQuery).length >= 2;
   }
-  function isPostedTurn(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'id') === 'message-alice';
+  function isPostedTurn(message: AssistantReply) {
+    return message.id === 'message-alice';
   }
   function messageReceived() {
     return fixture.messages.some(isPostedTurn);
@@ -530,14 +547,13 @@ async function deliversAfterTemporaryFailure(failureKind: TemporaryFailure) {
   const logger = createLogger('bridge-retry', loggerOptions);
   const options = { silo: 'test', store: fixture.store, db };
   const work = watchBridges(options, tokens, kube, fixture.url, stop.signal, logger);
-  let failure: unknown;
-  function recordFailure(error: unknown) {
-    failure = error;
+  let failure: Error | undefined;
+  function recordFailure<Cause>(error: Cause) {
+    failure = error instanceof Error ? error : new Error('Bridge watcher failed', { cause: error });
   }
   void work.catch(recordFailure);
-  function turnReceived(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'id') === 'message-alice';
+  function turnReceived(message: AssistantReply) {
+    return message.id === 'message-alice';
   }
   function messageReceivedOrWatcherFailed() {
     return failure !== undefined || fixture.messages.some(turnReceived);
@@ -598,9 +614,8 @@ async function finishedChatFixture(count: number) {
   return fixture;
 }
 
-function isFreshTurn(message: unknown) {
-  return typeof message === 'object' && message !== null &&
-    Reflect.get(message, 'type') === 'turn' && Reflect.get(message, 'id') === 'message-fresh';
+function isFreshTurn(message: AssistantReply) {
+  return message.type === 'turn' && message.id === 'message-fresh';
 }
 
 async function retriesIgnoredTurn() {
@@ -623,9 +638,8 @@ async function retriesIgnoredTurn() {
   function secondDeliveryArrived() {
     return fixture.messages.filter(isFreshTurn).length >= 2;
   }
-  function isAcknowledgement(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'type') === 'ack' && Reflect.get(message, 'token') !== undefined;
+  function isAcknowledgement(message: AssistantReply) {
+    return message.type === 'ack' && message['token'] !== undefined;
   }
   function admitted() {
     return fixture.messages.some(isAcknowledgement);
@@ -679,24 +693,11 @@ async function avoidsRepeatedPendingReads() {
   const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
   const credentials = vi.spyOn(kube, 'credentials');
   credentials.mockResolvedValue();
-  let pass = 0;
-  const query = db.query.bind(db);
-  async function countPass(...args: Parameters<typeof db.query>) {
-    if (typeof args[0] === 'string' && args[0].includes("type IN ('conversation.created'")) {
-      pass++;
-      if (pass === 5) {
-        stop.abort();
-        throw new Error('Three passes after connection opening finished');
-      }
-    }
-    return query(...args);
-  }
-  const queries = vi.spyOn(db, 'query');
-  queries.mockImplementation(countPass);
+  const currentPass = observeFourPasses(db, stop, 'Three passes after connection opening finished');
   const reads: { pass: number; subject: string }[] = [];
   const read = fixture.store.readStream.bind(fixture.store);
   async function* countRead(...args: Parameters<typeof fixture.store.readStream>) {
-    const observation = { pass, subject: args[0] };
+    const observation = { pass: currentPass(), subject: args[0] };
     reads.push(observation);
     yield* read(...args);
   }
@@ -767,11 +768,11 @@ async function routesAndCachesAssistants() {
       await fixture.store.append(readyCommand);
     }
   }
-  const deliveries: { path: string | undefined; message: unknown }[] = [];
+  const deliveries: { path: string | undefined; message: AssistantReply }[] = [];
   function receiveConnection(socket: import('ws').WebSocket,
     request: import('node:http').IncomingMessage) {
-    function receive(raw: import('ws').RawData) {
-      const message: unknown = JSON.parse(Buffer.isBuffer(raw) ? raw.toString() : '');
+    function receive(raw: Buffer) {
+      const message = readSocketMessage(raw, assistantReply);
       const delivery = { path: request.url, message };
       deliveries.push(delivery);
     }
@@ -785,24 +786,11 @@ async function routesAndCachesAssistants() {
   const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
   const credentials = vi.spyOn(kube, 'credentials');
   credentials.mockResolvedValue();
-  let pass = 0;
-  const query = db.query.bind(db);
-  async function countPass(...args: Parameters<typeof db.query>) {
-    if (typeof args[0] === 'string' && args[0].includes("type IN ('conversation.created'")) {
-      pass++;
-      if (pass === 5) {
-        stop.abort();
-        throw new Error('Four passes completed');
-      }
-    }
-    return query(...args);
-  }
-  const queries = vi.spyOn(db, 'query');
-  queries.mockImplementation(countPass);
+  const currentPass = observeFourPasses(db, stop, 'Four passes completed');
   const reads: { pass: number; subject: string }[] = [];
   const read = fixture.store.readStream.bind(fixture.store);
   async function* countRead(...args: Parameters<typeof fixture.store.readStream>) {
-    reads.push({ pass, subject: args[0] });
+    reads.push({ pass: currentPass(), subject: args[0] });
     yield* read(...args);
   }
   const reading = vi.spyOn(fixture.store, 'readStream');
@@ -827,8 +815,7 @@ async function routesAndCachesAssistants() {
       return isFreshTurn(delivery.message);
     }
     function isTeamDelivery(delivery: typeof deliveries[number]) {
-      return typeof delivery.message === 'object' && delivery.message !== null &&
-        Reflect.get(delivery.message, 'id') === 'message-team';
+      return delivery.message.id === 'message-team';
     }
     const personal = deliveries.filter(isPersonalDelivery);
     const team = deliveries.filter(isTeamDelivery);
@@ -897,14 +884,11 @@ async function waitsSafelyForAssistantHistory(source: string, waiting: boolean) 
   function enoughPolls() {
     return heads.mock.calls.filter(isGlobalHead).length >= 6;
   }
-  function isPass(call: typeof queries.mock.calls[number]) {
-    return typeof call[0] === 'string' && call[0].includes("type IN ('conversation.created'");
-  }
   const options = { silo: 'test', store: fixture.store, db };
   const work = watchBridges(options, tokens, kube, fixture.url, stop.signal, logger);
   try {
     await until(enoughPolls);
-    const passCount = queries.mock.calls.filter(isPass).length;
+    const passCount = queries.mock.calls.filter(isConversationQuery).length;
     if (waiting) {
       expect(passCount).toBeGreaterThanOrEqual(4);
     } else {
@@ -1018,9 +1002,8 @@ async function sendsPromptlyWithFinishedChats() {
   function freshTurnArrived() {
     return fixture.messages.some(isFreshTurn);
   }
-  function isNextTurn(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'id') === 'next-message';
+  function isNextTurn(message: AssistantReply) {
+    return message.id === 'next-message';
   }
   function nextTurnArrived() {
     return fixture.messages.some(isNextTurn);
@@ -1088,11 +1071,8 @@ async function stopsAndReconnectsAcceptedTurn() {
   const reads = vi.spyOn(fixture.store, 'readStream');
   const queries = vi.spyOn(db, 'query');
   let acceptedDeliveries = 0;
-  function isPass(call: typeof queries.mock.calls[number]) {
-    return typeof call[0] === 'string' && call[0].includes("type IN ('conversation.created'");
-  }
   function passCount() {
-    return queries.mock.calls.filter(isPass).length;
+    return queries.mock.calls.filter(isConversationQuery).length;
   }
   async function waitForPasses() {
     const count = passCount();
@@ -1104,16 +1084,14 @@ async function stopsAndReconnectsAcceptedTurn() {
   function turnArrived() {
     return fixture.messages.some(isFreshTurn);
   }
-  function isAcknowledgement(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'type') === 'ack' && Reflect.get(message, 'token') !== undefined;
+  function isAcknowledgement(message: AssistantReply) {
+    return message.type === 'ack' && message['token'] !== undefined;
   }
   function admitted() {
     return fixture.messages.some(isAcknowledgement);
   }
-  function isStop(message: unknown) {
-    return typeof message === 'object' && message !== null &&
-      Reflect.get(message, 'type') === 'stop' && Reflect.get(message, 'turnId') === 'message-fresh';
+  function isStop(message: AssistantReply) {
+    return message.type === 'stop' && message['turnId'] === 'message-fresh';
   }
   function stopArrived() {
     return fixture.messages.some(isStop);
@@ -1171,22 +1149,17 @@ async function approvalWatcherFixture() {
   const logger = createLogger('bridge-approvals');
   const runner = new ProjectionRunner(db, fixture.store, logger);
   const sockets = new Map<string, import('ws').WebSocket>();
-  const frames = new Map<string, unknown[]>();
+  const frames = new Map<string, AssistantReply[]>();
   function captureComputer(socket: import('ws').WebSocket,
     request: import('node:http').IncomingMessage) {
     const computerId = request.url?.includes('other-computer:8081') ? 'other-computer' : 'computer';
     sockets.set(computerId, socket);
-    const received: unknown[] = [];
-    frames.set(computerId, received);
-    function captureFrame(raw: unknown) {
-      if (!Buffer.isBuffer(raw)) throw new Error('Expected a bridge frame');
-      const value: unknown = JSON.parse(raw.toString());
-      received.push(value);
-    }
-    socket.on('message', captureFrame);
+    const inbox = socketInbox(assistantReply);
+    frames.set(computerId, inbox.frames);
+    socket.on('message', inbox.receive);
   }
   fixture.wss.on('connection', captureComputer);
-  async function append(subject: string, type: string, data: unknown) {
+  async function append(subject: string, type: string, data: z.core.util.JSONType) {
     const event = envelope('test', subject, type, data);
     const expectedSequence = await fixture.store.head(subject);
     const command = { event, expectedSequence };
@@ -1252,19 +1225,18 @@ async function wakesApprovalsThroughWatcher() {
   const blockedId = 'b'.repeat(64);
   const gate = Promise.withResolvers<number>();
   let blockedReads = 0;
-  function isResume(value: unknown) {
-    return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === 'resume';
+  function isResume(value: AssistantReply) {
+    return value.type === 'resume';
   }
-  function computerReceived(computerId: string, isFrame: (value: unknown) => boolean) {
+  function computerReceived(computerId: string, isFrame: (value: AssistantReply) => boolean) {
     const received = frames.get(computerId);
     return received?.some(isFrame) === true;
   }
   function bothConnected() {
     return computerReceived('computer', isResume) && computerReceived('other-computer', isResume);
   }
-  function isSettlement(value: unknown) {
-    return typeof value === 'object' && value !== null &&
-      Reflect.get(value, 'type') === 'approval_settled';
+  function isSettlement(value: AssistantReply) {
+    return value.type === 'approval_settled';
   }
   function decisionArrived() {
     return computerReceived('computer', isSettlement);
@@ -1272,16 +1244,14 @@ async function wakesApprovalsThroughWatcher() {
   function readBlocked() {
     return blockedReads === 1;
   }
-  function isNewTurn(value: unknown) {
-    return typeof value === 'object' && value !== null &&
-      Reflect.get(value, 'type') === 'turn' && Reflect.get(value, 'id') === 'next-bob';
+  function isNewTurn(value: AssistantReply) {
+    return value.type === 'turn' && value.id === 'next-bob';
   }
   function newTurnArrived() {
     return computerReceived('computer', isNewTurn);
   }
-  function isReportAck(value: unknown) {
-    return typeof value === 'object' && value !== null &&
-      Reflect.get(value, 'type') === 'ack' && Reflect.get(value, 'sequence') === 1;
+  function isReportAck(value: AssistantReply) {
+    return value.type === 'ack' && value.sequence === 1;
   }
   function reportAcknowledged() {
     return computerReceived('computer', isReportAck);
@@ -1337,9 +1307,8 @@ async function wakesApprovalsThroughWatcher() {
     expect(bob.some(isStoredReport)).toBe(true);
     const completed = { sequence: 2, previousSequence: 1, conversationId: 'bob',
       turnId: 'message-bob', assistantId: 'assistant', type: 'agent.turn_completed' };
-    function isCompletionAck(value: unknown) {
-      return typeof value === 'object' && value !== null &&
-        Reflect.get(value, 'type') === 'ack' && Reflect.get(value, 'sequence') === 2;
+    function isCompletionAck(value: AssistantReply) {
+      return value.type === 'ack' && value.sequence === 2;
     }
     function completionAcknowledged() {
       return computerReceived('computer', isCompletionAck);
@@ -1370,23 +1339,22 @@ async function stopsBeforeApprovalWake(computerDelay: number, approvalDelay: num
   const approvalId = 'a'.repeat(64);
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  function isTurn(value: unknown) {
-    return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === 'turn';
+  function isTurn(value: AssistantReply) {
+    return value.type === 'turn';
   }
   function turnArrived() {
     const received = frames.get('computer');
     return received?.some(isTurn) === true;
   }
-  function isSettlement(value: unknown) {
-    return typeof value === 'object' && value !== null &&
-      Reflect.get(value, 'type') === 'approval_settled';
+  function isSettlement(value: AssistantReply) {
+    return value.type === 'approval_settled';
   }
   function settlementArrived() {
     const received = frames.get('computer');
     return received?.some(isSettlement) === true;
   }
-  function isStop(value: unknown) {
-    return typeof value === 'object' && value !== null && Reflect.get(value, 'type') === 'stop';
+  function isStop(value: AssistantReply) {
+    return value.type === 'stop';
   }
   function stopArrived() {
     const received = frames.get('computer');
@@ -1421,12 +1389,11 @@ async function stopsBeforeApprovalWake(computerDelay: number, approvalDelay: num
     await entered.promise;
     const received = frames.get('computer')!;
     const beforeStop = received.length;
-    function isStoppedChatOrControl(value: unknown, index: number) {
+    function isStoppedChatOrControl(value: AssistantReply, index: number) {
       if (isStop(value) || isSettlement(value)) {
         return true;
       }
-      return index >= beforeStop && typeof value === 'object' && value !== null &&
-        Reflect.get(value, 'conversationId') === 'alice';
+      return index >= beforeStop && value['conversationId'] === 'alice';
     }
     let delayedComputerReads = 0;
     let delayedApprovalRead = false;
@@ -1541,7 +1508,7 @@ async function reissuesSavedProviderModel() {
     const acknowledgement = z.object({
       type: z.literal('ack'), sequence: z.literal(1), token: z.string(), model: z.literal('gpt-6-luna'),
     });
-    function hasAcknowledgement(message: unknown) {
+    function hasAcknowledgement(message: AssistantReply) {
       return acknowledgement.safeParse(message).success;
     }
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -1599,12 +1566,12 @@ async function deliversSavedModelToComputer(mode: 'memory_free' | 'restricted') 
   const kind = mode === 'restricted' ? 'team' : 'personal';
   const fixture = await replayFixture(['alice'], kind);
   const server = createServer();
-  const requests: Record<string, unknown>[] = [];
+  const requests: SelectedThread[] = [];
   const grants: string[] = [];
   const privateClosed = Promise.withResolvers<void>();
-  function rpc(method: string, params: Record<string, unknown>) {
+  function rpc<Params>(method: string, params: Params) {
     if (method === 'turn/start') {
-      requests.push(params);
+      requests.push(selectedThread.parse(params));
     }
     return Promise.resolve({ thread: { id: 'thread-alice', ephemeral: true, path: null } });
   }
@@ -1703,7 +1670,7 @@ it.each(['memory_free', 'restricted'] as const)(
 
 
 type CloseTiming = 'before' | 'saved' | 'append' | 'context' | 'token';
-const closeCases = [];
+const closeCases: CloseCase[] = [];
 for (const subject of ['conversation-alice', 'participation-alice']) {
   for (const timing of ['before', 'saved', 'append', 'context', 'token'] as const) {
     closeCases.push({ subject, timing });
@@ -1871,7 +1838,7 @@ async function keepsLateReports(subject: string) {
       return fixture.messages.length > 0;
     }
     await until(resumed);
-    const reports = [];
+    const reports: ReplayedReport[] = [];
     const types = ['agent.message_delta', 'agent.turn_completed', 'agent.output_lost'];
     for (const [index, type] of types.entries()) {
       const report = { sequence: index + 1, previousSequence: index,
@@ -1899,9 +1866,9 @@ async function keepsLateReports(subject: string) {
       return row.event.report !== undefined;
     }
     expect(saved.filter(hasReport)).toHaveLength(3);
-    const closed = once(link.peer, 'close');
+    const closed = socketClose(link.peer);
     link.peer.send(JSON.stringify({ ...reports[0], text: 'Changed digest' }));
-    const outcome: unknown[] = await closed;
+    const outcome = await closed;
     expect(outcome[0]).toBe(1008);
     expect(String(outcome[1])).toBe('Report sequence reused');
   } finally {
@@ -1978,8 +1945,8 @@ async function recordsBudgetAdmissionRefusal(failure: 'none' | 'before' | 'after
     fixture.messages.length = 0;
     link.peer.send(JSON.stringify(start));
     function refusedAgain() {
-      function isAcknowledgement(value: unknown) {
-        return z.object({ type: z.string() }).parse(value).type === 'ack';
+      function isAcknowledgement(value: AssistantReply) {
+        return value.type === 'ack';
       }
       return fixture.messages.some(isAcknowledgement);
     }
@@ -2094,13 +2061,13 @@ async function cancelsPrivateWorkBeforeShutdownWaits() {
     releaseRead.resolve();
     await work;
     vi.restoreAllMocks();
-    const frames: unknown[] = [];
+    const frames: AssistantReply[] = [];
     replay = new WebSocket(`${proxyUrl.replace('http:', 'ws:')}/bridge`, {
       headers: { 'x-bridge-token': credential.value } });
     function receive(bytes: Buffer) {
-      const frame = z.record(z.string(), z.unknown()).parse(JSON.parse(bytes.toString()));
+      const frame = readSocketMessage(bytes, assistantReply);
       frames.push(frame);
-      replay!.send(JSON.stringify({ type: 'ack', sequence: frame['sequence'] }));
+      replay!.send(JSON.stringify({ type: 'ack', sequence: frame.sequence }));
     }
     replay.on('message', receive);
     await once(replay, 'open');
@@ -2108,8 +2075,8 @@ async function cancelsPrivateWorkBeforeShutdownWaits() {
     function failed() {
       return frames.some(isFailure);
     }
-    function isFailure(frame: unknown) {
-      return z.object({ type: z.literal('agent.turn_failed') }).safeParse(frame).success;
+    function isFailure(frame: AssistantReply) {
+      return frame.type === 'agent.turn_failed';
     }
     await until(failed, 3000);
     expect(JSON.stringify(frames)).not.toMatch(/private-before-shutdown|private-after-shutdown/u);

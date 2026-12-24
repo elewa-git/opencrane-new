@@ -1,5 +1,13 @@
 import type { ZodType } from 'zod';
 
+/** Validate the payload before the listener records or acknowledges a message. */
+export function readSocketMessage<Output, Input>(
+  bytes: Buffer, validator: ZodType<Output, Input>,
+): Output
+{
+  return validator.parse(JSON.parse(bytes.toString()));
+}
+
 /** Keep the checked result so assertions see the same fields as the receiver. */
 export function socketInbox<Output, Input>(validator: ZodType<Output, Input>)
 {
@@ -8,7 +16,7 @@ export function socketInbox<Output, Input>(validator: ZodType<Output, Input>)
   /** Refuse the entire message if its JSON or any required field is invalid. */
   function receive(bytes: Buffer): void
   {
-    const frame = validator.parse(JSON.parse(bytes.toString()));
+    const frame = readSocketMessage(bytes, validator);
     frames.push(frame);
   }
 

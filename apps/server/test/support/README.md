@@ -31,6 +31,8 @@ conditions, keeping each expected result with its scenario.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
+- [Bridge replay](bridge-replay.ts) checks which text, model and thread reached the
+  computer after a reconnect. It also describes the reports that the tests resend.
 - [Shared assistant messages](shared-assistant-messages.ts) keep the full reply
   available to tests that look for private details in another member's chat.
 - [socket-inbox.ts](socket-inbox.ts) checks each message with the validator
