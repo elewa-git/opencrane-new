@@ -371,12 +371,14 @@ it('clears the preview, screenshot rows and counts when access is denied', async
   context.fixture.destroy();
 });
 
-it('clears an open session after a bare policy close without another socket', async () => {
+async function clearsSessionOnPolicyClose(): Promise<void>
+{
   const context = await createCaptureWorkspace([screenshotRow(1)]);
   context.fixture.componentInstance['chat'].drafts.edit('Private draft');
   context.fixture.detectChanges();
   const transcript = context.root.querySelector<HTMLElement>('.transcript');
-  if (!transcript) throw new Error('Expected a transcript');
+  if (!transcript)
+    throw new Error('Expected a transcript');
   Object.defineProperty(transcript, 'scrollHeight', { configurable: true, value: 1500 });
   transcript.scrollTop = 200;
   const socketCount = context.socketFactory.mock.calls.length;
@@ -384,21 +386,23 @@ it('clears an open session after a bare policy close without another socket', as
   vi.useFakeTimers();
   context.socket.onclose?.(new CloseEvent('close', { code: 1008 }));
   context.fixture.detectChanges();
-  expect(context.root.textContent).toContain('You no longer have access');
+  assert.include(context.root.textContent, 'You no longer have access');
   // Run the focus change and pass the first possible reconnect without waiting on the browser.
   await vi.advanceTimersByTimeAsync(550);
   await context.fixture.whenStable();
   context.fixture.detectChanges();
 
-  expect(context.root.textContent).toContain('You no longer have access');
-  expect(context.root.textContent).not.toContain('screen.png');
-  expect(context.root.textContent).not.toContain('Private draft');
-  expect(context.root.querySelector('oc-chat-composer')).toBeNull();
-  expect(transcript.scrollTop).toBe(0);
-  expect(document.activeElement).toBe(context.root.querySelector('.access-lock'));
-  expect(context.socketFactory).toHaveBeenCalledTimes(socketCount);
+  assert.include(context.root.textContent, 'You no longer have access');
+  assert.notInclude(context.root.textContent, 'screen.png');
+  assert.notInclude(context.root.textContent, 'Private draft');
+  assert.isNull(context.root.querySelector('oc-chat-composer'));
+  assert.strictEqual(transcript.scrollTop, 0);
+  assert.strictEqual(document.activeElement, context.root.querySelector('.access-lock'));
+  assert.lengthOf(context.socketFactory.mock.calls, socketCount);
   context.fixture.destroy();
-});
+}
+it('clears an open session after a bare policy close without another socket',
+  clearsSessionOnPolicyClose);
 
 it('resets the capture state when the conversation changes', async () => {
   const context = await createCaptureWorkspace();
