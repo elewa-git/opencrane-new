@@ -29,11 +29,13 @@ function withReason(cancelReason: typeof reasons[number])
 /** Keep expiry, invalid approval IDs and unexpected fields out of cancellations. */
 function rejectOtherRecords()
 {
+  const expiry = 'expired';
+  const permissionToRun = 'allow';
   const cases = [
     { approvalId: '' },
-    { approvalId, cancelReason: 'expired' },
+    { approvalId, cancelReason: expiry },
     { approvalId, cancelReason: null },
-    { approvalId, decision: 'allow' },
+    { approvalId, decision: permissionToRun },
   ];
   for (const record of cases)
   {

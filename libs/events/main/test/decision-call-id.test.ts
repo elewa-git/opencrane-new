@@ -1,8 +1,16 @@
+/** @file Check call identifiers and saved decisions with independent wire examples. */
 import { expect, it } from 'vitest';
 import { decisionRecordedDataSchema } from '../src/decision-recorded.ts';
 
-const decision = { requestId: 'request', route: 'mcp', outcome: 'deny',
-  reason: 'request_refused', contextDigest: 'a'.repeat(64) };
+const denied = 'deny';
+const refusalCode = 'request_refused';
+const decision = {
+  requestId: 'request',
+  route: 'mcp',
+  outcome: denied,
+  reason: refusalCode,
+  contextDigest: 'a'.repeat(64),
+};
 const unsafeCallIds = ['call\u0000', 'call\u202e'];
 
 function refusesUnsafeCallId(callId: string) {
@@ -21,7 +29,7 @@ it.each(supportedCallIds)('accepts a safe call id or an older decision without o
   acceptsSupportedCallId);
 
 const savedRoutes = ['model', 'mcp', 'egress'];
-const savedOutcomes = ['allow', 'ask', 'deny'];
+const savedOutcomes = ['allow', 'ask', denied];
 
 function readsSavedDecisions(route: string)
 {
@@ -37,7 +45,8 @@ function readsSavedDecisions(route: string)
 function rejectsUnsupportedValues()
 {
   const invalidRoute = { ...decision, route: 'personal' };
-  const invalidOutcome = { ...decision, outcome: 'accepted' };
+  const unsupportedReply = 'accepted';
+  const invalidOutcome = { ...decision, outcome: unsupportedReply };
   for (const value of [invalidRoute, invalidOutcome])
   {
     const parsed = decisionRecordedDataSchema.safeParse(value);

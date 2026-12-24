@@ -9,14 +9,16 @@ const greetingEnvelope = eventEnvelopeSchema(greeting);
 
 function checkEventEnvelope()
 {
+  const memberJoined = 'member.joined';
+  const human = 'human';
   const validEnvelope = {
     id: 'evt_1',
-    type: 'member.joined',
+    type: memberJoined,
     source: 'opencrane-server',
     time: '2026-09-30T10:00:00.000Z',
     subject: 'member-alice',
     silo: 'acme',
-    principal: { id: 'alice', kind: 'human' },
+    principal: { id: 'alice', kind: human },
     correlation: { conversation: 'conv_1' },
     data: { hello: 'world' },
   };

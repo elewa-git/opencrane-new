@@ -17,27 +17,29 @@ import {
   teamMemberRemovedDataSchema,
 } from '../src/membership.ts';
 
+const roles = { Owner: 'owner', Admin: 'admin', Member: 'member' } as const;
+const sources = { Local: 'local', IdentityProvider: 'identity_provider' } as const;
+const choices = { Provision: 'provision', None: 'none' } as const;
+
 const invitation = {
   memberId: 'member',
   invitedBy: 'owner',
   email: 'sam@example.org',
   invitationId: 'invite',
-  role: 'member',
+  role: roles.Member,
 };
 
 function readsOldInvitations()
 {
   const saved = memberInvitedDataSchema.parse(invitation);
   assert.deepEqual(saved, invitation);
-  const unsupported = { ...invitation, role: 'superuser' };
+  const superuser = 'superuser';
+  const unsupported = { ...invitation, role: superuser };
   assert.isFalse(memberInvitedDataSchema.safeParse(unsupported).success);
 }
 
 function checksMembershipValues()
 {
-  const roles = { Owner: 'owner', Admin: 'admin', Member: 'member' };
-  const sources = { Local: 'local', IdentityProvider: 'identity_provider' };
-  const choices = { Provision: 'provision', None: 'none' };
   assert.deepEqual(MemberRole, roles);
   assert.deepEqual(MembershipSource, sources);
   assert.deepEqual(PersonalAssistantChoice, choices);
@@ -49,14 +51,14 @@ function readsAcceptance()
     memberId: 'member',
     email: 'sam@example.org',
     displayName: 'Sam',
-    role: 'member',
+    role: roles.Member,
   };
   assert.deepEqual(memberJoinedDataSchema.parse(earlier), earlier);
   const current: MemberJoinedData = {
     ...earlier,
     invitationId: 'invite',
     identity: { issuer: 'https://example.org', sub: 'sam' },
-    personalAssistant: 'provision',
+    personalAssistant: choices.Provision,
   };
   assert.deepEqual(memberJoinedDataSchema.parse(current), current);
   const unsupported = { ...current, personalAssistant: 'later' };
@@ -67,17 +69,20 @@ function checksMembershipChanges()
 {
   const change = {
     memberId: 'member',
-    previousRole: 'member',
-    newRole: 'admin',
+    previousRole: roles.Member,
+    newRole: roles.Admin,
     changedBy: 'owner',
   };
   assert.deepEqual(memberRoleChangedDataSchema.parse(change), change);
-  const invalid = { ...change, previousRole: 'guest' };
+  const guest = 'guest';
+  const invalid = { ...change, previousRole: guest };
   assert.isFalse(memberRoleChangedDataSchema.safeParse(invalid).success);
 
-  const removed = { memberId: 'member', removedBy: 'owner', reason: 'left_company' };
+  const departureCode = 'left_company';
+  const removed = { memberId: 'member', removedBy: 'owner', reason: departureCode };
   assert.deepEqual(memberRemovedDataSchema.parse(removed), removed);
-  const unsafe = { ...removed, reason: 'Private note about departure' };
+  const privateNote = 'Private note about departure';
+  const unsafe = { ...removed, reason: privateNote };
   assert.isFalse(memberRemovedDataSchema.safeParse(unsafe).success);
 }
 
@@ -94,7 +99,7 @@ function checksTeamHistory()
     teamId: 'team',
     memberId: 'member',
     addedBy: 'owner',
-    membershipSource: 'identity_provider' as const,
+    membershipSource: sources.IdentityProvider,
   };
   assert.deepEqual(teamMemberAddedDataSchema.parse(addition), addition);
   const removal = { teamId: 'team', memberId: 'member', removedBy: 'owner' };

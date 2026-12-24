@@ -4,6 +4,7 @@ import { assert, it } from 'vitest';
 import { mcpPublicationIntentDataSchema, mcpServerPublishedDataSchema } from '../src/publication.ts';
 import { mcpServerReviewedDataSchema, mcpToolModeSetDataSchema } from '../src/review.ts';
 
+const noAccount = 'none';
 const digest = 'a'.repeat(64);
 const review = {
   serverId: 'tools',
@@ -15,22 +16,28 @@ const review = {
 
 function acceptsAccountChoices()
 {
-  for (const accountMode of ['none', 'personal', 'company']) {
+  for (const accountMode of [noAccount, 'personal', 'company']) {
     const record = { ...review, accountMode, tools: [] };
     const result = mcpServerReviewedDataSchema.safeParse(record);
     assert.isTrue(result.success);
   }
-  const invalid = { ...review, accountMode: 'unverified', tools: [] };
+  const unverified = 'unverified';
+  const invalid = { ...review, accountMode: unverified, tools: [] };
   assert.isFalse(mcpServerReviewedDataSchema.safeParse(invalid).success);
 }
 
 function checksToolModes()
 {
-  for (const mode of ['allow', 'ask', 'block', 'deny']) {
+  const cases = [
+    ['allow', true],
+    ['ask', true],
+    ['block', true],
+    ['deny', false],
+  ] as const;
+  for (const [mode, accepted] of cases) {
     const tool = { name: 'lookup', revision: digest, reviewDigest: digest, mode };
-    const record = { ...review, accountMode: 'none', tools: [tool] };
+    const record = { ...review, accountMode: noAccount, tools: [tool] };
     const earlier = { serverId: 'tools', toolName: 'lookup', setBy: 'admin', mode };
-    const accepted = mode !== 'deny';
     assert.equal(mcpServerReviewedDataSchema.safeParse(record).success, accepted);
     assert.equal(mcpToolModeSetDataSchema.safeParse(earlier).success, accepted);
   }
