@@ -15,7 +15,9 @@ empty string for removal and returns no value for unrelated events. It rejects
 a missing or non-text role on a join, installation or role change. Confirmation
 on the ownership stream identifies an owner.
 
-The refusal records two command digests and a fixed reason. A departure
+`MemberEvent` names membership changes. `MemberOperation` separates inviting
+someone from accepting an invitation. A refusal records two digests and a
+reason from `MemberRefusal`. A departure
 lists up to 100 completed actions in each of four groups covering teams,
 grants, the assistant and the Computer.
 
