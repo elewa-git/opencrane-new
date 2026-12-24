@@ -1,19 +1,53 @@
 /** @file Keep an installation draft and check the original request before offering a retry. */
 import { computed, signal } from '@angular/core';
+import { sharedStateKindSchema } from '@opencrane/protocol';
 import {
   mcpDiscoveryStatusSchema, remoteRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import type { DiscoveryStatus } from '@opencrane/protocol-tools-installation/types';
-import type { PresentationState } from '../../presentation';
+import { knownLabel, type PresentationState } from '../../presentation';
+import {
+  InstallPhase, InstallSource, type RemotePhase, registrationsUrl, noAdminAccess,
+} from './installation.types';
 
-type InstallSource = 'remote' | 'hosted' | 'catalogue';
+/** Keep the address in this tab until its registration is resolved or access ends. */
+const savedRegistration = 'mcp-registration';
+/** Guide the admin back to a new address when a refusal or a finished review is cleared. */
+const draftMessage = 'Enter the server address to discover its tools.';
+/** Explain what the server is checking before a tool can be reviewed. */
+const checkingMessage = 'Validating the server and discovering tools…';
+
+/** Require a secure connection before sending the address to Server for checking. */
+const requiredProtocol = 'https:';
+/** A successful discovery still needs tool approval. */
+const reviewMessage = 'Pending review. These tools are blocked.';
+/** Hide diagnostics for an unrecognised rejection reason. */
+const rejectionMessage =
+  'Server rejected. The address, protocol or tool inventory did not pass validation.';
+
+/** Explain known discovery failures and keep unrecognised server details off the page. */
+const discoveryProblems = {
+  discovery_sign_in:
+    'The server requires sign-in before sharing its tools. OpenCrane can’t sign in during '
+    + 'discovery yet. Ask the provider about a public tool list. Keep credentials out of the URL.',
+  discovery_denied:
+    'The server refused access to its tool list. Check the address and ask the provider '
+    + 'whether your organisation can use this endpoint.',
+  connection_required: 'The server needs sign-in or more access. We can’t list its tools yet.',
+  protocol_refused:
+    'We couldn’t read this server’s tool list. Check that it supports MCP 2026-07-28.',
+} as const;
 
 /** Start with a remote address unless the link explicitly requests the catalogue. */
-function initialSource(): InstallSource {
+function initialSource(): InstallSource
+{
   const query = new URLSearchParams(globalThis.location.search);
-  return query.get('source') === 'catalogue' ? 'catalogue' : 'remote';
+  if (query.get('source') === InstallSource.Catalogue)
+    return InstallSource.Catalogue;
+  return InstallSource.Remote;
 }
 
+/** Explain which addresses the server refused without echoing the submitted URL. */
 const REFUSED_ADDRESS_DETAIL = 'Use a public HTTPS hostname. IP addresses, including private '
   + 'addresses, are not accepted. Nothing was registered.';
 
@@ -24,20 +58,19 @@ type InstallationFocus = {
 };
 
 /** Control remote registration and discovery while the admin stays on this page. */
-export class McpInstallStore {
+export class McpInstallStore
+{
   private readonly focus: InstallationFocus;
   /** Resume discovery for a specific server when the page opened from its details. */
   readonly serverId = new URLSearchParams(globalThis.location.search).get('server');
   private readonly locatorValue = signal('');
   private readonly sourceValue = signal<InstallSource>(initialSource());
-  private readonly phaseValue = signal<
-    'draft' | 'checking' | 'unknown' | 'needs_input' | 'failed' | 'access' | 'refused'
-  >('draft');
+  private readonly phaseValue = signal<RemotePhase>(InstallPhase.Draft);
   private readonly busyValue = signal(false);
   private readonly changeRefValue = signal('');
   private readonly discoveredServerIdValue = signal('');
   private readonly inventoryValue = signal<DiscoveryStatus['inventory']>(undefined);
-  private readonly messageValue = signal('Enter the server address to discover its tools.');
+  private readonly messageValue = signal(draftMessage);
 
   /** Keep the entered or selected HTTPS address ready for review. */
   readonly locator = this.locatorValue.asReadonly();
@@ -56,55 +89,70 @@ export class McpInstallStore {
   /** Explain the latest result or the next action the admin can take. */
   readonly message = this.messageValue.asReadonly();
   /** Keep the title in step with the selected source and registration progress. */
-  readonly heading = computed(() => {
-    if (this.serverId) return 'Review MCP server';
-    if (this.source() === 'hosted' && this.phase() !== 'draft') return 'Package admission';
+  readonly heading = computed(this.headingForSource.bind(this));
+
+  /** Distinguish an existing server from a new address or an image under review. */
+  private headingForSource(): string
+  {
+    if (this.serverId)
+      return 'Review MCP server';
+    if (this.source() === InstallSource.Hosted && this.phase() !== InstallPhase.Draft)
+      return 'Package admission';
     return 'Add an integration';
-  });
+  }
 
   /** Keep the focus targets local to this visit to the installation screen. */
-  constructor(focus: InstallationFocus) {
+  constructor(focus: InstallationFocus)
+  {
     this.focus = focus;
   }
 
   /** Keep the chosen source fixed while a package is being checked. */
-  startedPackage(): void {
-    this.phaseValue.set('checking');
+  startedPackage(): void
+  {
+    this.phaseValue.set(InstallPhase.Checking);
   }
 
   /** Allow the source to change again after a package is refused. */
-  editingPackage(): void {
-    this.phaseValue.set('draft');
+  editingPackage(): void
+  {
+    this.phaseValue.set(InstallPhase.Draft);
   }
 
   /** Recover an existing registration by checking its status before offering another submission. */
-  start(): void {
+  start(): void
+  {
     if (this.serverId) {
-      this.phaseValue.set('unknown');
+      this.phaseValue.set(InstallPhase.Uncertain);
       void this.check();
       return;
     }
-    const savedAddress = sessionStorage.getItem('mcp-registration');
-    if (!savedAddress) return;
-    this.sourceValue.set('remote');
+    const savedAddress = sessionStorage.getItem(savedRegistration);
+    if (!savedAddress)
+      return;
+    this.sourceValue.set(InstallSource.Remote);
     this.locatorValue.set(savedAddress);
-    this.phaseValue.set('unknown');
+    this.phaseValue.set(InstallPhase.Uncertain);
     this.messageValue.set('Outcome unknown. Check status to restore your change.');
   }
 
   /** Allow a refused address to be corrected before trying again. */
-  editAddress(address: string): void {
+  editAddress(address: string): void
+  {
     this.locatorValue.set(address);
-    if (this.phase() !== 'refused') return;
-    this.phaseValue.set('draft');
-    this.messageValue.set('Enter the server address to discover its tools.');
+    if (this.phase() !== InstallPhase.Refused)
+      return;
+    this.phaseValue.set(InstallPhase.Draft);
+    this.messageValue.set(draftMessage);
   }
 
   /** Copy the suggested address into the draft so an admin can inspect it before registration. */
-  useAddress(address: string): void {
-    if (this.phase() !== 'draft') return;
+  useAddress(address: string): void
+  {
+    if (this.phase() !== InstallPhase.Draft)
+      return;
     this.locatorValue.set(address);
-    this.sourceValue.set('remote');
+    this.sourceValue.set(InstallSource.Remote);
     this.messageValue.set('Check this address before registering. You can review the tools next.');
     globalThis.setTimeout(this.focus.address, 0);
   }
@@ -113,36 +161,41 @@ export class McpInstallStore {
    * Allow a new source after a refusal while keeping an active discovery tied to its original
    * source.
    */
-  chooseSource(source: InstallSource): void {
-    if (this.phase() === 'refused') {
-      this.phaseValue.set('draft');
-      this.messageValue.set('Enter the server address to discover its tools.');
+  chooseSource(source: InstallSource): void
+  {
+    if (this.phase() === InstallPhase.Refused) {
+      this.phaseValue.set(InstallPhase.Draft);
+      this.messageValue.set(draftMessage);
     }
-    if (this.phase() !== 'draft') return;
+    if (this.phase() !== InstallPhase.Draft)
+      return;
     this.sourceValue.set(source);
   }
 
   /** Keep the address available for recovery before registering it. */
-  async submit(): Promise<void> {
-    if (this.busy() || this.phase() !== 'draft') return;
+  async submit(): Promise<void>
+  {
+    if (this.busy() || this.phase() !== InstallPhase.Draft)
+      return;
     if (!this.isValidAddress(this.locator())) {
       this.messageValue.set('Enter an HTTPS address without credentials, a query or a fragment.');
       return;
     }
 
-    sessionStorage.setItem('mcp-registration', this.locator());
+    sessionStorage.setItem(savedRegistration, this.locator());
     this.busyValue.set(true);
-    this.phaseValue.set('checking');
+    this.phaseValue.set(InstallPhase.Checking);
     this.messageValue.set('Registering server…');
     this.focusStatus();
 
     try {
-      const response = await fetch('/api/org/integrations', this.registrationRequest());
-      if (this.clearOnAccessLoss(response)) return;
+      const response = await fetch(registrationsUrl, this.registrationRequest());
+      if (this.clearOnAccessLoss(response))
+        return;
       if (response.status === 400) {
-        this.phaseValue.set('refused');
+        this.phaseValue.set(InstallPhase.Refused);
         this.messageValue.set('This address was refused.');
-        sessionStorage.removeItem('mcp-registration');
+        sessionStorage.removeItem(savedRegistration);
         return;
       }
       if (!response.ok) {
@@ -151,8 +204,10 @@ export class McpInstallStore {
       }
       const registration = await this.readRegistrationReply(response);
       this.changeRefValue.set(registration.changeRef);
-      this.messageValue.set('Validating the server and discovering tools…');
-    } catch {
+      this.messageValue.set(checkingMessage);
+    } catch (error) {
+      const cause = error instanceof Error ? error.name : typeof error;
+      console.warn('Remote registration unavailable', { cause });
       this.setUnknown();
     } finally {
       this.busyValue.set(false);
@@ -160,17 +215,20 @@ export class McpInstallStore {
   }
 
   /** Follow discovery or the original registration without submitting another request. */
-  async check(): Promise<void> {
-    if (this.busy()) return;
+  async check(): Promise<void>
+  {
+    if (this.busy())
+      return;
     this.busyValue.set(true);
     this.messageValue.set('Checking server status…');
     try {
       const response = await fetch(this.discoveryUrl());
-      if (this.clearOnAccessLoss(response)) return;
+      if (this.clearOnAccessLoss(response))
+        return;
       if (response.status === 404 && !this.serverId) {
-        this.phaseValue.set('draft');
+        this.phaseValue.set(InstallPhase.Draft);
         this.messageValue.set('No registration was found. You can submit this source.');
-        sessionStorage.removeItem('mcp-registration');
+        sessionStorage.removeItem(savedRegistration);
         globalThis.setTimeout(this.focus.address, 0);
         return;
       }
@@ -179,7 +237,9 @@ export class McpInstallStore {
       }
       const status = mcpDiscoveryStatusSchema.parse(await response.json());
       this.applyDiscoveryStatus(status);
-    } catch {
+    } catch (error) {
+      const cause = error instanceof Error ? error.name : typeof error;
+      console.warn('Tool discovery unavailable', { cause });
       this.setUnknown();
     } finally {
       this.busyValue.set(false);
@@ -187,43 +247,51 @@ export class McpInstallStore {
   }
 
   /** Choose the status display for the current registration step. */
-  presentationState(): PresentationState {
-    if (this.busy()) return 'checking';
-    if (this.phase() === 'unknown') return 'unknown';
+  presentationState(): PresentationState
+  {
+    if (this.busy())
+      return InstallPhase.Checking;
     const phase = this.phase();
-    if (phase === 'access') return 'access_changed';
+    if (phase === InstallPhase.AccessLost)
+      return sharedStateKindSchema.enum.access_changed;
     return phase;
   }
 
   /** Show a refusal explanation when the status check has finished. */
-  refusalDetail(): string | undefined {
-    if (this.busy()) return undefined;
-    if (this.phase() === 'refused') return REFUSED_ADDRESS_DETAIL;
+  refusalDetail(): string | undefined
+  {
+    if (this.busy())
+      return undefined;
+    if (this.phase() === InstallPhase.Refused)
+      return REFUSED_ADDRESS_DETAIL;
     return undefined;
   }
 
   /** Open tool review for the newly discovered server. */
-  toolsUrl(): string {
+  toolsUrl(): string
+  {
     return `/org/integrations/${encodeURIComponent(this.discoveredServerId())}/tools`;
   }
 
   /** Clear the saved registration before offering a different address. */
-  another(): void {
-    sessionStorage.removeItem('mcp-registration');
+  another(): void
+  {
+    sessionStorage.removeItem(savedRegistration);
     this.locatorValue.set('');
-    this.phaseValue.set('draft');
+    this.phaseValue.set(InstallPhase.Draft);
     this.inventoryValue.set(undefined);
     this.changeRefValue.set('');
     this.discoveredServerIdValue.set('');
-    this.messageValue.set('Enter the server address to discover its tools.');
+    this.messageValue.set(draftMessage);
     globalThis.setTimeout(this.focus.address, 0);
   }
 
   /** Forget the recovery address only after its own discovery has finished. */
-  private applyDiscoveryStatus(status: DiscoveryStatus): void {
-    if (!this.serverId && status.state !== 'checking'
-      && sessionStorage.getItem('mcp-registration') === this.locator()) {
-      sessionStorage.removeItem('mcp-registration');
+  private applyDiscoveryStatus(status: DiscoveryStatus): void
+  {
+    if (!this.serverId && status.state !== InstallPhase.Checking
+      && sessionStorage.getItem(savedRegistration) === this.locator()) {
+      sessionStorage.removeItem(savedRegistration);
     }
     this.phaseValue.set(status.state);
     this.changeRefValue.set(status.changeRef);
@@ -233,33 +301,21 @@ export class McpInstallStore {
   }
 
   /** Explain what prevented discovery and which action the admin can take safely. */
-  private discoveryMessage(state: DiscoveryStatus['state'], reason?: string): string {
-    if (state === 'checking') {
-      return 'Validating the server and discovering tools…';
+  private discoveryMessage(state: DiscoveryStatus['state'], reason?: string): string
+  {
+    if (state === InstallPhase.Checking) {
+      return checkingMessage;
     }
-    if (reason === 'discovery_sign_in') {
-      return 'The server requires sign-in before sharing its tools. OpenCrane can’t sign in during '
-        + 'discovery yet. Ask the provider about a public tool list. Keep credentials out of the URL.';
-    }
-    if (reason === 'discovery_denied') {
-      return 'The server refused access to its tool list. Check the address and ask the provider '
-        + 'whether your organisation can use this endpoint.';
-    }
-    if (reason === 'connection_required') {
-      return 'The server needs sign-in or more access. We can’t list its tools yet.';
-    }
-    if (reason === 'protocol_refused') {
-      return 'We couldn’t read this server’s tool list. Check that it supports MCP 2026-07-28.';
-    }
-    if (state === 'needs_input') return 'Pending review. These tools are blocked.';
-    return 'Server rejected. The address, protocol or tool inventory did not pass validation.';
+    const fallback = state === InstallPhase.Review ? reviewMessage : rejectionMessage;
+    return knownLabel(discoveryProblems, reason, fallback);
   }
 
   /** Require HTTPS and reject credentials, a query or a fragment. */
-  private isValidAddress(address: string): boolean {
+  private isValidAddress(address: string): boolean
+  {
     try {
       const url = new URL(address);
-      return url.protocol === 'https:' && !url.username && !url.password
+      return url.protocol === requiredProtocol && !url.username && !url.password
         && !url.search && !url.hash;
     } catch {
       return false;
@@ -267,7 +323,8 @@ export class McpInstallStore {
   }
 
   /** Send the reviewed remote address as the registration body. */
-  private registrationRequest(): RequestInit {
+  private registrationRequest(): RequestInit
+  {
     return {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -276,21 +333,25 @@ export class McpInstallStore {
   }
 
   /** Accept only a response containing the expected change reference. */
-  private async readRegistrationReply(response: Response): Promise<{ changeRef: string }> {
+  private async readRegistrationReply(response: Response)
+  {
     return remoteRegistrationReplySchema.parse(await response.json());
   }
 
   /** Check discovery by server ID when known or by the submitted address. */
-  private discoveryUrl(): string {
+  private discoveryUrl(): string
+  {
     if (this.serverId) {
-      return `/api/org/integrations/${encodeURIComponent(this.serverId)}/discovery`;
+      return `${registrationsUrl}/${encodeURIComponent(this.serverId)}/discovery`;
     }
-    return `/api/org/integrations/discovery?locator=${encodeURIComponent(this.locator())}`;
+    return `${registrationsUrl}/discovery?locator=${encodeURIComponent(this.locator())}`;
   }
 
   /** Treat lost sign-in and lost admin rights as reasons to discard private discovery details. */
-  private clearOnAccessLoss(response: Response): boolean {
-    if (response.status !== 401 && response.status !== 403) return false;
+  private clearOnAccessLoss(response: Response): boolean
+  {
+    if (response.status !== 401 && response.status !== 403)
+      return false;
     this.accessLost();
     return true;
   }
@@ -299,25 +360,28 @@ export class McpInstallStore {
    * Clear the address and tool list from the page and remove the saved registration from this
    * tab.
    */
-  accessLost(): void {
+  accessLost(): void
+  {
     this.inventoryValue.set(undefined);
     this.changeRefValue.set('');
     this.locatorValue.set('');
     this.discoveredServerIdValue.set('');
-    sessionStorage.removeItem('mcp-registration');
-    this.phaseValue.set('access');
-    this.messageValue.set('You no longer have permission. Ask an Owner or Admin.');
+    sessionStorage.removeItem(savedRegistration);
+    this.phaseValue.set(InstallPhase.AccessLost);
+    this.messageValue.set(noAdminAccess);
     globalThis.setTimeout(this.focus.access, 0);
   }
 
   /** Keep an uncertain registration available for a later check. */
-  private setUnknown(): void {
-    this.phaseValue.set('unknown');
+  private setUnknown(): void
+  {
+    this.phaseValue.set(InstallPhase.Uncertain);
     this.messageValue.set('We could not confirm the change. Check status before continuing.');
   }
 
   /** Wait for the status panel to render before moving focus. */
-  private focusStatus = (): void => {
+  private focusStatus(): void
+  {
     globalThis.setTimeout(this.focus.status, 0);
-  };
+  }
 }
