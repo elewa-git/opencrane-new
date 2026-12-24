@@ -84,14 +84,14 @@ test('failed and interrupted commands fail the gate while independent results su
 function documentationOnly()
 {
   const expected = [
-    'lint:docs', 'lint:readmes', 'lint:guides', 'lint:links', 'lint:changelog',
+    'lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog',
   ];
   assert.deepEqual(checks('docs'), expected);
   for (const name of expected)
     assert.ok(checks('source').includes(name), name);
 }
 
-test('keep the five documentation checks in both CI paths', documentationOnly);
+test('keep the documentation and graph checks in both CI paths', documentationOnly);
 
 function comparePushWithPreviousRevision()
 {

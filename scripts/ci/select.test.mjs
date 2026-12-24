@@ -121,7 +121,7 @@ if (script === 'lint:readmes') {
   const result = spawnSync(process.execPath, [process.env.README_CHECKER], execution);
   process.exit(result.status ?? 1);
 }
-const otherChecks = ['lint:docs', 'lint:guides', 'lint:links', 'lint:changelog'];
+const otherChecks = ['lint:docs', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog'];
 if (!otherChecks.includes(script)) throw new Error('Unexpected documentation check: ' + script);
 `;
   try {
@@ -150,6 +150,7 @@ if (!otherChecks.includes(script)) throw new Error('Unexpected documentation che
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stdout, /lint:readmes.*FAIL/u);
     assert.match(result.stdout, /lint:guides.*PASS/u);
+    assert.match(result.stdout, /lint:workspaces.*PASS/u);
     assert.match(result.stdout, /lint:changelog.*PASS/u);
     assert.match(result.stderr, /Remove ticket or phase references from libs\/example\/README.md:3/u);
   } finally {

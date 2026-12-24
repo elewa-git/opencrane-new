@@ -1,4 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import { renderGraph, workspaceGraph } from './workspace-graph.mjs';
 
@@ -29,3 +33,29 @@ function checksSavedGraph() {
 
 test('shows nested packages and direct internal imports only', showsDeclaredImports);
 test('keeps the saved graph in step with npm workspaces', checksSavedGraph);
+
+function refuseStaleGraph()
+{
+  const cwd = mkdtempSync(join(tmpdir(), 'workspace-map-'));
+  const script = fileURLToPath(new URL('./workspace-graph.mjs', import.meta.url));
+  const graph = join(cwd, 'docs/architecture/workspaces.md');
+  const config = { cwd, encoding: 'utf8' };
+  try
+  {
+    mkdirSync(join(cwd, 'docs/architecture'), { recursive: true });
+    writeFileSync(join(cwd, 'package.json'), '{"workspaces":["apps/*"]}');
+    writeFileSync(graph, 'Old workspace map');
+    const result = spawnSync(process.execPath, [script, '--check'], config);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('npm run docs:workspaces');
+    expect(readFileSync(graph, 'utf8')).toBe('Old workspace map');
+    expect(spawnSync(process.execPath, [script], config).status).toBe(0);
+    expect(spawnSync(process.execPath, [script, '--check'], config).status).toBe(0);
+  }
+  finally
+  {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+test('refuse a stale graph without rewriting the proposed document in CI', refuseStaleGraph);

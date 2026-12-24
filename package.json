@@ -37,6 +37,7 @@
     "ops": "npm run ops -w apps/ops --",
     "replay": "npm run start -w apps/ops --",
     "check:events": "node --experimental-strip-types scripts/check-event-catalogue.mjs",
+    "lint:workspaces": "node scripts/workspace-graph.mjs --check",
     "docs:workspaces": "node scripts/workspace-graph.mjs",
     "check:qualification": "node scripts/check-local-qualification.mjs",
     "check:package-licences": "python3 infra/package/check-licences.py",
