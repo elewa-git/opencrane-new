@@ -20,6 +20,7 @@ flowchart LR
   server -->|reads saved results| views["PostgreSQL<br/>read tables"]
   server -.-> pages["Admin Overview<br/>task order and cursor"]
   pages -.-> fields["Protocol Organisation<br/>task and source fields"]
+  pages -.-> digest["Events<br/>result fingerprint"]
   pages -.-> zod["Zod<br/>cursor fields"]
 ```
 

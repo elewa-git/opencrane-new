@@ -118,7 +118,6 @@ export default tseslint.config(
       'libs/tools/accounts/src/oauth/oauth-attempt.ts', // Encode the OAuth challenge as base64url.
       'apps/computer/src/bridge-socket.ts', // Compare raw digest bytes in constant time.
       'apps/server/src/members/bootstrap.ts', // Compare raw digest bytes in constant time.
-      'apps/server/src/overview/rows.ts', // Hash progress and ordered rows with separate updates.
     ],
     rules: { 'no-restricted-imports': 'off' },
   },

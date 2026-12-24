@@ -8,7 +8,7 @@ import type { Query } from '@opencrane/projections';
 import type { GroupOptions } from '@opencrane/tools';
 import type { IntegrationOptions } from '../integrations/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
-import { buildOverview } from '@opencrane/admin-overview';
+import { buildOverview, invalidOverviewCursor } from '@opencrane/admin-overview';
 import type { OverviewRow, OverviewSource } from '@opencrane/admin-overview/types';
 import type {
   OverviewPriority, OverviewSourceName as OverviewName,
@@ -289,7 +289,7 @@ export function registerOverviewRoutes(app: FastifyInstance, config: AuthConfig,
       if (error instanceof MemberAccessRefused) {
         return reply.code(403).send({ status: 'refused' });
       }
-      if (error instanceof Error && error.message === 'Invalid overview cursor') {
+      if (error instanceof Error && error.message === invalidOverviewCursor) {
         return reply.code(400).send({ status: 'refused' });
       }
       return reply.code(503).send({ status: 'unavailable' });
