@@ -11,6 +11,7 @@ import type {
 import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { classifyStatus } from '../groups/requests/groups-api';
 import { GroupReply } from '../groups/requests/groups.types';
+import { hasGrant, isDifferentGrant, isGrantAvailable, mapGroupGrants } from './grant-choices';
 import { readAdminChoices } from './shared-assistant-choices';
 import {
   PendingStage, ChoiceState, type AdminChoices, type PendingCreate, type SharedAssistantView,
@@ -514,54 +515,8 @@ function createCommand(pending: PendingCreate): SharedAssistantCreateCommand
     grants: pending.grants };
 }
 
-/** Offer each active model and each group tool grant for use at most once. */
-function mapGroupGrants(grants: GroupRow['access']['grants'], modelIds: string[]): SharedAssistantGrant[]
-{
-  const choices: SharedAssistantGrant[] = [];
-  for (const resourceId of modelIds)
-  {
-    choices.push({ resourceType: 'model', resourceId });
-  }
-  for (const grant of grants)
-  {
-    if (grant.relation !== 'use')
-      continue;
-    if (grant.resourceType === 'mcp_server')
-    {
-      choices.push({ resourceType: 'mcp_server', resourceId: grant.resourceId });
-    }
-  }
-  const uniqueChoices: SharedAssistantGrant[] = [];
-  for (const grant of choices)
-  {
-    const alreadyIncluded = uniqueChoices.some(hasGrant.bind(null, grant));
-    if (alreadyIncluded)
-      continue;
-    uniqueChoices.push(grant);
-  }
-  return uniqueChoices;
-}
-
-/** Exclude the chosen permission without removing other resource types. */
-function isDifferentGrant(grant: SharedAssistantGrant, candidate: SharedAssistantGrant): boolean
-{
-  return grant.resourceType !== candidate.resourceType || grant.resourceId !== candidate.resourceId;
-}
-
-/** Check the kind and ID together when matching a permission. */
-function hasGrant(grant: SharedAssistantGrant, candidate: SharedAssistantGrant): boolean
-{
-  return grant.resourceType === candidate.resourceType && grant.resourceId === candidate.resourceId;
-}
-
 /** Find the group named by the saved payer ID. */
 function findGroup(groupId: string, group: GroupRow): boolean
 {
   return group.groupId === groupId;
-}
-
-/** Keep a selected permission only while it remains an available choice. */
-function isGrantAvailable(choices: SharedAssistantGrant[], selected: SharedAssistantGrant): boolean
-{
-  return choices.some(hasGrant.bind(null, selected));
 }

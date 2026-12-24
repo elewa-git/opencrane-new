@@ -11,7 +11,8 @@ access. Check the original command before offering to try again.
 
 [The store](shared-assistant-admin.store.ts) follows the creation request.
 [Choices](shared-assistant-choices.ts) read the owning group, other groups, assistants and
-models. [Draft types](shared-assistant-admin.types.ts) keep saved and editable values
+models. [Grant choices](grant-choices.ts) compare each permission by both resource kind and
+identifier before the store retains it. [Draft types](shared-assistant-admin.types.ts) keep saved and editable values
 separate.
 
 ## How it connects
