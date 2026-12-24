@@ -5,13 +5,12 @@ import { assert, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 
+import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
 import { uploadComputer } from '../../../../tests/fixtures/computer/src/upload-computer.ts';
 import { parseJson } from '../../src/json/message.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { BridgeExample, QuietProof, restrictedExecution, sequencedReport } from '../support/bridge-examples.ts';
 import { pauseBridgeCodex } from './pause-bridge-codex.ts';
-
-const defaultImage = 'ocn-upload-computer:test';
 
 const binding = { generation: 1, podUid: 'fixture', takeoverId: 'identity-test',
   affectedTurnIds: [] };

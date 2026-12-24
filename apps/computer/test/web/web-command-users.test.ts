@@ -3,10 +3,12 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
 
+import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
+
 const execute = promisify(execFile);
 
 async function readsBridgeRepliesAsShellUser() {
-  const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
+  const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const command = resolve('apps/computer/src/web/opencrane-web.py');
   const probe = resolve('apps/computer/test/support/web/web-command-users.py');
   const argumentsList = ['run', '--rm', '--network', 'none', '--user', '0:0',

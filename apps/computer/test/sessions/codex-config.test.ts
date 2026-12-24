@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
+
+import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
 import { record } from '../../src/codex/http.ts';
 import { memoryFreeConfig } from '../../src/codex/codex-config.ts';
 
@@ -20,7 +22,7 @@ it('guides diagrams and published images in agent replies', guidesChatDiagramsAn
 
 async function usesNativePrivateProtocol() {
   const execute = promisify(execFile);
-  const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
+  const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('apps/computer/src');
   const fixture = resolve('apps/computer/test/qualification/discovery/private-config-native.mjs');
   const argumentsList = ['run', '--rm', '--network=none', '--cap-drop=ALL',
@@ -40,7 +42,7 @@ it('uses native private configuration to discover through the real proxy', usesN
 
 async function loadsNativePrivateCatalogue(name: 'recall' | 'remember' | 'correct' | 'forget' | 'all') {
   const execute = promisify(execFile);
-  const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
+  const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('.');
   const argumentsList = ['run', '--rm', '--network=none', '--cap-drop=ALL',
     '--security-opt=no-new-privileges', '--entrypoint=nice',
