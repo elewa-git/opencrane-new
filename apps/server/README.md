@@ -1,4 +1,4 @@
-# apps/server
+# Server
 
 ## What this is
 
@@ -25,15 +25,13 @@ Isolation also protects Server from process memory dumps.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>the website"] <-->|account details, chat readiness, assistant assignments,<br/>model choices, private plan offers and limits,<br/>replies, failures and budgets| server["apps/server<br/>the back end"]
-  server -->|checks Memory writes and retries| changes["Memory changes"]
-  server -->|reads authorised facts and source links| history["Memory history"]
-  server -->|saves events and reads tables| data["NATS and PostgreSQL<br/>events and read tables"]
-  server -->|finds tools and renews access| registry["Official MCP Registry and providers<br/>tool search and access"]
-  server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
-  server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, providers, spending, tools, networking and process protection"]
-  server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and computers"]
+  web["apps/web<br/>member interface"] -->|sends requests and opens chats| server["apps/server<br/>public API"]
+  server -->|delivers work and receives replies| computer["apps/computer<br/>isolated agent runtime"]
+  server -->|saves events| log["NATS JetStream<br/>silo event log"]
+  server -->|reads current views| db["PostgreSQL<br/>read tables"]
+  server -->|checks identity and access| auth["Zitadel and OpenFGA<br/>identity and permissions"]
+  server -.-> chat["libs/conversations and libs/agents<br/>chat and onboarding"]
+  server -.-> tools["libs/tools and libs/secrets<br/>connections and credentials"]
 ```
 
 ## What it is responsible for

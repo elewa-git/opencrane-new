@@ -11,10 +11,11 @@ Traces are timing records that help explain how long each step of a request took
 
 ## Where it fits
 
-This shared library is used by the back end, background workers and libraries
-that process saved changes. It writes logs to the program's console output,
-where the hosting system collects them. Only the server currently starts tracing,
-which sends timing records to a collector when one is configured.
+The [Observability domain](../README.md) gives the
+[server](../../../apps/server/src/main.ts) and [workers](../../../apps/ops/src/worker.ts)
+a common way to report a failure. This package filters the log fields and writes
+to the program's console. The hosting system collects that output. Server also
+starts tracing and sends timings to a collector when one is configured.
 
 ```mermaid
 flowchart LR

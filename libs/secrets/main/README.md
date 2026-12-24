@@ -9,7 +9,8 @@ reading the event history cannot recover the key from it.
 
 ## Where it fits
 
-This back-end library runs inside its callers. The [server](../../../apps/server/src/main.ts)
+The [Secrets domain](../README.md) keeps credentials private.
+This package runs inside its callers. The [server](../../../apps/server/src/main.ts)
 sets up storage when it starts. The [models process](../../../apps/server/src/models-main.ts)
 uses keys for authorised requests. [Ops](../../../apps/ops/src/worker.ts) runs cleanup
 jobs after a connection changes. When an operator enables personal keys,
@@ -22,14 +23,13 @@ profile at once. The caller records business changes in NATS JetStream.
 
 ```mermaid
 flowchart LR
-  server["Server and Tools<br/>account and provider requests"] -.-> secrets["libs/secrets<br/>credential storage"]
+  server["apps/server and libs/tools<br/>account requests"] -.-> secrets["libs/secrets/main<br/>credential storage"]
   models["libs/models<br/>authorised calls"] -.-> secrets
-  ops["apps/ops<br/>key preparation and cleanup"] -.-> secrets
-  secrets -.-> people["People<br/>current membership"]
-  secrets -->|writes keys, grants and recovery details| disk["Private files<br/>keys and journal"]
-  secrets -->|manages credentials through local proxy| cluster["Kubernetes<br/>connection Secrets"]
+  ops["apps/ops<br/>preparation and cleanup"] -.-> secrets
+  secrets -.-> people["libs/people<br/>current membership"]
+  secrets -->|stores keys and grants| disk["Private files<br/>keys and journal"]
+  secrets -->|manages connection credentials| cluster["Kubernetes<br/>versioned Secrets"]
   secrets -->|locks one profile| db["PostgreSQL<br/>shared database"]
-  models -.-> events["libs/event-store<br/>saved connection events"]
 ```
 
 ## What it is responsible for

@@ -10,7 +10,8 @@ The saved event log remains the record of what happened.
 
 ## Where it fits
 
-This library belongs to the event core.
+This package builds the read tables in the [Projections domain](../README.md).
+It belongs to the event core.
 [apps/ops](../../../apps/ops/README.md) runs its workers;
 [apps/server](../../../apps/server/README.md) reads its tables.
 It reads saved events, checks their definitions and stores the results in PostgreSQL.

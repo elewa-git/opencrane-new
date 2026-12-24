@@ -10,7 +10,8 @@ may use.
 
 ## Where it fits
 
-Models is shared code.
+This package supplies the [Models domain](../README.md) with the checks
+that decide whether an assistant can spend money or use a tool.
 [Conversations](../../conversations/main/src/turns/admission.ts) uses it
 to prepare chat turns. The [computer proxy](../../../apps/computer/src/proxy.ts)
 uses its routing rules. The welcome flow in `libs/agents` uses the same identity
@@ -34,15 +35,13 @@ request when Server receives a Memory tool call. Models checks current access.
 
 ```mermaid
 flowchart LR
-  callers["apps/server and apps/ops<br/>server and workers"] -.-> models["libs/models<br/>access, personal plans and spending"]
-  assistants["apps/computer and libs/agents<br/>routing and welcome"] -.-> models
-  gateway["AgentGateway<br/>request forwarding"] -->|asks permission for calls| approver["apps/approver"]
-  approver -->|checks each request| models
-  models -->|checks optional personal sign-in| chatgpt["OpenAI<br/>ChatGPT sign-in"]
-  models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
-  models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
-  models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
-  models -.-> memory["libs/memory/main<br/>turn identity and saved revisions"]
+  gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
+  approver -.-> models["libs/models/main<br/>permissions and spending"]
+  owner["apps/server<br/>current budget writer"] -.-> models
+  conversations["libs/conversations<br/>turn preparation"] -.-> models
+  models -.-> access["libs/authz and libs/people<br/>access and membership"]
+  models -.-> history["libs/event-store and libs/projections<br/>events and views"]
+  models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 
 ## What it is responsible for
