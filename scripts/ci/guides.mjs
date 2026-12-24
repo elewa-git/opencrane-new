@@ -1,5 +1,5 @@
 /** @file Check package navigation, runnable examples and diagrams in every workspace. */
-import { dirname, join } from 'node:path/posix';
+import { dirname, extname, join } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
@@ -15,6 +15,8 @@ const guidePath = /\/(?:package\.json|README(?:\.robot)?\.md)$/u;
 function select(path)
 {
   if (/^tests\/fixtures\/[^/]+\/(?:package\.json|README(?:\.robot)?\.md)$/u.test(path))
+    return true;
+  if (/^libs\/.+\/src\/.+\.[cm]?[jt]sx?$/u.test(path))
     return true;
   if (path === 'package.json')
     return true;
@@ -130,68 +132,227 @@ function canVerify(section, scripts)
   return found;
 }
 
-/** Match the library's public package name and declared subpaths. */
-function publicImport(path, manifest)
+/** Resolve the package root and each subpath to the file a consumer can import. */
+function publicEntries(tree)
 {
-  if (!manifest.name || (path !== manifest.name && !path.startsWith(manifest.name + '/')))
-    return false;
-  const key = '.' + path.slice(manifest.name.length);
-  const targets = manifest.exports;
-  if (!targets || typeof targets === 'string')
-    return key === '.';
-  return Object.hasOwn(targets, key);
+  const entries = new Map();
+  for (const [path, text] of tree)
+  {
+    if (!path.startsWith('libs/') || !path.endsWith('/package.json') || !select(path))
+      continue;
+    const manifest = JSON.parse(text);
+    const targets = manifest.exports ?? manifest.main ?? './index.js';
+    const paths = typeof targets === 'string' ? { '.': targets } : targets;
+    for (const [key, target] of Object.entries(paths))
+    {
+      if (typeof target !== 'string' || !target.startsWith('./'))
+        continue;
+      const name = manifest.name + key.slice(1);
+      entries.set(name, join(dirname(path), target));
+    }
+  }
+  return entries;
 }
 
-/** Look for an example that uses an imported name after showing where it comes from. */
-function usesLibrary(code, manifest)
+/** Bind all snippets once. Read only workspace sources and never load or execute a package. */
+function exampleProgram(tree, examples)
 {
-  const file = ts.createSourceFile('example.ts', code, ts.ScriptTarget.Latest, true);
-  if (file.parseDiagnostics.length)
-    return false;
-  const names = new Set();
+  const entries = publicEntries(tree);
+  const options = {
+    target: ts.ScriptTarget.Latest, module: ts.ModuleKind.ESNext, types: [], noLib: true,
+    allowJs: true, noEmit: true, allowImportingTsExtensions: true, verbatimModuleSyntax: true,
+  };
+  const host = ts.createCompilerHost(options, true);
+  host.fileExists = tree.has.bind(tree);
+  host.readFile = tree.get.bind(tree);
 
-  /** Accept calls, property reads and type references while ignoring comments and strings. */
-  function usesName(node)
+  /** Keep relative imports in the same repository paths returned by Git. */
+  function projectRoot()
   {
-    if (ts.isIdentifier(node) && names.has(node.text))
-      return true;
-    return ts.forEachChild(node, usesName);
+    return '.';
   }
 
+  /** Give each example a separate module scope so names cannot leak between guides. */
+  function readSource(path)
+  {
+    const text = examples.get(path) ?? tree.get(path);
+    if (text !== undefined)
+      return ts.createSourceFile(path, text, options.target, true);
+  }
+
+  /** A local export can forward a name imported further up in the same file. */
+  function localExport(statement)
+  {
+    return ts.isExportAssignment(statement) ||
+      (ts.isExportDeclaration(statement) && !statement.moduleSpecifier);
+  }
+
+  /** Follow re-exports and skip ordinary imports used only inside a library's implementation. */
+  function resolveModules(literals, from)
+  {
+    const resolved = [];
+    const source = literals[0]?.getSourceFile();
+    const followImports = examples.has(from) || source?.statements.some(localExport);
+    for (const literal of literals)
+    {
+      const name = literal.text;
+      const target = name.startsWith('.') ? join(dirname(from), name) : entries.get(name);
+      let resolvedModule;
+      if ((followImports || ts.isExportDeclaration(literal.parent)) && target && tree.has(target))
+        resolvedModule = { resolvedFileName: target, extension: extname(target) };
+      resolved.push({ resolvedModule });
+    }
+    return resolved;
+  }
+
+  host.getCurrentDirectory = projectRoot;
+  host.getSourceFile = readSource;
+  host.resolveModuleNameLiterals = resolveModules;
+  return ts.createProgram([...examples.keys()], options, host);
+}
+
+/** Match each local import to its original declaration, including renamed re-exports. */
+function importedNames(clause)
+{
+  const names = [];
+  if (clause.name)
+    names.push(clause.name);
+  const bindings = clause.namedBindings;
+  if (bindings && ts.isNamespaceImport(bindings))
+    names.push(bindings.name);
+  else if (bindings)
+    for (const item of bindings.elements)
+      names.push(item.name);
+  return names;
+}
+
+/** Preserve type-only restrictions even when the public name forwards a class or function. */
+function exampleImports(file, name, checker)
+{
+  const imports = new Map();
   for (const statement of file.statements)
   {
-    if (!ts.isImportDeclaration(statement))
+    if (!ts.isImportDeclaration(statement) || !statement.importClause)
+      continue;
+    const specifier = statement.moduleSpecifier.text;
+    const own = specifier === name || specifier.startsWith(name + '/');
+    if (!own && !specifier.startsWith('@opencrane/'))
+      continue;
+    for (const local of importedNames(statement.importClause))
     {
-      if (usesName(statement))
-        return true;
-      continue;
+      const symbol = checker.getSymbolAtLocation(local);
+      if (!symbol || !(symbol.flags & ts.SymbolFlags.Alias))
+        return;
+      const target = checker.getAliasedSymbol(symbol);
+      if (!target.declarations?.length)
+        return;
+      const typeOnly = ts.isTypeOnlyImportOrExportDeclaration(local.parent);
+      if (!typeOnly && (!(target.flags & ts.SymbolFlags.Value) ||
+        checker.getTypeOnlyAliasDeclaration(symbol)))
+        return;
+      const namespace = ts.isNamespaceImport(local.parent);
+      imports.set(symbol, { target, typeOnly, namespace, own });
     }
-    if (!statement.importClause || !publicImport(statement.moduleSpecifier.text, manifest))
-      continue;
-    const { name, namedBindings } = statement.importClause;
-    if (name)
-      names.add(name.text);
-    if (!namedBindings)
-      continue;
-    if (ts.isNamespaceImport(namedBindings))
-      names.add(namedBindings.name.text);
-    else
-      for (const item of namedBindings.elements)
-        names.add(item.name.text);
   }
-  return false;
+  return imports;
+}
+
+/** Check a namespace member against public exports, including a re-exported type. */
+function namespaceMember(node, binding, checker)
+{
+  const access = node.parent;
+  let key;
+  if (ts.isQualifiedName(access))
+    key = access.right;
+  if (ts.isPropertyAccessExpression(access))
+    key = access.name;
+  if (ts.isElementAccessExpression(access))
+    key = access.argumentExpression;
+  if (!key)
+    return binding;
+  for (const member of checker.getExportsOfModule(binding.target))
+  {
+    if (member.name !== key.text)
+      continue;
+    const target = member.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(member) : member;
+    const typeOnly = binding.typeOnly || Boolean(checker.getTypeOnlyAliasDeclaration(member));
+    return { target, typeOnly };
+  }
+}
+
+/** A type-only import can describe the type of a value without calling it. */
+function validReference(node, imported, checker)
+{
+  const binding = imported.namespace ? namespaceMember(node, imported, checker) : imported;
+  if (!binding?.target.declarations?.length)
+    return false;
+  if (ts.isInTypeQuery(node))
+    return Boolean(binding.target.flags & ts.SymbolFlags.Value);
+  if (ts.isPartOfTypeNode(node) || ts.isQualifiedName(node.parent))
+    return Boolean(binding.target.flags & ts.SymbolFlags.Type);
+  return !binding.typeOnly && Boolean(binding.target.flags & ts.SymbolFlags.Value);
+}
+
+/** A type used as a value has no value symbol. Resolve that name in its lexical scope too. */
+function referenceSymbol(node, checker)
+{
+  const parent = node.parent;
+  if (ts.isShorthandPropertyAssignment(parent))
+    return checker.getShorthandAssignmentValueSymbol(parent);
+  if (ts.isPropertyAccessExpression(parent) && parent.name === node)
+    return;
+  if (ts.isQualifiedName(parent) && parent.right === node)
+    return;
+  const meanings = ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Alias;
+  return checker.getSymbolAtLocation(node) ?? checker.resolveName(node.text, node, meanings, false);
+}
+
+/** Reject a broken import and leave unrelated snippets out of the package's usage evidence. */
+function usesLibrary(file, name, checker)
+{
+  if (file.parseDiagnostics.length)
+    return false;
+  const imports = exampleImports(file, name, checker);
+  if (!imports)
+    return false;
+  let used = false;
+
+  /** Check all references, including those after the first valid use. */
+  function invalidReference(node)
+  {
+    if (ts.isImportDeclaration(node))
+      return;
+    if (ts.isIdentifier(node))
+    {
+      const binding = imports.get(referenceSymbol(node, checker));
+      if (binding)
+      {
+        if (binding.own)
+          used = true;
+        if (!validReference(node, binding, checker))
+          return true;
+      }
+    }
+    return ts.forEachChild(node, invalidReference);
+  }
+  if (invalidReference(file))
+    return false;
+  if (used)
+    return true;
 }
 
 /** Inspect fenced JavaScript and TypeScript snippets without running any of them. */
-function hasExample(section, manifest)
+function collectExamples(section, folder, examples)
 {
   const fence = /^ {0,3}(\x60{3,}|~{3,})(?:ts|js|typescript|javascript)[ \t]*\r?\n([\s\S]*?)^ {0,3}\1\s*$/gmu;
+  const paths = [];
   for (const block of section.matchAll(fence))
   {
-    if (usesLibrary(block[2], manifest))
-      return true;
+    const path = folder + '/example-' + paths.length + '.ts';
+    paths.push(path);
+    examples.set(path, block[2]);
   }
-  return false;
+  return paths;
 }
 
 /** A topic heading alone gives the maintainer no contract or verification instructions. */
@@ -243,7 +404,7 @@ function checkLinks(folder, sections, tree, report)
 }
 
 /** Keep distinct failures visible even when another part of the same guide improves. */
-function checkGuide(folder, tree, scripts, findings)
+function checkGuide(folder, tree, scripts, findings, examples)
 {
   const path = folder + '/README.md';
   const content = tree.get(path) ?? '';
@@ -266,10 +427,9 @@ function checkGuide(folder, tree, scripts, findings)
   const run = sections.get('How to run or test it') ?? '';
   if (!canVerify(run, scripts))
     report('verification');
-  const manifest = JSON.parse(tree.get(folder + '/package.json'));
-  if (folder.startsWith('libs/') && !hasExample(run, manifest))
-    report('example');
   checkLinks(folder, sections, tree, report);
+  if (folder.startsWith('libs/'))
+    return collectExamples(run, folder, examples);
 }
 
 /** Inspect workspace manifests rather than assuming a fixed nesting depth. */
@@ -277,10 +437,35 @@ export function inspectGuides(tree)
 {
   const findings = [];
   const scripts = commandScripts(tree);
+  const examples = new Map();
+  const libraries = new Map();
   for (const path of tree.keys())
   {
-    if (path.endsWith('/package.json') && select(path))
-      checkGuide(dirname(path), tree, scripts, findings);
+    if (!path.endsWith('/package.json') || !select(path))
+      continue;
+    const snippets = checkGuide(dirname(path), tree, scripts, findings, examples);
+    if (snippets)
+      libraries.set(path, snippets);
+  }
+  const program = exampleProgram(tree, examples);
+  const checker = program.getTypeChecker();
+  for (const [path, snippets] of libraries)
+  {
+    const manifest = JSON.parse(tree.get(path));
+    let used = false;
+    for (const snippet of snippets)
+    {
+      const valid = usesLibrary(program.getSourceFile(snippet), manifest.name, checker);
+      if (valid === false)
+      {
+        used = false;
+        break;
+      }
+      if (valid)
+        used = true;
+    }
+    if (!used)
+      findings.push({ path: dirname(path) + '/README.md', rule: 'example' });
   }
   return findings;
 }
