@@ -22,6 +22,7 @@ import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
+import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
 
 const silo = 'test';
@@ -183,9 +184,9 @@ async function exerciseLocalTools(badSignature: boolean, staleDatabase = false,
     const canceled = new AbortController();
     canceled.abort();
     const canceledInputs = await trustedHostedImageInputs(fixture.store, silo, registration);
-    const currentAttempt = { silo, serverId, attemptId: 1,
+    const currentAttempt: Attempt = { silo, serverId, attemptId: 1,
       imageDigest: image.imageDigest, platform: 'linux/amd64' };
-    const wrongAttempts = [
+    const wrongAttempts: Attempt[] = [
       { ...currentAttempt, silo: 'other' },
       { ...currentAttempt, attemptId: 2 },
       { ...currentAttempt, imageDigest: 'd'.repeat(64) },

@@ -209,7 +209,7 @@ async function readHostedImageInputs(store: EventStore, silo: string,
     return current.parsed;
   }
   /** Confirm the attempt is still current before reading the image. */
-  async function image(raw: unknown) {
+  async function image(raw: Attempt) {
     try {
       const attempt = attemptSchema.parse(raw);
       requireInput(attempt.imageDigest === imageDigest && attempt.serverId === serverId &&
@@ -226,7 +226,7 @@ async function readHostedImageInputs(store: EventStore, silo: string,
     return { silo, ...current.scanner };
   }
   /** Recheck the attempt and settings before trusting independent evidence. */
-  async function checks(raw: unknown) {
+  async function checks(raw: Attempt) {
     try {
       const attempt = attemptSchema.parse(raw);
       requireInput(attempt.imageDigest === imageDigest && attempt.serverId === serverId &&

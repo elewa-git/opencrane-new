@@ -20,6 +20,8 @@ import { dispatch, provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { createLogger } from '@opencrane/observability';
 import { hostedImageCheckHandler, recoverHostedImageChecks }
   from '@opencrane/tools-catalogue/hosted-image-check';
+import type { Inputs, ScanResult } from '@opencrane/tools-images-contracts/scan';
+import type { Attempt } from '@opencrane/tools-images-contracts/settings/types';
 import { trustedHostedImageInputs } from '../src/dispatcher/hosted-image-inputs.ts';
 import { sharedCertificates } from '../../../libs/event-store/main/test/certificates.ts';
 import { createScannerService } from '../../../infra/clamav/service.mjs';
@@ -276,11 +278,12 @@ async function failedCheckReachesQueuedWriter(failedCheck: 'signature' | 'licenc
     vulnerability.mockResolvedValue({ verdict: 'fail', reasonCode: 'vulnerability_refused',
       receipt });
   }
-  const delivered = vi.fn<(checks: unknown) => void>();
+  type CheckResult = Awaited<ReturnType<Inputs['readIndependentChecks']>>;
+  const delivered = vi.fn<(checks: CheckResult) => void>();
   async function scan(_store: typeof fixture.store, _silo: string, _serverId: string,
-    _attemptId: number, _prepareImage: unknown, _readSettings: unknown,
-    readIndependentChecks: (attempt: unknown) => Promise<unknown>) {
-    const attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
+    _attemptId: number, _prepareImage: Inputs['prepareImage'], _readSettings: Inputs['readSettings'],
+    readIndependentChecks: Inputs['readIndependentChecks']): Promise<ScanResult> {
+    const attempt: Attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
       platform: 'linux/amd64' };
     const checks = await readIndependentChecks(attempt);
     delivered(checks);
@@ -383,7 +386,7 @@ async function grypeReceiptCannotChangeOutcome(caseName: 'unavailable' | 'missin
   }
   try {
     const adapter = await trustedHostedImageInputs(fixture.store, silo, registration);
-    const attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
+    const attempt: Attempt = { silo, serverId, attemptId: 1, imageDigest: digest,
       platform: 'linux/amd64' };
     const checks = await adapter.readIndependentChecks(attempt);
     expect(checks).toBeUndefined();
@@ -626,7 +629,7 @@ async function queuedRealRefusal(refusedCheck: QueuedOutcome) {
         refusedCheck === 'forged-receipt') {
       // Check the adapter too: the writer can independently refuse an invalid receipt.
       const adapter = await trustedHostedImageInputs(fixture.store, silo, registration);
-      const attempt = { silo, serverId, attemptId: 1,
+      const attempt: Attempt = { silo, serverId, attemptId: 1,
         imageDigest: bundle.imageDigest, platform: 'linux/amd64' };
       expect(await adapter.readIndependentChecks(attempt)).toBeUndefined();
     }

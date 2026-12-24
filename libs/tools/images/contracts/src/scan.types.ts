@@ -1,19 +1,59 @@
 /** @file Define how the dispatcher asks the image worker to check a saved attempt. */
-import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { z } from 'zod';
 
-/** Check the registered tool image and report whether the worker saved a result. */
-export type Scan = (store: EventStore, silo: string, serverId: string, attemptId: number,
-  prepareImage: (attempt: unknown, signal?: AbortSignal) => Promise<unknown>,
-  readSettings: () => Promise<unknown>,
-  readIndependentChecks: (attempt: unknown, signal?: AbortSignal) => Promise<unknown>,
-  signal?: AbortSignal) => Promise<{ status: string }>;
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { AppendStatus } from '@opencrane/event-store-receipts';
+import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+
+import type { Attempt, Configuration } from './settings.types.ts';
+
+type ImageChecks = z.output<typeof hostedImageCheckedSchema>['checks'];
+type IndependentChecks = Pick<ImageChecks, 'signature' | 'licence' | 'vulnerability'>;
+type ScannerSettings = Configuration['scanner'] & Pick<Configuration, 'silo'>;
+
+type ImageLayer = {
+  bytes: Buffer;
+  digest: string;
+  mediaType: string;
+  diffId: string | undefined;
+};
+
+type PreparedImage = Attempt & {
+  manifest: Buffer;
+  config: Buffer;
+  layers: ImageLayer[];
+};
 
 /** Supply trusted files and check settings for one verified attempt. */
 export type Inputs = {
   /** Load the exact image the registration or retry identifies. */
-  prepareImage: Parameters<Scan>[4];
+  prepareImage: (attempt: Attempt, signal?: AbortSignal) => Promise<PreparedImage>;
   /** Supply the scanner configuration for this installation. */
-  readSettings: Parameters<Scan>[5];
-  /** Verify the publisher, licences and vulnerability evidence for the same image. */
-  readIndependentChecks: Parameters<Scan>[6];
+  readSettings: () => Promise<ScannerSettings>;
+  /** Return evidence for all three checks or no result if a check was unavailable. */
+  readIndependentChecks: (attempt: Attempt, signal?: AbortSignal) =>
+    Promise<IndependentChecks | undefined>;
 };
+
+// Keep the order required by the JavaScript worker, which receives the callbacks individually.
+type ScanReaders = [
+  prepareImage: Inputs['prepareImage'],
+  readSettings: Inputs['readSettings'],
+  readIndependentChecks: Inputs['readIndependentChecks'],
+  signal?: AbortSignal,
+];
+
+/** Indicate whether the worker recorded a decision for this attempt. */
+export type ScanResult = {
+  /** Only an appended result lets the handler finish the job. */
+  status: typeof AppendStatus.Appended | typeof AppendStatus.Unavailable;
+};
+
+/** Check the registered tool image and report whether the worker saved a result. */
+export type Scan = (
+  store: EventStore,
+  silo: string,
+  serverId: string,
+  attemptId: number,
+  ...readers: ScanReaders
+) => Promise<ScanResult>;
