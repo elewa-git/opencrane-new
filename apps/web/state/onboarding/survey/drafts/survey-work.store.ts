@@ -9,7 +9,7 @@ import {
   sameGroupIds,
   sameWorkAnswers,
 } from '../survey-work';
-import { WorkDecision, type GroupRow, type WorkCheck } from '../survey.types';
+import { GroupStatus, SurveyStep, WorkDecision, type GroupRow, type WorkCheck } from '../survey.types';
 
 /** Let only the latest group list update the draft, while honouring any access refusal. */
 export class SurveyWorkStore
@@ -20,7 +20,7 @@ export class SurveyWorkStore
   private readonly errorValue = signal('');
   private readonly confirmationValue = signal(false);
   private readonly groupsValue = signal<GroupRow[]>([]);
-  private readonly groupsStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
+  private readonly groupsStateValue = signal<GroupStatus>(GroupStatus.Loading);
   private readonly hasMoreGroupsValue = signal(false);
 
   /** Hold the editable description of the member’s work. */
@@ -76,7 +76,7 @@ export class SurveyWorkStore
   {
     this.groupRead += 1;
     const read = this.groupRead;
-    this.groupsStateValue.set('loading');
+    this.groupsStateValue.set(GroupStatus.Loading);
     this.groupsValue.set([]);
     this.hasMoreGroupsValue.set(false);
     this.confirmationValue.set(false);
@@ -84,19 +84,19 @@ export class SurveyWorkStore
     if (request.signal.aborted)
       return;
     // A refused protected read clears answers even after the person leaves this step.
-    if (result.kind === 'refused') {
+    if (result.kind === GroupStatus.Refused) {
       refused(result.status);
       return;
     }
     if (read !== this.groupRead)
       return;
-    if (result.kind === 'failed') {
-      this.groupsStateValue.set('failed');
+    if (result.kind === GroupStatus.Failed) {
+      this.groupsStateValue.set(GroupStatus.Failed);
       return;
     }
     this.groupsValue.set(result.rows);
     this.hasMoreGroupsValue.set(result.hasMore);
-    this.groupsStateValue.set('ready');
+    this.groupsStateValue.set(GroupStatus.Ready);
   }
 
   /** Discard any earlier confirmation when the work description changes. */
@@ -110,7 +110,7 @@ export class SurveyWorkStore
   /** Compare group membership once both current and saved groups are known. */
   private compareGroups(): boolean
   {
-    if (this.groupsState() !== 'ready')
+    if (this.groupsState() !== GroupStatus.Ready)
       return false;
     const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
     if (!saved.success)
@@ -123,7 +123,7 @@ export class SurveyWorkStore
   /** Confirm changes that replace saved groups or clear later answers. */
   checkedAnswers(): WorkCheck
   {
-    if (this.groupsState() !== 'ready')
+    if (this.groupsState() !== GroupStatus.Ready)
       return { state: WorkDecision.Wait };
     const description = checkedWorkDescription(this.description());
     if (description === null) {
@@ -133,7 +133,7 @@ export class SurveyWorkStore
     }
     const rows = this.groups();
     const groupIds = rows.map(groupIdFromRow);
-    const answers: WorkAnswers = { step: 2, workDescription: description, groupIds };
+    const answers: WorkAnswers = { step: SurveyStep.Work, workDescription: description, groupIds };
     const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
     if (saved.success && sameWorkAnswers(saved.data, answers)) {
       return { state: WorkDecision.Unchanged };

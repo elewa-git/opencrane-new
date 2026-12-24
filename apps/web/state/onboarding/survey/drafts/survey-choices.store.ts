@@ -1,7 +1,11 @@
 /** @file Hold writing preferences and tasks until the member confirms them. */
 import { signal } from '@angular/core';
 import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnswers } from '@opencrane/protocol';
+import { emptyDraft } from '../../onboarding.types';
+import { ReplyLength, SurveyStep, SurveyTone } from '../survey.types';
 import { checkedWorkDescription } from '../survey-work';
+
+const taskLimit = 16;
 
 /** Compare all writing preferences before deciding whether to save again. */
 export function sameStyleAnswers(saved: StyleAnswers, current: StyleAnswers): boolean
@@ -26,8 +30,8 @@ export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boole
 export class SurveyChoicesStore
 {
   private readonly laterAnswersConfirmationValue = signal(false);
-  private readonly toneValue = signal<StyleAnswers['tone']>('direct');
-  private readonly lengthValue = signal<StyleAnswers['length']>('brief');
+  private readonly toneValue = signal<StyleAnswers['tone']>(SurveyTone.Direct);
+  private readonly lengthValue = signal<StyleAnswers['length']>(ReplyLength.Brief);
   private readonly citationsValue = signal(true);
   private readonly tasksValue = signal<TaskAnswers['tasks']>([]);
   private readonly ownTaskValue = signal('');
@@ -55,12 +59,12 @@ export class SurveyChoicesStore
   restore(steps: Pick<Progress['survey']['steps'][number], 'answers'>[]): void
   {
     const style = savedStyle.safeParse(steps[2]?.answers);
-    this.toneValue.set(style.success ? style.data.tone : 'direct');
-    this.lengthValue.set(style.success ? style.data.length : 'brief');
+    this.toneValue.set(style.success ? style.data.tone : SurveyTone.Direct);
+    this.lengthValue.set(style.success ? style.data.length : ReplyLength.Brief);
     this.citationsValue.set(style.success ? style.data.citations : true);
     const tasks = savedTasks.safeParse(steps[3]?.answers);
     this.tasksValue.set(tasks.success ? tasks.data.tasks : []);
-    this.ownTaskValue.set(tasks.success ? tasks.data.ownTask ?? '' : '');
+    this.ownTaskValue.set(tasks.success ? tasks.data.ownTask ?? emptyDraft : emptyDraft);
     this.editingCompletedTasksValue.set(false);
   }
 
@@ -126,7 +130,7 @@ export class SurveyChoicesStore
       this.tasksValue.set(Array.from(remaining));
       return;
     }
-    if (selected.length >= 16)
+    if (selected.length >= taskLimit)
       return;
     this.tasksValue.set([...selected, task]);
   }
@@ -141,7 +145,7 @@ export class SurveyChoicesStore
   /** Collect the current writing preferences for the third survey answer. */
   styleAnswers(): StyleAnswers
   {
-    return { step: 3, tone: this.tone(), length: this.length(), citations: this.citations() };
+    return { step: SurveyStep.Style, tone: this.tone(), length: this.length(), citations: this.citations() };
   }
 
   /** Apply the work text limits to an optional custom task before saving. */
@@ -154,6 +158,6 @@ export class SurveyChoicesStore
       this.ownTaskErrorValue.set('Use up to 4,096 UTF-8 bytes. Tabs and new lines are allowed.');
       return null;
     }
-    return { step: 4, tasks: this.tasks(), ownTask };
+    return { step: SurveyStep.Tasks, tasks: this.tasks(), ownTask };
   }
 }

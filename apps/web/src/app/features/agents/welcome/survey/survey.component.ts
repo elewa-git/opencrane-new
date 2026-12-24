@@ -6,6 +6,18 @@ import {
 import { NAVIGATE } from '../../../../core/navigate';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { SurveyStore } from '../../../../../../state/onboarding/survey/survey.store';
+import {
+  GroupStatus, ReplyLength, SuggestedTask, SurveyNotice, SurveyState, SurveyStep, SurveyTone,
+} from '../../../../../../state/onboarding/survey/survey.types';
+
+const ChoiceKey = {
+  Select: ' ',
+  LegacySelect: 'Spacebar',
+  Next: 'ArrowRight',
+  Down: 'ArrowDown',
+  Previous: 'ArrowLeft',
+  Up: 'ArrowUp',
+} as const;
 
 /** Give each survey visit a fresh draft and move focus as the member changes steps. */
 @Component({
@@ -17,6 +29,13 @@ import { SurveyStore } from '../../../../../../state/onboarding/survey/survey.st
 })
 export class SurveyComponent implements OnDestroy
 {
+  protected readonly GroupStatus = GroupStatus;
+  protected readonly ReplyLength = ReplyLength;
+  protected readonly SuggestedTask = SuggestedTask;
+  protected readonly SurveyNotice = SurveyNotice;
+  protected readonly SurveyState = SurveyState;
+  protected readonly SurveyStep = SurveyStep;
+  protected readonly SurveyTone = SurveyTone;
   private readonly stepHeading = viewChild<ElementRef<HTMLHeadingElement>>('stepHeading');
   protected readonly survey = new SurveyStore(inject(NAVIGATE), this.focusHeading.bind(this));
 
@@ -81,15 +100,15 @@ export class SurveyComponent implements OnDestroy
     const current = event.currentTarget;
     if (!(current instanceof HTMLElement))
       return;
-    if (event.key === ' ' || event.key === 'Spacebar') {
+    if (event.key === ChoiceKey.Select || event.key === ChoiceKey.LegacySelect) {
       event.preventDefault();
       current.click();
       return;
     }
     let movement = 0;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown')
+    if (event.key === ChoiceKey.Next || event.key === ChoiceKey.Down)
       movement = 1;
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp')
+    if (event.key === ChoiceKey.Previous || event.key === ChoiceKey.Up)
       movement = -1;
     if (movement === 0)
       return;

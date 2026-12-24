@@ -6,22 +6,28 @@ import {
 } from '@opencrane/protocol';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
+import { emptyDraft } from '../onboarding.types';
+import { ProgressKind } from '../progress/onboarding-progress.types';
+import { SetupAction } from '../requests/onboarding-command.types';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
 import { SurveyChoicesStore, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
 import { SurveyNameStore } from './drafts/survey-name.store';
 import { SurveyWorkStore } from './drafts/survey-work.store';
-import { WorkDecision, type SurveyState } from './survey.types';
+import { SaveSubject, SurveyState, SurveyStep, WorkDecision } from './survey.types';
+
+const confirmedSave = 'confirmed';
+const awaitingReview = 'review';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore
 {
   private readonly navigate: Navigate;
   private readonly focusHeading: () => void;
-  private readonly stateValue = signal<SurveyState>('loading');
+  private readonly stateValue = signal<SurveyState>(SurveyState.Loading);
   private readonly onboarding = new OnboardingProgressStore(progressSchema);
-  private readonly currentStepValue = signal(1);
+  private readonly currentStepValue = signal<number>(SurveyStep.Name);
   /** Keep the member’s chosen name separate from account suggestions. */
   readonly nameDraft = new SurveyNameStore();
   /** Keep the description and the current membership check in the same draft. */
@@ -76,7 +82,7 @@ export class SurveyStore
   private async load(): Promise<void>
   {
     await this.readProgress(false);
-    if (this.state() !== 'ready' || this.identityLoaded)
+    if (this.state() !== SurveyState.Ready || this.identityLoaded)
       return;
     this.identityLoaded = true;
     await this.readIdentity();
@@ -112,24 +118,24 @@ export class SurveyStore
       return;
     if (!identity.authenticated) {
       this.clearAccess();
-      this.stateValue.set('signed_out');
+      this.stateValue.set(SurveyState.SignedOut);
       return;
     }
     if (this.progress()?.survey.steps.length)
       return;
-    this.nameDraft.prefill(identity.user?.name ?? '');
+    this.nameDraft.prefill(identity.user?.name ?? emptyDraft);
   }
 
   /** Load confirmed steps and keep local edits when checking for a conflict. */
   private async readProgress(keepDraft: boolean): Promise<void>
   {
-    this.stateValue.set('loading');
+    this.stateValue.set(SurveyState.Loading);
     const request = this.request;
     try {
       const reply = await this.onboarding.refresh(request.signal);
-      if (request.signal.aborted || request !== this.request || reply.kind === 'cancelled')
+      if (request.signal.aborted || request !== this.request || reply.kind === ProgressKind.Cancelled)
         return;
-      if (reply.kind === 'refused') {
+      if (reply.kind === ProgressKind.Refused) {
         this.refuseRead(reply.status);
         return;
       }
@@ -137,14 +143,14 @@ export class SurveyStore
       this.draftWithoutProgress = false;
       if (!keepDraft) {
         this.restoreConfirmedAnswers(parsed);
-        this.openStep(parsed.survey.nextStep ?? 4);
+        this.openStep(parsed.survey.nextStep ?? SurveyStep.Tasks);
       }
-      this.stateValue.set('ready');
+      this.stateValue.set(SurveyState.Ready);
       this.announcementValue.set('Your survey progress is ready.');
     } catch {
       if (request.signal.aborted || request !== this.request)
         return;
-      this.stateValue.set('read_failed');
+      this.stateValue.set(SurveyState.ReadFailed);
       this.announcementValue.set("Couldn't load your survey progress.");
     }
   }
@@ -154,12 +160,12 @@ export class SurveyStore
   {
     if (status === 401) {
       this.clearAccess();
-      this.stateValue.set('signed_out');
+      this.stateValue.set(SurveyState.SignedOut);
     }
     else if (status === 403)
       this.clearAccess();
     else
-      this.stateValue.set('read_failed');
+      this.stateValue.set(SurveyState.ReadFailed);
   }
 
   /** Fill each draft from the same set of saved answers. */
@@ -180,7 +186,7 @@ export class SurveyStore
     this.work.clear();
     this.choices.clear();
     this.pendingCommand = null;
-    this.stateValue.set('refused');
+    this.stateValue.set(SurveyState.Refused);
     this.announcementValue.set('Access changed. Your survey details were cleared.');
   }
 
@@ -191,7 +197,7 @@ export class SurveyStore
     this.work.resetStep();
     this.choices.resetStep();
     this.nameDraft.resetErrors();
-    if (step === 2)
+    if (step === SurveyStep.Work)
       this.tryGroupsAgain();
     setTimeout(this.focusHeading.bind(this), 0);
   }
@@ -199,7 +205,7 @@ export class SurveyStore
   /** Request a fresh group list without losing the work description. */
   tryGroupsAgain(): void
   {
-    if (this.currentStep() !== 2)
+    if (this.currentStep() !== SurveyStep.Work)
       return;
     const refused = this.refuseRead.bind(this);
     void this.work.loadGroups(this.request, refused);
@@ -216,11 +222,11 @@ export class SurveyStore
   private currentStepLabel(): string
   {
     const step = this.currentStep();
-    if (step === 1)
+    if (step === SurveyStep.Name)
       return 'Name';
-    if (step === 2)
+    if (step === SurveyStep.Work)
       return 'Your work';
-    if (step === 3)
+    if (step === SurveyStep.Style)
       return 'Style';
     return 'Tasks';
   }
@@ -237,23 +243,29 @@ export class SurveyStore
     }) + ' UTC';
   }
 
+  /** Show the review link only after a confirmed survey and outside the task editor. */
+  canReview(): boolean
+  {
+    return this.progress()?.state === awaitingReview && !this.choices.editingCompletedTasks();
+  }
+
   /** Reopen the final answer after the survey has reached review. */
   editTasks(): void
   {
     this.choices.editTasks();
-    this.openStep(4);
+    this.openStep(SurveyStep.Tasks);
   }
 
   /** Check the active step and recover existing progress before saving a new name. */
   async continue(): Promise<void>
   {
-    if (this.state() !== 'ready')
+    if (this.state() !== SurveyState.Ready)
       return;
-    if (this.currentStep() === 2) {
+    if (this.currentStep() === SurveyStep.Work) {
       await this.continueWork();
       return;
     }
-    if (this.currentStep() > 2) {
+    if (this.currentStep() > SurveyStep.Work) {
       await this.continueChoiceStep();
       return;
     }
@@ -263,10 +275,10 @@ export class SurveyStore
     }
     if (!this.progress() || this.draftWithoutProgress) {
       await this.readProgress(true);
-      if (this.state() !== 'ready')
+      if (this.state() !== SurveyState.Ready)
         return;
       if (this.progress()?.survey.steps.length) {
-        this.stateValue.set('recovered');
+        this.stateValue.set(SurveyState.Recovered);
         this.announcementValue.set('Saved survey progress was found. Choose how to continue.');
         return;
       }
@@ -274,10 +286,10 @@ export class SurveyStore
     const saved = savedName.safeParse(this.progress()?.survey.steps[0]?.answers);
     if (saved.success && saved.data.preferredName === answers.preferredName &&
         saved.data.pronouns === answers.pronouns) {
-      this.openStep(2);
+      this.openStep(SurveyStep.Work);
       return;
     }
-    await this.submit({ operation: 'save_step', answers });
+    await this.submit({ operation: SetupAction.SaveAnswer, answers });
   }
 
   /** Submit one step even if the save immediately opens the next one. */
@@ -285,11 +297,11 @@ export class SurveyStore
   {
     // Keep this submission on one step even when the confirmed save opens the next one.
     const step = this.currentStep();
-    if (step === 3) {
+    if (step === SurveyStep.Style) {
       await this.continueStyle();
       return;
     }
-    if (step === 4)
+    if (step === SurveyStep.Tasks)
       await this.continueTasks();
   }
 
@@ -301,11 +313,11 @@ export class SurveyStore
       return;
     if (checked.state === WorkDecision.Unchanged)
     {
-      this.openStep(3);
+      this.openStep(SurveyStep.Style);
       return;
     }
     const answers = checked.answers;
-    await this.submit({ operation: 'save_step', answers });
+    await this.submit({ operation: SetupAction.SaveAnswer, answers });
   }
 
   /** Ask before a changed writing style clears an existing task answer. */
@@ -314,7 +326,7 @@ export class SurveyStore
     const answers = this.choices.styleAnswers();
     const saved = savedStyle.safeParse(this.progress()?.survey.steps[2]?.answers);
     if (saved.success && sameStyleAnswers(saved.data, answers)) {
-      this.openStep(4);
+      this.openStep(SurveyStep.Tasks);
       return;
     }
     if (saved.success && (this.progress()?.survey.steps.length ?? 0) > 3 &&
@@ -322,7 +334,7 @@ export class SurveyStore
       this.choices.askToReplaceLaterAnswers();
       return;
     }
-    await this.submit({ operation: 'save_step', answers });
+    await this.submit({ operation: SetupAction.SaveAnswer, answers });
   }
 
   /** Return to review without a new save when the chosen tasks are unchanged. */
@@ -337,17 +349,22 @@ export class SurveyStore
       this.choices.finishEditingTasks();
       return;
     }
-    await this.submit({ operation: 'save_step', answers });
+    await this.submit({ operation: SetupAction.SaveAnswer, answers });
+  }
+
+  /** Let the button and its action use the same confirmed permission to skip. */
+  canSkip(): boolean
+  {
+    const allowedActions = this.progress()?.allowedActions;
+    return this.state() === SurveyState.Ready && !!allowedActions?.includes(SetupAction.Skip);
   }
 
   /** Allow a skip only when the latest progress explicitly offers it. */
   async skip(): Promise<void>
   {
-    const allowedActions = this.progress()?.allowedActions;
-    if (this.state() !== 'ready' || !allowedActions?.includes('skip')) {
+    if (!this.canSkip())
       return;
-    }
-    await this.submit({ operation: 'skip' });
+    await this.submit({ operation: SetupAction.Skip });
   }
 
   /** Keep the command ID and survey position together for a later status check. */
@@ -366,7 +383,7 @@ export class SurveyStore
   /** Send the choice once and keep its command id if the reply is lost. */
   private async postSurvey(command: SurveyCommand): Promise<void>
   {
-    this.stateValue.set('saving');
+    this.stateValue.set(SurveyState.Saving);
     const request = this.request;
     try {
       const response = await postOnboardingCommand(command, request.signal);
@@ -381,14 +398,14 @@ export class SurveyStore
         const unconfirmed = await readOnboardingReply(response, unknownSurveyStatusSchema);
         if (request.signal.aborted || request !== this.request)
           return;
-        this.stateValue.set(unconfirmed ? 'unknown' : 'unavailable');
+        this.stateValue.set(unconfirmed ? SurveyState.Unconfirmed : SurveyState.Unavailable);
         return;
       }
       this.handleWriteRefusal(response.status);
     } catch {
       if (request.signal.aborted || request !== this.request)
         return;
-      this.stateValue.set('unknown');
+      this.stateValue.set(SurveyState.Unconfirmed);
     }
   }
 
@@ -397,25 +414,25 @@ export class SurveyStore
   {
     if (status === 401) {
       this.clearAccess();
-      this.stateValue.set('signed_out');
+      this.stateValue.set(SurveyState.SignedOut);
     }
     else if (status === 403)
       this.clearAccess();
     else if (status === 409)
       void this.reviewConflict();
     else if (status === 425)
-      this.stateValue.set('access_applying');
+      this.stateValue.set(SurveyState.Applying);
     else
-      this.stateValue.set('failed');
+      this.stateValue.set(SurveyState.Failed);
   }
 
   /** Distinguish a survey answer from a skip choice in the status message. */
-  saveSubject(): 'answer' | 'choice'
+  saveSubject(): SaveSubject
   {
-    if (this.pendingCommand?.operation === 'save_step') {
-      return 'answer';
+    if (this.pendingCommand?.operation === SetupAction.SaveAnswer) {
+      return SaveSubject.Answer;
     }
-    return 'choice';
+    return SaveSubject.Choice;
   }
 
   /** Read the complete receipt before opening another step or leaving the page. */
@@ -424,16 +441,16 @@ export class SurveyStore
     const receipt = surveyReceiptSchema.parse(await response.json());
     if (request.signal.aborted || request !== this.request)
       return;
-    if (receipt.status !== 'confirmed') {
-      this.stateValue.set('unknown');
+    if (receipt.status !== confirmedSave) {
+      this.stateValue.set(SurveyState.Unconfirmed);
       return;
     }
-    if (this.pendingCommand?.operation === 'skip') {
+    if (this.pendingCommand?.operation === SetupAction.Skip) {
       this.navigate('/workspace');
       return;
     }
     await this.readProgress(false);
-    if (this.state() === 'ready') {
+    if (this.state() === SurveyState.Ready) {
       this.pendingCommand = null;
     }
   }
@@ -442,22 +459,22 @@ export class SurveyStore
   private async reviewConflict(): Promise<void>
   {
     await this.readProgress(true);
-    if (this.state() !== 'ready')
+    if (this.state() !== SurveyState.Ready)
       return;
     if (this.progress()?.survey.nextStep === 1) {
-      this.openStep(1);
+      this.openStep(SurveyStep.Name);
     }
-    this.stateValue.set('conflict');
+    this.stateValue.set(SurveyState.Conflict);
   }
 
   /** Recover an uncertain result without repeating the save or skip command. */
   async checkStatus(): Promise<void>
   {
     const command = this.pendingCommand;
-    if (this.state() !== 'unknown' || !command) {
+    if (this.state() !== SurveyState.Unconfirmed || !command) {
       return;
     }
-    this.stateValue.set('saving');
+    this.stateValue.set(SurveyState.Saving);
     const request = this.request;
     try {
       const response = await fetch(`/api/personal/changes/${command.commandId}`, {
@@ -467,17 +484,17 @@ export class SurveyStore
         return;
       if (response.status === 401) {
         this.clearAccess();
-        this.stateValue.set('signed_out');
+        this.stateValue.set(SurveyState.SignedOut);
       }
       else if (response.status === 403)
         this.clearAccess();
       else if (!response.ok)
-        this.stateValue.set('unknown');
+        this.stateValue.set(SurveyState.Unconfirmed);
       else
         await this.confirmSave(response, request);
     } catch {
       if (!request.signal.aborted)
-        this.stateValue.set('unknown');
+        this.stateValue.set(SurveyState.Unconfirmed);
     }
   }
 
@@ -485,14 +502,14 @@ export class SurveyStore
   retry(): void
   {
     this.pendingCommand = null;
-    this.stateValue.set('ready');
+    this.stateValue.set(SurveyState.Ready);
   }
 
   /** Reopen the current step so the person can check a conflicting edit. */
   review(): void
   {
     this.pendingCommand = null;
-    this.stateValue.set('ready');
+    this.stateValue.set(SurveyState.Ready);
     this.openStep(this.currentStep());
   }
 
@@ -500,8 +517,8 @@ export class SurveyStore
   startAgain(): void
   {
     this.draftWithoutProgress = true;
-    this.stateValue.set('ready');
-    this.openStep(1);
+    this.stateValue.set(SurveyState.Ready);
+    this.openStep(SurveyStep.Name);
   }
 
   /** Repeat the progress check after a failed read. */
@@ -523,26 +540,26 @@ export class SurveyStore
   keepSavedProgress(): void
   {
     const progress = this.progress();
-    if (this.state() !== 'recovered' || !progress)
+    if (this.state() !== SurveyState.Recovered || !progress)
       return;
     this.restoreConfirmedAnswers(progress);
-    this.openStep(progress.survey.nextStep ?? 4);
-    this.stateValue.set('ready');
+    this.openStep(progress.survey.nextStep ?? SurveyStep.Tasks);
+    this.stateValue.set(SurveyState.Ready);
   }
 
   /** Return to the first draft so the person can compare it with the saved name. */
   editRecoveredStep(): void
   {
-    if (this.state() !== 'recovered')
+    if (this.state() !== SurveyState.Recovered)
       return;
-    this.stateValue.set('ready');
-    this.openStep(1);
+    this.stateValue.set(SurveyState.Ready);
+    this.openStep(SurveyStep.Name);
   }
 
   /** Reopen the previous step without saving any edits. */
   back(): void
   {
-    if (this.currentStep() > 1)
+    if (this.currentStep() > SurveyStep.Name)
       this.openStep(this.currentStep() - 1);
   }
 }

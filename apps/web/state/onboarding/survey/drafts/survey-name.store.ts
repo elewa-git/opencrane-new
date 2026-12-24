@@ -2,6 +2,12 @@
 import { signal } from '@angular/core';
 import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
 
+import { emptyDraft } from '../../onboarding.types';
+import { SurveyStep } from '../survey.types';
+
+const maximumNameLength = 200;
+const maximumPronounLength = 100;
+
 /** Reject ASCII control characters in either single-line answer. */
 function hasForbiddenControl(value: string): boolean
 {
@@ -39,7 +45,7 @@ export class SurveyNameStore
     if (!saved.success)
       return;
     this.nameValue.set(saved.data.preferredName);
-    this.pronounsValue.set(saved.data.pronouns ?? '');
+    this.pronounsValue.set(saved.data.pronouns ?? emptyDraft);
   }
 
   /** Keep typed edits when the account name arrives late. */
@@ -96,14 +102,14 @@ export class SurveyNameStore
     const preferredName = typedName.trim();
     const pronouns = typedPronouns.trim();
     this.resetErrors();
-    if (!preferredName || preferredName.length > 200 || hasForbiddenControl(preferredName)) {
+    if (!preferredName || preferredName.length > maximumNameLength || hasForbiddenControl(preferredName)) {
       this.nameErrorValue.set('Enter a name of up to 200 characters without control characters.');
     }
-    if (pronouns.length > 100 || hasForbiddenControl(pronouns)) {
+    if (pronouns.length > maximumPronounLength || hasForbiddenControl(pronouns)) {
       this.pronounsErrorValue.set('Use up to 100 characters without control characters.');
     }
     if (this.nameError() || this.pronounsError())
       return null;
-    return { step: 1, preferredName, pronouns: pronouns || null };
+    return { step: SurveyStep.Name, preferredName, pronouns: pronouns || null };
   }
 }
