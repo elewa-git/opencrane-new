@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthConfig } from '@opencrane/auth';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
+import type { GroupOptions as MembershipOptions } from '@opencrane/people';
 import { toolAccessExplanationSchema, type MemberAccessRow } from '@opencrane/protocol';
 import { z } from 'zod';
 import { integrationFailureSchema } from './integration-failure.ts';
@@ -69,7 +70,7 @@ export function registerToolExplanation(app: FastifyInstance, config: AuthConfig
 }
 
 /** Require an active admin to read another member’s permissions. */
-async function explanationViewerIsAdmin(options: GroupOptions, viewerId: string,
+async function explanationViewerIsAdmin(options: MembershipOptions, viewerId: string,
   requesterId: string)
 {
   const membership = await currentMembership(options.store, options.silo, viewerId);
@@ -101,7 +102,7 @@ function requireServerViewer(admin: boolean,
 }
 
 /** Check the requester and assistant before showing saved grants or tool rules. */
-async function loadExplanation(options: GroupOptions, serverId: string,
+async function loadExplanation(options: MembershipOptions, serverId: string,
   selection: ExplanationTarget, admin: boolean)
 {
   const deadline = performance.now() + 10_000;
