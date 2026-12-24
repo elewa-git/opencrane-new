@@ -12,19 +12,23 @@ import { routine } from '../../../../../libs/authz/main/test/routine-fixture.ts'
 import { admitRoutineActivation, readRoutineActivation } from '../../../src/routine-activation.ts';
 import { nats, preparedComputer, advanceWorkerTime, loseWorker, worker } from './sender-fixture.ts';
 
-export function admit() {
+export function admit()
+{
   return admitRoutineActivation(nats.store, worker(), input, selection, 'sender-attempt');
 }
 
-export function inspect(senderAttemptId = 'sender-attempt') {
+export function inspect(senderAttemptId = 'sender-attempt')
+{
   return inspectRoutineSender(nats.store, worker(), input, selection, senderAttemptId);
 }
 
-export function savedActivation() {
+export function savedActivation()
+{
   return readRoutineActivation(nats.store, worker(), input, selection, 'sender-attempt');
 }
 
-export async function changes(kind: string) {
+export async function changes(kind: string)
+{
   if (kind === 'expiry') {
     advanceWorkerTime(60_000);
   } else if (kind === 'worker') {
@@ -44,11 +48,14 @@ export async function changes(kind: string) {
   }
 }
 
-export function sender(enabled = true, replay = false) {
-  function confirmCompany() {
+export function sender(enabled = true, replay = false)
+{
+  function confirmCompany()
+  {
     return Promise.resolve();
   }
-  function confirmCredentialUse(_authorisedVersion: string) {
+  function confirmCredentialUse(_authorisedVersion: string)
+  {
     return Promise.resolve('1');
   }
   const options = { enabled, replay, confirmCompany,
@@ -58,20 +65,24 @@ export function sender(enabled = true, replay = false) {
     'sender-attempt');
 }
 
-export async function savedStarts() {
+export async function savedStarts()
+{
   const rows = await history(nats.store, 'computer-sales-assistant', 'test');
-  function started(row: typeof rows[number]) {
+  function started(row: typeof rows[number])
+  {
     return row.event.type === 'computer.turn_started';
   }
   return rows.filter(started);
 }
 
-export function advanceWake() {
+export function advanceWake()
+{
   advanceWorkerTime(14_000);
   advanceRoutineFixtureClock(14_000);
 }
 
-export async function startRunning() {
+export async function startRunning()
+{
   expect(await sendWithFixtureTime(sender, preparedComputer.wake)).toEqual({ status: 'sent' });
   await until(preparedComputer.executed);
   return preparedComputer.wake();

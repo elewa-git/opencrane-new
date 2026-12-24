@@ -68,27 +68,33 @@ export function onProjection(callback: () => void)
   afterProjection = callback;
 }
 
-function clock() {
+function clock()
+{
   return now;
 }
 
-function checkCurrent() {
+function checkCurrent()
+{
   return Promise.resolve(owned);
 }
 
-export function worker() {
+export function worker()
+{
   return { silo: 'test', binding, workerId: 'routine-worker', checkCurrent, now: clock };
 }
 
-export function forbidden(): never {
+export function forbidden(): never
+{
   throw new Error('private-service-canary');
 }
 
-export function advanceFixtureTime(milliseconds: number) {
+export function advanceFixtureTime(milliseconds: number)
+{
   advanceFixtureClock?.(milliseconds);
 }
 
-export async function apply(events: EventEnvelope[]) {
+export async function apply(events: EventEnvelope[])
+{
   await nats.seed(events);
   const auth = memberAuthorisation(binding, nats.store);
   const db = { query: forbidden };
@@ -97,9 +103,12 @@ export async function apply(events: EventEnvelope[]) {
 
 let afterProjection = projectionComplete;
 
-export function projectionComplete() {}
+export function projectionComplete()
+{
+}
 
-export async function setup() {
+export async function setup()
+{
   nats = await natsFixture();
   fga = await openfga();
   binding = await createStore(fga.apiUrl, 'test');
@@ -147,13 +156,15 @@ export async function setup() {
   Object.assign(selection, preparedSelection);
 }
 
-async function projectPreparedSession() {
+async function projectPreparedSession()
+{
   expect(preparedComputer.nativeStarts).toBe(1);
   const rows = await history(nats.store, `conversation-${conversationId}`, 'test');
   const creation = rows[0]!.event;
   const auth = memberAuthorisation(binding, nats.store);
   await auth.handler.handle(creation, { query: forbidden });
-  async function sessionReady() {
+  async function sessionReady()
+  {
     const receipt = await auth.checkApplied(creation.id);
     const access = await auth.conversation('alice', conversationId, 'post');
     return receipt.allowed && access.allowed;
@@ -162,10 +173,12 @@ async function projectPreparedSession() {
   afterProjection();
 }
 
-async function prepareSenderFixture() {
+async function prepareSenderFixture()
+{
   const fixtureStartedAt = performance.now();
   let elapsedFixtureTime = 0;
-  function advanceClock(milliseconds: number) {
+  function advanceClock(milliseconds: number)
+  {
     elapsedFixtureTime += milliseconds;
   }
   const monotonicClock = vi.spyOn(performance, 'now');
@@ -175,7 +188,8 @@ async function prepareSenderFixture() {
   let stage = 'preparation';
   type SessionArguments = Parameters<typeof prepareSession>;
   type SenderSession = [store: SessionArguments[0], worker: SessionArguments[1], run: typeof input];
-  async function projectSession(...args: SenderSession) {
+  async function projectSession(...args: SenderSession)
+  {
     stage = 'session';
     const result = await prepareSession(...args);
     stage = 'projection';
@@ -201,20 +215,25 @@ async function prepareSenderFixture() {
   }
 }
 
-export async function cleanup() {
+export async function cleanup()
+{
   vi.restoreAllMocks();
   await preparedComputer?.close();
   await fga?.close();
   await nats?.close();
-  if (directory) await rm(directory, { recursive: true, force: true });
+  if (directory)
+    await rm(directory, { recursive: true, force: true });
 }
 
-export async function recordingComputer(computerId = 'computer') {
-  if (computerId === 'computer') return preparedComputer;
+export async function recordingComputer(computerId = 'computer')
+{
+  if (computerId === 'computer')
+    return preparedComputer;
   return startComputer(computerId);
 }
 
-async function startComputer(computerId = 'computer') {
+async function startComputer(computerId = 'computer')
+{
   const server = createServer();
   let starts = 0;
   let sends = 0;
@@ -222,14 +241,16 @@ async function startComputer(computerId = 'computer') {
   const faults = { failRemoval: false, delayStart: false, stallInterrupt: false };
   const startReply = Promise.withResolvers<void>();
   const interruptReply = Promise.withResolvers<void>();
-  function grant(_thread: string, _conversation: string, token: string) {
+  function grant(_thread: string, _conversation: string, token: string)
+  {
     if (!token && faults.failRemoval) {
       faults.failRemoval = false;
       return Promise.reject(new Error('private-cleanup-canary'));
     }
     return Promise.resolve();
   }
-  function credential() {
+  function credential()
+  {
     return { value: 'fixture-bridge', expiresAt: Date.now() + 120_000 };
   }
   const executedThreads: string[] = [];
@@ -237,11 +258,13 @@ async function startComputer(computerId = 'computer') {
   const interruptedThreads: string[] = [];
   const closedThreads: string[] = [];
   let closedSessions = 0;
-  function privateSession() {
+  function privateSession()
+  {
     const lifetime = Promise.withResolvers<void>();
     let threadId: string | undefined;
     let closed = false;
-    function close() {
+    function close()
+    {
       if (!closed) {
         closedSessions++;
         if (threadId) {
@@ -251,7 +274,8 @@ async function startComputer(computerId = 'computer') {
       closed = true;
       lifetime.resolve();
     }
-    async function rpc(method: string, params: { threadId?: string }) {
+    async function rpc(method: string, params: { threadId?: string })
+    {
       if (method === 'thread/start') {
         expect(params).not.toHaveProperty('threadId');
         expect(JSON.stringify(params)).not.toContain('Private routine instructions');
@@ -286,7 +310,8 @@ async function startComputer(computerId = 'computer') {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();
-  if (!address || typeof address === 'string') throw new Error('Fixture unavailable');
+  if (!address || typeof address === 'string')
+    throw new Error('Fixture unavailable');
   const pair = generateKeyPairSync('ec', { namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
     publicKeyEncoding: { type: 'spki', format: 'pem' } });
@@ -297,12 +322,15 @@ async function startComputer(computerId = 'computer') {
     bearer: 'fixture-bridge', url: `ws://127.0.0.1:${address.port}/bridge` };
   const options = { silo: 'test', store: nats.store, binding };
   let link = await connectBridge(options, connection, tokens);
-  function trackFrames() {
+  function trackFrames()
+  {
     const send = link.socket.send.bind(link.socket);
-    function tracked(bytes: string | Buffer | Uint8Array) {
+    function tracked(bytes: string | Buffer | Uint8Array)
+    {
       if (typeof bytes === 'string') {
         const frame = frameSchema.parse(JSON.parse(bytes));
-        if (frame['type'] === 'turn') sends++;
+        if (frame['type'] === 'turn')
+          sends++;
       }
       send(bytes);
     }
@@ -310,10 +338,12 @@ async function startComputer(computerId = 'computer') {
     vi.spyOn<FrameWriter, 'send'>(link.socket, 'send').mockImplementation(tracked);
   }
   trackFrames();
-  function wake() {
+  function wake()
+  {
     return Promise.resolve(link);
   }
-  async function restart() {
+  async function restart()
+  {
     link.socket.terminate();
     await link.settled();
     await channel.close();
@@ -321,14 +351,18 @@ async function startComputer(computerId = 'computer') {
     link = await connectBridge(options, connection, tokens);
     trackFrames();
   }
-  function finish(threadId: string, nativeTurnId = 'recorded-turn') {
-    if (nativeTurnId === 'recorded-turn') runningProcesses.delete(threadId);
+  function finish(threadId: string, nativeTurnId = 'recorded-turn')
+  {
+    if (nativeTurnId === 'recorded-turn')
+      runningProcesses.delete(threadId);
     channel.notification({ method: 'turn/completed', params: {
       threadId, turn: { id: nativeTurnId, status: 'completed' } } });
   }
   let closed = false;
-  async function close() {
-    if (closed) return;
+  async function close()
+  {
+    if (closed)
+      return;
     closed = true;
     startReply.resolve();
     interruptReply.resolve();
@@ -337,19 +371,52 @@ async function startComputer(computerId = 'computer') {
     await link.settled();
     server.close();
   }
-  function executed() {
+  function executed()
+  {
     if (link.socket.readyState === link.socket.CLOSED) {
       throw new Error(`Recording bridge closed: ${link.rejection ?? 'unavailable'}`);
     }
     return starts === 1;
   }
-  return { wake, restart, close, executed, get starts() { return starts; },
-    get sends() { return sends; }, get nativeStarts() { return nativeStarts; },
-    get closedSessions() { return closedSessions; }, executedThreads, interruptedThreads, closedThreads, tokens, faults,
-    runningProcesses, releaseStart: startReply.resolve, finish, get channel() { return channel; } };
+  return {
+    wake,
+    restart,
+    close,
+    executed,
+    get starts()
+    {
+      return starts;
+    },
+    get sends()
+    {
+      return sends;
+    },
+    get nativeStarts()
+    {
+      return nativeStarts;
+    },
+    get closedSessions()
+    {
+      return closedSessions;
+    },
+    executedThreads,
+    interruptedThreads,
+    closedThreads,
+    tokens,
+    faults,
+    runningProcesses,
+    releaseStart: startReply.resolve,
+    finish,
+    get channel()
+    {
+      return channel;
+    }
+  };
 }
 
-export function requireLifecycleLeader() {
-  if (!owned) throw new Error('Worker unavailable');
+export function requireLifecycleLeader()
+{
+  if (!owned)
+    throw new Error('Worker unavailable');
   return Promise.resolve();
 }

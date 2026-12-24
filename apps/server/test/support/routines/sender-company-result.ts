@@ -10,13 +10,15 @@ import { history } from '@opencrane/event-store/event-history';
 import { nats, actor, preparedComputer } from './sender-fixture.ts';
 
 export async function savedCompanySuccess(responseBeforeDecision = false,
-  failure?: 'unknown_response' | 'missing_settlement' | 'unmatched_permit') {
+  failure?: 'unknown_response' | 'missing_settlement' | 'unmatched_permit')
+{
   const root = actor.state.roots[0]!;
   const routineRows = await history(nats.store, 'routine-orders', 'test');
   let state: RoutineState | undefined;
   for (const row of routineRows) state = foldRoutine(state, row.event);
   const run = state?.activeRun;
-  if (!run) throw new Error('Fixture run missing');
+  if (!run)
+    throw new Error('Fixture run missing');
   const requestId = '00000000-0000-4000-8000-000000000106';
   const permitId = 'company-permit';
   const call = { conversationId, turnId, callId: 'company-call',
@@ -72,14 +74,17 @@ export async function savedCompanySuccess(responseBeforeDecision = false,
     resolvedBy: 'alice', evidence: [{ kind: 'provider_receipt', reference: 'receipt',
       digest: '0'.repeat(64), amountCents: 260 }] });
   settlement.principal = { kind: 'human', id: 'alice' };
-  if (failure !== 'missing_settlement') await actor.settle(settlement);
+  if (failure !== 'missing_settlement')
+    await actor.settle(settlement);
   return { requestId, resultReference, reservationId, root };
 }
 
-export async function completedNativeTurn() {
+export async function completedNativeTurn()
+{
   preparedComputer.finish(selection.threadId);
   let closure: Awaited<ReturnType<typeof history>>[number] | undefined;
-  async function savedClosure() {
+  async function savedClosure()
+  {
     const rows = await history(nats.store, 'computer-sales-assistant', 'test');
     closure = rows.find(row => row.event.type === 'computer.turn_closed');
     expect(closure).toBeDefined();

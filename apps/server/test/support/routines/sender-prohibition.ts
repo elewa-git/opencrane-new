@@ -21,7 +21,8 @@ import { nats, binding, preparedComputer, forbidden, apply } from './sender-fixt
 
 export async function saveProhibition(
   kind: 'Stop' | 'Pause' | 'Retire' | 'Access' | 'Denied' | 'Expired' | 'Admin',
-) {
+)
+{
   const request = { routineId: 'orders', changeId: 'orders:bridge-stop',
     expectedPosition: await nats.store.head('routine-orders'),
     expectedDefinitionRevision: 1, expectedScheduleRevision: 1, expectedControlRevision: 1 };
@@ -53,12 +54,15 @@ export async function saveProhibition(
   return command(nats.store, binding, 'alice', request);
 }
 
-export async function pollRoutine() {
+export async function pollRoutine()
+{
   const link = await preparedComputer.wake();
-  function connected() {
+  function connected()
+  {
     return link;
   }
-  function connectionId() {
+  function connectionId()
+  {
     return 1;
   }
   const options = { silo: 'test', store: nats.store, db: undefined! };
@@ -70,11 +74,13 @@ export async function pollRoutine() {
   await Promise.all(processor.pollRoutines(sessions));
 }
 
-export function interruptedOnce() {
+export function interruptedOnce()
+{
   expect(preparedComputer.interruptedThreads).toEqual([selection.threadId]);
 }
 
-export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedComputer.wake>>) {
+export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedComputer.wake>>)
+{
   await apply([joinedMember('bob')]);
 
   const encrypted = ({ utterance: 'Private routine instructions' });
@@ -94,13 +100,15 @@ export async function runningNeighbour(link: Awaited<ReturnType<typeof preparedC
     requesterId: 'bob', assistantId: 'sales-assistant', executionMode: 'restricted',
     text: 'Private routine instructions', token: 'preparing', expiresAt: Date.now() + 60_000 };
   link.socket.send(JSON.stringify(frame));
-  function running() {
+  function running()
+  {
     expect(preparedComputer.starts).toBe(2);
   }
   await vi.waitFor(running, { timeout: 5000 });
 }
 
-export async function expectInterruptedRoutine() {
+export async function expectInterruptedRoutine()
+{
   const rows = await history(nats.store, 'routine-orders', 'test');
   let state: RoutineState | undefined;
   let finishes = 0;
