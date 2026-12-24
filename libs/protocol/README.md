@@ -25,6 +25,8 @@ a suggested display name and the reply to a first-owner claim.
 [Ownership](people/ownership/README.md) checks later appointments and
 step-downs against the saved event fields. [Desktop viewing](computers/viewing/README.md)
 checks a viewing ticket and how long Web may keep showing the picture.
+[Computer inventory](computers/inventory/README.md) describes the list
+an owner or admin can request without opening a desktop.
 [Change history](record/history/README.md) checks filters and the public
 details a member can see for a recorded action.
 

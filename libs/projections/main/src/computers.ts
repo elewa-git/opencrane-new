@@ -1,5 +1,5 @@
 import { getEventDefinition } from '@opencrane/events';
-import type { ComputerRow } from '@opencrane/protocol';
+import type { ComputerRow } from '@opencrane/protocol-computers-inventory';
 import { lifecycleComputerState } from './computer-chat-state.ts';
 import type { EventEnvelope } from '@opencrane/events';
 import type { Query } from './db.ts';

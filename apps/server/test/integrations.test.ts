@@ -32,9 +32,10 @@ import { auditTrail, computers, connectComputers, connectMcpCatalogue, connectMe
   isToolPolicyAvailable, mcpCatalogue, members, pgDb, ProjectionRunner, type Query
 } from '@opencrane/projections';
 import {
-  computersResponseSchema, effectDetailResponseSchema, effectListResponseSchema,
-  integrationsResponseSchema, toolPolicySchema,
+  effectDetailResponseSchema, effectListResponseSchema, integrationsResponseSchema,
+  toolPolicySchema,
 } from '@opencrane/protocol';
+import { computersResponseSchema } from '@opencrane/protocol-computers-inventory';
 import { auditResponseSchema } from '@opencrane/protocol-record-history';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
