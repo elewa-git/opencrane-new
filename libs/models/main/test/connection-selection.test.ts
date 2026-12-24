@@ -23,7 +23,7 @@ import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { confirmCredentialRelease } from '../src/credential-release.ts';
 import { approvalActivity, requireActiveConversationTurn } from '../src/decision-activity.ts';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
-import { data as eventData } from '@opencrane/events';
+import { data as eventData } from '@opencrane/events/envelope';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;

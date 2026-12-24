@@ -2,7 +2,7 @@ import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import type { ServerResponse } from 'node:http';
 import { history } from '@opencrane/event-store';
 import { type BudgetState } from './budgets/state.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 import type { BudgetActor } from './budgets/actor.ts';
 import { CallRetryRefused, RootBudgetRefused, turnRootId } from './budgets/root-budget.ts';
 import { BudgetRefused, requireBudget } from './budgets/budget-refusal.ts';

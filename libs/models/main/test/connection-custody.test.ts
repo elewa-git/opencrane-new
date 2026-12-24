@@ -10,8 +10,12 @@ import { exchangePersonalOAuth } from '@opencrane/tools-accounts/testing/consent
 import { remoteFixture } from './support/remote-mcp.ts';
 import { open } from 'node:fs/promises';
 import { scanConnections } from '@opencrane/tools';
-import { connectionRevokedDataSchema, companyConnectionRefreshedDataSchema,
-  connectionRefreshedDataSchema, parseEventByType } from '@opencrane/events';
+import {
+  connectionRevokedDataSchema,
+  companyConnectionRefreshedDataSchema,
+  connectionRefreshedDataSchema,
+} from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { connectionCustodyFromFile } from '@opencrane/secrets';

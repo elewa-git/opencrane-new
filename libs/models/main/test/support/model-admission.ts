@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { memberAuthorisation, decisionAuthorityFence, readDecisionGrants } from '@opencrane/authz';
 import { EventStore, serverEvent, systemClock, type AppendCommand, type AppendResult,
   type StoredEvent } from '@opencrane/event-store';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { BudgetActor } from '../../src/budgets/actor.ts';
 import { envelope } from '@opencrane/event-store';
 import { grantModelCall } from '../../src/call-retry.ts';

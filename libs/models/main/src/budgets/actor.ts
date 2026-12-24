@@ -7,15 +7,19 @@ import { CeilingReceiptRecovery } from './ceiling-receipt-recovery.ts';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { budgetCallDispatchAdmittedDataSchema,
-  effectResolvedDataSchema, effectUncertainDataSchema,
-  effectObservedDataSchema, providerDispatchedSchema,
-  type EventEnvelope } from '@opencrane/events';
+import {
+  budgetCallDispatchAdmittedDataSchema,
+  effectResolvedDataSchema,
+  effectUncertainDataSchema,
+  effectObservedDataSchema,
+  providerDispatchedSchema,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { emptyBudget, budgetStopId,
   exceededReasons, checkedManagedReservation, settledUnits, type ReportedUsage,
   type BudgetState, type ModelCall, type ModelUsage } from './state.ts';
 import { models } from '../selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 import { history } from '@opencrane/event-store';
 import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRetry,

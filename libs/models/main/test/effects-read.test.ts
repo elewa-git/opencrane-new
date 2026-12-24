@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, type EventEnvelope } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   BudgetActor, listEffects, priceTableId, readEffect, resolveEffect,
 } from '../src/index.ts';

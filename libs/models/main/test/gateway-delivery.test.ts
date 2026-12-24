@@ -11,7 +11,9 @@ import { createLogger } from '@opencrane/observability';
 import { connectProjectionDb, pgDb, ProjectionRunner, mcpCatalogue, readPublication }
   from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { gatewayObservationSchema, getEventDefinition, eventEnvelopeSchema } from '@opencrane/events';
+import { gatewayObservationSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { eventEnvelopeSchema } from '@opencrane/events/envelope';
 import { lostReplyStore, natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';

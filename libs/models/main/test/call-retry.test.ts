@@ -1,6 +1,6 @@
 /** @file Keep a retried call on the original reservation and decision stream. */
 import { OutgoingMessage, ServerResponse } from 'node:http';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest';
 import { readBudget } from '../src/index.ts';
 import { history } from '@opencrane/event-store';

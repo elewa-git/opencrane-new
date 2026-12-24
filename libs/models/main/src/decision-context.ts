@@ -4,9 +4,12 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencrane/authz';
 import {
-  conversationCreatedDataSchema, conversationEventId, messagePostedDataSchema, readEventFields,
+  conversationCreatedDataSchema,
+  conversationEventId,
+  messagePostedDataSchema,
   sessionAssistantSchema,
 } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events/envelope';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { type BudgetActor } from './budgets/actor.ts';

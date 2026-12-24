@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition, parseEventByType } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { budgets, readBudget, totals } from '@opencrane/models';

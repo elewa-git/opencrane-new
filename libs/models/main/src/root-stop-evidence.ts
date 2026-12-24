@@ -1,12 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { parseEventByType, routineActivationSchema, routineControlSchema, routineStopSchema,
-  type EventEnvelope, type RoutineState } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
+import {
+  routineActivationSchema,
+  routineControlSchema,
+  routineStopSchema,
+  type RoutineState,
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
 import { type BudgetState } from './budgets/state.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';
 
 type Root = BudgetState['roots'][number];

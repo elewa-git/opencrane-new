@@ -12,10 +12,14 @@ import type { Db } from '@opencrane/projections';
 import { withConnectionStage } from '@opencrane/secrets';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { connectionCreatedDataSchema, connectionOperationClosedDataSchema,
-  connectionOAuthStartedDataSchema, connectionOAuthExchangeClaimedDataSchema,
+import {
+  connectionCreatedDataSchema,
+  connectionOperationClosedDataSchema,
+  connectionOAuthStartedDataSchema,
+  connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
-  type EventEnvelope } from '@opencrane/events';
+} from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

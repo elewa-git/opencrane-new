@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { parseEventByType } from '@opencrane/events';
+import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { totals } from '../src/budgets/state.ts';
 import { priceTableId } from '../src/selection/pricing.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 async function admitsAndSettles() {
   const setup = await managedFixture();

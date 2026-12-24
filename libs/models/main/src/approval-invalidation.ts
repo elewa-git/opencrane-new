@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { toolApprovalRequestedDataSchema, type EventEnvelope } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { ApprovalCard } from '@opencrane/protocol';
 import { approvalGrantRevoked, approvalPolicyChange, approvalTakenOver }

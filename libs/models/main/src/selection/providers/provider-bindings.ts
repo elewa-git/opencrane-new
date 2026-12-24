@@ -2,9 +2,13 @@ import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';
 import { registerHandler } from '@opencrane/handlers';
 import {
-  assistantCreatedDataSchema, providerBindingSchema, providerRetiredSchema, providerIdSchema,
-  providerModelIdSchema, type EventEnvelope,
+  assistantCreatedDataSchema,
+  providerBindingSchema,
+  providerRetiredSchema,
+  providerIdSchema,
+  providerModelIdSchema,
 } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, retirementBinding, type ProviderState, type Query } from '@opencrane/projections';

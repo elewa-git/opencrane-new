@@ -3,8 +3,10 @@ import { replayBudgets } from '../src/budgets/accounting/accounting.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { foldRoutine, getEventDefinition, routineDefinitionSchema, parseEventByType,
-  type EventEnvelope } from '@opencrane/events';
+import { foldRoutine, routineDefinitionSchema } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';

@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import {
-  optionalProviderTurnBindingSchema, readEventFields, type EventEnvelope,
-} from '@opencrane/events';
+import { optionalProviderTurnBindingSchema } from '@opencrane/events';
+import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 
 /** Keep either both parts of a saved provider choice or neither of them. */

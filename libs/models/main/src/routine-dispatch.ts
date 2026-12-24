@@ -5,7 +5,7 @@ import { budgetRootAllowanceSetDataSchema, conversationCreatedDataSchema,
   type RoutineState } from '@opencrane/events';
 import type { BudgetActor } from './budgets/actor.ts';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';
-import { data } from '@opencrane/events';
+import { data } from '@opencrane/events/envelope';
 
 type Identity = { requester: string; assistant: string; computer: string; generation: number;
   conversation: string; turn: string; thread: string };

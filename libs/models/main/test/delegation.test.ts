@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 import { fixture } from './fixture.ts';
 
