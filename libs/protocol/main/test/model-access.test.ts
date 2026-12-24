@@ -1,7 +1,13 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
+import { integrationFactsSchema } from '../src/integrations.ts';
 import {
-  modelAccessChangeSchema, modelAccessReceiptSchema, modelAccessWriteReplySchema,
-} from '../src/index.ts';
+  modelAccessCandidatesQuerySchema,
+  modelAccessChangeSchema,
+  modelAccessCommandSchema,
+  modelAccessGrantSchema,
+  modelAccessReceiptSchema,
+  modelAccessWriteReplySchema,
+} from '../src/model-access.ts';
 
 const receipt = {
   status: 'appended', modelId: 'model-a', commandId: 'original',
@@ -49,3 +55,18 @@ function distinguishesRefusals()
 it('keeps both operations and waits for the two recorded permission updates', acceptsReceipt);
 it('never upgrades incomplete proof into a saved model grant', rejectsFalseReceipts);
 it('checks the error status and optional reason separately', distinguishesRefusals);
+
+/** Preserve the recipient names used by the model editor and the saved tool audience. */
+function checkRecipientChoices()
+{
+  const recipients = ['member', 'team', 'assistant'];
+  const names = { member: 'member', team: 'team', assistant: 'assistant' };
+  const allowedFor = integrationFactsSchema.shape.allowedFor;
+  const grant = allowedFor.shape.grants.element;
+  assert.deepEqual(grant.shape.granteeKind.options, recipients);
+  assert.deepEqual(modelAccessCandidatesQuerySchema.shape.kind.options, recipients);
+  assert.deepEqual(modelAccessCommandSchema.shape.granteeKind.options, recipients);
+  assert.deepEqual(modelAccessGrantSchema.shape.granteeKind.enum, names);
+}
+
+it('keeps the recipient choices stable for models and tools', checkRecipientChoices);
