@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { newDumpFiles } from './private-fault-evidence.mjs';
+import { newDumpFiles } from './qualification/faults/private-fault-evidence.mjs';
 import { probeCredential } from './qualification/credential.ts';
 import { finishQualification } from './private-result.mjs';
 import { qualificationNode } from './qualification/cluster/target.ts';
@@ -397,7 +397,7 @@ async function nodeInventory() {
   for (const path of nodePaths) paths.push(root + path);
   const nodeLog = await command('docker', ['inspect', testNode, '--format', '{{.LogPath}}']);
   if (nodeLog) paths.push(nodeLog);
-  const args = ['-n', 'python3', 'apps/computer/test/private-inventory.py'];
+  const args = ['-n', 'python3', 'apps/computer/test/qualification/faults/private-inventory.py'];
   return JSON.parse(await input('sudo', args, JSON.stringify({ paths })));
 }
 
@@ -502,7 +502,7 @@ try {
   if (await k('get', 'ns', namespace, '--ignore-not-found')) throw new Error('Probe namespace already exists');
   mkdirSync('apps/computer/.state', { recursive: true });
   await command('gcc', ['-static', '-s', '-O2', '-Wall', '-Wextra', '-Werror',
-    'apps/computer/test/private-fault.c', '-o', 'apps/computer/.state/private-fault']);
+    'apps/computer/test/qualification/faults/private-fault.c', '-o', 'apps/computer/.state/private-fault']);
   const template = JSON.parse(readFileSync('apps/computer/sandbox-template.json', 'utf8'));
   evidence.image = template.spec.podTemplate.spec.containers[0].image;
   await apply({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: namespace } });
@@ -511,9 +511,9 @@ try {
     'private-provider.mjs': readFileSync('apps/computer/test/private-provider.mjs', 'utf8'),
     'compaction.mjs': readFileSync('apps/computer/test/qualification/compaction.mjs', 'utf8'),
     'private-driver.mjs': readFileSync('apps/computer/test/private-driver.mjs', 'utf8'),
-    'private-scanner.mjs': readFileSync('apps/computer/test/private-scanner.mjs', 'utf8'),
-    'private-fault.mjs': readFileSync('apps/computer/test/private-fault.mjs', 'utf8'),
-    'private-inventory.py': readFileSync('apps/computer/test/private-inventory.py', 'utf8') },
+    'private-scanner.mjs': readFileSync('apps/computer/test/qualification/faults/private-scanner.mjs', 'utf8'),
+    'private-fault.mjs': readFileSync('apps/computer/test/qualification/faults/private-fault.mjs', 'utf8'),
+    'private-inventory.py': readFileSync('apps/computer/test/qualification/faults/private-inventory.py', 'utf8') },
     binaryData: { 'private-fault': readFileSync('apps/computer/.state/private-fault').toString('base64') } });
   await apply({ apiVersion: 'v1', kind: 'Pod', metadata: { name: 'backend',
     labels: { app: 'opencrane-gateway' } }, spec: { automountServiceAccountToken: false,

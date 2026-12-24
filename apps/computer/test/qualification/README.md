@@ -26,6 +26,8 @@ in a separate child with its own short-lived permission.
   see before the first private request.
 - [Private Memory calls](memory/README.md) check actual Codex requests for a recall or a change to
   Memory.
+- [Private process failures](faults/README.md) inspect files left after a test process stops
+  unexpectedly.
 
 ## How it connects
 

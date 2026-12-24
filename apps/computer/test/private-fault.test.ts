@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 function rejectsDumpWithoutCanary() {
   const directory = mkdtempSync(join(tmpdir(), 'private-dump-'));
   try {
-    const source = `import {newDumpFiles} from './apps/computer/test/private-fault-evidence.mjs';
+    const source = `import {newDumpFiles} from './apps/computer/test/qualification/faults/private-fault-evidence.mjs';
       console.log(JSON.stringify(newDumpFiles([], JSON.parse(process.argv[1]))));`;
     const plainDump = [{ path: '/tmp/core.42', dump: true, sha256: 'empty-dump', size: 0 }];
     const child = spawnSync(process.execPath, ['--input-type=module', '-e', source,
@@ -28,7 +28,7 @@ function inventoriesUnnamedCoreAndMinidump() {
     writeFileSync(join(directory, 'unnamed'), elf);
     writeFileSync(join(directory, 'other'), 'MDMPwithout any canary');
     writeFileSync(join(directory, 'core.empty'), '');
-    const args = ['apps/computer/test/private-inventory.py'];
+    const args = ['apps/computer/test/qualification/faults/private-inventory.py'];
     const input = JSON.stringify({ paths: [directory] });
     const child = spawnSync('python3', args, { input, encoding: 'utf8' });
     expect(child.status, child.stderr).toBe(0);
@@ -46,7 +46,7 @@ function helperDiesFromRealFault() {
   try {
     const binary = join(directory, 'fault');
     execFileSync('gcc', ['-O2', '-Wall', '-Wextra', '-Werror',
-      'apps/computer/test/private-fault.c', '-o', binary]);
+      'apps/computer/test/qualification/faults/private-fault.c', '-o', binary]);
     const child = spawnSync('prlimit', ['--core=0:0', '--', binary], {
       input: 'test-memory-canary\nfault\n', encoding: 'utf8', timeout: 3000,
     });
@@ -68,7 +68,7 @@ function refusesUnreadableCanaryScan() {
     writeFileSync(join(directory, 'private'), 'canary');
     chmodSync(directory, 0);
     const input = JSON.stringify({ paths: [directory], patterns: { canary: ['Y2FuYXJ5'] } });
-    const child = spawnSync(process.execPath, ['apps/computer/test/private-scanner.mjs'], {
+    const child = spawnSync(process.execPath, ['apps/computer/test/qualification/faults/private-scanner.mjs'], {
       input, encoding: 'utf8',
     });
     expect(child.status).toBe(1);
