@@ -20,6 +20,7 @@ type Options = { silo: string; store: EventStore; binding?: Binding };
 type Receipt = { status: 'invalidated'; eventId: string; inputGeneration: string } |
   { status: 'unchanged' | 'refused' | 'reload_required' | 'unavailable' };
 
+/** Require the exact private turn and the person who loaded the facts. */
 function savedBinding(chat: ChatFacts, request: Request) {
   const first = chat.memoryContext?.events.values().next().value;
   if (!first) throw new Error('Memory evidence unavailable');
@@ -35,7 +36,9 @@ function savedBinding(chat: ChatFacts, request: Request) {
   return saved;
 }
 
+/** Verify the correction or deletion against the original owner. */
 function checkedCause(rows: StoredEvent[], request: Request, saved: MemoryContextRecord) {
+  /** Find the saved event that the caller reports as the cause. */
   function matches(row: StoredEvent) {
     return row.event.id === request.causeId;
   }
@@ -53,6 +56,7 @@ function checkedCause(rows: StoredEvent[], request: Request, saved: MemoryContex
   return { index, row, data };
 }
 
+/** Check each revision at its original load and distinguish expiry from a later change. */
 function checkLoadedReferences(options: Options, rows: StoredEvent[],
   state: MemoryContextState, scopeId: string) {
   let expired = false;
@@ -63,6 +67,7 @@ function checkLoadedReferences(options: Options, rows: StoredEvent[],
     if (loaded.data.action !== 'loaded' || loaded.data.additions.length === 0) {
       continue;
     }
+    /** Find the position saved for this person’s scope. */
     function matchesScope(position: MemoryContextRecord['scopePositions'][number]) {
       return position.scopeId === scopeId;
     }
@@ -71,6 +76,7 @@ function checkLoadedReferences(options: Options, rows: StoredEvent[],
       throw new Error('Memory evidence unavailable');
     }
     const scopePosition = position.position;
+    /** Limit replay to the history the assistant could have seen. */
     function throughLoad(row: StoredEvent) {
       return row.sequence <= scopePosition;
     }
@@ -101,6 +107,7 @@ function checkLoadedReferences(options: Options, rows: StoredEvent[],
   return expired;
 }
 
+/** Compare the loaded revisions just before and after a change at the same instant. */
 function affected(options: Options, rows: StoredEvent[], request: Request,
   saved: MemoryContextRecord, state: MemoryContextState, scopeId: string) {
   const cause = checkedCause(rows, request, saved);
@@ -127,6 +134,7 @@ function affected(options: Options, rows: StoredEvent[], request: Request,
   return { changed, position: cause.row.sequence };
 }
 
+/** Check the reported change or look for an expired revision between changes. */
 function withdrawalCause(options: Options, rows: StoredEvent[], request: Request,
   saved: MemoryContextRecord, state: MemoryContextState, scopeId: string) {
   if (request.causeId !== undefined) {
@@ -136,10 +144,12 @@ function withdrawalCause(options: Options, rows: StoredEvent[], request: Request
     position: rows.at(-1)?.sequence ?? 0 };
 }
 
+/** Use the same command id when recovering a withdrawal after a lost reply. */
 function invalidationId(binding: string, causeId: string | undefined) {
   return `memory-invalidation-${sha256HexOfJson([binding, causeId])}`;
 }
 
+/** Allow one withdrawal for facts already delivered, even after the turn ends. */
 function canWithdraw(state: MemoryContextState) {
   if ((state.status !== 'loaded' && state.status !== 'ended') || state.references.length === 0) {
     return false;
@@ -153,12 +163,14 @@ function canWithdraw(state: MemoryContextState) {
   return true;
 }
 
+/** Keep permission loss separate from a changed or expired fact. */
 function withdrawalReason(request: Request, access: boolean) {
   if (access) return 'access_changed';
   if (request.causeId !== undefined) return 'content_changed';
   return 'expired';
 }
 
+/** Check the authority for this cause before withdrawing a private turn’s facts. */
 async function detectWithdrawal(options: Options, request: Request, saved: MemoryContextRecord,
   state: MemoryContextState, scopeId: string, access: boolean) {
   if (access) {
@@ -172,6 +184,7 @@ async function detectWithdrawal(options: Options, request: Request, saved: Memor
   return withdrawalCause(options, rows, request, saved, state, scopeId);
 }
 
+/** Recover the first receipt or record withdrawal against the unchanged turn. */
 async function recordInvalidation(options: Options, request: Request, access = false): Promise<Receipt> {
   // Read saved history without requiring the former reader to retain access.
   // This internal command can only withdraw use of an already recorded generation.
@@ -213,6 +226,7 @@ async function recordInvalidation(options: Options, request: Request, access = f
   return appendInvalidation(options, event, current, receipt);
 }
 
+/** Keep the original turn and advance the recorded scope position only when needed. */
 function invalidationEvent(silo: string, saved: MemoryContextRecord, state: MemoryContextState,
   scopeId: string, causePosition: number, id: string, reason: 'expired' | 'content_changed' | 'access_changed') {
   const positions = new Map<string, number>();
@@ -234,6 +248,7 @@ function invalidationEvent(silo: string, saved: MemoryContextRecord, state: Memo
   return memoryContextRecordedEventSchema.parse(input);
 }
 
+/** Append once and reconcile a conversation closure saved on another stream. */
 async function appendInvalidation(options: Options,
   event: z.infer<typeof memoryContextRecordedEventSchema>, before: ChatFacts,
   receipt: Receipt): Promise<Receipt> {
@@ -255,6 +270,7 @@ async function appendInvalidation(options: Options,
   }
 }
 
+/** Verify a change or expiry without requiring the former reader’s permission. */
 export async function invalidateMemoryContext(options: Options, input: Request): Promise<Receipt> {
   try {
     const request = requestSchema.parse(input);
@@ -264,6 +280,7 @@ export async function invalidateMemoryContext(options: Options, input: Request):
   }
 }
 
+/** Require confirmed permission loss without accepting a caller’s change id. */
 export async function invalidateMemoryAccess(options: Options, input: Request): Promise<Receipt> {
   try {
     const request = requestSchema.parse(input);

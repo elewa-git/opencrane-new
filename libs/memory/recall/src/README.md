@@ -9,6 +9,7 @@ the assistant received without putting the text in the proof.
 
 ## Main files
 
+- [Withdrawal](withdrawal/README.md) checks when a turn must stop using its facts.
 - [Initial delivery](initial/README.md) prepares and releases private input once.
 - [preparation.ts](preparation.ts) holds reads for a single signed request.
   It drops them after use or when the request expires.

@@ -14,7 +14,8 @@
     "./initial-access": "./src/initial/access.ts",
     "./preview": "./src/initial/preview.ts",
     "./initial-delivery": "./src/initial/delivery.ts",
-    "./preparation": "./src/preparation.ts"
+    "./preparation": "./src/preparation.ts",
+    "./withdrawal": "./src/withdrawal/invalidation.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

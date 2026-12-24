@@ -1,7 +1,7 @@
 import { checkDispatchScopeReads, loadedChanges, seedMemoryChange, writeLoadedMemoryChange,
   type LoadedChange, type MemoryChangeWriter } from './support/memory-dispatch-changes.ts';
 /* eslint max-lines: ["error", { max: 1889, skipBlankLines: true, skipComments: true }] */
-import { invalidateMemoryContext } from '../src/memory/invalidation.ts';
+import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 import { once } from 'node:events';
 import { WebSocketServer, type WebSocket, type RawData } from 'ws';
 import { connectBridge } from '../src/chat/bridge.ts';

@@ -101,7 +101,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
 | [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
 | [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [Agent writes](../../../../libs/memory/changes/src/agent/README.md), [Recall](../../../../libs/memory/recall/README.md) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
-| [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
+| [Withdrawal](../../../../libs/memory/recall/src/withdrawal/README.md), [stop.ts](stop.ts) | Ask Recall to withdraw facts and stop the matching connected turn. |
 | [Initial delivery](../../../../libs/memory/recall/src/initial/README.md) | Check membership and private keys before releasing personal facts for a turn. |
 | [Turn preview](../../../../libs/memory/recall/src/initial/preview.ts), [Maintenance settings](../../../../libs/memory/changes/src/maintenance/README.md), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
 
@@ -118,7 +118,7 @@ flowchart LR
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
   memory -->|saves changes and checks retries| changes["Memory changes"]
-  memory -->|prepares tool reads and private turns| recall["Memory Recall"]
+  memory -->|prepares reads and checks withdrawal| recall["Memory Recall"]
   memory -->|requests one authorised page| history["Memory history"]
   history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]

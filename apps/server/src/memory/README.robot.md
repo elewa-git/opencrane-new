@@ -109,6 +109,8 @@ Synchronous qualification and reference-expiry checks follow the last awaited re
 Failed validation retains the original block for a fully checked retry. The consumer
 reserves each attempt before waiting and removes the block only when delivery begins.
 
+The bridge asks [Recall](../../../../libs/memory/recall/README.robot.md#withdrawing-loaded-facts)
+to check the cause and record withdrawal for the original turn.
 The bridge passes checked saved withdrawal to the
 [private reply clearance path](../chat/README.robot.md#live-private-reply-clearance)
 before accepting a computer clearance receipt. Saved preparation supplies the requester,

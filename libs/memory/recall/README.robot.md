@@ -1,5 +1,20 @@
 # Recall references and proofs
 
+## Withdrawing loaded facts
+
+Import `invalidateMemoryContext` or `invalidateMemoryAccess` from
+`@opencrane/memory-recall/withdrawal`. Both match the conversation, turn,
+thread and input generation to the recorded load. A correction or deletion
+needs the saved event id. Omit it for expiry. The access check rejects an
+event id. Read the conversation and permission receipts before starting
+the short access check. Treat permission lag as unavailable.
+
+Recover an existing receipt before checking for another cause. Append
+`agent.memory_context_recorded` once at the checked conversation position.
+A conflict or concurrent closure requires a fresh read. Server owns the
+computer connection and sends Stop. See the [withdrawal tests](../../../apps/server/test/memory-invalidation.test.ts)
+and the [access checks](../../../apps/server/test/memory-delivery.test.ts).
+
 ## Initial access and preview
 
 Import `initialMemoryAccess` from `@opencrane/memory-recall/initial-access`.
@@ -92,7 +107,7 @@ decoded bytes before parsing JSON. Keep the existing signing key in Server.
 A supplied target must occur in the proof. Require every returned revision
 among the dependencies, all in the selected scope. An empty dependency list
 is allowed only for Remember with an empty proof of returned revisions.
-[Server](../../../apps/server/src/memory/agent-lineage.ts) also checks the
+[Memory changes](../changes/src/agent/evidence.ts) also checks the
 facts supplied when the turn began. The proof alone never grants access.
 
 ## Tests

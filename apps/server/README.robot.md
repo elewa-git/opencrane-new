@@ -6892,7 +6892,7 @@ for this preparation path, and native memory admission remains disabled.
 
 ## Exact personal memory invalidation (P4-15 PR 3d)
 
-`memory/invalidation.ts` exports `invalidateMemoryContext`. This internal command takes
+`@opencrane/memory-recall/withdrawal` exports `invalidateMemoryContext`. This internal command takes
 conversation, turn, thread, input generation and a saved cause id. It derives the
 requester, assistant, computer, generation, personal scope and loaded references from
 saved chat evidence. It accepts versioned personal correction/forget events only.
@@ -7257,7 +7257,7 @@ generation identifiers. It records the existing `access_changed` reason once.
 It shares conditional append, conflict handling and lost-reply recovery with expiry
 and correction withdrawal. Competing recalls retain every loaded reference.
 
-`memory/access-loss.ts` first reads saved membership with its own history deadline.
+[The access check](../../libs/memory/recall/src/withdrawal/access-loss.ts) first reads saved membership with its own history deadline.
 Lost membership needs no permission service response. The command checks that the
 member and ownership stream positions are unchanged before confirming that loss.
 For an active member, it reads chat history and prepares IAM receipts before starting

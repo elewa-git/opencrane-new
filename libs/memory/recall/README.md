@@ -24,7 +24,7 @@ flowchart LR
   recall -->|checks membership| people["People"]
   recall -->|checks access| rights["Permission"]
   recall -->|checks the turn| chat["Conversations"]
-  recall -->|records returned revisions| store["Event Store"]
+  recall -->|records delivery and withdrawal| store["Event Store"]
   recall -->|checks page position| history["Memory history"]
   recall -->|reads revisions and links| database["PostgreSQL"]
   recall -->|checks supporting facts| models["Models"]
@@ -40,6 +40,8 @@ flowchart LR
 - Refuse a page if a write or a rebuild changed it during the checks.
 - Record which revisions the turn received so a later change can refer to them.
   Keep the fact text out of that record.
+- [Withdraw facts](src/withdrawal/README.md) from the original turn after
+  a correction, deletion, expiry or confirmed loss of access.
 - Sign the returned revisions for this turn. A signature helps identify
   the reply. Server still checks current access before accepting a change.
 
@@ -62,6 +64,11 @@ preference fits on the page. It leaves unavailable facts out of the proof.
 **An assistant corrects a fact.** Server checks the proof against the
 current turn and the revision being corrected. [Memory changes](../changes/README.md)
 then checks the fact and the member's rights before saving a correction.
+
+**A member loses access.** Recall checks the saved membership and permissions.
+A delayed permission update alone cannot prove that access ended. If the
+person did lose access, Recall records which turn must stop using the facts.
+Server sends Stop to the matching computer.
 
 ## How to run or test it
 

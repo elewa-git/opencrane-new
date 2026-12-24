@@ -10,6 +10,7 @@ import { history } from '@opencrane/event-store';
 
 type Options = { silo: string; store: EventStore; binding?: Binding };
 
+/** Confirm loss of access without treating a delayed permission update as a denial. */
 export async function lostMemoryAccess(options: Options, saved: MemoryContextRecord,
   scopeId: string) {
   const { store, binding } = options;
@@ -28,6 +29,7 @@ export async function lostMemoryAccess(options: Options, saved: MemoryContextRec
     return true;
   }
   const rows = await history(store, `conversation-${saved.conversationId}`, options.silo, deadline);
+  /** Retain only conversation events that decide who may read it. */
   function grantsAccess(row: StoredEvent) {
     return ['conversation.created', 'participant.added', 'participant.removed']
       .includes(row.event.type);

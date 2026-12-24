@@ -116,7 +116,9 @@ the facts and checks each source conversation separately before returning a link
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
 [Recall](libs/memory/recall/README.md) checks supporting facts and signs the
-revisions sent to an assistant. All four packages run inside Server.
+revisions sent to an assistant. It [withdraws those facts](libs/memory/recall/src/withdrawal/README.md)
+when they change, expire or the person loses access. Server sends Stop to
+the computer running that turn. All four packages run inside Server.
 
 ```mermaid
 flowchart LR
@@ -128,7 +130,7 @@ flowchart LR
   recall -->|checks initial rights| permission
   recall -->|checks saved membership| people
   recall -->|checks the turn| conversations
-  recall -->|records returned revisions| store
+  recall -->|records delivery and withdrawal| store
   recall -->|checks the page position| history
   recall -->|reads facts and links| database
   recall -->|checks the supporting facts| models

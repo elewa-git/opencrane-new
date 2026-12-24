@@ -29,7 +29,7 @@ import { type AgentSession }
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { connectBridge } from '../src/chat/bridge.ts';
 
-import { invalidateMemoryAccess, invalidateMemoryContext } from '../src/memory/invalidation.ts';
+import { invalidateMemoryAccess, invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
 let keyDirectory: string;
 let storage: Awaited<ReturnType<typeof database>>;

@@ -321,7 +321,7 @@
       "count": 2
     }
   },
-  "apps/server/src/memory/invalidation.ts": {
+  "libs/memory/recall/src/withdrawal/invalidation.ts": {
     "max-params": {
       "count": 4
     }

@@ -2,7 +2,7 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import type { MemoryContextState } from '@opencrane/models';
 import { memoryScopeId } from '@opencrane/projections';
-import { invalidateMemoryContext } from './invalidation.ts';
+import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
 
 type Options = { silo: string; store: EventStore };
 
