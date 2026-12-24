@@ -8,9 +8,15 @@ type DemoReservation = {
   modelCall: { turnId: string };
 };
 
+/** Distinguish a missing provider reply from a call that never left the gateway. */
+const SettlementOutcome = {
+  Uncertain: 'unknown',
+  NotDispatched: 'not_dispatched',
+} as const;
+
 type DemoSettlement = {
   settledCents: number;
-  outcome?: 'unknown' | 'not_dispatched';
+  outcome?: typeof SettlementOutcome[keyof typeof SettlementOutcome];
 };
 
 const recordedAt = '2026-10-01T00:00:00Z';
@@ -56,13 +62,13 @@ export function spendingRecording(callCount: () => number, failFinalRead = false
     const held = { amountCents: 25, modelCall: chargedTurn };
     yield row(12, BudgetEventType.Reserved, 'held-call', held);
     yield row(13, BudgetEventType.Settled, 'charged-call', { settledCents: 4 });
-    const uncertain: DemoSettlement = { settledCents: 0, outcome: 'unknown' };
+    const uncertain: DemoSettlement = { settledCents: 0, outcome: SettlementOutcome.Uncertain };
     yield row(14, BudgetEventType.Settled, 'held-call', uncertain);
     const unrelated = { amountCents: 90, modelCall: { turnId: 'unrelated-turn' } };
     yield row(15, BudgetEventType.Reserved, 'other-user', unrelated);
     const unsent = { amountCents: 10, modelCall: chargedTurn };
     yield row(16, BudgetEventType.Reserved, 'unsent-call', unsent);
-    const cancelled: DemoSettlement = { settledCents: 0, outcome: 'not_dispatched' };
+    const cancelled: DemoSettlement = { settledCents: 0, outcome: SettlementOutcome.NotDispatched };
     yield row(17, BudgetEventType.Settled, 'unsent-call', cancelled);
   }
 
