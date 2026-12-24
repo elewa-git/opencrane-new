@@ -87,6 +87,11 @@ to create a request handler. `@opencrane/models/decision-types` describes the
 inputs and lifetime of that listener. The pricing table comes from
 `@opencrane/models/pricing`. The application opens and closes the socket.
 
+The [Ops preparation test](../../../apps/ops/test/memory-prepare.test.ts)
+uses `@opencrane/models/decision-maintenance` to check the handler for
+`POST /maintenance/prepare`. A malformed request or uncertain result returns
+HTTP 503 so the worker can retry. The test owns the temporary listener.
+
 ## Run and test
 
 `@opencrane/models/testing/members` exports `joinMembers(options, people)`.
