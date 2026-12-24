@@ -174,3 +174,28 @@ function _acceptValidatorOutput()
 
 test('fails the check and reports all inferred leaks', _refuseUncheckedValues);
 test('accepts inferred validator output and a status string', _acceptValidatorOutput);
+
+function _checkOverwrittenTypes()
+{
+  const lines = [
+    'export {};',
+    'let count = 1;',
+    'count = JSON.parse("2");',
+    'function size(): number { return JSON.parse("4"); }',
+    'const length = (): number => JSON.parse("6");',
+    'async function name(): Promise<string> { return JSON.parse("7"); }',
+    'function checked(): number { return Number("2"); }',
+    'function untyped() { return JSON.parse("3"); }',
+  ];
+  const result = _audit(lines, undefined, ['--check']);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('source.ts:3 assignment count any');
+  expect(result.stdout).toContain('source.ts:4 return size any');
+  expect(result.stdout).toContain('source.ts:5 return length any');
+  expect(result.stdout).toContain('source.ts:6 return name any');
+  expect(result.stdout).not.toContain('source.ts:7');
+  expect(result.stdout.match(/source\.ts:8/gu)).toHaveLength(1);
+}
+
+test('detects unchecked assignments and return expressions hidden by annotations',
+  _checkOverwrittenTypes);

@@ -1,3 +1,4 @@
+/** @file Use the project compiler to find operations that lose their checked TypeScript contracts. */
 import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
 
@@ -7,7 +8,8 @@ const [projectPath = 'tsconfig.lint.json', ...selectedPaths] = args;
 
 // Angular and the standalone experiments can pin a different compiler from the root.
 const load = createRequire(import.meta.url);
-const paths = [dirname(resolve(projectPath)), import.meta.dirname];
+const projectFolder = import.meta.main ? dirname(resolve(projectPath)) : import.meta.dirname;
+const paths = [projectFolder, import.meta.dirname];
 const ts = load(load.resolve('typescript', { paths }));
 
 /** Check yielded values. Built-in iterators also have optional return and input types. */
@@ -132,18 +134,59 @@ function _inspect(file, checker)
       process.exitCode = 1;
   }
 
+  inspectInferred(file, checker, _report);
+}
+
+/** Use a local binding to identify a named arrow function without printing its body. */
+function _functionName(node)
+{
+  const name = node.name ?? node.parent.name;
+  if (name && ts.isIdentifier(name))
+    return name.text;
+  return '<anonymous>';
+}
+
+/** Catch an unchecked expression even when the return annotation claims a narrower result. */
+function _returnExpression(expression, owner, checker, report)
+{
+  if (!owner || !expression || ts.isNewExpression(expression))
+    return;
+  const problem = _uncheckedType(checker.getTypeAtLocation(expression), checker);
+  if (!problem)
+    return;
+  const signature = checker.getSignatureFromDeclaration(owner);
+  if (signature && !_uncheckedType(checker.getReturnTypeOfSignature(signature), checker))
+    report(expression, 'return', _functionName(owner), problem);
+}
+
+/** Inspect the source of a later assignment before the declared target type can hide it. */
+function _laterAssignment(node, checker, report)
+{
+  if (node.operatorToken.kind !== ts.SyntaxKind.EqualsToken || ts.isNewExpression(node.right))
+    return;
+  const problem = _uncheckedType(checker.getTypeAtLocation(node.right), checker);
+  if (!problem)
+    return;
+  const target = ts.isPropertyAccessExpression(node.left) ? node.left.name : node.left;
+  const name = ts.isIdentifier(target) ? target.text : '<target>';
+  report(node.right, 'assignment', name, problem);
+}
+
+/** Inspect each source file once and provide each finding to the audit or the Git comparison. */
+export function inspectInferred(file, checker, report)
+{
   /** Check the type used by callers, after annotations and contextual typing. */
   function _visit(node)
   {
     if (_isBinding(node) && ts.isIdentifier(node.name))
-      _inspectBinding(node, checker, _report);
+      _inspectBinding(node, checker, report);
     if (ts.isNewExpression(node))
     {
       const problem = _uncheckedConstruction(node, checker);
       if (problem)
       {
         const name = ts.isIdentifier(node.expression) ? node.expression.text : '<constructor>';
-        _report(node, 'construction', name, problem);
+        report(node, 'construction', name, problem);
       }
     }
     if (ts.isFunctionLike(node) && node.body)
@@ -151,17 +194,20 @@ function _inspect(file, checker)
       const signature = checker.getSignatureFromDeclaration(node);
       const problem = signature && _uncheckedType(checker.getReturnTypeOfSignature(signature), checker);
       if (problem)
-      {
-        const name = node.name && ts.isIdentifier(node.name) ? node.name.text : '<anonymous>';
-        _report(node, 'return', name, problem);
-      }
+        report(node, 'return', _functionName(node), problem);
+      else if (!ts.isBlock(node.body))
+        _returnExpression(node.body, node, checker, report);
     }
+    if (ts.isReturnStatement(node))
+      _returnExpression(node.expression, ts.findAncestor(node, ts.isFunctionLike), checker, report);
+    if (ts.isBinaryExpression(node))
+      _laterAssignment(node, checker, report);
     if (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node))
     {
       const source = checker.getTypeAtLocation(node.expression);
       const problem = _uncheckedType(source, checker);
       if (problem)
-        _report(node, 'assertion', '', problem);
+        report(node, 'assertion', '', problem);
     }
     ts.forEachChild(node, _visit);
   }
@@ -225,4 +271,5 @@ function _configError(diagnostic)
   _requireValid([diagnostic]);
 }
 
-_audit(projectPath, selectedPaths);
+if (import.meta.main)
+  _audit(projectPath, selectedPaths);
