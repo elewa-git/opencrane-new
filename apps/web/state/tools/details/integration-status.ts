@@ -51,7 +51,9 @@ export function publicationKind(state: PublicationChangeState): PresentationStat
   if (state === PublicationChangeState.Confirmed) {
     return PresentationState.Confirmed;
   }
-  if (state === PublicationChangeState.Reviewing || state === PublicationChangeState.Publishing || state === PublicationChangeState.Applying) {
+  if (state === PublicationChangeState.Reviewing
+      || state === PublicationChangeState.Publishing
+      || state === PublicationChangeState.Applying) {
     return PresentationState.Applying;
   }
   return PresentationState.Unknown;
@@ -62,7 +64,9 @@ export function publicationStatusMessage(
   state: PublicationChangeState, initialReview: boolean,
 ): string
 {
-  if (state === PublicationChangeState.PublicationUnconfirmed || state === PublicationChangeState.ReviewUnconfirmed || state === PublicationChangeState.Failed) {
+  if (state === PublicationChangeState.PublicationUnconfirmed
+      || state === PublicationChangeState.ReviewUnconfirmed
+      || state === PublicationChangeState.Failed) {
     return 'Outcome unknown';
   }
   return publicationMessage(state, initialReview);

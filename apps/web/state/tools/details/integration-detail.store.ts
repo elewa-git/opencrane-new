@@ -14,12 +14,11 @@ import { isOlderPublication, publicationRecordSchema } from '../publication/publ
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
 import { buildIntegrationFacts } from './facts/integration-facts-map';
-import { findIntegrationRow, needsReview } from '../register/integration-filters';
+import { findIntegrationRow } from '../register/integration-filters';
 import { PublicationChangeState, PublicationResult } from './integration-status.types';
 import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';
 import { ToolsReadState } from './facts/integration-facts.types';
-import { compareToolCatalogues, hasRecordedToolChanges, initialToolMode,
-  toolChangeSummary } from '../comparison/tool-changes';
+import { compareToolCatalogues } from '../comparison/tool-changes';
 import { ToolAccount, type AccountReviewChoice } from '../policy/tool-policy.types';
 import { reviewCommand, bindInitialToolModes } from '../publication/review-command';
 
@@ -60,8 +59,6 @@ export class IntegrationDetailStore
   readonly facts = computed(this.integrationFacts.bind(this));
   /** Show differences between the checked catalogue and the saved tool list. */
   readonly comparison = computed(this.toolComparison.bind(this));
-  /** Identify the changes that require a fresh review before publication. */
-  readonly needsReview = needsReview;
 
   private readonly request = new AbortController();
   private accessLost = false;
@@ -353,21 +350,6 @@ export class IntegrationDetailStore
     this.changeRefValue.set('');
     removeStoredPublication(this.serverId());
   }
-
-  /** Display the starting permission choice for each tool under review. */
-  readonly initialMode = initialToolMode;
-
-  /** Show when the saved catalogue is on hold. */
-  driftHeld(): boolean
-  {
-    return this.policy()?.driftHeld === true;
-  }
-
-  /** Check for recorded differences before offering another review. */
-  readonly toolsChanged = hasRecordedToolChanges;
-
-  /** Explain which entries differ from the previously reviewed list. */
-  readonly driftSummary = toolChangeSummary;
 
   /** Warn when the recorded catalogue check is out of date. */
   checkExpired(): boolean

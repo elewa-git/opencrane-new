@@ -13,6 +13,9 @@ The [detail component](integration-detail.component.ts) shows the [current
 facts](integration-detail.component.html). [Focus helpers](integration-detail-view.ts)
 return the keyboard to a lasting control after a retry.
 
+The screen formats check times, review counts and status announcements from read-only values.
+The store keeps the saved policy and decides whether a review can be submitted.
+
 ## How it connects
 
 The [register](../integration-register.component.ts) opens the chosen server. The [details

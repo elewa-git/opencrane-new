@@ -87,16 +87,18 @@
           </div>
         </section>
       } @else {
-        <section class="publication-notice" [class.publication-unknown]="publicationKind(store.changeState()) === PresentationState.Unknown"
-          role="status">
-          <oc-shared-state [kind]="publicationKind(store.changeState())" [message]="publicationMessage(store.changeState(), !!initialPolicy())"
-            [detail]="publicationKind(store.changeState()) === PresentationState.Unknown
+        @let kind = publicationKind(store.changeState());
+        <section class="publication-notice"
+          [class.publication-unknown]="kind === PresentationState.Unknown" role="status">
+          <oc-shared-state [kind]="kind"
+            [message]="publicationMessage(store.changeState(), !!initialPolicy())"
+            [detail]="kind === PresentationState.Unknown
               ? uncertainPublication
               : undefined"
             [changeReference]="store.changeRef()"
-            [showAction]="publicationKind(store.changeState()) === PresentationState.Unknown && !!store.changeRef()"
+            [showAction]="kind === PresentationState.Unknown && !!store.changeRef()"
             (action)="store.checkPublicationChange()" />
-          @if (publicationKind(store.changeState()) === PresentationState.Unknown && !store.changeRef()) {
+          @if (kind === PresentationState.Unknown && !store.changeRef()) {
             <button class="button primary" type="button" (click)="store.refresh()">
               {{ store.changeState() === PublicationChangeState.ReviewUnconfirmed ? 'Review again' : 'Refresh' }}
             </button>
@@ -132,12 +134,12 @@
           [showAction]="false" />
       </div>
     }
-    @if (store.driftHeld()) {
+    @if (driftHeld()) {
       <div class="draft-notice">
         <h2>
-          {{ integration.name }} is paused{{ store.toolsChanged(store.policy()) ? ': its tools changed' : '' }}
+          {{ integration.name }} is paused{{ toolsChanged(store.policy()) ? ': its tools changed' : '' }}
         </h2>
-        <p>{{ store.driftSummary(store.comparison()) }}</p>
+        <p>{{ driftSummary(store.comparison()) }}</p>
         <p>Every tool stays paused. Your saved choices are kept.</p>
       </div>
     }
@@ -176,7 +178,7 @@
                 <details><summary>Full definition after</summary><pre>{{ change.fullAfter }}</pre></details>
               }
             </div>
-            <div class="change-cell"><h3>Access</h3><p>{{ initialPolicy() ? store.initialMode(store.policy(), change.name) : change.access }}</p></div>
+            <div class="change-cell"><h3>Access</h3><p>{{ initialPolicy() ? initialMode(store.policy(), change.name) : change.access }}</p></div>
           </article>
         }
       </section>
@@ -219,13 +221,13 @@
         {{ integration.source.detail }}</p>
     </div>
     <div class="actions">
-      @if (store.driftHeld() && store.toolsChanged(store.policy())) {
+      @if (driftHeld() && toolsChanged(store.policy())) {
         <a class="button primary" [href]="'/org/integrations/' + integration.serverId + '/changes'">
           Review changes
         </a>
       } @else {
         <a class="button primary" [href]="'/org/integrations/' + integration.serverId + '/tools'">
-          {{ store.needsReview(integration) ? 'Continue review' : 'Manage tools' }}
+          {{ needsReview(integration) ? 'Continue review' : 'Manage tools' }}
         </a>
       }
       <a class="button secondary"
@@ -241,15 +243,15 @@
       }
     </div>
   </header>
-  @if (store.driftHeld()) {
+  @if (driftHeld()) {
     <div class="draft-notice">
       <h2>
-          {{ integration.name }} is paused{{ store.toolsChanged(store.policy()) ? ': its tools changed' : '' }}
+          {{ integration.name }} is paused{{ toolsChanged(store.policy()) ? ': its tools changed' : '' }}
         </h2>
-      <p>{{ store.driftSummary(store.comparison()) }}</p>
+      <p>{{ driftSummary(store.comparison()) }}</p>
       <p>Last successful check {{ checkedTime() }}</p>
     </div>
-  } @else if (store.needsReview(integration)) {
+  } @else if (needsReview(integration)) {
     <div class="draft-notice">
       <oc-shared-state [kind]="PresentationState.Draft" message="Draft — review not finished"
         [detail]="reviewDetail()" [showAction]="false" />

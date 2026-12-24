@@ -5,6 +5,10 @@ import {
 } from '@angular/core';
 import type { ToolPolicy } from '@opencrane/protocol';
 import {
+  hasRecordedToolChanges, initialToolMode, toolChangeSummary,
+} from '../../../../../../state/tools/comparison/tool-changes';
+import { needsReview } from '../../../../../../state/tools/register/integration-filters';
+import {
   DetailState, IntegrationView,
 } from '../../../../../../state/tools/details/integration-detail.types';
 import { publicationMessage, publicationHeading, publicationKind,
@@ -26,6 +30,7 @@ import { focusAccessHeading, focusHeaderRefresh } from './integration-detail-vie
 
 const oneTool = 'tool';
 const severalTools = 'tools';
+const missingCheckTime = 'unknown';
 
 /** Keep the selected tool server in view while a saved publication is checked. */
 @Component({
@@ -66,6 +71,24 @@ export class IntegrationDetailComponent implements OnInit, OnDestroy
       focusHeaderRefresh: this.focusHeaderRefresh.bind(this),
     },
   );
+
+  /** Identify the changes that require a fresh review before publication. */
+  protected readonly needsReview = needsReview;
+
+  /** Display the starting permission choice for each tool under review. */
+  protected readonly initialMode = initialToolMode;
+
+  /** Show when the saved catalogue is on hold. */
+  protected driftHeld(): boolean
+  {
+    return this.store.policy()?.driftHeld === true;
+  }
+
+  /** Check for recorded differences before offering another review. */
+  protected readonly toolsChanged = hasRecordedToolChanges;
+
+  /** Explain which entries differ from the previously reviewed list. */
+  protected readonly driftSummary = toolChangeSummary;
 
   /** Explain the next step after a review or publication attempt. */
   protected readonly changeMessage = publicationMessage;
@@ -141,7 +164,7 @@ export class IntegrationDetailComponent implements OnInit, OnDestroy
     const policy = this.store.policy();
     const checkedAt = policy?.catalogue?.checkedAt ?? policy?.checkedAt;
     if (!checkedAt)
-      return 'unknown';
+      return missingCheckTime;
     return new Date(checkedAt).toLocaleString('en-GB', { dateStyle: 'medium',
       timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
   }
