@@ -10,7 +10,8 @@ member’s own requests separate from the administrator’s queue.
 ## Main files
 
 The [register store](integration-register.store.ts) applies the
-[filters](integration-filters.ts). The [featured apps](featured-apps.ts) supply local
+[filters](integration-filters.ts) selected by the [tabs](integration-register.types.ts).
+The [featured apps](featured-apps.ts) supply local
 shortcuts. The [request store](requests/addon-requests.store.ts) checks submissions and decisions.
 
 ## How it connects

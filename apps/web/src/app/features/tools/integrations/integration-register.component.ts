@@ -10,8 +10,11 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loader.component';
 import { IntegrationsAccessLostComponent } from '../elements/integrations-access-lost.component';
 import {
-  IntegrationRegisterStore, type Tab,
+  IntegrationRegisterStore,
 } from '../../../../../state/tools/register/integration-register.store';
+import type {
+  RegisterTab, Tab,
+} from '../../../../../state/tools/register/integration-register.types';
 
 /** Show the selected integration settings and replace them after a loss of access. */
 @Component({
@@ -24,7 +27,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class IntegrationRegisterComponent implements OnInit, OnDestroy {
-  protected readonly tabs: readonly { id: Tab; label: string }[] = [
+  protected readonly tabs: readonly RegisterTab[] = [
     { id: 'all', label: 'All' },
     { id: 'attention', label: 'Needs attention' },
     { id: 'review', label: 'Pending review' },
@@ -108,7 +111,7 @@ export class IntegrationRegisterComponent implements OnInit, OnDestroy {
 }
 
 /** Read the tab identifier for keyboard navigation. */
-function tabId(tab: { id: Tab }): Tab {
+function tabId(tab: Pick<RegisterTab, 'id'>): Tab {
   return tab.id;
 }
 

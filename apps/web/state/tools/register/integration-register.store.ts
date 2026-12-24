@@ -3,10 +3,8 @@
 import { computed, signal } from '@angular/core';
 import { integrationsResponseSchema, type IntegrationRow } from '@opencrane/protocol';
 import { needsAttention, needsReview } from './integration-filters';
-
-/** Choose the full register, integrations needing attention or those awaiting review. */
-export type Tab = 'all' | 'attention' | 'review';
-type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';
+import type { LoadState } from '../../connection/reads/read-state.types';
+import type { Tab } from './integration-register.types';
 
 /** Keep the latest permitted rows and describe the results of a search. */
 export class IntegrationRegisterStore {
