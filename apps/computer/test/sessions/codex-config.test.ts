@@ -2,10 +2,43 @@ import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, it } from 'vitest';
+import { z } from 'zod';
 
+import { messageJsonSchema } from '@opencrane/protocol-json';
 import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
-import { record } from '../../src/codex/http.ts';
 import { memoryFreeConfig } from '../../src/codex/codex-config.ts';
+
+const NativeTool = {
+  Recall: 'recall',
+  Remember: 'remember',
+  Correct: 'correct',
+  Forget: 'forget',
+  All: 'all',
+} as const;
+type ToolChoice = typeof NativeTool[keyof typeof NativeTool];
+
+const threadSchema = z.object({
+  id: z.string(),
+  ephemeral: z.boolean(),
+  path: z.null(),
+  environments: z.array(messageJsonSchema),
+});
+const discoverySchema = z.object({
+  version: z.string(),
+  methods: z.array(z.string()),
+  protocols: z.array(z.string()),
+  discovered: z.boolean(),
+  thread: threadSchema,
+  grants: z.int(),
+});
+const serverSchema = z.object({ tools: z.record(z.string(), messageJsonSchema) });
+const catalogueSchema = discoverySchema.extend({
+  unapprovedDiscoveries: z.int(),
+  beforeApproval: z.int(),
+  approvedId: z.string(),
+  startedId: z.string(),
+  listing: z.object({ data: z.array(serverSchema) }),
+});
 
 function guidesChatDiagramsAndPublishedImages() {
   const config = memoryFreeConfig('test-model');
@@ -30,17 +63,17 @@ async function usesNativePrivateProtocol() {
     '-v', `${source}:/app/src:ro`, '-v', `${fixture}:/app/test/private-config-native.mjs:ro`,
     image, '-n', '10', 'node', '--experimental-strip-types', '/app/test/private-config-native.mjs'];
   const result = await execute('docker', argumentsList, { timeout: 25_000 });
-  const observed = record(JSON.parse(result.stdout));
-  expect(observed['version']).toBe('codex-cli 0.159.2');
-  expect(observed['methods']).toEqual(['server/discover', 'tools/list']);
-  expect(observed['protocols']).toEqual(['2026-07-28', '2026-07-28']);
-  expect(observed['discovered']).toBe(true);
-  expect(observed['thread']).toMatchObject({ ephemeral: true, path: null, environments: [] });
-  expect(observed['grants']).toBe(0);
+  const observed = discoverySchema.parse(JSON.parse(result.stdout));
+  expect(observed.version).toBe('codex-cli 0.159.2');
+  expect(observed.methods).toEqual(['server/discover', 'tools/list']);
+  expect(observed.protocols).toEqual(['2026-07-28', '2026-07-28']);
+  expect(observed.discovered).toBe(true);
+  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
+  expect(observed.grants).toBe(0);
 }
 it('uses native private configuration to discover through the real proxy', usesNativePrivateProtocol);
 
-async function loadsNativePrivateCatalogue(name: 'recall' | 'remember' | 'correct' | 'forget' | 'all') {
+async function loadsNativePrivateCatalogue(name: ToolChoice) {
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const source = resolve('.');
@@ -49,37 +82,31 @@ async function loadsNativePrivateCatalogue(name: 'recall' | 'remember' | 'correc
     '-v', `${source}:/repo:ro`, image, '-n', '10', 'node', '--experimental-strip-types',
     '/repo/apps/computer/test/qualification/discovery/private-thread-load-native.mjs', name];
   const result = await execute('docker', argumentsList, { timeout: 25_000 });
-  const observed = record(JSON.parse(result.stdout));
-  expect(observed['version']).toBe('codex-cli 0.159.2');
-  expect(observed['methods']).toContain('server/discover');
-  expect(observed['methods']).toContain('tools/list');
-  const protocols = array(observed['protocols']);
+  const observed = catalogueSchema.parse(JSON.parse(result.stdout));
+  expect(observed.version).toBe('codex-cli 0.159.2');
+  expect(observed.methods).toContain('server/discover');
+  expect(observed.methods).toContain('tools/list');
+  const protocols = observed.protocols;
   expect(new Set(protocols)).toEqual(new Set(['2026-07-28']));
-  expect(observed['unapprovedDiscoveries']).toBe(1);
-  expect(observed['beforeApproval']).toBe(0);
-  expect(observed['approvedId']).toBe(observed['startedId']);
-  expect(record(observed['thread'])['id']).toBe(observed['startedId']);
-  const listing = record(observed['listing']);
-  const servers = array(listing['data']);
+  expect(observed.unapprovedDiscoveries).toBe(1);
+  expect(observed.beforeApproval).toBe(0);
+  expect(observed.approvedId).toBe(observed.startedId);
+  expect(observed.thread.id).toBe(observed.startedId);
+  const servers = observed.listing.data;
   expect(servers).toHaveLength(1);
-  const server = record(servers[0]);
-  const tools = record(server['tools']);
-  if (name === 'all') {
-    expect(Object.keys(tools).sort()).toEqual(['correct', 'forget', 'recall', 'remember']);
+  const names = Object.keys(servers[0]!.tools);
+  if (name === NativeTool.All) {
+    names.sort();
+    expect(names).toEqual(['correct', 'forget', 'recall', 'remember']);
   } else {
-    expect(Object.keys(tools)).toEqual([name]);
+    expect(names).toEqual([name]);
   }
-  expect(observed['discovered']).toBe(true);
-  expect(observed['thread']).toMatchObject({ ephemeral: true, path: null, environments: [] });
-  expect(observed['grants']).toBe(0);
+  expect(observed.discovered).toBe(true);
+  expect(observed.thread).toMatchObject({ ephemeral: true, path: null, environments: [] });
+  expect(observed.grants).toBe(0);
 }
-it.each(['recall', 'remember', 'correct', 'forget', 'all'] as const)(
+it.each(Object.values(NativeTool))(
   'loads approved %s on the same native ephemeral thread', loadsNativePrivateCatalogue);
-
-function array(value: unknown): unknown[] {
-  if (!Array.isArray(value)) throw new Error('Expected an array');
-  return value;
-}
 
 function keepsMemoryFreeLocalToolsEnabled() {
   const config = memoryFreeConfig('test-model');
