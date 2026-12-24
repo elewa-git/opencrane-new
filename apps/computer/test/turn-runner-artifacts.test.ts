@@ -10,6 +10,14 @@ import { z } from 'zod';
 import { fixture } from './bridge-gate-fixture.ts';
 
 const execute = promisify(execFile);
+const snapshotSchema = z.record(z.string(), z.string());
+const completedTurn = 'agent.turn_completed';
+const completionSchema = z.object({ type: z.literal(completedTurn), artifacts: artifactListSchema });
+
+function isCompletion(frame: object)
+{
+  return 'type' in frame && frame.type === completedTurn;
+}
 
 async function publishesOnlyThisTurnsChanges(retainedBytes: boolean) {
   const root = await mkdtemp(`${tmpdir()}/turn-artifacts-`);
@@ -19,12 +27,12 @@ async function publishesOnlyThisTurnsChanges(retainedBytes: boolean) {
     const pending = execute('python3', args);
     pending.child.stdin!.end(JSON.stringify(before));
     const result = await pending;
-    return artifactListSchema.parse(JSON.parse(result.stdout) as unknown);
+    return artifactListSchema.parse(JSON.parse(result.stdout));
   }
   async function artifactSnapshot() {
     const args = ['apps/computer/src/artifacts.py', root, '--snapshot'];
     const result = await execute('python3', args);
-    return z.record(z.string(), z.string()).parse(JSON.parse(result.stdout) as unknown);
+    return snapshotSchema.parse(JSON.parse(result.stdout));
   }
   Object.assign(computer.driver, { artifactList, artifactSnapshot });
   try {
@@ -55,18 +63,13 @@ async function publishesOnlyThisTurnsChanges(retainedBytes: boolean) {
     await until(started);
     await writeFile(`${root}/artifacts/${changedName}`, bytes);
     computer.finish('thread-1');
-    function completed() {
-      for (const frame of computer.frames) {
-        if (frame['type'] === 'agent.turn_completed') return true;
-      }
-      return false;
+    function completed()
+    {
+      return computer.frames.some(isCompletion);
     }
     await until(completed);
-    function isCompletion(frame: Record<string, unknown>) {
-      return frame['type'] === 'agent.turn_completed';
-    }
-    const completion = computer.frames.find(isCompletion)!;
-    const files = artifactListSchema.parse(completion['artifacts']);
+    const completion = completionSchema.parse(computer.frames.find(isCompletion));
+    const files = completion.artifacts;
     const digest = createHash('sha256');
     digest.update(bytes);
     expect(files).toEqual([expect.objectContaining({ name: changedName,

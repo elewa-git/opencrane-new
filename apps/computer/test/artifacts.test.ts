@@ -13,7 +13,7 @@ async function boundsArtifactReads() {
     const pending = execute('python3', args);
     pending.child.stdin!.end();
     const result = await pending;
-    return artifactListSchema.parse(JSON.parse(result.stdout) as unknown);
+    return artifactListSchema.parse(JSON.parse(result.stdout));
   }
   try {
     await symlink(root, `${root}/workspace`);
@@ -60,7 +60,7 @@ async function listsWithOpenInput(hasFile: boolean) {
     // Keep stdin open, as the workspace executor does after accepting a write.
     pending.child.stdin!.write('{}\n');
     const result = await pending;
-    const entries = artifactListSchema.parse(JSON.parse(result.stdout) as unknown);
+    const entries = artifactListSchema.parse(JSON.parse(result.stdout));
     if (hasFile) {
       expect(entries).toEqual([expect.objectContaining({ name: 'report.txt', size: 8 })]);
     } else {
