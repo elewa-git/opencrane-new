@@ -1,0 +1,19 @@
+# Conversation row contract
+
+## Import
+
+Use `chatConversationSchema` from `@opencrane/protocol-conversations/rows`.
+The [row schema](src/rows.ts) is one branch of the list returned by
+[chatListWithWelcomeSchema](../../main/src/chat.ts). The welcome entry and
+cursor are checked outside this package.
+
+## Variants
+
+All rows require `conversationId`, `createdBy` and `createdAt` strings.
+The optional `kind` is `conversation`. Reject fields outside the selected variant.
+
+- `agent_session` requires `assistantId` and can supply the assistant kind and payer.
+  Earlier assistant rows may omit `mode`. Their parsed output includes it.
+- `direct` requires exactly two different participant IDs including `createdBy`.
+- `group` accepts the participant list and optional group and snapshot fields.
+  The write limits are enforced by [the event checks](../../../events/conversations/main/README.robot.md).

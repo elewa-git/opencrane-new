@@ -34,6 +34,8 @@ also checks the effect and separate content and IAM progress from the status GET
 
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
+The chat list uses [`chatConversationSchema`](../conversations/main/src/rows.ts) from
+`@opencrane/protocol-conversations/rows` for ordinary conversations.
 Use `@opencrane/events/chat-event-type` for conversation creation and
 `@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.

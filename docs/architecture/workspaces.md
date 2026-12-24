@@ -85,8 +85,9 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events`, `events-conversations` |
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
+| [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events-conversations` |
 | [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
-| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-models-budgets`, `protocol-people-updates`, `protocol-record-receipts` |
+| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations`, `events-conversations-reports`, `events-conversations-turns`, `events-decisions`, `events-grants`, `events-people-membership`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-conversations`, `protocol-models-budgets`, `protocol-people-updates`, `protocol-record-receipts` |
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
 | [`libs/protocol/models/budgets`](../../libs/protocol/models/budgets/README.md) | `protocol-models-budgets` | `events`, `events-budgets`, `events-fields`, `events-people-membership`, `protocol-models-spending` |

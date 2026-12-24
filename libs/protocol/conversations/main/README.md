@@ -1,0 +1,65 @@
+# Chat list checks
+
+## What this is
+
+Check the conversation rows that Server sends to the chat list.
+A direct chat needs two different participants. An assistant session identifies
+the assistant and can name the group paying for it.
+
+## Where it fits
+
+This [Protocol package](../../README.md) checks messages in the process
+that reads them. The [chat list](../../main/src/chat.ts) also includes welcome
+rows and a cursor for the next page. [Web](../../../../apps/web/README.md)
+uses that reply to show current and archived conversations. Reading a row
+makes no call to the database, the event log or the agent gateway.
+
+```mermaid
+flowchart LR
+  server["Server<br/>member access"] -->|chat list| web["Web<br/>recent conversations"]
+  web -.-> list["Protocol<br/>page and welcome"]
+  list -.-> rows["Conversation rows<br/>participants and mode"]
+  rows -.-> events["Conversation events<br/>ID and participant checks"]
+```
+
+## What it is responsible for
+
+- Check each row against its conversation mode.
+- Require two different people, including the creator, in a direct conversation.
+- Read earlier assistant sessions that did not record a mode.
+
+## Processes it handles
+
+When a member opens the chat list, Server decides which records that member may see.
+Web checks the reply before displaying the rows. A row that mixes the fields
+for a direct conversation and an assistant session fails validation.
+
+## How to run or test it
+
+Run at the repository root.
+
+```sh
+nice -n 10 npm run typecheck -w @opencrane/protocol-conversations
+nice -n 10 npx vitest run libs/protocol/main/test/chat-mode.test.ts
+```
+
+This example checks one direct conversation.
+
+```ts
+import { chatConversationSchema } from '@opencrane/protocol-conversations/rows';
+
+const row = {
+  conversationId: 'chat_1',
+  createdAt: '2026-01-01T12:00:00Z',
+  createdBy: 'alice',
+  mode: 'direct',
+  participantIds: ['alice', 'bea'],
+};
+const saved = chatConversationSchema.parse(row);
+```
+
+## Where to read more
+
+- [Checked fields](README.robot.md) describes the accepted inputs and defaults.
+- [Source guide](src/README.md) links each check with its callers.
+- [Conversation records](../../../events/conversations/main/README.md) describes the shared checks.

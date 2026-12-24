@@ -9,6 +9,8 @@ The same rules on both sides give each reply a clear meaning.
 
 ## Where it fits
 
+[Conversation messages](conversations/README.md) include the
+[chat list checks](conversations/main/README.md) used when a person opens a conversation.
 Protocol supports the [business and platform domains](../../docs/architecture/areas.md).
 The [main package](main/README.md) publishes checks for messages across the
 product. [Messages about assistants](agents/README.md) include the four

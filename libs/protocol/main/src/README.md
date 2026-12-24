@@ -10,6 +10,8 @@ reader may do now.
 
 ## Main files
 
+- [Conversation checks](../../conversations/main/README.md) check the participants and
+  mode in each conversation returned by [chat](chat.ts).
 - [Child requests](child-requests.ts) check the audience, payer, allowance and
   signed review before someone asks an assistant to work on a group message.
 - [Message fields](message-json.ts) check JSON without removing event keys or

@@ -15,12 +15,11 @@ the short period for which Web may keep showing the picture.
 
 ## Where it fits
 
-This is the main package of [Protocol](../README.md).
-The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
-and other libraries import these definitions into their own processes.
-The [public entry point](src/index.ts) also exposes the survey, persona and
-welcome checks from [Onboarding](../agents/onboarding/README.md). These
-checks run in memory. Server decides who may read the underlying records.
+[Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
+use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
+read chat rows. This package checks the welcome entry and page cursor.
+The [public entry point](src/index.ts) also includes [Onboarding](../agents/onboarding/README.md)
+checks for the survey, persona and welcome. Server controls access to the records.
 
 ```mermaid
 flowchart LR
