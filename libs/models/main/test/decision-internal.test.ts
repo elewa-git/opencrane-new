@@ -13,6 +13,43 @@ async function expectRecordedRefusal(response: Response)
   expect(await response.json()).toStrictEqual(expected);
 }
 
+/** Only the saved event can specify a charge. A caller supplies exactly one reference. */
+async function rejectsInvalidReferences(payment: string, loss: string)
+{
+  const tooLong = 'x'.repeat(301);
+  const eventId = 'event-1';
+  const permitId = 'permit-1';
+  const subject = 'computer-1';
+  const method = 'POST';
+  const invalidPayments = [
+    JSON.stringify({ permitId, eventId: tooLong }),
+    JSON.stringify({ permitId: 'not:a:permit', eventId }),
+    JSON.stringify({ permitId, eventId, amountCents: 1 }),
+    '{"permitId":"permit-1","eventId":"event-1","eventId":"event-2"}',
+  ];
+  const invalidLosses = [
+    JSON.stringify({ subject, eventId: tooLong }),
+    JSON.stringify({ subject: tooLong, eventId }),
+    JSON.stringify({ subject, eventId, amountCents: 1 }),
+    JSON.stringify({ subject }),
+  ];
+  for (const body of invalidPayments)
+    await expectRecordedRefusal(await fetch(payment, { method, body }));
+  for (const body of invalidLosses)
+    await expectRecordedRefusal(await fetch(loss, { method, body }));
+}
+
+/** Leave unrelated requests to the remaining routes without reading their bodies. */
+async function checksUnmatchedReference(url: string, body: string)
+{
+  const wrongMethod = await fetch(url);
+  expect(wrongMethod.status).toBe(404);
+  expect(await wrongMethod.text()).toBe('');
+  const query = await fetch(url + '?extra=1', { method: 'POST', body });
+  expect(query.status).toBe(404);
+  expect(await query.text()).toBe('');
+}
+
 /** Exercise the HTTP listener with the actor's two recorded-event calls held at their boundary. */
 async function forwardsRecordedEvents()
 {
@@ -33,15 +70,18 @@ async function forwardsRecordedEvents()
   const subject = 'computer-'.padEnd(300, 'x');
 
   const body = JSON.stringify({ permitId, eventId });
+  const computer = JSON.stringify({ subject, eventId });
   const wrong = JSON.stringify({ permitId: permitId + '-', eventId });
   const extra = JSON.stringify({ eventId, subject, permitId });
+  await rejectsInvalidReferences(payment, loss);
+  await checksUnmatchedReference(payment, body);
+  await checksUnmatchedReference(loss, computer);
   await expectRecordedRefusal(await fetch(payment, { method, body: wrong }));
   await expectRecordedRefusal(await fetch(payment, { method, body: extra }));
   await expectRecordedRefusal(await fetch(loss, { method, body: extra }));
   expect(lost).not.toHaveBeenCalled();
   expect(settle).not.toHaveBeenCalled();
 
-  const computer = JSON.stringify({ subject, eventId });
   const applied = await fetch(loss, { method, body: computer });
   expect(applied.status).toBe(200);
   expect(await applied.text()).toBe('{}');
