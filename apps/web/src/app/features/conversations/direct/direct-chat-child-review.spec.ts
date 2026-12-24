@@ -33,11 +33,13 @@ const reviewAssistant = { assistantId: 'team-sales', ownerId: 'sales', kind: 'te
   changedAt: '2026-10-06T09:00:00Z', name: 'Sales assistant',
   payingGroupId: 'sales', canStartSession: true, busy: false };
 
-it('never uses assistant or participant identifiers as display names', () => {
+function usesNeutralNames()
+{
   const review = new ChildReviewStore(vi.fn<() => void>(), vi.fn<() => void>());
   expect(review.assistantName('opaque-assistant')).toBe('Shared assistant');
   expect(review.audienceNames(['opaque-member'], 'alice', [])).toBe('Participant');
-});
+}
+it('never uses assistant or participant identifiers as display names', usesNeutralNames);
 
 function reviewFixture() {
   const api = createFetchFixture();

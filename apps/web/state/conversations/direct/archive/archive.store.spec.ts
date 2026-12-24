@@ -1,180 +1,267 @@
-import { expect, it, vi } from 'vitest';
+import { assert, it, vi } from 'vitest';
 import type { ChatConversation } from '@opencrane/protocol';
-import { DirectChatArchiveStore } from './archive.store';
 import {
   failedChatChangeResponse, readStateCommand, savedChatChangeResponse,
 } from '../../../../test/support/conversation-change';
 import { appendedChatResponse } from '../../../../test/support/workspace-message';
+import { deferredReply } from '../../../../test/support/deferred-reply';
+import { DirectChatArchiveStore } from './archive.store';
+
+const wire = {
+  archive: 'archive',
+  archived: 'conversation.archive_set',
+  appended: 'appended',
+  group: 'group',
+  post: 'POST',
+  get: 'GET',
+} as const;
+
+type ArchiveRequest = {
+  url: string;
+  method: string;
+  body?: ReturnType<typeof readStateCommand>;
+};
+
+function submitted(request: ArchiveRequest): boolean
+{
+  return request.method === wire.post;
+}
+
+function submittedBody(request: ArchiveRequest)
+{
+  return request.body;
+}
+
+function selectedChat()
+{
+  return 'chat';
+}
+
+function otherChat()
+{
+  return 'other';
+}
+
+function readable()
+{
+  return true;
+}
 
 const recent = {
-  conversationId: 'chat', mode: 'group', participantIds: ['me', 'other'],
+  conversationId: 'chat', mode: wire.group, participantIds: ['me', 'other'],
   createdBy: 'me', createdAt: '2026-10-14T00:00:00Z',
   joinEventId: 'join-one', archived: false, archivePosition: 0,
 } satisfies ChatConversation;
 const archived = { ...recent, archived: true, archivePosition: 12 };
 
-function fixture() {
-  const requests: { url: string; method: string; body?: ReturnType<typeof readStateCommand> }[] = [];
+function fixture()
+{
+  const requests: ArchiveRequest[] = [];
   let postReply = appendedChatResponse(12);
-  let statusReply = savedChatChangeResponse({ status: 'appended', conversationId: 'chat', commandId: 'archive-id',
-    type: 'conversation.archive_set', sequence: 12,
+  let statusReply = savedChatChangeResponse({ status: wire.appended, conversationId: 'chat', commandId: 'archive-id',
+    type: wire.archived, sequence: 12,
     projection: { content: 'current', iam: 'current' } });
   let row: ChatConversation = archived;
-  function reloadRow(): Promise<ChatConversation> {
+  function reloadRow(): Promise<ChatConversation>
+  {
     return Promise.resolve(row);
   }
   const reload = vi.fn(reloadRow);
   const accessChanged = vi.fn();
-  function archiveFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  function archiveFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+  {
     let url: string;
-    if (typeof input === 'string') url = input;
-    else if (input instanceof Request) url = input.url;
-    else url = input.href;
-    const method = init?.method ?? 'GET';
+    if (typeof input === 'string')
+      url = input;
+    else if (input instanceof Request)
+      url = input.url;
+    else
+      url = input.href;
+    const method = init?.method ?? wire.get;
     const body = typeof init?.body === 'string'
       ? readStateCommand(init.body) : undefined;
-    if (body) requests.push({ url, method, body });
-    else requests.push({ url, method });
-    return Promise.resolve(method === 'POST' ? postReply : statusReply);
+    if (body)
+      requests.push({ url, method, body });
+    else
+      requests.push({ url, method });
+    return Promise.resolve(method === wire.post ? postReply : statusReply);
   }
   const fetcher = vi.fn(archiveFetch);
-  const archive = new DirectChatArchiveStore(() => 'chat', () => true, reload, accessChanged, fetcher);
+  const archive = new DirectChatArchiveStore(
+    selectedChat, readable, reload, accessChanged, fetcher,
+  );
   archive.setRow(recent);
   return {
     archive, requests, reload, accessChanged,
-    setPost(reply: Response) { postReply = reply; },
-    setStatus(reply: Response) { statusReply = reply; },
-    setRow(value: ChatConversation) { row = value; },
+    setPost(reply: Response)
+    {
+      postReply = reply;
+    },
+    setStatus(reply: Response)
+    {
+      statusReply = reply;
+    },
+    setRow(value: ChatConversation)
+    {
+      row = value;
+    },
   };
 }
 
-it('sends one archive command with the saved row fields and waits for current', async () => {
+async function savedArchiveWaitsForProjection(): Promise<void>
+{
   const test = fixture();
-  test.setStatus(savedChatChangeResponse({ status: 'appended', conversationId: 'chat', commandId: 'archive-id',
-    type: 'conversation.archive_set', sequence: 12,
+  test.setStatus(savedChatChangeResponse({ status: wire.appended, conversationId: 'chat', commandId: 'archive-id',
+    type: wire.archived, sequence: 12,
     projection: { content: 'applying', iam: 'current' } }));
   await test.archive.change();
   await test.archive.change();
-  expect(test.requests.filter(request => request.method === 'POST')).toHaveLength(1);
+  assert.lengthOf(test.requests.filter(submitted), 1);
   const body = test.requests[0]?.body;
-  expect(body).toMatchObject({ action: 'archive', archived: true, joinEventId: 'join-one',
-    expectedArchivePosition: 0 });
-  expect(body?.id).toEqual(expect.any(String));
-  expect(test.archive.row()?.archived).toBe(false);
-  expect(test.archive.notice()).toBe('Saved. Your list is still updating.');
+  assert.isDefined(body);
+  assert.strictEqual(body.action, wire.archive);
+  assert.include(body, { archived: true, joinEventId: 'join-one', expectedArchivePosition: 0 });
+  assert.isString(body?.id);
+  assert.strictEqual(test.archive.row()?.archived, false);
+  assert.strictEqual(test.archive.notice(), 'Saved. Your list is still updating.');
   await test.archive.checkStatus();
-  expect(test.requests.filter(request => request.method === 'POST')).toHaveLength(1);
-  test.setStatus(savedChatChangeResponse({ status: 'appended', conversationId: 'chat', commandId: String(body?.id),
-    type: 'conversation.archive_set', sequence: 12,
+  assert.lengthOf(test.requests.filter(submitted), 1);
+  test.setStatus(savedChatChangeResponse({ status: wire.appended, conversationId: 'chat', commandId: String(body?.id),
+    type: wire.archived, sequence: 12,
     projection: { content: 'current', iam: 'current' } }));
   await test.archive.checkStatus();
-  expect(test.reload).toHaveBeenCalledOnce();
-  expect(test.archive.row()?.archived).toBe(true);
-  expect(test.archive.notice()).toBe('');
-});
+  assert.lengthOf(test.reload.mock.calls, 1);
+  assert.strictEqual(test.archive.row()?.archived, true);
+  assert.strictEqual(test.archive.notice(), '');
+}
+it('sends one archive command with the saved row fields and waits for current',
+  savedArchiveWaitsForProjection);
 
-it('keeps one command after a lost reply, checks status, and retries only after 404', async () => {
+async function lostReplyWaitsForCheck(): Promise<void>
+{
   const test = fixture();
   test.setPost(failedChatChangeResponse(503));
   await test.archive.change();
   const firstBody = test.requests[0]?.body;
-  expect(test.archive.notice()).toContain('reply');
+  assert.include(test.archive.notice(), 'reply');
   test.setStatus(failedChatChangeResponse(404));
   await test.archive.checkStatus();
-  expect(test.archive.notice()).toBe('No record of this change yet.');
+  assert.strictEqual(test.archive.notice(), 'No record of this change yet.');
   test.setPost(appendedChatResponse(12));
   await test.archive.retry();
-  expect(test.requests.filter(request => request.method === 'POST').map(request => request.body))
-    .toEqual([firstBody, firstBody]);
-});
+  const posts = test.requests.filter(submitted);
+  const bodies = posts.map(submittedBody);
+  assert.deepEqual(bodies, [firstBody, firstBody]);
+}
+it('keeps one command after a lost reply, checks status, and retries only after 404',
+  lostReplyWaitsForCheck);
 
-it('refreshes after conflict, clears invalid commands and loses protected state on denial', async () => {
+async function conflictRefreshesChoice(): Promise<void>
+{
   const test = fixture();
   test.setPost(new Response('{"status":"refused"}', { status: 409 }));
   await test.archive.change();
-  expect(test.reload).toHaveBeenCalledOnce();
-  expect(test.archive.notice()).toContain('another device');
-  expect(test.archive.row()?.archived).toBe(true);
+  assert.lengthOf(test.reload.mock.calls, 1);
+  assert.include(test.archive.notice(), 'another device');
+  assert.strictEqual(test.archive.row()?.archived, true);
   test.archive.setRow(recent);
   test.setPost(failedChatChangeResponse(400));
   await test.archive.change();
-  expect(test.archive.commandId()).toBe('');
+  assert.strictEqual(test.archive.commandId(), '');
   test.setPost(failedChatChangeResponse(403));
   await test.archive.change();
-  expect(test.accessChanged).toHaveBeenCalledOnce();
-  expect(test.archive.row()).toBeUndefined();
-});
+  assert.lengthOf(test.accessChanged.mock.calls, 1);
+  assert.isUndefined(test.archive.row());
+}
+it('refreshes after conflict, clears invalid commands and loses protected state on denial',
+  conflictRefreshesChoice);
 
-it('ignores an older reply after the selected chat changes', async () => {
+async function selectionDiscardsOldReply(): Promise<void>
+{
   const test = fixture();
-  let finish: ((reply: Response) => void) | undefined;
-  const pending = new Promise<Response>(resolve => { finish = resolve; });
-  test.setPost(failedChatChangeResponse(503));
-  const fetcher = vi.fn(() => pending);
-  const archive = new DirectChatArchiveStore(() => 'other', () => true,
-    test.reload, test.accessChanged, fetcher);
+  const pending = deferredReply();
+  function awaitReply()
+  {
+    return pending.promise;
+  }
+  const fetcher = vi.fn(awaitReply);
+  const archive = new DirectChatArchiveStore(
+    otherChat, readable, test.reload, test.accessChanged, fetcher,
+  );
   archive.setRow({ ...recent, conversationId: 'other' });
   const change = archive.change();
   archive.setRow({ ...recent, conversationId: 'new' });
-  finish?.(appendedChatResponse(12));
+  pending.release(appendedChatResponse(12));
   await change;
-  expect(archive.row()?.conversationId).toBe('new');
-  expect(test.reload).not.toHaveBeenCalled();
-});
+  assert.strictEqual(archive.row()?.conversationId, 'new');
+  assert.lengthOf(test.reload.mock.calls, 0);
+}
+it('ignores an older reply after the selected chat changes',
+  selectionDiscardsOldReply);
 
-it('checks an uncertain 425 without another POST and clears on denied status', async () => {
+async function applyingAvoidsAnotherPost(): Promise<void>
+{
   const test = fixture();
   test.setPost(failedChatChangeResponse(425));
   await test.archive.change();
-  expect(test.archive.commandId()).not.toBe('');
+  assert.notStrictEqual(test.archive.commandId(), '');
   test.setStatus(failedChatChangeResponse(401));
   await test.archive.checkStatus();
-  expect(test.requests.filter(request => request.method === 'POST')).toHaveLength(1);
-  expect(test.accessChanged).toHaveBeenCalledOnce();
-  expect(test.archive.commandId()).toBe('');
-  expect(test.archive.notice()).toBe('');
-  expect(test.archive.row()).toBeUndefined();
-});
+  assert.lengthOf(test.requests.filter(submitted), 1);
+  assert.lengthOf(test.accessChanged.mock.calls, 1);
+  assert.strictEqual(test.archive.commandId(), '');
+  assert.strictEqual(test.archive.notice(), '');
+  assert.isUndefined(test.archive.row());
+}
+it('checks an uncertain 425 without another POST and clears on denied status',
+  applyingAvoidsAnotherPost);
 
-it('unarchives using the archived row and announces the confirmed choice once', async () => {
+async function restoresRecentChoice(): Promise<void>
+{
   const test = fixture();
   test.archive.setRow(archived);
   test.setRow({ ...recent, archivePosition: 13 });
   await test.archive.change();
-  expect(test.requests[0]?.body).toMatchObject({ archived: false, joinEventId: 'join-one',
-    expectedArchivePosition: 12 });
-  expect(test.archive.row()?.archived).toBe(false);
-  expect(test.archive.notice())
-    .toBe('You moved this conversation back to Recent. Only your list changed.');
-});
+  const body = test.requests[0]?.body;
+  assert.isDefined(body);
+  assert.include(body, { archived: false, joinEventId: 'join-one', expectedArchivePosition: 12 });
+  assert.strictEqual(test.archive.row()?.archived, false);
+  const restored = 'You moved this conversation back to Recent. Only your list changed.';
+  assert.strictEqual(test.archive.notice(), restored);
+}
+it('unarchives using the archived row and announces the confirmed choice once',
+  restoresRecentChoice);
 
-it('releases a current command when a later archive choice is already in the server row', async () => {
+async function laterChoiceWins(): Promise<void>
+{
   const test = fixture();
   test.setRow({ ...recent, archivePosition: 13 });
   await test.archive.change();
-  expect(test.archive.row()?.archived).toBe(false);
-  expect(test.archive.row()?.archivePosition).toBe(13);
-  expect(test.archive.commandId()).toBe('');
-  expect(test.archive.canChange()).toBe(true);
-  expect(test.archive.notice()).toContain('Another device');
-});
+  assert.strictEqual(test.archive.row()?.archived, false);
+  assert.strictEqual(test.archive.row()?.archivePosition, 13);
+  assert.strictEqual(test.archive.commandId(), '');
+  assert.strictEqual(test.archive.canChange(), true);
+  assert.include(test.archive.notice(), 'Another device');
+}
+it('releases a current command when a later archive choice is already in the server row',
+  laterChoiceWins);
 
 async function _keepsUnconfirmedArchive(): Promise<void>
 {
   const test = fixture();
   test.setPost(new Response('{"status":"appended","sequence":0}'));
   await test.archive.change();
-  expect(test.archive.canCheck()).toBe(true);
-  expect(test.archive.canRetry()).toBe(false);
-  expect(test.archive.row()?.archived).toBe(false);
+  assert.strictEqual(test.archive.canCheck(), true);
+  assert.strictEqual(test.archive.canRetry(), false);
+  assert.strictEqual(test.archive.row()?.archived, false);
   const original = test.archive.commandId();
-  expect(original).toBeTruthy();
+  assert.isOk(original);
   test.setStatus(new Response('{"status":"appended"}'));
   await test.archive.checkStatus();
-  expect(test.archive.commandId()).toBe(original);
-  expect(test.archive.canRetry()).toBe(false);
-  expect(test.requests).toHaveLength(2);
-  expect(test.requests[1]?.method).toBe('GET');
+  assert.strictEqual(test.archive.commandId(), original);
+  assert.strictEqual(test.archive.canRetry(), false);
+  assert.lengthOf(test.requests, 2);
+  assert.strictEqual(test.requests[1]?.method, 'GET');
 }
 
 it('retains the original archive command after malformed success and status replies',
