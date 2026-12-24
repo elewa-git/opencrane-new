@@ -1,3 +1,5 @@
+/** @file Keep every parsed command field intact until the private route checks its signature. */
+
 import { z } from 'zod';
 
 // JSON.parse checks the syntax. Keep objects and arrays exactly as parsed, including

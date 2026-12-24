@@ -12,6 +12,9 @@ can use it. Check both ways a caller can disconnect before a hold.
 [The request tests](decision-request-body.test.ts) send raw bytes in chunks.
 They include a split UTF-8 character and the exact byte limit.
 
+[Signed value tests](signed-value.test.ts) check that objects and arrays keep
+their identity, parsed scalars retain their value and invalid scalars fail.
+
 ## How it connects
 
 [The request reader](../src/README.md) reads a Node message assembled in

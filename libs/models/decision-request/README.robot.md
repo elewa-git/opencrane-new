@@ -18,6 +18,15 @@ environment variables or persistent state are required.
   is already destroyed. The [decision handler](../main/src/decision.ts)
   calls it before placing a hold. This check grants no permission.
 
+## Signed values
+
+Use `signedValue` from `@opencrane/models-decision-request/signed-value` only
+on a value from `JSON.parse`. It keeps object references, field order, arrays
+and scalar values intact, including numeric overflow. It neither authenticates
+the caller nor checks command fields. The [budget route](../main/src/admission/decision-internal.ts)
+and [provider route](../main/src/admission/providers/provider-routes.ts) verify
+the signature before validating the requested operation.
+
 ## Verification
 
 Run `nice -n 10 npx vitest run libs/models/decision-request/test`.

@@ -18,6 +18,7 @@ flowchart LR
   handler["Models<br/>private request handler"] -.-> reader["Decision request<br/>body and connection"]
   providers["Provider routes<br/>signed changes"] -.-> reader
   reader -.-> events["Events<br/>JSON checks"]
+  reader -.-> values["Zod<br/>original signed value"]
   reader -.-> http["Node HTTP<br/>incoming request"]
 ```
 
@@ -25,14 +26,16 @@ flowchart LR
 
 - Limit the number of bytes accepted before reading the text.
 - Reject invalid encoding or ambiguous JSON.
-- Keep the original text for signature checks.
+- Keep the original text and [parsed fields](src/signed-value.validator.ts) for signature checks.
 - Reject a disconnected client before a route reserves money.
 
 ## Processes it handles
 
 A caller sends a signed request in several pieces. The reader checks the
 combined size before decoding the text, so a character can cross two pieces.
-The route checks the signature, the fields and the caller's permission.
+The route checks the signature before it interprets any field. Reordering
+fields, or dropping an extra field, could change what was signed. A match
+still requires the right command fields and the caller's permission.
 
 A caller can disconnect during those checks. The handler checks the connection
 again before asking the budget writer to hold any money.
