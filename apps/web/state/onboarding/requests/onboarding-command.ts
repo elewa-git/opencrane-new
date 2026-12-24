@@ -1,5 +1,5 @@
 /** @file Choose the Server route for each setup command and submit the request once. */
-import type { Change, OnboardingCommand } from './onboarding-command.types';
+import { SetupAction, type Change, type OnboardingCommand } from './onboarding-command.types';
 
 const survey = '/api/onboarding/survey';
 const persona = '/api/onboarding/persona';
@@ -8,13 +8,13 @@ const archive = '/api/onboarding/welcome/archive';
 
 // Persona review can restart a survey. The operation determines which route owns the write.
 const routes = {
-  skip: survey,
-  save_step: survey,
-  restart: survey,
-  revise: persona,
-  approve: persona,
-  start: welcome,
-  answer: welcome,
+  [SetupAction.Skip]: survey,
+  [SetupAction.SaveAnswer]: survey,
+  [SetupAction.Restart]: survey,
+  [SetupAction.Revise]: persona,
+  [SetupAction.Approve]: persona,
+  [SetupAction.Start]: welcome,
+  [SetupAction.Answer]: welcome,
 } as const satisfies Record<Change['operation'], string>;
 
 /** Submit once and let the store check the receipt and decide how to handle a lost reply. */

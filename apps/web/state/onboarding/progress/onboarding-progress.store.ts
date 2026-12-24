@@ -1,7 +1,7 @@
 /** @file Read the saved setup progress required by one welcome screen. */
 import { signal } from '@angular/core';
 import type { ZodType } from 'zod';
-import type { ProgressRead } from './onboarding-progress.types';
+import { ProgressKind, type ProgressRead } from './onboarding-progress.types';
 
 /** Validate progress for the current visit before making it visible to the form. */
 export class OnboardingProgressStore<Progress>
@@ -23,14 +23,14 @@ export class OnboardingProgressStore<Progress>
     const response = await fetch('/api/onboarding', { cache: 'no-store', signal });
     // Persona review must still clear private words on a late access refusal.
     if (!response.ok)
-      return { kind: 'refused', status: response.status };
+      return { kind: ProgressKind.Refused, status: response.status };
     if (signal.aborted)
-      return { kind: 'cancelled' };
+      return { kind: ProgressKind.Cancelled };
     const progress = this.schema.parse(await response.json());
     if (signal.aborted)
-      return { kind: 'cancelled' };
+      return { kind: ProgressKind.Cancelled };
     this.saved.set(progress);
-    return { kind: 'ready', progress };
+    return { kind: ProgressKind.Ready, progress };
   }
 
   /** Remove confirmed answers when the screen loses access. */

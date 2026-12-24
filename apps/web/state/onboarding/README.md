@@ -18,6 +18,9 @@ signals to tell the form when a reply or an edit changes what to show.
 
 ## Main files
 
+[Shared states](onboarding.types.ts) distinguish an uncertain save from
+a refusal that requires the page to clear private data.
+
 After entry, [Survey](survey/README.md), [Review](persona/README.md) and
 [Chat](chat/README.md) use the same [progress reader](progress/README.md)
 and [command helpers](requests/README.md).
