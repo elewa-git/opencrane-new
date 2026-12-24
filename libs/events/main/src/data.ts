@@ -1,5 +1,6 @@
 import { centsSchema, digestSchema, hasNoNul, id, reasonCodeSchema } from '@opencrane/events-fields';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
+import { ToolServerSource } from '@opencrane/events-tools-catalogue/source';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
 import { conversationProseSchema } from './conversation-prose.ts';
@@ -253,15 +254,28 @@ export const effectResolvedDataSchema = z.object({
 // --- MCP catalogue and connections --------------------------------------
 
 const mcpServerRegisteredFields = { serverId: id, registeredBy: id, catalogueRef: id.optional() };
+const remoteRegistration = z.strictObject({
+  kind: z.literal(ToolServerSource.Remote),
+  locator: remoteLocatorSchema,
+  ...mcpServerRegisteredFields,
+});
+const hostedRegistration = z.strictObject({
+  kind: z.literal(ToolServerSource.Hosted),
+  locator: hostedLocatorSchema,
+  credentialContract: hostedCredentialContractSchema.optional(),
+  installation: hostedImageInstallationSchema.optional(),
+  ...mcpServerRegisteredFields,
+});
+
+/** Select the locator and installation checks using the recorded source of this tool server. */
 export const mcpServerRegisteredDataSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('remote'), locator: remoteLocatorSchema, ...mcpServerRegisteredFields }).strict(),
-  z.object({ kind: z.literal('hosted'), locator: hostedLocatorSchema,
-    credentialContract: hostedCredentialContractSchema.optional(),
-    installation: hostedImageInstallationSchema.optional(),
-    ...mcpServerRegisteredFields }).strict().refine(credentialFreeInstallation),
+  remoteRegistration,
+  hostedRegistration.refine(credentialFreeInstallation),
 ]);
 
-function credentialFreeInstallation(data: { installation?: unknown; credentialContract?: unknown }) {
+/** A hosted installation cannot also declare an alternative source of credentials. */
+function credentialFreeInstallation(data: z.infer<typeof hostedRegistration>): boolean
+{
   return data.installation === undefined || data.credentialContract === undefined;
 }
 

@@ -4,6 +4,11 @@ Use the [four schemas](src/discovery.ts) through `@opencrane/events-tools-catalo
 
 ## Discovery
 
+Import `ToolServerSource` directly from `@opencrane/events-tools-catalogue/source`.
+The registered kind selects the locator check. A remote registration requires
+an HTTPS address. A hosted registration identifies an image by digest.
+The catalogue projection retains that kind even if no version was reported.
+
 `mcpServerDiscoveredDataSchema` checks a server id, count and schema digest.
 The optional accepted and rejected lists have at most 1,000 entries each.
 A saved definition has at most 32,768 characters. Raw discovery data has at

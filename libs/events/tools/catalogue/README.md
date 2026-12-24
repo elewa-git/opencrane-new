@@ -26,6 +26,7 @@ flowchart LR
 ## What it is responsible for
 
 - Check the identifiers, counts, tool definitions and rejection codes.
+- Distinguish a [remote address from a hosted image](src/source.types.ts) during registration.
 - Bind a hosted run to one container and one workload generation.
 - Check the dates supplied with an inspection.
 - Define the [account and access modes](src/modes.ts) used during review and replay.
