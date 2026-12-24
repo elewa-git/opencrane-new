@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement as rootOf } from '../../../../../test/support/fixture-element';
 import { BudgetStopNoticeComponent } from './budget-stop-notice.component';
-import type { BudgetStopStatus } from '@opencrane/protocol';
+import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets';
 
 const scopes = ['global', 'paying_group', 'assistant'] as const;
 const periods = ['daily', 'monthly'] as const;

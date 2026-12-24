@@ -6,7 +6,7 @@ import { agentTurnStopRequestedDataSchema,
 import type { StoredEvent } from '@opencrane/event-store';
 import { queuedPayer, turnBudgetStopDetails } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol';
+import { budgetStopStatusSchema, type BudgetStopStatus } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import { requireMember, MemberRefusal, idSchema } from '../members/guard.ts';
 import { sessionFor } from '@opencrane/auth/request-session';

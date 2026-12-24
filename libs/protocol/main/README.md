@@ -121,7 +121,7 @@ the attempts and their dates without disclosing tool arguments or results.
 
 [Spending pages](../models/spending/README.md) list charges and their history.
 [Call reviews](../models/effects/README.md) check evidence and saved decisions.
-[Budget replies](src/budgets.ts) confirm saved limits. After a
+[Budget replies](../models/budgets/README.md) confirm saved limits. After a
 [refused choice](README.robot.md#account-links-and-spending), an admin can pick another
 group or assistant without losing the draft. A lost reply leaves the result uncertain.
 

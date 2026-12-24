@@ -8,7 +8,9 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { budgets, BudgetActor } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import { budgetChoicesQuerySchema, budgetChoicesResponseSchema } from '@opencrane/protocol';
+import {
+  budgetChoicesQuerySchema, budgetChoicesResponseSchema,
+} from '@opencrane/protocol-models-budgets';
 import { groups, members, modelAccess, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';

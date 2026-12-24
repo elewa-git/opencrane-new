@@ -40,10 +40,10 @@ reader may do now.
   role changes, the [reviewed removal command](member-removal.types.ts) and its receipt.
   [People](../../people/inventory/README.md) checks the access reviewed before removal.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
-- [`budgets.ts`](budgets.ts) checks limits, saved charges and spending choices.
+- [Budget data](../../models/budgets/src/README.md) checks limits, saved charges and spending choices.
 - [Budget scope](../../../events/fields/src/budget.types.ts) identifies the payer.
   [Spending choices](../../models/spending/src/spending.types.ts) cover stops and call reviews.
-- [`member-budget.ts`](member-budget.ts) describes a member’s own budget summary.
+- [The private budget](../../models/budgets/src/member-budget.ts) describes a member’s own budget summary.
 - [`chatgpt.ts`](chatgpt.ts) checks private account messages and hides expired readings.
 - [`approvals.ts`](approvals.ts) defines what the browser can see about an approval.
 

@@ -3,7 +3,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { setTimeout as delay } from 'node:timers/promises';
-import { budgetSummarySchema } from '@opencrane/protocol';
+import { budgetSummarySchema } from '@opencrane/protocol-models-budgets';
 import { request, reserveRequest } from './demo-seed.ts';
 
 type Options = Parameters<typeof request>[0];

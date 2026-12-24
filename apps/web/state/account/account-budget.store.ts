@@ -1,7 +1,8 @@
 /** @file Keep the monthly budget in step with the member’s live connection. */
 
 import { afterNextRender, effect, inject, signal, type Signal } from '@angular/core';
-import { chatContextSubscribeSchema, type MemberBudget, type ServerMessage } from '@opencrane/protocol';
+import { chatContextSubscribeSchema, type ServerMessage } from '@opencrane/protocol';
+import type { MemberBudget } from '@opencrane/protocol-models-budgets/member';
 import { ConnectionState, WebSocketService } from '../connection/websocket.service';
 
 /** Request amounts only for a view that displays the member’s own budget. */

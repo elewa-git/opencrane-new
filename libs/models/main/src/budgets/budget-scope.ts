@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { CommandAccessRefused } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { budgetCommandSchema } from '@opencrane/protocol';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { history } from '@opencrane/event-store';
 import { readBudgetResource } from './budget-resource.ts';
 import { MemberAccessRefused } from '@opencrane/people';

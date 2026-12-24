@@ -11,7 +11,7 @@ Import `BudgetScope` from `@opencrane/events-fields/budget`. A scope identifies
 whose ceiling applies. The organisation (`global`) uses no second identifier.
 A paying group (`paying_group`) or assistant (`assistant`) must name one.
 The [Web editor](../../../apps/web/state/models/spending/README.md) offers
-those choices. The [Protocol checks](../../protocol/main/README.robot.md#account-links-and-spending)
+those choices. The [Protocol checks](../../protocol/models/budgets/README.robot.md#limits-and-choices)
 read them in a limit request or spending stop. The module has no imports,
 so a browser can display a payer name without loading Zod or the registry.
 

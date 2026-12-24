@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import type { providerListSchema } from '@opencrane/protocol';
 import {
   budgetCommandSchema, type budgetChoicesResponseSchema, type BudgetSummary,
-  type providerListSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-budgets';
 import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { z } from 'zod';

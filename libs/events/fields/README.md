@@ -20,7 +20,7 @@ flowchart LR
   budget["Budget events<br/>spending limits"] -.-> fields["Fields<br/>shared value checks"]
   web["Web<br/>budget editor"] -.-> scope["Budget scope<br/>payer names"]
   protocol["Protocol<br/>budget requests"] -.-> scope
-  providers["Provider events<br/>price tables"] -.-> fields
+  budget -.-> scope
   commands["Command activity<br/>saved digests"] -.-> fields
   chat["Conversations<br/>messages and reports"] -.-> fields
   fields -.-> zod["Zod<br/>input validation"]

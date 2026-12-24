@@ -15,7 +15,7 @@ import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
 import type { RemoteNetwork } from '@opencrane/tools';
 import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
-import { budgetCommandSchema } from '@opencrane/protocol';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import { readToolPolicy, setToolPolicy, reviewToolPolicy, publishToolPolicy, models, taskRouting, priceTableId, shortContextTokens, totals, readBudget, budgetSummary } from '@opencrane/models';

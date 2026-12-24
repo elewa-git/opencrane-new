@@ -569,7 +569,7 @@ the observation date. It is a saved fact, not a live Ready status or call permis
 ## Personal monthly budget
 
 `chatContextSubscribeSchema` accepts optional `budget: true`. Only requesting
-subscriptions receive `budget` in `chatContextMessageSchema`. `memberBudgetSchema`
+subscriptions receive `budget` in `chatContextMessageSchema`. [`memberBudgetSchema`](../models/budgets/README.robot.md#private-monthly-budget)
 contains nullable `limitCents` and `leftCents`, non-negative integer `usedCents`,
 a UTC `resetAt` date and model rows with integer `usedCents`. Null means no assigned
 limit; zero remains a configured hard stop. All amounts belong to the authenticated
@@ -702,7 +702,8 @@ resolution or its receipt. `EffectEvidenceKind` selects the fields of each
 proof. `ObservationOutcome` records each attempt independently of its charge.
 `EffectReason` names the reasons a call needs review.
 
-Import the saved limits through `@opencrane/protocol/budgets`.
+Import the [saved limits](../models/budgets/README.robot.md) through
+`@opencrane/protocol-models-budgets`.
 `budgetResponseSchema` reads the `budget` field in a response to GET or POST
 `/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
 `spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set

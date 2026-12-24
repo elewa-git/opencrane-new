@@ -5,7 +5,7 @@ import type { DecisionIssuer, UnverifiedCommand } from '../admission/decision-op
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
 import { budgetSummary } from './state.ts';
-import { budgetCommandSchema } from '@opencrane/protocol';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
 
 /** Apply the signed spending choice only while the member still has admin access. */

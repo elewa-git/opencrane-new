@@ -30,6 +30,7 @@ checks a viewing ticket and how long Web may keep showing the picture.
 recognise a saved change before all permissions have updated.
 [Model reports](models/README.md) use [spending contracts](models/spending/README.md)
 to separate public charges from the private work behind each call.
+[Budget contracts](models/budgets/README.md) check saved limits and explain stopped turns.
 [Call reviews](models/effects/README.md) check the evidence available for a disputed charge.
 [Member access](people/inventory/README.md) checks tool explanations and
 the information an administrator sees before removing someone.

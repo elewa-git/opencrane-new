@@ -1,4 +1,6 @@
-import type { budgetChoicesResponseSchema, budgetCommandSchema } from '@opencrane/protocol';
+import type {
+  budgetChoicesResponseSchema, budgetCommandSchema,
+} from '@opencrane/protocol-models-budgets';
 import type { z } from 'zod';
 import type { SpendingReadState } from './spending.types';
 

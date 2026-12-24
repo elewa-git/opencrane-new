@@ -1,6 +1,6 @@
 import {
   budgetResponseSchema, spendingChoiceRefusalSchema, type BudgetSummary,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-budgets';
 import {
   effectDetailResponseSchema, effectListResponseSchema,
 } from '@opencrane/protocol-models-effects';

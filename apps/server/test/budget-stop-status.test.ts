@@ -1,7 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events';
 import { connectEventStore } from '@opencrane/event-store';
-import { budgetStopStatusSchema } from '@opencrane/protocol';
+import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';

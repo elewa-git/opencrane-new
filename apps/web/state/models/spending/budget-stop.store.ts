@@ -1,5 +1,5 @@
 import { effect, signal, type EffectCleanupRegisterFn } from '@angular/core';
-import { budgetStopStatusSchema } from '@opencrane/protocol';
+import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetStopState } from '@opencrane/protocol-models-spending/values';
 
 import { isChatAccessFailure, requestChat } from '../../conversations/chat-session-http';
