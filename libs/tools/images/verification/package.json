@@ -6,7 +6,8 @@
   "description": "Check that a trusted publisher signed the image a tool wants to run.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/hosted-verification.ts"
+    ".": "./src/hosted-verification.ts",
+    "./types": "./src/publisher.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

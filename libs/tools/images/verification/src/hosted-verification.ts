@@ -1,8 +1,6 @@
 /** @file Check that the approved publisher signed this repository, digest and platform. */
 import { createPublicKey } from 'node:crypto';
 
-import type { z } from 'zod';
-
 import { sha256Hex as hash } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
 import {
@@ -11,21 +9,15 @@ import {
 } from '@opencrane/tools-images-contracts/settings';
 
 import { verifyPublisherSignature } from './hosted-cosign.ts';
+import type {
+  PublisherEvidence, PublisherRequest, PublisherTrust, RegistryRead, Request, Verification,
+} from './publisher.types.ts';
 import {
   requestSchema, trustSchema, signatureSchema, claimsSchema, manifestSchema, configSchema,
 } from './schemas.ts';
 
-type Request = z.infer<typeof requestSchema>;
-type Trust = z.infer<typeof trustSchema>;
-type Evidence = { imageDigest: string; platform: string; trustVersion: number;
-  trustDigest: string; signerDigest: string };
-type Verification = { verdict: typeof HostedImageVerdict.Pass; evidence: Evidence } |
-  { verdict: typeof HostedImageVerdict.Fail | typeof HostedImageVerdict.Unavailable; reasonCode: string };
-// Keep registry access outside this verifier. The worker supplies the checked image bytes.
-type RegistryRead = (repository: string, resource: string, signal: AbortSignal) => Promise<Uint8Array>;
-
 /** Identify the trusted publisher and the current version of its key. */
-function trustEvidence(trust: Trust) {
+function trustEvidence(trust: PublisherTrust) {
   const key = createPublicKey(trust.publicKey);
   const encoded = key.export({ type: 'spki', format: 'der' });
   const signerDigest = hash(encoded);
@@ -34,8 +26,8 @@ function trustEvidence(trust: Trust) {
   return { trustVersion: trust.version, signerDigest, trustDigest };
 }
 /** Check that the saved evidence still matches the image and publisher. */
-export function currentHostedVerification(evidence: Evidence, rawRequest: unknown,
-  rawTrust: unknown): boolean {
+export function currentHostedVerification(evidence: PublisherEvidence, rawRequest: PublisherRequest,
+  rawTrust: Partial<PublisherTrust>): boolean {
   try {
     const request = requestSchema.parse(rawRequest);
     const trust = trustSchema.parse(rawTrust);
@@ -110,7 +102,7 @@ async function checkImage(read: RegistryRead, request: Request) {
 }
 
 /** Require a trusted publisher and verified image before reporting success. */
-export async function verifyHostedImage(rawRequest: unknown, rawTrust: unknown,
+export async function verifyHostedImage(rawRequest: PublisherRequest, rawTrust: Partial<PublisherTrust>,
   read: RegistryRead, binary: string): Promise<Verification> {
   let reasonCode: typeof HostedImageRefusal.Signature | typeof HostedImageRefusal.Image =
     HostedImageRefusal.Signature;

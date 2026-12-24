@@ -10,6 +10,9 @@ import { sha256Hex as digest } from '@opencrane/events/digest';
 import { HostedImageVerdict } from '@opencrane/events/hosted-image';
 import { blob, blobPrefix, HostedImageRefusal } from '@opencrane/tools-images-contracts/settings';
 import { currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
+import type {
+  PublisherRequest, PublisherTrust, RegistryRead,
+} from '@opencrane/tools-images-verification/types';
 
 const execute = promisify(execFile);
 const privateFile = { mode: 0o600 };
@@ -17,7 +20,6 @@ const cleanupOptions = { recursive: true, force: true };
 const gatePath = fileURLToPath(new URL('./hosted-licences.py', import.meta.url));
 const pinnedSyftDigest = 'd46a9a61a6ae3d367f0a03748c5e9c59253e586c4388ab26ddcacebc2efa0d92';
 type Options = { cosign: string; syft: string; osiPath: string; reviewPath: string };
-type RegistryRead = Parameters<typeof verifyHostedImage>[2];
 
 /** Distinguish an absent licence review from an unreadable one. */
 async function readReview(path: string) {
@@ -71,7 +73,7 @@ async function stagePinnedScanner(source: string, directory: string) {
 }
 
 /** Check the verified image against the operator’s review and licence policy. */
-export async function inspectHostedLicences<Extra = never>(request: unknown, trust: unknown,
+export async function inspectHostedLicences<Extra = never>(request: PublisherRequest, trust: Partial<PublisherTrust>,
   read: RegistryRead, options: Options, onSbom?: (sbom: Buffer, evidence: {
     imageDigest: string; platform: string; sbomDigest: string; packageCount: number;
   }) => Promise<Extra>) {

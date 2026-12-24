@@ -11,6 +11,9 @@ import {
   hostedImagePlatformSchema,
 } from '@opencrane/events-tools-registration/platform';
 import type { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
+import type {
+  PublisherRequest, PublisherTrust, RegistryRead,
+} from '@opencrane/tools-images-verification/types';
 import { inspectHostedLicences } from './hosted-licences.ts';
 
 const execute = promisify(execFile);
@@ -267,10 +270,9 @@ export async function scanPinnedHostedSbom(input: Input, settings: Settings,
 }
 
 type InspectOptions = Parameters<typeof inspectHostedLicences>[3] & Settings;
-type RegistryRead = Parameters<typeof inspectHostedLicences>[2];
 
 /** Start a vulnerability scan only after the licence checks succeed. */
-export async function inspectHostedVulnerabilities(request: unknown, trust: unknown,
+export async function inspectHostedVulnerabilities(request: PublisherRequest, trust: Partial<PublisherTrust>,
   read: RegistryRead, options: InspectOptions, clock: () => number = Date.now) {
   /** Scan the inventory that the licence checker produced for this platform. */
   async function checkSbom(sbom: Buffer, evidence: {

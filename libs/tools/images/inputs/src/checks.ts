@@ -9,12 +9,13 @@ import {
   blobPrefix, HostedImageRefusal, maximumSignatureBytes, signatureResource,
 } from '@opencrane/tools-images-contracts/settings';
 import type { Attempt, Configuration } from '@opencrane/tools-images-contracts/settings/types';
-import { type currentHostedVerification, verifyHostedImage } from '@opencrane/tools-images-verification';
+import { verifyHostedImage } from '@opencrane/tools-images-verification';
+
+import type { PublisherEvidence } from '@opencrane/tools-images-verification/types';
 
 import { boundedFile, bundlePath, readBlob, readManifest } from './bundle.ts';
 import { requireInput } from './operator.ts';
 
-type PublisherEvidence = Parameters<typeof currentHostedVerification>[0];
 type FailedCheck = { reasonCode: string };
 
 const receiptLifetimeMs = 120_000;

@@ -5,6 +5,9 @@
 The [input reader](../inputs/src/checks.ts) calls the
 [image verifier](src/hosted-verification.ts) with the current image.
 It has no event writer.
+Use `@opencrane/tools-images-verification/types` for the request, publisher record,
+receipt evidence and reader. A partial publisher record can enter the verifier.
+The strict check must accept the entire record before a file can be requested.
 It accepts an operator trust snapshot separately from the image request. Trust names
 one exact repository, a positive version, a PEM public key and a revocation flag.
 The signature reader supplies a detached Cosign simple-signing payload and signature.
