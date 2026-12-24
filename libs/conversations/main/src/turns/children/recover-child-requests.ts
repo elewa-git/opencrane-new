@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events';
+import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events/child-request';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { readEventAt } from '@opencrane/event-store';
 import type { Logger } from '@opencrane/observability';

@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readEventAt, readStreamSummary, type EventStore } from '@opencrane/event-store';
-import { computerTurnClosedDataSchema } from '@opencrane/events';
+import { computerTurnClosedDataSchema } from '@opencrane/events/data';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';

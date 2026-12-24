@@ -2,7 +2,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event } from '@opencrane/event-store/testing';
 import type { EventStore } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineDefinitionSchema } from '@opencrane/events';
+import { routineDefinitionSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 
 export function routine(type: string, ownerId = 'alice', id = type): EventEnvelope {

@@ -1,4 +1,4 @@
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { StoredEvent } from '@opencrane/event-store';
 import { inventoryHistoryInputs, inventoryIndexState } from '@opencrane/projections';
 import type { GroupOptions } from '../groups/options.ts';

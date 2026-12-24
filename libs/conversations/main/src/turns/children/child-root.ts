@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary } from '@opencrane/event-store';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import type { ChildRequest } from '@opencrane/events';
+import type { ChildRequest } from '@opencrane/events/child-request';
 import { modelForTask, providerTurnAdmission } from '@opencrane/models';
 import { isActiveModel } from '@opencrane/models-pricing';
 import { currentAuthority } from '@opencrane/authz';

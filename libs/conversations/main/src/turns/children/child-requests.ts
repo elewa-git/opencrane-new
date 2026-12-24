@@ -14,9 +14,9 @@ import {
   childRequestedEventSchema,
   childRetryRequestedEventSchema,
   childRetryRequestedDataSchema,
-  conversationCreatedDataSchema,
   type ChildRequest,
-} from '@opencrane/events';
+} from '@opencrane/events/child-request';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';

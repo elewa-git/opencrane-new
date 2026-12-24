@@ -10,7 +10,7 @@ import { takeoverRequestedDataSchema, takeoverPausingDataSchema,
 } from '@opencrane/events-computers-viewing/control';
 import {
   computerTurnStartedDataSchema as startDetails,
-  computerTurnClosedDataSchema as closeDetails } from '@opencrane/events';
+  computerTurnClosedDataSchema as closeDetails } from '@opencrane/events/data';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 

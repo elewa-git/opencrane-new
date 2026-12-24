@@ -13,7 +13,7 @@ import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';

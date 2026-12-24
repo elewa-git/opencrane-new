@@ -4,11 +4,11 @@ import { z } from 'zod';
 
 import {
   agentNativeConsentRefusedDataSchema,
-  agentNativeRequestRefusedDataSchema,
   agentToolCallFinishedDataSchema,
   agentToolCallStartedDataSchema,
-  commandActivityLabelSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
+import { agentNativeRequestRefusedDataSchema } from '@opencrane/events/native-request';
+import { commandActivityLabelSchema } from '@opencrane/events/command-activity';
 import { artifactListSchema } from '@opencrane/events/file-events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';

@@ -1,12 +1,9 @@
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import type {
-  ChildRequest,
-  childActivatedDataSchema,
-  childRetryRequestedDataSchema,
-  conversationCreatedDataSchema,
-} from '@opencrane/events';
+import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
+import type { childActivatedDataSchema } from '@opencrane/events/child-activation';
+import type { conversationCreatedDataSchema } from '@opencrane/events/data';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/models';

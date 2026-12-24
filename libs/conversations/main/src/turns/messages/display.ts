@@ -1,6 +1,7 @@
-import { agentCommandRanDataSchema } from '@opencrane/events';
+import { agentCommandRanDataSchema } from '@opencrane/events/command-activity';
 import { z } from 'zod';
-import { conversationCreatedDataSchema, childResultPublishedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import { childResultPublishedDataSchema } from '@opencrane/events/child-publication';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol/chat';

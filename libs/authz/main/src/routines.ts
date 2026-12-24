@@ -1,11 +1,7 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
-import {
-  foldRoutine,
-  routineDefinitionSchema,
-  routineRecordIdentitySchema,
-  type RoutineState,
-} from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineDefinitionSchema, routineRecordIdentitySchema } from '@opencrane/events/routines';
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { objectId, TupleClient, type Binding, type Tuple } from './client.ts';

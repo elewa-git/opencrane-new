@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { readEventAt } from '@opencrane/event-store';
 import { chatOriginSchema } from '@opencrane/protocol/chat';
 import { ChatRefused, ChatAccessApplying, isChatRefused, conversationParticipation } from '../../participation/access.ts';
