@@ -1,7 +1,9 @@
 /** @file Validate a worker operation against a live supervisor registration without starting it. */
 
+import { isDeepStrictEqual } from 'node:util';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { record } from '../../codex/http.ts';
+import { jsonObject } from '../../json/message.ts';
+import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import type { Binding, Lookup, Registration } from './worker-request.types.ts';
 
 type PrivateInput = { lockfile: string; manifest: string | undefined };
@@ -21,12 +23,21 @@ export function takeWorkerInput(plan: object)
 
 const limits = Object.freeze({ wallMs: 300_000, idleMs: 30_000,
   outputBytes: 65_536, excerptLimit: 2000, frameBytes: 65_536 });
+// Only accept the existing non-interactive installation and checkout forms.
+const gitClone = ['git', 'clone', '--no-checkout'];
+const noInput = '';
+const httpsProtocol = 'https:';
+const npmRegistry = 'registry.npmjs.org';
+const processStart = 'process/start';
+const workspaceUrl = 'file:///workspace';
+const rootPackage = '';
+const newlineByte = 10;
 const npmForm = ['npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund'];
 const version = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const packageName = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/u;
 
 /** Reject unexpected request fields. */
-function only(value: Record<string, unknown>, keys: string[])
+function only(value: JsonObject, keys: string[])
 {
   for (const key of Object.keys(value)) {
     if (!keys.includes(key))
@@ -34,7 +45,7 @@ function only(value: Record<string, unknown>, keys: string[])
   }
 }
 /** Require non-empty operation text. */
-function text(value: unknown): string
+function text(value: JsonValue | undefined): string
 {
   if (typeof value !== 'string' || value.length === 0)
     throw new Error();
@@ -45,7 +56,7 @@ function httpsDestination(value: string)
 {
   const url = new URL(value);
   const hostname = url.hostname;
-  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+  if (url.protocol !== httpsProtocol || url.username || url.password || url.search || url.hash ||
       url.href !== value || !/^[a-z0-9.-]+\.[a-z]{2,63}$/u.test(hostname) ||
       /[%\\\s]/u.test(value))
     throw new Error();
@@ -56,15 +67,15 @@ function httpsDestination(value: string)
   return { host: hostname, port: Number(url.port || 443) };
 }
 /** Check every declared version against its installed package. */
-function pinnedDependencies(raw: unknown, packages: Record<string, unknown>)
+function pinnedDependencies(raw: JsonValue | undefined, packages: JsonObject)
 {
   if (raw === undefined)
     return;
-  const dependencies = record(raw);
+  const dependencies = jsonObject(raw);
   for (const [name, pinned] of Object.entries(dependencies)) {
     if (!packageName.test(name) || !version.test(text(pinned)))
       throw new Error();
-    const installed = record(packages[`node_modules/${name}`]);
+    const installed = jsonObject(packages[`node_modules/${name}`]);
     if (installed['version'] !== pinned)
       throw new Error();
   }
@@ -72,23 +83,23 @@ function pinnedDependencies(raw: unknown, packages: Record<string, unknown>)
 /** Validate the locked package tree and derive its private manifest. */
 function checkLockfile(input: string)
 {
-  const lock = record(JSON.parse(input));
+  const lock = jsonObject(JSON.parse(input));
   only(lock, ['lockfileVersion', 'packages']);
   if (lock['lockfileVersion'] !== 3)
     throw new Error();
-  const packages = record(lock['packages']);
-  const root = record(packages['']);
+  const packages = jsonObject(lock['packages']);
+  const root = jsonObject(packages[rootPackage]);
   only(root, ['dependencies']);
   pinnedDependencies(root['dependencies'], packages);
   if (Object.keys(packages).length < 2)
     throw new Error();
   for (const [path, raw] of Object.entries(packages)) {
-    if (path === '')
+    if (path === rootPackage)
       continue;
     const name = path.slice('node_modules/'.length);
     if (!path.startsWith('node_modules/') || !packageName.test(name))
       throw new Error();
-    const entry = record(raw);
+    const entry = jsonObject(raw);
     only(entry, ['version', 'resolved', 'integrity', 'dependencies']);
     const pinned = text(entry['version']);
     if (!version.test(pinned))
@@ -97,8 +108,8 @@ function checkLockfile(input: string)
     const destination = httpsDestination(resolved);
     const segments = name.split('/');
     const basename = segments.at(-1)!;
-    const expected = `https://registry.npmjs.org/${name}/-/${basename}-${pinned}.tgz`;
-    if (destination.host !== 'registry.npmjs.org' || resolved !== expected)
+    const expected = `${httpsProtocol}//${npmRegistry}/${name}/-/${basename}-${pinned}.tgz`;
+    if (destination.host !== npmRegistry || resolved !== expected)
       throw new Error();
     const integrity = text(entry['integrity']);
     if (!/^sha512-[A-Za-z0-9+/]{86}==$/u.test(integrity))
@@ -111,17 +122,17 @@ function checkLockfile(input: string)
 /** Select the fixed invocation and destination for a supported operation. */
 function operation(argv: string[], input: string)
 {
-  if (JSON.stringify(argv) === JSON.stringify(npmForm)) {
+  if (isDeepStrictEqual(argv, npmForm)) {
     const manifest = checkLockfile(input);
-    const fixed = ['/usr/bin/npm', ...npmForm.slice(1), '--registry=https://registry.npmjs.org',
+    const fixed = ['/usr/bin/npm', ...npmForm.slice(1), `--registry=${httpsProtocol}//${npmRegistry}`,
       '--userconfig=/dev/null', '--globalconfig=/dev/null'];
-    return { manifest, argv: fixed, host: 'registry.npmjs.org', port: 443,
+    return { manifest, argv: fixed, host: npmRegistry, port: 443,
       env: { HOME: '/operation', PATH: '/usr/bin:/bin' } };
   }
-  if (argv.length !== 4 || argv[0] !== 'git' || argv[1] !== 'clone' ||
-      argv[2] !== '--no-checkout' || input !== '')
+  const command = argv.slice(0, -1);
+  if (!isDeepStrictEqual(command, gitClone) || input !== noInput)
     throw new Error();
-  const url = text(argv[3]);
+  const url = text(argv.at(-1));
   const destination = httpsDestination(url);
   if (!/^\/[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_.-]+)*\.git$/u.test(new URL(url).pathname)) {
     throw new Error();
@@ -139,22 +150,24 @@ function operation(argv: string[], input: string)
 /** Read a bounded request to start a worker process. */
 function startFrame(frame: Buffer)
 {
-  if (frame.length > limits.frameBytes || frame.at(-1) !== 10 ||
-      frame.subarray(0, -1).includes(10))
+  if (frame.length > limits.frameBytes || frame.at(-1) !== newlineByte)
     throw new Error();
-  const request = record(JSON.parse(frame.toString('utf8')));
+  const message = frame.subarray(0, -1);
+  if (message.includes(newlineByte))
+    throw new Error();
+  const request = jsonObject(JSON.parse(frame.toString('utf8')));
   only(request, ['id', 'method', 'params']);
-  if (request['method'] !== 'process/start' || !Number.isSafeInteger(request['id'])) {
+  if (request['method'] !== processStart || !Number.isSafeInteger(request['id'])) {
     throw new Error();
   }
-  const params = record(request['params']);
+  const params = jsonObject(request['params']);
   only(params, ['processId', 'argv', 'cwd', 'env', 'tty', 'pipeStdin', 'arg0', 'metadata']);
   const processId = text(params['processId']);
-  if (params['cwd'] !== 'file:///workspace' || params['tty'] !== false ||
+  if (params['cwd'] !== workspaceUrl || params['tty'] !== false ||
       params['pipeStdin'] !== false || params['arg0'] !== null ||
-      Object.keys(record(params['env'])).length !== 0)
+      Object.keys(jsonObject(params['env'])).length !== 0)
     throw new Error();
-  const metadata = record(params['metadata']);
+  const metadata = jsonObject(params['metadata']);
   only(metadata, ['threadId', 'toolCallId']);
   const argv = params['argv'];
   if (!Array.isArray(argv))
