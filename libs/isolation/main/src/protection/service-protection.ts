@@ -1,8 +1,8 @@
 import { createServer, type Socket } from 'node:net';
 import { runnerProtected } from './runner-protection.ts';
 
-export type ServiceRole = 'serverDelivery' | 'bridge' | 'supervisor' | 'proxy' |
-  'canaryHelper';
+import type { ServiceRole } from './service-protection.types.ts';
+export type { ServiceRole } from './service-protection.types.ts';
 
 /** Reply only to a valid challenge while the service is ready for measurement. */
 function answer(socket: Socket, bytes: Buffer, ready: () => boolean): void {
