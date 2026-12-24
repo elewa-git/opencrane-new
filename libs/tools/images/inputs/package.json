@@ -19,9 +19,9 @@
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
-    "@opencrane/tools-catalogue": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
     "@opencrane/tools-images-licences": "0.1.0",
-    "@opencrane/tools-images-verification": "0.1.0"
+    "@opencrane/tools-images-verification": "0.1.0",
+    "@opencrane/tools-images-vulnerabilities": "0.1.0"
   }
 }

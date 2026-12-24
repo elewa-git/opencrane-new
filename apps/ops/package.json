@@ -47,6 +47,7 @@
   "devDependencies": {
     "@opencrane/tools-images-licences": "0.1.0",
     "@opencrane/tools-images-verification": "0.1.0",
+    "@opencrane/tools-images-vulnerabilities": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/event-store-receipts": "0.1.0",
     "@opencrane/events-computers": "0.1.0",

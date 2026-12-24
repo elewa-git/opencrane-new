@@ -4,8 +4,7 @@ An administrator needs to know which image a tool will use and what that image c
 
 ## What it is responsible for
 
-Check the requested image against the operator’s trusted publisher, licence review
-and vulnerability database. An unavailable check cannot authorise a tool.
+Check which saved receipts still apply to the requested tool image. An unavailable check cannot authorise a tool.
 For catalogue discovery, recheck the approved run before saving its list.
 
 ## Main files
@@ -22,7 +21,7 @@ For catalogue discovery, recheck the approved run before saving its list.
 - [Publisher verification](../../../images/verification/README.md) checks the image, platform and signature.
 - [The licence checker](../../../images/licences/README.md)
   compares the installed files and packages with the operator’s review.
-- [hosted-vulnerabilities.ts](hosted-vulnerabilities.ts) checks the same packages with Grype.
+- [Vulnerability review](../../../images/vulnerabilities/README.md) checks the same packages with Grype.
 - [hosted-capture.ts](hosted-capture.ts) matches an approved image to an observed run.
 
 ## How it connects

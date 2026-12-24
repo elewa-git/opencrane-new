@@ -22,7 +22,7 @@ check layer names, sizes and the target platform.
 `@opencrane/tools-images-inputs/checks` reads a signature up to 64 KiB.
 It calls the [publisher verifier](../verification/README.robot.md), then
 the [licence checks](../licences/README.robot.md) and
-[vulnerability checks](../../catalogue/README.robot.md#hosted-image-vulnerability-checks).
+[vulnerability checks](../vulnerabilities/README.robot.md).
 The publisher and licence receipts expire after 120 seconds. Only a
 vulnerability receipt matching the tool verdict can be used. The
 [worker](../../../../infra/clamav/image-worker.mjs) obtains the malware

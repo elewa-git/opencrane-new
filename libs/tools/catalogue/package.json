@@ -21,7 +21,6 @@
     "./hosted-registration-review": "./src/hosted/hosted-registration-review.ts",
     "./hosted-image-reader": "./src/hosted/hosted-image-reader.ts",
     "./hosted-request": "./src/hosted/hosted-request.ts",
-    "./hosted-vulnerabilities": "./src/hosted/hosted-vulnerabilities.ts",
     "./hosted-image-check": "./src/hosted/hosted-image-check.ts",
     "./image-admission-writer": "./src/hosted/image-admission-writer.ts",
     "./startup-credentials": "./src/startup-credentials.ts",
@@ -65,8 +64,6 @@
     "@opencrane/protocol-tools-permissions": "0.1.0",
     "@opencrane/tools-discovery": "0.1.0",
     "@opencrane/tools-images-contracts": "0.1.0",
-    "@opencrane/tools-images-licences": "0.1.0",
-    "@opencrane/tools-images-verification": "0.1.0",
     "zod": "4.6.6"
   }
 }

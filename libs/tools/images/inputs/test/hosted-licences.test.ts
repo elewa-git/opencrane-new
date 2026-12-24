@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
-import { scanPinnedHostedSbom } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
+import { scanPinnedHostedSbom } from '@opencrane/tools-images-vulnerabilities';
 
 const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const encodedKey = keys.publicKey.export({ type: 'spki', format: 'pem' });

@@ -17,7 +17,8 @@ and the information it requests for one attempt. Use
 the receipts from three checks. Use
 [publisher verification](verification/README.md) to inspect the signature
 and make sure the image files match the signed digest. Then
-[check the licences](licences/README.md) in the same image bytes.
+[check the licences](licences/README.md) in the same image bytes and
+[look up vulnerabilities](vulnerabilities/README.md) in that package list.
 
 ## How it connects
 
@@ -34,5 +35,5 @@ Run the type check from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w libs/tools/images/contracts -w libs/tools/images/verification -w libs/tools/images/inputs
-nice -n 10 npm run typecheck -w libs/tools/images/licences
+nice -n 10 npm run typecheck -w libs/tools/images/licences -w libs/tools/images/vulnerabilities
 ```

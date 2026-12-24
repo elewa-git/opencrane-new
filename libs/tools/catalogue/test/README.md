@@ -16,7 +16,7 @@ Keep reports and untrusted files out of the results returned to Ops.
 - [Publisher tests](../../images/verification/test/README.md) check signatures and image bytes.
 - [The licence policy test](../../images/licences/test/README.md) runs the checker in a temporary directory.
 - [The inventory tests](../../images/inputs/test/hosted-licences.test.ts) checks packages and notices against the review.
-- [hosted-vulnerabilities.test.ts](hosted-vulnerabilities.test.ts) tests scanner reports.
+- [The vulnerability suite](../../images/vulnerabilities/test/README.md) tests scanner reports.
 
 ## How it connects
 

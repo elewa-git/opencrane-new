@@ -12,7 +12,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-images-licences';
 import { verifyHostedImage } from '@opencrane/tools-images-verification';
-import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';
+import { inspectHostedVulnerabilities } from '@opencrane/tools-images-vulnerabilities';
 import { databases, until } from '@opencrane/authz/testing';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
@@ -51,14 +51,14 @@ async function mockVerification(
 vi.mock('@opencrane/tools-images-verification', mockVerification);
 
 async function mockVulnerabilities(
-  importOriginal: () => Promise<typeof import('@opencrane/tools-catalogue/hosted-vulnerabilities')>,
+  importOriginal: () => Promise<typeof import('@opencrane/tools-images-vulnerabilities')>,
 )
 {
   const original = await importOriginal();
   const replacement = vi.fn<typeof original.inspectHostedVulnerabilities>();
   return { ...original, inspectHostedVulnerabilities: replacement };
 }
-vi.mock('@opencrane/tools-catalogue/hosted-vulnerabilities', mockVulnerabilities);
+vi.mock('@opencrane/tools-images-vulnerabilities', mockVulnerabilities);
 
 let fixture: Awaited<ReturnType<typeof natsFixture>>;
 function unusedQuery() { return Promise.resolve({ rows: [] }); }

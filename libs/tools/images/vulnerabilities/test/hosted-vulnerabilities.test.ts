@@ -1,3 +1,4 @@
+/** @file Check inventory and database evidence without relying on an external Grype database. */
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -7,7 +8,7 @@ import { promisify } from 'node:util';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { beforeAll, expect, it } from 'vitest';
 import { inspectHostedVulnerabilities, scanPinnedHostedSbom }
-  from '../src/hosted/hosted-vulnerabilities.ts';
+  from '../src/hosted-vulnerabilities.ts';
 
 const now = Date.parse('2026-11-07T12:00:00.000Z');
 const execute = promisify(execFile);

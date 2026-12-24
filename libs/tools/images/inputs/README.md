@@ -19,7 +19,7 @@ flowchart LR
   ops["Ops"] -->|selects the saved attempt| inputs["Local inputs"]
   inputs -->|checks the signature| publisher["Publisher verification"]
   inputs -->|checks notices and packages| licences["Licence review"]
-  inputs -->|checks vulnerabilities| catalogue["Catalogue"]
+  inputs -->|checks vulnerabilities| grype["Vulnerability review"]
   inputs -->|opens approved files| storage["Operator directory"]
   worker["Image worker"] -->|requests the image through Ops| ops
 ```
@@ -29,7 +29,7 @@ flowchart LR
 Check the local scanner address and files before work begins. Bound file sizes
 before reading the image. Run [publisher verification](../verification/README.md),
 [licence checks](../licences/README.md) and
-[vulnerability checks](../../catalogue/src/hosted/hosted-vulnerabilities.ts)
+[vulnerability checks](../vulnerabilities/README.md)
 on the same image. Leave malware scanning to the private worker.
 
 ## Processes it handles
