@@ -781,6 +781,9 @@ it(
   storesTheMemoryFreeRequestAndRefusesChanged
 );
 
+/** Only the upgrade path changes when the fake Computer connects to Server. */
+type UpgradeRequest = { url?: string };
+
 const dispatchesRequiredExecutionModes = async (personal: boolean) => {
   const test = await privateServerFixture(`dispatch-${String(personal)}`, personal);
   const stop = new AbortController();
@@ -791,7 +794,7 @@ const dispatchesRequiredExecutionModes = async (personal: boolean) => {
   await watcherProjection.initialise(conversations);
   const kube = new SandboxClient('/unused-test-kubeconfig', 'test');
   const credentials = vi.spyOn(kube, 'credentials').mockResolvedValue(undefined);
-  function rewrite(request: { url?: string }) {
+  function rewrite(request: UpgradeRequest) {
     request.url = '/bridge';
   }
   test.server.on('upgrade', rewrite);
