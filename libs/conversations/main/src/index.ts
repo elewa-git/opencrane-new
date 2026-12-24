@@ -11,17 +11,12 @@ export { recoverBudgetRefusals, recordBudgetRefusal } from './turns/budget-refus
 export { inheritedChildSubjects, requireInheritedChildAccess } from './turns/child-access.ts';
 export { childRequestStage, childRequestHeld } from './turns/children/child-hold.ts';
 export {
-  ConversationListChanged, ConversationListIncomplete, newestListMatch,
-  conversationListQuery, conversationListCursor,
-} from './turns/history/list-cursor.ts';
-export {
   BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected,
 } from './turns/turn-authority.ts';
 export { participantList, participantCommand } from './participation/participants.ts';
 export { closeCommand, savedCloseMatches } from './participation/close.ts';
 export { canAdminCloseGroup } from './turns/group-close-access.ts';
 export { validChatSession } from './turns/session-auth.ts';
-export { chatDisplayData, hasDisplayText } from './turns/messages/display.ts';
 export type { AdmittedTurnInput } from './turns/history/initial-reply.types.ts';
 export type { HistoryOptions } from './turns/history/rows.types.ts';
 export type {

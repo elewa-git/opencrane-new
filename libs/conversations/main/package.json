@@ -43,7 +43,9 @@
     "./public-id": "./src/sessions/public-id.ts",
     "./session-creation": "./src/sessions/session-creation.ts",
     "./tool-delivery": "./src/turns/tool-delivery.ts",
-    "./turn-context": "./src/turns/history/turn-context.ts"
+    "./turn-context": "./src/turns/history/turn-context.ts",
+    "./list-cursor": "./src/turns/history/list-cursor.ts",
+    "./display": "./src/turns/messages/display.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

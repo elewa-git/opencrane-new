@@ -7,7 +7,7 @@ import { confirmChatGptPlan, PersonalPlanFailure } from '@opencrane/models';
 import { assistantCreationDetails } from '@opencrane/conversations/session-creation';
 import { chatHistoryReply } from './history.ts';
 import { parameters, validatePublicCommandIds } from './commands/public-ids.ts';
-import { chatDisplayData } from '@opencrane/conversations';
+import { chatDisplayData } from '@opencrane/conversations/display';
 import { participantCommand, participantList } from '@opencrane/conversations';
 import { MemberAccessRefused } from '@opencrane/people';
 import { PayingGroupRefused } from '@opencrane/people';
@@ -19,7 +19,7 @@ import { childOrigin } from '@opencrane/conversations';
 import { conversationListQuery, conversationListCursor, newestListMatch,
   ConversationListChanged,
   ConversationListIncomplete }
-  from '@opencrane/conversations';
+  from '@opencrane/conversations/list-cursor';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { AuthConfig } from '@opencrane/auth';

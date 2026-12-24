@@ -16,7 +16,7 @@ import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import type { chatInput } from '@opencrane/conversations-commands';
 import { readChatCommandFacts, readChatFacts } from '@opencrane/conversations/chat-summary';
-import { chatDisplayData } from '@opencrane/conversations';
+import { chatDisplayData } from '@opencrane/conversations/display';
 
 import { recordReport, recordReports, reportPosition } from '../../../src/chat/reports.ts';
 import {

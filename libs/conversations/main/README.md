@@ -128,7 +128,7 @@ to read the signed details before testing a change of conversation or turn.
 Check a request to list the first ten archived conversations.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations';
+import { conversationListQuery } from '@opencrane/conversations/list-cursor';
 
 const page = conversationListQuery.parse({ section: 'archived', limit: 10 });
 ```

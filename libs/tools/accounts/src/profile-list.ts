@@ -7,7 +7,7 @@ import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import type { Query as ProjectionQuery } from '@opencrane/projections';
 import type { GroupOptions } from './options.ts';
-import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations';
+import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';
 
 const id = recordIdSchema;
 export const profileListQuery = z.strictObject({

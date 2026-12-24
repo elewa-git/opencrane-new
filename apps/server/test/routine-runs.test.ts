@@ -12,7 +12,7 @@ import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { buildServer } from '../src/server.ts';
-import { conversationListCursor } from '@opencrane/conversations';
+import { conversationListCursor } from '@opencrane/conversations/list-cursor';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });

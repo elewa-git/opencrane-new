@@ -119,9 +119,9 @@ save from a conflict, rejection or unavailable result.
 
 ## Sessions and history
 
-Use `@opencrane/conversations` for session context, public IDs, list cursors,
-child activation status, spending refusals and write order. Keep IDs beginning with
-`routine-session-` out of public chat requests.
+Use [`@opencrane/conversations/public-id`](src/sessions/public-id.ts) to keep
+ids beginning with `routine-session-` out of public chat requests. List and
+message readers use separate checks before showing a member's history.
 
 Server reads `personalContext` from `@opencrane/conversations/context` for
 [HTTP](../../../apps/server/src/chat/routes.ts) and
@@ -196,6 +196,10 @@ The list query accepts 1 to 50 items and defaults to 20. A signed
 cursor bound to a different list raises `ConversationListChanged`.
 
 ## Chat lists and personal choices
+
+Use [`@opencrane/conversations/list-cursor`](src/turns/history/list-cursor.ts)
+to check a query and bind a continuation to the original filters. Reject a
+continuation for a different viewer, query or list revision.
 
 The [Server routes](../../../apps/server/src/chat/routes.ts) check the member
 before requesting a list or command result. Use
@@ -374,6 +378,10 @@ and signing. See [the upload restrictions](../../../apps/server/test/saved-uploa
 and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
 
 ## Showing messages
+
+Import `chatDisplayData` and `hasDisplayText` from
+[`@opencrane/conversations/display`](src/turns/messages/display.ts).
+Only send the checked fields to a reader who has access to the message.
 
 Only the [history route](../../../apps/server/src/chat/history.ts) imports
 [`@opencrane/conversations/history-rows`](src/turns/history/rows.ts).

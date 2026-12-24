@@ -72,7 +72,7 @@ Prepare a search for recent conversations about a launch. The default
 section is `recent` and the first page asks for up to 20 results.
 
 ```ts
-import { conversationListQuery } from '@opencrane/conversations';
+import { conversationListQuery } from '@opencrane/conversations/list-cursor';
 
 const search = conversationListQuery.parse({ q: 'launch' });
 ```

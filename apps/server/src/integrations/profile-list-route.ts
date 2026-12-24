@@ -4,7 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
-import { ConversationListChanged } from '@opencrane/conversations';
+import { ConversationListChanged } from '@opencrane/conversations/list-cursor';
 import type { GroupOptions } from '@opencrane/tools';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { profileListQuery, readOwnConnectionList } from '@opencrane/tools';
