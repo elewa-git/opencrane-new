@@ -19,6 +19,7 @@ flowchart LR
   tests["Server route tests"] -.-> review
   review -.-> choices["Spending states"]
   review -.-> ids["Event record IDs"]
+  review -.-> fields["Event amounts and digests"]
   review -.-> zod["Zod field checks"]
 ```
 

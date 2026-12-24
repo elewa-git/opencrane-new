@@ -15,8 +15,9 @@ fields of the list and the detailed reply.
 
 ## How it connects
 
-Use the [spending choices](../../spending/src/spending.types.ts) and
-[event identifiers](../../../../events/main/src/ids.ts) to check each field.
+Use the [spending choices](../../spending/src/spending.types.ts),
+[event identifiers](../../../../events/main/src/ids.ts) and
+[amounts and digests](../../../../events/fields/README.md) to check each field.
 The [Web stores](../../../../../apps/web/state/models/spending/README.md)
 load the reply and decide when to read again.
 

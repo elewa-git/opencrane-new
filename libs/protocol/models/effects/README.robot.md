@@ -16,6 +16,7 @@ safe integers in euro cents. Keep a missing charge distinct from zero.
 
 ## Evidence and receipts
 
+Use `@opencrane/events-fields` to check amounts and digests.
 A provider receipt includes an amount. A dispatch record must state
 `notDispatched: true`. Both require a record reference and a digest of 64
 lower-case hexadecimal characters. A resolution can settle or release a call.
