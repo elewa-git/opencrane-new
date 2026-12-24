@@ -1,8 +1,6 @@
 import { viewLeaseMs, type LeaseNotice } from '@opencrane/protocol';
 import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
 
-export type { LeaseNotice } from '@opencrane/protocol';
-
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
 // Check every 250 ms so overlapping replies can renew it before the 1,500 ms lease ends.
 // Give each check at most viewCheckMs (1,200 ms); a late answer earns no lease time.
