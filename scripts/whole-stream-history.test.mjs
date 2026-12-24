@@ -519,3 +519,89 @@ function refusesInstallationEdit()
 test('accepts the separate transfer of both registration reads to Agent Gateway', permitsInstallationMove);
 test('rejects a different registration stream before the move', refusesRedirectedRegistration);
 test('rejects changes to installation logic during the move', refusesInstallationEdit);
+
+const previousInputs = 'apps/ops/src/hosted-image-inputs.ts';
+const dispatcherInputs = 'apps/ops/src/dispatcher/hosted-image-inputs.ts';
+const platformOwner = '@opencrane/events-tools-registration/platform';
+const originalPlatform = "platform: z.enum(['linux/amd64', 'linux/arm64'])";
+const registeredPlatform = 'platform: hostedImagePlatformSchema';
+const inputSource = [
+  "import { z } from 'zod';",
+  'const attempt = z.object({ ' + originalPlatform + ' });',
+  'function read(store, stream) {',
+  '  return store.readStream(stream, 1, performance.now() + 10_000);',
+  '}',
+].join('\n');
+
+/** Prepare exactly the registration platform import from the earlier cleanup. */
+function prepareInputs(owner = platformOwner)
+{
+  const statement = "import { hostedImagePlatformSchema } from '" + owner + "';";
+  const contents = inputSource.replace(originalPlatform, registeredPlatform);
+  return statement + '\n' + contents;
+}
+
+/** Commit the setup and the file transfer separately, then allow a later edit. */
+function transferInputs(prepared, destination)
+{
+  rmSync(join(repository, original));
+  write(previousInputs, inputSource);
+  record(previousInputs);
+  base = commitBase(repository);
+  if (prepared !== inputSource) {
+    write(previousInputs, prepared);
+    commitBase(repository);
+  }
+  rmSync(join(repository, previousInputs));
+  write(dispatcherInputs, destination);
+  record(dispatcherInputs);
+  commitBase(repository);
+  write(dispatcherInputs, destination.replace('function read(', 'function readInput('));
+}
+
+function acceptsSharedPlatform()
+{
+  const prepared = prepareInputs();
+  transferInputs(prepared, prepared);
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refusesAlternatePlatform()
+{
+  const prepared = prepareInputs('./unreviewed.ts');
+  transferInputs(prepared, prepared);
+  const result = check();
+  expect(result.stderr).toContain(dispatcherInputs + ': new baseline entry');
+}
+
+function refusesPlatformDuringMove()
+{
+  transferInputs(inputSource, prepareInputs());
+  const result = check();
+  expect(result.stderr).toContain(dispatcherInputs + ': new baseline entry');
+}
+
+function refusesOtherPreparation()
+{
+  const prepared = prepareInputs();
+  const changed = prepared.replace('z.object(', 'z.strictObject(');
+  transferInputs(changed, changed);
+  const result = check();
+  expect(result.stderr).toContain(dispatcherInputs + ': new baseline entry');
+}
+
+function refusesLaterDeadlineChange()
+{
+  const prepared = prepareInputs();
+  transferInputs(prepared, prepared);
+  write(dispatcherInputs, prepared.replace('10_000', '20_000'));
+  const result = check();
+  expect(result.stderr).toContain(dispatcherInputs + ': new baseline entry');
+}
+
+test('checks the registered platform before moving hosted image inputs', acceptsSharedPlatform);
+test('rejects a hosted image platform imported from a different owner', refusesAlternatePlatform);
+test('rejects changing the hosted image platform during a move', refusesPlatformDuringMove);
+test('rejects extra hosted image validation changes before a move', refusesOtherPreparation);
+test('rejects a later hosted image read deadline change', refusesLaterDeadlineChange);
