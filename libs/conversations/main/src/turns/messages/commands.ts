@@ -15,12 +15,15 @@ import {
   minimumGroupSize,
 } from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema } from '@opencrane/events';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import {
   maximumMessageAttachments,
   messagePostedDataSchema,
 } from '@opencrane/events-conversations-turns/messages';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { fileUploadedDataSchema } from '@opencrane/events/file-events';
+import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';
 import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
@@ -120,10 +123,13 @@ export function readChatCommand(value: unknown, memberId: string, conversationId
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 
 /** Select the event type that must match when the same command is sent again. */
-function commandType(input: Input) {
-  if ('mode' in input) return 'conversation.created';
-  if ('stopTurnId' in input) return 'agent.turn_stop_requested';
-  return 'message.posted';
+function commandType(input: Input)
+{
+  if ('mode' in input)
+    return ConversationEventType.Created;
+  if ('stopTurnId' in input)
+    return ConversationEventType.TurnStopRequested;
+  return ConversationEventType.MessagePosted;
 }
 
 /** Reject a reused command id unless the sender and requested change match the saved event. */
@@ -180,7 +186,7 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
   // Stop callers from treating another person's saved command as their own.
   return event.id === commandId && event.silo === context.silo &&
     event.subject === `conversation-${conversationId}` &&
-    event.principal?.kind === 'human' && event.principal.id === context.memberId;
+    event.principal?.kind === PrincipalKind.Human && event.principal.id === context.memberId;
 }
 
 /** Compare the same group snapshot and participants regardless of their order. */
@@ -208,7 +214,8 @@ export async function chatHistory(
   }
   for await (const row of store.readStream(`participation-${conversation}`, 1, deadline)) {
     if (row.event.silo !== silo) throw new Error('Conversation silo mismatch');
-    if (row.event.type === 'conversation.closed') rows.push(row);
+    if (row.event.type === ConversationEventType.Closed)
+      rows.push(row);
   }
   rows.sort(comparePosition);
   return rows;
@@ -261,8 +268,9 @@ async function saveChatCommand(
   if ('stopTurnId' in input) {
     const turn = await readEventAt(store, subject, facts.turnPosition ?? 0,
       performance.now() + 10_000);
-    if (!turn || turn.event.type !== 'message.posted' ||
-        turn.event.principal?.id !== context.memberId) throw new ChatConflict('Unrequested turn');
+    if (!turn || turn.event.type !== ConversationEventType.MessagePosted ||
+        turn.event.principal?.id !== context.memberId)
+      throw new ChatConflict('Unrequested turn');
   }
   const type = commandType(input);
   const data = commandData(input, context);
@@ -270,7 +278,7 @@ async function saveChatCommand(
   const event = serverEvent({
     id: input.id, commandId: input.id, type, subject,
     silo: context.silo,
-    principal: { kind: 'human' as const, id: context.memberId }, data,
+    principal: { kind: PrincipalKind.Human, id: context.memberId }, data,
   });
   const deadline = await fresh?.('append');
   const command = { expectedSequence: facts.sequence, historyChecked: true as const,
@@ -319,7 +327,11 @@ function commandData(input: Input, context: Context) {
     return { conversationId, turnId: input.stopTurnId, requestedBy: context.memberId };
   }
   const data = {
-    conversationId, authorId: context.memberId, authorKind: 'human', contentType: 'text', utterance: input.text,
+    conversationId,
+    authorId: context.memberId,
+    authorKind: PrincipalKind.Human,
+    contentType: MessageContentType.Text,
+    utterance: input.text,
     attachmentIds: input.attachmentIds ?? [],
     ...(context.chatGptPlanRef === undefined ? {} : { chatGptPlanRef: context.chatGptPlanRef }),
   };
@@ -335,7 +347,8 @@ async function verifyAttachments(
   if (requested.size !== attachmentIds.length) throw new ChatConflict('Duplicate attachment');
   const rows = await chatHistory(store, context.silo, conversationId);
   for (const row of rows) {
-    if (row.event.type !== 'file.uploaded') continue;
+    if (row.event.type !== FileEventType.Uploaded)
+      continue;
     const upload = fileUploadedDataSchema.parse(row.event.data);
     if (upload.conversationId !== conversationId || upload.uploadedBy !== context.memberId
       || upload.turnId || upload.screenshot) continue;
