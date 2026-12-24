@@ -30,7 +30,7 @@ it.each(['web', 'dev-stack'])('opens the viewer through the configured %s fronte
     const backend = await fixture.app.listen({ host: '127.0.0.1', port: 0 });
     let proxy = `${directory}/proxy.json`;
     if (source === 'web') {
-      const config = z.record(z.string(), z.object({ target: z.string(), changeOrigin: z.boolean(), secure: z.boolean(), ws: z.boolean().optional() })).parse(JSON.parse(await readFile('apps/web/proxy.conf.json', 'utf8')));
+      const config = z.record(z.string(), z.object({ target: z.string(), changeOrigin: z.boolean(), secure: z.boolean(), ws: z.boolean().optional() })).parse(JSON.parse(await readFile('apps/web/dev/proxy.conf.json', 'utf8')));
       for (const route of Object.values(config)) route.target = backend;
       await writeFile(proxy, JSON.stringify(config));
     } else {

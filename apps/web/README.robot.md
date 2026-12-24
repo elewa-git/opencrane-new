@@ -615,7 +615,7 @@ a pending removal blocks a role command. The pending command keeps Check status.
 `npm run visual:screen-p4-3-role` captures the role states with intercepted replies.
 `/org/states` renders the shared state vocabulary for development and visual checks,
 but is not a navigation destination. [F3 source receipt](../../docs/process/f3-org-shell/README.md).
-[proxy.conf.json](proxy.conf.json) forwards `/api`, `/auth` and `/ws` to port 8080.
+[proxy settings](dev/proxy.conf.json) forwards `/api`, `/auth` and `/ws` to port 8080.
 The [register store](state/tools/register/integration-register.store.ts) keeps the
 last successful read during a failed refresh. A refusal clears the rows,
 search text and timestamp before moving focus away from the list.

@@ -6,7 +6,7 @@
   "description": "The website people use to chat with their assistant and manage an OpenCrane organisation.",
   "scripts": {
     "ng": "ng",
-    "dev": "ng serve --proxy-config proxy.conf.json",
+    "dev": "ng serve --proxy-config dev/proxy.conf.json",
     "build": "ng build",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p test/tsconfig.json",
     "test": "ng test",
