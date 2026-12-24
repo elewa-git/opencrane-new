@@ -10,7 +10,7 @@ import { allocateChildRoot, type ChildBudget, type ChildRequestInput }
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';
-import { summonFixture } from './support/child-summon.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 let actor: BudgetActor;

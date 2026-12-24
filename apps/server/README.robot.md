@@ -4219,7 +4219,7 @@ original content type and no execution mode. The intent's first-input id is both
 and command id. The expected sequence is the creation's position. Saved retries compare
 prose and the other command fields, returning the original row.
 A different saved record throws `ChatConflict`, including after NATS deduplication expires.
-`test/child-first-input.test.ts` uses real NATS, PostgreSQL and OpenFGA to check these rules,
+`test/conversations/children/activation/child-first-input.test.ts` uses real NATS, PostgreSQL and OpenFGA to check these rules,
 concurrent calls, neighbouring parent messages staying private and rebuilds saving no events.
 The reviewed child start route now calls these functions. It starts no turn or spending.
 Live qualification: NOT RUN.
@@ -5362,7 +5362,7 @@ Retries retain the saved root, including its stop. The hold and start gates are 
 recovery calls activation but never allocation. Tests cover allocation, refusals, queued
 revocation, lost replies,
 actor restart, projection replay and held delivery after allocation.
-`test/child-root-preparation.test.ts` covers two saved model prices, ignored caller
+`test/conversations/children/activation/child-root-preparation.test.ts` covers two saved model prices, ignored caller
 model overrides, invalid computers and threads, paused or missing choices, preparation
 changes while queued and during real transport retries, and slow history loading.
 This preparation supplies the first-start hand-off below. Fresh-install qualification

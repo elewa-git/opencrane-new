@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { until } from '@opencrane/authz/testing';
-import { attachWebSocketServer } from '../src/websocket.ts';
+import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import * as authz from '@opencrane/authz';
 import { createEventStore, type StoredEvent } from '@opencrane/event-store';
@@ -13,9 +13,9 @@ import { addChildFirstInput, createRequestedChild, requestChild, retryChildReque
   from '@opencrane/conversations/children';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { summonFixture } from './support/child-summon.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from '../../../support/duplicate-window.ts';
 
 let context: Awaited<ReturnType<typeof summonFixture>>;
 async function initialise() {

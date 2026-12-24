@@ -14,6 +14,9 @@ participant can see the information they receive.
 - [Requests](requests/README.md) check who can start a side conversation
   and who can follow the link back to the original message.
 
+- [Activation](activation/README.md) checks the first message and the
+  spending limit before a turn can start.
+
 ## How it connects
 
 [Server](../../../src/chat/README.md) handles incoming requests.

@@ -410,7 +410,7 @@ before assigning the payer. Import `requireThreadOwner` and
 reject a thread from a different requester or chat and prevent reuse when
 the session requires a fresh process.
 
-See the [activation races](../../../apps/server/test/child-activation.test.ts)
+See the [activation races](../../../apps/server/test/conversations/children/activation/child-activation.test.ts)
 and [retry checks](../../../apps/server/test/child-retry.test.ts).
 
 ### Sharing reviewed text with the parent chat
@@ -483,8 +483,8 @@ The actor repeats the check on the model choice, computer position and
 activation before returning a saved allowance and before writing a new one.
 A changed request cannot replace an existing allowance.
 
-Run [the preparation tests](../../../apps/server/test/child-root-preparation.test.ts)
-and [the allowance tests](../../../apps/server/test/child-root.test.ts)
+Run [the preparation tests](../../../apps/server/test/conversations/children/activation/child-root-preparation.test.ts)
+and [the allowance tests](../../../apps/server/test/conversations/children/activation/child-root.test.ts)
 with the [test services](#tests).
 
 ## Turn delivery
