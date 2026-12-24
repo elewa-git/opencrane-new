@@ -50,7 +50,7 @@ function notifyClearance(entry: Delivered) {
 }
 
 /** Remember which live recipients must clear a reply when the computer disconnects. */
-function deliveredReplies(socket: WebSocket) {
+function deliveredReplies() {
   const delivered = new Set<Delivered>();
   const removals = new Map<Subscriber, () => void>();
   function releaseSubscription(recipient: Subscriber) {
@@ -64,7 +64,6 @@ function deliveredReplies(socket: WebSocket) {
   function clearAll() {
     for (const entry of delivered) notifyClearance(entry);
   }
-  socket.once('close', clearAll);
   /** Retain only the reply identity and its recipient after the one permitted delivery. */
   function remember(binding: ReplyIdentity, recipient: Subscriber) {
     if (delivered.size >= 64) {
@@ -101,7 +100,7 @@ function deliveredReplies(socket: WebSocket) {
       }
     }
   }
-  return { remember, clear };
+  return { remember, clear, clearAll };
 }
 
 
@@ -131,8 +130,10 @@ export function privateOutput(options: Options, computer: { computerId: string; 
   const readingPosition = options.store.head(undefined, performance.now() + 10_000);
   const openedPosition = readingPosition.catch(unavailablePosition);
   const pending = new Map<number, Pending>();
-  const delivered = deliveredReplies(socket);
+  const delivered = deliveredReplies();
+  /** Use one close listener for every reply on this connection, including both pending slots. */
   function clear() {
+    delivered.clearAll();
     for (const entry of pending.values()) entry.clear();
   }
   socket.once('close', clear);
@@ -162,12 +163,12 @@ export function privateOutput(options: Options, computer: { computerId: string; 
         recipients.push(subscriber);
       }
     }
+    /** Wipe the bytes on expiry, withdrawal or disconnection of a recipient. */
     function discard() {
       if (!pending.delete(reply.sequence)) return;
       bytes.fill(0);
       retained--;
       clearTimeout(timer);
-      socket.off('close', discard);
       for (const recipient of recipients) recipient.socket.off('close', discard);
     }
     const timer = setTimeout(discard, 10_000);
@@ -175,7 +176,6 @@ export function privateOutput(options: Options, computer: { computerId: string; 
     const entry = { reply, bytes, recipients, clear: discard };
     pending.set(reply.sequence, entry);
     retained++;
-    socket.once('close', discard);
     for (const recipient of recipients) recipient.socket.once('close', discard);
     const loss = { type: 'agent.output_lost', sequence: reply.sequence,
       previousSequence: reply.previousSequence, conversationId: reply.conversationId,

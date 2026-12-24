@@ -276,6 +276,11 @@ its conversation, turn, thread, computer generation and input generation. It ret
 at most 64 delivered identities per bridge. Reaching the limit clears the oldest
 reply before adding another. Released text is never retained.
 
+One close listener covers every reply on the computer connection. Clear the
+delivered identities first, then wipe both pending buffers. Each pending reply
+also expires if its recipient disconnects. The [disconnect test](../../test/private-output-cleanup.test.ts)
+checks that a late release cannot read history after the computer disconnects.
+
 The checked memoryBridge withdrawal sends a strict id-only clearance to that original
 subscription and clears matching pending server bytes. Duplicate clearance does nothing.
 A computer receipt can release tracking only after this checked path ran; it cannot
