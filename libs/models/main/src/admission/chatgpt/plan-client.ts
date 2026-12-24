@@ -4,8 +4,9 @@ import { modelForTask } from '../../selection/routing.ts';
 import type { ChatGptPlanCommand } from './plan.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 import { chatGptAccountSchema, chatGptResultSchema, chatGptUsageSchema,
-  currentChatGptUsage, chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema,
+  currentChatGptUsage,
   type ChatGptCommand, type ChatGptResult } from '@opencrane/protocol';
+import { chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol/chat';
 import { z } from 'zod';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import type { PersonalPlanClientOptions } from './verification-options.types.ts';

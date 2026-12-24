@@ -1,7 +1,7 @@
 /** @file Check chat commands, guard retries and append the authorised change to the conversation. */
 import { createLogger } from '@opencrane/observability';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
+import { chatGptPlanOfferIdSchema } from '@opencrane/protocol/chat';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
 import { z } from 'zod';

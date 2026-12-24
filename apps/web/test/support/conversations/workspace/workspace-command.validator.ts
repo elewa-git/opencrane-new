@@ -1,6 +1,6 @@
 import {
   chatGptPlanOfferIdSchema, chatRowSchema, chatSubscribeSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import { z } from 'zod';
 import { readStateCommand } from '../conversation-change';
 import { messageCommand } from '../workspace-message';

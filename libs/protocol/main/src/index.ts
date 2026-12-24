@@ -22,7 +22,6 @@ export {
   chatGroupsSchema,
   chatGroupSnapshotSchema,
   chatContextSchema, type ChatContext,
-  chatGptPlanOfferIdSchema, chatGptPlanRefusalSchema, type ChatGptPlanRefusal,
   computerStateSchema,
   memoryAdmissionSchema,
   type ComputerState,
