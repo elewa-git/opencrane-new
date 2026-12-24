@@ -243,9 +243,10 @@ unknown output, or a failed decision job, runs everything. The first rollout
 also runs everything when the base commit has no decision script. The gate allows
 skipped shards and fixtures only for `docs`, with successful documentation checks.
 
-The documentation step runs `lint:docs`, `lint:readmes`, `lint:links` and
-`lint:changelog`. Full lint also runs `lint:readmes`. The README checker needs only
-Node and Git, so the documentation path needs no additional installation.
+The documentation step runs `lint:docs`, `lint:readmes`, `lint:guides`,
+`lint:workspaces`, `lint:links`, `lint:changelog` and `check:events`. Changing
+only the catalogue still has to match the registry and its subscriptions.
+Both paths use the same locked dependencies installed at the start of the job.
 `select.test.mjs` runs the workflow's documentation commands in a temporary Git
 repository with a ticket reference in a folder guide. Only the README checker runs
 for real; the other npm commands are replaced. The test requires the README error
@@ -371,10 +372,14 @@ deciding whether to extract another workspace.
 ## Guide evidence
 
 `npm run lint:guides` checks every app, library and shared fixture package
-in addition to the folder rules. It permits no historical exceptions. Each needs a technical guide with topics, links to its
+in addition to the folder rules. It permits no historical exceptions.
+Each needs a technical guide with topics, links to its
 neighbours and a command in the run section. Libraries need an example and
 links in both directions between the package and its domain. Include one
 flowchart with up to eight named boxes. Label solid runtime arrows.
+The checker resolves example imports through workspace exports and checks
+that the guide uses a real public name. A type cannot act as a runtime value.
+It does not run the examples or check their arguments or external packages.
 `npm run audit:guides` runs the same complete check during the full inventory.
 Inspect the linked code, the retry and failure descriptions and the meaning of
 the arrows during review. A code block alone cannot prove the example works.

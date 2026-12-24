@@ -106,7 +106,7 @@ check failed. A strict audit includes the remaining work on existing code.
 
 | Command | What it checks |
 | --- | --- |
-| `nice -n 10 npm run quality:docs` | Guides, workspace graph, links and release notes |
+| `nice -n 10 npm run quality:docs` | Guides, workspace graph, links, release notes and event catalogue |
 | `nice -n 10 npm run quality` | All lint commands, source types, event catalogue and CI tools |
 | `nice -n 10 npm run quality:strict` | The complete inventory for checks being introduced gradually |
 | `nice -n 10 npm run quality:full` | Source checks, Angular build and tests, then the root test suite |

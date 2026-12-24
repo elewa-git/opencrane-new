@@ -85,6 +85,7 @@ function documentationOnly()
 {
   const expected = [
     'lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog',
+    'check:events',
   ];
   assert.deepEqual(checks('docs'), expected);
   for (const name of expected)

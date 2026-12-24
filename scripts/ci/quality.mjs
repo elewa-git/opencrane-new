@@ -7,7 +7,10 @@ import { pathToFileURL } from 'node:url';
 export function checks(mode)
 {
   if (mode === 'docs')
-    return ['lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog'];
+    return [
+      'lint:docs', 'lint:readmes', 'lint:guides', 'lint:workspaces', 'lint:links', 'lint:changelog',
+      'check:events',
+    ];
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
   const names = [];
   for (const name of Object.keys(scripts))
