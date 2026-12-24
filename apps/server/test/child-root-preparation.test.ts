@@ -275,17 +275,23 @@ async function failedPreparationChecksAccess(removed: boolean) {
       { conversationId: saved.input.conversationId, participantId: 'alice', removedBy: 'bob' });
   }
   const read = context.nats.store.readStream.bind(context.nats.store);
+  const providerFailure = new Error('Provider failure canary');
   async function* unavailable(subject: string, from?: number, deadline?: number) {
     if (subject === 'provider-*') {
-      throw new Error('Provider failure canary');
+      throw providerFailure;
     }
     yield* read(subject, from, deadline);
   }
   vi.spyOn(context.nats.store, 'readStream').mockImplementation(unavailable);
   const before = await context.nats.store.head();
   const reason = removed ? 'Conversation refused' : 'Child preparation unavailable';
-  await expect(allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected))
-    .rejects.toThrow(reason);
+  const allocation = allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
+  await expect(allocation).rejects.toThrow(reason);
+  function keepsExpectedCause(error: Error) {
+    if (removed) return error.cause === undefined;
+    return error.cause === providerFailure;
+  }
+  await expect(allocation).rejects.toSatisfy(keepsExpectedCause);
   expect(await context.nats.store.head()).toBe(before);
 }
 it.each([false, true])('checks access after failed preparation, requester removed=%s',
