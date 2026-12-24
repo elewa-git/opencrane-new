@@ -1,6 +1,6 @@
 import { assert, it } from 'vitest';
 import {
-  sessionAssistantListSchema,
+  sessionAssistantListSchema, sharedAssistantNameLength,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
 } from '@opencrane/protocol-agents-shared';
@@ -98,3 +98,12 @@ function readsEarlierGrantIds()
 }
 
 it('keeps an earlier tool server identifier in the admin list', readsEarlierGrantIds);
+
+/** Keep the draft limit independent of the validator used by the implementation. */
+function assistantNameLimits(): void
+{
+  assert.equal(sharedAssistantNameLength.minimum, 1);
+  assert.equal(sharedAssistantNameLength.maximum, 200);
+}
+
+it('offers the existing assistant name bounds to the creation form', assistantNameLimits);

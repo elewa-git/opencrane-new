@@ -6,6 +6,13 @@ Use `@opencrane/protocol-agents-shared/types` for `SessionAssistant`,
 Read grants from a checked administration row. Only the member's session type
 excludes them.
 
+## Creation form
+
+`sharedAssistantNameLength` reads the trimmed name bounds of 1 and 200 from
+[assistant creation](../../../events/agents/src/assistant.ts). The browser checks
+the length of the proposed name. The [command](../../../agents/shared/src/commands.ts)
+checks the complete name before recording a new assistant.
+
 ## Lists and model availability
 
 [The shared assistant contracts](src/shared-assistants.ts) use the saved

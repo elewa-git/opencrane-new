@@ -1,12 +1,23 @@
 /** @file Check the shared assistant replies used by group admins and the private session picker. */
 import { z } from 'zod';
 
+import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { AssistantGrantResource, AssistantKind } from '@opencrane/events-agents/kinds';
 import { computerStatusSchema } from '@opencrane/protocol-computers-inventory/status-schema';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import {
   appendStatusSchema, projectionProgressSchema,
 } from '@opencrane/protocol-record-receipts/progress';
+
+const name = assistantCreatedDataSchema.shape.name.unwrap();
+
+/** Let the creation form use the limits checked when saving an assistant. */
+export const sharedAssistantNameLength = {
+  /** Measure the name after trimming spaces on both ends. */
+  minimum: name.minLength,
+  /** Limit the form field and review to the longest name the command accepts. */
+  maximum: name.maxLength,
+} as const;
 
 const text = z.string();
 const optionalText = text.optional();

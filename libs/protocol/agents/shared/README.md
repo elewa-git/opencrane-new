@@ -19,7 +19,7 @@ act. This package checks replies in memory without calling Server or a model.
 flowchart LR
   admin["People<br/>assistant setup"] -.-> checks["Shared assistant messages"]
   sessions["Conversations<br/>session choices"] -.-> checks
-  checks -.-> assistants["Assistant records<br/>kinds and grant choices"]
+  checks -.-> assistants["Assistant records<br/>name limits, kinds and grants"]
   checks -.-> progress["Record receipts<br/>saved status and progress"]
   checks -.-> computers["Computer inventory<br/>status"]
   checks -.-> json["JSON<br/>extra fields"]
@@ -27,6 +27,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Give the creation form the name limits used when saving an assistant.
 - Check the names, models, grants and current status on an administrator’s list.
 - Keep grants and extra administration details out of a member’s session choices.
 - Distinguish a saved command from one already visible in lists and permissions.
