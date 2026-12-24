@@ -21,6 +21,8 @@ the assistant choice before the invited person joins.
   a change of reviewer and explains the shared Server setup.
 - [Joining](member-joined.test.ts) checks the signed-in account, saved
   membership and receipt after a retry.
+- [First reads](accepting/README.md) check the member’s access to People
+  as soon as the invitation is accepted.
 
 ## How it connects
 
