@@ -89,7 +89,7 @@ async function closeAcceptance()
 afterEach(closeAcceptance);
 
 /** Use the current test time for every call, even after an expiry or restart. */
-function now()
+export function acceptanceTime()
 {
   return clock;
 }
@@ -97,7 +97,7 @@ function now()
 /** Bind the acceptance route to the chosen event store and current directory. */
 export function server(store: JoinStore)
 {
-  const membership = { silo: testSilo, store, db: pgDb(dbs.queue), now };
+  const membership = { silo: testSilo, store, db: pgDb(dbs.queue), now: acceptanceTime };
   return buildServer(config, { membership });
 }
 
