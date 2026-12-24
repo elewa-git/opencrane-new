@@ -66,8 +66,9 @@ const selectedFields = assistantCreatedDataSchema.pick({
   kind: true, ownerId: true, payingGroupId: true,
 });
 const assistantFields = selectedFields.strip();
+
 /** Read an earlier session even if the owner or payer text was empty in that record. */
 export const sessionAssistantSchema = assistantFields.extend({
-  ownerId: z.string(),
-  payingGroupId: z.string().optional(),
+  ownerId: assistantText,
+  payingGroupId: assistantText.optional(),
 });
