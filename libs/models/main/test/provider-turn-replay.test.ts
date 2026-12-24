@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/budgets/actor.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { totals } from '@opencrane/budgets-replay/totals';

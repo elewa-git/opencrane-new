@@ -20,8 +20,8 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { toolPolicyFromRows } from '../src/tool-policy.ts';
 import { publicationEntry } from '../src/publication.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { publicationDigest } from '../src/publication.ts';
 import { gatewayConfigurationCurrent, prepareGatewayConfiguration }
   from '../src/admission/gateway-generation.ts';

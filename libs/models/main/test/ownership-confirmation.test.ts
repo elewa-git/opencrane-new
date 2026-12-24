@@ -2,7 +2,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { ownershipConfirmationHandler } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 async function fixture() {
   const nats = await natsFixture();

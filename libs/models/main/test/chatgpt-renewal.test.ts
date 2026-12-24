@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { registration, rotatedReply, scope, session, testIssuer } from './support/chatgpt-issuer.ts';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { FirstEventRefused } from '@opencrane/event-store';
+import { FirstEventRefused } from '@opencrane/event-store/first-event';
 import { manualClock } from '@opencrane/event-store/testing';
 import type { ChatGptCommand } from '@opencrane/protocol/chatgpt';
 import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
@@ -11,7 +11,7 @@ import {
 } from '../src/index.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import type { ModelCall } from '@opencrane/budgets-replay/types';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
 import { modelAdmission } from '../src/decision-context.ts';
 import * as loadedMemory from '../src/loaded-memory.ts';

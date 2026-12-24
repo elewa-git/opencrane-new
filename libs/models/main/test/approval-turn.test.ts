@@ -1,7 +1,7 @@
 /** @file Pin which conversation changes end a turn or make a pending approval stale. */
 import { assert, it } from 'vitest';
 
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { invalidatesApproval } from '../src/approval-invalidation.ts';

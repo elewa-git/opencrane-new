@@ -18,8 +18,8 @@ import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary } from '@opencrane/budgets-replay/totals';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { rootTotals } from '../src/budgets/root-budget.ts';
 
 type Reason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';

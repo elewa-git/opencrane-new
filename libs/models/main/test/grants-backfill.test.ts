@@ -4,7 +4,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryScopeId } from '@opencrane/projections';
 import { modelGrantHandler } from '../src/index.ts';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
 
 const noSql = { query: () => Promise.reject(new Error('Unexpected SQL')) };

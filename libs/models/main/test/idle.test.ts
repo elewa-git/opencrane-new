@@ -5,7 +5,7 @@ import { parseEventByType } from '@opencrane/events/parse';
 import { expect, it, vi } from 'vitest';
 import { BudgetActor, ingestUsage } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 async function budgetFixture() {
   const nats = await natsFixture();

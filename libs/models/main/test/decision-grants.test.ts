@@ -1,10 +1,10 @@
-import { systemClock } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { readDecisionGrants } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 
 async function keepsOneHundredThousandGranteesWarm() {
   const modelId = 'gpt-6-luna';

@@ -5,7 +5,7 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import { applyProvider } from '@opencrane/projections';
 import { decisionProvider } from '../src/admission/providers/decision-provider.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { managedFixture, provider, credential } from './managed-fixture.ts';
 import { data } from '@opencrane/events-envelope/fields';
 import { until } from '@opencrane/authz/testing';

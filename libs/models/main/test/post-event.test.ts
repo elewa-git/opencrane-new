@@ -4,8 +4,8 @@ import { applyBudget } from '@opencrane/budgets-replay';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { BudgetActor } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

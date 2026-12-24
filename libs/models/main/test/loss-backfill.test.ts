@@ -9,8 +9,8 @@ import { pgDb } from '@opencrane/projections';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor, settlementHandler } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 async function lossNoOpHasReceipt() {
   const nats = await natsFixture();

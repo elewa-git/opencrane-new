@@ -21,8 +21,8 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { startTestGateway } from './support/test-gateway.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { authorityFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 function createTestListener(accept: (socket: Socket) => void): RelayListener
 {

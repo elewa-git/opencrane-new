@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock, type StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { currentAdmission, currentMembership, ownershipSubject } from '@opencrane/people';
 

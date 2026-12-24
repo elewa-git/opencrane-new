@@ -5,11 +5,11 @@ import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { z } from 'zod';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { conversations, readConversation, readEvents } from '@opencrane/projections';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { approvalCards, decideApproval, losslessJson, readApproval } from '../src/index.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, reviewCatalogue } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 

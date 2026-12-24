@@ -1,8 +1,9 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock, type Clock } from '@opencrane/event-store';
+import { systemClock, type Clock } from '@opencrane/event-store/clock';
 import { setImmediate } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 

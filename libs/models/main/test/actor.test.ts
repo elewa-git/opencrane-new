@@ -14,8 +14,8 @@ import { readBudget } from '@opencrane/budgets-pages';
 import { budgetSummary, totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 /** Expect a saved observation both for initial usage and for a later correction. */
 const effectObserved = 'effect.observed';

@@ -6,10 +6,11 @@ import { delegations } from '@opencrane/projections';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
 import { tokenVerifier } from '@opencrane/auth';
-import { createEventStore, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { admitDescendant, descendantId, readDescendantAgreement } from '../src/index.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from './fixture.ts';
 import { saveNativeAllowance } from './native-allowance.ts';
 

@@ -4,7 +4,7 @@ import { clientHello } from './egress-hello-fixture.ts';
 import { expect, it } from 'vitest';
 import { egressFixture, type EgressScenario } from './egress-fixture.ts';
 import { egressGatewayRoute } from '../src/admission/egress-gateway.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 async function routesAfterSavedAdmission() {
   const setup = await egressFixture();

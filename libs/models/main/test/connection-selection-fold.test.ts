@@ -1,10 +1,10 @@
 /** @file Replay connection choices without granting access to another account. */
 import { createHash } from 'node:crypto';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { expect, it } from 'vitest';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { foldConnectionSelection } from '../src/connection-selection.ts';
 
 function selectionRow(sequence: number, expectedSequence: number, action = 'select'): StoredEvent {

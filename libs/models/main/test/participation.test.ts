@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { conversations, ProjectionRunner, readConversation, rebuildConversationsProjection } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';

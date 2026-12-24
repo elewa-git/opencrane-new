@@ -1,12 +1,13 @@
-import { systemClock } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
 import { expect, it, vi } from 'vitest';
 import { countReads, event, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
-import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionChatSummary } from '../src/admission/decision-summary.ts';
 import { outputReportTypes } from '@opencrane/authz';
 import { decisionActivity } from '../src/decision-activity.ts';
 import { providerSecretRef } from '../src/selection/providers/providers.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 
 function activityEvent(id: string, subject: string, type: string) {
   const fixtureEvent = event(id, subject, type);

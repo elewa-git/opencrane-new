@@ -3,7 +3,7 @@ import { manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { conversations, ProjectionRunner } from '@opencrane/projections';
 import { database } from '@opencrane/projections/testing';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { decisionConversationReader } from '../src/admission/decision-conversation.ts';
 
 async function readsWithDifferentClockOrigins() {

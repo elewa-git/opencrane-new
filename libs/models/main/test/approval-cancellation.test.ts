@@ -4,7 +4,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { approvalGrantRevoked, approvalPolicyChange, policyReason }
   from '../src/approval-cancellation.ts';
 

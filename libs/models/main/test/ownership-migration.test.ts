@@ -1,9 +1,10 @@
 /** @file Check the original owner list against concurrent changes and damaged member records. */
 import { expect, it, vi } from 'vitest';
-import type { AppendResult, EventStore, StoredEvent } from '@opencrane/event-store';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { event, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { seedDevelopmentOwnership, ownershipSeedHandler } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { competeWithOwnershipSeed, joinOwners, watchOwnershipWaits } from './support/ownership-migration.ts';
 
 const silo = 'test';

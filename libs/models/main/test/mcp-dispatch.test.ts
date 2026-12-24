@@ -21,11 +21,12 @@ import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@op
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { publicationDigest } from '../src/publication.ts';
 import { startTestDecision } from './support/test-decision.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { toolObservation } from '@opencrane/tools-dispatch/observation';
 import { recordAdapterObservation, recordToolObservation } from '../src/tool-dispatch.ts';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { expect, it, onTestFinished, vi } from 'vitest';
@@ -37,7 +38,7 @@ import {
   decideApproval, ingestUsage, readApproval, readToolPolicy, setToolPolicy,
 } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from './fixture.ts';
 import capture from './fixtures/codex-0.159.2-tools-call.json' with { type: 'json' };
 import { type oauthSelectionFixture, refreshPersonalFixture }

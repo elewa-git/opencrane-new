@@ -5,7 +5,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '../src/index.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { grantModelCall, refuseCallRetry } from '../src/call-retry.ts';
 import { CallRetryRefused, retryReservation } from '../src/budgets/root-budget.ts';
 
