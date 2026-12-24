@@ -2,7 +2,10 @@
 import { z } from 'zod';
 
 import { type Binding, authorityFence } from '@opencrane/authz';
-import { history, serverEvent, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readEventFields } from '@opencrane/events-envelope/fields';
 import { GroupAction, groupReceiptSchema, groupRowSchema } from '@opencrane/protocol-people-groups';
 import { groupCommandSchema } from '@opencrane/protocol-people-groups/commands';

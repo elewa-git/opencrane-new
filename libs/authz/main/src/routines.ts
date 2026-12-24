@@ -1,4 +1,5 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import { routineDefinitionSchema, routineRecordIdentitySchema } from '@opencrane/events/routines';

@@ -1,13 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane/events-people-ownership';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { activeMember, readActiveMember, MemberAccessRefused } from '../effective-access/member-authority.ts';
 import { currentMembership, currentOwnershipMembership, ownershipState } from './ownership/ownership.ts';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from './groups/options.ts';
 
 const identifier = recordIdSchema;

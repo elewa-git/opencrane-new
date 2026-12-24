@@ -1,5 +1,5 @@
 /** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { GrantEventType } from '@opencrane/events-grants/changes';
@@ -10,11 +10,12 @@ import {
   connectionSelectionCommandSchema as inputSchema,
 } from '@opencrane/protocol/personal-connections';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { connectionServer } from './connection-server.ts';

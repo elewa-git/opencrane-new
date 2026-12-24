@@ -2,7 +2,8 @@
 
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
@@ -10,8 +11,8 @@ import type { CompanyCredentialRelease, CredentialRelease as Release }
   from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs }
   from '@opencrane/events-tools-credentials/values';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { foldConnection } from './bearer-connections.ts';
 import { foldConnectionSelection } from './connection-selection.ts';
 import { connectionServer } from './connection-server.ts';

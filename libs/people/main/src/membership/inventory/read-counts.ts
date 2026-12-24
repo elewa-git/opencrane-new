@@ -1,6 +1,6 @@
 import { memberInvitedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
-import { isEventStoreUnavailable } from '@opencrane/event-store';
+import { isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
 import type { FastifyBaseLogger } from 'fastify';
 import type { GroupOptions } from '../groups/options.ts';
 

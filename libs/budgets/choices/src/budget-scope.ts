@@ -1,6 +1,7 @@
 /** @file Check the selected payer before the writer saves a signed budget change. */
 
-import { history, type EventStore } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { MemberAccessRefused } from '@opencrane/people';

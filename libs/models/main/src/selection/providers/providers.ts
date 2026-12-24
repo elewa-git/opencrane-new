@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { parseEventByType } from '@opencrane/events/parse';
@@ -9,9 +9,11 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import { memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { ProviderChoiceRefusal } from '@opencrane/protocol-models-providers/refusals.types';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { models } from '@opencrane/models-pricing';
 
 const id = recordIdSchema;

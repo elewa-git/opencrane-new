@@ -2,12 +2,12 @@ import { grantStream } from '@opencrane/authz';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable } from '@opencrane/projections';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { z } from 'zod';
 import { readComputerControl } from '@opencrane/auth';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 
 type Request = z.infer<typeof toolApprovalRequestedDataSchema>;
 type Reason = NonNullable<ApprovalCard['cancelReason']>;

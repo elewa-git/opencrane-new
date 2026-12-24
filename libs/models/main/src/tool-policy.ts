@@ -1,13 +1,14 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { currentMembership } from '@opencrane/people';
 import { readActiveMember } from '@opencrane/people';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import {
   ToolMode,
@@ -19,8 +20,8 @@ import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogu
 import { applyToolPolicy, emptyToolPolicy, isToolPolicyAvailable, isToolReviewCurrent,
   reviewedToolChoices } from '@opencrane/projections';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 /** Include current publication availability with the saved tool choices. */
 export function toolPolicyFromRows(rows: StoredEvent[]) {

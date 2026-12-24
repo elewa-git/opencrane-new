@@ -1,12 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { currentEffectState, reportedCharge } from '../accounting/current-effects.ts';
 import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { effectResolvedDataSchema, effectObservedDataSchema, effectUncertainDataSchema } from '@opencrane/events-effects';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { authorityFence } from '@opencrane/authz';

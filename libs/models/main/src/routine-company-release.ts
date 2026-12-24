@@ -1,7 +1,8 @@
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { RoutineState } from '@opencrane/events/routine-fold';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@opencrane/events-tools-approvals/decision';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { z } from 'zod';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { foldCompanyConnection } from './company-bearer.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
 import { foldConnectionSelection } from './connection-selection.ts';

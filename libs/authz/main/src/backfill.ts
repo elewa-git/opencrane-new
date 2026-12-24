@@ -1,4 +1,5 @@
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { conversationEventId } from '@opencrane/events/conversation';
 import { legacyMemberRole } from '@opencrane/events-people-membership/records';
 import {

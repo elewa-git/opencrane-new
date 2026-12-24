@@ -1,6 +1,6 @@
 /** @file Bind a tool request to the member who can approve it and record each permit use. */
 
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
@@ -8,7 +8,8 @@ import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { principalSchema } from '@opencrane/events-envelope';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import type { ApprovalDecidedData } from '@opencrane/events-tools-approvals/decision-types';
@@ -16,8 +17,8 @@ import {
   approvalCardsSchema, approvalDecisionSchema, approvalReviewSchema,
 } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard, ApprovalDecision } from '@opencrane/protocol-tools-approvals/types';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { approvalInvalidation, invalidatesApproval } from './approval-invalidation.ts';
 import type { ApprovalConversationSnapshot, ApprovalInvalidationRead }
   from './approval-invalidation.types.ts';

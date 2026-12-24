@@ -1,13 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';
 import { z } from 'zod';
 import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { activeMember, readActiveMember } from '../effective-access/member-authority.ts';
 import { currentMembership } from './ownership/ownership.ts';
 import { ownershipWriteAccess } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import type { GroupOptions } from './groups/options.ts';
 import { memberInventory, reviewedRevision } from './inventory/inventory.ts';
 import { projectionProgress } from './roles.ts';

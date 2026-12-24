@@ -4,7 +4,8 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { GrantEventType } from '@opencrane/events-grants/changes';
 import { GranteeKind } from '@opencrane/events-grants/recipients';
-import { wireSubject, type StoredEvent, type EventStore } from '@opencrane/event-store';
+import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { data } from '@opencrane/events-envelope/fields';
 
 import { grantStream, memberAuthorisation } from '../members.ts';

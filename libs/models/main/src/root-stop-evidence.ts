@@ -2,7 +2,9 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
 import { foldRoutineHistory } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import {
   routineActivationSchema,

@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -10,14 +10,16 @@ import {
   conversationCreatedDataSchema,
 } from '@opencrane/events/data';
 import { parseEventByType } from '@opencrane/events/parse';
-import { readEventAt, readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { decisionActivity } from '../decision-activity.ts';
 import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { data } from '@opencrane/events-envelope/fields';
 import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
 

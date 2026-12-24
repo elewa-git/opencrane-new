@@ -1,15 +1,17 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { providerDrainSchema } from '@opencrane/events-models-providers';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { Binding } from '@opencrane/authz';
-import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { applyProvider, type ProviderState } from '@opencrane/projections';
 import { readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
-import { appendCheckedState } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
+import { appendCheckedState } from '@opencrane/event-store/append-checked-state';
 import { managedProviderCallsEnabled } from './provider-turns.ts';
 import {
   ProviderChoiceRefused, ProviderConflict, ProviderRefused, providerAuthority, providerPermission,

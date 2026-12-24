@@ -1,9 +1,10 @@
 /** @file Match a limit change to its saved command before the writer appends it. */
 
 import { isDeepStrictEqual } from 'node:util';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { applyBudget } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
