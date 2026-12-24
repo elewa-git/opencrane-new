@@ -2,53 +2,109 @@
 
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
+import { assert, expect } from 'vitest';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { envelope } from '@opencrane/event-store';
-import { computers, conversations, members, routines,
-  type ProjectionRunner } from '@opencrane/projections';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { MemberRole } from '@opencrane/events-people-membership';
+import {
+  computers, conversations, members, routines, type ProjectionRunner,
+} from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import { expect } from 'vitest';
 import type { GroupOptions } from '@opencrane/tools';
+import { MemberRecord, MemberReply } from '../../people/wire/membership.ts';
 
-export async function reviewedRemoval(app: FastifyInstance, config: AuthConfig,
-  options: GroupOptions, runner: ProjectionRunner, memberId = 'alice') {
-  const actor = 'removal-admin';
+const defaultMember = 'alice';
+const actor = 'removal-admin';
+const sessionExpirySeconds = 2_000_000_000;
+const millisecondsPerSecond = 1_000;
+
+/** Give the reviewer an active admin role before asking for the departure inventory. */
+async function admitReviewer(config: AuthConfig, options: GroupOptions)
+{
   const subject = `member-${actor}`;
   const invitationId = randomUUID();
-  const invitation = { memberId: actor, invitationId, email: 'admin@example.test',
-    role: 'admin', invitedBy: 'owner', invitedIdentity: { issuer: config.issuerUrl, sub: actor } };
-  const join = { memberId: actor, invitationId, email: 'admin@example.test',
-    role: 'admin', displayName: 'Removal admin' };
+  const invitedIdentity = { issuer: config.issuerUrl, sub: actor };
+  const member = {
+    memberId: actor,
+    invitationId,
+    email: 'admin@example.test',
+    role: MemberRole.Admin,
+  };
+  const invitation = { ...member, invitedBy: 'owner', invitedIdentity };
+  const join = { ...member, displayName: 'Removal admin' };
   const auth = memberAuthorisation(options.binding);
-  for (const [type, data] of [['member.invited', invitation], ['member.joined', join]] as const) {
+  const records = [[MemberRecord.Invited, invitation], [MemberRecord.Joined, join]] as const;
+  for (const [type, data] of records) {
     const event = envelope(options.silo, subject, type, data);
-    event.principal = { kind: 'human', id: actor };
+    event.principal = { kind: PrincipalKind.Human, id: actor };
     const command = { event, expectedSequence: await options.store.head(subject) };
-    expect((await options.store.append(command)).status).toBe('appended');
-    if (type === 'member.joined') await auth.handler.handle(event, options.db);
+    const saved = await options.store.append(command);
+    const appendStatus = expect(saved.status);
+    appendStatus.toBe(MemberReply.Appended);
+    if (type === MemberRecord.Joined)
+      await auth.handler.handle(event, options.db);
   }
+}
+
+/** Reuse the reviewer's signed-in session for the review and the later removal. */
+function reviewerHeaders(config: AuthConfig)
+{
+  const orgId = config.expectedOrgId;
+  assert.isDefined(orgId);
+  const session = {
+    sub: actor,
+    orgId,
+    roles: [],
+    authTime: Math.floor(Date.now() / millisecondsPerSecond),
+    exp: sessionExpirySeconds,
+  };
+  const origin = new URL(config.redirectUri).origin;
+  const cookie = `${config.cookieName}=${encodeSession(config, session)}`;
+  return { origin, cookie, 'content-type': 'application/json' };
+}
+
+/** Review the member now and return a function that submits that exact revision later. */
+export async function reviewedRemoval(
+  app: FastifyInstance,
+  config: AuthConfig,
+  options: GroupOptions,
+  runner: ProjectionRunner,
+  memberId = defaultMember,
+)
+{
+  await admitReviewer(config, options);
   await runner.initialise(routines);
-  for (const projection of [members, conversations, computers, routines]) await runner.run(projection);
-  const session = { sub: actor, orgId: config.expectedOrgId!, roles: [],
-    authTime: Math.floor(Date.now() / 1000), exp: 2000000000 };
-  const headers = { origin: new URL(config.redirectUri).origin,
-    cookie: `${config.cookieName}=${encodeSession(config, session)}`,
-    'content-type': 'application/json' };
+  for (const projection of [members, conversations, computers, routines])
+    await runner.run(projection);
+
+  const headers = reviewerHeaders(config);
   const reviewRequest = { url: `/api/members/${memberId}/departure`, headers };
   const review = await app.inject(reviewRequest);
-  expect(review.statusCode, review.body).toBe(200);
+  const reviewStatus = expect(review.statusCode, review.body);
+  reviewStatus.toBe(200);
   const departure = memberDepartureSchema.parse(review.json());
-  expect(departure.complete).toBe(true);
-  const payload = { commandId: randomUUID(), expectedSequence: departure.memberSequence,
-    reviewRevision: departure.reviewRevision };
-  async function remove() {
+  const complete = expect(departure.complete);
+  complete.toBe(true);
+  const payload = {
+    commandId: randomUUID(),
+    expectedSequence: departure.memberSequence,
+    reviewRevision: departure.reviewRevision,
+  };
+
+  /** Send the saved review to the running server when the caller is ready to revoke access. */
+  async function remove()
+  {
     const address = app.server.address();
-    if (!address || typeof address === 'string') throw new Error('No HTTP port');
+    if (!address || typeof address === 'string')
+      throw new Error('No HTTP port');
     const request = { method: 'POST', headers, body: JSON.stringify(payload) };
-    const response = await fetch(`http://127.0.0.1:${address.port}/api/members/${memberId}/remove`,
-      request);
-    expect(response.status, await response.text()).toBe(200);
+    const url = `http://127.0.0.1:${address.port}/api/members/${memberId}/remove`;
+    const response = await fetch(url, request);
+    const removeStatus = expect(response.status, await response.text());
+    removeStatus.toBe(200);
   }
+
   return remove;
 }

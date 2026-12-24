@@ -3,12 +3,17 @@
 import { vi } from 'vitest';
 import type { ReceiptReadOptions } from './admission.types.ts';
 
-export function failOnRepeatedReceiptRead(options: ReceiptReadOptions) {
+/** Watch both receipt methods and return a counter for the final assertion. */
+export function failOnRepeatedReceiptRead(options: ReceiptReadOptions)
+{
   const authorisation = options.authorisation;
   const checkReceipt = authorisation.checkApplied.bind(authorisation);
   const appliedReceipt = authorisation.applied.bind(authorisation);
   let reads = 0;
-  function recordRead(eventId: string) {
+
+  /** Refuse any retry for this admission while allowing unrelated reads. */
+  function recordRead(eventId: string)
+  {
     if (eventId !== options.eventId) {
       return;
     }
@@ -17,15 +22,24 @@ export function failOnRepeatedReceiptRead(options: ReceiptReadOptions) {
       throw new Error('Second admission receipt read is unavailable');
     }
   }
-  function checkApplied(eventId: string) {
+
+  /** Count checks before asking for the full receipt. */
+  function checkApplied(eventId: string)
+  {
     recordRead(eventId);
     return checkReceipt(eventId);
   }
-  function applied(eventId: string) {
+
+  /** Count checks that only need to know whether permission was applied. */
+  function applied(eventId: string)
+  {
     recordRead(eventId);
     return appliedReceipt(eventId);
   }
-  function count() {
+
+  /** Report the number of checks made for this event. */
+  function count()
+  {
     return reads;
   }
   // Count both methods because the final member read can use the boolean receipt method.
