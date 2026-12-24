@@ -4,7 +4,8 @@ These tests keep earlier records readable while checking that invalid records fa
 
 ## What it is responsible for
 
-Check the values that invitations, role changes, removals and teams can store.
+Check the values that invitations, acceptances, role changes and teams can store.
+Keep role, directory and assistant choices in step with the saved examples.
 
 ## Main files
 

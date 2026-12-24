@@ -5,6 +5,14 @@ Import checks directly from `@opencrane/events-people-membership`.
 [Events](../../main/src/identity-events.ts) owns the connection between stream,
 event type and validator. These checks grant no permission and append no event.
 
+## Shared choices
+
+`MemberRole` names owner, administrator and member roles.
+`MembershipSource` identifies local and directory membership.
+`PersonalAssistantChoice` distinguishes provision from no assistant.
+Their validators are `memberRoleSchema`, `membershipSourceSchema` and
+`personalAssistantChoiceSchema`. Older records can omit the latter two fields.
+
 ## Organisation and members
 
 `org.created` requires a non-empty organisation name.
