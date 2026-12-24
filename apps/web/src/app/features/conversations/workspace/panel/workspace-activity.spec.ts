@@ -1,6 +1,6 @@
 import { assert } from 'vitest';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
-import { chatRowSchema } from '@opencrane/protocol';
+import { chatRowSchema } from '@opencrane/protocol/chat';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';

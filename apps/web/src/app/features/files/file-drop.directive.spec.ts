@@ -1,6 +1,6 @@
 import { assert } from 'vitest';
 import type { WorkspaceReadReply } from '../../../../test/support/conversations/workspace/workspace-capture.types';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 import { savedFileReceipt } from '../../../../test/support/conversations/workspace-message';
 import { emptyApprovalPage, mountWorkspaceFixture } from '../../../../test/support/conversations/workspace/workspace-fixture';
 

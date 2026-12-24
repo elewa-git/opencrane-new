@@ -1,6 +1,6 @@
 import { type ComponentFixture } from '@angular/core/testing';
 import { assert, afterEach, it, vi } from 'vitest';
-import { chatChangeSchema, chatMessageSchema, computerStateSchema } from '@opencrane/protocol';
+import { chatChangeSchema, chatMessageSchema, computerStateSchema } from '@opencrane/protocol/chat';
 import { ConversationEvent } from '../../../../../../state/conversations/conversation-event.types';
 import { DirectResult } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantEvent } from '../../../../../../state/conversations/direct/updates/direct-update.types';

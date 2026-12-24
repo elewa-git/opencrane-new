@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { z } from 'zod';
 import { toolPolicyReplySchema, type toolPolicySchema, type ToolModeCommand }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol/integrations';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { ToolPolicyComponent } from './tool-policy.component';
 

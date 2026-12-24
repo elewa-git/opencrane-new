@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { transcript } from '../../state/conversations/turns/chat-state.ts';
 
 const row = (position: number, type: string, data: ChatRow['data']): ChatRow => ({ id: `event-${position}`, position, type, data, time: '2026-10-02T10:00:00Z' });

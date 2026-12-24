@@ -1,7 +1,7 @@
 /** @file Ask for confirmation before permanently closing the selected conversation. */
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
 import { OverlayPanelComponent } from '../../../../elements/dialogs/overlay-panel.component';
 import { CloseDialogStore, type CloseReviewStore } from '../../../../../../state/conversations/controls/close-review.store';
 

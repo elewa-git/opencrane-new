@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  isReadyPublication, toolPolicySchema, type ToolPolicy,
-} from '@opencrane/protocol';
+import { isReadyPublication } from '@opencrane/protocol/tool-publication';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { bindInitialToolModes } from '../../../../../../../state/tools/publication/review-command';
 import { deferredReply } from '../../../../../../../test/support/deferred-reply';

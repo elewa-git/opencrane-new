@@ -1,4 +1,4 @@
-import { chatChangeSchema, chatStateCommandSchema } from '@opencrane/protocol';
+import { chatChangeSchema, chatStateCommandSchema } from '@opencrane/protocol/chat';
 import type { z } from 'zod';
 
 /** Check the submitted join and position before inspecting a read or archive request. */

@@ -4,7 +4,8 @@ import { useWorkspaceClock } from '../../../../../../test/support/conversations/
 import type { WorkspaceReadReply } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { emptyApprovalPage } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { ChatRow, ServerMessage } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 import { z } from 'zod';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';

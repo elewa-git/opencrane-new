@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { reviewCommand } from '../../../../../../state/tools/publication/review-command';
 import { initialModeDisabled, initialToolPolicy } from '../../../../../../state/tools/policy/tool-policy-choices';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';

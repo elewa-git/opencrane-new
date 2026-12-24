@@ -1,7 +1,7 @@
 import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { WorkspacePost } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import { TestBed } from '@angular/core/testing';
 import { WorkspaceComponent } from '../workspace.component';

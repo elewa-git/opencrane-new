@@ -2,8 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import type { z } from 'zod';
 import {
-  addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema, type AddonRequestRow,
-} from '@opencrane/protocol';
+  addonRequestInputSchema,
+  addonDecisionInputSchema,
+  addonRequestsSchema,
+} from '@opencrane/protocol/addon-requests';
+import type { AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AddonRequestsComponent } from './addon-requests.component';

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { assert, afterEach, it, vi } from 'vitest';
-import { computerStateSchema } from '@opencrane/protocol';
+import { computerStateSchema } from '@opencrane/protocol/chat';
 import { ChatEndpoint } from '../../../../../../test/support/conversations/chat-endpoints';
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 

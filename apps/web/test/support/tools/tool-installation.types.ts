@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { hostedAdmissionSchema } from '@opencrane/protocol';
+import type { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import type {
   hostedChangeReplySchema, hostedRegistrationReplySchema, mcpDiscoveryStatusSchema,
   remoteRegistrationReplySchema,

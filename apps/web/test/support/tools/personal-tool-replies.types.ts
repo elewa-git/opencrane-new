@@ -1,10 +1,20 @@
 import type { z } from 'zod';
+import type { addonRequestsSchema } from '@opencrane/protocol/addon-requests';
 import type {
-  addonRequestsSchema, keyAssistantListSchema, keyAssistantReceiptSchema, myToolsSchema,
-  personalKeySelectionSchema, personalProfileListSchema, personalRevokeReceiptSchema,
-  savedPersonalKeySchema, ChatContext, PersonalConnectionSettings, PersonalProfileDetail,
+  keyAssistantListSchema,
+  keyAssistantReceiptSchema,
+  myToolsSchema,
+  personalKeySelectionSchema,
+  personalProfileListSchema,
+  personalRevokeReceiptSchema,
+  savedPersonalKeySchema,
+  PersonalConnectionSettings,
+} from '@opencrane/protocol/personal-connections';
+import type { ChatContext } from '@opencrane/protocol/chat';
+import type {
+  PersonalProfileDetail,
   PersonalProfileRow,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/personal-connections/types';
 
 /** Reply to one of the three reads that determine which assistants can use a personal key. */
 export type AssistantChoicesRead =

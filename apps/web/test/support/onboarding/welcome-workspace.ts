@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { assert, vi } from 'vitest';
 import {
-  chatContextSchema, chatMessageRefusalSchema, chatMessageSchema, computerStateSchema,
-  type ChatContext, type ChatRow, type ServerMessage,
-} from '@opencrane/protocol';
+  chatContextSchema,
+  chatMessageRefusalSchema,
+  chatMessageSchema,
+  computerStateSchema,
+  type ChatContext,
+  type ChatRow,
+} from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { ConversationEvent } from '../../../state/conversations/conversation-event.types';
 import { DraftPayment } from '../../../state/conversations/drafts/session-drafts.types';

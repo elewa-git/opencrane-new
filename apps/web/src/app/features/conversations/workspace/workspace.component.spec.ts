@@ -1,7 +1,7 @@
 import { By } from '@angular/platform-browser';
 import { SessionNavigationComponent } from './navigation/session-navigation.component';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { readPostedMessage, readSessionCreation } from '../../../../../test/support/conversations/workspace/workspace-command.validator';
 import type { DownloadScenario } from '../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';

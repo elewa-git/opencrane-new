@@ -1,6 +1,6 @@
 /** @file Name the checked chat details that Welcome and the workspace can display. */
 
-import { chatContextSchema, type ChatContext } from '@opencrane/protocol';
+import { chatContextSchema, type ChatContext } from '@opencrane/protocol/chat';
 
 /** Use the checked personal chat choices for both headings and guidance. */
 export const issues = chatContextSchema.shape.personalChatIssue.unwrap().enum;

@@ -2,7 +2,7 @@
 
 import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject,
   Injector, input, viewChild, type OnInit, type OnDestroy } from '@angular/core';
-import type { AddonRequestRow } from '@opencrane/protocol';
+import type { AddonRequestRow } from '@opencrane/protocol/addon-requests/types';
 import { AddonOutcome }
   from '../../../../../../state/tools/register/requests/addon-decision.types';
 import { AddonRequestsStore } from '../../../../../../state/tools/register/requests/addon-requests.store';

@@ -1,7 +1,7 @@
 /** @file Name messages and participants and guide keyboard focus in human conversations. */
 
 import type { ElementRef } from '@angular/core';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
 import { ConversationEvent } from '../../../../../../state/conversations/conversation-event.types';

@@ -1,6 +1,6 @@
 /** @file Show Server tests the same conversation and latest reply a member would see in Web. */
 
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { transcript } from '../../state/conversations/turns/chat-state.ts';
 
 /**

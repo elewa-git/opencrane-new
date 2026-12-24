@@ -1,5 +1,5 @@
 import { assert } from 'vitest';
-import type { ChatGptUsage } from '@opencrane/protocol';
+import type { ChatGptUsage } from '@opencrane/protocol/chatgpt';
 import { chooseModel, fixturePlanOfferId, mountWelcomeWorkspace } from '../../../../../../test/support/onboarding/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/conversations/workspace-message';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';

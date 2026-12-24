@@ -2,7 +2,7 @@
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild,
   type OnChanges, type OnDestroy, type OnInit, type SimpleChanges } from '@angular/core';
-import type { PersonalProfileMetadata } from '@opencrane/protocol';
+import type { PersonalProfileMetadata } from '@opencrane/protocol/personal-connections';
 import {
   ProfileAuthentication, ProfileStatus,
 } from '../../../../../../state/tools/personal/my-tools.types';

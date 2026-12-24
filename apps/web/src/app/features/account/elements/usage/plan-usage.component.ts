@@ -1,7 +1,7 @@
 /** @file Display remaining ChatGPT limits with local reset times. */
 
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import type { ChatGptUsage } from '@opencrane/protocol';
+import type { ChatGptUsage } from '@opencrane/protocol/chatgpt';
 
 const localDateTime = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',

@@ -1,7 +1,7 @@
 /** @file Collect the account choice during a review of tool access. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import { ToolAccount, type AccountReviewChoice } from '../../../../../../state/tools/policy/tool-policy.types';
 
 /** Offer the available account modes and eligible tools for checking a personal account. */

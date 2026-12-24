@@ -1,7 +1,7 @@
 /** @file Present personal tool connections and open the app selected from chat. */
 
 import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, input, viewChild, type OnDestroy, type OnInit } from '@angular/core';
-import type { MyTool } from '@opencrane/protocol';
+import type { MyTool } from '@opencrane/protocol/personal-connections';
 import { MyToolsStore } from '../../../../../state/tools/personal/my-tools.store';
 import { ToolListState } from '../../../../../state/tools/personal/my-tools.types';
 import { AddonRequestsComponent } from '../elements/requests/addon-requests.component';

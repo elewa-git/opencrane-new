@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import type { PersonalProfileRow } from '@opencrane/protocol';
+import type { PersonalProfileRow } from '@opencrane/protocol/personal-connections/types';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import { assistantChoice, readRevocation } from '../../../../../../test/support/tools/personal-tool-commands';
 import type { ConnectionReply, ProfilePage }

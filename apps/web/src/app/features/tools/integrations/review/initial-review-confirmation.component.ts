@@ -4,7 +4,7 @@ import { Overlay } from '../../../../elements/dialogs/overlay/overlay';
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, output,
   type OnDestroy, type OnInit } from '@angular/core';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import { InitialReviewConfirmationStore }
   from '../../../../../../state/tools/publication/initial-review-confirmation.store';
 
