@@ -22,13 +22,14 @@ asks this package to check each waiting call.
 [Models](../../models/main/README.md) supplies the approval and the current
 state of the turn. The [Event Store](../../event-store/main/README.md)
 reads the saved attempts from NATS JetStream.
+[Decision events](../../events/decisions/README.md) identify tool permission and dispatch.
 [Call status](../../protocol/tools/call-status/README.md) describes the attempt
 dates and retry result that can appear in the participant's reply.
 
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat and computer connection"] -.-> approvals["libs/tools/approvals<br/>saved and waiting calls"]
-  approvals -.-> status["Protocol Tools<br/>participant fields"]
+  approvals -.-> contracts["Events and Protocol<br/>dispatch and reply fields"]
   approvals -.-> models["libs/models<br/>approval and turn state"]
   approvals -.-> store["libs/event-store<br/>saved attempts"]
   approvals -.-> projections["libs/projections<br/>events after indexing"]

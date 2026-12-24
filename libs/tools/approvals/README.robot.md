@@ -25,7 +25,9 @@ event store and silo, the request id and any live computer reply. Pass a
 deadline or `ActivityReadOptions` to share the caller’s time limit.
 Without either the reader uses ten seconds. It reads the approval,
 then the decision stream for each valid permit id, then the turn activity.
-A missing or mismatched observation leaves that attempt without a proven outcome.
+[Decision events](../../events/decisions/README.md) identify the saved permission
+and dispatch. Only an allowed MCP request can establish the outcome of a
+tool call. A missing or mismatched observation leaves the outcome unconfirmed.
 Use [the participant contract](../../protocol/tools/call-status/README.robot.md)
 for the fields in `OriginalCallStatus`.
 [Models](../../models/main/src/index.ts) supplies the approval and activity reads,
