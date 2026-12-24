@@ -365,7 +365,7 @@ and [the HTTP and socket tests](../../../apps/server/test/conversations/messages
 The browser contract stays in
 [Protocol](../../protocol/README.md). The reader rejects unknown event types
 and reserved routine sessions. A side conversation's creation details omit its
-private source references. [Display tests](../../../apps/server/test/chat-display.test.ts)
+private source references. [Display tests](../../../apps/server/test/conversations/display/chat-display.test.ts)
 exercise those restrictions.
 
 The [history and list check](src/turns/history/public-history.ts) stays

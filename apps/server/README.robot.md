@@ -6061,7 +6061,7 @@ deadlines are unchanged.
 `test/routine-session.test.ts` saves and projects the plaintext input, proves that the
 owner's underlying permissions permit reading, and exercises a real public socket
 starting after creation. It also checks HTTP history, paged history and list titles
-without conversation keys. `test/chat-display.test.ts` checks direct display refusals.
+without conversation keys. `test/conversations/display/chat-display.test.ts` checks direct display refusals.
 Part of #106, P4-24 row 9. Fresh-install execution qualification: NOT RUN.
 
 ### Checked routine root allocation

@@ -272,7 +272,7 @@ It reuses the event's field validators for `conversationId`, `turnId`, `callId`,
 `startedAt`, `durationMs`, `outcome` and `evidence`. These are exactly the dispatch
 fields retained by `chatDisplayData`. It refuses `adapter` and all other extra fields.
 The stored event still requires full adapter evidence for adapter outcomes.
-`apps/server/test/chat-display.test.ts` reproduces the fourth local live run for #574
+`apps/server/test/conversations/display/chat-display.test.ts` reproduces the fourth local live run for #574
 with made-up identifiers. It checks the saved event, display selection, HTTP
 feed, socket message and completed transcript, plus extra-field and invalid-value refusals.
 Running tool lines and attempt lists are not rendered yet. Tests are in

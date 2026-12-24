@@ -17,6 +17,8 @@ message in a separate chat, from choosing participants to sharing an answer.
 
 [Access](access/README.md) checks what members may read and what their assistants receive.
 
+[Display](display/README.md) checks which chat details and Computer state a caller sees.
+
 ## How it connects
 
 [Server chat handlers](../../src/chat/README.md) apply the

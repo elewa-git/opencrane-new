@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { parseEventByType } from '@opencrane/events/parse';
 import { chatFeedSchema, chatMessageSchema } from '@opencrane/protocol';
-import { replayConversation } from '../../web/test/conversations/replay-conversation.ts';
+import { replayConversation } from '../../../../web/test/conversations/replay-conversation.ts';
 import { chatDisplayData } from '@opencrane/conversations';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
