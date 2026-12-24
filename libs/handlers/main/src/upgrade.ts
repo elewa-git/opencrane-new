@@ -1,3 +1,4 @@
+import type { FailedJob } from '@opencrane/handlers-jobs/types';
 import type { Db, EventSource, Query } from "@opencrane/projections";
 import { scanUpgrade, requireOnlySession, type UpgradeProgress, type SubscriptionChange } from "./upgrade-scan.ts";
 import { HandlerRuntime } from "./queue.ts";
@@ -81,11 +82,6 @@ async function requireStoppedDispatcher(tx: Query): Promise<void> {
   }
 }
 
-interface FailedJob extends Record<string, unknown> {
-  id: string;
-  name: string;
-  stream: string;
-}
 export interface UpgradeReport {
   manifestChanged: boolean;
   plan: SubscriptionChange[];

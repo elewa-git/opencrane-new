@@ -22,6 +22,7 @@
     "@opencrane/events": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events-envelope": "0.1.0",
+    "@opencrane/handlers-jobs": "0.1.0",
     "@opencrane/handlers-recovery": "0.1.0",
     "@opencrane/projections": "0.1.0",
     "@opencrane/observability": "0.1.0",
