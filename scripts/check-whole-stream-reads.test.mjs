@@ -1064,7 +1064,7 @@ import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-fa
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
-import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';`,
   readerExport: 'export { parameters, loadFacts };',
@@ -1146,6 +1146,9 @@ const catalogueChanges = [
   }],
   ['original alias', factsExample, {
     previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
+  }],
+  ['old Protocol path', factsExample, {
+    readerImports: factsExample.readerImports.replace('protocol/integrations', 'protocol'),
   }],
   ['retired access query', accessExample, {
     routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),

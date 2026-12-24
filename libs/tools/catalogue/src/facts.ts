@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
-import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol';
+import { integrationFactsSchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { GroupOptions } from '@opencrane/people';
 import { loadToolAccess } from './policy/access-reads.ts';
 
