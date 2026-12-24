@@ -3,8 +3,9 @@
 import type { z } from 'zod';
 import type {
   memberHeaderSchema, memberDetailSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
-  memberRoleStatusSchema, MemberRemovalReceipt,
+  memberRoleStatusSchema,
 } from '@opencrane/protocol-people-members';
+import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
 import type {
   memberAccessSchema, memberDepartureSchema,
 } from '@opencrane/protocol-people-inventory';

@@ -1,7 +1,8 @@
 /** @file Derive account display choices and membership details from the checked reply. */
 
 import { sharedStateKindSchema } from '@opencrane/protocol';
-import { accountResponseSchema, type AccountResponse } from '@opencrane/protocol-people-members';
+import { accountResponseSchema } from '@opencrane/protocol-people-members';
+import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 
 /** Keep profile and budget notices in step with the shared status component. */
 export const AccountNotice = {

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import {
-  accountResponseSchema, memberGroupLimit, type AccountResponse,
+  accountResponseSchema, memberGroupLimit,
 } from '@opencrane/protocol-people-members';
+import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import { memberAuthorisation } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';

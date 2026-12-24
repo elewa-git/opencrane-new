@@ -10,6 +10,7 @@ Check the public profile, directory, invitation replies, role changes and remova
 
 [Members](members.ts) checks each reply separately so that a restricted header
 cannot give a viewer permission to change a role or remove a member.
+[Reply types](members.types.ts) describe the account fields and the receipt confirming removal.
 
 ## How it connects
 

@@ -6,7 +6,8 @@
   "description": "Check account details, directory entries, invitations and changes to a member's access.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/members.ts"
+    ".": "./src/members.ts",
+    "./types": "./src/members.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

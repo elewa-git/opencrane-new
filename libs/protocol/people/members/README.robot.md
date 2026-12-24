@@ -1,7 +1,9 @@
 # Accounts and directory replies
 
 Read the [package guide](README.md) first.
-Import the checks and types from `@opencrane/protocol-people-members`.
+Import the checks from `@opencrane/protocol-people-members`.
+Import `AccountResponse` and `MemberRemovalReceipt` as types from
+`@opencrane/protocol-people-members/types`.
 
 ## Account and role fields
 

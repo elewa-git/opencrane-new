@@ -109,9 +109,6 @@ export const accountResponseSchema = z.strictObject({
   next: nextStep.nullable(),
 });
 
-/** Details that the signed-in person may read about their own account. */
-export type AccountResponse = z.infer<typeof accountResponseSchema>;
-
 const directoryHeader = memberHeaderSchema.omit({ permissions: true });
 const directoryGroups = z.array(group);
 const joined = memberStateSchema.shape.status.enum.joined;
@@ -190,9 +187,6 @@ export const memberRemovalReceiptSchema = z.object({
   access: z.literal(revoked),
   projection: removalProgress.optional(),
 });
-
-/** Evidence that access was revoked at the recorded time. */
-export type MemberRemovalReceipt = z.infer<typeof memberRemovalReceiptSchema>;
 
 const count = z.strictObject({
   status: z.enum([Progress.Current, Progress.Applying, Progress.Unavailable]),

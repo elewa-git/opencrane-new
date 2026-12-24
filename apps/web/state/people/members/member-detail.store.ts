@@ -2,7 +2,7 @@
 
 import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
-import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members';
+import type { MemberRemovalReceipt } from '@opencrane/protocol-people-members/types';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,
   fetchMemberRoleStatus, sendMemberRemoval, sendMemberRole } from './members-api';
 import {
