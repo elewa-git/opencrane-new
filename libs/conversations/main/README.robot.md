@@ -101,7 +101,9 @@ nice -n 10 npx vitest run apps/server/test/account-http.test.ts apps/server/test
 
 ## Posting a chat command
 
-Import `chatCommandFields`, `readChatCommand` and `chatCommand` from
+Import `chatCommandFields` and `readChatCommand` from
+[`@opencrane/conversations-commands`](../commands/README.robot.md).
+Import `chatCommand` from
 [`@opencrane/conversations/commands`](src/turns/messages/commands.ts).
 Server checks the request body with `chatCommandFields.parse`. Each value must be
 [a JSON value](../../protocol/json/README.robot.md) if present. Pass the result to

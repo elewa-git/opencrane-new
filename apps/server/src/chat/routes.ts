@@ -39,14 +39,13 @@ import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
 import { colleagues, chatChange } from '@opencrane/conversations/reads';
+import { chatCommand, ChatConflict } from '@opencrane/conversations/commands';
 import {
-  chatCommand,
   chatCommandFields,
   chatInput,
-  ChatConflict,
   InvalidChatRequest,
   readChatCommand,
-} from '@opencrane/conversations/commands';
+} from '@opencrane/conversations-commands';
 import { chatGroups, chatGroupSnapshot, reviewedGroup, GroupSnapshotTooLarge } from '@opencrane/conversations';
 import { personalContext } from '@opencrane/conversations/context';
 import { canChoosePersonalPlan } from '@opencrane/conversations/plan-access';

@@ -2,7 +2,7 @@
 import { assert, it } from 'vitest';
 import { z } from 'zod';
 import { postedInputs } from '@opencrane/conversations/closure-history';
-import { chatInput, InvalidChatRequest, readChatCommand } from '@opencrane/conversations/commands';
+import { chatInput, InvalidChatRequest, readChatCommand } from '@opencrane/conversations-commands';
 import { serverEvent } from '@opencrane/event-store';
 
 const request = { id: 'post_1', conversationId: 'chat_1', text: 'Hello' };

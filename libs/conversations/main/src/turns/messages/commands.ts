@@ -1,31 +1,21 @@
 /** @file Check chat commands, guard retries and append the authorised change to the conversation. */
 import { createLogger } from '@opencrane/observability';
 import { logCauseSchema } from '@opencrane/observability/sanitize';
-import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import { chatGptPlanOfferIdSchema } from '@opencrane/protocol/chat';
-import { messageJsonSchema } from '@opencrane/protocol-json';
 import { isDeepStrictEqual } from 'node:util';
+import { chatInput } from '@opencrane/conversations-commands';
+import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-commands/types';
 import { serverEvent } from '@opencrane/event-store';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { z } from 'zod';
 import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { chatIdSchema, conversationId } from '@opencrane/events-conversations/ids';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
-import {
-  groupConversationCommandSchema,
-  maximumInitialParticipants,
-  minimumGroupSize,
-} from '@opencrane/events-conversations/groups';
+import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
-import {
-  maximumMessageAttachments,
-  messagePostedDataSchema,
-} from '@opencrane/events-conversations-turns/messages';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';
@@ -34,129 +24,9 @@ import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');
 const appendOperation = 'chat.command_append';
-const id = chatIdSchema;
 
-/** Allow an attachment to carry the message when its text is empty. */
-function hasMessageContent(input: { text: string; attachmentIds?: string[] | undefined }): boolean {
-  return Boolean(input.text || input.attachmentIds?.length);
-}
-
-const maximumMessageLength = 32_000;
-const trimmedMessage = storageSafeTextSchema.trim();
-const messageText = trimmedMessage.max(maximumMessageLength);
-const attachmentIds = z.array(id);
-const nonEmptyAttachments = attachmentIds.min(1);
-const messageAttachments = nonEmptyAttachments.max(maximumMessageAttachments);
-const messageRequest = z.strictObject({
-  id,
-  conversationId,
-  text: messageText,
-  attachmentIds: messageAttachments.optional(),
-  executionMode: messagePostedDataSchema.shape.executionMode,
-});
-const messageWithContent = messageRequest.refine(hasMessageContent);
-
-const assistantMode = z.literal(ConversationMode.Assistant);
-const assistantRequest = z.strictObject({
-  id,
-  conversationId,
-  assistantId: id,
-  mode: assistantMode.default(ConversationMode.Assistant),
-  payingGroupId: id.optional(),
-});
-const directRequest = z.strictObject({
-  id,
-  conversationId,
-  mode: z.literal(ConversationMode.Colleague),
-  colleagueId: id,
-});
-const participants = z.array(id);
-const groupMembers = participants.min(minimumGroupSize);
-const groupRequest = z.strictObject({
-  id,
-  conversationId,
-  mode: groupConversationCommandSchema.shape.mode,
-  participantIds: groupMembers.max(maximumInitialParticipants),
-  groupId: groupConversationCommandSchema.shape.groupId,
-  groupSnapshotPosition: groupConversationCommandSchema.shape.groupSnapshotPosition,
-});
-const stopRequest = z.strictObject({ id, conversationId, stopTurnId: id });
-
-/** Check a request to create a conversation, post a message or stop an assistant turn. */
-export const chatInput = z.union([
-  assistantRequest,
-  directRequest,
-  groupRequest,
-  messageWithContent,
-  stopRequest,
-]);
-/** Read only the fields that belong to one of the supported requests. */
-type ProposedCommand = z.input<typeof chatInput>;
-
-/** Select an assistant request before filling in the default session mode. */
-type AssistantStart = Extract<ProposedCommand, { assistantId: string }>;
-
-/** Select a post before the member's requested execution mode has been checked. */
-type IncomingPost = Extract<ProposedCommand, { text: string }>;
-
-/** Check a proposed session mode before accepting an assistant choice. */
-type AssistantSubmission = Omit<AssistantStart, 'mode'> & {
-  mode?: string | undefined;
-};
-
-/** Check the requested execution mode before the message can reach a Computer. */
-type MessageSubmission = Omit<IncomingPost, 'executionMode'> & {
-  executionMode?: string | undefined;
-};
-
-/** Accept a proposed mode from a caller before checking the whole command. */
-type ChatSubmission = ProposedCommand | AssistantSubmission | MessageSubmission;
-
-/** Keep the exact validated choices for access checks, retries and writes. */
-type ChatCommand = z.infer<typeof chatInput>;
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
-export class InvalidChatRequest extends Error {}
-
-/** Read the submitted fields before checking the plan choice and the command separately. */
-export const chatCommandFields = z.record(z.string(), messageJsonSchema.optional());
-
-const optionalOffer = chatGptPlanOfferIdSchema.optional();
-
-/** Accept an explicit plan choice only on messages. Private references never come from the client. */
-export function readChatCommand(
-  value: z.output<typeof chatCommandFields>,
-  memberId: string,
-  conversationId?: string,
-)
-{
-  const { useChatGptPlan, chatGptPlanOfferId, ...body } = value;
-  if (conversationId && 'conversationId' in body) {
-    throw new InvalidChatRequest('Conversation id belongs in the path');
-  }
-  let command = body;
-  if (conversationId) {
-    command = { ...body, conversationId };
-  }
-  const input = chatInput.parse(command);
-  if ('mode' in input && conversationId) {
-    throw new InvalidChatRequest('Creation belongs on the conversation route');
-  }
-  if ('colleagueId' in input && input.colleagueId === memberId) {
-    throw new InvalidChatRequest('A direct chat needs another person');
-  }
-  if (!('mode' in input) && !conversationId) {
-    throw new InvalidChatRequest('Conversation required');
-  }
-  if (useChatGptPlan !== undefined && (useChatGptPlan !== true || !('text' in input))) {
-    throw new InvalidChatRequest('Invalid personal plan choice');
-  }
-  if (chatGptPlanOfferId !== undefined && !useChatGptPlan) {
-    throw new InvalidChatRequest('Personal plan offer requires an explicit choice');
-  }
-  const offerId = optionalOffer.parse(chatGptPlanOfferId);
-  return { input, useChatGptPlan, offerId };
-}
 
 type Store = Pick<EventStore, 'readStream' | 'append' | 'clock'>;
 

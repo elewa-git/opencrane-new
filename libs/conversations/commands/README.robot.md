@@ -1,0 +1,35 @@
+# Chat commands
+
+## Route and body
+
+Import `chatCommandFields`, `chatInput`, `readChatCommand` and
+`InvalidChatRequest` from `@opencrane/conversations-commands`.
+Parse the body with `chatCommandFields` before passing the result to
+`readChatCommand`. Each supplied field must be [JSON](../../protocol/json/README.robot.md).
+Unknown fields are refused. Schema failures throw a Zod error.
+`InvalidChatRequest` marks a conflicting route, recipient or plan choice.
+
+Pass the signed-in member id to exclude a direct chat with oneself.
+Creation takes the conversation id from the body. Posting a message and
+stopping a turn take it from the route and refuse a second id in the body.
+Omitting the session mode when supplying an assistant selects an assistant chat.
+A new group takes 2 to 97 initial [participant ids](../../events/conversations/main/src/groups.ts).
+
+## Message and plan
+
+Trim text before checking the 32,000 character limit. Omit the attachment list
+or provide 1 to 100 file ids. Empty text requires at least one attachment.
+The [saved message](../../events/conversations/turns/src/messages.ts) determines
+the permitted execution mode.
+
+Only a post may specify `useChatGptPlan: true`. A supplied `chatGptPlanOfferId`
+requires that choice and must pass the [offer check](../../protocol/main/src/chat.ts).
+Return the choice and offer id separately from the checked command. Server
+checks entitlement. The caller cannot supply a private plan reference.
+
+## Submission and storage
+
+Use `ChatSubmission` and `ChatCommand` from `@opencrane/conversations-commands/types`.
+A submitted mode is still unverified. After `chatInput.parse`, the checked
+command carries only supported choices. The [writer](../main/src/turns/messages/commands.ts)
+checks every command, including ones sent directly by workers.

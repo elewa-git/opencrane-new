@@ -10,7 +10,8 @@ history for each conversation.
 ## Where it fits
 
 [Conversations](../../docs/architecture/areas.md#conversations) runs inside
-the [server](../../apps/server/src/chat/routes.ts). The [main package](main/README.md)
+the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/README.md)
+check whether a request contains the right fields. The [main package](main/README.md)
 checks participation, saves messages and selects the exchanges an assistant
 may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
 and receives its replies. [Turn endings](turns/README.md) lets a caller

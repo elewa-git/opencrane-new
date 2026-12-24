@@ -28,6 +28,7 @@
     "@opencrane/computers-lifecycle": "0.1.0",
     "@opencrane/computers-viewing": "0.1.0",
     "@opencrane/conversations": "0.1.0",
+    "@opencrane/conversations-commands": "0.1.0",
     "@opencrane/event-store": "0.1.0",
     "@opencrane/events": "0.1.0",
     "@opencrane/events-agents": "0.1.0",

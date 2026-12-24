@@ -10,6 +10,8 @@ Two people can also use the same assistant without sharing their private message
 
 [Server's chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and ask [Conversations](../README.md) to save the message.
+Both use [the same request checks](../commands/README.md) for new chats,
+posts and requests to stop a turn.
 For an assistant turn, [Server](../../../apps/server/src/chat/bridge-conversation.ts)
 sends the [permitted history](src/turns/history/turn-context.ts),
 [message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
