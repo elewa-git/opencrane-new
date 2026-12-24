@@ -22,6 +22,12 @@ personal assistant when starting a draft. [Session search](session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
 
+[Assistant history](chat-history.store.ts) loads the newest page first. It keeps
+live replies aside during a read so the member sees each saved message once.
+After a rebuild it replaces rows from the previous history. The
+[session](chat-history.types.ts) keeps the visit number and checks access.
+Leaving and reopening the same conversation still starts a new visit.
+
 [Stop](chat-session-stop.ts) checks the original command after a lost reply.
 [Tool announcements](chat-announcement.ts) wait until the conversation is ready
 so a reader does not hear old actions again on reconnect.

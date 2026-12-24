@@ -555,7 +555,7 @@ it('keeps replacement subscription replay quiet until its ready message', async 
   const chat = capture.fixture.componentInstance['chat'];
   sendConversationReady(capture.socket);
   await capture.fixture.whenStable();
-  expect(chat['conversationReady']).toBe(true);
+  expect(chat['history']['conversationReady']).toBe(true);
 
   chat.newSession();
   const sent = await chat.send('Start a session');
@@ -585,11 +585,11 @@ it('keeps replacement subscription replay quiet until its ready message', async 
   sendConversationRow(capture.socket, replayedStart, conversationId);
   await capture.fixture.whenStable();
   expect(chat.rows()).toContainEqual(replayedStart);
-  expect(chat['conversationReady']).toBe(false);
+  expect(chat['history']['conversationReady']).toBe(false);
   expect(chat.announcement()).toBe('');
   sendConversationReady(capture.socket, conversationId, 1);
   await capture.fixture.whenStable();
-  expect(chat['conversationReady']).toBe(true);
+  expect(chat['history']['conversationReady']).toBe(true);
   expect(chat.announcement()).toBe('');
   capture.fixture.destroy();
 });

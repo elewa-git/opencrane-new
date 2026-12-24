@@ -1,35 +1,29 @@
-/* eslint max-lines: ["error", { max: 750, skipBlankLines: true, skipComments: true }] */
 import { SessionDrafts } from '../../../state/conversations/session-drafts';
 import { PersonalAssignment } from '../../../state/conversations/personal-assignment';
 import { PrivateReplyState } from '../../../state/conversations/private-reply';
 import { sendUpload } from '../../../state/files/upload';
 import { canStartUpload, uploadWaitReason } from '../../../state/conversations/chat-session-upload';
 import { UploadBatch } from '../../../state/files/upload-batch';
-import { toolTransitionAnnouncement } from '../../../state/conversations/chat-announcement';
+import { ChatHistoryStore } from '../../../state/conversations/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults, chatFeedSchema, chatListSchema, chatSubscribeSchema, chatUpdateKind,
-  type ChatRow, type ChatConversation, type ServerMessage } from '@opencrane/protocol';
+import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
+  from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { conversationSubscription } from '../../../state/conversations/direct-update';
-import { isPrivateFrame } from '../../../state/connection/private-frame';
-import { ConnectionState, WebSocketService } from '../../../state/connection/websocket.service';
+import { WebSocketService } from '../../../state/connection/websocket.service';
 import { waitForRead } from '../../../state/connection/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
-  recoveredLostTurn, shouldAnnounceBudgetStop, transcript, uploadedFile, hasSavedClose }
+  recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
   from '../../../state/conversations/chat-state';
-import { shortTime } from '../../../state/presentation';
 import { ChatSendFailure, type SendFailure } from '../../../state/conversations/chat-session-http.types';
 import { ChatSessionStop, type StopScreen } from '../../../state/conversations/chat-session-stop';
-import {
-  sessionWaiting, updateComputerStatus, applyComputerMessage,
-} from '../../../state/conversations/chat-session-status';
-import { chatError, isChatAccessFailure, readChatIdentity, readChatTail, ReadFailure, MessageRefused,
+import { sessionWaiting } from '../../../state/conversations/chat-session-status';
+import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
   failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../../../state/conversations/chat-session-http';
 import { ReadMarker } from '../../../state/conversations/read-marker.store';
 import type { PendingChatMessage } from '../../../state/conversations/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
-  updateSessionSummaries, selectedSessionAssistant }
+  selectedSessionAssistant }
   from '../../../state/conversations/conversations-data';
 
 @Injectable()
@@ -72,11 +66,6 @@ export class ChatSession implements OnDestroy {
   readonly error = signal('');
   readonly announcement = signal('');
   readonly reconnectedAt = signal('');
-  readonly caughtUp = signal(false);
-  readonly historyFailure = signal(false);
-  readonly olderBefore = signal<number | null>(null);
-  readonly olderLoading = signal(false);
-  readonly olderFailure = signal(false);
   readonly denied = signal(false);
   private readonly sendFailure = signal<SendFailure>(undefined);
   readonly queued = computed(() => this.sendFailure() !== undefined);
@@ -104,35 +93,27 @@ export class ChatSession implements OnDestroy {
   readonly assignment = new PersonalAssignment(this.socket, this);
   readonly setupIssue = computed(() => this.assignment.issueFor(this.teamSession()));
   readonly drafts = new SessionDrafts();
-  /** Change this when the feed changes; old event positions and transcript then become invalid. */
-  private generation = 0;
-  /** Latest event position applied; resume the feed after this position. */
-  private position = 0;
   /** Change on session switch or destroy so old async work can be ignored. */
   private revision = 0;
   private loadAttempt = 0;
-  private sawReconnecting = false;
-  private conversationReady = false;
-  private historyLoading = false;
-  private historyRun = 0;
-  private needsReplacement = false;
-  private bufferedRows: ChatRow[] = [];
+  private readonly history = new ChatHistoryStore(
+    this, this.socket, this.privateState, this.stopState, this.fail.bind(this));
+  readonly caughtUp = this.history.caughtUp.asReadonly();
+  readonly historyFailure = this.history.historyFailure.asReadonly();
+  readonly olderBefore = this.history.olderBefore.asReadonly();
+  readonly olderLoading = this.history.olderLoading.asReadonly();
+  readonly olderFailure = this.history.olderFailure.asReadonly();
   private readonly readMarker = new ReadMarker(
     this.selected.bind(this), this.readAllowed.bind(this),
     this.reloadReadRow.bind(this), this.clearDenied.bind(this));
-  private reconnectCount = 0;
   private pending: PendingChatMessage | undefined;
-  private subscription = this.socket.received.subscribe(message => this.receive(message));
+  private readonly subscription = this.socket.received.subscribe(
+    this.history.receive.bind(this.history));
   private readonly accessLossSubscription = this.socket.accessLost.subscribe(this.clearDenied.bind(this));
   private readonly connectionCloseSubscription = this.socket.connectionClosed.subscribe(
-    this.socketClosed.bind(this));
+    this.history.socketClosed.bind(this.history));
 
-  private readonly computerMessages = {
-    computer: this.computer, announcement: this.announcement,
-    dispatcherReady: this.dispatcherReady, computerRecovered: this.computerRecovered,
-    computerLostAt: this.computerLostAt,
-  };
-
+  /** Track retry and maintenance waits and subscribe when the connection opens. */
   constructor() {
     effect(onCleanup => {
       if (!this.railUnavailable()) return;
@@ -150,7 +131,7 @@ export class ChatSession implements OnDestroy {
       const timer = setInterval(() => this.waitSeconds.update(value => value + 1), 1000);
       onCleanup(() => clearInterval(timer));
     });
-    effect(this.subscribeWhenConnected.bind(this));
+    effect(this.history.subscribeWhenConnected.bind(this.history));
   }
   /** Load identity before session history and ignore replies from an older workspace request. */
   async load(): Promise<void> {
@@ -223,13 +204,7 @@ export class ChatSession implements OnDestroy {
   private switchDraft(id: string): void {
     this.requestedUnavailable.set(false);
     this.requestedLookupFailed.set(false);
-    this.sawReconnecting = false;
-    this.resetHistoryRead();
-    this.needsReplacement = false;
-    this.stopState.reset();
-    this.reconnectCount = 0;
-    this.reconnectedAt.set('');
-    this.announcement.set('');
+    this.history.switchSession();
     this.uploadBatch.open(this.selected(), id);
     this.drafts.open(this.selected(), id);
   }
@@ -242,7 +217,9 @@ export class ChatSession implements OnDestroy {
     const revision = ++this.revision;
     this.switchDraft(id);
     this.socket.disconnect();
-    this.selected.set(id); this.rows.set([]); this.position = 0; this.generation = 0;
+    this.selected.set(id);
+    this.rows.set([]);
+    this.history.resetPosition();
     const conversation = this.conversations().find(row => row.conversationId === id);
     this.readMarker.setRow(conversation);
     const configuration = conversation?.mode === 'agent_session'
@@ -280,7 +257,9 @@ export class ChatSession implements OnDestroy {
     this.assignment.openDraft();
     this.selected.set(''); this.rows.set([]); this.error.set('');
     this.readMarker.clear();
-    this.position = 0; this.generation = 0; this.computer.set('ready'); this.loading.set(false);
+    this.history.resetPosition();
+    this.computer.set('ready');
+    this.loading.set(false);
     this.computerRecovered.set(false);
     this.computerLostAt.set('');
     this.executionMode.set('restricted');
@@ -353,39 +332,10 @@ export class ChatSession implements OnDestroy {
     if (this.selected()) await this.refresh();
     else await this.load();
   }
-  /** Prepend earlier rows only while the member still has access to the same history. */
-  async loadOlder(): Promise<boolean> {
-    const before = this.olderBefore();
-    if (!before || this.olderLoading() || this.denied() || !this.selected()) return false;
-    const revision = this.revision;
-    const conversationId = this.selected();
-    const generation = this.generation;
-    this.olderLoading.set(true);
-    this.olderFailure.set(false);
-    try {
-      const path = `/api/conversations/${conversationId}/messages?before=${before}&limit=50`;
-      const feed = await requestChat(path, chatFeedSchema);
-      if (revision !== this.revision || conversationId !== this.selected()) return false;
-      if (feed.generation !== generation) {
-        this.needsReplacement = true;
-        await this.catchUp(conversationId, revision);
-        return false;
-      }
-      this.rows.update(rows => [...feed.rows, ...rows]);
-      this.olderBefore.set(feed.before ?? null);
-      return true;
-    } catch (error) {
-      if (revision === this.revision) {
-        if (error instanceof Error && isChatAccessFailure(error)) {
-          this.clearDenied();
-        } else {
-          this.olderFailure.set(true);
-        }
-      }
-      return false;
-    } finally {
-      if (revision === this.revision) this.olderLoading.set(false);
-    }
+  /** Keep the scroll position when the current page has an older part to load. */
+  loadOlder(): Promise<boolean>
+  {
+    return this.history.loadOlder();
   }
   async markRendered(nearNewest: boolean): Promise<void> {
     await this.readMarker.rendered(this.rows(), this.caughtUp(),
@@ -444,28 +394,8 @@ export class ChatSession implements OnDestroy {
     this.sessionListLoaded.set(true);
     const current = this.selectedConversation();
     if (previous?.joinEventId && current?.joinEventId
-      && previous.joinEventId !== current.joinEventId) this.resetForNewJoin();
+      && previous.joinEventId !== current.joinEventId) this.history.resetForNewJoin();
     this.readMarker.setRow(current);
-  }
-  private resetForNewJoin(): void {
-    // Clear old rows before the new join can acknowledge anything on screen.
-    this.resetHistoryRead();
-    this.rows.set([]);
-    this.position = 0;
-    this.generation = 0;
-    this.socket.disconnect();
-  }
-  private resetHistoryRead(): void {
-    // Discard the old read and the live rows that were waiting for it.
-    this.caughtUp.set(false);
-    this.conversationReady = false;
-    this.historyRun += 1;
-    this.historyLoading = false;
-    this.historyFailure.set(false);
-    this.olderBefore.set(null);
-    this.olderLoading.set(false);
-    this.olderFailure.set(false);
-    this.bufferedRows = [];
   }
   private readAllowed(): boolean {
     return !this.denied() && this.caughtUp() && document.visibilityState === 'visible'
@@ -477,29 +407,6 @@ export class ChatSession implements OnDestroy {
     const currentJoin = this.selectedConversation()?.joinEventId;
     if (previousJoin && currentJoin && previousJoin !== currentJoin) await this.refresh();
     return this.selectedConversation();
-  }
-  private socketClosed(): void {
-    this.conversationReady = false;
-    this.caughtUp.set(false);
-    this.reconnectedAt.set('');
-    if (this.announcement().includes("You're caught up")) this.announcement.set('');
-  }
-  /** Follow the selected conversation only when its socket is open. */
-  private subscribeWhenConnected(): void
-  {
-    if (this.denied() || !this.selected())
-      return;
-    const state = this.socket.state();
-    if (state === ConnectionState.Reconnecting)
-      this.sawReconnecting = true;
-    if (state === ConnectionState.Reconnecting || state === ConnectionState.Connecting)
-    {
-      this.conversationReady = false;
-      this.caughtUp.set(false);
-    }
-    if (state !== ConnectionState.Open)
-      return;
-    this.socket.send(conversationSubscription(this.selected(), this.position, this.generation));
   }
   /** Match the saved message to its draft before reconnecting for the reply. */
   private async deliver(revision: number): Promise<void> {
@@ -588,168 +495,13 @@ export class ChatSession implements OnDestroy {
   retryUpload(key: string): Promise<void> {
     return this.uploadBatch.retryKey(key, this.queued());
   }
-  /** Read successive pages until the saved history reaches the current live position. */
-  private async catchUp(id: string, revision: number): Promise<void> {
-    const run = ++this.historyRun;
-    this.historyLoading = true;
-    this.caughtUp.set(false);
-    try {
-      if (this.needsReplacement || this.position === 0) {
-        await this.readTail(id, revision, run);
-      } else {
-        let more = true;
-        while (more) {
-          const path = `/api/conversations/${id}/messages?since=${this.position}`;
-          const feed = await requestChat(path, chatFeedSchema);
-          if (!this.isCurrentHistoryRun(revision, run)) return;
-          this.privateState.checkProjection(feed.generation);
-          if (this.resetChangedGeneration(feed.generation)) {
-            await this.readTail(id, revision, run);
-            break;
-          }
-          this.generation = feed.generation;
-          updateComputerStatus(this.computer, this.announcement, feed.computerState);
-          this.dispatcherReady.set(feed.dispatcherReady ?? true);
-          this.computerRecovered.set(feed.computerRecovered ?? false);
-          this.computerLostAt.set(feed.computerLostAt ?? '');
-          for (const row of feed.rows) this.apply(row);
-          // Keep the saved position when a page contains only hidden records.
-          if (feed.rows.length === 0) this.position = Math.max(this.position, feed.position);
-          more = feed.rows.length > 0 && this.position < feed.position;
-        }
-      }
-      this.historyFailure.set(false);
-    } catch (error) {
-      if (revision === this.revision && run === this.historyRun) this.historyFailure.set(true);
-      throw error;
-    } finally {
-      this.endHistoryRun(run, revision);
-    }
-  }
-  private isCurrentHistoryRun(revision: number, run: number): boolean {
-    return revision === this.revision && run === this.historyRun;
-  }
-  /** Replace the transcript only if this is still the active history read. */
-  private async readTail(id: string, revision: number, run: number): Promise<void> {
-    const feed = await readChatTail(id, 50);
-    if (!this.isCurrentHistoryRun(revision, run)) return;
-    this.privateState.checkProjection(feed.generation);
-    this.rows.set(feed.rows);
-    this.position = feed.position;
-    this.generation = feed.generation;
-    this.olderBefore.set(feed.before ?? null);
-    updateComputerStatus(this.computer, this.announcement, feed.computerState);
-    this.dispatcherReady.set(feed.dispatcherReady ?? true);
-    this.computerRecovered.set(feed.computerRecovered ?? false);
-    this.computerLostAt.set(feed.computerLostAt ?? '');
-    this.needsReplacement = false;
-    for (const row of feed.rows) {
-      this.privateState.apply(row, false);
-      this.stopState.apply(row);
-    }
-    const summaries = updateSessionSummaries(
-      this.conversations(), this.selected(), this.rows(), this.turns());
-    this.conversations.set(summaries);
-  }
-  private endHistoryRun(run: number, revision: number): void {
-    if (revision !== this.revision || run !== this.historyRun) return;
-    this.historyLoading = false;
-    if (!this.historyFailure()) this.finishCatchUp();
-  }
-  private resetChangedGeneration(generation: number): boolean {
-    if (!this.position || generation === this.generation) return false;
-    this.position = 0;
-    this.rows.set([]);
-    this.bufferedRows = [];
-    this.olderBefore.set(null);
-    return true;
-  }
-  private finishCatchUp(): void {
-    const buffered = this.bufferedRows.sort((left, right) => left.position - right.position);
-    this.bufferedRows = [];
-    for (const row of buffered) this.apply(row);
-    if (!this.conversationReady || !this.connected()) return;
-    this.caughtUp.set(true);
-    if (!this.sawReconnecting) return;
-    this.sawReconnecting = false;
-    this.reconnectCount += 1;
-    const connectedAt = new Date().toISOString();
-    this.reconnectedAt.set(connectedAt);
-    const words = this.reconnectCount === 1 ? 'Reconnected at' : 'Reconnected again at';
-    this.announcement.set(`${words} ${shortTime(connectedAt)}. You're caught up.`);
-  }
-  /** Apply only public messages for the open conversation while the member has access. */
-  private receive(message: ServerMessage): void
+  /** Let Stop request the current history after both parts of the session exist. */
+  private catchUp(id: string, revision: number): Promise<void>
   {
-    if (isPrivateFrame(message) || this.denied() || !this.selected())
-      return;
-    if (!('topic' in message) || message.topic !== chatSubscribeSchema.shape.topic.value
-      || message.conversationId !== this.selected())
-      return;
-    if (message.type === chatUpdateKind.refused)
-      return this.fail(new ReadFailure(403));
-    if (message.type === chatUpdateKind.resync)
-    {
-      this.conversationReady = false;
-      this.caughtUp.set(false);
-      // Keep the checked transcript until every replacement page has arrived.
-      this.needsReplacement = true;
-      this.bufferedRows = [];
-      this.sawReconnecting = true;
-      this.socket.disconnect();
-      const revision = this.revision;
-      void this.reloadAfterResync(this.selected(), revision);
-      return;
-    }
-    this.conversationReady = message.type === chatUpdateKind.ready || this.conversationReady;
-    this.generation = message.generation;
-    applyComputerMessage(this.computerMessages, message);
-    if (message.row)
-      this.acceptSocketRow(message.row);
-    if (message.type === chatUpdateKind.ready && !this.historyLoading && !this.historyFailure())
-      this.finishCatchUp();
-  }
-  /** Buffer a checked live row until the saved history has finished loading. */
-  private acceptSocketRow(row: ChatRow): void
-  {
-    if (this.historyLoading || this.historyFailure())
-      this.bufferedRows.push(row);
-    else
-      this.receiveRow(row);
-  }
-  /** Restore the saved history before reconnecting after a missed update. */
-  private async reloadAfterResync(id: string, revision: number): Promise<void> {
-    try {
-      await this.catchUp(id, revision);
-      if (revision === this.revision) this.socket.connect();
-    } catch (error) {
-      if (revision === this.revision) this.fail(chatError.parse(error));
-    }
-  }
-  /** Apply a checked live update before announcing new tool or spending activity. */
-  private receiveRow(row: ChatRow): void {
-    const announceBudgetStop = shouldAnnounceBudgetStop(row, this.turns);
-    const added = this.apply(row, this.conversationReady);
-    const toolAnnouncement = toolTransitionAnnouncement(
-      added, this.conversationReady, row, this.turns());
-    if (toolAnnouncement) this.announcement.set(toolAnnouncement);
-    if (added && announceBudgetStop) {
-      this.announcement.set(`Spending limit reached · ${shortTime(row.time)}`);
-    }
+    return this.history.catchUp(id, revision);
   }
   queuedReference(): string {
     return this.pending?.id ?? '';
-  }
-  private apply(row: ChatRow, liveStart = false): boolean {
-    if (row.position <= this.position) return false;
-    this.privateState.apply(row, liveStart);
-    this.position = row.position;
-    this.rows.update(rows => [...rows.filter(existing => existing.id !== row.id), row].sort((a, b) => (a.position || Infinity) - (b.position || Infinity)));
-    const summaries = updateSessionSummaries(
-      this.conversations(), this.selected(), this.rows(), this.turns());
-    this.conversations.set(summaries);
-    this.stopState.apply(row);
-    return true;
   }
   /** Clear protected chat details on access loss and keep recoverable drafts otherwise. */
   private fail(error: Error): void {
@@ -772,17 +524,7 @@ export class ChatSession implements OnDestroy {
     this.computerRecovered.set(false);
     this.computerLostAt.set('');
     this.selected.set('');
-    this.position = 0;
-    this.generation = 0;
-    this.historyRun += 1;
-    this.historyLoading = false;
-    this.needsReplacement = false;
-    this.olderBefore.set(null);
-    this.olderLoading.set(false);
-    this.olderFailure.set(false);
-    this.bufferedRows = [];
-    this.caughtUp.set(false);
-    this.historyFailure.set(false);
+    this.history.clearDenied();
     this.readMarker.purge();
     this.pending = undefined;
     this.stopState.reset();
@@ -790,8 +532,7 @@ export class ChatSession implements OnDestroy {
     this.busy.set(false);
     this.announcement.set('');
     this.reconnectedAt.set('');
-    this.conversationReady = false;
-    this.socket.disconnect();
+    this.history.disconnect();
     history.replaceState({}, '', '/workspace');
     this.error.set('');
     this.loading.set(false);

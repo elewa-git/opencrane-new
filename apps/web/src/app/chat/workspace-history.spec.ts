@@ -41,7 +41,7 @@ async function retainsRateLimitedSession(viewportWidth: number): Promise<void> {
   context.socket.onclose?.(new CloseEvent('close', { code: 1013, reason: 'rate limit' }));
   context.fixture.detectChanges();
   expect(chat.selected()).toBe('chat');
-  expect(chat['position']).toBe(3);
+  expect(chat['history']['position']).toBe(3);
   expect(chat.rows()).toHaveLength(3);
   expect(context.fixture.componentInstance['draft']()).toBe('Keep my draft');
   expect(context.root.textContent).toContain('screen.png');
@@ -69,7 +69,7 @@ async function retainsRateLimitedSession(viewportWidth: number): Promise<void> {
   expect(context.root.textContent).toContain('Order read once');
   expect(context.fixture.componentInstance['draft']()).toBe('Keep my draft');
   expect(chat.selected()).toBe('chat');
-  expect(chat['position']).toBe(5);
+  expect(chat['history']['position']).toBe(5);
   expect(context.postBodies).toEqual(posts);
   expect(send).toHaveBeenCalledTimes(1);
   context.fixture.destroy();
@@ -135,7 +135,7 @@ async function purgesRevokedReconnect(refusal: string, viewportWidth: number): P
   expect(context.root.textContent).not.toContain('screen.png');
   expect(chat.rows()).toEqual([]);
   expect(chat.selected()).toBe('');
-  expect(chat['position']).toBe(0);
+  expect(chat['history']['position']).toBe(0);
   expect(chat['pending']).toBeUndefined();
   expect(context.fixture.componentInstance['draft']()).toBe('');
   expect(context.fixture.componentInstance['preview']()).toBe('');
@@ -178,7 +178,7 @@ async function cancelsReconnectAfterRefusedRead(viewportWidth: number): Promise<
   expect(context.root.textContent).not.toContain('screen.png');
   expect(chat.rows()).toEqual([]);
   expect(chat.selected()).toBe('');
-  expect(chat['position']).toBe(0);
+  expect(chat['history']['position']).toBe(0);
   expect(context.fixture.componentInstance['draft']()).toBe('');
   context.fixture.destroy();
 }
