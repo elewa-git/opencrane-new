@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { chatMessageSchema, serverMessageSchema } from '../src/index.ts';
+import { chatMessageSchema } from '../src/chat.ts';
+import { serverMessageSchema } from '../src/messages.ts';
 
 const notice = { version: 1, topic: 'conversation', type: 'budget_stop',
   conversationId: 'conversation', turnId: 'turn', position: 12, generation: 1 };

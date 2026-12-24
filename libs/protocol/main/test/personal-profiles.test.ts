@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest';
-import { pendingPersonalRevokeSchema, personalProfileDetailSchema, personalProfileListSchema, personalRevokeChangeSchema, personalRevokeReceiptSchema } from '../src/index.ts';
+import {
+  pendingPersonalRevokeSchema,
+  personalProfileDetailSchema,
+  personalProfileListSchema,
+  personalRevokeChangeSchema,
+  personalRevokeReceiptSchema,
+} from '../src/personal-connections.ts';
 
 /** Check the safe fields used for a revocation separately from selection and ownership. */
 function _checkProfiles()

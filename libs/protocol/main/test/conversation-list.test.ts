@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chatListChangedSchema } from '../src/index.ts';
+import { chatListChangedSchema } from '../src/chat.ts';
 
 function readsOnlyTheListChange()
 {

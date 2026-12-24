@@ -8,10 +8,12 @@ import {
   addonRequestInputSchema,
   addonRequestResultSchema,
   addonRequestsSchema,
-  type AddonDecisionInput,
-  type AddonRequestInput,
-  type AddonRequestRow,
-} from '../src/index.ts';
+} from '../src/addon-requests.ts';
+import type {
+  AddonDecisionInput,
+  AddonRequestInput,
+  AddonRequestRow,
+} from '../src/addon-requests.types.ts';
 
 /** Check the trimmed command fields that Server sends to Tools. */
 function checksCommandOutputs()

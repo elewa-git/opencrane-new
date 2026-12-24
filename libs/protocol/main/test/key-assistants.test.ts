@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
-} from '../src/index.ts';
+} from '../src/personal-connections.ts';
 
 function assistantChoices()
 {

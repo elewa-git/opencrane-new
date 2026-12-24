@@ -1,7 +1,7 @@
 import { assert, expect, it } from 'vitest';
 import { eventRegistry } from '@opencrane/events/registry';
 import { chatContextSchema } from '../src/chat.ts';
-import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/index.ts';
+import { chatRowSchema, chatMessageSchema, chatFeedSchema, type ChatRow } from '../src/chat.ts';
 
 it('validates mode-correct creation in HTTP rows and realtime envelopes', () => {
   const row = {
