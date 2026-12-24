@@ -16,7 +16,7 @@ search still clears protected details.
   [member list store](../../../../../state/people/members/search/members.store.ts) and reports permission to invite.
 - `groups-list.component.ts` shows the groups and their shared assistants.
 - `group-detail.component.ts` lists members and opens a removal review through its parent.
-- `group-add-panel.component.ts` passes search text to a
+- [group-add-panel.component.ts](add-member/README.md) passes search text to a
   [search store](../../../../../state/people/groups/group-search.store.ts) for this panel.
   The store waits for typing to pause and ignores earlier results.
 - `invite-panel.component.ts` handles focus and copying. Its

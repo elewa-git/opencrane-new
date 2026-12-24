@@ -18,7 +18,7 @@ import { MemberDetailStore } from '../../../../../state/people/members/member-de
   selector: 'oc-member-detail-screen',
   imports: [GrainLoaderComponent, HingeDrawerComponent, ModalSheetComponent],
   templateUrl: './member-detail-screen.component.html',
-  styleUrls: ['../elements/people.css', './member-detail-screen.component.css'],
+  styleUrl: './member-detail-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemberDetailScreenComponent implements OnInit, OnDestroy {

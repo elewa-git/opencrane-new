@@ -7,7 +7,7 @@ import { memberCountLabel, sharedAssistantIds, sourceLabel } from '../../../../.
 
 /** Render the groups that match the directory filter. */
 @Component({ selector: 'oc-groups-list', imports: [SharedStateComponent], templateUrl: './groups-list.component.html',
-  styleUrls: ['./people.css'], changeDetection: ChangeDetectionStrategy.OnPush })
+  styleUrl: './groups-list.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupsListComponent {
   /** Display only the groups supplied by the current visit. */
   readonly rows = input.required<GroupRow[]>();

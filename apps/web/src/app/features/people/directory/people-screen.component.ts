@@ -17,7 +17,7 @@ import { InvitePanelComponent } from '../elements/invite-panel.component';
 @Component({
   selector: 'oc-people-screen',
   imports: [SharedStateComponent, HingeDrawerComponent, GroupsListComponent, MembersListComponent, GrainLoaderComponent, InvitePanelComponent],
-  templateUrl: './people-screen.component.html', styleUrls: ['../elements/people.css'],
+  templateUrl: './people-screen.component.html', styleUrl: './people-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PeopleScreenComponent implements OnInit, OnDestroy {

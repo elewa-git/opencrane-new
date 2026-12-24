@@ -16,7 +16,7 @@ type Member = MemberDirectory['rows'][number];
   selector: 'oc-members-list',
   imports: [SharedStateComponent, GrainLoaderComponent],
   templateUrl: './members-list.component.html',
-  styleUrls: ['./people.css'],
+  styleUrl: './members-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MembersListComponent implements OnInit, OnDestroy {

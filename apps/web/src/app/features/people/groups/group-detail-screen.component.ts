@@ -8,7 +8,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { GroupDetailStore } from '../../../../../state/people/groups/group-detail.store';
-import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
+import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
 import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';
 import { grantResourceLabel } from '../../../../../state/people/group-wording';
 
@@ -16,7 +16,7 @@ import { grantResourceLabel } from '../../../../../state/people/group-wording';
 @Component({ selector: 'oc-group-detail-screen',
   imports: [SharedStateComponent, GroupDetailComponent, GroupAddPanelComponent, ModalSheetComponent, GrainLoaderComponent],
   templateUrl: './group-detail-screen.component.html',
-  styleUrls: ['../elements/people.css', '../elements/group-add-panel.component.css'],
+  styleUrl: './group-detail-screen.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetailScreenComponent implements OnInit, OnDestroy {
   /** Read the group selected by the current page address. */

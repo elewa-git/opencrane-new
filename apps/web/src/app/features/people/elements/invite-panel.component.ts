@@ -14,7 +14,7 @@ import { InviteStore } from '../../../../../state/people/invitations/invite.stor
   selector: 'oc-invite-panel',
   imports: [HingeDrawerComponent, SharedStateComponent],
   templateUrl: './invite-panel.component.html',
-  styleUrls: ['./people.css'],
+  styleUrl: './invite-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvitePanelComponent implements OnDestroy

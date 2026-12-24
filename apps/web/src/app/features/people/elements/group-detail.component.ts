@@ -17,7 +17,7 @@ export type RemoveRequested = {
 
 /** Display the checked group and request changes through the parent screen. */
 @Component({ selector: 'oc-group-detail', imports: [SharedStateComponent, DogEar],
-  templateUrl: './group-detail.component.html', styleUrls: ['./people.css'],
+  templateUrl: './group-detail.component.html', styleUrl: './group-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush })
 export class GroupDetailComponent {
   /** Show details returned by the last successful group read. */

@@ -33,6 +33,6 @@ From the repository root, run
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
   --include='src/app/features/people/groups/*.spec.ts' \
-  --include='src/app/features/people/elements/group-add-panel.component.spec.ts' \
+  --include='src/app/features/people/elements/add-member/group-add-panel.component.spec.ts' \
   --include='../state/people/groups/group-detail.store.spec.ts'
 ```

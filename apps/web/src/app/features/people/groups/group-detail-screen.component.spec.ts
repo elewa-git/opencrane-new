@@ -8,7 +8,7 @@ import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GroupDetailScreenComponent } from './group-detail-screen.component';
 import { GroupDetailComponent } from '../elements/group-detail.component';
-import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
+import { GroupAddPanelComponent } from '../elements/add-member/group-add-panel.component';
 
 const group: GroupRow = {
   groupId: 'sales-team', name: 'Sales team', membershipSource: 'local', position: 0,

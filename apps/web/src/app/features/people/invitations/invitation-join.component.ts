@@ -25,7 +25,7 @@ export function invitationLink(pathname: string): InvitationLink | undefined
   selector: 'oc-invitation-join',
   imports: [SignOutComponent],
   templateUrl: './invitation-join.component.html',
-  styleUrl: '../../../elements/entry-form.css',
+  styleUrl: './invitation-join.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvitationJoinComponent implements OnInit, OnDestroy

@@ -1,5 +1,5 @@
-import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
-import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
+import { fixtureElement as rootElement } from '../../../../../../test/support/fixture-element';
+import type { MemberDirectory } from '../../../../../../state/people/members/search/member-search.types';
 import type { GroupRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
