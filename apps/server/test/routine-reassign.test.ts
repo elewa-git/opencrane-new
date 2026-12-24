@@ -1,3 +1,4 @@
+/** @file Check who may reassign saved routines after a membership change. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/authz';
 import type { AppendCommand } from '@opencrane/event-store';
@@ -76,7 +77,8 @@ async function saveRoutine(type: string) {
   const data = getEventDefinition(type)!.example;
   const saved = record(type, 'routine-orders', type, data);
   let actorId = 'opencrane-server';
-  if (data && typeof data === 'object' && 'actorId' in data) actorId = String(data.actorId);
+  if ('actorId' in data)
+    actorId = String(data['actorId']);
   saved.principal = { kind: actorId === 'opencrane-server' ? 'system' : 'human', id: actorId };
   await nats.seed([saved]);
   input.expectedPosition = await nats.store.head('routine-orders');
