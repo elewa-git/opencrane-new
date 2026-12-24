@@ -8,7 +8,7 @@ import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';
 import type { HistoryPage } from '../../history/chat-history.types';
-import { findConversation } from '../../conversation-list.store';
+import { findConversation } from '../../list/conversation-list.store';
 import {
   ConversationLookup, DirectResult, firstColleaguePage, HistoryAction, type ArchiveCommand, type CloseConversation,
   type ConversationPage,

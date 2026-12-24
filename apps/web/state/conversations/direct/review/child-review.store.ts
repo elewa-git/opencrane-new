@@ -7,7 +7,7 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
-import { ConversationMode } from '../../conversation-list.types';
+import { ConversationMode } from '../../list/conversation-list.types';
 import { DirectEvent } from '../requests/chat-api.types';
 import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';

@@ -1,8 +1,8 @@
 import { conversationStatus, isAgentTurn } from './turns/chat-state';
 import { TurnAuthor, type Turn } from './turns/chat-state.types';
 import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
-import { ConversationReadFailure } from './conversation-list.types';
-import { findConversation } from './conversation-list.store';
+import { ConversationReadFailure } from './list/conversation-list.types';
+import { findConversation } from './list/conversation-list.store';
 import type { PendingChatMessage } from './requests/pending-message.types';
 
 /** Keep a new session id for retries and take a copy of the selected attachments. */

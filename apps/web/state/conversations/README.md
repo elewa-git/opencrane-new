@@ -28,7 +28,7 @@ access also clears the search and closes the phone controls.
 
 [Session drafts](session-drafts.ts) keep text and attachments with the right
 conversation. [Assistant assignment](personal/personal-assignment.ts) watches for a
-personal assistant when starting a draft. [Session search](session-search.ts)
+personal assistant when starting a draft. [Session search](list/session-search.ts)
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
 
@@ -91,10 +91,10 @@ another one.
 [Direct and group chat](direct/README.md) reads the authorised conversation,
 checks membership changes and confirms a saved message by its receipt.
 
-The [conversation list](conversation-list.store.ts) loads Recent or Archived
+The [conversation list](list/conversation-list.store.ts) loads Recent or Archived
 conversations and earlier welcomes. Searching again cancels the previous
 read. When a saved link is missing from the current page, the same reader
-checks both sections. [List types](conversation-list.types.ts) distinguish
+checks both sections. [List types](list/conversation-list.types.ts) distinguish
 a changed list from a loss of access. The [pending message](requests/pending-message.types.ts)
 keeps the id, text, files and choices the person submitted.
 

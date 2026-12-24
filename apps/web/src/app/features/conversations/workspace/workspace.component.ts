@@ -30,7 +30,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { ChatConversation } from '@opencrane/protocol';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { BrandMarkComponent } from '../../../elements/appearance/brand-mark.component';
-import { personalSessions, teamSessions } from '../../../../../state/conversations/session-search';
+import { personalSessions, teamSessions } from '../../../../../state/conversations/list/session-search';
 import { isTeamConversation, workspaceTitle } from '../../../../../state/conversations/conversations-data';
 import { AiUsage } from '../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage/usage-recovery.component';

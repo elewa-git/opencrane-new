@@ -23,7 +23,7 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
-import { ConversationMode } from '../../../../../state/conversations/conversation-list.types';
+import { ConversationMode } from '../../../../../state/conversations/list/conversation-list.types';
 import {
   ChangeState, DirectEvent,
 } from '../../../../../state/conversations/direct/requests/chat-api.types';

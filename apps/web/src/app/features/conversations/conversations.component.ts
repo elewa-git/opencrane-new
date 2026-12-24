@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, ElementRef, viewChild,
 import { NavigationMenuComponent } from '../../elements/dialogs/menu/navigation-menu.component';
 import { ChatIconComponent } from '../../elements/chat-icon.component';
 import { PhoneMenuStore } from '../../../../state/navigation/phone-menu.store';
-import { ConversationList } from '../../../../state/conversations/conversation-list.store';
+import { ConversationList } from '../../../../state/conversations/list/conversation-list.store';
 import type {
   ConversationListRow, ConversationSection,
-} from '../../../../state/conversations/conversation-list.types';
+} from '../../../../state/conversations/list/conversation-list.types';
 
 @Component({
   selector: 'oc-conversations',

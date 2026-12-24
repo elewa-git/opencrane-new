@@ -2,7 +2,7 @@
 
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { ConversationMode } from '../../conversation-list.types';
+import { ConversationMode } from '../../list/conversation-list.types';
 import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../recipients/recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
 import { DirectChatSendingStore } from './sending.store';

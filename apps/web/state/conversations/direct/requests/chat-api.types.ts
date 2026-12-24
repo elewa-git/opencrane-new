@@ -4,7 +4,7 @@ import type {
   ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { ConversationMode, ConversationReadFailure } from '../../conversation-list.types';
+import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';
 import type { HistoryPage } from '../../history/chat-history.types';
 import type { PendingChatMessage } from '../../requests/pending-message.types';
 

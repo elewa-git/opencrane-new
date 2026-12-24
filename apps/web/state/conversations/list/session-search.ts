@@ -1,6 +1,6 @@
 import type { Signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { isTeamConversation } from './conversations-data';
+import { isTeamConversation } from '../conversations-data';
 
 /** Keep shared assistant sessions in their own section of the conversation list. */
 export function teamSessions(rows: Signal<ChatConversation[]>) {
