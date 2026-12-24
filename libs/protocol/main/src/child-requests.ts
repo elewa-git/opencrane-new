@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { childRequestedDataSchema, childStartFailedDataSchema } from '@opencrane/events';
+import {
+  childRequestedDataSchema,
+  childStartFailedDataSchema,
+} from '@opencrane/events/child-request';
 
 export const childReviewInputSchema = z.strictObject({
   requestId: chatIdSchema, sourceMessageId: chatIdSchema, assistantId: chatIdSchema,

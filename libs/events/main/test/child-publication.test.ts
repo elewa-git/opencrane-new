@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { childResultPublishedDataSchema } from '../src/index.ts';
+import { childResultPublishedDataSchema } from '../src/child-publication.ts';
 
 const common = { conversationId: 'parent', publishedBy: 'alice', childConversationId: 'child',
   reviewDigest: 'a'.repeat(64), utterance: 'Reviewed child result',

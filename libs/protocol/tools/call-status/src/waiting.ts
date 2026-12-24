@@ -1,7 +1,7 @@
 /** @file Check a computer's notification that one approval is waiting for a decision. */
 import { z } from 'zod';
 
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 
 import { originalCallStatusSchema } from './original-call.ts';
 

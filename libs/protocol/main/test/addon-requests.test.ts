@@ -2,7 +2,7 @@ import { expect, expectTypeOf, it } from 'vitest';
 import {
   addonDecisionInputSchema as eventDecision,
   addonRequestInputSchema as eventRequest,
-} from '@opencrane/events';
+} from '@opencrane/events/addon-requests';
 import {
   addonDecisionInputSchema,
   addonRequestInputSchema,

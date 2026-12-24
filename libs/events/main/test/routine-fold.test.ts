@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { foldRoutine, routineDefinitionSchema } from '../src/index.ts';
+import { foldRoutine } from '../src/routine-fold.ts';
+import { routineDefinitionSchema } from '../src/routines.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

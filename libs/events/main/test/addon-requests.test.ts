@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { parseEventByType } from '../src/parse.ts';
-import { addonRequestInputSchema, addonDecisionInputSchema } from '../src/index.ts';
+import { addonRequestInputSchema, addonDecisionInputSchema } from '../src/addon-requests.ts';
 
 const requestId = '00000000-0000-4000-8000-000000000001';
 const requested = { id: requestId, source: 'opencrane-server',

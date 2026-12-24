@@ -2,7 +2,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { grantStateSchema } from '@opencrane/events-grants/changes';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
-import { hostedImageCheckedSchema } from '@opencrane/events';
+import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import {
   ToolMode,

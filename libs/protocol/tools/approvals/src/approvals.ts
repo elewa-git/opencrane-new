@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { approvalCancelReasonSchema } from '@opencrane/events-tools-approvals';
 import { ApprovalChoice } from '@opencrane/events-tools-approvals/decision';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

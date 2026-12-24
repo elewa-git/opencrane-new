@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '../src/index.ts';
+import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '../src/data.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
 
 const turn = {
