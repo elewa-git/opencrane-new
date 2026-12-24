@@ -297,6 +297,19 @@ const peopleNames = new Set([
   'personalAssistants', 'grantChanges', 'appendChanges', 'cleanupId',
 ]);
 
+const payloadImport = "import type { EventPayload } from '@opencrane/events-definitions/types';";
+const oldChange = 'type Change = { type: string; resource: string; data: Record<string, unknown> };';
+const savedChange = 'type Change = { type: string; resource: string; data: EventPayload };';
+
+/** Match the one reviewed type substitution without changing either operation under comparison. */
+function departureDeclarations(previous, cleanup)
+{
+  if (!hasStatement(people, savedChange))
+    return previous;
+  cleanup.wiring.push(payloadImport);
+  return previous.replace(oldChange, savedChange);
+}
+
 /** Transfer one departure read or its existing dynamic writer only after checking all three files. */
 export function movedDeparture(key, before, after) {
   if (key !== people && key !== people + writer) return false;
@@ -324,7 +337,8 @@ export function movedDeparture(key, before, after) {
       "import {\n" + shared + "} from '@opencrane/people/departure';",
     ],
   };
-  return sameDeclarations(previous, [cleanup, suspension, dispatcher]);
+  const original = departureDeclarations(previous, cleanup);
+  return sameDeclarations(original, [cleanup, suspension, dispatcher]);
 }
 
 /** Keep this transfer limited to the original three company choice reads. */
