@@ -1,10 +1,13 @@
-import { readConversationProse } from '@opencrane/events';
-import { z } from 'zod';
+/** @file Check that a scripted Recall keeps answers and other members' facts out of chat history. */
 import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
-import { history } from '@opencrane/event-store';
-import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+import { z } from 'zod';
+
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
+import { history } from '@opencrane/event-store';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { memoryKeys, memoryScopeId } from '@opencrane/projections';
+
 import { recallBackend, factText, scopeId, threadId }
   from '../../apps/server/test/support/recall-backend.ts';
 import { recallAnswerCheck } from './native-recall-checks.ts';
@@ -58,7 +61,7 @@ async function questionHasNoAnswer(test: Backend, foreign: string) {
     if (row.event.type !== 'message.posted') {
       continue;
     }
-    const question = readConversationProse(row.event.data);
+    const question = conversationUtteranceSchema.parse(row.event.data);
     expect(question === 'Recall my destination').toBe(true);
     expect(question.includes(factText)).toBe(false);
     expect(question.includes(foreign)).toBe(false);
