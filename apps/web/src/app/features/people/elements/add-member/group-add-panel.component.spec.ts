@@ -1,6 +1,6 @@
 import { fixtureElement as rootElement } from '../../../../../../test/support/fixture-element';
 import type { MemberDirectory } from '../../../../../../state/people/members/search/member-search.types';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { GroupAddPanelComponent } from './group-add-panel.component';

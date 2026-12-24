@@ -6,7 +6,8 @@
   "description": "Check the group directory, requests to change membership and receipts for those changes.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/groups.ts"
+    ".": "./src/groups.ts",
+    "./types": "./src/groups.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

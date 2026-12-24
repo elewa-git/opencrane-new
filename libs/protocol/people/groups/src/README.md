@@ -10,6 +10,7 @@ Keep private conversations and personal memory outside the grants a group can gi
 ## Main files
 
 [Groups](groups.ts) checks the read and write fields, the saved receipt and both updates.
+[Group types](groups.types.ts) derive the directory row from its reply check.
 
 ## How it connects
 

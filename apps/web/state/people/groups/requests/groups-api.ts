@@ -5,8 +5,9 @@ import { waitForRead } from '../../../connection/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,
-  removeMemberCommandSchema, type GroupRow,
+  removeMemberCommandSchema,
 } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import {
   GroupReply, type AddMember, type ChangeCheck, type CreateGroup, type FailureKind,
   type GroupChange, type MembershipChange, type Outcome, type Receipt, type RemoveMember,

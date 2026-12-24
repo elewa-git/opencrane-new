@@ -6,7 +6,7 @@ import {
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema, type SharedAssistantRow,
   type SharedAssistantGrant, type SharedAssistantCreateCommand,
 } from '@opencrane/protocol';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { classifyStatus } from '../groups/requests/groups-api';
 import { GroupReply } from '../groups/requests/groups.types';
 import { readAdminChoices } from './shared-assistant-choices';

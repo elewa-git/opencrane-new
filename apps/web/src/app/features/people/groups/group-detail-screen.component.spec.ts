@@ -1,6 +1,6 @@
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import type { GroupChange, Receipt } from '../../../../../state/people/groups/requests/groups.types';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
 import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';

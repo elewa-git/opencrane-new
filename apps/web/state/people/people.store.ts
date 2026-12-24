@@ -1,7 +1,7 @@
 /** @file Keep the selected directory tab and an unfinished group creation across searches. */
 
 import { computed, signal } from '@angular/core';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
 import { Tab } from './people.types';

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { MockInstance } from 'vitest';
 import { z } from 'zod';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { SharedAssistantAdminComponent } from './shared-assistant-admin.component';
 

@@ -1,7 +1,7 @@
 /** @file Present the people, shared assistants and access granted by one group. */
 
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { GroupRow } from '@opencrane/protocol-people-groups';
+import type { GroupRow } from '@opencrane/protocol-people-groups/types';
 import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
 import { DogEar } from '../../../../elements/paper';
 import { compareByDisplayName, grantCountLabel, grantResourceLabel, memberCountLabel,

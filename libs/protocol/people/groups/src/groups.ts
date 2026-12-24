@@ -67,5 +67,3 @@ export const addMemberCommandSchema = z.object({
   commandId: id,
   memberId: id,
 }).strict();
-/** Describe one checked group and the access it explains. */
-export type GroupRow = z.infer<typeof groupRowSchema>;

@@ -1,6 +1,7 @@
 # Group directory contracts
 
 Import the checks from `@opencrane/protocol-people-groups`.
+Read the `GroupRow` type from `@opencrane/protocol-people-groups/types`.
 The [group routes](../../../../docs/api/groups.md) require a current owner or admin.
 A valid reply never grants permission to a viewer.
 
