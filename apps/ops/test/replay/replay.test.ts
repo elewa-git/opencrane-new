@@ -1,3 +1,4 @@
+/** @file Check replay permissions and the projections rebuilt from saved history. */
 import { execFile, spawn } from "node:child_process";
 import { once } from 'node:events';
 import { promisify } from "node:util";
@@ -15,62 +16,143 @@ import { replay } from "../../src/replay.ts";
 import { BudgetActor, budgets } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope, history, type EventStore } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 
 const exec = promisify(execFile);
 
-it('upgrades pending and settled legacy budget projections to actor totals and keeps them identical after replay', async () => {
-  const dbs = await databases(), nats = await natsFixture(), db = pgDb(dbs.queue);
-  const now = new Date('2026-10-03T12:00:00.000Z');
-  try {
-    const append = async (type: string, payload: unknown) => {
-      const rows = await history(nats.store, 'budget-test', 'test');
-      expect((await nats.store.append({ event: envelope('test', 'budget-test', type, payload, undefined, now),
-        expectedSequence: rows.at(-1)?.sequence ?? 0 })).status).toBe('appended');
+const recordedAt = new Date('2026-10-03T12:00:00.000Z');
+const sales = { scope: BudgetScope.PayingGroup, scopeId: 'sales' };
+
+/** Include an unsettled hold so the rebuilt balance has to account for both records. */
+async function saveBudgetHistory(store: EventStore)
+{
+  async function append(type: string, payload: EventPayload)
+  {
+    const rows = await history(store, 'budget-test', 'test');
+    const event = envelope('test', 'budget-test', type, payload, undefined, recordedAt);
+    const expectedSequence = rows.at(-1)?.sequence ?? 0;
+    const result = await store.append({ event, expectedSequence });
+    const status = expect(result.status);
+    status.toBe('appended');
+  }
+
+  const organisation = {
+    scope: BudgetScope.Organisation, dailyCeilingCents: 3210, ceilingCents: 45678, setBy: 'owner',
+  };
+  await append(BudgetEventType.CeilingSet, organisation);
+  await append(BudgetEventType.CeilingSet, { ...sales, ceilingCents: 100, setBy: 'owner' });
+  const modelCall = {
+    model: 'gpt-5-mini', priceTableId: 'openai-2026-10-02-eur95', computerId: 'computer',
+    assistantId: 'assistant', requesterId: 'alice', conversationId: 'chat', turnId: 'turn',
+    threadId: 'thread', contextDigest: '0'.repeat(64),
+  };
+  for (const reservationId of ['pending', 'settled']) {
+    const reservation = {
+      reservationId, permitId: reservationId, amountCents: 25,
+      payingGroupId: 'sales', assistantId: 'assistant', modelCall,
     };
-    await append('budget.ceiling_set', { scope: 'global', dailyCeilingCents: 3210, ceilingCents: 45678, setBy: 'owner' });
-    await append('budget.ceiling_set', { scope: 'paying_group', scopeId: 'sales', ceilingCents: 100, setBy: 'owner' });
-    const modelCall = { model: 'gpt-5-mini', priceTableId: 'openai-2026-10-02-eur95', computerId: 'computer', assistantId: 'assistant',
-      requesterId: 'alice', conversationId: 'chat', turnId: 'turn', threadId: 'thread', contextDigest: '0'.repeat(64) };
-    for (const reservationId of ['pending', 'settled']) await append('budget.reserved', { reservationId, permitId: reservationId,
-      amountCents: 25, payingGroupId: 'sales', assistantId: 'assistant', modelCall });
-    await append('budget.settled', { reservationId: 'settled', permitId: 'settled', settledCents: 9 });
-    const runner = new ProjectionRunner(db, nats.reader, createLogger('budget-upgrade-test', { level: 'silent' }));
-    await runner.initialise(budgets); await runner.run(budgets);
-    // Older installations stored modelCall without the paying group from the event envelope.
-    const legacy = await readBudget(db, 'test');
-    for (const reservation of legacy.reservations) delete reservation.call.payingGroupId;
-    await db.query('UPDATE model_budgets SET state = $1 WHERE silo = $2', [JSON.stringify(legacy), 'test']);
-    const actor = new BudgetActor(nats.store, 'test', () => now); await actor.start();
-    const env = { ...process.env, ...nats.env('projection'), DATABASE_URL: String(dbs.queue.options.connectionString), LOG_LEVEL: 'silent' };
-    const generation = async () => Number((await db.query('SELECT generation FROM projection_generations WHERE name = $1', [budgets.name])).rows[0]?.['generation']);
-    const scope = { scope: 'paying_group' as const, scopeId: 'sales' };
-    for (let restart = 0; restart < 2; restart++) {
-      const child = spawn(process.execPath, ['--experimental-strip-types', 'apps/ops/src/worker.ts', 'budgets'], { env, stdio: 'ignore' });
-      const exited = once(child, 'exit');
-      try {
-        await vi.waitFor(async () => { expect(child.exitCode).toBeNull(); expect(await runner.checkpoint(budgets)).toBe(await nats.store.head()); }, { timeout: 20_000, interval: 100 });
-        // A checkpoint alone is insufficient: the upgraded projection must retain attribution.
-        const projected = await readBudget(db, 'test');
-        expect(totals(projected, now, scope)).toMatchObject({ todayCents: 9, monthCents: 9, reservedCents: 0 });
-        expect(totals(projected, now, scope)).toEqual(totals(actor.state, now, scope));
-        expect(totals(projected, now)).toEqual(totals(actor.state, now));
-        expect(await generation()).toBe(1);
-      } finally { child.kill('SIGTERM'); await exited; }
-      if (restart === 0) {
-        // Force a drain on the second startup without changing any budget totals.
-        await append('budget.period_started', { periodStart: '2026-10-01T00:00:00.000Z' });
-      }
+    await append(BudgetEventType.Reserved, reservation);
+  }
+  const settlement = { reservationId: 'settled', permitId: 'settled', settledCents: 9 };
+  await append(BudgetEventType.Settled, settlement);
+  return append;
+}
+
+/** Check the migration on the first start and again when there is new history to drain. */
+async function upgradeLegacyBudget()
+{
+  const dbs = await databases();
+  const nats = await natsFixture();
+  const db = pgDb(dbs.queue);
+  const silent = 'silent';
+  const logger = createLogger('budget-upgrade-test', { level: silent });
+  const runner = new ProjectionRunner(db, nats.reader, logger);
+  const env = {
+    ...process.env, ...nats.env('projection'),
+    DATABASE_URL: String(dbs.queue.options.connectionString), LOG_LEVEL: silent,
+  };
+
+  function clock()
+  {
+    return recordedAt;
+  }
+
+  async function checkGeneration()
+  {
+    const sql = 'SELECT generation FROM projection_generations WHERE name = $1';
+    const result = await db.query<{ generation: string | number }>(sql, [budgets.name]);
+    const generation = expect(Number(result.rows[0]?.generation));
+    generation.toBe(1);
+  }
+
+  async function runWorker()
+  {
+    const args = ['--experimental-strip-types', 'apps/ops/src/worker.ts', 'budgets'];
+    const child = spawn(process.execPath, args, { env, stdio: 'ignore' });
+    async function waitForExit(): Promise<void>
+    {
+      await once(child, 'exit');
     }
+    const exited = waitForExit();
+    async function caughtUp()
+    {
+      const exitCode = expect(child.exitCode);
+      exitCode.toBeNull();
+      const checkpoint = expect(await runner.checkpoint(budgets));
+      checkpoint.toBe(await nats.store.head());
+    }
+    try {
+      await vi.waitFor(caughtUp, { timeout: 20_000, interval: 100 });
+      // A checkpoint alone cannot tell us whether the paying group was restored.
+      const projected = await readBudget(db, 'test');
+      const group = expect(totals(projected, recordedAt, sales));
+      group.toMatchObject({ todayCents: 9, monthCents: 9, reservedCents: 0 });
+      group.toEqual(totals(actor.state, recordedAt, sales));
+      const overall = expect(totals(projected, recordedAt));
+      overall.toEqual(totals(actor.state, recordedAt));
+      await checkGeneration();
+    } finally {
+      child.kill('SIGTERM');
+      await exited;
+    }
+  }
+
+  const actor = new BudgetActor(nats.store, 'test', clock);
+  try {
+    const append = await saveBudgetHistory(nats.store);
+    await runner.initialise(budgets);
+    await runner.run(budgets);
+    // Older installations omitted the paying group on the stored model call.
+    const legacy = await readBudget(db, 'test');
+    for (const reservation of legacy.reservations)
+      delete reservation.call.payingGroupId;
+    const update = 'UPDATE model_budgets SET state = $1 WHERE silo = $2';
+    await db.query(update, [JSON.stringify(legacy), 'test']);
+    await actor.start();
+    await runWorker();
+    await append(BudgetEventType.PeriodStarted, { periodStart: '2026-10-01T00:00:00.000Z' });
+    await runWorker();
     const before = await readBudget(db, 'test');
-    const { stdout } = await exec('npm', ['run', 'replay', '--', 'budgets', '--verify'], { env });
-    expect(stdout).toContain('rebuilt state matched the live projection');
-    expect(await readBudget(db, 'test')).toEqual(before);
-    expect(await generation()).toBe(1);
-    expect(totals(await readBudget(db, 'test'), now, scope)).toEqual(totals(actor.state, now, scope));
-  } finally { await nats.close(); await dbs.close(); }
-}, 60_000);
+    const args = ['run', 'replay', '--', 'budgets', '--verify'];
+    const { stdout } = await exec('npm', args, { env });
+    const summary = expect(stdout);
+    summary.toContain('rebuilt state matched the live projection');
+    const after = expect(await readBudget(db, 'test'));
+    after.toEqual(before);
+    await checkGeneration();
+    const verified = await readBudget(db, 'test');
+    const group = expect(totals(verified, recordedAt, sales));
+    group.toEqual(totals(actor.state, recordedAt, sales));
+  } finally {
+    await nats.close();
+    await dbs.close();
+  }
+}
+
+it('upgrades pending and settled legacy budget projections to actor totals and keeps them identical after replay',
+  upgradeLegacyBudget, 60_000);
 
 it("replays with projection credentials and cannot publish events", async () => {
   const nats = await natsFixture();
