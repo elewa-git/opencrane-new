@@ -1,3 +1,4 @@
+/** @file Record timings for desktop access and delivery without logging the screen or tickets. */
 import type { FastifyBaseLogger } from 'fastify';
 import type { ViewStopReason } from '@opencrane/events-computers/views.types';
 import type { ViewCheckBoundary } from '@opencrane/computers-viewing/access';

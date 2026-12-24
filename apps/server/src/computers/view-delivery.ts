@@ -1,5 +1,6 @@
 /** @file Stop desktop traffic whenever the viewer loses permission or the session expires. */
 import { monotonicClock, type LeaseClock } from '@opencrane/computers-viewing/lease';
+import { ViewStop } from '@opencrane/events-computers/views';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
 import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 
@@ -20,7 +21,10 @@ interface DesktopSink {
   write(data: Buffer): boolean;
   readonly writableLength: number;
 }
-type DeliveryFault = 'expired' | 'slow_viewer' | 'protocol';
+type DeliveryFault =
+  | typeof ViewStop.Expired
+  | typeof ViewStop.SlowViewer
+  | typeof ViewStop.Protocol;
 const OUTPUT_LIMIT = 4 * 1024 * 1024;
 const SETUP_LIMIT = 2048;
 const INPUT_LIMIT = 8192;
@@ -80,7 +84,7 @@ export class ViewDelivery {
       return false;
     }
     if (!hasRoom(this.viewer, message.length + 14)) {
-      this.fail('slow_viewer');
+      this.fail(ViewStop.SlowViewer);
       return false;
     }
     this.viewer.send(message);
@@ -99,7 +103,7 @@ export class ViewDelivery {
       return;
     }
     if (this.desktop.writableLength + message.length > OUTPUT_LIMIT) {
-      this.fail('slow_viewer');
+      this.fail(ViewStop.SlowViewer);
       return;
     }
     this.desktop.write(message);
@@ -143,7 +147,7 @@ export class ViewDelivery {
   private active() {
     if (this.stopped) return false;
     if (this.clock.now() >= this.expiresAt) {
-      this.fail('expired');
+      this.fail(ViewStop.Expired);
       return false;
     }
     return true;
@@ -161,7 +165,7 @@ export class ViewDelivery {
       return;
     const text = JSON.stringify(notice);
     if (!hasRoom(this.viewer, Buffer.byteLength(text) + 14)) {
-      this.fail('slow_viewer');
+      this.fail(ViewStop.SlowViewer);
       return;
     }
     this.pausedNoticeSent = paused;
@@ -172,7 +176,7 @@ export class ViewDelivery {
   private holdForBrowser(message: Buffer) {
     // Only setup is retained. Bounds prevent a paused peer retaining unbounded memory.
     if (this.browserBytes + message.length > SETUP_LIMIT) {
-      this.fail('protocol');
+      this.fail(ViewStop.Protocol);
       return;
     }
     this.heldForBrowser.push(Buffer.from(message));
@@ -182,7 +186,7 @@ export class ViewDelivery {
   /** Limit how many viewer replies may wait for permission to resume. */
   private holdForDesktop(message: Buffer) {
     if (this.desktopBytes + message.length > INPUT_LIMIT) {
-      this.fail('slow_viewer');
+      this.fail(ViewStop.SlowViewer);
       return;
     }
     this.heldForDesktop.push(Buffer.from(message));

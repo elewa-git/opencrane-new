@@ -1,3 +1,5 @@
+/** @file Stop the current desktop feed when permission changes or its lease ends. */
+import { ViewStop } from '@opencrane/events-computers/views';
 import { ViewDelivery } from './view-delivery.ts';
 import { monotonicClock, ViewLease } from '@opencrane/computers-viewing/lease';
 import { relativeLeaseExpiry } from '@opencrane/computers-viewing/lease';
@@ -92,14 +94,14 @@ export class LiveViewSession<Computer> {
   }
 
   private denied() {
-    this.steps.stop('access_changed');
+    this.steps.stop(ViewStop.AccessChanged);
   }
 
   private unconfirmed() {
-    this.steps.stop('unavailable');
+    this.steps.stop(ViewStop.Unavailable);
   }
 
   private expired() {
-    this.steps.stop('expired');
+    this.steps.stop(ViewStop.Expired);
   }
 }

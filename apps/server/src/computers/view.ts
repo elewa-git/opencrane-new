@@ -1,3 +1,5 @@
+/** @file Admit read-only desktop sessions and record refusals or the end of a view. */
+import { ViewRefusal, ViewStop } from '@opencrane/events-computers/views';
 import type {
   ViewRefusalReason,
   ViewStopReason as StopReason,
@@ -55,10 +57,18 @@ interface ViewerSession {
 function isUnconfirmed(error: unknown) {
   return error instanceof ViewAccessUnconfirmed || error instanceof ViewCheckUnavailable;
 }
-function closeCode(reason: StopReason) {
-  if (reason === 'access_changed' || reason === 'expired') return 4003;
-  if (reason === 'unavailable') return 4503;
-  if (reason === 'slow_viewer') return 1013;
+/** Tell the browser why delivery stopped using the existing WebSocket close codes. */
+function closeCode(reason: StopReason): number
+{
+  if (reason === ViewStop.AccessChanged || reason === ViewStop.Expired) {
+    return 4003;
+  }
+  if (reason === ViewStop.Unavailable) {
+    return 4503;
+  }
+  if (reason === ViewStop.SlowViewer) {
+    return 1013;
+  }
   return 1000;
 }
 
@@ -158,12 +168,12 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     } catch (error) {
       if (isUnconfirmed(error)) {
         timing('ticket_issue', 'unavailable', performance.now() - admissionAt);
-        const attemptId = await refusal(authenticated, 'unavailable', conversationId, memberId);
+        const attemptId = await refusal(authenticated, ViewRefusal.Unavailable, conversationId, memberId);
         const response = reply.code(503);
         return response.send({ status: ticketUnavailable, attemptId });
       }
       timing('ticket_issue', 'denied', performance.now() - admissionAt);
-      const attemptId = await refusal(authenticated, 'admission', conversationId, memberId);
+      const attemptId = await refusal(authenticated, ViewRefusal.Admission, conversationId, memberId);
       const response = reply.code(403);
       return response.send({ status: ticketRefused, attemptId });
     }
@@ -261,7 +271,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       stopSession(session, reason);
     }
     function disconnected() {
-      stopSession(session, 'disconnected');
+      stopSession(session, ViewStop.Disconnected);
     }
     const steps = { check, openDesktop: open, stop };
     const lifetime = new LiveViewSession(computer, expiresAt, timing, steps);
@@ -272,7 +282,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     };
     socket.once('close', disconnected);
     if (socket.destroyed) {
-      stopSession(session, 'disconnected');
+      stopSession(session, ViewStop.Disconnected);
       return;
     }
     lifetime.start();
@@ -299,7 +309,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       session.upstream = upstream;
       if (session.lifetime.isStopped() || session.socket.destroyed || upstream.destroyed) {
         upstream.destroy();
-        stopSession(session, 'upstream');
+        stopSession(session, ViewStop.Upstream);
         return;
       }
       function connected(viewer: WebSocket) {
@@ -307,7 +317,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       }
       wss.handleUpgrade(session.request, session.socket, session.head, connected);
     } catch {
-      stopSession(session, 'upstream');
+      stopSession(session, ViewStop.Upstream);
     }
   }
 
@@ -315,7 +325,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     if (session.lifetime.isStopped()) return false;
     const now = monotonicClock.now();
     if (now >= session.expiresAt) {
-      stopSession(session, 'expired');
+      stopSession(session, ViewStop.Expired);
       return false;
     }
     return session.lifetime.lease.allows(now);
@@ -338,19 +348,19 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       }
       pings++;
       if (pings > 16 || !hasRoom(viewer, bytes.length + 2)) {
-        stopSession(session, 'slow_viewer');
+        stopSession(session, ViewStop.SlowViewer);
         return;
       }
       viewer.pong(bytes);
     }
     function protocolFault() {
-      stopSession(session, 'protocol');
+      stopSession(session, ViewStop.Protocol);
     }
     function disconnected() {
-      stopSession(session, 'disconnected');
+      stopSession(session, ViewStop.Disconnected);
     }
     function upstreamFault() {
-      stopSession(session, 'upstream');
+      stopSession(session, ViewStop.Upstream);
     }
     function forwardViewer(bytes: Buffer) {
       session.lifetime.delivery.toDesktop(bytes);
@@ -461,10 +471,10 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     } catch (error) {
       timing('websocket_upgrade', 'error', performance.now() - upgradeAt);
       if (error instanceof ViewAccessUnconfirmed) {
-        await refusal(authenticated, 'unavailable', conversationId, ticket?.memberId);
+        await refusal(authenticated, ViewRefusal.Unavailable, conversationId, ticket?.memberId);
         socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
       } else {
-        await refusal(authenticated, 'upgrade', conversationId, ticket?.memberId);
+        await refusal(authenticated, ViewRefusal.Upgrade, conversationId, ticket?.memberId);
         forbid();
       }
     }
@@ -483,7 +493,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     }
     async function refuseCapacity() {
       const authenticated = readViewSession(app, config, request.headers) !== undefined;
-      await refusal(authenticated, 'capacity', conversationId);
+      await refusal(authenticated, ViewRefusal.Capacity, conversationId);
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
     }
     void sessions.open(start, refuseCapacity);
