@@ -1,9 +1,11 @@
+/** @file Check each event writer against its domain and the operations recorded at the base. */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { eventRegistry } from '../libs/events/main/src/registry.ts';
 import { formerLibraryPath, mustNotRise, readAtBase } from './ci/baseline.mjs';
 import { sameMovedModule, movedDeparture } from './whole-stream-moves.mjs';
 import { eventWriters } from './event-writers.mjs';
+import { permissionWriters } from './permission-moves.mjs';
 
 const exceptions = 'scripts/event-writer-exceptions.json';
 
@@ -104,7 +106,7 @@ function sourcePath(site) {
 }
 
 /** Match each deleted file once, even if several operations in it have exceptions. */
-function movedWriters(previous, found) {
+function movedWriters(previous, found, moves) {
   const removed = new Map();
   for (const site of Object.keys(previous)) {
     const path = sourcePath(site);
@@ -112,7 +114,8 @@ function movedWriters(previous, found) {
     const before = readAtBase(path);
     if (before !== undefined) removed.set(path, before);
   }
-  const moves = new Map();
+  for (const original of moves.values())
+    removed.delete(original);
   for (const site of found.keys()) {
     if (!removed.size) break;
     const path = sourcePath(site);
@@ -125,7 +128,6 @@ function movedWriters(previous, found) {
       break;
     }
   }
-  return moves;
 }
 
 /** A move does not allow a different event or an additional call in the same operation. */
@@ -143,7 +145,9 @@ function checkExceptions(found, problems) {
   if (!listed || typeof listed !== 'object' || Array.isArray(listed)) {
     throw new Error('Expected event writer counts by site');
   }
-  const moves = previous ? movedWriters(previous, found) : new Map();
+  const moves = permissionWriters(found, problems);
+  if (previous)
+    movedWriters(previous, found, moves);
   const keys = new Set([...Object.keys(listed), ...found.keys()]);
   for (const key of keys) {
     const locations = found.get(key) ?? [];

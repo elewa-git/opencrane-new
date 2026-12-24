@@ -106,6 +106,8 @@ export async function writeToolAccess(options) {
   await history(options.store, subject, options.silo, deadline);
   await prepareTargets(options, deadline);
   await confirm();
+  const type = input.action === 'grant' ? 'grant.given' : 'grant.revoked';
+  serverEvent({ type, data });
   return appendGrant(options, fresh.deadline);
 }
 export async function readToolAccessChange(options) {

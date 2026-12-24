@@ -9,6 +9,8 @@ import { commitBase } from './test/support/git-repository.mjs';
 import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
 const reads = fileURLToPath(new URL('./check-whole-stream-reads.mjs', import.meta.url));
+const writers = fileURLToPath(new URL('./check-event-writers.mjs', import.meta.url));
+const writerCounts = 'scripts/event-writer-exceptions.json';
 const server = 'apps/server/src/models/access-changes.ts';
 const admin = 'libs/admin/permissions/src/models/access-changes.ts';
 const errors = 'libs/models/main/src/admission/access-change-errors.ts';
@@ -315,3 +317,99 @@ function rejectRedirectedPackage()
 }
 
 test('requires the Catalogue package named by the permission imports', rejectRedirectedPackage);
+
+const writerExamples = [
+  { server, admin, operation: 'writeAccess', move: moveModel },
+  { server: toolChanges.server, admin: toolAdmin, operation: 'writeToolAccess', move: moveTools },
+];
+
+function writerSites(file, operation)
+{
+  const prefix = file + '#' + operation;
+  return { [prefix + ' grant.given']: 1, [prefix + ' grant.revoked']: 1 };
+}
+
+function moveWriter(example, existing)
+{
+  if (existing)
+    write(writerCounts, JSON.stringify(writerSites(example.server, example.operation)));
+  const base = example.move(toolChanges);
+  write(writerCounts, JSON.stringify(writerSites(example.admin, example.operation)));
+  return base;
+}
+
+function acceptWriter(example)
+{
+  const result = run(writers, moveWriter(example, true));
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('2 recorded writer exceptions');
+}
+
+test.each(writerExamples)('keeps both existing $operation grant writer exceptions', acceptWriter);
+
+function rejectChangedWriter(example)
+{
+  const base = moveWriter(example, false);
+  const content = readFileSync(join(repository, example.admin), 'utf8');
+  write(example.admin, content.replace("'admin'", "'member'"));
+  const result = run(writers, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test.each(writerExamples)('checks $operation before the first writer ledger', rejectChangedWriter);
+
+function acceptFirstLedger(example)
+{
+  const result = run(writers, moveWriter(example, false));
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('2 recorded writer exceptions');
+}
+
+test.each(writerExamples)('traces $operation directly to the original Server source', acceptFirstLedger);
+
+function rejectExtraWriter(example)
+{
+  const base = moveWriter(example, false);
+  const sites = writerSites(example.admin, example.operation);
+  sites[example.admin + '#' + example.operation + ' grant.given'] = 2;
+  const content = readFileSync(join(repository, example.admin), 'utf8');
+  const extra = "serverEvent({ type: 'grant.given', data });\n  serverEvent({";
+  write(example.admin, content.replace('serverEvent({', extra));
+  write(writerCounts, JSON.stringify(sites));
+  const result = run(writers, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test.each(writerExamples)('refuses a count increase before recording $operation', rejectExtraWriter);
+
+function rejectTwoWriters(example)
+{
+  const base = moveWriter(example, true);
+  const copy = 'libs/other/main/src/unchanged.ts';
+  const from = readFileSync(join(repository, example.admin), 'utf8');
+  write(copy, from);
+  const sites = { ...writerSites(copy, example.operation), ...writerSites(example.admin, example.operation) };
+  write(writerCounts, JSON.stringify(sites));
+  const result = run(writers, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test.each(writerExamples)('never assigns both $operation exceptions twice', rejectTwoWriters);
+
+function rejectRedirectedWriter()
+{
+  const example = writerExamples[0];
+  const base = moveWriter(example, false);
+  const redirected = 'libs/other/main/src/access-changes.ts';
+  rmSync(join(repository, example.admin));
+  write(redirected, handler);
+  write(writerCounts, JSON.stringify(writerSites(redirected, example.operation)));
+  const result = run(writers, base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(example.admin);
+}
+
+test('refuses a redirected grant writer even without an older writer ledger', rejectRedirectedWriter);

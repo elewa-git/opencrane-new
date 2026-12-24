@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 import { readAtBase } from './ci/baseline.mjs';
 import { sameToolChanges } from './catalogue-grant-move.mjs';
+import { eventWriters } from './event-writers.mjs';
 import { hasExactImports, hasStatement, sameDeclarations, sameToolReads } from './whole-stream-moves.mjs';
 
 const modelErrors = 'libs/models/main/src/admission/access-change-errors.ts';
@@ -51,6 +52,7 @@ const moves = [
   {
     server: 'apps/server/src/models/access-changes.ts',
     admin: 'libs/admin/permissions/src/models/access-changes.ts',
+    writer: 'writeAccess',
     adminReads: 6,
     catalogueReads: 0,
     check: sameModelChanges,
@@ -58,6 +60,7 @@ const moves = [
   {
     server: 'apps/server/src/integrations/access-changes.ts',
     admin: 'libs/admin/permissions/src/integrations/access-changes.ts',
+    writer: 'writeToolAccess',
     catalogue: 'libs/tools/catalogue/src/policy/access-changes.ts',
     adminReads: 2,
     catalogueReads: 2,
@@ -76,7 +79,7 @@ const moves = [
 /** Only a new handler can replace the original. A remaining Server file is always a copy. */
 function sameHandler(move, original)
 {
-  if (existsSync(move.server) || readAtBase(move.admin) !== undefined)
+  if (existsSync(move.server) || !existsSync(move.admin) || readAtBase(move.admin) !== undefined)
     return false;
   if (move.catalogue)
   {
@@ -119,6 +122,64 @@ export function permissionReads(before, after, removed, problems)
       accepted.add(move.admin);
     if (move.catalogue)
       accepted.add(move.catalogue);
+  }
+  return accepted;
+}
+
+/** Require one decision for each grant event, even when the base predates the writer ledger. */
+function sameGrantWriters(move, original, found)
+{
+  const required = new Set(['grant.given', 'grant.revoked']);
+  const previous = eventWriters(move.server, original);
+  for (const writer of previous)
+  {
+    if (writer.operation !== move.writer || !required.delete(writer.type))
+      return false;
+    const suffix = '#' + move.writer + ' ' + writer.type;
+    const target = move.admin + suffix;
+    if (found.get(target)?.length !== 1)
+      return false;
+    for (const site of found.keys())
+    {
+      if (site !== target && site.endsWith(suffix))
+        return false;
+    }
+  }
+  return required.size === 0;
+}
+
+/** A relocated grant writer still needs checking if it appeared outside the agreed package. */
+function hasMovedWriter(move, found)
+{
+  if (existsSync(move.admin))
+    return true;
+  if (existsSync(move.server))
+    return false;
+  for (const site of found.keys())
+  {
+    if (site.includes('#' + move.writer + ' grant.'))
+      return true;
+  }
+  return false;
+}
+
+/** Reserve both grant exceptions together before comparing ordinary whole-file moves. */
+export function permissionWriters(found, problems)
+{
+  const accepted = new Map();
+  for (const move of moves)
+  {
+    if (!move.writer || !hasMovedWriter(move, found))
+      continue;
+    const original = readAtBase(move.server);
+    if (original === undefined)
+      continue;
+    if (!sameHandler(move, original) || !sameGrantWriters(move, original, found))
+    {
+      problems.push(move.admin + ': expected both grant writers from ' + move.server);
+      continue;
+    }
+    accepted.set(move.admin, move.server);
   }
   return accepted;
 }
