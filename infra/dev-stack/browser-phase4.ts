@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Locator, Page, Request as BrowserRequest, Response as BrowserResponse }
   from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { grantStream } from '@opencrane/authz';
 import { models } from '@opencrane/models-pricing';
 import { ownershipSubject } from '@opencrane/people';

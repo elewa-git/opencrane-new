@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 import type { RecoveryState } from './upgrade-recovery-check.ts';
 

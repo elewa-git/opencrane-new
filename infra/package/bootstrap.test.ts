@@ -8,7 +8,8 @@ import { dirname, posix, resolve } from 'node:path';
 import ts from 'typescript';
 import { JetStreamApiError, jetstreamManager } from '@nats-io/jetstream';
 import { expect, it, vi } from 'vitest';
-import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 import { readToolPolicy } from '@opencrane/models';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
@@ -144,7 +145,8 @@ async function bootstrapFixture(env: NodeJS.ProcessEnv, readiness?: ReadinessFix
   const replacements: Record<string, unknown> = {
     'node:fs/promises': { mkdir: mkdirFixture, writeFile: writeFixture },
     'node:child_process': { execFile: executeFixture },
-    '@opencrane/event-store': { connectNats: connection, createEventStore, isEventStoreUnavailable },
+    '@opencrane/event-store/nats-connection': { connectNats: connection, isEventStoreUnavailable },
+    '@opencrane/event-store/jetstream': { createEventStore },
     '@opencrane/handlers/dispatcher': { provisionDispatcher },
     '@opencrane/authz': {}, pg: { Pool },
     ...(readiness ? { 'node:timers/promises': { setTimeout: advanceClock } } : {}),
@@ -719,7 +721,7 @@ async function waitsForOwnershipPermission(): Promise<void> {
       if (name === './config.ts') return { readEnv, readOwnerEmail, root: '/fixture' };
       if (name === 'node:fs/promises') return { readFile: readIdentity };
       if (name === 'pg') return { Pool };
-      if (name === '@opencrane/event-store') return { connectEventStore: connectEvents };
+      if (name === '@opencrane/event-store/jetstream') return { connectEventStore: connectEvents };
       return nativeRequire(name);
     }
     let completed = false;

@@ -1,7 +1,7 @@
 import { Client } from 'pg';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { connectNats } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
 import { memoryProjectionSchema } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { infoSchema } from './event-backup.ts';

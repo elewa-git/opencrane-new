@@ -21,10 +21,10 @@ import { stackId, secondary, project, namespace, ports as defaultPorts, localOri
 import { checkPorts } from './ports.ts';
 import { modelFirewall } from './model-network.ts';
 import { createStore } from '@opencrane/authz';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { managedProviderCallsEnabled } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { base, directory, exists, generate, readEnv, root, save, writeEnv, prepareDirectory, authEnv } from './config.ts';
 import { checkProviderMode, modelsEnvironment, startupCeilings } from './models-environment.ts';

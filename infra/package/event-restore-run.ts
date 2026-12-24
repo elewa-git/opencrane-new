@@ -1,5 +1,5 @@
 #!/usr/bin/env -S node --experimental-strip-types
-import { connectNats } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
 import type { NatsConnection } from '@nats-io/transport-node';
 import { restoreEventBackup } from './event-restore.ts';
 

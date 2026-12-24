@@ -7,12 +7,13 @@ import type { Page } from 'playwright';
 import { z } from 'zod';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { grantStream, type memberAuthorisation } from '@opencrane/authz';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { providerTurnAdmission } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { connectProjectionDb } from '@opencrane/projections';
 import { directory, readEnv } from './config.ts';
 import { approvalToolBody, issueApprovalComputer, prepareApprovalTool,

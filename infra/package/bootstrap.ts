@@ -8,7 +8,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { JetStreamApiError } from '@nats-io/jetstream';
 import { createStore } from '@opencrane/authz';
-import { connectNats, createEventStore, isEventStoreUnavailable } from '@opencrane/event-store';
+import { connectNats, isEventStoreUnavailable } from '@opencrane/event-store/nats-connection';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
 

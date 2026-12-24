@@ -6,7 +6,7 @@ const state = vi.hoisted(function checkpointState() {
   return { behind: '', reads: 0, closes: 0, stopped: false };
 });
 
-vi.mock('@opencrane/event-store', function eventBoundary() {
+vi.mock('@opencrane/event-store/nats-connection', function eventBoundary() {
   async function connectNats() {
     function json() {
       return {

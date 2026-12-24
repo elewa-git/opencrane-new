@@ -1,5 +1,6 @@
 /** @file Replay the budget records used to check spending in the browser demo. */
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { EventSource } from '@opencrane/events-envelope';
 import { BudgetEventType } from '@opencrane/events-fields/budget';
 

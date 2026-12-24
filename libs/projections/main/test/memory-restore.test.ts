@@ -102,8 +102,8 @@ async function prepare() {
 
 async function writeGuard() {
   const guard = `import { mock } from 'node:test';
-import { EventStore } from '@opencrane/event-store';
-import * as eventStore from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
+import * as eventStore from '@opencrane/event-store/nats-connection';
 import { writeFileSync } from 'node:fs';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { SandboxClient } from '@opencrane/isolation';
@@ -164,7 +164,7 @@ async function guardedConnection(settings) {
   return connection;
 }
 const eventStoreExports = { ...eventStore, connectNats: guardedConnection };
-mock.module('@opencrane/event-store', { namedExports: eventStoreExports });
+mock.module('@opencrane/event-store/nats-connection', { namedExports: eventStoreExports });
 const namedExports = { ...projections, memoryKeys: guardedKeys };
 if (process.env.EXPECT_REFUSAL) namedExports.connectProjectionDb = forbidden;
 mock.module('@opencrane/projections', { namedExports });

@@ -251,10 +251,10 @@ const packages = new Map([
   ['pg', 'export class Pool {}'],
   ['@opencrane/auth', 'export async function tokenIssuer() { return { jwks: {} }; }'],
   ['@opencrane/authz', 'export async function createStore() { return { silo: "fixture", apiUrl: "https://fga.invalid", storeId: "fixture", authorizationModelId: "fixture" }; }'],
-  ['@opencrane/event-store', `export function envelope(silo, subject, type, data) {
+  ['@opencrane/event-store/model-event', `export function envelope(silo, subject, type, data) {
       return { silo, subject, type, data };
-    }
-    export async function connectEventStore() {
+    }`],
+  ['@opencrane/event-store/jetstream', `export async function connectEventStore() {
     return { store: {
       async head(subject) { return subject?.startsWith('budget-') ? 0 : 1; },
       async append({ event }) {

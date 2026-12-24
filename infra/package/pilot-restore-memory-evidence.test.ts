@@ -5,7 +5,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { exportCurrentMemoryEvidence } from './pilot-memory-evidence.ts';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { captureMemoryHistory } from './pilot-memory-history.ts';
 import { captureMemberKeys, openMemberKeyArchive, restoreMemberKeys,

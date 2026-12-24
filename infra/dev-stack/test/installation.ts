@@ -1,7 +1,7 @@
 /** @file Connect integration tests to the gateway installer with a local network fixture. */
 import type { FastifyInstance } from 'fastify';
 
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { RemoteNetwork } from '@opencrane/isolation';
 
 import { installWorker as registerInstallation } from '../../../apps/agent-gateway/src/discovery/install-worker.ts';

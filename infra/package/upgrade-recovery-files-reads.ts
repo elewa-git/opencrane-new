@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import { expect } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { connectMemberFeed, type Db } from '@opencrane/projections';
 import type { natsFixture } from '@opencrane/event-store/testing';
 import { registerFileRoutes } from '../../apps/server/src/files/routes.ts';

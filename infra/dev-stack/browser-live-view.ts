@@ -6,8 +6,8 @@ import type { Page, Response, WebSocket as BrowserWebSocket } from 'playwright';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz';
 import { namespace, stackId } from './identity.ts';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 import { directory } from './config.ts';
 import {
   desktopViewer, openMobileSessionPanel, showDesktopMarker, waitForDesktopPixels,

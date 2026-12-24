@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import type { APIResponse, Locator, Page, Response } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 import { computerTurnStartedDataSchema } from '@opencrane/events/data';
 import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol/chat';
 import {

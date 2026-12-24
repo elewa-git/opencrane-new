@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { computerCredentials, type tokenIssuer } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import { history } from '@opencrane/event-store/event-history';
 
 /** Exercise the delivered credential and private computer proxy without invoking Codex or a paid provider. */
 export async function modelJourney(store: EventStore, tokens: Awaited<ReturnType<typeof tokenIssuer>>, input: {

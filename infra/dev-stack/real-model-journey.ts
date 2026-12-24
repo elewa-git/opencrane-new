@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import type { Page } from 'playwright';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { uploadPdf } from '../../tests/fixtures/files/src/upload-pdf.ts';
 import { root } from './config.ts';
 import type { BeforePageNavigation } from './browser-signin.ts';
