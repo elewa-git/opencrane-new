@@ -4,14 +4,19 @@ import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/pr
 import { retryRead } from '../../../connection/read-retry';
 import { classifyStatus } from '../../groups/requests/groups-api';
 import { GroupReply } from '../../groups/requests/groups.types';
-import { accessApplying, type DirectoryResult } from './member-search.types';
+import { accessApplying, memberSearchLimit, type DirectoryResult } from './member-search.types';
+
+const memberPageSize = '20';
+const timeoutErrorName = 'TimeoutError';
 
 /** Check one bounded page of member results and report when access is still updating. */
 export async function searchMembers(
   query: string, after: string, signal: AbortSignal, onApplying?: () => void,
 ): Promise<DirectoryResult>
 {
-  const parameters = new URLSearchParams({ q: query.slice(0, 100), after, limit: '20' });
+  const search = query.slice(0, memberSearchLimit);
+  const page = { q: search, after, limit: memberPageSize };
+  const parameters = new URLSearchParams(page);
   let applyingReply: Response | undefined;
   /** Build each attempt from the current query and page position. */
   function url()
@@ -48,7 +53,7 @@ export async function searchMembers(
   catch (error)
   {
     if (applyingReply && !signal.aborted && error instanceof DOMException
-      && error.name === 'TimeoutError')
+      && error.name === timeoutErrorName)
     {
       return { kind: accessApplying };
     }
