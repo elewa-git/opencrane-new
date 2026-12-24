@@ -16,7 +16,7 @@ import { groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
@@ -100,7 +100,7 @@ async function gatewayFixture(mode: 'allow' | 'ask' = 'allow') {
     await mcpCatalogue.apply(setup.db, row.event, row.sequence);
   }
   const requireLeader = setup.dispatchOptions.requireLeader.bind(setup.dispatchOptions);
-  const watch = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+  const watch = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
     requireLeader, remote.network);
   onTestFinished(watch.close);
   await watch.check();

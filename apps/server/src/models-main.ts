@@ -32,7 +32,6 @@ import { connectionCustodyFromFile, providerSecrets } from '@opencrane/secrets';
 import { oauthConfigurationFromFile, personalOAuthRefresh } from '@opencrane/tools';
 import { GatewayDeliveryMode } from '@opencrane/tools-catalogue/gateway/delivery';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
 
 import type {
   ApproverServices, BudgetLease, GatewayServices, PrivateListeners, RunBudget, StartListeners,
@@ -147,7 +146,7 @@ async function openServices()
 /** Run the gateway and recovery tasks only while this connection holds the silo lease. */
 async function runAsLeader(
   lease: BudgetLease, resources: Awaited<ReturnType<typeof openServices>>, startListeners: StartListeners,
-  relayHost: RelayHost, startGateway: GatewayServices['startGateway'],
+  relayHost: RelayHost, gatewayServices: GatewayServices,
 )
 {
   const { db, personalDb, events, silo, directory, jwks, memoryRoute, mcpRoutes } = resources;
@@ -216,6 +215,7 @@ async function runAsLeader(
     await routineBudgetOwner.requireCurrent(performance.now() + routineLeaseTimeoutMs);
   }
   // Reuse the leadership session so a personal credential cannot starve catalogue reads.
+  const { startGateway, remoteCatalogueWatch } = gatewayServices;
   const watch = remoteCatalogueWatch(locked, events.store, silo, requireDispatchLeader);
   let configurationWorker: ReturnType<typeof gatewayConfigurationWorker> | undefined;
   /** Read the last configuration accepted by the running gateway. */
@@ -378,7 +378,7 @@ async function runAsLeader(
 
 /** Release the shared resources after the current leader and all its services have stopped. */
 export async function runPrivateServices(
-  startListeners: StartListeners, relayHost: RelayHost, startGateway: GatewayServices['startGateway'],
+  startListeners: StartListeners, relayHost: RelayHost, gateway: GatewayServices,
   runBudget: RunBudget,
 ): Promise<void>
 {
@@ -389,7 +389,7 @@ export async function runPrivateServices(
   async function serve(locked: Db, actor: BudgetActor)
   {
     const lease = { locked, actor };
-    await runAsLeader(lease, resources, startListeners, relayHost, startGateway);
+    await runAsLeader(lease, resources, startListeners, relayHost, gateway);
   }
 
   try

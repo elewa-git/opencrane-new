@@ -1383,6 +1383,11 @@ nice -n 10 node --experimental-strip-types --test infra/dev-stack/stack-start.te
 
 ## Phase 2 model gateway
 
+[Private services](private-services.ts) supplies the [gateway operations](private-gateway.ts)
+to the process holding the budget lease. It starts the gateway and checks remote
+catalogues on the same lease. The local network rehearsal replaces the network
+argument at the monitor call site before the process can start.
+
 `up.sh` starts the model decision and pinned agentgateway binary, budget projection,
 settlement handler and a loopback-only scripted SSE provider. It derives public
 JWKS from the same lifecycle signing key and supplies the same `TOKEN_ISSUER`.

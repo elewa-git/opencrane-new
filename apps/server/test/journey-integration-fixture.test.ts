@@ -10,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { mapMcpCatalogueRows, type McpCatalogueRow }
   from '../../../libs/projections/main/src/mcp-catalogue.ts';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 import { startupContractRejection } from '@opencrane/tools-catalogue/startup-credentials';
 import { journeyIntegrationRegistration } from '../../../infra/dev-stack/journey-integration-fixture.ts';
 import { journeyTool } from '../../../infra/dev-stack/journey-tool-policy.ts';
@@ -81,7 +81,8 @@ async function fixture(originalRemote = false) {
     return Promise.resolve();
   }
   const network = { resolve: unreachable };
-  const watch = remoteCatalogueWatch(db, nats.store, 'test', requireLeader, network);
+  const watch = gatewayServices.remoteCatalogueWatch(
+    db, nats.store, 'test', requireLeader, network);
   onTestFinished(watch.close);
   async function row() {
     // Replay the watcher's saved events, just as the running projection does.

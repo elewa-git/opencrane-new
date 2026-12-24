@@ -14,7 +14,7 @@ import { mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 
 function restoreClock() {
   vi.useRealTimers();
@@ -65,7 +65,7 @@ async function dispatchFixture(mode: 'allow' | 'ask' = 'allow') {
     await mcpCatalogue.apply(setup.db, row.event, row.sequence);
   }
   const requireLeader = setup.dispatchOptions.requireLeader.bind(setup.dispatchOptions);
-  const watch = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+  const watch = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
     requireLeader, remote.network);
   onTestFinished(watch.close);
   await watch.check();

@@ -3,7 +3,7 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 async function personalReviewSurvives() {
@@ -11,7 +11,8 @@ async function personalReviewSurvives() {
   await setup.review();
   await setup.project();
   async function leader() {}
-  const watch = remoteCatalogueWatch(setup.db, setup.nats.store, 'test', leader, setup.remote.network);
+  const watch = gatewayServices.remoteCatalogueWatch(
+    setup.db, setup.nats.store, 'test', leader, setup.remote.network);
   onTestFinished(watch.close);
   function restoreClock() {
     vi.useRealTimers();

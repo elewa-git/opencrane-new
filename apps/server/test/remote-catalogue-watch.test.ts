@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 
 async function fixture(ttlMs = 600_000) {
   const nats = await natsFixture();
@@ -58,7 +58,8 @@ async function fixture(ttlMs = 600_000) {
   }
   const requireLeader = vi.fn();
   requireLeader.mockResolvedValue(undefined);
-  const watch = remoteCatalogueWatch(db, nats.store, 'test', requireLeader, remote.network);
+  const watch = gatewayServices.remoteCatalogueWatch(
+    db, nats.store, 'test', requireLeader, remote.network);
   async function cleanup() {
     watch.close();
     vi.restoreAllMocks();
@@ -82,7 +83,7 @@ async function fixture(ttlMs = 600_000) {
   return { nats, db, remote, watch, register, requireLeader, change };
 }
 
-function expectHeld(watch: ReturnType<typeof remoteCatalogueWatch>, serverId: string) {
+function expectHeld(watch: ReturnType<typeof gatewayServices.remoteCatalogueWatch>, serverId: string) {
   function requireCurrent() {
     watch.requireCurrent(serverId);
   }
@@ -172,7 +173,7 @@ async function heldWatch(mode: 'zero' | 'drift' | 'cost' | 'details' | 'leader' 
   }
   if (mode === 'restart') {
     setup.watch.close();
-    const replacement = remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
+    const replacement = gatewayServices.remoteCatalogueWatch(setup.db, setup.nats.store, 'test',
       setup.requireLeader, setup.remote.network);
     onTestFinished(replacement.close);
     expectHeld(replacement, 'held');

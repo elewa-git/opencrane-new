@@ -7,7 +7,7 @@ import { readToolPolicy } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { connectProjectionDb, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
-import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
+import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 
 async function keepsCatalogueDuringPersonalCredentialWork() {
   const storage = await databases();
@@ -36,9 +36,9 @@ async function keepsCatalogueDuringPersonalCredentialWork() {
     async function requireDispatchLeader() {
       await locked.query('SELECT 1');
     }
-    let watch: ReturnType<typeof remoteCatalogueWatch> | undefined;
-    function constructWatch(...args: Parameters<typeof remoteCatalogueWatch>) {
-      watch = remoteCatalogueWatch(...args);
+    let watch: ReturnType<typeof gatewayServices.remoteCatalogueWatch> | undefined;
+    function constructWatch(...args: Parameters<typeof gatewayServices.remoteCatalogueWatch>) {
+      watch = gatewayServices.remoteCatalogueWatch(...args);
       return watch;
     }
     // Run the entrypoint's actual construction with the normal two-connection pool.

@@ -3,7 +3,6 @@
  * Leave each application in charge of its own sockets.
  */
 
-import { startGateway } from '../../apps/agent-gateway/src/main.ts';
 import { createRelayListener } from '../../apps/agent-gateway/src/relay-listener.ts';
 import { startToolListener } from '../../apps/agent-gateway/src/tool-listener.ts';
 import { startDecision } from '../../apps/approver/src/main.ts';
@@ -11,6 +10,8 @@ import { runBudget } from '../../apps/budget/src/main.ts';
 import { runPrivateServices } from '../../apps/server/src/models-main.ts';
 
 import type { ApproverServices, PrivateListeners } from '../../apps/server/src/models-main.types.ts';
+
+import { gatewayServices } from './private-gateway.ts';
 
 /** Keep tool delivery in Agent Gateway and pass only its permit operations to Approver. */
 async function startListeners(services: ApproverServices): Promise<PrivateListeners>
@@ -44,4 +45,4 @@ async function startListeners(services: ApproverServices): Promise<PrivateListen
 }
 
 const relayHost = { createListener: createRelayListener };
-await runPrivateServices(startListeners, relayHost, startGateway, runBudget);
+await runPrivateServices(startListeners, relayHost, gatewayServices, runBudget);
