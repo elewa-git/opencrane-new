@@ -19,5 +19,6 @@ position, selects the returned tab and gives it keyboard focus.
 
 ## How to run or test it
 
+The [keyboard tests](next-tab.spec.ts) check both directions, Home, End and Tab.
 Run the [directory tests](../../features/people/directory/README.md#how-to-run-or-test-it)
 to check that selection and focus stay together.
