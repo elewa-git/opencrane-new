@@ -23,6 +23,6 @@ export interface EventDefinition<DataSchema extends z.ZodType = z.ZodType> {
   readonly description: string;
   /** Check the event’s `data` field when parsing a saved change. */
   readonly dataSchema: DataSchema;
-  /** Show one valid set of fields for this event. */
-  readonly example: z.infer<DataSchema>;
+  /** Retain a record of plain fields even when a reader has only the event name. */
+  readonly example: z.infer<DataSchema> & EventPayload;
 }

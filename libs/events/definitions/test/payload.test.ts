@@ -1,6 +1,6 @@
 /** @file Check what callers may hand to the event catalogue for validation. */
 import { expectTypeOf, it } from 'vitest';
-import type { EventPayload } from '../src/definition.types.ts';
+import type { EventDefinition, EventPayload } from '../src/definition.types.ts';
 
 /** Permit nested records and optional fields before the named event checks their meaning. */
 function acceptCommandFields()
@@ -11,6 +11,8 @@ function acceptCommandFields()
   };
   const input = expectTypeOf(command);
   input.toExtend<EventPayload>();
+  const catalogueExample = expectTypeOf<EventDefinition['example']>();
+  catalogueExample.toExtend<EventPayload>();
 }
 
 /** Reject values that cannot be stored as an object with plain data fields. */

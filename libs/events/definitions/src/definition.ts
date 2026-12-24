@@ -9,7 +9,7 @@ export function event<DataSchema extends z.ZodType>(
   stream: string,
   description: string,
   dataSchema: DataSchema,
-  example: z.infer<DataSchema>,
+  example: EventDefinition<DataSchema>['example'],
 ): EventDefinition<DataSchema>
 {
   return { type, stream, description, dataSchema, example };
