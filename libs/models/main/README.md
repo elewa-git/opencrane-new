@@ -27,6 +27,8 @@ NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
+[Memory](../../memory/main/README.md) checks whether facts already supplied
+to the assistant can still be used for this call.
 
 ```mermaid
 flowchart LR
@@ -37,6 +39,7 @@ flowchart LR
   models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
   models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
   models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
+  models -.-> memory["libs/memory/main<br/>saved facts and revisions"]
 ```
 
 ## What it is responsible for

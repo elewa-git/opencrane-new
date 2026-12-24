@@ -16,7 +16,9 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
-import { ingestUsage, memoryHistory, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor } from '@opencrane/models';
+import { ingestUsage, parseMemoryRequest, readToolPolicy, startDecision, BudgetActor }
+  from '@opencrane/models';
+import { memoryHistory } from '@opencrane/memory/access-history';
 import { history } from '@opencrane/event-store';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

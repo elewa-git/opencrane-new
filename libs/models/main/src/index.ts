@@ -60,8 +60,6 @@ export { providerRetirementPreview } from './selection/providers/provider-retire
 export { parseMemoryRequest } from './mcp.ts';
 export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
 
-export { memoryReferences, checkMemoryReferences, type MemoryReferenceFact }
-  from './memory-lineage.ts';
 export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
 export { decisionProvider, providerModelAvailable, chatModelPolicy } from './admission/providers/decision-provider.ts';
 
@@ -89,7 +87,6 @@ export { prepareGatewayConfiguration, gatewayConfigurationCurrent, PublicationUn
 export { readRootStopEvidence, readRoutineRemoval, readRoutineDeactivation } from './root-stop-evidence.ts';
 export { RootBudgetRefused, rootTotals, requireRootStartCapacity, rootStartBudget } from './budgets/root-budget.ts';
 
-export { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
 export { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 
 
@@ -130,7 +127,6 @@ export { readCatalogueState } from './catalogue-authority.ts';
 
 export { oauthConfigurationSchema, oauthConfigurationDigest } from './oauth-configuration.ts';
 
-export { memoryHistory } from './memory-history.ts';
 export { createChatGptGrantsFromFile, createChatGptLinkFromFile, type ChatGptGrants,
   type ChatGptLink, type ChatGptRenew } from './admission/chatgpt/link.ts';
 export type { ChatGptRenewal } from './admission/chatgpt/renewal.ts';

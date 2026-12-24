@@ -1,8 +1,10 @@
 import { rememberPreparationMs } from '@opencrane/events/memory-recall';
 import { recallReferences } from './recall-references.ts';
 import { randomUUID } from 'node:crypto';
-import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
-  type MemoryContext, type parseMemoryRequest }
+import { memoryHistory } from '@opencrane/memory/access-history';
+import {
+  memoryRights, prepareMemoryReads, prepareLoadedMemory, type MemoryContext, type parseMemoryRequest,
+}
   from '@opencrane/models';
 import type { MemoryOptions } from '@opencrane/memory';
 

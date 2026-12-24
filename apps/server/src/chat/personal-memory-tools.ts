@@ -6,7 +6,11 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events';
-import { approvalActivity, confirmDecisionAccess, memoryHistory, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
+import {
+  approvalActivity, confirmDecisionAccess, LoadedMemoryRefused, prepareLoadedMemory, readToolPolicy,
+}
+  from '@opencrane/models';
+import { memoryHistory } from '@opencrane/memory/access-history';
 import { MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
 import { decisionAuthorityFence } from '@opencrane/authz';

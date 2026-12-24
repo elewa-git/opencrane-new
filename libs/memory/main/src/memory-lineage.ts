@@ -13,6 +13,7 @@ type Custody = 'event-only' | {
   status: (identity: MemoryIdentity) => 'available' | 'destroyed' | 'missing';
 };
 
+/** Apply the same replacement rule as the projection so replay cannot extend expiry. */
 function newerWrite(previous: Write | undefined, next: Write) {
   const previousRevision = previous && 'schemaVersion' in previous.data
     ? previous.data.revision : null;
@@ -34,6 +35,7 @@ function recordChange(event: EventEnvelope, scopeId: string, hidden: Map<string,
   }
 }
 
+/** Use a correction as a new revision only when it records the replacement. */
 function versionedReplacement(event: EventEnvelope) {
   if (event.type !== 'memory.corrected') {
     return undefined;

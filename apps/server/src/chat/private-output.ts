@@ -2,8 +2,8 @@ import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import type { RawData, WebSocket } from 'ws';
 import type { StoredEvent } from '@opencrane/event-store';
-import { approvalActivity, changesDecisionActivity,
-  memoryReferences, prepareLoadedMemory } from '@opencrane/models';
+import { approvalActivity, changesDecisionActivity, prepareLoadedMemory } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/memory/references';
 import { decisionAuthorityFence, authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';
 import { privateReplySchema, privateOutputClearedSchema } from '@opencrane/protocol';

@@ -3,8 +3,9 @@ import { sha256Hex as digest } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
-import { type memoryReferences, foldMemoryContext, type MemoryContext,
-  type memoryRights, type MemoryContextState } from '@opencrane/models';
+import { type memoryReferences } from '@opencrane/memory/references';
+import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
+import { type MemoryContext, type memoryRights } from '@opencrane/models';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { MemoryOptions } from '@opencrane/memory';
 import { memorySnapshot, type listFacts } from '@opencrane/memory-history';

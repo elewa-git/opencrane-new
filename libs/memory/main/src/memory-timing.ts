@@ -4,6 +4,7 @@ const logger = createLogger('models-memory');
 type Step = 'catalogue_history' | 'policy_history' | 'grant_history' | 'scope_history'
   | 'access_history' | 'loaded_confirmation';
 
+/** Record the outcome and duration even when a check fails. */
 export async function measureMemoryStep<Result>(step: Step,
   work: () => Promise<Result>): Promise<Result> {
   const started = performance.now();
@@ -18,6 +19,7 @@ export async function measureMemoryStep<Result>(step: Step,
     logger.info(details, 'Memory preparation step finished');
   }
 }
+/** Report the kind of access check without logging the stream identifier. */
 export function memoryHistoryStep(subject: string): Step {
   if (subject.startsWith('grant-')) {
     return 'grant_history';

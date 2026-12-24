@@ -3,14 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check who may read or change saved facts in a silo.",
+  "description": "Check who may read or change saved facts in a silo and which revisions are still usable.",
   "license": "AGPL-3.0-or-later",
   "main": "./src/access.ts",
   "types": "./src/access.ts",
   "exports": {
     ".": "./src/access.ts",
     "./operations": "./src/operations.ts",
-    "./tool-reply": "./src/tool-reply.types.ts"
+    "./tool-reply": "./src/tool-reply.types.ts",
+    "./access-history": "./src/memory-history.ts",
+    "./timing": "./src/memory-timing.ts",
+    "./references": "./src/memory-lineage.ts",
+    "./turn-context": "./src/memory-context-fold.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

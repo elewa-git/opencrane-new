@@ -25,7 +25,7 @@ flowchart LR
   ops -->|starts, checks and pauses| computer["apps/computer<br/>assistant computers"]
   ops -.->|selects jobs and checks interrupted reads| processing["libs/handlers and libs/projections<br/>reactions and read tables"]
   ops -.-> models["libs/models, libs/people and libs/tools<br/>AI, membership, image checks and gateway settings"]
-  ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and cleanup"]
+  ops -.-> agents["libs/agents, libs/computers and libs/memory<br/>welcome, computers and Memory checks"]
   ops -.-> clients["libs/secrets and libs/isolation<br/>credentials and Kubernetes clients"]
 ```
 
@@ -45,7 +45,8 @@ flowchart LR
 - Prepare private answer keys. Use [Agents](../../libs/agents/README.md)
   to confirm welcome answers and recover unfinished work.
 - Remove forgotten memory keys and old personal connection copies when configured.
-- Record nightly memory preparation without sending a task to a computer.
+- Check saved [Memory revisions](../../libs/memory/main/README.md) and record
+  nightly preparation without sending a task to a computer.
 - Provide replay, failed-job inspection and handler upgrade commands.
 
 Not built yet:

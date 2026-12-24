@@ -1,4 +1,4 @@
-import { measureMemoryStep } from './memory-timing.ts';
+import { measureMemoryStep } from '@opencrane/memory/timing';
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
 import { recordIdSchema } from '@opencrane/events';
 import { createLocalJWKSet, jwtVerify, type JSONWebKeySet } from 'jose';
@@ -14,7 +14,7 @@ import { type AuthorityPermissions, type authorityFence, authorityHistoryReader,
 import { confirmDecisionAccess, decisionActivity, type ActivityReadOptions } from './decision-activity.ts';
 import { mcpPolicy, parseMcpCall, parseMemoryRequest, toolDecision } from './mcp.ts';
 import { closesDecisionTurn } from './approvals.ts';
-import { memoryHistoryAt } from './memory-history.ts';
+import { memoryHistoryAt } from '@opencrane/memory/access-history';
 import { prepareCatalogueHistory } from './catalogue-authority.ts';
 import { grantGivenDataSchema, grantRevokedDataSchema, readEventFields } from '@opencrane/events';
 import { groupMembership } from '@opencrane/people';

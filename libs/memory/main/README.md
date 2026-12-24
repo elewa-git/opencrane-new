@@ -1,8 +1,8 @@
-# Memory access
+# Memory access and saved facts
 
 ## What this is
 
-Check who may read or change saved facts in a silo.
+Check who may read or change saved facts in a silo and which revisions are still usable.
 A scope identifies a person, group or set of assistant notes.
 The same person can have permission to read a fact and still be unable to forget it.
 
@@ -11,20 +11,21 @@ The same person can have permission to read a fact and still be unable to forget
 This is the shared package for [Memory](../README.md).
 [Server](../../../apps/server/src/memory/README.md) calls the
 [access functions](src/access.ts) after identifying the requester.
-They run in Server and use its connections. The package has no listener,
-background job or database of its own.
+Before a model call, [Models](../../models/main/README.md) checks the facts
+supplied to the assistant. [Conversations](../../conversations/main/README.md)
+rebuilds the list from the events saved for that turn. The nightly worker
+checks the same revisions when it follows one fact back to another.
+Each caller supplies its own connections. The package runs no service or job.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|requester and scope| memory["Memory access"]
-  server -->|reports the stage and outcome| operations["Memory operations"]
-  operations -->|fixed reasons and timing| logs["Structured logs"]
-  memory -->|checks membership| people["People"]
-  memory -->|reads assistants and grants| log["Event Store"]
-  log --> nats["NATS JetStream"]
-  memory -->|checks permission| access["Permission"]
-  access --> fga["OpenFGA"]
-  memory -->|looks up possible owners| pg["PostgreSQL"]
+  server["Server"] -->|requester and scope| memory["Shared Memory"]
+  models["Models and nightly worker"] -->|check revisions| memory
+  conversations["Conversations"] -->|rebuild facts for a turn| memory
+  memory -->|check membership and grants| people["People and Permission"]
+  memory -->|read saved events| log["Event Store · NATS JetStream"]
+  memory -->|look up owners and keys| pg["Projections · PostgreSQL"]
+  memory -->|record outcome and timing| logs["Structured logs"]
 ```
 
 ## What it is responsible for
@@ -35,6 +36,8 @@ flowchart LR
 - Check personal ownership, group membership and the active assistant's settings.
 - Check saved grants and whether OpenFGA has applied them.
 - Tell a caller which changes to watch while it prepares a write.
+- Follow the sources of a fact. A missing or withdrawn source can make a later
+  fact unusable even when the later fact itself has not changed.
 
 ## Processes it handles
 
@@ -47,6 +50,9 @@ flowchart LR
 3. **A member asks to forget a fact.** Server requests the rights for that
    scope. A group member needs both read and write grants to forget a fact.
    The command handler still checks the fact and saves the change.
+4. **An assistant continues a turn.** Conversations rebuilds the facts recorded
+   for the turn. Models checks those revisions again before using them.
+   A saved list alone cannot authorise the next call.
 
 ## How to run or test it
 
@@ -55,6 +61,7 @@ available.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
+nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts
 nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```
 

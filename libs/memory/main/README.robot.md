@@ -1,4 +1,4 @@
-# Memory scope checks
+# Memory scope and revision checks
 
 ## API
 
@@ -10,6 +10,27 @@ A scope id must match the current silo, scope kind and owner. Matching an id
 alone does not authorise a read. Pass the resolved scope and requester to
 `scopeAccess`. Use `describeRights` to check removal rights. A write-only
 check on assistant notes does not grant permission to read text.
+
+## Shared readers
+
+- [Access history](src/memory-history.ts) exposes `memoryHistory` and
+  `memoryHistoryAt` through `@opencrane/memory/access-history`. Keep at most
+  64 streams with a total budget of 72 MiB. Check the silo and deadline,
+  copy the returned rows and include only events up to the requested
+  position. Conversation streams are refused. Callers recheck permissions.
+- [Revision checks](src/memory-lineage.ts) expose `memoryReferences` for
+  events and `checkMemoryReferences` for projected rows through
+  `@opencrane/memory/references`. Both follow supporting revisions and
+  reject cycles. A failed check cannot expose the fact text.
+- [Turn history](src/memory-context-fold.ts) exposes `foldMemoryContext` and
+  `MemoryContextState` through `@opencrane/memory/turn-context`. Rebuild the
+  facts recorded for one turn and its computer. A replay grants no new call.
+- [Timings](src/memory-timing.ts) expose `measureMemoryStep` through
+  `@opencrane/memory/timing`. Keep the logger name `models-memory` and event
+  `memory.preparation_step`. Report the step, outcome and duration in milliseconds.
+
+Use [Memory History](../history/README.robot.md) to read a page of facts
+or check a source message. It depends on Conversations for message access.
 
 ## Private tool replies
 
@@ -59,6 +80,7 @@ with PostgreSQL, NATS JetStream and OpenFGA. Run from the repository root.
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm run typecheck -w @opencrane/server
 nice -n 10 npm run lint:reads
+nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts apps/server/test/recall-references.test.ts
 nice -n 10 npm test -- apps/server/test/initial-memory-refusal.test.ts
 nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```

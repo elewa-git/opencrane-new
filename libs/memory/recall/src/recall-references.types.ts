@@ -1,6 +1,6 @@
 import type { MemoryOptions, Scope } from '@opencrane/memory';
 import type { memorySnapshot } from '@opencrane/memory-history';
-import type { MemoryReferenceFact } from '@opencrane/models';
+import type { MemoryReferenceFact } from '@opencrane/memory/references';
 
 export type Options = Pick<MemoryOptions, 'db' | 'silo' | 'store' | 'keyDirectory'>;
 export type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;

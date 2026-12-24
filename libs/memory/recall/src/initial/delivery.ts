@@ -4,9 +4,13 @@ import { z } from 'zod';
 import { grantStream, type InitialMemoryReadStart, decisionAuthorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema, type MemoryContextRecord } from '@opencrane/events';
-import { approvalActivity, changesDecisionActivity, confirmDecisionAccess,
-  foldMemoryContext,
-  memoryHistory, LoadedMemoryRefused, memoryReferences, memoryRights, parseMemoryRequest, prepareLoadedMemory } from '@opencrane/models';
+import {
+  approvalActivity, changesDecisionActivity, confirmDecisionAccess, LoadedMemoryRefused, memoryRights, parseMemoryRequest, prepareLoadedMemory,
+}
+  from '@opencrane/models';
+import { foldMemoryContext } from '@opencrane/memory/turn-context';
+import { memoryHistory } from '@opencrane/memory/access-history';
+import { memoryReferences } from '@opencrane/memory/references';
 import { confirmCatalogueRenewal } from '@opencrane/authz';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';

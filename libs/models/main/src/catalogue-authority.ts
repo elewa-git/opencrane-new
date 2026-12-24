@@ -1,5 +1,5 @@
-import { memoryHistory } from './memory-history.ts';
-import { measureMemoryStep } from './memory-timing.ts';
+import { memoryHistory } from '@opencrane/memory/access-history';
+import { measureMemoryStep } from '@opencrane/memory/timing';
 import { readStreamSummary, peekStreamSummary, type EventStore } from '@opencrane/event-store';
 import { catalogueAuthoritySummary, currentPolicy, type PolicySummary } from '@opencrane/authz';
 

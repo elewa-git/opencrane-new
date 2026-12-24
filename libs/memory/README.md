@@ -11,6 +11,8 @@ the same chat can have different rights to the same fact.
 [Web](../../apps/web/src/app/features/memory/README.md) shows the current
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
+Models checks whether the facts supplied to a turn are still current.
+Conversations uses the same package to rebuild what that turn received.
 [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. It can find the original receipt if a reply goes missing.
@@ -23,11 +25,12 @@ are gone before recording completion.
 ```mermaid
 flowchart LR
   web["apps/web<br/>Memory panel"] -->|requests facts| server["apps/server<br/>requests and replies"]
-  server -.-> access["libs/memory/main<br/>scope access"]
+  server -.-> access["libs/memory/main<br/>access and revisions"]
   server -.-> history["libs/memory/history<br/>facts and sources"]
   server -.-> changes["libs/memory/changes<br/>writes and cleanup"]
   server -.-> recall["libs/memory/recall<br/>private fact delivery"]
   ops["apps/ops<br/>background jobs"] -.-> changes
+  ops -.-> access
   changes -.-> recall
   changes -.-> history
   recall -.-> history

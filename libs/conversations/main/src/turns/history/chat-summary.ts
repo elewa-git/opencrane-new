@@ -1,4 +1,4 @@
-import { foldMemoryContext, type MemoryContextState } from '@opencrane/models';
+import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import { readStreamSummary, WrongSiloError, type EventStore,
   type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { z } from 'zod';

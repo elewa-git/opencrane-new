@@ -138,7 +138,10 @@ unfinished turns carry the outcome `not_completed`.
 
 `@opencrane/conversations/chat-summary` exposes the summary readers. They retain
 event positions for retries and account for Memory evidence within a 32 MiB
-allowance. Keep the original creation event's session default. Read the author,
+allowance. [Memory](../../memory/main/README.robot.md#shared-readers) checks each
+recorded step through `@opencrane/memory/turn-context`. If a check fails, keep
+chat commands available and refuse further Memory reads from that summary.
+Keep the original creation event's session default. Read the author,
 execution mode and personal plan reference with the message schema from Events.
 Track the most recent human message separately. Omit text and files from the
 turn summary. [The message tests](../../../apps/server/test/chat-message-facts.test.ts)

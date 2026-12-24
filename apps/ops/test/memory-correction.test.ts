@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { memoryReferences } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/memory/references';
 import { HandlerRuntime, type Handler } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryProjection, memoryScopeId, memoryErasureHistory, ProjectionRunner,

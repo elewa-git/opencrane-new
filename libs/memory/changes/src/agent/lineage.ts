@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { correctTool, forgetTool } from '@opencrane/events/memory-recall';
-import { memoryReferences, type MemoryContext } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/memory/references';
+import { type MemoryContext } from '@opencrane/models';
 import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 

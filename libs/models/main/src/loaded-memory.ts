@@ -1,15 +1,15 @@
 import { LoadedMemoryRefused } from '@opencrane/isolation';
-import { measureMemoryStep } from './memory-timing.ts';
+import { measureMemoryStep } from '@opencrane/memory/timing';
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import type { AuthorityPermissions, authorityFence } from '@opencrane/authz';
-import { foldMemoryContext, type MemoryContextState } from './memory-context-fold.ts';
+import { foldMemoryContext, type MemoryContextState } from '@opencrane/memory/turn-context';
 import { loadedMemoryRights, type ThreadIdentity } from './memory-context.ts';
 import { prepareMemoryReceipts } from './memory-preparation.ts';
 import { MemberAccessRefused } from '@opencrane/people';
-import { memoryHistory } from './memory-history.ts';
-import { memoryReferences } from './memory-lineage.ts';
+import { memoryHistory } from '@opencrane/memory/access-history';
+import { memoryReferences } from '@opencrane/memory/references';
 
 type Scope = { scopeId: string; position: number; rows: StoredEvent[] };
 

@@ -18,16 +18,19 @@ export type MemoryContextState = {
   dispatches: Set<string>;
   executionAvailable: false;
 };
+/** Tie each saved context to the same turn, requester, computer and generations. */
 function binding(silo: string, data: MemoryContextRecord) {
   return JSON.stringify([silo, data.conversationId, data.turnId, data.requesterId,
     data.assistantId, data.computerId, data.generation, data.threadId,
     data.inputGeneration, data.projectionGeneration]);
 }
+/** Keep the original revisions across pages and reject duplicate additions. */
 function addReferences(previous: Reference[], data: MemoryContextRecord) {
   const references = [...previous];
   const additions = new Set<string>();
   for (const reference of data.additions) {
     const key = JSON.stringify([reference.scopeId, reference.memoryId]);
+    /** Identify the fact within its own scope. */
     function sameFact(saved: Reference) {
       return saved.scopeId === reference.scopeId && saved.memoryId === reference.memoryId;
     }
@@ -45,6 +48,7 @@ function addReferences(previous: Reference[], data: MemoryContextRecord) {
   }
   return references;
 }
+/** Check how the recorded position of each scope changes as facts are loaded. */
 function positions(previous: MemoryContextState['scopePositions'], data: MemoryContextRecord) {
   const saved = new Map<string, number>();
   for (const position of previous) {
@@ -73,6 +77,7 @@ function positions(previous: MemoryContextState['scopePositions'], data: MemoryC
   }
   return result;
 }
+/** Apply the saved references and byte limits to this turn. */
 function load(state: MemoryContextState, data: MemoryContextRecord) {
   if (data.delivery === 'initial') {
     if (state.initialLoaded || state.recallCalls > 0) {
@@ -96,6 +101,7 @@ function load(state: MemoryContextState, data: MemoryContextRecord) {
   state.hasOmissions ||= data.hasOmissions;
 }
 
+/** Reject a recorded step that cannot follow the previous state. */
 function requireTransition(previous: MemoryContextState | undefined, data: MemoryContextRecord) {
   if ((!previous && data.action !== 'prepared') || (previous && data.action === 'prepared')) {
     throw new Error('Memory preparation missing or repeated');
@@ -110,6 +116,7 @@ function requireTransition(previous: MemoryContextState | undefined, data: Memor
 }
 
 // Rebuild evidence only. Saved references never recreate a dispatch pass or a live process.
+/** Rebuild what the turn received without granting permission for a new call. */
 export function foldMemoryContext(previous: MemoryContextState | undefined,
   input: EventEnvelope): MemoryContextState {
   const event = memoryContextRecordedEventSchema.parse(input);

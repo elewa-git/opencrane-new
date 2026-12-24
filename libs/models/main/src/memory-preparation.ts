@@ -3,7 +3,7 @@ import type { DecisionConversationReader } from './admission/decision-conversati
 import { memberAuthorisation, grantStream, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { parseMemoryRequest } from './mcp.ts';
-import { memoryHistory } from './memory-history.ts';
+import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
 import { grantRevokedDataSchema, legacyIdentifierTextSchema, readEventFields,
   sessionAssistantSchema } from '@opencrane/events';

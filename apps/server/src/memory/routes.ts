@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { memoryReferences } from '@opencrane/models';
+import { memoryReferences } from '@opencrane/memory/references';
 import { AuthorityApplying, readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { memoryKeys } from '@opencrane/projections';

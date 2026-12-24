@@ -23,7 +23,8 @@ Choose a model, check access before sending and account for usage afterwards.
 - [Account identity](connection-account.ts), [server status](connection-server.ts)
   and [selection history](connection-selection.ts) support saved account checks in Tools.
 - [mcp.ts](mcp.ts) checks which tools an assistant may call.
-- [memory-lineage.ts](memory-lineage.ts) checks whether a saved fact and its sources are still usable.
+- [Memory](../../../memory/main/src/memory-lineage.ts) checks whether a saved fact
+  and its sources are still usable.
 - [ChatGPT sign-in](chatgpt/README.md) explains account linking and simulated personal replies.
 
 ## How it connects
