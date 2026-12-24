@@ -1,5 +1,5 @@
 /** @file Compare the browser check with independent examples of saved record identifiers. */
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 
 import { isRecordId } from '../src/record-id.ts';
 
@@ -11,12 +11,12 @@ const invalid = [
 
 function acceptsSavedIdentifier(value: string)
 {
-  expect(isRecordId(value)).toBe(true);
+  assert.isTrue(isRecordId(value));
 }
 
 function rejectsInvalidIdentifier(value: string | null | undefined)
 {
-  expect(isRecordId(value)).toBe(false);
+  assert.isFalse(isRecordId(value));
 }
 
 it.each(valid)('accepts a saved identifier %j', acceptsSavedIdentifier);

@@ -5,11 +5,14 @@ import { isRecordId } from '@opencrane/protocol-record-ids';
 const publicationStoragePrefix = 'integration-publication:';
 
 /** Recover only a valid reference saved for this server in this tab. */
-export function readStoredPublication(serverId: string): string {
+export function readStoredPublication(serverId: string): string
+{
   try {
     const stored = sessionStorage.getItem(publicationStoragePrefix + serverId);
-    if (isRecordId(stored)) return stored;
-    if (stored !== null) removeStoredPublication(serverId);
+    if (isRecordId(stored))
+      return stored;
+    if (stored !== null)
+      removeStoredPublication(serverId);
   } catch {
     // Keep the page usable when browser storage is blocked.
   }
@@ -17,7 +20,8 @@ export function readStoredPublication(serverId: string): string {
 }
 
 /** Keep the command ID across reloads in case its reply is lost. */
-export function storePublication(serverId: string, commandId: string): void {
+export function storePublication(serverId: string, commandId: string): void
+{
   try {
     sessionStorage.setItem(publicationStoragePrefix + serverId, commandId);
   } catch {
@@ -26,7 +30,8 @@ export function storePublication(serverId: string, commandId: string): void {
 }
 
 /** Clear the saved reference for this server alone. */
-export function removeStoredPublication(serverId: string): void {
+export function removeStoredPublication(serverId: string): void
+{
   try {
     sessionStorage.removeItem(publicationStoragePrefix + serverId);
   } catch {
