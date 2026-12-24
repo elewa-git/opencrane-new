@@ -51,7 +51,8 @@ producers and readers.
 - [Assistant records](../../agents/README.md) provide the session owner and optional paying group.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
-- [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.
+- [Messages](../../conversations/turns/src/messages.ts) check the plan reference on a post.
+  [Turn records](data.ts) check the corresponding reference when work starts.
 - [Effects](../../effects/README.md) checks the outcome of a call and any later resolution.
 - [Model usage](../../models/usage/README.md) checks the counts and price table on a receipt.
 - [`budget-events.ts`](budget-events.ts) defines the data recorded for spending changes.

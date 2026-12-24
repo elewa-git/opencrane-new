@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { messagePostedDataSchema } from './examples.ts';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { event } from '@opencrane/events-definitions';
 
 const publication = z.strictObject({

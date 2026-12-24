@@ -28,11 +28,8 @@ import {
   repeatedDelegationChild,
 } from '@opencrane/events-computers/delegation';
 import { routineApprovalBindingSchema } from './routine-approval.ts';
-// Data schemas for every event type in the registry except the four
-// examples in examples.ts. Each is built from what docs/architecture/events.md
-// and plan.md say the event means: which ids it needs, who did it, and what a
-// projection or reaction in the catalogue reads off it. Every schema is
-// `.strict()`, so an extra field is rejected like a wrong one.
+// Check the fields that projections and reactions read from these events.
+// See docs/architecture/events.md for the identifiers and actors each one needs.
 //
 // Two security rules from events.md rule 5 are schema rules here, not prose:
 // - conversation prose has bounded named fields; memory and personal answers stay encrypted;

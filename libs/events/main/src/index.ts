@@ -1,12 +1,5 @@
 export { personalToolRequestSchema } from './decision-events.ts';
 
-export {
-  messagePostedDataSchema,
-  type MessagePostedData,
-} from './examples.ts';
-
-
-
 export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
 export { conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';

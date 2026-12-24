@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events-effects';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { fileUploadedDataSchema } from '../src/file-events.ts';
-import { messagePostedDataSchema } from '../src/index.ts';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readHostedInstallation } from '@opencrane/events-tools-registration/server';

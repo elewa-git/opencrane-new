@@ -1,4 +1,4 @@
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
 import { z } from 'zod';
 

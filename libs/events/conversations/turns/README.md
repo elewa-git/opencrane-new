@@ -5,6 +5,7 @@
 Check the events that record an assistant turn in a conversation.
 A turn is one attempt to answer a message. Readers need to know which
 reply belongs to it, whether the reply is complete and why work stopped.
+A post can also stand alone when nobody asks an assistant to reply.
 
 ## Where it fits
 
@@ -28,12 +29,14 @@ flowchart LR
 
 - Share the [execution choices and message formats](src/fields.ts) used by readers.
 - Identify the conversation and turn that each report describes.
-- Check the text saved with a message or reasoning summary.
+- Check the author, text and any attachments on a [posted message](src/messages.ts).
+- Check the text saved with an assistant reply or reasoning summary.
 - Keep a member’s request to stop distinct from a budget stop.
 
 ## Processes it handles
 
-A start identifies the assistant. Messages and the final outcome refer to
+A post names its author and conversation. When an assistant replies,
+a start identifies the assistant. Its replies and the final outcome refer to
 the same turn. A stop request names who asked or which budget stop applies.
 The caller checks permission and records the outcome. This library opens no
 connections and never starts or stops a Computer.

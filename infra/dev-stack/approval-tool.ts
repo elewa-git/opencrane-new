@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import type { tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolPolicy } from '@opencrane/models';

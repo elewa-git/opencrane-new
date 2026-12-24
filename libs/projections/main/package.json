@@ -28,6 +28,7 @@
     "@opencrane/events-envelope": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-conversations": "0.1.0",
+    "@opencrane/events-conversations-turns": "0.1.0",
     "@opencrane/events-grants": "0.1.0",
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",

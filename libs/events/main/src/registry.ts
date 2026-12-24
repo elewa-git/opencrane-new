@@ -75,7 +75,6 @@ import {
   effectResolvedDataSchema,
   effectUncertainDataSchema,
 } from '@opencrane/events-effects';
-import { messagePostedDataSchema } from './examples.ts';
 import { BuiltInTool, toolsetChangedDataSchema } from '@opencrane/events-computers/toolset';
 import {
   agentFileChangedDataSchema,
@@ -92,7 +91,10 @@ import {
   securityAlertRaisedDataSchema,
   toolApprovalRequestedDataSchema,
 } from './data.ts';
-import { agentReasoningSummarisedDataSchema } from '@opencrane/events-conversations-turns/messages';
+import {
+  agentReasoningSummarisedDataSchema,
+  messagePostedDataSchema,
+} from '@opencrane/events-conversations-turns/messages';
 import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,

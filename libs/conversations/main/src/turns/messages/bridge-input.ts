@@ -1,7 +1,7 @@
 /** @file Choose the next message and its permitted uploads for the Computer handling this chat. */
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sessionConfiguration, type SessionConfiguration }
   from '@opencrane/events/session-configuration';

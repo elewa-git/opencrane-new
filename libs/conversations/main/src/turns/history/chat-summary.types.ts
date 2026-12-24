@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import type { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
+import type { conversationCreatedDataSchema } from '@opencrane/events';
+import type { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { MemoryContextState } from '@opencrane/memory/turn-context';
 
 type Creation = z.infer<typeof conversationCreatedDataSchema>;

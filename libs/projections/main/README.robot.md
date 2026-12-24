@@ -46,6 +46,9 @@ adapters, the checkpoint runner, the members read model and the MCP catalogue.
 Authorisation and reactions belong elsewhere; replay never sends mail,
 changes OpenFGA or performs other external effects.
 
+[Conversation replay](src/conversations.ts) reads `message.posted` through
+`messagePostedDataSchema` from [the turn contracts](../../events/conversations/turns/README.robot.md).
+
 `personal_settings.survey.welcome` keeps `completionPosition`, `archived` and
 `archivePosition`. The server checks current membership and exact personal
 event position before showing that row in the conversation list. Replay folds

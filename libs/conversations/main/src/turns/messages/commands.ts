@@ -8,7 +8,8 @@ import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
-import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { participationClosed } from '../../participation/participation.ts';

@@ -38,7 +38,8 @@ flowchart LR
 - Share the database through two-connection pools, unless a caller supplies its own limit.
 - Keep membership, participation and [grant history](../../events/grants/README.md).
 - Index saved chat records with coverage counts for call checks.
-- Keep chat messages, activity, files and each person's private list choices.
+- Read [posted messages](../../events/conversations/turns/src/messages.ts) into chat history.
+- Keep activity, files and each person's private list choices.
   Keep checks used to share files out of the message list, including rows saved by older workers.
 - Keep tool reviews, publication records and provider choices separate from permission to act.
   Rebuild [startup restrictions](../../events/tools/credentials/README.md) from the registration.

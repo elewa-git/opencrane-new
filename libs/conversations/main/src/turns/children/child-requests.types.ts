@@ -3,11 +3,11 @@ import type { authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import type {
   ChildRequest,
-  MessagePostedData,
   childActivatedDataSchema,
   childRetryRequestedDataSchema,
   conversationCreatedDataSchema,
 } from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import type { BudgetActor } from '@opencrane/models';
 import type { childReviewInputSchema } from '@opencrane/protocol';

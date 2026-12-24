@@ -15,14 +15,14 @@ import {
   childRetryRequestedEventSchema,
   childRetryRequestedDataSchema,
   conversationCreatedDataSchema,
-  messagePostedDataSchema,
   type ChildRequest,
 } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { chatHistory, ChatConflict } from '../messages/commands.ts';
 import { chatAccess, conversationParticipation } from '../../participation/access.ts';
-import type { MessagePostedData } from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import type {
   ChildRequestInput, ChildRequestOptions as Options, ChildWrite,
 } from './child-requests.types.ts';

@@ -22,10 +22,19 @@ may identify `turn_completed` as the native termination.
 ## Messages
 
 Import [saved messages](src/messages.ts) from
-`@opencrane/events-conversations-turns/messages`. Both a streamed piece
+`@opencrane/events-conversations-turns/messages`. Import [MessagePostedData](src/messages.types.ts)
+as a type from `@opencrane/events-conversations-turns/messages.types`.
+
+Posts identify a conversation and an author. A human, an agent or a system can
+write the message. Each post has an utterance and a content type of `text` or
+`markdown`. A post can carry up to 100 [file ids](../../fields/src/ids.ts),
+a `memory_free` execution mode and a ChatGPT plan reference as a digest.
+It needs no turn id. The command decides whether the member may post.
+
+Both a streamed piece
 of text and a completed message require a message id and a content type
 of `text` or `markdown`. Reasoning summaries omit both fields.
-All three use [the conversation text limit](../prose/README.robot.md).
+Posts and all three records use [the conversation text limit](../prose/README.robot.md).
 
 ## Stop requests
 

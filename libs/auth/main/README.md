@@ -22,7 +22,8 @@ The route still checks membership and access to the conversation.
 [Ops](../../../apps/ops/src/worker.ts) uses the same library to issue short-lived
 passes for assistant computers. [Models](../../models/README.md) checks which
 computer is active. Auth uses the saved computer history and the shared rules
-for chat sessions when it checks a pass.
+for chat sessions when it checks a pass. It reads the plan reference from
+the [posted message](../../events/conversations/turns/src/messages.ts).
 
 ```mermaid
 flowchart LR

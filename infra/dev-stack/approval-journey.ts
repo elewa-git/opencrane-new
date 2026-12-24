@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { grantStream, type memberAuthorisation } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import type { MessagePostedData } from '@opencrane/events';
+import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { approvalUsedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { providerTurnAdmission } from '@opencrane/models';

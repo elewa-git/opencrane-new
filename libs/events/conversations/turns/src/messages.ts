@@ -1,7 +1,8 @@
-/** @file Check the message text and reasoning summaries saved during a turn. */
+/** @file Check posted messages, assistant replies and reasoning summaries in a conversation. */
 import { z } from 'zod';
 import { conversationProseSchema } from '@opencrane/events-conversations-prose';
-import { id } from '@opencrane/events-fields';
+import { digestSchema, id } from '@opencrane/events-fields';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { messageContentTypeSchema, turnIdentityFields } from './fields.ts';
 
 /** Check each saved piece of a reply and the final message used during replay. */
@@ -16,4 +17,20 @@ export const agentMessageCompletedDataSchema = z.strictObject({
 export const agentReasoningSummarisedDataSchema = z.strictObject({
   ...turnIdentityFields,
   utterance: conversationProseSchema,
+});
+
+const maximumMessageAttachments = 100;
+const attachmentIds = z.array(recordIdSchema);
+const postedAttachments = attachmentIds.max(maximumMessageAttachments);
+
+/** Check the author, readable text and optional file references before replaying a message. */
+export const messagePostedDataSchema = z.strictObject({
+  conversationId: z.string().min(1),
+  authorId: z.string().min(1),
+  authorKind: z.enum(['human', 'agent', 'system']),
+  utterance: conversationProseSchema,
+  contentType: z.enum(['text', 'markdown']),
+  attachmentIds: postedAttachments.optional(),
+  executionMode: z.literal('memory_free').optional(),
+  chatGptPlanRef: digestSchema.optional(),
 });

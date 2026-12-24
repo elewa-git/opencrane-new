@@ -115,7 +115,9 @@ requires `threadId`, `task` and the model chosen by the server from its routing
 table. Model admission refuses a request whose model differs from the grant.
 For a saved personal choice without a company binding, the initial and renewed
 passes include `useChatGptPlan: true`. Only the first recorded turn start supplies
-this hint. The pass omits `chatGptPlanRef`. Models checks the saved reference
+this hint. The pass omits `chatGptPlanRef`. The [credential reader](src/credentials.ts) uses the
+[posted message](../../events/conversations/turns/src/messages.ts) check for this digest.
+Models checks the saved reference
 against the message and current connection before sending.
 Shared child passes also sign `sharingClass: shared_only` separately from the
 restricted execution mode. The issuer validates this optional claim and reads `sessionConfiguration` before signing;

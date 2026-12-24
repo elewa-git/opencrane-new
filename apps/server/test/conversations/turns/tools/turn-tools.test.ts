@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { envelope } from '@opencrane/event-store';
 import type { StoredEvent } from '@opencrane/event-store';
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }

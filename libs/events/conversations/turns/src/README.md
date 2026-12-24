@@ -11,7 +11,8 @@ The caller decides whether the turn can start or continue.
 
 - [Shared fields](fields.ts) names the turn, its status, execution limits and message formats.
 - [Lifecycle](lifecycle.ts) checks starts, interruptions, stop requests and outcomes.
-- [Messages](messages.ts) checks reply text and reasoning summaries.
+- [Messages](messages.ts) checks posted text, attachments, replies and reasoning summaries.
+  [Message types](messages.types.ts) describe a post after those checks.
 
 ## How it connects
 

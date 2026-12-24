@@ -1,4 +1,4 @@
-import { messagePostedDataSchema } from '@opencrane/events';
+import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { modelForTask } from '../../selection/routing.ts';
 import type { ChatGptPlanCommand } from './plan.ts';
