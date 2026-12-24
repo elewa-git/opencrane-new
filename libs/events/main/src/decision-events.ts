@@ -1,19 +1,13 @@
-import { recordIdSchema } from './ids.ts';
-import { DecisionEventType } from '@opencrane/events-decisions';
-import { event } from './definition.ts';
-import { digestSchema } from '@opencrane/events-fields';
-import { decisionRecordedDataSchema } from './data.ts';
+/** @file Register the records that link a permission decision to a tool request. */
 import { z } from 'zod';
 
-const toolDispatchStartedDataSchema = z.strictObject({
-  requestId: z.uuid(),
-  serverId: recordIdSchema,
-  connectionId: recordIdSchema,
-  generation: z.int().positive(),
-  recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
-  reviewRevision: z.int().positive(),
-  adapter: z.literal('remote_https').optional(),
-});
+import { DecisionEventType } from '@opencrane/events-decisions';
+import { digestSchema } from '@opencrane/events-fields';
+
+import { decisionRecordedDataSchema } from './data.ts';
+import { event } from './definition.ts';
+import { recordIdSchema } from './ids.ts';
+import { toolDispatchStartedDataSchema } from './tool-dispatch.ts';
 
 export const personalToolRequestSchema = z.strictObject({
   requestId: z.uuid(),

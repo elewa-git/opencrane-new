@@ -4,6 +4,17 @@ import { z } from 'zod';
 import { recordIdSchema } from './ids.ts';
 import { isToolCallText } from './tool-call.ts';
 
+/** Match a consumed permit to its exact connection and reviewed gateway generation. */
+export const toolDispatchStartedDataSchema = z.strictObject({
+  requestId: z.uuid(),
+  serverId: recordIdSchema,
+  connectionId: recordIdSchema,
+  generation: z.int().positive(),
+  recordDigest: z.string().regex(/^[a-f0-9]{64}$/u),
+  reviewRevision: z.int().positive(),
+  adapter: z.literal('remote_https').optional(),
+});
+
 /** Tell a reader whether the gateway can prove the tool received the request. */
 export const ToolDispatchOutcome = {
   /** The gateway or adapter stopped before sending the request. */
