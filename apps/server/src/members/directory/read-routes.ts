@@ -3,7 +3,7 @@ import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { readActiveMember,
   MemberAccessRefused } from '@opencrane/people';
@@ -306,7 +306,7 @@ async function readHeader(options: GroupOptions, memberId: string,
 
 /** Require the configured organisation and a permission store for this silo. */
 function trustedRead(config: AuthConfig, options: GroupOptions,
-  session: { sub: string; orgId: string }) {
+  session: SessionData) {
   return isOrganisationSession(config, session) && options.silo === options.binding.silo;
 }
 

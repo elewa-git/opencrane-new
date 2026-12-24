@@ -15,6 +15,8 @@ visible. Status reads skip this wait.
   The recipient confirms the address when they accept the invitation.
 - [Commands and receipts](invitation-routes.ts) handle new invitations,
   renewals and the two receipt routes.
+- [Invitation attempts](invitation.types.ts) identify the caller and checked
+  request used to record a refusal.
 
 ## How it connects
 

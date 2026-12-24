@@ -1,6 +1,6 @@
 /** @file Handle invitation commands and let an inviter recover the result of a request. */
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import {
   invitationCommandSchema, invitationStatusParamsSchema,
@@ -84,7 +84,8 @@ function resolveActor(options: InvitationEmailOptions, account: InvitationAccoun
 
 /** Read the saved outcome or include invitation details for an authorised caller. */
 async function readInvitationStatus(options: InvitationEmailOptions, actor: string,
-  params: { memberId: string; commandId: string }, redirectUri: string, full: boolean) {
+  params: ReturnType<typeof invitationStatusParamsSchema.parse>,
+  redirectUri: string, full: boolean) {
   if (!full) {
     return invitationStatus(options.store, options.binding,
       actor, params.memberId, params.commandId);
@@ -123,7 +124,7 @@ async function invitationFailure(error: unknown, request: FastifyRequest, reply:
 
 /** Require the configured organisation and check the browser origin before a write. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
-  session: { orgId: string; sub: string }) {
+  session: SessionData) {
   if (!isOrganisationSession(config, session) || session.orgId !== config.expectedOrgId) {
     return false;
   }

@@ -1,7 +1,7 @@
 /** @file Serve role changes, reviewed removals and the receipts for either command. */
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
+import { isOrganisationSession, type AuthConfig, type SessionData } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';
 import type { GroupOptions } from '@opencrane/people';
@@ -55,13 +55,13 @@ export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
 }
 
 /** Refuse malformed input without returning the request body to the browser. */
-function invalidBody(_error: unknown, _request: FastifyRequest, reply: FastifyReply) {
+function invalidBody(_error: FastifyError, _request: FastifyRequest, reply: FastifyReply) {
   return reply.header('cache-control', 'no-store').code(400).send({ status: 'refused' });
 }
 
 /** Require a trusted organisation and check the origin of a browser write. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
-  session: { orgId: string; sub: string }) {
+  session: SessionData) {
   if (!isOrganisationSession(config, session)) return false;
   if (request.method !== 'POST') return true;
   return request.headers.origin === new URL(config.redirectUri).origin;
