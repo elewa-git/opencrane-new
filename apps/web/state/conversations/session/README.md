@@ -14,6 +14,9 @@ The [session store](chat-session.store.ts) connects the current selection to its
 The [session list](session-list.store.ts) keeps the checked titles, the current page and
 the outcome of following a saved link. History can refresh titles after a new message.
 
+The [delivery store](../drafts/session-delivery.store.ts) checks messages and attachments
+against the current visit before applying a receipt or opening a newly created chat.
+
 The [turn store](session-turn.store.ts) shows replies and uploaded files from the current
 transcript. Stop and the recovery notice follow the same active reply.
 

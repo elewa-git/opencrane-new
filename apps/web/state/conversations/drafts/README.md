@@ -13,6 +13,10 @@ cannot erase a newer edit.
 The [draft store](session-drafts.store.ts) remembers the message, pending trial
 and the offer chosen before sending. The [draft types](session-drafts.types.ts)
 keep the offer id with the choices that require one.
+The [delivery store](session-delivery.store.ts) waits for a new assistant chat before
+uploading a file or sending the first message. If a reply is lost, it checks for the
+original message before sending it again. Revoking access clears the retry.
+
 The [delivery contract](session-delivery.types.ts) identifies the member, assistant
 and visit to which a receipt belongs.
 
@@ -26,4 +30,5 @@ member may still use the selected plan. A draft change never sends a message.
 
 Run the [session checks](../../../src/app/features/conversations/workspace/session/README.md)
 for switching assistants and the [setup checks](../../../src/app/features/conversations/workspace/welcome/README.md)
-for a changed plan.
+for a changed plan. Run the [upload checks](../../../src/app/features/conversations/workspace/files/README.md)
+for a first attachment and a failed transfer.

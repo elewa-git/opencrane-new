@@ -1,38 +1,37 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
-import { SessionProgressStore } from './session-progress.store';
-import { SessionTurnStore } from './session-turn.store';
-import { SessionListStore } from './session-list.store';
-import { SessionDelayStore } from './session-delay.store';
+import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
+import {
+  chatListSchema, chatMessageRefusalSchema, computerStateSchema, type ChatConversation,
+} from '@opencrane/protocol';
+import { sessionDefaults } from '@opencrane/protocol/session-defaults';
+
+import { WebSocketService } from '../../connection/websocket.service';
+import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
+import {
+  resumeAgentSession, selectedSessionAssistant, selectedSessionPayingGroupId,
+} from '../conversations-data';
+import { SessionDeliveryStore } from '../drafts/session-delivery.store';
 import { SessionDraftsStore } from '../drafts/session-drafts.store';
+import { ChatHistoryStore } from '../history/chat-history.store';
+import { ReadMarkerStore } from '../history/read-marker.store';
+import { TranscriptStore } from '../history/transcript.store';
+import { ConversationMode, SessionLookup } from '../list/conversation-list.types';
 import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
 import { PrivateReplyStore } from '../personal/private-reply.store';
-import { canStartUpload } from '../files/chat-session-upload';
-import { checkUploadSize } from '../../files/uploads/upload';
-import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
-import { TranscriptStore } from '../history/transcript.store';
-import { ChatHistoryStore } from '../history/chat-history.store';
-import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults } from '@opencrane/protocol/session-defaults';
-import { ConversationMode, SessionLookup } from '../list/conversation-list.types';
-import { SessionExecutionMode } from '../session-mode.types';
-import { chatListSchema, computerStateSchema, type ChatConversation }
-  from '@opencrane/protocol';
-import { WebSocketService } from '../../connection/websocket.service';
-import { waitForRead } from '../../connection/reads/read-retry';
-import { hasSavedClose } from '../turns/chat-state';
-import { ChatSendFailure, type SendFailure } from '../requests/chat-session-http.types';
+import { sessionWaiting } from '../progress/chat-session-status';
 import { ChatSessionStopStore } from '../progress/chat-session-stop.store';
 import type { StopScreen } from '../progress/chat-session-stop.types';
-import { sessionWaiting } from '../progress/chat-session-status';
-import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
-  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../requests/chat-session-http';
-import { ReadMarkerStore } from '../history/read-marker.store';
-import type { PendingChatMessage } from '../requests/pending-message.types';
-import { sessionById,
-  resumeAgentSession, selectedSessionPayingGroupId,
-  selectedSessionAssistant }
-  from '../conversations-data';
+import {
+  chatError, chatFailureMessage, isChatAccessFailure, MessageRefused, postChat,
+  readChatIdentity, requestChat, savedChatChange,
+} from '../requests/chat-session-http';
+import { SessionExecutionMode } from '../session-mode.types';
+import { hasSavedClose } from '../turns/chat-state';
+import { SessionDelayStore } from './session-delay.store';
+import { SessionListStore } from './session-list.store';
+import { SessionProgressStore } from './session-progress.store';
+import { SessionTurnStore } from './session-turn.store';
 
 /** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()
@@ -126,11 +125,12 @@ export class ChatSessionStore implements OnDestroy {
   private readonly deniedValue = signal(false);
   /** Prevent further display and requests after the member loses access. */
   readonly denied = this.deniedValue.asReadonly();
-  private readonly sendFailure = signal<SendFailure>(undefined);
+  private readonly delivery: SessionDeliveryStore = new SessionDeliveryStore(
+    this, this.socket, this.list.bind(this), this.openCreated.bind(this));
   /** Keep a failed or uncertain send available for another check. */
-  readonly queued = computed(this.needsRetry.bind(this));
+  readonly queued = this.delivery.queued;
   /** Check for a saved receipt before offering to send again. */
-  readonly messageOutcomeUnknown = computed(this.needsReceipt.bind(this));
+  readonly messageOutcomeUnknown = this.delivery.messageOutcomeUnknown;
   /** Use the state of this workspace’s live connection. */
   readonly connected = this.socket.isConnected;
   /** Show the recorded messages, files and assistant progress in reading order. */
@@ -174,7 +174,6 @@ export class ChatSessionStore implements OnDestroy {
   private readonly readMarker = new ReadMarkerStore(
     this.selected.bind(this), this.readAllowed.bind(this),
     this.reloadReadRow.bind(this), this.clearDenied.bind(this));
-  private pending: PendingChatMessage | undefined;
   private readonly subscription = this.socket.received.subscribe(
     this.history.receive.bind(this.history));
   private readonly accessLossSubscription = this.socket.accessLost.subscribe(this.clearDenied.bind(this));
@@ -186,18 +185,6 @@ export class ChatSessionStore implements OnDestroy {
   {
     this.delay.start();
     effect(this.history.subscribeWhenConnected.bind(this.history));
-  }
-
-  /** Keep a failed message available until a retry or dismissal clears the failure. */
-  private needsRetry(): boolean
-  {
-    return this.sendFailure() !== undefined;
-  }
-
-  /** Look for an existing receipt only when the reply may have been lost. */
-  private needsReceipt(): boolean
-  {
-    return this.sendFailure() === ChatSendFailure.Unconfirmed;
   }
 
   /** Suppress personal setup notices when the group supplies its own assistant. */
@@ -282,7 +269,7 @@ export class ChatSessionStore implements OnDestroy {
    * one.
    */
   async select(id: string): Promise<void> {
-    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (this.busy() || this.delivery.hasPending() || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
     const revision = ++this.revision;
     this.switchDraft(id);
     this.socket.disconnect();
@@ -320,7 +307,7 @@ export class ChatSessionStore implements OnDestroy {
   }
   /** Start an empty personal draft without moving pending work out of its original chat. */
   newSession(): void {
-    if (this.busy() || this.pending || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
+    if (this.busy() || this.delivery.hasPending() || this.uploadBatch.uploading()) { this.errorValue.set('↻ Retry the queued message before changing sessions.'); return; }
     ++this.revision;
     this.switchDraft('');
     this.assignment.openDraft();
@@ -336,17 +323,14 @@ export class ChatSessionStore implements OnDestroy {
   async send(text: string): Promise<boolean> {
     if (!this.canSend(text)) return false;
     this.progress.clearReconnect();
-    if (!this.pending) {
-      const memoryFree = this.teamSession() && this.executionMode() === SessionExecutionMode.memory_free;
-      const attachmentIds = this.uploadBatch.readyIds();
-      this.pending = this.drafts.prepare(text, this.selected(), memoryFree, attachmentIds);
-    }
+    const memoryFree = this.teamSession() && this.executionMode() === SessionExecutionMode.memory_free;
+    this.delivery.prepare(text, memoryFree);
     this.busyValue.set(true); this.errorValue.set('');
     const revision = this.revision;
     try {
-      await this.deliver(revision);
+      await this.delivery.deliver(revision);
       if (revision !== this.revision) return false;
-      this.sendFailure.set(undefined);
+      this.delivery.clear();
       this.uploadBatch.sent();
       this.executionModeValue.set(SessionExecutionMode.restricted);
       return true;
@@ -358,14 +342,10 @@ export class ChatSessionStore implements OnDestroy {
   }
   /** Release a refused command so the member can correct the draft without replaying it. */
   private async sendFailed(error: Error): Promise<void> {
-    this.sendFailure.set(failedChatSend(error, this.sendFailure()));
-    if (error instanceof MessageRefused) {
-      this.pending = undefined;
-      this.socket.connect();
-      if (error.reason === 'personal_plan_refused') {
-        return this.assignment.planRefused();
-      }
-    }
+    this.delivery.failed(error);
+    const reasons = chatMessageRefusalSchema.shape.reason.enum;
+    if (error instanceof MessageRefused && error.reason === reasons.personal_plan_refused)
+      return this.assignment.planRefused();
     this.fail(error);
   }
   /**
@@ -488,80 +468,19 @@ export class ChatSessionStore implements OnDestroy {
     if (previousJoin && currentJoin && previousJoin !== currentJoin) await this.refresh();
     return this.selectedConversation();
   }
-  /** Match the saved message to its draft before reconnecting for the reply. */
-  private async deliver(revision: number): Promise<void> {
-    const command = this.pending!;
-    await this.ensureConversation(command.conversationId);
-    if (revision !== this.revision) return;
-    const confirmed = this.messageOutcomeUnknown() && await savedChatChange(command);
-    if (revision !== this.revision) return;
-    if (!confirmed) {
-      await sendChatMessage(command);
-      if (revision !== this.revision) return;
-    }
-    this.transcript.submitted(command, this.memberId());
-    this.drafts.confirmed(command.id);
-    this.pending = undefined;
-    this.socket.connect();
+  /** Keep the new conversation and the location bar in step after the checked list includes it. */
+  private openCreated(conversationId: string): void
+  {
+    this.selectedValue.set(conversationId);
+    history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
   }
-  /** Wait for the new conversation to be readable before sending its first message. */
-  private async ensureConversation(conversationId: string): Promise<void> {
-    const revision = this.revision;
-    if (this.selected() && this.selected() !== conversationId) throw new Error('Retry belongs to another session');
-    if (!this.selected()) {
-      await postChat('/api/conversations', { id: `create-${conversationId}`,
-        conversationId, assistantId: this.selectedAssistantId(), mode: ConversationMode.Assistant });
-      if (revision !== this.revision) return;
-      // Access details appear after creation. Read again until they appear or the deadline passes.
-      for (let attempt = 0; attempt < 50; attempt++) {
-        await this.list();
-        if (revision !== this.revision) return;
-        if (sessionById(this.conversations(), conversationId)) break;
-        if (attempt === 49) throw new Error('Creation catch-up timed out');
-        await waitForRead(200);
-      }
-      this.selectedValue.set(conversationId);
-      history.replaceState({}, '', `/workspace?conversation=${conversationId}`);
-    }
+
+  /** Link the file to the selected draft before creating or retrying a transfer. */
+  upload(file?: File, key?: string): Promise<void>
+  {
+    return this.delivery.upload(file, key);
   }
-  /** Link each receipt to the intended draft even before the first message creates the chat. */
-  async upload(file?: File, key?: string): Promise<void> {
-    if (this.setupIssue()) return;
-    const status = {
-      pendingMessage: Boolean(this.pending),
-      uploading: this.uploadBatch.uploading(),
-      busy: this.busy(),
-      denied: this.denied(),
-      closed: hasSavedClose(this.selectedConversation(), this.rows()),
-      hasAssistant: Boolean(this.assistantId()),
-    };
-    const allowed = canStartUpload(status);
-    if (!allowed) return;
-    const conversation = this.drafts.uploadId(this.selected());
-    const pending = this.uploadBatch.start(file, conversation, key);
-    if (!pending) return;
-    const revision = this.revision;
-    try {
-      checkUploadSize(pending.file);
-      await this.ensureConversation(pending.conversation);
-      if (revision !== this.revision) return;
-      if (!this.uploadBatch.hasChip(pending.key)) return;
-      if (!this.connected()) this.socket.connect();
-      const receipt = await this.uploadBatch.sendFile(pending);
-      if (revision !== this.revision) return;
-      if (!this.uploadBatch.hasChip(pending.key)) return;
-      this.uploadBatch.confirmed(receipt.fileId, receipt.scanWarning);
-    } catch (error) {
-      if (revision === this.revision) {
-        const message = error instanceof Error ? error.message : 'Upload unavailable. Retry.';
-        this.uploadBatch.failed(pending, message);
-      }
-    }
-    finally {
-      if (revision === this.revision)
-        this.uploadBatch.finish();
-    }
-  }
+
   /** Retry only a file that still belongs to the current draft. */
   retryUpload(key: string): Promise<void> {
     return this.uploadBatch.retryKey(key, this.queued());
@@ -573,13 +492,13 @@ export class ChatSessionStore implements OnDestroy {
   }
   /** Keep the original command id available while a message awaits confirmation. */
   queuedReference(): string {
-    return this.pending?.id ?? '';
+    return this.delivery.queuedReference();
   }
   /** Clear protected chat details on access loss and keep recoverable drafts otherwise. */
   private fail(error: Error): void {
     if (isChatAccessFailure(error)) {
       this.clearDenied();
-    } else this.errorValue.set(chatFailureMessage(error, Boolean(this.pending)));
+    } else this.errorValue.set(chatFailureMessage(error, this.delivery.hasPending()));
   }
   /** Remove private chat data and invalidate late replies as soon as access is denied. */
   private clearDenied(): void {
@@ -594,9 +513,8 @@ export class ChatSessionStore implements OnDestroy {
     this.selectedValue.set('');
     this.history.clearDenied();
     this.readMarker.purge();
-    this.pending = undefined;
     this.stopState.reset();
-    this.sendFailure.set(undefined);
+    this.delivery.clear();
     this.busyValue.set(false);
     this.progress.announce('');
     this.progress.clearReconnect();
