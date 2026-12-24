@@ -6,6 +6,7 @@ import type {
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { OwnershipScreenComponent } from './ownership-screen.component';
+import { checkDialogFocus } from '../test/dialog-focus';
 
 type SeenRequest = { url: string; method: string; body: string | undefined };
 type RequestHandler = (request: SeenRequest) => Promise<Response>;
@@ -831,3 +832,17 @@ function closeDialog(this: HTMLDialogElement): void {
 function showDialog(this: HTMLDialogElement): void {
   this.setAttribute('open', '');
 }
+
+async function returnToOwnerAction()
+{
+  const currentOwners = [...owners, grace];
+  const read = ownerHandler(currentOwners);
+  const fixture = await mount([], read);
+  const root = rootElement(fixture);
+  const appointment = buttonByLabel(root, 'Appoint an owner');
+  checkDialogFocus(fixture, appointment);
+  const stepDown = buttonByLabel(root, 'Step down');
+  checkDialogFocus(fixture, stepDown);
+}
+
+it('returns to the correct owner action after successive cancellations', returnToOwnerAction);

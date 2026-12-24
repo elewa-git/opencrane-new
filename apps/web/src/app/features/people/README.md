@@ -60,6 +60,8 @@ If access ends, the screens clear protected names and ignore late replies.
 
 ## How to run or test it
 
+The [keyboard checks](test/README.md) verify how reviews return focus after Escape.
+
 From the repository root, run the screens, request helpers and page selection together.
 
 ```sh
