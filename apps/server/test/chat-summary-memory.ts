@@ -35,7 +35,8 @@ async function* readStream(subject: string, from = 1) {
   let reportSequence = 0;
   for (let turn = 0; turn < turns; turn++) {
     const turnId = randomUUID();
-    const message = { conversationId: subject, authorId, executionMode: 'restricted',
+    // Only a memory-free message records its execution mode.
+    const message = { conversationId: subject, authorId,
       authorKind: 'human', contentType: 'text', utterance: 'Saved conversation prose' };
     sequence++;
     if (sequence >= from) yield row(subject, sequence, 'message.posted', message);
