@@ -141,7 +141,7 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
 
 export {
   onboardingEntrySchema,
-  type SurveyCommand, type PersonaCommand, type WelcomeCommand,
+  type WelcomeCommand,
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,

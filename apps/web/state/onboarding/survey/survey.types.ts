@@ -1,5 +1,5 @@
 /** @file Describe the survey screen and the groups it can show on the work step. */
-import type { WorkAnswers } from '@opencrane/protocol-agents-survey';
+import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 import { SetupState } from '../onboarding.types';
 

@@ -1,6 +1,6 @@
 /** @file Read current group membership and compare work answers before saving. */
 import { chatGroupsSchema } from '@opencrane/protocol';
-import type { WorkAnswers } from '@opencrane/protocol-agents-survey';
+import type { WorkAnswers } from '@opencrane/protocol-agents-survey/types';
 import { maximumAnswerBytes } from '../onboarding.types';
 import { GroupStatus, type GroupRow, type GroupsResult } from './survey.types';
 

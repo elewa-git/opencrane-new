@@ -1,7 +1,10 @@
 # Welcome survey fields
 
-Import saved answers, `SurveyAction` and the two status checks from
-`@opencrane/protocol-agents-survey`. Load the stricter
+Import saved answers and the two status checks from `@opencrane/protocol-agents-survey`.
+The [answer and command types](src/survey.types.ts) are available from
+`@opencrane/protocol-agents-survey/types`. `SurveyAction` picks an answer or a skip.
+`SurveyCommand` adds a command ID, generation and position. `PersonaCommand`
+covers revision, approval and restart. Load the stricter
 [command check](src/survey-commands.ts) from
 `@opencrane/protocol-agents-survey/commands`.
 

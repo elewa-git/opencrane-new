@@ -4,8 +4,8 @@ import {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-  type PersonaCommand,
 } from '@opencrane/protocol';
+import type { PersonaCommand } from '@opencrane/protocol-agents-survey/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { emptyDraft, surveyStepCount, WelcomeStatus } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';

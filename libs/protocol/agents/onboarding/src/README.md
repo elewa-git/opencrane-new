@@ -11,7 +11,7 @@ memory. The browser decides what to show if an answer cannot be read.
 ## Main files
 
 - [progress.ts](progress.ts) checks the next page, saved steps, their times and the next step.
-- [commands.types.ts](commands.types.ts) gives each screen the commands it can send.
+- [commands.types.ts](commands.types.ts) describes changes to welcome chat.
 - [Survey commands](../../survey/src/survey-commands.ts) checks changes to the survey and persona.
 - [Survey fields](../../survey/src/survey.ts) check the four answers and save status.
 - [persona.ts](persona.ts) checks revisions, approval and the outcome of a restart.

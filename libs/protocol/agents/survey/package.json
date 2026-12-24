@@ -7,7 +7,8 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/survey.ts",
-    "./commands": "./src/survey-commands.ts"
+    "./commands": "./src/survey-commands.ts",
+    "./types": "./src/survey.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

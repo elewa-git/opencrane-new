@@ -3,8 +3,10 @@ import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import {
   surveyReceiptSchema, unknownSurveyStatusSchema, savedName, savedWork, savedStyle, savedTasks,
-  type NameAnswers, type WorkAnswers, type StyleAnswers, type TaskAnswers,
 } from '@opencrane/protocol-agents-survey';
+import type {
+  NameAnswers, WorkAnswers, StyleAnswers, TaskAnswers,
+} from '@opencrane/protocol-agents-survey/types';
 import { progressSchema, type Progress } from '@opencrane/protocol-agents-onboarding/progress';
 
 const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };

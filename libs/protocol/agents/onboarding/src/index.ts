@@ -2,7 +2,7 @@
 
 export { onboardingEntrySchema } from './progress.ts';
 export type {
-  SurveyCommand, PersonaCommand, WelcomeCommand, WelcomeArchiveCommand,
+  WelcomeCommand, WelcomeArchiveCommand,
 } from './commands.types.ts';
 export {
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,

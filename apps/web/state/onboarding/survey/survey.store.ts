@@ -3,9 +3,8 @@ import { computed, signal } from '@angular/core';
 import { progressSchema, type Progress } from '@opencrane/protocol-agents-onboarding/progress';
 import {
   savedName, savedStyle, savedTasks, surveyReceiptSchema, unknownSurveyStatusSchema,
-  type SurveyAction,
 } from '@opencrane/protocol-agents-survey';
-import type { SurveyCommand } from '@opencrane/protocol';
+import type { SurveyAction, SurveyCommand } from '@opencrane/protocol-agents-survey/types';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
 import { emptyDraft } from '../onboarding.types';
