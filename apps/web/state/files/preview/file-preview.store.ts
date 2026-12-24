@@ -10,9 +10,18 @@ import { fileUrl } from '../file-url';
 
 const previewLimitBytes = 20 * 1024 * 1024;
 const rasterTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-const svgType = 'image/svg+xml';
-const pdfType = 'application/pdf';
-const htmlType = 'text/html';
+/** Keep active content off the local blob URL used for PDFs and raster images. */
+const previewMedia = {
+  Svg: 'image/svg+xml',
+  Pdf: 'application/pdf',
+  Html: 'text/html',
+} as const;
+
+/** Distinguish the size limit from an interrupted read without logging a file name. */
+const previewErrors = {
+  TooLarge: 'too_large',
+  ReadFailed: 'read_failed',
+} as const;
 
 /** Read a file for one open dialog and release its contents on reload or close. */
 export class FilePreviewStore
@@ -66,7 +75,7 @@ export class FilePreviewStore
       if (request.signal.aborted)
         return;
       // Keep paths, response bodies and private file names out of browser diagnostics.
-      const cause = error instanceof RangeError ? 'too_large' : 'read_failed';
+      const cause = error instanceof RangeError ? previewErrors.TooLarge : previewErrors.ReadFailed;
       console.warn('File preview unavailable', { cause });
       this.failure.set(_failure(0));
     }
@@ -110,7 +119,9 @@ export class FilePreviewStore
   private previewText(): string
   {
     const content = this.preview();
-    return content?.kind === PreviewKind.Text ? content.text : '';
+    if (content?.kind === PreviewKind.Text)
+      return content.text;
+    return '';
   }
 
   /** Keep the shared notice in step with the download. */
@@ -171,20 +182,22 @@ function _readContent(
   response: Response, chunks: Uint8Array<ArrayBuffer>[], address: string,
 ): FilePreview
 {
-  const mime = response.headers.get('content-type') ?? '';
-  const [type = ''] = mime.split(';');
-  if (type === svgType)
+  const mime = response.headers.get('content-type');
+  const type = mime?.split(';')[0];
+  if (!type)
+    return { kind: PreviewKind.Download };
+  if (type === previewMedia.Svg)
     return { kind: PreviewKind.Image, url: address };
-  if (type === pdfType || rasterTypes.has(type))
+  if (type === previewMedia.Pdf || rasterTypes.has(type))
   {
     const blob = new Blob(chunks, { type });
     const url = URL.createObjectURL(blob);
     if (!url.startsWith('blob:'))
       return { kind: PreviewKind.Download };
-    const kind = type === pdfType ? PreviewKind.Pdf : PreviewKind.Image;
+    const kind = type === previewMedia.Pdf ? PreviewKind.Pdf : PreviewKind.Image;
     return { kind, url };
   }
-  if (type.startsWith('text/') && type !== htmlType)
+  if (type.startsWith('text/') && type !== previewMedia.Html)
   {
     const text = _decodeText(chunks);
     if (text)

@@ -5,7 +5,9 @@ import { DogEar } from '../../../elements/paper';
 import {
   capturedByLine, fileName, fileType, screenshotCaption,
 } from '../../../../../state/files/file-presentation';
-import type { FileCreator, ScreenshotFacts } from '../../../../../state/files/screenshots/screenshot-capture.types';
+import {
+  FileCreator, type ScreenshotFacts,
+} from '../../../../../state/files/screenshots/screenshot-capture.types';
 import { ThumbnailStore } from '../../../../../state/files/preview/thumbnail.store';
 import { shortTime } from '../../../../../state/presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
@@ -41,6 +43,8 @@ export class ConversationFileCardComponent
   /** Ask the workspace to show the Files panel. */
   readonly filesOpened = output<void>();
 
+  /** Mark only attachments attributed to the assistant. */
+  protected readonly creators = FileCreator;
   protected readonly name = computed(this.displayName.bind(this));
   protected readonly nameId = computed(this.fileNameId.bind(this));
   protected readonly type = computed(this.displayType.bind(this));
@@ -110,7 +114,9 @@ export class ConversationFileCardComponent
   private screenshotCaption(): string
   {
     const facts = this.screenshot();
-    return facts ? screenshotCaption(facts.computerId) : '';
+    if (facts)
+      return screenshotCaption(facts.computerId);
+    return '';
   }
 
   /** Describe the author and time of a screenshot. */

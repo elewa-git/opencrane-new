@@ -28,7 +28,7 @@
   </article>
 } @else {
   <article class="file-card" [attr.aria-labelledby]="nameId()"
-    [class.created]="createdBy() === 'assistant'" [ocDogEar]="createdBy() === 'assistant'">
+    [class.created]="createdBy() === creators.Assistant" [ocDogEar]="createdBy() === creators.Assistant">
     @if (thumbnailUrl()) {
       <button type="button" class="file-thumbnail" [attr.aria-label]="previewButtonName()"
         (click)="previewAction()">
@@ -44,7 +44,7 @@
     <span class="file-name" [id]="nameId()">
       <strong>{{ name() }}</strong>
       <small>
-        @if (createdBy() === 'assistant') {
+        @if (createdBy() === creators.Assistant) {
           <span class="agent-badge" aria-hidden="true">Ag</span>
           <span class="sr-only">Created by assistant </span>
         }
@@ -55,7 +55,7 @@
       }
     </span>
     <button type="button" [attr.aria-label]="'Open ' + name()" (click)="open()">Open</button>
-    @if (createdBy() === 'assistant') {
+    @if (createdBy() === creators.Assistant) {
       <button type="button" aria-label="Open session files" (click)="showFiles()">Files</button>
     }
     @if (downloadAllowed()) {
