@@ -50,6 +50,11 @@ checks the keys and the person's access before choosing facts. It records
 the revisions and checks access again before releasing the text once.
 This path runs inside Server without a network request to a tool.
 
+**An agent makes a Memory request.** Server can ask this package to read the
+history while the agent is waiting for its tool call to be signed. Only the
+matching call can use that work, and only once. Server checks access again
+when the signed request arrives.
+
 **An assistant reads a page.** A saved delivery preference may depend on
 a previous address. The reader checks both records, even if only the
 preference fits on the page. It leaves unavailable facts out of the proof.

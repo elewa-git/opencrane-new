@@ -31,10 +31,23 @@ Before `consume()` hands the block to Server, check current grants, the
 recorded turn and the selected revisions. Clear the text before calling
 the consumer. A lost reply cannot cause a second handover.
 
+## Preparing a tool request
+
+[Server](../../../apps/server/src/memory/mcp.ts) creates one `memoryPreparations`
+instance from `@opencrane/memory-recall/preparation`. Reserve one of 128 places
+before loading history. Limit the read to ten seconds. Discard unused entries
+after 30 seconds. A restart loses these entries.
+
+Remember, Correct and Forget can prepare their scope history. Recall also
+checks access before reading any fact text. Reserve room for the envelope
+and proof within the 16 KiB reply. A signed request consumes its entry before
+checking the expiry, the original turn, tool call, body digest and input
+generation. Server checks current rights again before it acts.
+
 ## Page preparation
 
 Call `recallReferences` from `@opencrane/memory-recall` with the same scope,
-snapshot and deadline used by [Server](../../../apps/server/src/memory/preparation.ts).
+snapshot and deadline used by [preparation](src/preparation.ts).
 The caller provides its database connection, stream reader and key directory.
 The function checks the derived scope id against the silo, kind and owner.
 

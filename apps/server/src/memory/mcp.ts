@@ -10,7 +10,7 @@ import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
 import { recallProof } from '@opencrane/memory-recall/proof';
-import { memoryPreparations } from './preparation.ts';
+import { memoryPreparations } from '@opencrane/memory-recall/preparation';
 import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from '@opencrane/memory-recall/delivery';
 import { logMemoryToolRefusal, measureMemoryOperation } from '@opencrane/memory/operations';

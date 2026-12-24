@@ -122,6 +122,12 @@ for initial permission checks and turn previews. Server supplies the current tur
 and deadline. [Initial delivery](../../../../libs/memory/recall/README.robot.md#initial-delivery)
 checks the keys and releases the text once.
 
+## Preparing a Memory request
+
+Use [Recall preparation](../../../../libs/memory/recall/README.robot.md#preparing-a-tool-request)
+for the read that precedes a signed call. Keep request verification and the
+current access check in the [Server handler](mcp.ts).
+
 ## Recall delivery checks
 
 Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#recording-delivery)

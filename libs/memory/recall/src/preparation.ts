@@ -1,5 +1,5 @@
 import { rememberPreparationMs } from '@opencrane/events/memory-recall';
-import { recallReferences } from '@opencrane/memory-recall';
+import { recallReferences } from './recall-references.ts';
 import { randomUUID } from 'node:crypto';
 import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
   type MemoryContext, type parseMemoryRequest }
@@ -7,10 +7,11 @@ import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
 import type { MemoryOptions } from '@opencrane/memory';
 
 import { listFacts } from '@opencrane/memory-history';
-import { readRecallContext } from '@opencrane/memory-recall/delivery';
-import { recallProofBytes } from '@opencrane/memory-recall/proof';
+import { readRecallContext } from './recall-delivery.ts';
+import { recallProofBytes } from './recall-proof.ts';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
+/** Tie the saved preparation to this turn, tool, scope and request body. */
 function binding(context: MemoryContext) {
   const { silo, requester, assistant, computer, generation, conversation, turn, thread,
     operation, scopes, bodyDigest, callId, requestId } = context;
@@ -58,13 +59,16 @@ async function load(options: MemoryOptions, context: MemoryContext,
   return { operation: 'recall' as const, evidence, access, snapshot, references, facts };
 }
 
+/** Read the history before the short access check on a signed change. */
 function readScope(options: MemoryOptions, scopeId: string) {
   return memoryHistory(options.store, `scope-${scopeId}`, options.silo, performance.now() + 10_000);
 }
 
+/** Keep prepared reads private to the Server process that accepted the request. */
 export function memoryPreparations(options: MemoryOptions, secret: string) {
   type Prepared = Awaited<ReturnType<typeof load>>;
   const pending = new Map<string, { binding: string; expires: number; loaded: Prepared | undefined }>();
+  /** Reserve a place before starting a read so simultaneous requests share the same limit. */
   async function prepare(context: MemoryContext, parsed: ReturnType<typeof parseMemoryRequest>) {
     if (context.preparing !== true || pending.size >= 128) throw new Error('Memory refused');
     const preparationMs = context.operation === 'remember' ? rememberPreparationMs : 10_000;
@@ -72,18 +76,22 @@ export function memoryPreparations(options: MemoryOptions, secret: string) {
     const entry = { binding: binding(context), expires: Date.now() + 30_000,
       loaded: undefined as Prepared | undefined };
     pending.set(preparationId, entry);
+    /** Discard a preparation when its signed request never arrives. */
     function expire() {
       pending.delete(preparationId);
     }
     const expiry = setTimeout(expire, 30_000);
     expiry.unref();
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    /** Limit the time spent on this read independently of the time allowed for delivery. */
     function expired(_resolve: (value: never) => void, reject: (reason: Error) => void) {
+      /** Leave the caller with no result if the read takes too long. */
       function refuse() {
         reject(new Error('Memory preparation expired'));
       }
       timeout = setTimeout(refuse, preparationMs);
     }
+    /** Keep the timed read and its refusal inside the same measurement. */
     async function loadOnce() {
       const loading = load(options, context, parsed, secret);
       const expiryFailure = new Promise<never>(expired);
@@ -99,6 +107,7 @@ export function memoryPreparations(options: MemoryOptions, secret: string) {
       clearTimeout(timeout);
     }
   }
+  /** Remove the entry before validation so a failed or repeated request cannot reuse it. */
   function consume(context: MemoryContext) {
     const id = context.preparationId ?? '';
     const entry = pending.get(id);

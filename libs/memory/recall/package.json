@@ -13,7 +13,8 @@
     "./delivery": "./src/recall-delivery.ts",
     "./initial-access": "./src/initial/access.ts",
     "./preview": "./src/initial/preview.ts",
-    "./initial-delivery": "./src/initial/delivery.ts"
+    "./initial-delivery": "./src/initial/delivery.ts",
+    "./preparation": "./src/preparation.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"
