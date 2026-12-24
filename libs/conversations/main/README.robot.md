@@ -111,6 +111,9 @@ command. The [plan validator](../../protocol/main/src/chat.ts) checks its format
 
 `chatCommand` also checks submissions from workers. Only the validated conversation
 mode or execution mode can reach the write and retry checks.
+The original and retried commands return the saved sequence on confirmation.
+[Event Store receipts](../../event-store/receipts/README.robot.md) distinguish a
+save from a conflict, rejection or unavailable result.
 
 ## Sessions and history
 

@@ -5,6 +5,7 @@ import { chatGptPlanOfferIdSchema } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';
+import { AppendStatus } from '@opencrane/event-store-receipts';
 import { z } from 'zod';
 import { readEventAt,
   type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
@@ -275,7 +276,8 @@ function stoppedTurnId(input: Input) {
 async function saveChatCommand(
   store: Store, context: Context,
   input: Input, fresh?: (operation: 'retry' | 'append') => Promise<number>,
-) {
+): Promise<AppendResult>
+{
   const subject = `conversation-${input.conversationId}`;
   const requestedTurn = stoppedTurnId(input);
   const facts = await readChatCommandFacts(store, context.silo, input.conversationId,
@@ -285,7 +287,7 @@ async function saveChatCommand(
     if (!previous) throw new Error('Saved command unavailable');
     verifyRetry(previous, input, context);
     await fresh?.('retry');
-    return { status: 'appended' as const, sequence: previous.sequence };
+    return { status: AppendStatus.Appended, sequence: previous.sequence };
   }
   const closed = await participationClosed(store, context.silo, input.conversationId);
   if (closed) throw new ChatConflict('Conversation state conflict');
@@ -311,17 +313,18 @@ async function saveChatCommand(
     event, ...(deadline === undefined ? {} : { deadline }) };
   const result = await store.append(command);
   reportUnavailableAppend(result);
-  if (result.status !== 'appended') return result;
+  if (result.status !== AppendStatus.Appended)
+    return result;
   // Verify the saved payload because the adapter may have found a concurrent retry.
   const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
   if (!saved) throw new Error('Append outcome unavailable');
   verifyRetry(saved, input, context);
-  return { status: 'appended' as const, sequence: saved.sequence };
+  return { status: AppendStatus.Appended, sequence: saved.sequence };
 }
 
 /** Log the reason the store could not confirm a save. */
 function reportUnavailableAppend(result: AppendResult) {
-  if (result.status !== 'unavailable') {
+  if (result.status !== AppendStatus.Unavailable) {
     return;
   }
   logger.error({ err: result.cause, operation: 'chat.command_append' },
