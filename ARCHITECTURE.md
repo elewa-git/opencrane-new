@@ -540,8 +540,16 @@ libs/budgets/pages/src/
   budget-page.types.ts
   budget-read.ts
 libs/budgets/replay/src/
+  snapshot.ts
   state.ts
+  state.types.ts
+  totals.ts
+libs/budgets/reservations/src/
+  dispatch.ts
+  dispatch.types.ts
   reservation.ts
+libs/budgets/writer/src/
+  budget-writer.ts
 libs/models/pricing/src/
   pricing.ts
 libs/models/main/src/
@@ -557,7 +565,6 @@ libs/models/main/src/
   budgets/
     actor.ts
     budget-config.ts
-    budget-writer.ts
     accounting/
     settlement/
 ```
@@ -579,7 +586,9 @@ libs/models/main/src/
 | `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the [default payer migration](libs/budgets/ceilings/src/budget-migration.ts) in Budgets. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
-for the silo. [Spending limits](libs/budgets/ceilings/README.md) checks a retry
+for the silo. [Write recovery](libs/budgets/writer/README.md) checks whether an
+interrupted append succeeded before the actor can reserve or release more money.
+[Spending limits](libs/budgets/ceilings/README.md) checks a retry
 against the original receipt. The [spending choice reader](libs/budgets/choices/README.md)
 checks the payer or assistant before a limit is saved. The [budget page reader](libs/budgets/pages/README.md)
 reads the projected state and can apply newer events. [Model pricing](libs/models/pricing/src/pricing.ts) supplies

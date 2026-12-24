@@ -1,0 +1,25 @@
+# Budget writes and recovery
+
+## Construction
+
+Import `BudgetWriter` from `@opencrane/budgets-writer`. Supply an event store,
+silo id and a synchronous callback that applies a confirmed row. The caller
+owns the lease and serialises commands. Only the service starts the process.
+
+## Recovery
+
+- `ready` allows the next request. `recovering` retains the original event,
+  expected sequence and publication evidence until its outcome is known.
+- A read with no later events cannot rule out a delayed publication.
+  Keep blocking new decisions until recovery resolves the pending command.
+- `ownership-lost` prevents further writes. See the
+  [actor recovery rules](../../models/main/src/budgets/README.robot.md#budget-writer-recovery)
+  for the exception that permits enabling managed calls.
+- Keep the original access callback on a retry. `accessDeadline` caps the
+  check at two seconds and preserves an earlier deadline.
+
+## Verification
+
+[Recovery tests](../../models/main/test/budget-recovery.test.ts) exercise
+ambiguous replies. [Access clock tests](../../models/main/test/access-clock.test.ts)
+check time limits across admission and publication.

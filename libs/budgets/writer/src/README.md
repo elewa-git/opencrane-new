@@ -1,0 +1,24 @@
+# Saving a spending decision
+
+A writer tracks one silo and the last budget event applied by its caller.
+
+## What it is responsible for
+
+Check a conditional append and recover an interrupted write without
+charging a second time. The caller supplies the decision and the lease.
+
+## Main files
+
+[budget-writer.ts](budget-writer.ts) keeps pending writes, checks their
+outcomes and limits the time available to repeat an access check.
+
+## How it connects
+
+The [event store](../../../event-store/main/README.md) supplies saved
+events. The [budget actor](../../../models/main/src/budgets/actor.ts)
+applies them to spending limits, holds and charges.
+
+## How to run or test it
+
+Follow the [writer test instructions](../README.md#how-to-run-or-test-it)
+for recovery and deadline checks.

@@ -1,7 +1,7 @@
 import { matchesObservation, observedPayload, reconcileCharge } from './settlement/settlement-amount.ts';
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
-  type DispatchQueueDeadline } from './budget-writer.ts';
+  type DispatchQueueDeadline } from '@opencrane/budgets-writer';
 import { prepareCeilingChange, readQueuedCeilingReceipt } from '@opencrane/budgets-ceilings';
 import { CeilingReceiptRecovery } from '@opencrane/budgets-ceilings/recovery';
 import { randomUUID } from 'node:crypto';

@@ -4,7 +4,7 @@ import { isEventStoreUnavailable, readEventAt, type StoredEvent } from '@opencra
 import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/roots';
 import { conversationCreatedDataSchema, type RoutineState } from '@opencrane/events';
 import type { BudgetActor } from './budgets/actor.ts';
-import { withinBudgetDeadline } from './budgets/budget-writer.ts';
+import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 import { data } from '@opencrane/events/envelope';
 
 type Identity = { requester: string; assistant: string; computer: string; generation: number;

@@ -13,7 +13,7 @@ import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events/envelope';
-import { withinBudgetDeadline } from './budgets/budget-writer.ts';
+import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 
 type Root = BudgetState['roots'][number];
 export type RootStopReason = 'requester_stop' | 'turn_ended' | 'access_revoked' | 'routine_stop';

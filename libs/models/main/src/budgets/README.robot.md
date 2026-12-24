@@ -916,7 +916,7 @@ Refuse a conflicting append so a newer change cannot be overwritten.
 
 ## Budget writer recovery
 
-`budget-writer.ts` retains the exact pending event, expected position and publication
+[BudgetWriter](../../../../budgets/writer/src/budget-writer.ts) retains the exact pending event, expected position and publication
 evidence before calling `store.append`. It tracks ready, recovering and ownership-lost
 states. Recovery reads after the last successfully applied position and recognises its
 own pending command before checking for another writer. Only managed-provider switch-on

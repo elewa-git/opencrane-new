@@ -6,7 +6,7 @@ import { authorityFence } from '@opencrane/authz';
 import { payingGroupAuthority } from '@opencrane/people';
 import { BudgetActor } from '../src/budgets/actor.ts';
 import { priceTableId } from '@opencrane/models-pricing';
-import { accessDeadline } from '../src/budgets/budget-writer.ts';
+import { accessDeadline } from '@opencrane/budgets-writer';
 
 let nats: Awaited<ReturnType<typeof natsFixture>> | undefined;
 async function close() {
