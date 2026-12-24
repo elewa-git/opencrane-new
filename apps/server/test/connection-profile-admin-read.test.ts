@@ -302,8 +302,8 @@ async function rejectsInvalidHistory(kind: string) {
         continue;
       }
       const event = structuredClone(row.event);
-      const data: Record<string, unknown> = { ...fixture.data };
-      const activation: Record<string, unknown> = { ...fixture.data.activation };
+      const data: Record<string, EventPayload[string]> = { ...fixture.data };
+      const activation: Record<string, EventPayload[string]> = { ...fixture.data.activation };
       data['activation'] = activation;
       if (['userId', 'serverId', 'profile'].includes(kind)) {
         data[kind] = 'foreign';

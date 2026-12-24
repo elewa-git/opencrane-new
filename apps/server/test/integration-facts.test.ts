@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import https from 'node:https';
 import { encodeSession } from '@opencrane/auth';
@@ -33,7 +34,7 @@ function writeLog(line: string) {
 }
 const logDestination = { write: writeLog };
 
-async function append(stream: string, type: string, data: unknown, silo = 'acme', apply = true) {
+async function append(stream: string, type: string, data: EventPayload, silo = 'acme', apply = true) {
   const record = { ...event(`facts-${++counter}`, stream, type), silo, data,
     time: new Date().toISOString(), principal: { kind: 'human' as const, id: 'owner' } };
   const expectedSequence = await nats.store.head(stream);

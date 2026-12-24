@@ -1,3 +1,4 @@
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
@@ -305,7 +306,7 @@ async function legacyAndFailure(kind: string) {
   async function* legacy(subject: string, from?: number, deadline?: number) {
     for await (const row of originalRead(subject, from, deadline)) {
       if (subject === fixture.subject) {
-        let data: unknown = { userId: 'alice', serverId: fixture.serverId,
+        let data: EventPayload = { userId: 'alice', serverId: fixture.serverId,
           profile: fixture.profileId, secretRef: `secret:${privateCanary}` };
         if (kind === 'invalid') {
           data = { ...fixture.data, activation: { ...fixture.data.activation, uid: '' } };
