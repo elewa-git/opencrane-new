@@ -6,7 +6,8 @@
   "description": "Check the saved attempts and retry decision for one original tool call.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/original-call.ts"
+    ".": "./src/original-call.ts",
+    "./types": "./src/original-call.types.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

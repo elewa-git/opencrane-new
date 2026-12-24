@@ -10,6 +10,7 @@ Reject private payloads in the outer reply and in each attempt.
 ## Main files
 
 [Call status](original-call.ts) checks the permitted fields and retry result.
+[Reply type](original-call.types.ts) derives the public fields for the approval reader.
 
 ## How it connects
 

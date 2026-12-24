@@ -26,6 +26,3 @@ export const originalCallStatusSchema = z.strictObject({
   attempts: z.array(attempt),
   retry: z.enum(['eligible', 'unknown', 'ended']),
 });
-
-/** Describe the status of the original request and its saved attempts. */
-export type OriginalCallStatus = z.infer<typeof originalCallStatusSchema>;

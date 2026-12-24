@@ -1,6 +1,7 @@
 # Participant status for an original call
 
 Import the check from `@opencrane/protocol-tools-call-status`.
+Import `OriginalCallStatus` from `@opencrane/protocol-tools-call-status/types`.
 The [approval route](../../../../apps/server/src/chat/approvals.ts) checks access
 after loading the result. The [reader](../../../tools/approvals/README.robot.md)
 owns the decision about a retry.
