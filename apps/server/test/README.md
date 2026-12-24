@@ -21,6 +21,8 @@ progress. Other cases exercise the server's connection to a computer.
 - [File delivery](file-delivery.test.ts) checks the order of file blocks,
   receipts and cleanup after a timeout, disconnection or write failure.
 - [auth-flow.test.ts](auth-flow.test.ts) follows sign-in.
+- [Permission routes](permission-routes.test.ts) check the session and request size
+  limits for model access, tool access and network destinations in a separate Fastify instance.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](chat-http.test.ts) checks conversation requests.
 - [Saved messages](chat-message-facts.test.ts) check the session default and malformed fields.
