@@ -7,7 +7,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { PaperSurface } from '../../../elements/paper';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { NavigationMenuComponent } from '../../../elements/dialogs/navigation-menu.component';
-import { CloseReviewDialogComponent } from '../elements/close-review-dialog.component';
+import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { exceedsDirectRecipientLimit } from '../../../../../state/conversations/recipient-picker.store';
 import { RecipientPickerComponent } from '../recipients/recipient-picker.component';
 import { ConnectionState, WebSocketService } from '../../../../../state/connection/websocket.service';

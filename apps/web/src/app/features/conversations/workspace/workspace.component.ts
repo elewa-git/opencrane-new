@@ -52,7 +52,7 @@ import { ChatComposerComponent, composerReason } from '../elements/chat-composer
 import { ChatSetupComponent } from '../../../elements/chat-setup.component';
 import { DraftWelcomeComponent } from './draft-welcome.component';
 import { CloseReview } from '../../../../../state/conversations/close-review.store';
-import { CloseReviewDialogComponent } from '../elements/close-review-dialog.component';
+import { CloseReviewDialogComponent } from '../elements/close/close-review-dialog.component';
 import { FileDrop } from '../../files/file-drop.directive';
 import { WebSocketService } from '../../../../../state/connection/websocket.service';
 import { FoldLoaderComponent } from '../../../elements/status/fold-loader.component';

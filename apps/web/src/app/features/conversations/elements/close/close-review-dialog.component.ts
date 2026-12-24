@@ -1,8 +1,11 @@
+/** @file Ask for confirmation before permanently closing the selected conversation. */
+
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
-import { CloseDialog, type CloseReview } from '../../../../../state/conversations/close-review.store';
+import { ModalSheetComponent } from '../../../../elements/dialogs/modal-sheet.component';
+import { CloseDialog, type CloseReview } from '../../../../../../state/conversations/close-review.store';
 
+/** Keep the confirmation tied to the conversation that opened the dialog. */
 @Component({
   selector: 'oc-close-review-dialog',
   imports: [ModalSheetComponent],
@@ -12,9 +15,13 @@ import { CloseDialog, type CloseReview } from '../../../../../state/conversation
 })
 export class CloseReviewDialogComponent
 {
+  /** Identify the conversation currently under review. */
   readonly row = input<ChatConversation | undefined>();
+  /** Disable another close after the conversation has ended. */
   readonly closed = input(false);
+  /** Display the name the member used to recognise the conversation. */
   readonly title = input('');
+  /** Delegate confirmation and lost reply checks to the conversation store. */
   readonly review = input.required<CloseReview>();
 
   /** Keep each opening tied to the row and review currently on screen. */
