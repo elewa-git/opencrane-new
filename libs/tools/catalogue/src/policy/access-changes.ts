@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { legacyMemberRole, type EventEnvelope } from '@opencrane/events';
+import { legacyMemberRole } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';

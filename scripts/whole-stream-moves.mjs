@@ -417,7 +417,8 @@ const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
+import { companyOptInSetDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';`;
 const optInId = "import { recordIdSchema as id } from '@opencrane/events/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
@@ -425,7 +426,8 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 ${optInId}
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
@@ -594,8 +596,9 @@ const scannerImport =
 const eventStoreType = "import type { EventStore } from '@opencrane/event-store';";
 const imageImports = [
   "import { isDeepStrictEqual } from 'node:util';",
-  'import { getEventDefinition, hostedImageCheckRequestedSchema,',
-  "  type EventEnvelope } from '@opencrane/events';",
+  "import { getEventDefinition } from '@opencrane/events/event-lookup';",
+  "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
+  "import type { EventEnvelope } from '@opencrane/events/envelope';",
   eventStoreType,
   scannerImport,
   "import { readHostedImageScanAttempt } from '../index.ts';",
