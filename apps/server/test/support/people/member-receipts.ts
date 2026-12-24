@@ -1,3 +1,5 @@
+/** @file Count admission receipt reads and fail any second attempt for the selected event. */
+
 import { vi } from 'vitest';
 import type { memberAuthorisation } from '@opencrane/authz';
 

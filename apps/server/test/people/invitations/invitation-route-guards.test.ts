@@ -8,7 +8,7 @@ import { MemberRefusal, MemberReply } from '../wire/membership.ts';
 import { registerInvitations } from '../../../src/members/invitations/invitation-routes.ts';
 import { registerInvitationEmail } from '../../../src/members/invitations/invitation-email.ts';
 import { testAuthConfig } from '../../support/test-auth-config.ts';
-import { firstInvitation, invitationOptions } from '../../support/first-owner.ts';
+import { firstInvitation, invitationOptions } from '../../support/people/first-owner.ts';
 
 function routeMockFunctions()
 {

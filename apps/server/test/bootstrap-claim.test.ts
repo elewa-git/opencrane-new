@@ -22,7 +22,7 @@ import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, members, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
-import { firstInvitation as invitation } from './support/first-owner.ts';
+import { firstInvitation as invitation } from './support/people/first-owner.ts';
 
 vi.mock('node:crypto', { spy: true });
 

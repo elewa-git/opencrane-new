@@ -15,7 +15,7 @@ import { connectMemberFeed, groups, members, pgDb } from '@opencrane/projections
 import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 
 import { buildServer } from '../../../../src/server.ts';
-import { failOnRepeatedReceiptRead } from '../../../support/member-receipts.ts';
+import { failOnRepeatedReceiptRead } from '../../../support/people/member-receipts.ts';
 import { MemberRecord, MemberReply } from '../../wire/membership.ts';
 import {
   session,

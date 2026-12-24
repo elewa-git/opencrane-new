@@ -1,3 +1,5 @@
+/** @file Prepare an authorised removal so a test can revoke access during an active session. */
+
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';

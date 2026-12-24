@@ -33,7 +33,7 @@ import { ownConversation, fileCommand } from '@opencrane/files-submission/comman
 import { viewAccess, ViewAccessRefused } from '@opencrane/computers-viewing/access';
 import { chatCommand } from '@opencrane/conversations/commands';
 import { completeChatWelcome } from './support/completed-welcome.ts';
-import { reviewedRemoval } from './support/reviewed-removal.ts';
+import { reviewedRemoval } from './support/people/reviewed-removal.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { requireLegacyClosesProjected } from '@opencrane/conversations/participation';
 import { conversationParticipationReader } from '@opencrane/conversations/access';

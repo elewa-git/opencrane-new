@@ -31,7 +31,7 @@ vi.mock('node:timers/promises', timersModule);
 import { invitationActor } from '@opencrane/people/invitation-access';
 
 import { claimTime, claimIdentity, ownerClaim, ownershipSeed, invitationOptions }
-  from '../../support/first-owner.ts';
+  from '../../support/people/first-owner.ts';
 const loggerOptions = { level: 'silent' as const };
 const logger = createLogger('invitation-access-test', loggerOptions);
 let nats: Awaited<ReturnType<typeof natsFixture>>;

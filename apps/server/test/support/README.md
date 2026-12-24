@@ -28,7 +28,7 @@ conditions, keeping each expected result with its scenario.
 - [routine-event.ts](routine-event.ts) builds test events, including a spending stop for a routine.
 - [routine-spending.ts](routine-spending.ts) sets a limit during a routine or reaches it with reported usage.
 - [spending-journey.ts](spending-journey.ts) checks that an admin can correct a rejected payment group without losing the draft limit.
-- [first-owner.ts](first-owner.ts) prepares an installation's first owner.
+- [People](people/README.md) prepares the first owner, admission receipts and reviewed removals.
 - [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
 - [test-auth-config.ts](test-auth-config.ts) supplies sign-in settings.
 - [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.

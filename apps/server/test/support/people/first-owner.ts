@@ -1,3 +1,5 @@
+/** @file Seed the first owner and invite a guest before the member projection catches up. */
+
 import type { Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { event } from '@opencrane/event-store/testing';
