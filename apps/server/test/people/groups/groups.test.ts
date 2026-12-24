@@ -1,3 +1,8 @@
+import type {
+  createGroupCommandSchema, addMemberCommandSchema, removeMemberCommandSchema,
+} from '@opencrane/protocol-people-groups';
+import type { invitationEmailInputSchema } from '@opencrane/protocol-people-members';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { deriveAdmission } from '@opencrane/people';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
@@ -20,7 +25,21 @@ let app: ReturnType<typeof buildServer>;
 let auth: ReturnType<typeof memberAuthorisation>;
 let runner: ProjectionRunner;
 let count = 0;
-export interface FixtureAppendOptions {
+// The negative examples deliberately supply a parent or an action on creation.
+type CreateGroupExample = ReturnType<typeof createGroupCommandSchema.parse> & {
+  parentId?: string;
+  action?: ReturnType<typeof removeMemberCommandSchema.parse>['action'];
+};
+
+type GroupMembership = ReturnType<typeof addMemberCommandSchema.parse> |
+  ReturnType<typeof removeMemberCommandSchema.parse>;
+
+// A caller must not override the group on the route or assign an invitation id.
+type MembershipExample = Pick<GroupMembership, 'action' | 'memberId' | 'commandId'> & { groupId?: string };
+type InvitationAddress = ReturnType<typeof invitationEmailInputSchema.parse> & { memberId?: string; extra?: string };
+
+interface FixtureAppendOptions
+{
   subject: string;
   type: string;
   data: EventPayload;
@@ -40,7 +59,7 @@ async function appendAndAuthorise(
   }
   return record;
 }
-function request(method: 'GET' | 'POST', url = '/api/groups', payload?: unknown, sub = 'idp-owner', orgId = 'org-acme') {
+function request(method: 'GET' | 'POST', url = '/api/groups', payload?: CreateGroupExample | MembershipExample, sub = 'idp-owner', orgId = 'org-acme') {
   return app.inject({ method, url, ...(payload ? { payload: JSON.stringify(payload) } : {}), headers: {
     origin: 'https://app.example.test', 'content-type': 'application/json',
     cookie: `${config.cookieName}=${encodeSession(config, { sub, orgId, roles: [], authTime: 1790856000, exp: 2000000000 })}`,
@@ -137,7 +156,7 @@ const rebuildsRemovedMembership = async () => {
   expect((await request('GET', '/api/groups/support')).json()).toEqual(before);
 };
 it('rebuilds the same group view and OpenFGA membership after removal', rebuildsRemovedMembership);
-const refusesInvalidGroupCommand = async (_name: string, sub: string, orgId: string, input: unknown, code: number) => {
+const refusesInvalidGroupCommand = async (_name: string, sub: string, orgId: string, input: CreateGroupExample, code: number) => {
   const before = await nats.store.head();
   expect((await request('POST', '/api/groups', input, sub, orgId)).statusCode).toBe(code);
   expect(await nats.store.head()).toBe(before);
@@ -182,7 +201,7 @@ const serialisesGroupCommands = async (same: boolean) => {
   async function* readTogether(...args: Parameters<typeof original>) {
     const [subject, from, deadline] = args;
     if (subject !== `team-${groupId}` || reads >= 2) { yield* original(subject, from, deadline); return; }
-    const rows = [];
+    const rows: StoredEvent[] = [];
     for await (const row of original(subject, from, deadline)) rows.push(row);
     if (++reads === 2) release();
     await barrier;
@@ -190,7 +209,7 @@ const serialisesGroupCommands = async (same: boolean) => {
   }
   const spy = vi.spyOn(nats.store, 'readStream').mockImplementation(readTogether);
   const commands = [{ action: 'add', commandId: `add-${groupId}`, memberId: 'owner' },
-    { action: same ? 'add' : 'remove', commandId: same ? `add-${groupId}` : `remove-${groupId}`, memberId: 'owner' }];
+    { action: same ? 'add' : 'remove', commandId: same ? `add-${groupId}` : `remove-${groupId}`, memberId: 'owner' }] as const;
   try {
     function sendCommand(body: (typeof commands)[number]) {
       return request('POST', `/api/groups/${groupId}`, body);
@@ -203,7 +222,7 @@ const serialisesGroupCommands = async (same: boolean) => {
     const codes = responses.map(responseCode);
     codes.sort();
     expect(codes).toEqual(same ? [200, 200] : [200, 409]);
-    const rows = []; for await (const row of original(`team-${groupId}`)) rows.push(row);
+    const rows: StoredEvent[] = []; for await (const row of original(`team-${groupId}`)) rows.push(row);
     expect(rows).toHaveLength(2);
     if (!same) {
       function isConflict(response: (typeof responses)[number]) {
@@ -305,7 +324,7 @@ function appendIdentity(memberId: string, type: string, data: EventPayload, appl
 }
 
 function checkEmail(sub = 'idp-identity-owner', orgId = 'org-acme', origin = 'https://app.example.test',
-  payload: unknown = { email: 'invitee@example.test' }) {
+  payload: InvitationAddress = { email: 'invitee@example.test' }) {
   const cookie = encodeSession(config, { sub, orgId, roles: ['admin'],
     authTime: 1790856000, exp: 2000000000 });
   return app.inject({ method: 'POST', url: '/api/invitations/identity',
