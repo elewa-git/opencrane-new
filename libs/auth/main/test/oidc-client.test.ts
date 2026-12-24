@@ -38,9 +38,20 @@ async function signIn(config: AuthConfig) {
 
 type LoginAttempt = ReturnType<typeof signIn> | ReturnType<typeof completeLogin>;
 
-async function expectLoginRejected(attempt: LoginAttempt, message: string) {
-  const error = await attempt.then(() => undefined, (err: unknown) => err);
-  assert(error instanceof OidcLoginError);
+async function rejectedLogin(attempt: LoginAttempt): Promise<OidcLoginError>
+{
+  try {
+    await attempt;
+  } catch (error) {
+    assert(error instanceof OidcLoginError);
+    return error;
+  }
+  assert.fail('The provider accepted a login that should have been rejected.');
+}
+
+async function expectLoginRejected(attempt: LoginAttempt, message: string)
+{
+  const error = await rejectedLogin(attempt);
   expect(error.message).toContain(message);
 }
 
@@ -123,9 +134,8 @@ describe('completeLogin: sign-in pinned to the silo organisation', () => {
     const config = await productionSetup('org-2'); // the mock person belongs to org-1
     const { flow, callback } = await startAndReturn(config);
 
-    const error = await completeLogin(config, callback, flow).then(() => undefined, (err: unknown) => err);
-
-    assert(error instanceof OidcLoginError);
+    const attempt = completeLogin(config, callback, flow);
+    const error = await rejectedLogin(attempt);
     // The reason never names either organisation, so it is safe to show or log.
     expect(error.message).toBe('this account belongs to a different organisation');
     expect(error.cause).toBeUndefined();
