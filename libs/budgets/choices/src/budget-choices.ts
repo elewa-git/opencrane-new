@@ -114,8 +114,9 @@ async function buildRows(
   const rows: Page['rows'] = [];
   try {
     for (const candidate of candidates) {
-      const resource = await readBudgetResource(options.store, options.silo,
-        kind, candidate.id, deadline);
+      const positions = new Map<string, number>();
+      const lookup = { store: options.store, silo: options.silo, deadline, positions };
+      const resource = await readBudgetResource(lookup, kind, candidate.id);
       if (!resource)
         continue;
       const cap = capFor(caps, kind, candidate.id);

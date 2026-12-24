@@ -2,8 +2,25 @@
 
 import type { z } from 'zod';
 
+import type { EventStore } from '@opencrane/event-store';
 import type { assistantCreatedDataSchema } from '@opencrane/events';
 import type { teamCreatedDataSchema } from '@opencrane/events-people-membership';
+import type { budgetChoicesQuerySchema } from '@opencrane/protocol-models-budgets';
+
+/** Limit the editor to the payer and assistant kinds accepted by the query contract. */
+export type ChoiceKind = z.infer<typeof budgetChoicesQuerySchema>['kind'];
+
+/** Carry the same time limit and observed positions across every stream needed by a choice. */
+export type ResourceLookup = {
+  /** Read the saved facts and the latest position from the same event store. */
+  store: EventStore;
+  /** Refuse a stream containing a change from another installation. */
+  silo: string;
+  /** Finish all reads before this point on the caller's monotonic clock. */
+  deadline: number;
+  /** Record the positions the caller must check before saving a change. */
+  positions: Map<string, number>;
+};
 
 /** Carry the resource's creation and later changes through one stream summary. */
 export type ResourceFacts = {

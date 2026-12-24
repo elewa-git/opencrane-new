@@ -497,11 +497,6 @@
       "count": 1
     }
   },
-  "libs/budgets/choices/src/budget-resource.ts": {
-    "max-params": {
-      "count": 2
-    }
-  },
   "libs/models/main/src/budgets/budget-turn.ts": {
     "max-params": {
       "count": 1

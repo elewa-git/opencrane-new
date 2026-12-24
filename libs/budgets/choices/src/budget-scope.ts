@@ -13,6 +13,7 @@ import { BudgetChoiceRefusal } from '@opencrane/protocol-models-budgets/choices'
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
 
 import { readBudgetResource } from './budget-resource.ts';
+import type { ChoiceKind } from './budget-resource.types.ts';
 
 const installationDefaultPayer = 'installation-default';
 const spendingChoiceUnavailable = 'Spending choice unavailable';
@@ -59,10 +60,11 @@ export async function budgetScope(store: EventStore, silo: string, raw: Unverifi
   const command = budgetCommandSchema.parse(raw);
   const deadline = performance.now() + payerHistoryTimeoutMs;
   const positions = new Map<string, number>();
+  const lookup = { store, silo, deadline, positions };
   /** Require the selected assistant or group to exist in the same silo. */
-  async function checkResource(kind: Parameters<typeof readBudgetResource>[2], id: string)
+  async function checkResource(kind: ChoiceKind, id: string)
   {
-    const choice = await readBudgetResource(store, silo, kind, id, deadline, positions);
+    const choice = await readBudgetResource(lookup, kind, id);
     if (!choice)
       throw new MemberAccessRefused(spendingChoiceUnavailable);
   }

@@ -1,12 +1,14 @@
 /** @file Check that a selected payer or assistant can still receive a spending limit. */
 
 import { readStreamSummary, wireSubject, WrongSiloError,
-  type EventStore, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
+  type StoredEvent, type SummaryKind } from '@opencrane/event-store';
 import { assistantCreatedDataSchema, assistantSettingsChangedDataSchema } from '@opencrane/events';
 import { teamCreatedDataSchema } from '@opencrane/events-people-membership';
 import { MemberAccessRefused } from '@opencrane/people';
 
-import type { ResourceChoice, ResourceFacts } from './budget-resource.types.ts';
+import type {
+  ChoiceKind, ResourceChoice, ResourceFacts, ResourceLookup,
+} from './budget-resource.types.ts';
 
 /**
  * Start each spending choice with no recorded owner or identity until its creation event arrives.
@@ -52,8 +54,9 @@ function resourceSize(facts: ResourceFacts) {
 }
 
 /** Read one spending choice and remember its log position so later checks can detect a change. */
-async function readResource(store: EventStore, silo: string, category: string, id: string,
-  deadline: number, positions: Map<string, number>) {
+async function readResource(lookup: ResourceLookup, category: string, id: string)
+{
+  const { store, silo, deadline, positions } = lookup;
   const subject = `${category}-${id}`;
   wireSubject(subject);
   /** Bind each update to the category and identifier requested by this lookup. */
@@ -91,21 +94,21 @@ async function readResource(store: EventStore, silo: string, category: string, i
  * Offer known paying groups and active shared assistants whose owner still exists and whose
  * computer has not retired.
  */
-export async function readBudgetResource(store: EventStore, silo: string,
-  kind: 'paying_group' | 'assistant', id: string, deadline: number,
-  positions = new Map<string, number>()): Promise<ResourceChoice | undefined> {
+export async function readBudgetResource(
+  lookup: ResourceLookup, kind: ChoiceKind, id: string,
+): Promise<ResourceChoice | undefined>
+{
   if (kind === 'paying_group') {
-    const resource = await readResource(store, silo, 'team', id, deadline, positions);
+    const resource = await readResource(lookup, 'team', id);
     if (!resource.facts.group) return undefined;
     return { id, displayName: resource.facts.group.name, sequence: resource.sequence };
   }
-  const resource = await readResource(store, silo, 'assistant', id, deadline, positions);
+  const resource = await readResource(lookup, 'assistant', id);
   const { assistant, active, personal } = resource.facts;
   if (!assistant || personal || !active) return undefined;
-  const computer = await readResource(store, silo, 'computer', id, deadline, positions);
+  const computer = await readResource(lookup, 'computer', id);
   if (computer.facts.retired) return undefined;
-  const group = await readBudgetResource(store, silo, 'paying_group', assistant.ownerId,
-    deadline, positions);
+  const group = await readBudgetResource(lookup, 'paying_group', assistant.ownerId);
   if (!group) return undefined;
   return { id, displayName: assistant.name ?? id, sequence: resource.sequence };
 }

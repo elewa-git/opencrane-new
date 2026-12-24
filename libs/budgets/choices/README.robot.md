@@ -20,7 +20,9 @@ ends the read. Preserve a confirmed zero as a set limit.
 [Resource summaries](src/budget-resource.ts) retain up to 64 streams and
 2 MiB per resource kind. Check the group, assistant and computer as needed.
 Retirement remains effective even when a later lifecycle event exists.
-Keep the observed sequence of every stream used in a save.
+A [resource lookup](src/budget-resource.types.ts) shares the caller's silo,
+store, deadline and observed positions. Each row on a page gets its own map.
+Keep the positions for all choices in one save so no access check loses a stream.
 
 ## Saving a change
 
