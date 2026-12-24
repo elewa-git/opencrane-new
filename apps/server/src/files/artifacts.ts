@@ -8,6 +8,7 @@ import { fileCommand, ownConversation, verifySavedUpload } from '@opencrane/file
 import { FileRefusal } from '@opencrane/files';
 import { findPreviousUpload, uploadIdentity } from '@opencrane/files-submission/upload';
 import type { FileOptions } from '@opencrane/files-submission/options';
+import { withInspection } from './inspection/upload.ts';
 
 /** Resume only the files saved for this turn and this exact publication. */
 export async function publishArtifacts(context: ArtifactPublication, memberId: string,
@@ -35,7 +36,8 @@ export async function publishArtifacts(context: ArtifactPublication, memberId: s
       if (!file) throw new FileRefusal('id_reused');
       resultData = { path: `uploads/${conversationId}/${file.fileId}/${file.name}`, reason: undefined };
     } else {
-      resultData = await publishArtifact(files, readArtifact, memberId,
+      const submission = withInspection(files);
+      resultData = await publishArtifact(submission, readArtifact, memberId,
         conversationId, turnId, key, artifact, remaining);
     }
     const { path, reason } = resultData;

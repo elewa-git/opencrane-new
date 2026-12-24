@@ -14,7 +14,8 @@ import type { ChatOptions } from '../chat/routes.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { ownConversation } from '@opencrane/files-submission/commands';
-import { uploadFile, uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { uploadLimit as limit } from '@opencrane/files-submission/upload';
+import { uploadFile } from './inspection/upload.ts';
 import {
   FileRefusal,
   FileUnavailable,

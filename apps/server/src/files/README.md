@@ -64,6 +64,7 @@ reason the file could not be shared.
 | [Submission](../../../../libs/files/submission/src/upload.ts) | Checks retries, scans the bytes and saves a clean upload. |
 | [Storage](../../../../libs/files/storage/src/README.md) | Connects to file storage with short-lived credentials. |
 | [artifacts.ts](artifacts.ts) | Retrieves assistant files and records the list and each result in the chat. |
+| [Inspection](inspection/README.md) | Give uploads and assistant files the same document checks. |
 | [Delivery](delivery.ts) and [file messages](delivery.types.ts) | Send file bytes and check the computer's receipt. |
 
 ## How it connects

@@ -12,7 +12,7 @@ import { sharedCertificates } from '../../libs/event-store/main/test/certificate
 import { launchScanner } from '../../infra/clamav/launch.mjs';
 import { createScannerService } from '../../infra/clamav/service.mjs';
 import { scanFile } from '@opencrane/files';
-import { uploadFile } from '@opencrane/files-submission/upload';
+import { uploadFile } from '../../apps/server/src/files/inspection/upload.ts';
 
 const silos = ['silo-one', 'silo-two'];
 const cleanName = 'notes.txt';
