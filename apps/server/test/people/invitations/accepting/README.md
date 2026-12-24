@@ -13,7 +13,9 @@ an invitation has expired or access has changed.
 
 - [Acceptance setup](acceptance-server.ts) starts a fresh NATS store,
   prepares the inviter and sends requests signed by the test account.
-- [First reads](first-member-reads.test.ts) checks the HTTP replies and
+- [Acceptance inputs](acceptance.types.ts) take the command fields from
+  the join route and the invitation fields from the event catalogue.
+- [First reads](first-member-reads.test.ts) check the HTTP replies and
   which member records the Server reads to decide access.
 
 ## How it connects

@@ -15,6 +15,8 @@ The real permission checks and validators stay in their own libraries.
 
 ## How it connects
 
+The [invitation tests](../invitations/README.md) compare refusals, retries
+and the first directory reads against these values.
 The [group tests](../groups/README.md) read the saved membership.
 The [departure checks](../inventory/README.md) verify the result
 a reviewer sees when access changes during a request.

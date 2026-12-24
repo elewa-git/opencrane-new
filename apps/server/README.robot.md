@@ -2756,12 +2756,14 @@ Email invitations have no account binding until the join route accepts them.
 
 The [API contract](../../docs/api/members.md) defines member header/directory access and limits.
 `test/realtime.test.ts` covers real HTTP, privacy, paging, counts and delayed socket access.
-`test/people/invitations/member-joined.test.ts` reads immediately after invitation acceptance, while
-the member table or permissions are still catching up, and checks who can read each reply.
+`test/people/invitations/accepting/first-member-reads.test.ts` reads immediately
+after invitation acceptance, while the member table or permissions are still
+catching up, and checks who can read each reply.
 `test/people/invitations/invitations.test.ts` checks that a directory read after acceptance keeps the
 joined row and invitation permission if the event position for counts is unavailable.
-The same outage still requires a valid session, the matching organisation and silo,
-a known caller, a manager role and active membership in OpenFGA.
+`test/people/invitations/issuing/invitation-history.test.ts` checks that the same
+outage still requires a valid session, the matching organisation and silo, a known
+caller, a manager role and active membership in OpenFGA.
 
 The [invitation email API](../../docs/api/members.md#invitation-email) accepts an
 Admin's email input after checking the signed-in session, Origin, organisation,
@@ -3292,9 +3294,10 @@ Invitation status routes require the original human caller. The legacy route kee
 its receipt shape and returns 404 for another admin's command. Audit routes set
 `Cache-Control: no-store` before handling success, refusal and errors.
 
-`test/people/invitations/invitations.test.ts` covers permission denial and outages, unapplied access
-changes, removal during an audit read, reads without writes, refusal recovery
-limits, daily join refusal limits and safe HTTP history after replay.
+`test/people/invitations/issuing/invitation-history.test.ts` covers permission
+denial and outages, unapplied access changes, removal during an audit read,
+reads without writes, refusal recovery limits, daily join refusal limits and
+safe HTTP history after replay.
 `test/people/members/member-refusals.test.ts` checks refusal fields, invalid history, the
 10,000-record limit and real NATS read deadlines. Set `PG_TEST_URL` to a
 PostgreSQL service that allows disposable databases for the route tests.
