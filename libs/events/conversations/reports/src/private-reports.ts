@@ -1,7 +1,11 @@
 /** @file Describe what happened to a private reply when an agent exited or lost output. */
-import { ComputerReportType } from './computer-report-type.ts';
-import { agentOutputLostDataSchema, agentPrivateExitedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
+import {
+  agentOutputLostDataSchema,
+  agentPrivateExitedDataSchema,
+} from '@opencrane/events-conversations-turns/lifecycle';
 import { event } from '@opencrane/events-definitions';
+
+import { ComputerReportType } from './computer-report-type.ts';
 
 /** Register the two reports a Computer may send when a private turn ends or loses text. */
 export const privateReportEvents = [
