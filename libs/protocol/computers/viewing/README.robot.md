@@ -1,7 +1,7 @@
 # Viewing tickets and notices
 
 Import `@opencrane/protocol-computers-viewing` to check notices and
-admission replies. Read `viewLeaseMs` from
+admission replies. Read `viewLeaseMs` and `ViewLeaseStatus` from
 `@opencrane/protocol-computers-viewing/values`. Import `LeaseNotice` and
 `LiveViewAdmission` from `@opencrane/protocol-computers-viewing/types`.
 

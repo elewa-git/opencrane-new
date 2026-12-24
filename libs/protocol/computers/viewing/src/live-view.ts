@@ -1,7 +1,7 @@
 /** @file Keep the desktop viewer and Server on the same ticket and permission time limits. */
 import { z } from 'zod';
 
-import { viewLeaseMs } from './lease-values.ts';
+import { viewLeaseMs, ViewLeaseStatus } from './lease-values.ts';
 
 /** Only Server can issue a viewing ticket for the current conversation. */
 export const liveViewAdmissionSchema = z.object({
@@ -9,9 +9,9 @@ export const liveViewAdmissionSchema = z.object({
   sessionId: z.string().min(1),
 });
 
-const paused = z.strictObject({ lease: z.literal('paused') });
+const paused = z.strictObject({ lease: z.literal(ViewLeaseStatus.Paused) });
 const permitted = z.strictObject({
-  lease: z.literal('valid'),
+  lease: z.literal(ViewLeaseStatus.Valid),
   at: z.int().nonnegative(),
   until: z.int().positive(),
 });

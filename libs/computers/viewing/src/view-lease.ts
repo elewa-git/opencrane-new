@@ -1,5 +1,6 @@
+/** @file Keep desktop access current by checking the same computer throughout a viewing session. */
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
-import { viewLeaseMs } from '@opencrane/protocol-computers-viewing/values';
+import { viewLeaseMs, ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import { ViewCheckUnavailable, viewCheckMs } from './view-access.ts';
 
 // Count permission from the check's start, keeping delivery below the two-second revocation bound.
@@ -12,7 +13,9 @@ const RESUME_MARGIN_MS = 500;
 const NO_LEASE_LIMIT_MS = 10_000;
 const ADMISSION_RETRY_LIMIT_MS = 5000;
 
+/** Measure deadlines on one elapsed-time clock shared with the sender. */
 export interface LeaseClock {
+  /** Return elapsed milliseconds using the same origin for the whole session. */
   now(): number;
 }
 /** Measure elapsed time independently of changes to the wall clock. */
@@ -20,6 +23,7 @@ function now() {
   // Wall-clock corrections must never lengthen permission to deliver desktop bytes.
   return performance.now();
 }
+/** Use the process clock so changes to wall time cannot extend permission. */
 export const monotonicClock: LeaseClock = { now };
 
 /** Bound each permission check so a slow answer cannot keep a desktop visible. */
@@ -41,6 +45,7 @@ export function deadline<T>(work: Promise<T>): Promise<T> {
   return new Promise(wait);
 }
 
+/** Report that no access check completed within the admission window. */
 export class ViewAccessUnconfirmed extends Error {}
 
 /** Leave time for an unavailable permission service to recover. */
@@ -76,8 +81,21 @@ interface LeaseEvents {
   unconfirmed(): void;
 }
 
+/** Keep local start and stop decisions separate from the two states sent to Web. */
+const LeaseState = {
+  /** Wait for the first access check before showing any picture. */
+  Proving: 'proving',
+  ...ViewLeaseStatus,
+  /** Ignore further replies once the viewing session has closed. */
+  Stopped: 'stopped',
+} as const;
+
+/** Represent every local stage while retaining the wire values for permission changes. */
+type LeaseState = typeof LeaseState[keyof typeof LeaseState];
+
+/** Check access repeatedly and stop a late reply from extending expired permission. */
 export class ViewLease<Computer> {
-  private state: 'proving' | 'valid' | 'paused' | 'stopped' = 'proving';
+  private state: LeaseState = LeaseState.Proving;
   private validUntil = -Infinity;
   private outsideSince = 0;
   private origin = 0;
@@ -102,7 +120,8 @@ export class ViewLease<Computer> {
 
   /** Start checking immediately and schedule overlapping checks only while active. */
   start() {
-    if (this.state === 'stopped' || this.interval !== undefined) return;
+    if (this.state === LeaseState.Stopped || this.interval !== undefined)
+      return;
     this.origin = this.clock.now();
     this.outsideSince = this.origin;
     void this.watchAuthority();
@@ -113,8 +132,9 @@ export class ViewLease<Computer> {
 
   /** Check expiry before sending bytes even when a timer has been delayed. */
   allows(now = this.clock.now()): boolean {
-    if (this.state === 'valid' && now >= this.validUntil) this.lapse();
-    return this.state === 'valid';
+    if (this.state === LeaseState.Valid && now >= this.validUntil)
+      this.lapse();
+    return this.state === LeaseState.Valid;
   }
 
   /** Expose the local expiry time only while permission has a deadline. */
@@ -126,27 +146,30 @@ export class ViewLease<Computer> {
   /** Express the remaining lease relative to this session for the viewer. */
   notice(): LeaseNotice {
     const now = this.clock.now();
-    if (!this.allows(now)) return { lease: 'paused' };
+    if (!this.allows(now))
+      return { lease: ViewLeaseStatus.Paused };
     const at = Math.floor(now - this.origin);
     const until = Math.floor(this.validUntil - this.origin);
-    if (until - at < 1) return { lease: 'paused' };
-    return { lease: 'valid', at, until };
+    if (until - at < 1)
+      return { lease: ViewLeaseStatus.Paused };
+    return { lease: ViewLeaseStatus.Valid, at, until };
   }
 
   /** Prevent late checks or timers from reopening the session. */
   stop() {
-    this.state = 'stopped';
+    this.state = LeaseState.Stopped;
     clearInterval(this.interval);
     clearTimeout(this.lapseTimer);
   }
 
   /** Limit outstanding checks and end a long period without confirmation. */
   private tick() {
-    if (this.state === 'stopped') return;
+    if (this.state === LeaseState.Stopped)
+      return;
     const now = this.clock.now();
     this.allows(now);
     if (this.isStopped()) return;
-    if (this.state !== 'valid' && now - this.outsideSince >= NO_LEASE_LIMIT_MS) {
+    if (this.state !== LeaseState.Valid && now - this.outsideSince >= NO_LEASE_LIMIT_MS) {
       this.stop();
       this.events.unconfirmed();
       return;
@@ -170,7 +193,8 @@ export class ViewLease<Computer> {
 
   /** Reject a changed computer and prevent old replies from extending permission. */
   private acceptSuccess(startedAt: number, computer: Computer) {
-    if (this.state === 'stopped') return;
+    if (this.state === LeaseState.Stopped)
+      return;
     if (JSON.stringify(computer) !== JSON.stringify(this.expected)) {
       this.deny();
       return;
@@ -182,11 +206,11 @@ export class ViewLease<Computer> {
     this.allows(now);
     if (this.isStopped()) return;
     this.validUntil = Math.max(this.validUntil, startedAt + viewLeaseMs);
-    if (this.state === 'valid') {
+    if (this.state === LeaseState.Valid) {
       this.armLapseTimer();
       this.events.renewed();
     } else if (this.validUntil - now >= RESUME_MARGIN_MS) {
-      this.state = 'valid';
+      this.state = LeaseState.Valid;
       this.armLapseTimer();
       this.events.resumed();
     }
@@ -194,13 +218,14 @@ export class ViewLease<Computer> {
 
   /** End viewing on refusal and let an unavailable answer expire naturally. */
   private acceptFailure(error: unknown) {
-    if (this.state === 'stopped' || error instanceof ViewCheckUnavailable) return;
+    if (this.state === LeaseState.Stopped || error instanceof ViewCheckUnavailable)
+      return;
     this.deny();
   }
 
   /** Check for a stop triggered by a notification during this operation. */
   private isStopped() {
-    return this.state === 'stopped';
+    return this.state === LeaseState.Stopped;
   }
 
   /** Replace the previous timer with one for the latest confirmed expiry. */
@@ -214,12 +239,13 @@ export class ViewLease<Computer> {
   private checkLapse() {
     // Send-time checks also enforce this boundary when the timer cannot run promptly.
     this.allows();
-    if (this.state === 'valid') this.armLapseTimer();
+    if (this.state === LeaseState.Valid)
+      this.armLapseTimer();
   }
 
   /** Pause delivery until a fresh check leaves time to resume safely. */
   private lapse() {
-    this.state = 'paused';
+    this.state = LeaseState.Paused;
     this.outsideSince = this.validUntil;
     clearTimeout(this.lapseTimer);
     this.events.paused();

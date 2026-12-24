@@ -1,7 +1,9 @@
+/** @file Coordinate the desktop connection and the deadline for hiding a picture in Web. */
 import { signal, type Signal } from '@angular/core';
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
+import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import { LeaseChannel } from './lease-channel';
 import { ViewerState, type ViewerConstructor, type ViewerLoader } from './live-view.types';
 
@@ -27,10 +29,15 @@ export class LiveViewStore
   private readonly viewedAtValue = signal<string | undefined>(undefined);
   private readonly accessConfirmedValue = signal(false);
 
+  /** Tell the dialog whether it can show a picture or needs to explain a pause. */
   readonly state = this.stateValue.asReadonly();
+  /** Scale the desktop to fit the dialog when the member chooses that view. */
   readonly fit = this.fitValue.asReadonly();
+  /** Keep the viewing session alive only while its dialog is open. */
   readonly viewOpen = this.viewOpenValue.asReadonly();
+  /** Report when the current picture became visible, if viewing has started. */
   readonly viewedAt = this.viewedAtValue.asReadonly();
+  /** Allow the dialog to show the desktop only while its permission is current. */
   readonly accessConfirmed = this.accessConfirmedValue.asReadonly();
 
   private viewer: RFB | undefined;
@@ -232,7 +239,7 @@ export class LiveViewStore
     const channel = this.channel;
     if (!channel)
       return;
-    if (notice.lease === 'valid') {
+    if (notice.lease === ViewLeaseStatus.Valid) {
       this.serverPaused = false;
       this.accessConfirmedValue.set(true);
       this.armLeaseDeadline(channel.localDeadline(notice));

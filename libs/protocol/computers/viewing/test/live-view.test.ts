@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { ViewLeaseStatus } from '../src/lease-values.ts';
 import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/live-view.ts';
 
 /** A ticket must be usable with the viewing session issued by Server. */
@@ -47,3 +48,15 @@ function _rejectUnsafeNotices()
 it('checks the viewing ticket and session', _requireAdmission);
 it('accepts a pause or one to 1500 milliseconds of access', _checkRemainingTime);
 it('refuses malformed notices and stale or excessive time', _rejectUnsafeNotices);
+
+/** Keep the browser and Server on the same two permission notices. */
+function checkLeaseStatus()
+{
+  expect(ViewLeaseStatus).toEqual({ Paused: 'paused', Valid: 'valid' });
+  const closed = { lease: 'stopped' };
+  const pending = { lease: 'proving' };
+  expect(viewLeaseNoticeSchema.safeParse(closed).success).toBe(false);
+  expect(viewLeaseNoticeSchema.safeParse(pending).success).toBe(false);
+}
+
+it('keeps internal access checks and shutdown off the viewing socket', checkLeaseStatus);

@@ -29,6 +29,8 @@ Server uses `@opencrane/computers-viewing/lease` for admission and renewal.
 Use [Protocol](../../protocol/computers/viewing/src/live-view.ts) for the notice fields
 and [the shared time limit](../../protocol/computers/viewing/src/lease-values.ts)
 for `viewLeaseMs`. Viewing counts that time from the start of a successful check.
+Only `ViewLeaseStatus.Valid` and `ViewLeaseStatus.Paused` cross the socket.
+While the first check runs or after viewing ends, no deadline is available.
 Retry an unavailable answer for up to five seconds during admission.
 After admission start a check every 250 ms, with at most five checks pending.
 The limit is 1,500 ms. Ignore a result that

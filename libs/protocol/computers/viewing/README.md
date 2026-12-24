@@ -25,7 +25,7 @@ flowchart LR
 ## What it is responsible for
 
 - Require both a ticket and a viewing session before Web opens the socket.
-- Distinguish a pause from permission to keep showing a picture.
+- Share the [notice values](src/lease-values.ts) that pause and resume the picture.
 - Check each time limit against the [maximum](src/lease-values.ts) Server uses.
 
 ## Processes it handles

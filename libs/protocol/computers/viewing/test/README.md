@@ -10,7 +10,8 @@ tickets, invalid times and unexpected fields in notices.
 ## Main files
 
 [Viewing tests](live-view.test.ts) supply admission replies, pauses and
-permission notices using independent times.
+permission notices using independent times. Internal states such as
+waiting for the first access check must never appear on the socket.
 
 ## How it connects
 

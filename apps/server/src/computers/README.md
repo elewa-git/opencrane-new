@@ -44,6 +44,8 @@ delivers pause requests. The
 the private Kubernetes connection. The [Computers library](../../../../libs/computers/README.md)
 checks conversation access and computer identity, handles desktop messages
 and captures screenshots. It also reports [when permission expires](../../../../libs/computers/viewing/src/view-lease.ts).
+[Desktop delivery](view-delivery.ts) sends a [pause notice](../../../../libs/protocol/computers/viewing/README.md)
+once when access lapses and waits for a new deadline before passing on pictures.
 Server logs the result without recording the ticket or picture. [Files](../files/README.md) scans and saves
 screenshots.
 

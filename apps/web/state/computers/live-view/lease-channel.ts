@@ -1,7 +1,9 @@
+/** @file Separate viewing notices from desktop frames on the same browser socket. */
 import type { RawChannel } from '@novnc/novnc/lib/rfb.js';
 
 import { viewLeaseNoticeSchema } from '@opencrane/protocol-computers-viewing';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
+import { ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
 import type { ChannelEvents, LeaseSocket, ViewerFrame } from './lease-channel.types';
 
 const HANDSHAKE_REPLY_BYTES = 14;
@@ -30,6 +32,7 @@ function isDisplayFrame(event: ViewerFrame): event is MessageEvent<ArrayBuffer>
   return event.data instanceof ArrayBuffer;
 }
 
+/** Pass images to the active display and permission decisions to the viewing store. */
 export class LeaseChannel
 {
   private port: ViewerPort | undefined;
@@ -89,7 +92,7 @@ export class LeaseChannel
   }
 
   /** Convert the server's permission deadline into local clock time. */
-  localDeadline(notice: Extract<LeaseNotice, { lease: 'valid' }>)
+  localDeadline(notice: Extract<LeaseNotice, { lease: typeof ViewLeaseStatus.Valid }>)
   {
     // Keep the first measured clock difference when a notice arrives after the image.
     this.offset = Math.min(this.offset, performance.now() - notice.at);
@@ -223,7 +226,7 @@ class ViewerPort implements RawChannel
       return;
     this.detached = true;
     this.closeNotified = true;
-    const options = { code: 1000, reason: 'paused', wasClean: true };
+    const options = { code: 1000, reason: ViewLeaseStatus.Paused, wasClean: true };
     const event = new CloseEvent('close', options);
     this.onclose?.(event);
   }
