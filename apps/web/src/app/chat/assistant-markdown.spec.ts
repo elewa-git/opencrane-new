@@ -1,3 +1,4 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { AssistantMarkdown } from './assistant-markdown';
 import { MERMAID_RENDERER } from './mermaid-diagram';
@@ -17,8 +18,7 @@ function mount(text: string) {
   fixture.componentRef.setInput('text', text);
   fixture.componentRef.setInput('conversationId', 'chat');
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No reply element');
+  const root = fixtureElement(fixture);
   return { fixture, root };
 }
 
@@ -517,8 +517,7 @@ async function cancelsPrivateDiagramWhenRemoved(): Promise<void> {
   const result = { svg: '<svg>Private plan</svg>' };
   finish(result);
   await settleDiagram(fixture);
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No reply element');
+  const root = fixtureElement(fixture);
   expect(root.querySelector('img, oc-mermaid-diagram, [role=status]')).toBeNull();
   expect(root.textContent).not.toContain('Private');
 }

@@ -1,11 +1,17 @@
+const readyMessage = 'mermaid-ready';
+
 let renderer: Promise<HTMLIFrameElement> | undefined;
 let nextDiagramId = 0;
 const renderTimeoutMs = 15_000;
 const abortListenerOptions = { once: true };
 
-class DiagramRenderTimeout extends Error {}
+class DiagramRenderTimeout extends Error
+{
+}
 
-function createRenderer(signal?: AbortSignal): Promise<HTMLIFrameElement> {
+/** Load a sandboxed document only when a complete diagram needs it. */
+function createRenderer(signal?: AbortSignal): Promise<HTMLIFrameElement>
+{
   const frame = document.createElement('iframe');
   frame.title = 'Diagram renderer';
   frame.className = 'oc-mermaid-renderer';
@@ -14,29 +20,40 @@ function createRenderer(signal?: AbortSignal): Promise<HTMLIFrameElement> {
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.src = new URL('mermaid-renderer.html', document.baseURI).href;
 
+  /** Wait for this frame to start, and remove it if startup fails or the caller cancels. */
   function waitForReady(
     resolve: (frame: HTMLIFrameElement) => void, reject: (reason: Error) => void,
-  ): void {
-    function stopWaiting(): void {
+  ): void
+  {
+    /** Remove both listeners and the timer before settling the request. */
+    function stopWaiting(): void
+    {
       clearTimeout(timer);
       window.removeEventListener('message', receiveReady);
       signal?.removeEventListener('abort', cancelled);
     }
-    function cancelled(): void {
+    /** Stop waiting for a drawing when a private reply disappears. */
+    function cancelled(): void
+    {
       stopWaiting();
       frame.remove();
       reject(new Error('Diagram rendering cancelled'));
     }
-    function timedOut(): void {
+    /** Release the caller when the frame stops responding. */
+    function timedOut(): void
+    {
       stopWaiting();
       frame.remove();
       reject(new Error('Diagram renderer did not start'));
     }
     const timer = setTimeout(timedOut, renderTimeoutMs);
-    function receiveReady(event: MessageEvent<unknown>): void {
-      if (event.source !== frame.contentWindow || event.data !== 'mermaid-ready') {
+    /** Accept the startup signal only from the newly created frame. */
+    function receiveReady(event: Event): void
+    {
+      if (!('source' in event) || event.source !== frame.contentWindow)
         return;
-      }
+      if (!('data' in event) || event.data !== readyMessage)
+        return;
       stopWaiting();
       resolve(frame);
     }
@@ -47,37 +64,53 @@ function createRenderer(signal?: AbortSignal): Promise<HTMLIFrameElement> {
   return new Promise(waitForReady);
 }
 
-async function sharedRenderer(): Promise<HTMLIFrameElement> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+/** Reuse the ordinary renderer while its document is still attached to the page. */
+async function sharedRenderer(): Promise<HTMLIFrameElement>
+{
+  for (let attempt = 0; attempt < 2; attempt += 1)
+  {
     renderer ??= createRenderer();
     const pendingRenderer = renderer;
-    try {
+    try
+    {
       const frame = await pendingRenderer;
-      if (frame.isConnected) {
+      if (frame.isConnected)
+      {
         return frame;
       }
-    } catch (error) {
-      if (renderer === pendingRenderer) {
+    }
+    catch (error)
+    {
+      if (renderer === pendingRenderer)
+      {
         renderer = undefined;
       }
-      if (attempt === 1) {
+      if (attempt === 1)
+      {
         throw error;
       }
       continue;
     }
     // Discard the cached promise when the hidden document has been removed.
-    if (renderer === pendingRenderer) {
+    if (renderer === pendingRenderer)
+    {
       renderer = undefined;
     }
   }
   throw new Error('Diagram renderer was removed');
 }
 
-export async function renderMermaid(code: string, signal?: AbortSignal): Promise<{ svg: string }> {
-  try {
+/** Retry one timed-out shared drawing and keep private drawings in their own frame. */
+export async function renderMermaid(code: string, signal?: AbortSignal): Promise<{ svg: string }>
+{
+  try
+  {
     return await renderOnce(code, signal);
-  } catch (error) {
-    if (signal || !(error instanceof DiagramRenderTimeout)) {
+  }
+  catch (error)
+  {
+    if (signal || !(error instanceof DiagramRenderTimeout))
+    {
       throw error;
     }
     // Give a valid reply one fresh renderer when the old document stops answering.
@@ -85,53 +118,72 @@ export async function renderMermaid(code: string, signal?: AbortSignal): Promise
   }
 }
 
-async function renderOnce(code: string, signal?: AbortSignal): Promise<{ svg: string }> {
+/** Draw one request and remove its private document on every exit. */
+async function renderOnce(code: string, signal?: AbortSignal): Promise<{ svg: string }>
+{
   // Keep the library and its document absent until a complete diagram needs them.
   signal?.throwIfAborted();
   let frame: HTMLIFrameElement;
-  if (signal) {
+  if (signal)
+  {
     // Destroy private library state with its document; leave ordinary diagrams alone.
     frame = await createRenderer(signal);
-  } else {
+  }
+  else
+  {
     frame = await sharedRenderer();
   }
   nextDiagramId += 1;
   const id = nextDiagramId;
 
+  /** Send one request and wait for a matching drawing, refusal or cancellation. */
   function waitForDiagram(
     resolve: (result: { svg: string }) => void, reject: (reason: Error) => void,
-  ): void {
-    function stopWaiting(): void {
+  ): void
+  {
+    /** Remove both listeners and the timer before settling the request. */
+    function stopWaiting(): void
+    {
       clearTimeout(timer);
       window.removeEventListener('message', receiveDiagram);
       signal?.removeEventListener('abort', cancelled);
     }
-    function cancelled(): void {
+    /** Stop waiting for a drawing when a private reply disappears. */
+    function cancelled(): void
+    {
       stopWaiting();
       reject(new Error('Diagram rendering cancelled'));
     }
-    function timedOut(): void {
+    /** Release the caller when the frame stops responding. */
+    function timedOut(): void
+    {
       stopWaiting();
-      if (!signal && frame.isConnected) {
+      if (!signal && frame.isConnected)
+      {
         frame.remove();
         renderer = undefined;
       }
       reject(new DiagramRenderTimeout('Diagram rendering timed out'));
     }
     const timer = setTimeout(timedOut, renderTimeoutMs);
-    function receiveDiagram(event: MessageEvent<unknown>): void {
-      const result = event.data;
-      if (event.source !== frame.contentWindow || typeof result !== 'object' || result === null
-        || !('id' in result) || result.id !== id) {
+    /** Ignore other senders and unrelated requests before settling this drawing. */
+    function receiveDiagram(event: Event): void
+    {
+      if (!('source' in event) || event.source !== frame.contentWindow || !('data' in event))
+        return;
+      if (typeof event.data !== 'object' || event.data === null)
+        return;
+      if (!('id' in event.data) || event.data.id !== id)
+        return;
+
+      stopWaiting();
+      if (!('svg' in event.data) || typeof event.data.svg !== 'string')
+      {
+        reject(new Error('Diagram could not be drawn'));
         return;
       }
-      stopWaiting();
-      if ('svg' in result && typeof result.svg === 'string') {
-        const diagram = { svg: result.svg };
-        resolve(diagram);
-      } else {
-        reject(new Error('Diagram could not be drawn'));
-      }
+      const diagram = { svg: event.data.svg };
+      resolve(diagram);
     }
     window.addEventListener('message', receiveDiagram);
     signal?.addEventListener('abort', cancelled, abortListenerOptions);
@@ -139,11 +191,15 @@ async function renderOnce(code: string, signal?: AbortSignal): Promise<{ svg: st
     const request = { id, code };
     frame.contentWindow?.postMessage(request, '*');
   }
-  try {
+  try
+  {
     signal?.throwIfAborted();
     return await new Promise(waitForDiagram);
-  } finally {
-    if (signal) {
+  }
+  finally
+  {
+    if (signal)
+    {
       frame.remove();
     }
   }

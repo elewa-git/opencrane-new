@@ -886,9 +886,11 @@ image tags and CSS URL functions are refused before rendering. The browser polic
 also blocks resource syntax that the input check does not recognise.
 The component refuses source over 50,000 characters before loading the renderer and
 rejects the library's maximum-text warning SVG. An unfinished fence stays as source.
-Each response must come from the renderer window and match its request number;
-late results cannot replace a newer diagram. Startup and drawing each have a
-15-second timeout. The reply shows successful SVG as an inert image; refusals,
+The frame accepts drawing requests only from its parent window. Its sandbox gives it
+an opaque origin, so each side posts with `*` and checks the sending window. The
+workspace ignores replies for a different drawing. A matching reply without a string
+image is a refusal. A late reply cannot replace a newer diagram. Startup and drawing
+each have a 15-second timeout. The reply shows successful SVG as an inert image; refusals,
 timeouts and drawing errors keep the original source with a copy button. The
 component does not log reply text or change saved events. `a2ui` keeps its existing
 unavailable placeholder. Citations keep opening the preview. Saved events and
