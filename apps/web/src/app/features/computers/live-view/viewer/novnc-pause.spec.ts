@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import RFB from './viewer';
-import { LeaseChannel } from '../../../../../state/computers/live-view/lease-channel';
+import RFB from './novnc-constructor';
+import { LeaseChannel } from '../../../../../../state/computers/live-view/lease-channel';
 
 /** Simulate image allocation while leaving drawing to the real noVNC client. */
 function fakeContext()

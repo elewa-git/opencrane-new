@@ -28,7 +28,7 @@ const captureState = sharedStateKindSchema.enum;
 /** Load noVNC only when someone has permission to watch the desktop. */
 async function loadViewer(): Promise<ViewerConstructor>
 {
-  const viewer = await import('./viewer');
+  const viewer = await import('./viewer/novnc-constructor');
   return viewer.default;
 }
 
