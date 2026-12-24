@@ -1,7 +1,9 @@
 import { createRequire } from 'node:module';
 import { dirname, relative, resolve, sep } from 'node:path';
 
-const [projectPath = 'tsconfig.lint.json', ...selectedPaths] = process.argv.slice(2);
+const check = process.argv[2] === '--check';
+const args = process.argv.slice(check ? 3 : 2);
+const [projectPath = 'tsconfig.lint.json', ...selectedPaths] = args;
 
 // Angular and the standalone experiments can pin a different compiler from the root.
 const load = createRequire(import.meta.url);
@@ -125,6 +127,9 @@ function _inspect(file, checker)
     const location = path + ':' + (position.line + 1);
     const subject = name ? ' ' + name : '';
     console.log(location + ' ' + label + subject + ' ' + problem);
+    // Keep reporting the remaining files even after the first failed check.
+    if (check)
+      process.exitCode = 1;
   }
 
   /** Check the type used by callers, after annotations and contextual typing. */

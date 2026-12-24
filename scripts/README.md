@@ -22,7 +22,7 @@ checks when moving a responsibility between packages.
   across the repository. Its audit lists strings used in decisions and schemas
   so you can review which values belong to the domain.
 - [`audit-inferred-types.mjs`](audit-inferred-types.mjs) asks the compiler where a
-  project inferred `any` or `unknown`. Fix missing imports before reviewing those results.
+  project inferred `any` or `unknown`. Use `--check` to fail on those findings.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
@@ -84,7 +84,10 @@ initial value has a wider type than the variable that receives it. An
 `assertion` can make an unchecked value look safe to its caller. Validate it
 before use. An `evolving` variable starts without a precise type. Check its
 assignments and the type at the point of use. The audit reports locations for
-review. It fails on compiler errors or an empty selection.
+review. It fails on compiler errors or an empty selection. In a project that has
+no findings left, run `npm run audit:types -- --check` followed by its TSConfig.
+This reports every remaining finding in the project and exits with a failure
+if it finds any. The normal audit still lets you collect an inventory.
 
 TypeScript supplies its own type for an unannotated catch variable. Narrow the
 error before using it. The audit skips that declaration and checks subsequent

@@ -9,7 +9,7 @@ import { expect, test } from 'vitest';
 
 const checker = fileURLToPath(new URL('./audit-inferred-types.mjs', import.meta.url));
 
-function _audit(lines, setup)
+function _audit(lines, setup, flags = [])
 {
   const root = mkdtempSync(join(tmpdir(), 'inferred-types-'));
   try
@@ -20,7 +20,8 @@ function _audit(lines, setup)
     writeFileSync(join(root, 'source.ts'), lines.join('\n'));
     setup?.(root);
     const options = { cwd: root, encoding: 'utf8' };
-    const result = spawnSync(process.execPath, [checker, 'tsconfig.json'], options);
+    const args = [checker, ...flags, 'tsconfig.json'];
+    const result = spawnSync(process.execPath, args, options);
     if (result.error)
       throw result.error;
     return result;
@@ -139,3 +140,37 @@ function _inspectGenericReplies()
 
 test('finds inferred unknown and unvalidated assignments without flagging typed generics',
   _inspectGenericReplies);
+
+function _refuseUncheckedValues()
+{
+  const lines = [
+    'export {};',
+    'const payload = JSON.parse("{}");',
+    'function replies() { return Promise.reject().catch(() => new Map()); }',
+  ];
+  const result = _audit(lines, undefined, ['--check']);
+  expect(result.status, result.stderr).toBe(1);
+  expect(result.stdout).toContain('binding payload any');
+  expect(result.stdout).toContain('return replies any');
+  expect(result.stdout).toContain('Checked 1 TypeScript files');
+}
+
+function _acceptValidatorOutput()
+{
+  const lines = [
+    'export {};',
+    'function read<Output>(text: string, validate: (value: string) => Output): Output {',
+    '  return validate(text);',
+    '}',
+    'const parsed = read("3", Number);',
+    'const fields = new Map<string, number>();',
+    'fields.set("position", parsed);',
+    "const status = 'unknown';",
+  ];
+  const result = _audit(lines, undefined, ['--check']);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain('Checked 1 TypeScript files');
+}
+
+test('fails the check and reports all inferred leaks', _refuseUncheckedValues);
+test('accepts inferred validator output and a status string', _acceptValidatorOutput);
