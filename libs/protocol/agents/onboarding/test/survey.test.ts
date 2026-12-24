@@ -1,4 +1,4 @@
-import { assert, expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import { surveyCommandSchema } from '@opencrane/protocol-agents-survey/commands';
 import {
@@ -10,6 +10,21 @@ import type {
 import { progressSchema } from '@opencrane/protocol-agents-onboarding/progress';
 import type { Progress } from '@opencrane/protocol-agents-onboarding/types';
 
+// Keep these wire examples independent of the validator's choices.
+const example = {
+  save: 'save_step',
+  revise: 'revise',
+  approve: 'approve',
+  restart: 'restart',
+  skip: 'skip',
+  generate: 'generate',
+  replace: 'replace',
+  edit: 'edit',
+  survey: 'survey',
+  confirmed: 'confirmed',
+  uncertain: 'unknown',
+} as const;
+
 const name: NameAnswers = { step: 1, preferredName: 'Jo', pronouns: null };
 const work: WorkAnswers = { step: 2, workDescription: 'Teaching', groupIds: ['school'] };
 const style: StyleAnswers = { step: 3, tone: 'warm', length: 'brief', citations: true };
@@ -19,59 +34,64 @@ const tasks: TaskAnswers = { step: 4, tasks: ['summarise_meetings'], ownTask: nu
 function checkSurveyCommands(): void
 {
   const common = { commandId: 'command-one', generation: 2, expectedPosition: 8 };
-  const save = { ...common, operation: 'save_step', answers: work };
-  const generate = { ...common, operation: 'revise', mode: 'generate' };
-  const approve = { ...common, operation: 'approve', revision: 3, revisionId: 'revision-three' };
+  const save = { ...common, operation: example.save, answers: work };
+  const generate = { ...common, operation: example.revise, mode: example.generate };
+  const approve = { ...common, operation: example.approve, revision: 3, revisionId: 'revision-three' };
   const commands = [
     save, { ...save, answers: name }, { ...save, answers: style }, { ...save, answers: tasks },
-    { ...common, operation: 'restart' }, { ...common, operation: 'skip' },
-    generate, { ...generate, mode: 'replace', replacement: 'Write clearly.' }, approve,
+    { ...common, operation: example.restart }, { ...common, operation: example.skip },
+    generate, { ...generate, mode: example.replace, replacement: 'Write clearly.' }, approve,
   ];
   for (const body of commands)
-    expect(surveyCommandSchema.parse(body)).toEqual(body);
+    assert.deepEqual(surveyCommandSchema.parse(body), body);
   const repeatedGroup = { ...work, groupIds: ['school', 'school'] };
   const invalid = [
     { ...save, answers: repeatedGroup }, { ...save, expectedPosition: -1 },
-    { ...common, operation: 'skip', answers: name }, { ...generate, mode: 'edit' },
+    { ...common, operation: example.skip, answers: name }, { ...generate, mode: example.edit },
     { ...approve, revision: 0 }, { ...approve, revisionId: 'three *' },
   ];
   for (const body of invalid)
-    expect(surveyCommandSchema.safeParse(body).success).toBe(false);
+    assert.isFalse(surveyCommandSchema.safeParse(body).success);
 }
 
 it('checks each survey and persona command against its operation', checkSurveyCommands);
 
-function readSavedAnswers() {
-  expect(savedName.parse(name)).toEqual(name);
-  expect(savedWork.parse(work)).toEqual(work);
-  expect(savedStyle.parse(style)).toEqual(style);
-  expect(savedTasks.parse(tasks)).toEqual(tasks);
+function readSavedAnswers()
+{
+  assert.deepEqual(savedName.parse(name), name);
+  assert.deepEqual(savedWork.parse(work), work);
+  assert.deepEqual(savedStyle.parse(style), style);
+  assert.deepEqual(savedTasks.parse(tasks), tasks);
 }
 
-function checkStepNumbers() {
-  expect(savedName.safeParse({ ...name, step: 2 }).success).toBe(false);
-  expect(savedWork.safeParse({ ...work, step: 3 }).success).toBe(false);
-  expect(savedStyle.safeParse({ ...style, step: 4 }).success).toBe(false);
-  expect(savedTasks.safeParse({ ...tasks, step: 1 }).success).toBe(false);
+function checkStepNumbers()
+{
+  assert.isFalse(savedName.safeParse({ ...name, step: 2 }).success);
+  assert.isFalse(savedWork.safeParse({ ...work, step: 3 }).success);
+  assert.isFalse(savedStyle.safeParse({ ...style, step: 4 }).success);
+  assert.isFalse(savedTasks.safeParse({ ...tasks, step: 1 }).success);
 }
 
-function requireNullableFields() {
+function requireNullableFields()
+{
   const missingPronouns = { step: 1, preferredName: 'Jo' };
   const missingOwnTask = { step: 4, tasks: [] };
-  expect(savedName.safeParse(missingPronouns).success).toBe(false);
-  expect(savedTasks.safeParse(missingOwnTask).success).toBe(false);
+  assert.isFalse(savedName.safeParse(missingPronouns).success);
+  assert.isFalse(savedTasks.safeParse(missingOwnTask).success);
 }
 
-function rejectUnknownChoices() {
-  expect(savedWork.safeParse({ ...work, groupIds: [1] }).success).toBe(false);
-  expect(savedStyle.safeParse({ ...style, tone: 'urgent' }).success).toBe(false);
-  expect(savedStyle.safeParse({ ...style, citations: 'true' }).success).toBe(false);
-  expect(savedTasks.safeParse({ ...tasks, tasks: ['other'] }).success).toBe(false);
+function rejectUnknownChoices()
+{
+  assert.isFalse(savedWork.safeParse({ ...work, groupIds: [1] }).success);
+  assert.isFalse(savedStyle.safeParse({ ...style, tone: 'urgent' }).success);
+  assert.isFalse(savedStyle.safeParse({ ...style, citations: 'true' }).success);
+  assert.isFalse(savedTasks.safeParse({ ...tasks, tasks: ['other'] }).success);
 }
 
-function keepSupportedFields() {
+function keepSupportedFields()
+{
   const extendedName = { ...name, futureField: true };
-  expect(savedName.parse(extendedName)).toEqual(name);
+  assert.deepEqual(savedName.parse(extendedName), name);
 }
 
 it('reads all four survey answers through the public Protocol package', readSavedAnswers);
@@ -81,7 +101,7 @@ it('rejects malformed group IDs and unsupported choices', rejectUnknownChoices);
 it('keeps the known answer when the server adds an unfamiliar field', keepSupportedFields);
 
 const progress: Progress = {
-  state: 'survey',
+  state: example.survey,
   allowedActions: ['skip'],
   survey: {
     generation: 1, position: 1, nextStep: 2,
@@ -89,41 +109,45 @@ const progress: Progress = {
   },
 };
 
-function preserveStepDetails() {
+function preserveStepDetails()
+{
   const parsed = progressSchema.parse(progress);
-  expect(parsed.survey.steps[0]?.answers).toEqual(name);
-  expect(parsed.allowedActions).toEqual(['skip']);
+  assert.deepEqual(parsed.survey.steps[0]?.answers, name);
+  assert.deepEqual(parsed.allowedActions, ['skip']);
 }
 
-function rejectInvalidProgress() {
+function rejectInvalidProgress()
+{
   const survey = progress.survey;
   const badPosition = { ...survey, position: -1 };
   const badGeneration = { ...survey, generation: 0 };
   const badStep = { ...survey, nextStep: 5 };
   const badTime = { ...survey, steps: [{ time: 'unknown', answers: name }] };
   for (const invalid of [badPosition, badGeneration, badStep, badTime]) {
-    expect(progressSchema.safeParse({ ...progress, survey: invalid }).success).toBe(false);
+    assert.isFalse(progressSchema.safeParse({ ...progress, survey: invalid }).success);
   }
 }
 
 it('keeps each answer intact for the individual step checks', preserveStepDetails);
 it('rejects invalid survey positions, steps and times', rejectInvalidProgress);
 
-function distinguishMissingIdentity() {
+function distinguishMissingIdentity()
+{
   const signedOut = { authenticated: false, user: null };
   const withoutName = { authenticated: true, user: {} };
-  expect(sessionIdentitySchema.parse(signedOut)).toEqual(signedOut);
-  expect(sessionIdentitySchema.parse(withoutName)).toEqual(withoutName);
-  expect(sessionIdentitySchema.safeParse({ authenticated: true }).success).toBe(false);
+  assert.deepEqual(sessionIdentitySchema.parse(signedOut), signedOut);
+  assert.deepEqual(sessionIdentitySchema.parse(withoutName), withoutName);
+  assert.isFalse(sessionIdentitySchema.safeParse({ authenticated: true }).success);
 }
 
-function distinguishUncertainSave() {
-  const confirmed = { status: 'confirmed' };
-  const unknown = { status: 'unknown' };
-  expect(surveyReceiptSchema.parse(confirmed)).toEqual(confirmed);
-  expect(surveyReceiptSchema.safeParse({}).success).toBe(false);
-  expect(unknownSurveyStatusSchema.safeParse(confirmed).success).toBe(false);
-  expect(unknownSurveyStatusSchema.parse(unknown)).toEqual(unknown);
+function distinguishUncertainSave()
+{
+  const confirmed = { status: example.confirmed };
+  const uncertain = { status: example.uncertain };
+  assert.deepEqual(surveyReceiptSchema.parse(confirmed), confirmed);
+  assert.isFalse(surveyReceiptSchema.safeParse({}).success);
+  assert.isFalse(unknownSurveyStatusSchema.safeParse(confirmed).success);
+  assert.deepEqual(unknownSurveyStatusSchema.parse(uncertain), uncertain);
 }
 
 it('distinguishes signing out from a missing name suggestion', distinguishMissingIdentity);
@@ -136,7 +160,7 @@ function stripsUnusableAnswer(): void
   const saved = { time: '2026-10-14T09:30:00.000Z', answers };
   const survey = { ...progress.survey, steps: [saved] };
   const checked = progressSchema.parse({ ...progress, survey });
-  expect(checked.survey.steps[0]?.answers).toEqual({ step: 1 });
+  assert.deepEqual(checked.survey.steps[0]?.answers, { step: 1 });
 }
 
 it('keeps only the step number when an answer cannot be restored', stripsUnusableAnswer);
