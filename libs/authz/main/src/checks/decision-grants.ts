@@ -3,7 +3,7 @@ import type { EventEnvelope } from '@opencrane/events';
 import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
-import { data } from '@opencrane/events';
+import { readEventFields } from '@opencrane/events';
 
 /** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;
@@ -85,12 +85,16 @@ function addGrant(summary: GrantSummary, row: StoredEvent)
   if (row.event.type !== 'grant.given' && row.event.type !== 'grant.revoked')
     return;
 
-  const resource = savedResource.safeParse(data(row.event));
+  const resource = readEventFields(row.event, savedResource);
   // Refuse the wrong stream before interpreting a possibly malformed grantee.
   if (!resource.success || grantStream('model', resource.data.resourceId) !== row.event.subject)
     throw new Error('Authority changed');
 
-  const { granteeId, granteeKind } = savedGrantee.parse(data(row.event));
+  const grantee = readEventFields(row.event, savedGrantee);
+  if (!grantee.success)
+    throw grantee.error;
+
+  const { granteeId, granteeKind } = grantee.data;
   if (granteeKind !== undefined)
   {
     saveGrant(summary, row, granteeKind, granteeId);

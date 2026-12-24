@@ -20,6 +20,8 @@ ownership confirmation when it changes the evidence for the member's role.
 
 The [AI access library](../../../../models/README.md) uses the list for ownership
 and turn checks. [Events](../../../../events/README.md) defines the event data.
+The grant and turn checks name the fields they need when they
+[read saved events](../../../../events/main/src/envelope.ts).
 
 ## How to run or test it
 

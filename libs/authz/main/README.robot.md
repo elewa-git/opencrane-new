@@ -14,7 +14,10 @@ descendants carry more than one identity. Shared turns cannot use tools.
 
 `readDecisionGrants` captures the log position before reading the model grant stream.
 The Grants domain owns the event fields. The reader reconstructs a subset of a saved
-record and has no append operation. The [grant tests](test/decision-grants.test.ts)
+record and has no append operation. Both readers pass their own schemas to
+[`readEventFields`](../../events/main/src/envelope.ts). Keep a malformed event
+record distinct from a refusal for a changed signed field.
+The [grant tests](test/decision-grants.test.ts)
 keep the older identifier conversions. Check the model stream before using the
 grantee id. A missing or non-string kind applies to members, assistants and
 teams. Keep the 16 MiB summary limit, previous team grantees and the check for

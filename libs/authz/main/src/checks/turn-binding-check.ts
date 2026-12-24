@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { data, sessionConfiguration } from '@opencrane/events';
+import { readEventFields, sessionConfiguration } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 
 type SignedTurn = {
@@ -35,7 +35,7 @@ export function requireRecordedActiveTurn(turnToken: SignedTurn,
   if (!turn || firstClose || turn.event.source !== 'opencrane-server')
     throw new Error(inactiveTurnMessage);
 
-  const recorded = recordedTurn.safeParse(data(turn.event));
+  const recorded = readEventFields(turn.event, recordedTurn);
   if (!recorded.success ||
       recorded.data.threadId !== turnToken.thread ||
       recorded.data.conversationId !== turnToken.conversation ||
