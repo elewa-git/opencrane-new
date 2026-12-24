@@ -45,3 +45,6 @@ export const messageContentTypeSchema = z.enum(Object.values(MessageContentType)
 
 /** Record that Codex confirmed the matching native turn has ended, even if it failed. */
 export const nativeTurnCompleted = 'turn_completed';
+
+/** Tell the Computer to close the private process when its conversation has ended. */
+export const conversationClosedReason = 'conversation_closed';

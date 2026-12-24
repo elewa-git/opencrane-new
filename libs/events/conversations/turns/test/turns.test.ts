@@ -1,6 +1,6 @@
 /** @file Check the saved turn fields that Server replays when a Computer reconnects. */
 import { assert, it } from 'vitest';
-import { TurnStatus } from '../src/fields.ts';
+import { conversationClosedReason, TurnStatus } from '../src/fields.ts';
 import {
   agentOutputLostDataSchema,
   agentPrivateExitedDataSchema,
@@ -14,6 +14,12 @@ import {
   agentReasoningSummarisedDataSchema,
   messagePostedDataSchema,
 } from '../src/messages.ts';
+
+function checksConversationClosure()
+{
+  assert.strictEqual(conversationClosedReason, 'conversation_closed');
+}
+it('keeps the stop reason for a closed conversation stable', checksConversationClosure);
 
 const turn = { conversationId: 'chat_1', turnId: 'turn_1' };
 
