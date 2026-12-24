@@ -12,6 +12,7 @@ import {
 import {
   agentMessageCompletedDataSchema,
   agentReasoningSummarisedDataSchema,
+  messagePostedDataSchema,
 } from '../src/messages.ts';
 
 const turn = { conversationId: 'chat_1', turnId: 'turn_1' };
@@ -61,7 +62,7 @@ function checkOutcome()
   assert.deepEqual(agentTurnFailedDataSchema.parse(failed), failed);
 }
 
-/** Only messages need a message id and a content type. */
+/** A completed reply needs a message id and a content type, unlike a reasoning summary. */
 function checkMessages()
 {
   const summary = { ...turn, utterance: 'Finished the report.' };
@@ -73,6 +74,54 @@ function checkMessages()
   }
   const parsed = agentMessageCompletedDataSchema.safeParse(summary);
   assert.isFalse(parsed.success);
+}
+
+/** Keep posts from people, assistants and services readable even without a turn. */
+function checkPosts()
+{
+  const authors = ['human', 'agent', 'system'] as const;
+  const formats = ['text', 'markdown'] as const;
+  const post = { conversationId: 'chat_1', authorId: 'author_1', utterance: '  Words  ' };
+  const withoutMemory = 'memory_free';
+  const attachmentIds = ['file_1'];
+  const chatGptPlanRef = 'a'.repeat(64);
+  for (const authorKind of authors) {
+    for (const contentType of formats) {
+      const basic = { ...post, authorKind, contentType };
+      assert.deepEqual(messagePostedDataSchema.parse(basic), basic);
+      const withOptions = {
+        ...basic, executionMode: withoutMemory, attachmentIds, chatGptPlanRef,
+      } as const;
+      assert.deepEqual(messagePostedDataSchema.parse(withOptions), withOptions);
+    }
+  }
+}
+
+/** A posted message cannot claim a turn id or the execution mode used only by turn starts. */
+function rejectMalformedPosts()
+{
+  const member = 'human';
+  const plainText = 'text';
+  const valid = {
+    conversationId: 'chat_1', authorId: 'member_1', authorKind: member,
+    contentType: plainText, utterance: 'Hello',
+  };
+  const unexpectedAuthor = 'computer';
+  const unsupportedFormat = 'html';
+  const restricted = 'restricted';
+  const invalid = [
+    { ...valid, authorId: '' },
+    { ...valid, conversationId: '' },
+    { ...valid, authorKind: unexpectedAuthor },
+    { ...valid, contentType: unsupportedFormat },
+    { ...valid, executionMode: restricted },
+    { ...valid, chatGptPlanRef: 'raw-plan' },
+    { ...valid, turnId: 'turn_1' },
+  ];
+  for (const message of invalid) {
+    const result = messagePostedDataSchema.safeParse(message);
+    assert.isFalse(result.success);
+  }
 }
 
 /** Keep member requests and budget stops distinct even when both refer to one turn. */
@@ -93,4 +142,6 @@ function checkStop()
 it('reads turn starts with and without execution choices', checkStart);
 it('checks the precise fields on a turn outcome', checkOutcome);
 it('distinguishes a reply from a reasoning summary', checkMessages);
+it('reads posted messages with and without a plan or file', checkPosts);
+it('rejects malformed authors, formats and plan references', rejectMalformedPosts);
 it('requires a single source for a stop request', checkStop);

@@ -4,7 +4,9 @@ Keep older turns readable while checking the fields that new records supply.
 
 ## What it is responsible for
 
-Check execution choices, private outcomes, message fields and both kinds of stop.
+Check execution choices, private outcomes, posted messages and both kinds of stop.
+Exercise every author and text format. Refuse plan references without a digest
+and turn fields that do not belong to a post.
 
 ## Main files
 
