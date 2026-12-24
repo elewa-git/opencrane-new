@@ -5,21 +5,9 @@ import type { Logger } from 'pino';
 
 import { getContext, runWithContext } from './context.ts';
 
-const tracer = trace.getTracer('@opencrane/observability');
+import type { HandlerRun } from './handler-log.types.ts';
 
-/** Describe one run of a projection or reaction handler. */
-export interface HandlerRun {
-  /** Name the handler, for example "settle-budget"; this matches its queue name. */
-  handler: string;
-  /** Identify the event being handled. */
-  eventId: string;
-  /** Name the event type, for example "effect.observed". */
-  eventType: string;
-  /** Name the event stream, for example "budget-acme". */
-  stream: string;
-  /** Count this attempt from 1; failed jobs retry and may handle the event again. */
-  attempt: number;
-}
+const tracer = trace.getTracer('@opencrane/observability');
 
 /** The fixed fields a handler run logs and puts on its span - see plan.md's "Logs and traces per handler". `traceId` is left out when no real span is active, rather than logging the all-zero id a no-op tracer returns. */
 function runFields(run: HandlerRun, traceId: string | undefined): Attributes {

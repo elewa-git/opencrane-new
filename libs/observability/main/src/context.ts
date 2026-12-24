@@ -5,13 +5,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isSpanContextValid, trace } from '@opentelemetry/api';
 
-/** Fields carried through one request or handler run. */
-export interface LogContext {
-  /** Correlation id for this request or handler run. */
-  requestId?: string;
-  /** Extra fields merged into every log line written inside the scope. */
-  extra?: Record<string, unknown>;
-}
+import type { LogContext } from './context.types.ts';
+import type { LogFields } from './sanitize.types.ts';
 
 const store = new AsyncLocalStorage<LogContext>();
 
@@ -31,9 +26,9 @@ export function getContext(): LogContext | undefined {
  * Add the active request id and extra fields, along with the current
  * OpenTelemetry trace and span ids, so callers do not have to look them up.
  */
-export function contextMixin(): Record<string, unknown> {
+export function contextMixin(): LogFields {
   const context = store.getStore();
-  const fields: Record<string, unknown> = context?.extra !== undefined ? { ...context.extra } : {};
+  const fields: LogFields = context?.extra !== undefined ? { ...context.extra } : {};
   if (context?.requestId !== undefined) {
     fields['request_id'] = context.requestId;
   }

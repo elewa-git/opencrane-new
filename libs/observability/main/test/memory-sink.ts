@@ -1,5 +1,5 @@
 import { record as asRecord } from './record.ts';
-import type { LogDestination } from '../src/logger.ts';
+import type { LogDestination } from '../src/logger.types.ts';
 
 /** An in-memory log destination that keeps every line written to it, so a test can read back the JSON pino actually produced. */
 export function memorySink(): { stream: LogDestination; text: () => string; lines: () => Record<string, unknown>[] } {

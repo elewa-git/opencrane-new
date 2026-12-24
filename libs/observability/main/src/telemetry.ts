@@ -2,18 +2,7 @@
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { NodeSDK } from '@opentelemetry/sdk-node';
 
-export interface TelemetryOptions {
-  /** Name this service in collector data, for example "opencrane-server". */
-  serviceName: string;
-  /** Add this service version to every span. */
-  serviceVersion?: string;
-  /**
-   * Start the SDK only when
-   * `OTEL_EXPORTER_OTLP_ENDPOINT` is set, so a laptop or CI run with no
-   * collector configured - which is every test run - stays silent.
-   */
-  enabled?: boolean;
-}
+import type { TelemetryOptions } from './telemetry.types.ts';
 
 /** Check whether telemetry should start without using the network or changing global state. */
 export function resolveTelemetryEnabled(opts: TelemetryOptions, env: NodeJS.ProcessEnv = process.env): boolean {

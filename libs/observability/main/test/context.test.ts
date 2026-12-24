@@ -22,7 +22,7 @@ describe('context', () => {
     const seen: (string | undefined)[] = [];
     await runWithContext({ requestId: 'req_2' }, async () => {
       seen.push(getContext()?.requestId);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
       seen.push(getContext()?.requestId);
     });
     expect(seen).toEqual(['req_2', 'req_2']);
