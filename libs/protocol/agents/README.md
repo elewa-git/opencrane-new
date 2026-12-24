@@ -20,7 +20,8 @@ are current and when the member can move on to persona review.
 for a new assistant. The session picker reads a smaller set of fields.
 
 [Survey](survey/README.md) checks answers and requests for changes.
-[Onboarding](onboarding/README.md) checks progress, revisions, approvals and welcome replies. Its
+[Welcome](welcome/README.md) checks the saved chat and receipts.
+[Onboarding](onboarding/README.md) checks progress, revisions and approvals. Its
 [public exports](onboarding/src/index.ts) are available through
 [the main Protocol package](../main/src/index.ts).
 
@@ -41,7 +42,8 @@ Run the [answer tests](onboarding/test/survey.test.ts) and
 [assistant list tests](shared/test/README.md) from the repository root.
 
 ```sh
-nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/{persona,welcome}.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/main/test/persona.test.ts
+nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/welcome/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/onboarding/test
 nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/shared/test
 ```

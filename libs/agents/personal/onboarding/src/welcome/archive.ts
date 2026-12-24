@@ -7,7 +7,7 @@ import { isAuthorityChanged } from '@opencrane/authz';
 import { chatAccess, isChatRefused, writeChatAccess } from '@opencrane/conversations/access';
 import type { ParticipationOptions } from '@opencrane/conversations';
 import { welcomeArchiveCommandSchema as archiveInput }
-  from '@opencrane/protocol-agents-onboarding';
+  from '@opencrane/protocol-agents-welcome';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';
 import { savedCommand, surveyHistory, surveyReceipt } from '../survey/history.ts';
 

@@ -460,7 +460,7 @@ business operation before moving it. Pass the checked inputs it actually uses.
 | Starting point in `apps/server/src` | What moves and where |
 | --- | --- |
 | `members/` and `assistants/commands.ts` | People owns invitations, roles, ownership and departure. `agents/shared` owns shared agent creation. Keep group membership checks distinct. |
-| `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. `protocol/agents/onboarding` defines browser requests and replies. |
+| `onboarding/` | `agents/personal/onboarding` owns survey history, persona revisions, approvals, script choice and saved answers. [Assistant messages](libs/protocol/agents/README.md) define browser requests and replies. |
 | `chat/commands.ts`, `turns.ts`, `reports.ts` and `child-*.ts` | Conversations owns messages, turns, child requests and report facts. Computers owns the computer lifecycle. Keep socket work in Server. |
 | `chat/approvals.ts`, `turn-tools.ts` and `integrations/` | Tools owns catalogue discovery, account selection, tool policy and approval outcomes. The public install route and the private catalogue refresh use the same discovery operation. |
 | `computers/` and `files/` | Computers owns desktop viewing and control. Files owns submission, inspection, storage and delivery decisions. Keep HTTP and WebSocket transfer in Server. |
@@ -594,14 +594,14 @@ own changes without loading the budget writer to obtain those helpers.
 
 When welcome is enabled, [the store](apps/web/state/onboarding/chat/welcome-chat.store.ts)
 sends the answer to [Server](apps/server/src/onboarding/routes.ts). The store checks the
-reply against [Protocol](libs/protocol/agents/onboarding/src/welcome.ts).
+reply against [Protocol](libs/protocol/agents/welcome/src/welcome.ts).
 A saved answer can remain pending until the worker records completion.
 Checking the receipt never sends the answer a second time.
 
 ```mermaid
 flowchart TB
   web["Web · WelcomeChatStore"] -->|send answer or check receipt| server
-  web -->|validate reply| protocol["Protocol · onboarding"]
+  web -->|validate reply| protocol["Protocol · welcome"]
   server["Server · welcome route"] -->|check and save answer| agents["Agents · welcome"]
   dispatcher["Ops · dispatcher"] -->|confirm or recover| agents
   agents -->|append one event per command| log["Record · event store"]
@@ -625,7 +625,9 @@ libs/protocol/agents/survey/src/
 libs/protocol/agents/onboarding/src/
   progress.ts                 Shared progress reply
   persona.ts                  Revision and approval contracts
-  welcome.ts                  Start, answer and receipt contracts
+libs/protocol/agents/welcome/src/
+  welcome.ts                  Saved replies and archive choices
+  welcome-commands.ts         Start and answer contracts
 ```
 
 Keep `script.ts` as the one source for the step expected for each agent assignment.

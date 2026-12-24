@@ -1,9 +1,10 @@
 /** @file Resume the saved welcome and check access before offering an assistant chat. */
 import { signal } from '@angular/core';
+import { chatContextSchema } from '@opencrane/protocol';
 import {
-  chatContextSchema, savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  type SavedWelcome, type WelcomeCommand,
-} from '@opencrane/protocol';
+  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
+} from '@opencrane/protocol-agents-welcome';
+import type { WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { maximumAnswerBytes, surveyStepCount, WelcomeStatus } from '../onboarding.types';
 import { ProgressKind } from '../progress/onboarding-progress.types';

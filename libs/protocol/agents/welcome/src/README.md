@@ -1,0 +1,26 @@
+# Reading a welcome and checking changes
+
+[Welcome messages](../README.md) connect the browser to the command checks
+used by Personal onboarding.
+
+## What it is responsible for
+
+Recognise the current script and question. Distinguish an answer from an
+archive choice, which changes how the chat appears in the conversation list.
+
+## Main files
+
+- [welcome.ts](welcome.ts) checks saved replies, approval, receipts and archive choices.
+- [welcome-commands.ts](welcome-commands.ts) checks starts and answers.
+- [commands.types.ts](commands.types.ts) gives the sender the accepted fields.
+
+## How it connects
+
+The checks use [step numbers](../../onboarding/src/progress.ts) and
+[conversation IDs](../../../../events/conversations/main/src/ids.ts).
+The handler checks that the saved revision and member still have access.
+
+## How to run or test it
+
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/protocol/agents/welcome/test`
+from the repository root. The [examples](../test/README.md) use the public modules.

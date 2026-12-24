@@ -1,6 +1,8 @@
 /** @file Describe the setup commands accepted by the shared sender. */
 import { SurveyOperation } from '@opencrane/protocol-agents-survey/choices';
-import type { WelcomeArchiveCommand, WelcomeCommand } from '@opencrane/protocol';
+import type {
+  WelcomeArchiveCommand, WelcomeCommand,
+} from '@opencrane/protocol-agents-welcome/types';
 import type { PersonaCommand, SurveyCommand } from '@opencrane/protocol-agents-survey/types';
 
 /** Select a save route by the operation named in a setup command. */

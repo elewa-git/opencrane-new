@@ -31,8 +31,8 @@
     "@opencrane/handlers": "0.1.0",
     "@opencrane/people": "0.1.0",
     "@opencrane/projections": "0.1.0",
-    "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-agents-survey": "0.1.0",
+    "@opencrane/protocol-agents-welcome": "0.1.0",
     "zod": "4.6.6"
   }
 }

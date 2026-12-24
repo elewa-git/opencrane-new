@@ -19,7 +19,7 @@ waits for the saved archive choice to appear in the conversation list.
 ## How it connects
 
 [The welcome page](../../../src/app/features/agents/welcome/chat/README.md)
-shows the checked result. [Progress](../progress/README.md) supplies
+shows the result checked by [Protocol](../../../../../libs/protocol/agents/welcome/README.md). [Progress](../progress/README.md) supplies
 the survey generation before an answer. [Requests](../requests/README.md)
 sends changes to Server without repeating them after a lost reply.
 

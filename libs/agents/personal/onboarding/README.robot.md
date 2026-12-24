@@ -40,7 +40,7 @@ assignment at the start and saves the variant. The script contains no private an
 
 ## Welcome commands
 
-[Protocol](../../../protocol/agents/onboarding/README.robot.md#welcome-chat)
+[Protocol](../../../protocol/agents/welcome/README.robot.md#welcome-chat)
 checks the fields for starting, answering and archiving a welcome.
 `welcomeCommand` checks the assignment and original receipt. A pending answer
 keeps its original script and generation. `welcomeArchiveCommand` accepts a

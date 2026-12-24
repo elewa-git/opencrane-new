@@ -98,9 +98,9 @@ import these objects from the main package.
 
 ## Welcome chat
 
-[Welcome contracts](../agents/onboarding/README.robot.md#welcome-chat) check the
+[Welcome contracts](../agents/welcome/README.robot.md#welcome-chat) check the
 saved question, progress, commands and receipts for starting, answering and archiving
-the welcome. [Welcome tests](test/welcome.test.ts) use these exports.
+the welcome. [Welcome tests](../agents/welcome/test/welcome.test.ts) use the direct package.
 
 ## Shared assistant administration
 

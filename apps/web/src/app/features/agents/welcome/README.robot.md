@@ -105,7 +105,7 @@ Run `npm run visual:screen-p4-19-edit` for edit, restart and problem captures.
 
 [WelcomeChatStore](../../../../../state/onboarding/chat/welcome-chat.store.ts)
 reads the saved question and uses the shared progress reader with the
-[welcome contract](../../../../../../../libs/protocol/agents/onboarding/README.robot.md#welcome-chat).
+[welcome contract](../../../../../../../libs/protocol/agents/welcome/README.robot.md#welcome-chat).
 An active question that already includes its survey generation needs no
 extra progress request. The component handles keyboard focus and passes the
 answer to the store. Closing the screen cancels the request, stops checks

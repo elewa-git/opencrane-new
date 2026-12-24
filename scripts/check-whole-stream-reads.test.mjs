@@ -1574,12 +1574,17 @@ function transferCommand(contract, edit = {})
     edit.publish ?? contract.publish];
   if (edit.append)
     moved.push(edit.append);
+  const direct = contract === welcomeTransfer;
+  const commands = { './commands': edit.entry ?? './src/welcome-commands.ts' };
+  const index = { '.': edit.entry ?? './src/index.ts' };
   const manifest = {
-    name: contract.packageName, exports: { '.': edit.entry ?? './src/index.ts' },
+    name: edit.packageName ?? contract.packageName,
+    exports: direct ? commands : index,
   };
   writeFile(join(dirname(contract.folder), 'package.json'), JSON.stringify(manifest));
   writeFile(join(contract.folder, contract.file), moved.join('\n'));
-  writeFile(join(contract.folder, 'index.ts'), edit.barrel ?? contract.barrel);
+  if (!direct || edit.barrel)
+    writeFile(join(contract.folder, 'index.ts'), edit.barrel ?? contract.barrel);
   writeBaseline({ [target]: contract.count });
   return runCheck(base);
 }
@@ -1594,7 +1599,40 @@ function acceptsCommandTransfer(contract)
 test.each([welcomeTransfer, removalTransfer])('shares the command schema for $reader',
   acceptsCommandTransfer);
 
+/** Keep the reviewed declarations identical when the public checks gain descriptions. */
+function acceptsWelcomeDescriptions()
+{
+  const schema = welcomeTransfer.schema.replaceAll('\nconst ', '\n/** Check a field. */\nconst ');
+  const result = transferCommand(welcomeTransfer, { schema });
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test('shares the command schema with descriptions on Welcome declarations',
+  acceptsWelcomeDescriptions);
+
 const changedCommands = [
+  ['the former onboarding barrel', {
+    commandImport: welcomeTransfer.commandImport.replace('agents-welcome/commands', 'agents-onboarding'),
+  }],
+  ['the old nested barrel in place of direct commands', {
+    entry: './src/index.ts', barrel: welcomeTransfer.barrel,
+  }],
+  ['an ordinary block comment', {
+    schema: welcomeTransfer.schema.replace('const start', '/* Start. */\nconst start'),
+  }],
+  ['a line comment', {
+    schema: welcomeTransfer.schema.replace('const start', '// Start.\nconst start'),
+  }],
+  ['a second description', {
+    schema: welcomeTransfer.schema.replace('const start', '/** One. */\n/** Two. */\nconst start'),
+  }],
+  ['a call after a description', {
+    schema: welcomeTransfer.schema.replace('const start', '/** Start. */\nsend();\nconst start'),
+  }],
+  ['a change inside a declaration', {
+    schema: welcomeTransfer.schema.replace('z.union', '/** Changed. */ z.union'),
+  }],
+  ['an unrelated manifest', { packageName: '@opencrane/protocol-agents-onboarding' }],
   ['the old member refusal export', {
     commandImport: welcomeTransfer.commandImport.replace('people/member-refusal', 'people'),
   }],
@@ -1610,13 +1648,13 @@ const changedCommands = [
   ['an unrelated conversation module', {
     ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/groups';",
   }],
-  ['a type-only export', { barrel: welcomeTransfer.barrel.replace('export', 'export type') }],
+  ['a type-only export', { publish: welcomeTransfer.publish.replace('export', 'export type') }],
   ['a missing export', { publish: '' }],
   ['a redirected package', { entry: './src/other.ts' }],
   ['invalid syntax', { append: 'const = ;' }],
   ['a side effect', { append: 'send();' }],
   ['a different package', {
-    commandImport: welcomeTransfer.commandImport.replace('protocol-agents-onboarding', 'other'),
+    commandImport: welcomeTransfer.commandImport.replace('protocol-agents-welcome', 'other'),
   }],
 ];
 

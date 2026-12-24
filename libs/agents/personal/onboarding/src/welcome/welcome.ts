@@ -23,7 +23,7 @@ import { chatAccess, isChatRefused, writeChatAccess }
   from '@opencrane/conversations/access';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';
 import { sameAccount, type MemberAccount } from '@opencrane/people';
 import { surveyHistory, savedCommand, surveyReceipt } from '../survey/history.ts';
 import { SurveyConflict, SurveyUnknown } from '../survey/commands.ts';

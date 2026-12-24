@@ -120,6 +120,7 @@ const account = accountResponseSchema.safeParse({
 
 - [Message contracts](main/README.robot.md) explain the available fields and limits.
 - [Survey](agents/survey/README.md) checks each answer and the request to change it.
+- [Welcome chat](agents/welcome/README.md) checks requests and saved welcome replies.
 - [Welcome setup](agents/onboarding/README.md) explains how Web restores answers and checks revisions.
 - [Account definitions](main/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/features/account/README.md) explains how members use Account.

@@ -12,15 +12,14 @@ const welcome = {
   replacement: [
     "import { MemberRefusal } from '@opencrane/people/member-refusal';",
     `import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';`,
   ],
-  folder: 'libs/protocol/agents/onboarding/src',
-  packageName: '@opencrane/protocol-agents-onboarding',
+  folder: 'libs/protocol/agents/welcome/src',
+  packageName: '@opencrane/protocol-agents-welcome',
   file: 'welcome-commands.ts',
   ids: ["import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';"],
   publish: `export { start as welcomeStartSchema, answer as welcomeAnswerSchema,
   inputSchema as welcomeCommandSchema };`,
-  exports: ['welcomeStartSchema', 'welcomeAnswerSchema', 'welcomeCommandSchema'],
 };
 const removal = {
   previous: 'apps/server/src/members/removal.ts',
@@ -51,8 +50,26 @@ function statementWithText(source, text)
   }
 }
 
+/** Only a single JSDoc may separate the moved Welcome declarations. */
+function consecutiveDeclarations(source, matches, allowDescriptions)
+{
+  for (let index = 1; index < matches.length; index++)
+  {
+    const current = matches[index];
+    const gap = source.text.slice(matches[index - 1].end, current.getStart(source));
+    if (gap === '\n')
+      continue;
+    if (!allowDescriptions || current.jsDoc?.length !== 1)
+      return false;
+    const description = current.jsDoc[0];
+    if (!ts.isJSDoc(description) || gap !== '\n' + description.getText(source) + '\n')
+      return false;
+  }
+  return true;
+}
+
 /** Match a single, consecutive group of const declarations in the reviewed order. */
-function commandBlock(source, names)
+function commandBlock(source, names, allowDescriptions = false)
 {
   const matches = [];
   for (const statement of source.statements) {
@@ -68,16 +85,14 @@ function commandBlock(source, names)
       return;
     matches.push(statement);
   }
-  if (matches.length !== names.length)
+  if (matches.length !== names.length || !consecutiveDeclarations(source, matches, allowDescriptions))
     return;
   const start = matches[0].getStart(source);
   const end = matches.at(-1).end;
-  const text = source.text.slice(start, end);
   const lines = [];
   for (const statement of matches)
     lines.push(statement.getText(source));
-  if (text === lines.join('\n'))
-    return { start, end, text };
+  return { start, end, text: lines.join('\n') };
 }
 
 /** Follow each runtime export to the module containing the copied declarations. */
@@ -100,24 +115,28 @@ function publishesCommands(index, contract)
   return required.size === 0;
 }
 
-/** Require the import to use the public entry point checked below. */
-function usesPublicIndex(contract)
+/** Check the direct Welcome module or follow the public Members export to its source. */
+function publishesContract(program, contract)
 {
   const file = contract.folder + '/../package.json';
   if (!existsSync(file))
     return false;
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
-  return manifest.name === contract.packageName && manifest.exports?.['.'] === './src/index.ts';
+  if (manifest.name !== contract.packageName)
+    return false;
+  if (contract === welcome)
+    return manifest.exports?.['./commands'] === './src/' + welcome.file;
+  if (manifest.exports?.['.'] !== './src/index.ts')
+    return false;
+  const index = program.getSourceFile(contract.folder + '/index.ts');
+  return index && !index.parseDiagnostics.length && publishesCommands(index, contract);
 }
 
 /** Compare the original schemas byte for byte and check their dependencies in Protocol. */
 function sameContract(program, contract, block)
 {
   const source = program.getSourceFile(contract.folder + '/' + contract.file);
-  const index = program.getSourceFile(contract.folder + '/index.ts');
-  if (!source || !index || source.parseDiagnostics.length || index.parseDiagnostics.length)
-    return false;
-  if (!usesPublicIndex(contract) || !publishesCommands(index, contract))
+  if (!source || source.parseDiagnostics.length || !publishesContract(program, contract))
     return false;
   // Only Welcome has a dedicated file. Members also contains the existing reply schemas.
   if (contract === welcome && source.statements.length !== welcome.names.length + 3)
@@ -128,7 +147,7 @@ function sameContract(program, contract, block)
     if (!statementWithText(source, statement))
       return false;
   }
-  return commandBlock(source, contract.names)?.text === block.text;
+  return commandBlock(source, contract.names, contract === welcome)?.text === block.text;
 }
 
 /** Rebuild the expected handler using only the reviewed import and validator relocation. */

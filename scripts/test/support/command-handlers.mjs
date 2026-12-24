@@ -25,9 +25,9 @@ export const welcomeTransfer = {
   previousImport: "import { idSchema, MemberRefusal } from '../members/guard.ts';",
   commandImport: `import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { welcomeCommandSchema as inputSchema, type welcomeStartSchema as start,
-  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-onboarding';`,
-  folder: 'libs/protocol/agents/onboarding/src',
-  packageName: '@opencrane/protocol-agents-onboarding',
+  type welcomeAnswerSchema as answer } from '@opencrane/protocol-agents-welcome/commands';`,
+  folder: 'libs/protocol/agents/welcome/src',
+  packageName: '@opencrane/protocol-agents-welcome',
   file: 'welcome-commands.ts',
   ids: "import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';",
   schema: `const common = { commandId: idSchema };

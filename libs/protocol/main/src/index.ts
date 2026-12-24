@@ -138,13 +138,9 @@ export { chatGptAccountSchema, chatGptCommandSchema, chatGptResultSchema, chatGp
 
 export {
   onboardingEntrySchema,
-  type WelcomeCommand,
   personaProgressSchema, personaRevisionListSchema, personaDetailSchema,
   personaApprovalReceiptSchema, personaRevisionReceiptSchema, surveyRestartReceiptSchema,
   welcomeAvailabilitySchema, matchesCurrentRevision, type PersonaProgress, type PersonaDetail,
-  welcomeCommandSchema, welcomeArchiveCommandSchema,
-  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, type SavedWelcome,
-  welcomeArchiveReceiptSchema, type WelcomeArchiveCommand,
 } from '@opencrane/protocol-agents-onboarding';
 export { memoryChangeTargetSchema } from './memory/changes.ts';
 export type {

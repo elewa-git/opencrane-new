@@ -30,10 +30,7 @@ survey can offer a fresh draft. A missing or invalid step number fails the read.
 `SurveyAction` distinguishes `skip` from `save_step` with an answer.
 The [survey types](../survey/src/survey.types.ts) come from the validators.
 `SurveyCommand` adds the command ID, generation and expected position.
-`PersonaCommand` covers revision, approval and restart. [`WelcomeCommand`](src/commands.types.ts)
-distinguishes starting a welcome from answering the saved question.
-These types describe what [Web](../../../../apps/web/state/onboarding/README.md)
-sends. [Survey](../survey/README.robot.md) checks new answers, revisions and approvals.
+`PersonaCommand` covers revision, approval and restart. [Welcome](../welcome/README.robot.md) checks starts, answers and archive choices.
 
 ## Persona review
 
@@ -54,38 +51,7 @@ and survey generation before Web offers approval.
 matching operation. Only approval requires the server time. Web compares the
 command ID with the one it sent before accepting any receipt.
 
-## Welcome chat
-
-The [command checks](src/welcome-commands.ts) reject extra fields.
-`welcomeCommandSchema` requires a command ID, positive generation, expected
-position and script version. A start selects a variant and can include the
-approved revision. An answer identifies the welcome and its first question.
-[Personal onboarding](../../../agents/personal/onboarding/README.robot.md#welcome-commands)
-checks that the revision, question and answer match the member’s history.
-`welcomeArchiveCommandSchema` requires both IDs, a boolean archive choice
-and the last archive position the member saw.
-
-`savedWelcomeSchema` reads `GET /api/onboarding/welcome`. Before start it
-checks the assignment and whether the survey or persona is required.
-After start it checks the question, answer, variant, position and times for
-`welcome-v1`. The survey generation can be absent.
-
-`welcomeProgressSchema` reads the survey generation, position and list of
-steps using the same check as review. Both summaries keep only the step
-numbers and require them in order. This reply requires an approval field.
-It accepts null or a revision number and ID, without requiring the approval
-time. It does not need the current revision or individual answers.
-
-`welcomeReceiptSchema` recognises `confirmed` and `completion_pending` for
-starting a welcome or recording an answer. Web checks the command ID and
-operation. `WelcomeArchiveCommand` carries the welcome ID, command ID,
-archive choice and expected archive position. `welcomeArchiveReceiptSchema`
-requires a confirmed archive operation and a positive position.
-
 ## Verification
-
-[Welcome tests](../../main/test/welcome.test.ts) check the saved question,
-missing generation, approval and distinct archive confirmation.
 
 [Persona tests](../../main/test/persona.test.ts) cover revision IDs, stale
 details and operation-specific receipts.

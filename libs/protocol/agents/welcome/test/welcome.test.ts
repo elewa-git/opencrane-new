@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import {
-  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  welcomeArchiveReceiptSchema, welcomeCommandSchema, welcomeArchiveCommandSchema,
-  type WelcomeArchiveCommand,
-} from '../src/index.ts';
+  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema, welcomeArchiveReceiptSchema,
+  welcomeArchiveCommandSchema,
+} from '@opencrane/protocol-agents-welcome';
+import { welcomeCommandSchema } from '@opencrane/protocol-agents-welcome/commands';
+import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 
 const saved = {
   status: 'welcome_active', welcomeId: 'welcome-one', scriptVersion: 'welcome-v1',
