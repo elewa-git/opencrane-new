@@ -1,3 +1,4 @@
+/** @file Check saved MCP tool definitions and the revision a server promises to enforce. */
 import type { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { losslessJson, type JsonValue } from './lossless-json.ts';
 
@@ -92,4 +93,24 @@ export function toolReviewDigest(tool: { costCents?: number | undefined; review?
   const evidence = { costCents: tool.costCents ?? null, review: tool.review ?? null };
   const encoded = JSON.stringify(evidence);
   return losslessJson(encoded).digest;
+}
+
+/** Read the exact revision requirement declared by the remote server. */
+export function revisionContract(discovery: string | undefined) {
+  if (discovery === undefined) {
+    return undefined;
+  }
+  const parsed = losslessJson(discovery);
+  const capabilities = objectField(parsed, 'capabilities');
+  const experimental = objectField(capabilities, 'experimental');
+  const contract = objectField(experimental, 'io.opencrane/expectedRevision');
+  return contract?.canonical;
+}
+
+/** Read a nested field without changing its original JSON representation. */
+function objectField(value: JsonValue | undefined, name: string) {
+  if (value?.value instanceof Map) {
+    return value.value.get(name);
+  }
+  return undefined;
 }

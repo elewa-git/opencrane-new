@@ -10,6 +10,8 @@ that saved conversation data keeps private text out of records that must omit it
 
 ## Main files
 
+- [MCP revisions](mcp-revision.test.ts) check the recorded revision without rounding it.
+
 - [recorded-context.test.ts](recorded-context.test.ts) checks the saved writer,
   conversation and turn identity before a reader can use a record.
 
