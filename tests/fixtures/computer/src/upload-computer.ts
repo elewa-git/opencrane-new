@@ -11,19 +11,10 @@ import { tcpProxy } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { z } from 'zod';
+import { computerRunArguments } from './computer-container.ts';
 import { computerIssuer, installCredential } from './computer-credentials.ts';
 import type { InstallationCredential, UploadComputerOptions } from './upload-computer.types.ts';
 const exec = promisify(execFile);
-
-function computerRunArguments(disk: string, environment: Record<string, string> = {}): string[] {
-  const argumentsValue = ['run', '-d', '--name', `upload-computer-${randomUUID()}`,
-    '-p', '127.0.0.1::8081', '--cap-drop=ALL', '--cap-add=SETUID', '--cap-add=SETGID',
-    '--cap-add=CHOWN', '--cap-add=DAC_OVERRIDE', '-v', `${disk}:/home/agent`];
-  for (const [name, value] of Object.entries(environment)) {
-    argumentsValue.push('-e', `${name}=${value}`);
-  }
-  return argumentsValue;
-}
 
 /** Start a disposable computer with a local model stub and no shared stack. */
 export async function uploadComputer(deliverCredential = true, nodeOptions = '',
