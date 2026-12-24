@@ -14,7 +14,7 @@ receipt a person can use to follow its progress.
 
 ## How it connects
 
-The [saved event fields](../../../../events/main/src/ownership-events.ts)
+The [saved event fields](../../../../events/people/ownership/src/ownership.ts)
 determine which details belong to a transfer or a step-down. A valid
 reply cannot authorise a new change.
 

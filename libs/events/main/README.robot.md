@@ -49,9 +49,9 @@ and `budget.settled`. Models checks the reported counts against the original pri
 
 ## Organisation ownership
 
-Import the [ownership checks](src/ownership-events.ts) directly from
-`@opencrane/events/ownership`. They cover the initial list of owners, a new appointment,
-confirmation by the selected member and an owner stepping down. The caller still
+Import the [ownership checks](../people/ownership/README.robot.md) directly from
+`@opencrane/events-people-ownership`. They cover the initial list of owners, a new appointment,
+confirmation on the member stream and an owner stepping down. The caller still
 checks who may change the owner list.
 
 ## Computer reports

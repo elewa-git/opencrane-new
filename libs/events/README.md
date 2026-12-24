@@ -24,6 +24,8 @@ Use [Grants](grants/README.md) for records that give or withdraw access to a res
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use the [People guide](people/README.md) to find the
 [membership checks](people/membership/README.md) for members and teams.
+[Ownership records](people/ownership/README.md) link requests to appoint an owner
+with the confirmation on the member stream.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.

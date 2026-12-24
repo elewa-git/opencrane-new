@@ -5,7 +5,7 @@ import {
   ownershipSeededSchema,
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
-} from '@opencrane/events/ownership';
+} from '@opencrane/events-people-ownership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 
 function value(event: EventEnvelope, name: string): unknown {

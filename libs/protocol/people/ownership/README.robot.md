@@ -19,7 +19,7 @@ must read the list again when the expected sequence is stale.
 ## Saved changes
 
 [Ownership](src/ownership.ts) checks each receipt’s data against the matching
-[ownership event](../../../events/main/src/ownership-events.ts). A transfer names the
+[ownership event](../../../events/people/ownership/src/ownership.ts). A transfer names the
 new owner and the person who appointed them. Older transfers omit
 `awaitingConfirmation`. A step-down names only the person who stepped down.
 The [command and receipt types](src/ownership.types.ts) preserve these distinctions.

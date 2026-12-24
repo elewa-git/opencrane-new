@@ -34,7 +34,7 @@ import {
   memoryMaintenanceRecordedDataSchema,
 } from './memory.ts';
 import { modernDelegationExample } from './delegation.ts';
-import { ownershipEvents } from './ownership-events.ts';
+import { ownershipEvents } from '@opencrane/events-people-ownership';
 import { providerEvents } from './provider-events.ts';
 import { auditEvents } from './audit-events.ts';
 import { mcpEvents } from './mcp-events.ts';

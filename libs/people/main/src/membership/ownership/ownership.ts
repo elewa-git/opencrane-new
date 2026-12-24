@@ -8,7 +8,7 @@ import {
   ownershipTransferredSchema,
   ownershipSteppedDownSchema,
   ownershipConfirmedSchema,
-} from '@opencrane/events/ownership';
+} from '@opencrane/events-people-ownership';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { data } from '@opencrane/events/envelope';

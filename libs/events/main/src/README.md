@@ -10,7 +10,7 @@ producers and readers.
 
 ## Main files
 
-- [Ownership](ownership-events.ts) checks the initial owners, transfers and confirmations.
+- [Ownership](../../people/ownership/src/ownership.ts) checks the initial owners, transfers and confirmations.
 - [Conversation subjects](conversation.ts) match a saved record to its conversation or member.
   [Conversation checks](../../conversations/main/README.md) validate the fields.
 - [Registry](registry.ts) collects entries built with [Definitions](../../definitions/README.md).

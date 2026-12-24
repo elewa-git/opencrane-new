@@ -2,7 +2,7 @@ import { serverEvent } from '@opencrane/event-store';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
-import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane/events/ownership';
+import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane/events-people-ownership';
 import { memberAuthorisation, authorityFence } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { activeMember, readActiveMember, MemberAccessRefused } from '../effective-access/member-authority.ts';

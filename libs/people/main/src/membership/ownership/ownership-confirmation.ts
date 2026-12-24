@@ -1,5 +1,5 @@
 import type { EventStore } from '@opencrane/event-store';
-import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events/ownership';
+import { ownershipConfirmedSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
