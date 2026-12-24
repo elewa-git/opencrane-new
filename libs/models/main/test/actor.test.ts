@@ -1,3 +1,4 @@
+/** @file Exercise spending and recovery against the saved budget and evidence streams. */
 import { testRelayHost } from './egress-fixture.ts';
 import { EgressRelayRegistry } from '../src/admission/egress-relay.ts';
 import type { EgressCloseRecord } from '../src/admission/egress-relay.types.ts';
@@ -59,6 +60,33 @@ async function reserve(provider = false, requestId?: string, legacy = false) {
   await actor.start();
   return reservationId;
 }
+
+async function keepsDistinctReports()
+{
+  const permit = await reserve();
+  const original = { inputTokens: 500, outputTokens: 0 };
+  await actor.effect(permit, original);
+  const retry = { outputTokens: -0, cachedInputTokens: undefined, inputTokens: 500 };
+  await actor.effect(permit, retry);
+  const correction = { inputTokens: 501, outputTokens: 0 };
+  await actor.effect(permit, correction);
+
+  const reports = await history(nats.store, `effect-${permit}`, 'test');
+  const distinctReports = expect(reports);
+  distinctReports.toHaveLength(2);
+  const saved = reports[0]?.event;
+  const revised = reports[1]?.event;
+  const first = { type: 'effect.observed', data: { usage: original } };
+  const second = { type: 'effect.observed', data: { usage: correction } };
+  const firstRecord = expect(saved);
+  const correctionRecord = expect(revised);
+  const differentIdentifiers = expect(saved?.id !== revised?.id);
+  firstRecord.toMatchObject(first);
+  correctionRecord.toMatchObject(second);
+  differentIdentifiers.toBe(true);
+}
+
+it('keeps corrected counts but records equivalent usage only once', keepsDistinctReports);
 
 async function expire() {
   clock = new Date(clock.getTime() + 180_001);
