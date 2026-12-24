@@ -2,7 +2,7 @@ import { expect, it, onTestFinished, vi } from 'vitest';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { buildRecallOffer, privateToolOffer, type TurnToolServerState }
   from '../../server/test/support/private-catalogue.ts';
-import { privateRecall } from '../src/private-recall.ts';
+import { privateRecall } from '../src/private/private-recall.ts';
 import { parseTurn, type ToolServer } from '../src/turn-frame.ts';
 import { preflightFixture } from './private-recall-preflight-fixture.ts';
 

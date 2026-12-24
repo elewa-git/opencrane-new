@@ -4,7 +4,7 @@ import { createServer, connect, Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { expect, it, vi } from 'vitest';
-import { supervisePrivateChild } from '../src/private-supervisor.ts';
+import { supervisePrivateChild } from '../src/private/private-supervisor.ts';
 
 it('waits for process exit when the child closes stdout but keeps running', async () => {
   const home = mkdtempSync(`${tmpdir()}/private-supervisor-`);

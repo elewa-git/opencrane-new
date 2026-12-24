@@ -30,7 +30,7 @@
       "count": 3
     }
   },
-  "apps/computer/src/private-session.ts": {
+  "apps/computer/src/private/private-session.ts": {
     "max-lines-per-function": {
       "count": 1
     }

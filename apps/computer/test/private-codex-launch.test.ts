@@ -1,7 +1,7 @@
 import { createServer, connect, type Socket } from 'node:net';
 import { once } from 'node:events';
 import { createHmac, randomBytes } from 'node:crypto';
-import { acceptPrivateLaunch, launchLine, requestPrivateLaunch } from '../src/private-launch.ts';
+import { acceptPrivateLaunch, launchLine, requestPrivateLaunch } from '../src/private/private-launch.ts';
 import { expect, it } from 'vitest';
 import { privateCodexLaunch } from '../src/private-codex.ts';
 

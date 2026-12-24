@@ -2,8 +2,8 @@
 import { terminalInput } from './terminal-input.ts';
 import { terminalMirror } from './terminal-mirror.ts';
 import { terminalPipe } from './terminal-pipe.ts';
-import { openPrivateSession } from './private-session.ts';
-import { launchLine } from './private-launch.ts';
+import { openPrivateSession } from './private/private-session.ts';
+import { launchLine } from './private/private-launch.ts';
 import { artifactSnapshot, artifactList, readArtifact } from './artifacts.ts';
 import { nativeRequests } from './native-requests.ts';
 import { receiveFile } from './files.ts';

@@ -3,7 +3,7 @@ import { executorOutput } from './executor-output.ts';
 import { terminalWriter } from './terminal-pipe.ts';
 import { createInterface } from 'node:readline';
 import type { ExecutorOutputBatch } from './terminal-output.ts';
-import { acceptPrivateLaunch } from './private-launch.ts';
+import { acceptPrivateLaunch } from './private/private-launch.ts';
 import { prepareTemporaryDirectory } from './display-lock.ts';
 // Prepare protected homes and start the computer's separate user processes.
 import {
@@ -16,7 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { privateConfig, privateEnvironments } from './codex-config.ts';
 import { privateCodexLaunch } from './private-codex.ts';
 import { supervisorStop } from './supervisor-stop.ts';
-import { supervisePrivateChild } from './private-supervisor.ts';
+import { supervisePrivateChild } from './private/private-supervisor.ts';
 import { workerExecutor } from './workers/worker-executor.ts';
 import { createServer, connect, type Socket } from 'node:net';
 import { startSupervisorProtection } from './service-protection.ts';

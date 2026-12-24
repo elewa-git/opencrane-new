@@ -20,6 +20,7 @@ operations the running session can perform.
 - [turn-runner.ts](turn-runner.ts) coordinates one turn.
 - [proxy.ts](proxy.ts) sends each model request to the gateway using the live turn pass.
 - [mcp-proxy.ts](mcp-proxy.ts) handles tool requests.
+- [Private sessions](private/README.md) run restricted turns in a dedicated process.
 - [Prompts](prompts/README.md) supply the instructions used by the assistant.
 - [Worker operations](workers/README.md) describes the checks on requests before the ordinary executor sees them.
 - [thread-loads.ts](thread-loads.ts) reloads the chat when its tools or instructions change.

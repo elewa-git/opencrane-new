@@ -8,9 +8,9 @@ import { expect, vi } from 'vitest';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
   from '../../server/test/support/private-catalogue.ts';
-import { acceptPrivateLaunch } from '../src/private-launch.ts';
-import { privateLaunchContext } from '../src/private-launch-context.ts';
-import { openPrivateSession } from '../src/private-session.ts';
+import { acceptPrivateLaunch } from '../src/private/private-launch.ts';
+import { privateLaunchContext } from '../src/private/private-launch-context.ts';
+import { openPrivateSession } from '../src/private/private-session.ts';
 import { approvalHolds } from '../src/approval-holds.ts';
 import { randomUUID } from 'node:crypto';
 import { mcpProxy, type ProxyGrant } from '../src/mcp-proxy.ts';

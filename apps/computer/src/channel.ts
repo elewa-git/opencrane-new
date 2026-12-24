@@ -1,4 +1,4 @@
-import { launchBoundRunner } from './private-launch-context.ts';
+import { launchBoundRunner } from './private/private-launch-context.ts';
 import type { approvalHolds } from './approval-holds.ts';
 import type { Server } from 'node:http';
 import { bridgeSocket, type BridgeSocketState } from './bridge-socket.ts';

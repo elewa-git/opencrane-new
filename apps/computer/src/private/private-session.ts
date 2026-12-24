@@ -2,10 +2,10 @@ import { connect } from 'node:net';
 import { once } from 'node:events';
 import { privateLaunchContext } from './private-launch-context.ts';
 import { requestPrivateLaunch } from './private-launch.ts';
-import { codexConnection } from './codex-connection.ts';
-import { nativeRequests } from './native-requests.ts';
-import { record } from './http.ts';
-import type { proxy } from './proxy.ts';
+import { codexConnection } from '../codex-connection.ts';
+import { nativeRequests } from '../native-requests.ts';
+import { record } from '../http.ts';
+import type { proxy } from '../proxy.ts';
 
 type SessionOptions = {
   runtimeProxy: Pick<Awaited<ReturnType<typeof proxy>>, 'privateCaller'>
