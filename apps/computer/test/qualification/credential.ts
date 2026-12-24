@@ -6,6 +6,9 @@ import { join } from 'node:path';
 
 import { tokenIssuer } from '@opencrane/auth/tokens';
 
+/** Match the private key format read by the installation's token issuer. */
+const issuerKeyFormat = 'pkcs8';
+
 /** Issue one pass and discard its temporary signing key before delivering the public verifier. */
 export async function probeCredential()
 {
@@ -15,7 +18,7 @@ export async function probeCredential()
     const privateKeyPath = join(directory, 'issuer.pem');
     const keyOptions = { namedCurve: 'P-256' };
     const pair = generateKeyPairSync('ec', keyOptions);
-    const encoding = { type: 'pkcs8', format: 'pem' } as const;
+    const encoding = { type: issuerKeyFormat, format: 'pem' } as const;
     const privateKey = pair.privateKey.export(encoding);
     const permissions = { mode: 0o600, flag: 'wx' };
     await writeFile(privateKeyPath, privateKey, permissions);
