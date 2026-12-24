@@ -4,15 +4,18 @@ import type { FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { chatMessageSchema } from '@opencrane/protocol';
+import { chatMessageSchema, type ChatRow } from '@opencrane/protocol';
 import { once } from 'node:events';
 import WebSocket from 'ws';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';
 import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
+import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { childFixture, childSession } from '../../../support/child-fixture.ts';
 
+type PublicationWarning = [details: { operation: string }, message: string];
+type PublicationLogger = { warn(...args: PublicationWarning): void };
+type PublicationUpdate = z.output<typeof chatMessageSchema> | ChatRow['data'];
 type Fixture = Awaited<ReturnType<typeof childFixture>>;
 function request(context: Fixture, path: string, payload?: object, memberId = 'alice',
   child = 'child') {
@@ -125,12 +128,12 @@ it.each(['final', 'interim', 'human'])(
 
 async function refusesChangedReview(change: string, kind = 'final') {
   const context = await childFixture();
-  const warnings: unknown[] = [];
-  function recordWarning(...args: unknown[]) {
+  const warnings: PublicationWarning[] = [];
+  function recordWarning(...args: PublicationWarning) {
     warnings.push(args);
   }
   function captureWarnings(request: FastifyRequest) {
-    vi.spyOn(request.log, 'warn').mockImplementation(recordWarning);
+    vi.spyOn<PublicationLogger, 'warn'>(request.log, 'warn').mockImplementation(recordWarning);
     return Promise.resolve();
   }
   context.app.addHook('onRequest', captureWarnings);
@@ -292,9 +295,9 @@ async function socketPublication(context: Fixture, publicationKind: string) {
     { headers: context.headers('bob') });
   try {
     await once(socket, 'open');
-    const received = Promise.withResolvers<unknown>();
+    const received = Promise.withResolvers<PublicationUpdate>();
     function receive(raw: Buffer) {
-      const message = chatMessageSchema.parse(JSON.parse(raw.toString()) as unknown);
+      const message = chatMessageSchema.parse(JSON.parse(raw.toString()));
       if (message.type === 'refused') received.resolve(message);
       if (message.row?.id === 'publication') received.resolve(message.row.data);
     }
@@ -349,7 +352,7 @@ async function closesDuringHistory() {
 it('refuses a parent close after command history loads', closesDuringHistory, 120_000);
 
 async function parentHistory(context: Fixture) {
-  const rows = [];
+  const rows: StoredEvent[] = [];
   for await (const row of context.nats.store.readStream('conversation-parent')) {
     rows.push(row);
   }
@@ -487,7 +490,7 @@ async function verifyPublicationWindow(kind: string, caseName: string) {
       'member-alice', 'participation-child', 'participation-parent',
     ]);
     const parentAfter = await parentHistory(context);
-    const childAfter = [];
+    const childAfter: StoredEvent[] = [];
     for await (const row of read('conversation-child')) childAfter.push(row);
     expect(injected).toBe(true);
     const lastChild = childAfter.at(-1)!;
