@@ -2,7 +2,7 @@
 
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import type { ThreadLoadDriver } from './threads/thread-loads.ts';
-import type { WorkspaceFile } from '../files/files.ts';
+import type { WorkspaceFile } from '../files/metadata/files.types.ts';
 import type { BridgeReport } from '../reports/report-journal.ts';
 import type { GateIdentity } from '../bridge/bridge-gate-authority.ts';
 import type { PrivateSession } from './threads/routine-threads.ts';

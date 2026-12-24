@@ -2,6 +2,7 @@
 
 import { record } from '../codex/http.ts';
 import { workspaceProcess } from './files.ts';
+import type { Artifact } from './metadata/files.types.ts';
 
 /** Capture a bounded set of file identities and signatures before execution. */
 export async function artifactSnapshot() {
@@ -38,23 +39,6 @@ export async function readArtifact(id: string, offset: number) {
   if (result.exitCode !== 0) throw new Error('Artifact read unavailable');
   return result.output;
 }
-
-/** A file ready to transfer or a record explaining why it was refused. */
-export type Artifact = {
-  /** Identity of the refused workspace file. */
-  id: string;
-  /** Reason the workspace scanner excluded this file. */
-  reason: string
-} | {
-  /** Identity used for subsequent reads. */
-  id: string;
-  /** File name to offer in the conversation. */
-  name: string;
-  /** Length of the file in bytes. */
-  size: number;
-  /** Digest used to check the transferred contents. */
-  sha256: string
-};
 
 /** Require a bounded list of scanner results. */
 export function parseArtifacts(value: unknown): Artifact[] {

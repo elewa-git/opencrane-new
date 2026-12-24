@@ -9,6 +9,7 @@ of a requested file.
 
 ## Main files
 
+- [File descriptions](metadata/README.md) distinguish received uploads and outgoing files.
 - [artifacts.ts](artifacts.ts) runs the scanner and validates its results.
 - [artifacts.py](artifacts.py) compares workspace files with the saved snapshot.
 - [file-rules.ts](file-rules.ts) checks file references used by the bridge.
