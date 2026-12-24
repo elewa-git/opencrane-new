@@ -3,8 +3,7 @@
 ## Callers and limits
 
 Import `acquireMemoryWrite` and `MemoryBusy` from `@opencrane/memory-changes`.
-[Server commands](../../../apps/server/src/memory/commands.ts), corrections and
-deletions share this queue in each Server process. Always release the returned
+Saves, corrections and deletions share this queue in each Server process. Always release the returned
 place when the operation ends. The process admits four active writes and
 eight waiting writes. Each member can have one active and one waiting write.
 The same member cannot reserve the same scope twice. A waiting write has
@@ -14,6 +13,18 @@ The same member cannot reserve the same scope twice. A waiting write has
 the database and event store. Corrections and deletions take a command lock
 before a fact lock. Both use a conditional append to the scope stream. Other processes have their own queues. The
 in-process limit alone cannot prevent a concurrent append on another server.
+
+## Saving a fact
+
+Use `/commands` for `remember`, `readCommand` and `reconcileCommands`. A new
+save checks access and source references, takes the command lock and checks
+the scope history again. An identical retry can recover the first receipt.
+Reuse the command id with different input and a current fact raises a conflict.
+A retry never needs to decrypt a superseded or erased fact.
+
+Server starts a recovery scan after startup. Concurrent scans for the same
+directory share the work. Leave an unconfirmed attempt in place until the
+saved events and the original deadline rule out a delayed append.
 
 ## Corrections and deletions
 

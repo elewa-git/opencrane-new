@@ -1460,7 +1460,7 @@ async function refusesRevocationWhileReadingAdmission() {
   }
   const agent = { deadline, conversation: context.conversation, turn: context.turn,
     requestId: context.requestId, confirm: confirmWrite, checkAccess: rights.writeAuthority! };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   const { scopeId: _scope, recallProof: _proof, ...command } = body.params.arguments;
   const head = vi.spyOn(setup.nats.store, 'head').mockImplementation(readHead);
   const reads = vi.spyOn(setup.nats.store, 'readStream').mockImplementation(readStream);
@@ -1507,7 +1507,7 @@ async function admittedRemember(body: Awaited<ReturnType<typeof recalledRemember
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
     const agent = { deadline, conversation: context.conversation, turn: context.turn,
       requestId: context.requestId, confirm: rights.confirm, checkAccess: rights.writeAuthority! };
-    const { remember: commandRemember } = await import('../src/memory/commands.ts');
+    const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
     const { scopeId: _scope, recallProof: _proof, ...command } = body.params.arguments;
     const receipt = await commandRemember(memory, 'alice', rights.scope, command, agent);
     response = { result: { structuredContent: receipt } };
@@ -1530,7 +1530,7 @@ it('keeps admitted personal commands separate from human commands',
     const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
     const options = { silo: 'test', store: setup.nats.store, db: setup.db,
       binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
-    const { remember } = await import('../src/memory/commands.ts');
+    const { remember } = await import('@opencrane/memory-changes/commands');
     const human = await remember(options, 'alice', scope, humanInput);
     const first = await admittedRemember(body);
     expect(first.statusCode, first.body).toBe(200);
@@ -1750,7 +1750,7 @@ it('recovers an agent command after a saved append loses its reply', async funct
   } finally {
     append.mockRestore();
   }
-  const { reconcileCommands } = await import('../src/memory/commands.ts');
+  const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
   const options = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   await pause(2100);
@@ -1917,7 +1917,7 @@ async function refusesSharedScope(scopeKind: 'group' | 'assistant_notes') {
       const denied = z.object({ error: z.string() }).parse(await decision.json());
       expect(denied.error).toBe('agent_person_scope_only');
       expect(await target.nats.store.head(`scope-${selectedId}`)).toBe(before);
-      const { remember: commandRemember } = await import('../src/memory/commands.ts');
+      const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
       const agent = { deadline: performance.now() + 2000, conversation: 'conversation',
         turn: 'turn', requestId: claims.requestId, confirm: confirmAgent, checkAccess: confirmAgent };
       const scope = { scopeId: selectedId, scopeKind, ownerId };
@@ -1936,7 +1936,7 @@ it.each(['group', 'assistant_notes'] as const)(
 
 async function otherPerson() {
   const body = await recalledRemember('other-person-command');
-  const { remember: commandRemember } = await import('../src/memory/commands.ts');
+  const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId: memoryScopeId('test', 'person', 'bob'),
@@ -1965,7 +1965,7 @@ async function expiredDependency() {
     memoryId: identity.memoryId, revision: 1, kind: 'fact', pinned: false,
     expiresAt: new Date(expires).toISOString(), sources: [], dependsOn: [],
     ...keys.encrypt(identity, 'Short-lived fact') });
-  const { remember: commandRemember } = await import('../src/memory/commands.ts');
+  const { remember: commandRemember } = await import('@opencrane/memory-changes/commands');
   const memory = { silo: 'test', store: setup.nats.store, db: setup.db,
     binding: setup.binding, feed: { memberId }, keyDirectory: memoryFixtureDirectory(setup) };
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
@@ -2087,7 +2087,7 @@ async function recoveryCleanup(stage: 'prepared' | 'unknown' | 'legacy') {
   expect(receipt.outcome).toBe('unknown');
   const directory = memoryFixtureDirectory(setup);
   const { commandJournal } = await import('@opencrane/memory-changes/journal');
-  const { reconcileCommands } = await import('../src/memory/commands.ts');
+  const { reconcileCommands } = await import('@opencrane/memory-changes/commands');
   const journal = commandJournal(directory, receipt.memoryId);
   const entry = journal.read()!;
   const identity = entry.identity;
@@ -3317,7 +3317,7 @@ function correctionStatus(namespace = 'agent-changes', commandId = 'change') {
 async function savedAgentCorrection(lostReply: boolean) {
   memoryClock();
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   await remember(correctionOptions(), 'alice', scope, { commandId: 'change', text: 'Human fact',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn: [] });
   expect((await correctionStatus()).json()).toEqual({ outcome: 'unknown' });
@@ -3881,7 +3881,7 @@ async function recordCleanup(changeId: string, outcome: 'unavailable' | 'complet
 async function savedAgentForget(lostReply: boolean) {
   const request = await changeRequest('forget', false);
   const scope = { scopeId, scopeKind: 'person' as const, ownerId: 'alice' };
-  const { remember } = await import('../src/memory/commands.ts');
+  const { remember } = await import('@opencrane/memory-changes/commands');
   await remember(correctionOptions(), 'alice', scope, { commandId: 'change', text: 'Human fact',
     kind: 'fact', pinned: false, expiresAt: null, sources: [], dependsOn: [] });
   expect((await correctionStatus()).json()).toEqual({ outcome: 'unknown' });

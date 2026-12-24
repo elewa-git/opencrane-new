@@ -1,7 +1,7 @@
 import type { listFacts } from '@opencrane/memory-history';
 import type { correct } from '@opencrane/memory-changes/correct';
 import type { forget } from '@opencrane/memory-changes/forget';
-import type { remember } from './commands.ts';
+import type { remember } from '@opencrane/memory-changes/commands';
 import type { recallProof } from './recall-proof.ts';
 
 /** Private tools return the checked result without a second plain text copy. */

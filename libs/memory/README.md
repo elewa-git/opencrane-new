@@ -12,8 +12,8 @@ the same chat can have different rights to the same fact.
 person's scopes. [Server](../../apps/server/src/memory/README.md) checks
 the session and asks [Memory access](main/README.md) who can use each scope.
 [Memory history](history/README.md) reads the permitted page and checks
-the links back to chat. [Memory changes](changes/README.md) checks the sources
-of a new fact and helps recover the result of a save after a lost reply.
+the links back to chat. [Memory changes](changes/README.md) saves, corrects
+and hides facts. It can find the original receipt if a reply goes missing.
 All three packages run inside Server. They use its connections to NATS
 JetStream, PostgreSQL and OpenFGA.
 
@@ -25,7 +25,7 @@ flowchart LR
   server -->|checks a write or retry| changes["Memory changes"]
   changes -->|reads maintenance settings| tables
   changes -->|checks source messages| history
-  changes -->|finds an earlier save| log
+  changes -->|saves changes and checks retries| log
   history -->|checks source messages| conversations["Conversations"]
   history -->|reads saved facts| tables
   access -->|reads saved changes| log["Event Store"]
@@ -49,7 +49,7 @@ flowchart LR
 2. **A member follows a source.** The [source reader](history/src/message-source.ts)
    checks the conversation separately. The member can still read an authorised
    fact when its source link is hidden.
-3. **A member changes a fact.** The [command handlers](../../apps/server/src/memory/commands.ts)
+3. **A member changes a fact.** The [command handlers](changes/src/README.md)
    check current rights and the saved revision. A successful change goes to
    the event log. The read tables can be rebuilt from those events.
 

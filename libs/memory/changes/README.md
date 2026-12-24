@@ -2,10 +2,10 @@
 
 ## What this is
 
-Check Memory writes and recover commands whose replies were lost.
+Save, correct and hide facts. Recover the result when a reply gets lost.
 If the connection drops after a member corrects a fact, the next request
-must be able to find the original result. This package helps Server
-recognise that request and check who may make it.
+must be able to find the original result. This package checks who may
+make the change and records it in the event log.
 
 ## Where it fits
 
@@ -23,7 +23,7 @@ flowchart LR
   server["Server"] -->|checks a write or retry| changes["Memory changes"]
   changes -->|checks membership| people["People"]
   changes -->|reads saved nightly choices| pg["PostgreSQL"]
-  changes -->|saves settings, corrections and deletions| store
+  changes -->|saves facts, changes and settings| store
   changes -->|checks fact references| models["Models"]
   changes -->|checks message sources| history["Memory history"]
   changes -->|looks for a saved command| store["Event Store"]
@@ -33,6 +33,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Save a fact with a reference to its source. Keep its text encrypted and
+  return a receipt the member can check later.
 - Correct or hide a fact after checking who can change it and which revision
   they saw. A deletion hides the fact straight away. Its receipt shows when
   cleanup has finished.
@@ -76,4 +78,4 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 - [Memory](../README.md) connects scope access, history and changes.
 - [Source guide](src/README.md) identifies the check for each stage of a write.
 - [Implementation guide](README.robot.md) gives the limits and recovery rules.
-- [Server commands](../../../apps/server/src/memory/commands.ts) decide when to append.
+- [Server routes](../../../apps/server/src/memory/commands-routes.ts) check the session.

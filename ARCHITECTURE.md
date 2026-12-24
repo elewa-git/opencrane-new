@@ -113,7 +113,7 @@ for business and platform libraries.
 between readers and writers. The Server routes supply the requester and connections.
 Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
-[Memory changes](libs/memory/changes/README.md) checks writes and finds the
+[Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
 All three packages run inside Server.
 
@@ -127,7 +127,7 @@ flowchart LR
   changes -->|source checks| history
   changes -->|current membership| people
   changes -->|checks fact references| models["Models"]
-  changes -->|corrections, deletions and original commands| store
+  changes -->|fact changes and saved commands| store
   changes -->|unfinished writes| files["Private recovery directory"]
   history -->|source membership| conversations["Conversations"]
   history -->|scope position and saved message| store["Event Store"]

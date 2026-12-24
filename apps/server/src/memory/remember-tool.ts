@@ -7,7 +7,7 @@ import type { personalMemoryReadiness } from '@opencrane/isolation';
 import type { readRecallContext } from './recall-delivery.ts';
 import { confirmRememberLineage } from './agent-lineage.ts';
 import { checkRecallProof } from './recall-proof.ts';
-import { remember } from './commands.ts';
+import { remember } from '@opencrane/memory-changes/commands';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 export type RememberAdmission = {

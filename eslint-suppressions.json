@@ -303,7 +303,7 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/commands.ts": {
+  "libs/memory/changes/src/commands.ts": {
     "max-params": {
       "count": 2
     }

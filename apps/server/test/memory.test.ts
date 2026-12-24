@@ -21,7 +21,7 @@ import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalog
 import { readToolPolicy, reviewToolPolicy } from '@opencrane/models';
 import type { MemoryOptions } from '@opencrane/memory';
 import { commandReference } from '@opencrane/memory-changes/command-history';
-import { reconcileCommands } from '../src/memory/commands.ts';
+import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
 import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';

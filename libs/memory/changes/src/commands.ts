@@ -15,14 +15,14 @@ import { memoryWrittenEventSchema } from '@opencrane/events';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryAccessChecks, scopeAccess, requireForgetAccess, MemoryRefused, type MemoryOptions,
   type Scope } from '@opencrane/memory';
-import { bindingReceipt } from '@opencrane/memory-changes/maintenance';
+import { bindingReceipt } from './maintenance/binding.ts';
 import { MemoryConflict, memorySnapshot } from '@opencrane/memory-history';
-import { checkSources } from '@opencrane/memory-changes/sources';
-import { commandJournal, JournalStage } from '@opencrane/memory-changes/journal';
+import { checkSources } from './sources.ts';
+import { commandJournal, JournalStage } from './journal.ts';
 import { commandReference, commandHistory, type PrincipalKind }
-  from '@opencrane/memory-changes/command-history';
-import { changeReceipt } from '@opencrane/memory-changes/forget';
-import { acquireMemoryWrite } from '@opencrane/memory-changes';
+  from './command-history.ts';
+import { changeReceipt } from './forget.ts';
+import { acquireMemoryWrite } from './admission.ts';
 import { logCompletedMemoryOperation, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const identifier = recordIdSchema;
@@ -33,6 +33,7 @@ type AgentWrite = { deadline: number; conversation: string; turn: string; reques
   confirm: () => Promise<unknown>; checkAccess: () => Promise<unknown>;
   scopeRows?: StoredEvent[] };
 
+/** Return the saved identity and revision without exposing the text. */
 function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: string }) {
   const saved = memoryWrittenEventSchema.parse(row.event);
   if (!('schemaVersion' in saved.data)) {
@@ -41,6 +42,7 @@ function savedReceipt(row: StoredEvent, audience: { kind: string; ownerId: strin
   return { outcome: 'saved', changeId: saved.id, memoryId: saved.data.memoryId,
     revision: saved.data.revision, scopeId: saved.data.scopeId, audience, savedAt: saved.time };
 }
+/** Open the saved value to check that a retry carries the same input. */
 function originalInput(row: StoredEvent, keys: ReturnType<typeof memoryKeys>) {
   const saved = memoryWrittenEventSchema.parse(row.event);
   if (!('schemaVersion' in saved.data)) {
@@ -57,6 +59,7 @@ function originalInput(row: StoredEvent, keys: ReturnType<typeof memoryKeys>) {
   return { commandId: saved.commandId, text, kind: saved.data.kind, pinned: saved.data.pinned,
     expiresAt: saved.data.expiresAt, sources: saved.data.sources, dependsOn: saved.data.dependsOn };
 }
+/** Check a repeated save against the original before returning its receipt. */
 function originalReceipt(row: StoredEvent, keys: ReturnType<typeof memoryKeys>, input: Input,
   rows: StoredEvent[], audience: { kind: string; ownerId: string }) {
   if (row.event.type !== 'memory.written') {
@@ -77,12 +80,14 @@ function originalReceipt(row: StoredEvent, keys: ReturnType<typeof memoryKeys>, 
   }
   return receipt;
 }
+/** Use the requester as the source when a save supplies none. */
 function statementSources(input: Input, requester: string) {
   if (input.sources.length > 0) {
     return input.sources;
   }
   return [{ memberId: requester, commandId: input.commandId }];
 }
+/** Require the facts used by an assistant to remain current. */
 function checkDependencies(rows: StoredEvent[], scope: Scope, input: Input,
   keys: ReturnType<typeof memoryKeys>, silo: string) {
   if (input.dependsOn.length === 0) {
@@ -99,6 +104,7 @@ function checkDependencies(rows: StoredEvent[], scope: Scope, input: Input,
   }
 }
 
+/** Limit assistant writes to the requesting member’s own scope. */
 function requireAgentPersonScope(scope: Scope, requester: string) {
   if (scope.scopeKind !== 'person' || scope.ownerId !== requester) {
     throw new MemoryToolRefused('agent_person_scope_only');
@@ -118,6 +124,7 @@ async function initialRememberHistory(options: MemoryOptions, requester: string,
   return commandHistory(options, lookup, deadline, rows);
 }
 
+/** Check access and sources before taking a place in the write queue. */
 export async function remember(options: MemoryOptions, requester: string, scope: Scope,
   raw: unknown, agent?: AgentWrite) {
   let principalKind: PrincipalKind = 'human';
@@ -166,6 +173,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   }
   await fresh();
   let lockStarted = performance.now();
+  /** Measure the lock wait separately from the work needed to save the fact. */
   async function execute() {
     logCompletedMemoryOperation('lock_wait', lockStarted);
     return rememberLocked(options, requester, scope, input, reference, state.rows,
@@ -175,6 +183,7 @@ export async function remember(options: MemoryOptions, requester: string, scope:
   const release = await acquireMemoryWrite(options.silo, requester, scope.scopeId);
   try {
     await fresh();
+    /** Wait for this command within the time allowed for the requester. */
     async function lockWrite() {
       lockStarted = performance.now();
       let timeoutMs = 100;
@@ -270,6 +279,7 @@ async function appendPrepared(options: MemoryOptions, input: Input,
       ...(agent ? { checkAccess: agent.checkAccess } : {}) };
     let result;
     try {
+      /** Save the fact only at the expected position in the scope. */
       async function append() {
         return options.store.append(command);
       }
@@ -318,6 +328,7 @@ function pendingForgetReceipt(stage: JournalStage)
   return { outcome: 'unknown' };
 }
 
+/** Identify the changes that share a receipt for correction or deletion. */
 function isMemoryChange(row: StoredEvent | undefined):
   row is StoredEvent & { event: { type: 'memory.forgotten' | 'memory.corrected' } } {
   return row?.event.type === 'memory.forgotten' || row?.event.type === 'memory.corrected';
@@ -399,6 +410,7 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
   if (!entry) {
     // Keep incomplete fact records when their owner cannot be checked under the fact lock.
     if (factReservation) return;
+    /** Remove an unfinished file only while the command still lacks a journal entry. */
     function removeOrphan() {
       if (journal.read() === null) {
         rmSync(`${options.keyDirectory!}/command-${reference}.json-pending`, { force: true });
@@ -459,6 +471,7 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
     return Promise.resolve();
   }
   const { identity, operation } = entry;
+  /** Keep recovery and new requests from changing the same command together. */
   async function lockRecovery() {
     if (operation === 'correct') {
       const { silo, scopeId, memoryId } = identity;
@@ -472,6 +485,7 @@ async function reconcileCommand(options: MemoryOptions, reference: string) {
 
 const activeRecoveries = new Map<string, Promise<void>>();
 
+/** Share one recovery scan across callers using the same private key directory. */
 export async function reconcileCommands(options: MemoryOptions) {
   if (!options.keyDirectory || !options.db.lock) {
     return;
@@ -482,6 +496,7 @@ export async function reconcileCommands(options: MemoryOptions) {
     await active;
     return;
   }
+  /** Allow a later recovery scan once this one has settled. */
   function finished() {
     activeRecoveries.delete(keyDirectory);
   }
@@ -491,6 +506,7 @@ export async function reconcileCommands(options: MemoryOptions) {
   await recovery;
 }
 
+/** Check each unfinished command and leave unreadable records for a later scan. */
 async function reconcileDirectory(options: MemoryOptions, keyDirectory: string) {
   const directory = await opendir(keyDirectory);
   let processed = 0;

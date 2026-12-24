@@ -4,11 +4,12 @@ The [changes package](../README.md) checks a write and helps recover its result.
 
 ## What it is responsible for
 
-Keep writes within the process limit, check their sources and find the saved
-command when a person or assistant retries.
+Check who can change a fact, save the change and find the original command
+when a person or assistant retries.
 
 ## Main files
 
+- [commands.ts](commands.ts) saves facts, checks receipts and recovers unfinished writes.
 - [correct.ts](correct.ts) replaces the current revision and keeps its sources.
 - [forget.ts](forget.ts) hides a fact and reads the outcome of a correction or deletion.
 - [Maintenance](maintenance/README.md) checks settings and reads saved nightly choices.

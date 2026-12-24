@@ -6,7 +6,7 @@ import { PayingGroupRefused } from '@opencrane/people';
 import { sessionFor } from '../members/routes.ts';
 import { scopeAccess, resolveScope, memoryAccessChecks, MemoryRefused,
   type MemoryOptions } from '@opencrane/memory';
-import { remember, readCommand, changeParams, reconcileCommands } from './commands.ts';
+import { remember, readCommand, changeParams, reconcileCommands } from '@opencrane/memory-changes/commands';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget, readAgentChange } from '@opencrane/memory-changes/forget';
 import { bindMaintenance } from '@opencrane/memory-changes/maintenance';
