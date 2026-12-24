@@ -17,8 +17,6 @@ import {
 } from './tool-changes.types';
 import { hasName, modeWords, ToolMode } from '../policy/tool-policy-choices';
 
-export type { ToolComparison } from './tool-changes.types';
-
 /** Limit each summary to ten changed inputs. The full definitions remain available below it. */
 const visibleFieldLimit = 10;
 
