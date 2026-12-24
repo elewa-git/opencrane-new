@@ -9,6 +9,7 @@ The computer owns the rules for redirects, failures and storage limits.
 
 ## Main files
 
+- [web-command-users.py](web-command-users.py) checks replies across separate bridge and shell users.
 - [web-gateway.ts](web-gateway.ts) runs a local gateway and a site with a test certificate.
 - [publish-web-request.ts](publish-web-request.ts) publishes a complete request in one rename.
 - [web-storage.ts](web-storage.ts) measures the files left behind by concurrent requests.

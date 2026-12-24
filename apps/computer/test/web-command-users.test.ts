@@ -8,7 +8,7 @@ const execute = promisify(execFile);
 async function readsBridgeRepliesAsShellUser() {
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
   const command = resolve('apps/computer/src/web/opencrane-web.py');
-  const probe = resolve('apps/computer/test/web-command-users.py');
+  const probe = resolve('apps/computer/test/support/web/web-command-users.py');
   const argumentsList = ['run', '--rm', '--network', 'none', '--user', '0:0',
     '--mount', `type=bind,source=${command},target=/app/src/web/opencrane-web.py,readonly`,
     '--mount', `type=bind,source=${probe},target=/web-command-users.py,readonly`,
