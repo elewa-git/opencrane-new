@@ -1,5 +1,5 @@
 import { assert, it } from 'vitest';
-import { ViewCloseCode, ViewLeaseStatus } from '../src/lease-values.ts';
+import { ViewCloseCode, ViewLeaseStatus, viewRequestHeader, viewRequestMarker } from '../src/lease-values.ts';
 import { liveViewAdmissionSchema, viewLeaseNoticeSchema } from '../src/live-view.ts';
 
 /** A ticket must be usable with the viewing session issued by Server. */
@@ -69,3 +69,12 @@ function checkAccessCloseCodes()
 }
 
 it('distinguishes a change in desktop access from a failed check', checkAccessCloseCodes);
+
+/** Keep browser requests compatible with the two Server routes that require the marker. */
+function _markViewingRequests()
+{
+  assert.equal(viewRequestHeader, 'x-opencrane-view');
+  assert.equal(viewRequestMarker, '1');
+}
+
+it('marks desktop viewing and screenshot requests explicitly', _markViewingRequests);

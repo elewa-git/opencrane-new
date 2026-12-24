@@ -7,6 +7,11 @@ admission replies. Read `viewLeaseMs`, `ViewLeaseStatus` and `ViewCloseCode` fro
 
 ## Desktop viewing
 
+Web sends `x-opencrane-view: 1` for a viewing ticket or a screenshot.
+Import `viewRequestHeader` and `viewRequestMarker` from the values module.
+Server checks the marker as well as the origin, session and permission.
+The marker grants no access on its own.
+
 The [admission reply](src/live-view.ts) has a non-empty ticket and session id.
 The browser sends the ticket only when opening the viewing socket.
 A pause notice contains only `lease: 'paused'`. A valid notice has `lease: 'valid'`

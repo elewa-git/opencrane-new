@@ -3,7 +3,9 @@ import { signal, type Signal } from '@angular/core';
 import type { RFB } from '@novnc/novnc/lib/rfb.js';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import type { LeaseNotice } from '@opencrane/protocol-computers-viewing/types';
-import { ViewCloseCode, ViewLeaseStatus } from '@opencrane/protocol-computers-viewing/values';
+import {
+  viewRequestHeader, viewRequestMarker, ViewCloseCode, ViewLeaseStatus,
+} from '@opencrane/protocol-computers-viewing/values';
 import { LeaseChannel } from './lease-channel';
 import { ViewerState, type ViewerConstructor, type ViewerLoader } from './live-view.types';
 
@@ -129,7 +131,7 @@ export class LiveViewStore
     {
       const conversation = encodeURIComponent(this.conversationId());
       const url = `/api/conversations/${conversation}/view`;
-      const headers = { 'x-opencrane-view': '1' };
+      const headers = { [viewRequestHeader]: viewRequestMarker };
       const request = { method: 'POST', headers };
       const response = await fetch(url, request);
       if (attempt !== this.attempt)

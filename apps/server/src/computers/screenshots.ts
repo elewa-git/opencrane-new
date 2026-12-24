@@ -1,3 +1,4 @@
+/** @file Check viewing permission before saving a desktop screenshot as a file. */
 import { fileUploadedDataSchema, fileRejectedDataSchema } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StoredEvent } from '@opencrane/event-store';
@@ -5,6 +6,7 @@ import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
+import { viewRequestHeader, viewRequestMarker } from '@opencrane/protocol-computers-viewing/values';
 import { sameOrigin } from '../members/guard.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { FileRefusal } from '@opencrane/files';
@@ -97,7 +99,7 @@ async function authoriseCapture(config: AuthConfig, files: FileOptions, view: Li
   request: FastifyRequest) {
   const session = sessionFor(request, config, new Date());
   if (!session || !isOrganisationSession(config, session) || !sameOrigin(request, config) ||
-      request.headers['x-opencrane-view'] !== '1') {
+      request.headers[viewRequestHeader] !== viewRequestMarker) {
     throw new FileRefusal('conversation_refused');
   }
   // Check that desktop access and file storage refer to the same silo and event log.

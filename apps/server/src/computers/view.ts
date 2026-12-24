@@ -4,7 +4,9 @@ import type {
   ViewRefusalReason,
   ViewStopReason as StopReason,
 } from '@opencrane/events-computers/views.types';
-import { ViewCloseCode } from '@opencrane/protocol-computers-viewing/values';
+import {
+  viewRequestHeader, viewRequestMarker, ViewCloseCode,
+} from '@opencrane/protocol-computers-viewing/values';
 import { ViewSessions, type ViewTicket as Ticket } from './viewing/view-sessions.ts';
 import { LiveViewSession } from './viewing/view-session.ts';
 import { hasRoom } from './viewing/view-delivery.ts';
@@ -150,7 +152,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       const { session, cookie } = sessionIdentity;
       if (request.headers.origin !== origin)
         throw new Error('Wrong origin');
-      if (!conversationId || request.headers['x-opencrane-view'] !== '1')
+      if (!conversationId || request.headers[viewRequestHeader] !== viewRequestMarker)
         throw new Error('CSRF check failed');
       memberId = (await deadline(options.feed.memberId(options.silo, config.issuerUrl, session.sub))) ?? undefined;
       if (!memberId)
