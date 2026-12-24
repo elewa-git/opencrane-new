@@ -1115,6 +1115,9 @@ The organisation domain setting is read from its latest event, without replaying
 admission checks under a fresh two-second authority fence. Turn and generation changes
 use the original `approvalActivity.confirm` tails; conversation history is never reloaded.
 Saved spending stops use `requireBudget` on the actor state, without a reservation.
+A confirmed change to the current turn revokes the connection. If the check cannot
+finish, close the connection as unavailable. Keep the original error as the cause
+inside the listener. Save only the reason in the close record.
 Harmless settings changes and unrelated assistants' stops leave the relay open.
 Team membership receipts are required only for the requester. Another member's pending
 addition or removal leaves the relay open. Team-wide events still require their receipts.

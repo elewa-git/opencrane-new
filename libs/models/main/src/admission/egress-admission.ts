@@ -51,6 +51,14 @@ type Activity = Awaited<ReturnType<typeof approvalActivity>>;
 type Read = ReturnType<typeof egressHistory>['read'];
 type Fresh = Awaited<ReturnType<typeof authorityFence>>;
 
+/** Revoke changed turns and pass the original failure through for every other outage. */
+function turnCheckFailure<Cause>(cause: Cause): Revoked | Cause
+{
+  if (isAuthorityChanged(cause))
+    return new Revoked('Egress refused', { cause });
+  return cause;
+}
+
 /** Distinguish a missing permission receipt from an unavailable permission service. */
 async function requireApplied(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
   const result = await auth.checkApplied(eventId);
@@ -347,8 +355,7 @@ export async function authoriseEgress(req: IncomingMessage, res: ServerResponse,
         try {
           await activity.confirm(current.deadline, false);
         } catch (error) {
-          if (isAuthorityChanged(error)) throw new Revoked('Egress refused', { cause: error });
-          throw error;
+          throw turnCheckFailure(error);
         }
         await checkAccess(actor, binding, checked, activity, current, access.read);
         await checkRules(actor, checked, current);

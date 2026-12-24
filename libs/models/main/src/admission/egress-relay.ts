@@ -9,10 +9,14 @@ import type {
 // Leave time for socket teardown inside the two-second outage limit.
 const proofLifetimeMs = 1900;
 
-export class EgressRecheckFailure extends Error {
+export class EgressRecheckFailure<Cause> extends Error
+{
+  // Keep Error's original, non-enumerable cause without adding another property.
+  declare readonly cause: Cause;
   readonly reason: RecheckReason;
   /** Preserve why an access check ended a connection. */
-  constructor(reason: RecheckReason, cause: unknown) {
+  constructor(reason: RecheckReason, cause: Cause)
+  {
     super('egress_recheck_failed', { cause });
     this.reason = reason;
   }
@@ -101,7 +105,7 @@ class Relay {
     if (this.checking || this.closed || !this.registration.recheck) return;
     this.checking = true;
     const started = performance.now();
-    const checking = this.refresh(started).catch(this.recheckFailed);
+    const checking = this.refreshOrClose(started);
     this.pending = checking.finally(this.checked);
   };
   /** Count time spent checking access against the lifetime of the result. */
@@ -117,11 +121,19 @@ class Relay {
     clearTimeout(this.watchdog);
     this.watchProof();
   }
-  /** Close with the recorded reason when a check fails. */
-  private recheckFailed = (error: unknown) => {
-    const reason = error instanceof EgressRecheckFailure ? error.reason : 'unavailable';
-    this.close(reason);
-  };
+  /** Close the connection when a check fails without exposing its private cause. */
+  private async refreshOrClose(started: number)
+  {
+    try
+    {
+      await this.refresh(started);
+    }
+    catch (error)
+    {
+      const reason = error instanceof EgressRecheckFailure ? error.reason : 'unavailable';
+      this.close(reason);
+    }
+  }
   /** Allow another check after the previous attempt settles. */
   private checked = () => {
     this.checking = false;
@@ -138,7 +150,7 @@ class Relay {
     socket.on('error', this.failed);
     socket.on('end', this.finished);
     socket.on('close', this.finished);
-    void this.forward(socket).catch(this.refused);
+    void this.forwardOrClose(socket);
   }
 
   /** Report normal socket closure from either end of the relay. */
@@ -150,13 +162,22 @@ class Relay {
     this.close('failed');
   };
   /** Distinguish a failed upstream connection from a refused request. */
-  private refused = (error: unknown) => {
-    if (error instanceof Error && error.message === 'egress_connect_refused') {
-      this.close('failed');
-      return;
+  private async forwardOrClose(socket: Socket)
+  {
+    try
+    {
+      await this.forward(socket);
     }
-    this.close('refused');
-  };
+    catch (error)
+    {
+      if (error instanceof Error && error.message === 'egress_connect_refused')
+      {
+        this.close('failed');
+        return;
+      }
+      this.close('refused');
+    }
+  }
 
   /** Track the upstream socket so a concurrent close also ends that connection. */
   private connect = (address: string, port: number) => {
