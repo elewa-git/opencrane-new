@@ -5,7 +5,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture } from '@opencrane/event-store/testing';
 import { pgDb, providers, routines, ProjectionRunner, rebuildProviderProjection, readProviders } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { providerDefaultHandler, providerSecretRef,
   providerTurnAdmission } from '@opencrane/models';
 import { buildServer } from '../src/server.ts';

@@ -11,7 +11,7 @@ import {
 } from '@opencrane/events-people-ownership';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 
 /** Keep appointments and changes of owner in one stream per silo. */
 export function ownershipSubject(silo: string) {

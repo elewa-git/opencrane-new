@@ -1,0 +1,21 @@
+# Shared record checks
+
+Read a record without opening a connection to the event log.
+
+## What it is responsible for
+
+Check the common event fields and the data a reader expects.
+
+## Main files
+
+[Envelope](envelope.ts) checks identifiers, the optional principal and report
+ordering. It also exposes readers for individual data fields.
+
+## How it connects
+
+[Events](../../main/src/parse.ts) supplies the domain validator. This package
+uses Zod in memory and does not read the event log.
+
+## How to run or test it
+
+Run the [package checks](../README.md#how-to-run-or-test-it).

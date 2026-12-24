@@ -1,6 +1,6 @@
 /** @file Prepare the saved scheduling inputs used by the routine request tests. */
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';

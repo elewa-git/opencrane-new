@@ -24,7 +24,7 @@ import { validMcpInstanceEvent } from './mcp-instance.ts';
 // `text` instead of an encrypted `ciphertext`, which events.md rule 5
 // forbids) is rejected too.
 import { z } from 'zod';
-import { eventEnvelopeSchema, type EventEnvelope } from './envelope.ts';
+import { eventEnvelopeSchema, type EventEnvelope } from '@opencrane/events-envelope';
 import { getEventDefinition } from './event-lookup.ts';
 
 // A minimal check just to read `type` safely off an input we don't know

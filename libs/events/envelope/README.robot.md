@@ -1,0 +1,28 @@
+# Event envelope contract
+
+## Metadata
+
+Import the [validators](src/envelope.ts) from `@opencrane/events-envelope`.
+`eventEnvelopeSchema` checks one strict object. The id, type, source, subject and
+silo are non-empty strings. The time is an ISO date and time with a time zone.
+The optional command id keeps earlier records readable.
+
+The optional principal has a non-empty id and one of the kinds `human`, `agent`
+or `system`. The correlation object defaults to an empty object. It can identify
+the request, conversation, turn, permit, reservation or approval.
+`EventSource` names Server and Models. Records from other writers still parse.
+
+## Computer reports
+
+The optional report records a Computer id, a positive sequence number and
+a digest of 64 lower-case hexadecimal characters. If earlier receipts are
+present, there must be one to 63. Their positive sequence numbers must
+increase strictly and stay below the current number.
+
+## Reading saved data
+
+`eventEnvelopeSchema` checks the data with the validator supplied by its caller.
+Use the [catalogue parser](../main/src/parse.ts) to select it by event type.
+`data` and `readEventFields` require an object with string keys. A malformed
+container throws. For a valid container, `readEventFields` returns the supplied
+schema's parse result. Every call reads the current payload afresh.

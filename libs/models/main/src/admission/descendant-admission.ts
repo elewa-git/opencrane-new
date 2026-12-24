@@ -18,7 +18,7 @@ import { readDecisionGrants } from '@opencrane/authz';
 import { groupMembership } from '@opencrane/people';
 import { sharedAdmissionAccess } from '@opencrane/people/shared-admission';
 import { history } from '@opencrane/event-store';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 import { requireDescendantAllowance } from '../budgets/budget-turn.ts';
 
 type Start = z.infer<typeof computerTurnStartedDataSchema>;

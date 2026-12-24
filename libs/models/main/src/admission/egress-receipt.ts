@@ -12,7 +12,7 @@ import {
   egressObservationSchema,
 } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { envelope } from '@opencrane/event-store';
 import { isPublicAddress } from '@opencrane/isolation';
 

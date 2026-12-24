@@ -6,7 +6,7 @@ import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/prot
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { connectionSelectedDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
@@ -14,7 +14,7 @@ import { activeMember, readActiveMember, MemberAccessRefused } from '@opencrane/
 import { connectionServer } from './connection-server.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 import { companySelectionFacts, type CompanyProfileReader } from './company-selection.ts';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 import { selectedPersonalAccount } from './personal-account.ts';
 import { savedAssistantConsent } from './personal-key-consent.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';

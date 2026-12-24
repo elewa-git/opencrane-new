@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { routineStopSchema, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { readRootStopEvidence, readRoutineApproval } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 

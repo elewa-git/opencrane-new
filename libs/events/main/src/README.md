@@ -30,7 +30,7 @@ producers and readers.
 - [Tool credentials](../../tools/credentials/README.md) checks installation requirements and releases.
 - [Fields](../../fields/README.md) checks values shared by unrelated events.
 
-- [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
+- The [event envelope](../../envelope/README.md) checks the shared fields around each change.
   Its `readEventFields` helper checks the fields a reader asks for.
 - [Common event fields](../../fields/src/ids.ts) check record identifiers for the Computer, Server and shared contracts.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.

@@ -1,6 +1,6 @@
 import { assert, expect, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-import { data, readEventFields } from '../src/envelope.ts';
+import { data, readEventFields } from '@opencrane/events-envelope';
 import { conversationEventId, validPreferenceIdentity } from '../src/conversation.ts';
 
 /** Leave field validation to the schema for the recorded event type. */

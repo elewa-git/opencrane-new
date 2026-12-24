@@ -38,7 +38,8 @@ Use [Tool registration](tools/registration/README.md) for remote addresses and h
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.
 Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
-Its [main package](main/README.md) defines the fields and checks a record in
+Use [Envelope](envelope/README.md) to check the fields shared by every record.
+The [main package](main/README.md) combines them with each event's own checks in
 memory. Each business domain decides when a change is allowed.
 [Event Store](../event-store/README.md) checks the record with Events and
 saves it in NATS JetStream.

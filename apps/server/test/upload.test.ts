@@ -6,7 +6,7 @@ import { WebSocket } from 'ws';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
-import { principalSchema } from '@opencrane/events/envelope';
+import { principalSchema } from '@opencrane/events-envelope';
 import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { AssistantEventType } from '@opencrane/events-agents';
 import { AssistantKind } from '@opencrane/events-agents/kinds';

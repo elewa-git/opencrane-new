@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { eventEnvelopeSchema } from './envelope.ts';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { event } from '@opencrane/events-definitions';
 
 const activation = z.strictObject({

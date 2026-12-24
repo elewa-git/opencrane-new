@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 const closingTypes: readonly string[] = [

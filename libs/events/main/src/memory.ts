@@ -2,7 +2,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
-import { eventEnvelopeSchema } from './envelope.ts';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 
 const identifier = recordIdSchema;
 const scopeKind = z.enum(['person', 'assistant_notes', 'group']);

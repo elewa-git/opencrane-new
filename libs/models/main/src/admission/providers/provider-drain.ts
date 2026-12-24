@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { providerDrainSchema } from '@opencrane/events-models-providers';
 import { recordIdSchema as providerIdSchema } from '@opencrane/events-fields/ids';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { Binding } from '@opencrane/authz';
 import { readEventAt, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { applyProvider, type ProviderState } from '@opencrane/projections';

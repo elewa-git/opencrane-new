@@ -12,7 +12,7 @@ import {
 } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 import { history } from '@opencrane/event-store';
 
 type Cause = { eventId: string; position: number };

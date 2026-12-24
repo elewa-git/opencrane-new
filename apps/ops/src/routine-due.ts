@@ -5,7 +5,7 @@ import { foldRoutineHistory, memberAuthorisation, type Binding } from '@opencran
 import { ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { foldRoutine, routineRecordIdentitySchema, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { calculateRoutineOccurrence } from '@opencrane/events/routine-schedule';
 
 type Run = NonNullable<RoutineState['activeRun']>;

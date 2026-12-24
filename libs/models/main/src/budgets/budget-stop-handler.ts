@@ -2,7 +2,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { computerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { registerHandler } from '@opencrane/handlers';
 import { listOpenConversations, type Query } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
@@ -12,7 +12,7 @@ import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
 import { applyBudget, budgetStopId } from '@opencrane/budgets-replay';
 import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 
 type Session = Extract<Awaited<ReturnType<typeof listOpenConversations>>[number],
   { mode: 'agent_session' }>;

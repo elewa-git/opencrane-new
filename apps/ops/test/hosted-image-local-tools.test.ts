@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import { tokenIssuer } from '@opencrane/auth';
 import { databases, until } from '@opencrane/authz/testing';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { inspectHostedLicences, verifyHostedImage } from '@opencrane/tools';
 import { readHostedAdmission } from '@opencrane/tools';

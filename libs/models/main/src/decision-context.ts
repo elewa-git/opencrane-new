@@ -6,7 +6,7 @@ import { memberAuthorisation, type Binding, type DecisionGrants } from '@opencra
 import { conversationCreatedDataSchema, messagePostedDataSchema } from '@opencrane/events';
 import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { conversationEventId } from '@opencrane/events/conversation';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { readFirstEvent, type StoredEvent } from '@opencrane/event-store';
 import { type BudgetActor } from './budgets/actor.ts';

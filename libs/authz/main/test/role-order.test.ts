@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { createStore, memberAuthorisation, rebuildMembers } from '../src/index.ts';
 import { openfga } from './services.ts';
 

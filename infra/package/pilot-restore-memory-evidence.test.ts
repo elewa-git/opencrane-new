@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { MemoryIdentity } from '@opencrane/events/memory';
 import { exportCurrentMemoryEvidence } from './pilot-memory-evidence.ts';
 import { envelope } from '@opencrane/event-store';

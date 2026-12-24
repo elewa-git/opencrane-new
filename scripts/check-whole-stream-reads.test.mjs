@@ -555,7 +555,7 @@ const builderImports = [
 const movedBuilderImports = [
   "import { randomUUID } from 'node:crypto';",
   "import { parseEventByType } from '@opencrane/events/parse';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope';",
 ].join('\n');
 const builder = [
   '/** Build the event. */',
@@ -818,7 +818,8 @@ const modelsChanges = [
   [eventStore + 'model-event.ts', 'id: randomUUID()', 'id: 1'],
   [eventStore + 'model-event.ts', 'node:crypto', './other.ts'],
   [eventStore + 'model-event.ts', 'events/parse', 'events/other'],
-  [eventStore + 'model-event.ts', 'events/envelope', 'events/other'],
+  [eventStore + 'model-event.ts', 'events-envelope', 'events/other'],
+  [eventStore + 'model-event.ts', 'events-envelope', 'events/envelope'],
   [eventStore + 'model-event.ts', 'import type { EventEnvelope', 'import { EventEnvelope'],
   [eventStore + 'index.ts', './event-history.ts', './wrong.ts'],
 ];
@@ -918,14 +919,14 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';`;
+import type { EventEnvelope } from '@opencrane/events-envelope';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
@@ -1023,8 +1024,8 @@ const optInErrors = [
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
   ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
   ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
-  ['envelope source', { fold: nextFold.replace('events/envelope', 'events/other') }],
-  ['command envelope', { command: nextCommand.replace('events/envelope', 'events/other') }],
+  ['envelope source', { fold: nextFold.replace('events-envelope', 'events/other') }],
+  ['command envelope', { command: nextCommand.replace('events-envelope', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],
   ['fold body', { fold: nextFold.replace('rows.length', '0') }],
   ['extra declaration', { fold: nextFold + '\nconst extra = 1;' }],
@@ -1208,7 +1209,7 @@ const newImageImports = imageImports.replace(oldHandlerImport, currentHandlerImp
 const newImageEvents = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
   "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope';",
 ].join('\n');
 const directImageImports = newImageImports.replace(originalImageEvents, newImageEvents);
 const catalogueImageImports = directImageImports.replace('@opencrane/models', '../index.ts');
@@ -1278,7 +1279,7 @@ const changedImageChecks = [
   ['a runtime scanner import', { imports: catalogueImageImports.replace('type Scan', 'Scan') }],
   ['another handler package', { imports: catalogueImageImports.replace('handlers', 'other') }],
   ['another lookup', { imports: catalogueImageImports.replace('events/event-lookup', 'events') }],
-  ['another envelope', { imports: catalogueImageImports.replace('events/envelope', 'events') }],
+  ['another envelope', { imports: catalogueImageImports.replace('events-envelope', 'events') }],
   ['a different reader', { imports: catalogueImageImports.replace('index.ts', 'other.ts') }],
 ];
 

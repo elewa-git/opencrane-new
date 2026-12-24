@@ -14,7 +14,7 @@ import { history } from '@opencrane/event-store';
 import { ingestUsage } from '../src/admission/gateway.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 
 async function admitsAndSettles() {
   const setup = await managedFixture();

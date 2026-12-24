@@ -17,7 +17,7 @@ Import common money, digest, reason, text and identifier checks from
   [`@opencrane/events-grants`](../grants/README.robot.md).
 
 - Import metadata types and payload field readers from
-  [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
+  [`@opencrane/events-envelope`](../envelope/src/envelope.ts). They do not load the event registry.
   Its `EventSource` names the Server and Models writers. Other writers can still
   supply their own source. The name alone cannot establish permission.
 - Build each catalogue entry with [`@opencrane/events-definitions`](../definitions/README.robot.md).
@@ -34,7 +34,7 @@ Import common money, digest, reason, text and identifier checks from
 
 The `data(event)` reader checks that the payload is a record with string keys
 before a caller reads individual fields. Use the event's own schema for field
-validation. Reuse [the record schema](src/envelope.ts) during replay. Each call
+validation. Reuse [the record schema](../envelope/src/envelope.ts) during replay. Each call
 returns a new record and keeps the original field values, including nested
 references.
 

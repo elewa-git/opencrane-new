@@ -8,7 +8,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';

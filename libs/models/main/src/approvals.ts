@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { approvalPersonalChoice } from './tool-permissions.ts';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
-import { principalSchema, type EventEnvelope } from '@opencrane/events/envelope';
+import { principalSchema, type EventEnvelope } from '@opencrane/events-envelope';
 import type { AppendCommand, EventStore, StoredEvent } from '@opencrane/event-store';
 import { ApprovalCancelReason } from '@opencrane/events-tools-approvals';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';

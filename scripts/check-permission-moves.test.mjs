@@ -43,7 +43,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { legacyMemberRole } from '@opencrane/events';
 import { providerModelIdSchema } from '@opencrane/events-models-providers/ids';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { providerAuthority, ProviderConflict, ProviderRefused } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
@@ -150,7 +150,8 @@ const modelChanges = [
   ['a redirected assistant check', admin, handler.replace('events-agents', 'events-other')],
   ['a retired model access contract', admin,
     handler.replace('@opencrane/protocol-models-access', '@opencrane/protocol')],
-  ['a redirected envelope', admin, handler.replace('events/envelope', 'events/other')],
+  ['a redirected envelope', admin, handler.replace('events-envelope', 'events/other')],
+  ['the former envelope export', admin, handler.replace('events-envelope', 'events/envelope')],
   ['a renamed type', admin, handler.replace('as ModelAccessOptions', 'as Other')],
   ['a second error definition', admin, handler + '\n' + definitions],
   ['an edited error', errors, definitions.replace('super(reason)', 'super()')],
@@ -260,7 +261,7 @@ const toolEdits = [
   [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
   [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
-  [toolChanges, 'another event source', 'catalogue', 'events/envelope', 'events/other'],
+  [toolChanges, 'another event source', 'catalogue', 'events-envelope', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],
   [toolChanges, 'a redirected dependency', 'admin', 'tools-catalogue', 'other'],

@@ -1,5 +1,5 @@
 import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
-import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
+import { readEventFields, type EventEnvelope } from '@opencrane/events-envelope';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { closesDecisionTurn, turnIdSchema } from '@opencrane/conversations-turns';

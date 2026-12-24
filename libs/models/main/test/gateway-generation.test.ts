@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { type AppendCommand, type AppendResult, type EventStore,
   type StoredEvent } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { envelope } from '@opencrane/event-store';

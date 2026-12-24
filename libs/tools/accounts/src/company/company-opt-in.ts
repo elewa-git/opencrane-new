@@ -5,7 +5,7 @@ import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';

@@ -339,7 +339,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';`;
+import type { EventEnvelope } from '@opencrane/events-envelope';`;
 const optInId = "import { recordIdSchema as id } from '@opencrane/events-fields/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
@@ -348,7 +348,7 @@ ${optInId}
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
@@ -519,7 +519,7 @@ const imageImports = [
   "import { isDeepStrictEqual } from 'node:util';",
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
   "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
-  "import type { EventEnvelope } from '@opencrane/events/envelope';",
+  "import type { EventEnvelope } from '@opencrane/events-envelope';",
   eventStoreType,
   scannerImport,
   "import { readHostedImageScanAttempt } from '../index.ts';",

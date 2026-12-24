@@ -4,7 +4,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { childResultPublishedDataSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope';
 import { authorityFence } from '@opencrane/authz';
 import { chatAccess, conversationParticipation, ChatRefused } from '../../participation/access.ts';
 import type { ParticipationOptions } from '../../participation/options.ts';

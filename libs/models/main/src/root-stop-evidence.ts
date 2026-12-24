@@ -8,11 +8,11 @@ import {
   routineStopSchema,
   type RoutineState,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 import { withinBudgetDeadline } from '@opencrane/budgets-writer';
 
 type Root = BudgetState['roots'][number];

@@ -6,7 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { Pool } from "pg";
 import { createLogger } from "@opencrane/observability";
 import { pgDb, type Query } from "@opencrane/projections";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { HandlerRuntime, type Handler, type HandlerAttempt } from "../src/index.ts";
 import { dispatch } from "../src/dispatcher.ts";

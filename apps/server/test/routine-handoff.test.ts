@@ -12,7 +12,7 @@ import { event } from '@opencrane/event-store/testing';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { foldRoutine } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { BudgetActor, rootTotals, readRootStopEvidence }
   from '@opencrane/models';
 import { history } from '@opencrane/event-store';

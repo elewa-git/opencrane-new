@@ -1,5 +1,5 @@
 import type { EventStore } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { Binding } from '@opencrane/memory-recall/stop';
 import type { WebSocket } from 'ws';
 

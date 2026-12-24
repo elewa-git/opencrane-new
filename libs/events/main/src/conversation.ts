@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { ConversationEventType } from './chat-event-type.ts';
-import { principalSchema, type EventEnvelope } from './envelope.ts';
+import { principalSchema, type EventEnvelope } from '@opencrane/events-envelope';
 
 const text = z.string();
 const conversationIdentity = z.object({ conversationId: text.min(1) });

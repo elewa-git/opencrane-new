@@ -17,7 +17,7 @@ check that a reservation matches a planned call.
 ## How it connects
 
 [Replay](../../replay/src/README.md) supplies an event. The checks use
-[the event envelope](../../../events/main/src/envelope.ts) and
+[the event envelope](../../../events/envelope/src/envelope.ts) and
 [measured usage](../../../events/models/usage/README.md) without doing I/O.
 
 ## How to run or test it

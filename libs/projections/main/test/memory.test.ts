@@ -7,7 +7,7 @@ import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memoryWrittenEventSchema, type MemoryIdentity } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import {
   memoryKeys, memoryProjection, memoryScopeId, ProjectionRunner, readMemoryFactIds,
 } from '../src/index.ts';

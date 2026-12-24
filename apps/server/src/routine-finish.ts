@@ -15,7 +15,7 @@ import {
   computerTurnClosedDataSchema,
   type RoutineState,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { history } from '@opencrane/event-store';
 import { proveRoutineSuccess, successEvidenceSchema } from './routine-success.ts';
 

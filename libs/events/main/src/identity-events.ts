@@ -16,7 +16,7 @@ import {
 import { OwnershipEventType } from '@opencrane/events-people-ownership';
 
 import { event } from '@opencrane/events-definitions';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 const safeReference = recordIdSchema;

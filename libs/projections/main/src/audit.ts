@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { effectResolvedDataSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { MemberRole, memberRoleSchema } from '@opencrane/events-people-membership';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { auditReasons, auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import type { AuditRow, AuditRecord, AuditFilter, AuditDetailFilter } from '@opencrane/protocol-record-history/types';
 import type { Query } from './db.ts';

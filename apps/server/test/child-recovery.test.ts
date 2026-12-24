@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import * as authz from '@opencrane/authz';
 import { createEventStore } from '@opencrane/event-store';
 import { failingPublishStore } from '@opencrane/event-store/testing';
-import { eventEnvelopeSchema } from '@opencrane/events/envelope';
+import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/protocol';
 import { childRequests, conversations, members } from '@opencrane/projections';

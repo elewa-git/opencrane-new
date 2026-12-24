@@ -1,5 +1,5 @@
 import { effectObservedDataSchema } from '@opencrane/events';
-import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
+import { readEventFields, type EventEnvelope } from '@opencrane/events-envelope';
 import { registerHandler } from '@opencrane/handlers';
 
 // The queue has already checked the event type. A computer loss has no permit.

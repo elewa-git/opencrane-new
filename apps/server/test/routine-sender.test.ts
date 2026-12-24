@@ -35,7 +35,7 @@ import { createStore, foldRoutineHistory, grantStream, memberAuthorisation } fro
 import { natsFixture, event, type ManualClock }
   from '@opencrane/event-store/testing';
 import { foldRoutine, routineActivationSchema, type RoutineState } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { BudgetActor, rootTotals } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope, history } from '@opencrane/event-store';

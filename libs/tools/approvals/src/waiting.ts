@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
-import { EventSource, type EventEnvelope } from '@opencrane/events/envelope';
+import { EventSource, type EventEnvelope } from '@opencrane/events-envelope';
 import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
 import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';

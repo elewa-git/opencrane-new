@@ -7,7 +7,7 @@ import { chatIdSchema } from "@opencrane/events-conversations/ids";
 import { groupConversationCommandSchema } from "@opencrane/events-conversations/groups";
 import { memoryWrittenIdentity, memoryValueEventSchema } from "@opencrane/events/memory";
 import { parseEventByType } from "@opencrane/events/parse";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope";
 
 export interface StoredEvent {
   sequence: number;

@@ -6,7 +6,7 @@ import { OpenFgaClient, ConsistencyPreference } from "@openfga/sdk";
 import { transformer } from "@openfga/syntax-transformer";
 import { event, natsFixture } from "@opencrane/event-store/testing";
 import { parseEventByType } from "@opencrane/events/parse";
-import type { EventEnvelope } from "@opencrane/events/envelope";
+import type { EventEnvelope } from "@opencrane/events-envelope";
 import { createLogger } from "@opencrane/observability";
 import { pgDb } from "@opencrane/projections";
 import { HandlerRuntime } from "@opencrane/handlers";

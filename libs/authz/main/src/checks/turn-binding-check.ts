@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import type { StoredEvent } from '@opencrane/event-store';
 

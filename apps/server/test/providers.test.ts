@@ -5,7 +5,7 @@ import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-r
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { createEventStore, type StoredEvent } from '@opencrane/event-store';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';

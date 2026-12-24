@@ -26,7 +26,7 @@ The [reservation checks](src/budget-reservations.ts) use the
 [saved provider choice](src/turn-binding.ts) from the turn. Earlier turns
 can lack that choice. A provider ID alone cannot identify the saved selection.
 
-Use [the envelope](src/envelope.ts) to read shared metadata without loading every event.
+Use [the envelope](../envelope/src/envelope.ts) to read shared metadata without loading every event.
 Use [the parser](src/parse.ts) to validate a record, or [look up a definition](src/event-lookup.ts)
 to inspect one type. The [module guide](README.robot.md#choose-the-event-reader) lists the
 direct imports.
@@ -52,7 +52,7 @@ flowchart LR
 
 ## What it is responsible for
 
-- Define each event's type, data and shared details, such as its id and time.
+- Pair each event's own fields with the [shared record checks](../envelope/README.md).
 - Match [Computer reports](../conversations/reports/README.md) to their saved conversation fields.
 - Check [model usage](../models/usage/README.md) on reported calls and settled charges.
 - Register [membership checks](../people/membership/README.md) for organisation and team changes.
@@ -69,7 +69,7 @@ flowchart LR
 - Share the same text checks for approved personas and saved memories.
 - Share SHA-256 hex digests through a separate Node entrypoint.
 - Reject unknown event types and badly formed records.
-- Check [selected event fields](src/envelope.ts) using the schema supplied by their reader.
+- Look up the right payload check for a registered event name.
 - Record when the virus list was overdue for a member's attachment.
 - Keep older records readable during [replay](../../../GLOSSARY.md#replay).
 - Name the background jobs that follow each kind of saved change.

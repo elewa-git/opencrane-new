@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { event } from '@opencrane/events-definitions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 

@@ -8,13 +8,13 @@ import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { onboardingCompletedDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { grantStream } from '@opencrane/authz';
 import { registerHandler } from '@opencrane/handlers';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { models } from '@opencrane/models-pricing';
-import { data } from '@opencrane/events/envelope';
+import { data } from '@opencrane/events-envelope';
 
 function defaultGrantee(trigger: EventEnvelope) {
   const member = trigger.type === 'member.joined' || trigger.type === 'silo.owner_bootstrapped';

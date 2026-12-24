@@ -10,7 +10,7 @@ import {
   routineRecordIdentitySchema,
   type RoutineState,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { calculateRoutineOccurrence, previewRoutineOccurrences }
   from '@opencrane/events/routine-schedule';
 import type { claimRoutineDue } from './routine-due.ts';

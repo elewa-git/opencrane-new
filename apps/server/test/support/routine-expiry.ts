@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { expect } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { BudgetActor } from '@opencrane/models';
 import { shortDuplicateWindowFixture } from './duplicate-window.ts';
 import { routineAsk } from './routine-ask.ts';

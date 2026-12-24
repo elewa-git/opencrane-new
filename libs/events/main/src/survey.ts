@@ -7,7 +7,7 @@ import { ciphertextSchema } from './data.ts';
 import { event } from '@opencrane/events-definitions';
 import type { EventDefinition } from '@opencrane/events-definitions/types';
 import { memoryTextSchema } from './memory-text.ts';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 const encoder = new TextEncoder();
 const generation = z.int().positive();

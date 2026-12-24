@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { expect, it, vi } from 'vitest';
 import { event } from '@opencrane/event-store/testing';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { Query } from '@opencrane/projections';
 import { memoryPrepareHandler } from '@opencrane/handlers';
 import { maintenanceOrChildRoute } from '../../../libs/models/main/src/admission/decision-maintenance.ts';

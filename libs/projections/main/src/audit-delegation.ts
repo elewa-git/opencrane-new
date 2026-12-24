@@ -2,7 +2,7 @@ import { sha256Hex } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { delegationStartedDataSchema, delegationCompletedDataSchema } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';
 import type { Query } from './db.ts';
 import { safeAuditId } from './audit-links.ts';

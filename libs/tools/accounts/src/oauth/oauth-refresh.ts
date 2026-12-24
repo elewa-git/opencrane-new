@@ -8,7 +8,7 @@ import {
   connectionRefreshStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema,
 } from '@opencrane/events/connections';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { Db } from '@opencrane/projections';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

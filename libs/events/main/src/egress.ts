@@ -1,7 +1,7 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { event } from '@opencrane/events-definitions';
 
 const id = recordIdSchema;

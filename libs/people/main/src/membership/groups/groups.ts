@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { history, serverEvent, type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope';
 import { GroupAction, groupReceiptSchema, groupRowSchema } from '@opencrane/protocol-people-groups';
 import { groupCommandSchema } from '@opencrane/protocol-people-groups/commands';
 import type { GroupCommand } from '@opencrane/protocol-people-groups/types';

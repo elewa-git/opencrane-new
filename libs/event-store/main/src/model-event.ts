@@ -1,7 +1,7 @@
 /** @file Check a Models event against its registered contract before offering it to the log. */
 import { randomUUID } from 'node:crypto';
 
-import { EventSource, principalSchema, type EventEnvelope } from '@opencrane/events/envelope';
+import { EventSource, principalSchema, type EventEnvelope } from '@opencrane/events-envelope';
 import { parseEventByType } from '@opencrane/events/parse';
 
 /**

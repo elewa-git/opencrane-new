@@ -82,7 +82,7 @@ Use the positions from before the read to notice a change during it.
 
 A retry needs a saved request from Server and an approved state. The reader
 checks the latest event against [the approval names](../../events/tools/approvals/src/approval-decision.ts)
-and checks the writer against [the envelope](../../events/main/src/envelope.ts).
+and checks the writer against [the envelope](../../events/envelope/src/envelope.ts).
 The earlier decision and dispatch record must both come from Models.
 `hasSavedNonDispatch` checks one refusal before dispatch on the same
 unexpired call. Server still reads the approval and conversation histories,

@@ -12,7 +12,7 @@ import { requireCurrentComputer, requireRecordedActiveTurn, requireSharedTurnToo
   from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
-import { readEventFields } from '@opencrane/events/envelope';
+import { readEventFields } from '@opencrane/events-envelope';
 import { DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { CredentialOwner, maximumReleaseLifetimeMs, toolCallPurpose }

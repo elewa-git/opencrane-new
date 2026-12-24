@@ -1,6 +1,6 @@
 import { memoryForgottenEventSchema, memoryValueEventSchema } from '@opencrane/events/memory';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { StoredEvent } from '@opencrane/event-store';
 import { memoryIdentity, memoryScopeId } from './memory-keys.ts';
 

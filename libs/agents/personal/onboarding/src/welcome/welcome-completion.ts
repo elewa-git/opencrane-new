@@ -8,7 +8,7 @@ import {
   welcomeStartedDataSchema,
 } from '@opencrane/events';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { registerHandler } from '@opencrane/handlers';
 import { authorityFence } from '@opencrane/authz';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';

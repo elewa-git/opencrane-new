@@ -11,7 +11,7 @@ import {
   memoryValueEventSchema,
   type MemoryIdentity,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { database } from '../../../libs/projections/main/test/database.ts';
 import { memoryCleanupHandler, recoverMemoryCleanup } from '@opencrane/memory-changes/cleanup';
 import { scanNightlyMemory } from '../src/nightly-memory.ts';

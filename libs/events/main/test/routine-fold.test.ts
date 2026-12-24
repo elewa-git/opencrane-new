@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { foldRoutine, routineDefinitionSchema } from '../src/index.ts';
 import { getEventDefinition } from '../src/event-lookup.ts';
-import type { EventEnvelope } from '../src/envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 function record(type: string, data: unknown): EventEnvelope {
   return { id: type, commandId: type, type, data, silo: 'test',

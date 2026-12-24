@@ -4,7 +4,7 @@ import {
   departureCleanupCompletedSchema,
 } from '@opencrane/events';
 import { grantRevokedDataSchema } from '@opencrane/events-grants';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { registerHandler } from '@opencrane/handlers';
 import type { Query } from '@opencrane/projections';

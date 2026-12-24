@@ -12,7 +12,7 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { createEventStore, history, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { appendEvent, manualClock, natsFixture } from '@opencrane/event-store/testing';
 import { lifecycleHandlers } from '@opencrane/computers';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { AssistantKind } from '@opencrane/events-agents/kinds';
 import { BudgetActor, modelGrantHandler } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';

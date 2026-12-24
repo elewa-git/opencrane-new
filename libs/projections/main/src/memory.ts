@@ -7,7 +7,7 @@ import {
   memoryForgottenDataSchema,
   memoryMaintenanceRecordedDataSchema,
 } from '@opencrane/events/memory';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import type { Query } from './db.ts';
 import type { Projection } from './runner.ts';

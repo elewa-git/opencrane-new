@@ -2,7 +2,7 @@
 import { secretRefSchema } from '@opencrane/events-connections/secret-reference';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 const id = z.string().min(1);
 const digestSchema = z.string().regex(/^[0-9a-f]{64}$/u);

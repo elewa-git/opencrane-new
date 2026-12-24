@@ -43,7 +43,7 @@ not authorise people or write projection state.
 `serverEvent(fields)` uses `EventSource.Server` (`opencrane-server`).
 The [Models writer](src/model-event.ts) uses `EventSource.Models` (`models`)
 and checks the payload against the event registry. Both names come from
-[`@opencrane/events/envelope`](../../events/main/src/envelope.ts).
+[`@opencrane/events-envelope`](../../events/envelope/src/envelope.ts).
 Its exported `ServerEventFields` requires `silo`, `subject`, `type` and `data`.
 Optional `id` and `time` default to a random UUID and the current ISO timestamp;
 `correlation` defaults to an empty object. It leaves absent `principal` and

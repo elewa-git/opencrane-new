@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 const id = z.string().min(1);
 const references = z.array(id).max(32);

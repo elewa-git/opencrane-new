@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';
-import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
+import { readEventFields, type EventEnvelope } from '@opencrane/events-envelope';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 
 /** Keep either both parts of a saved provider choice or neither of them. */

@@ -1,4 +1,4 @@
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 export interface AddonAppend {
   event: EventEnvelope;

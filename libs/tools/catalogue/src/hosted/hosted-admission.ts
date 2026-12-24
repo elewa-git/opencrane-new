@@ -8,7 +8,7 @@ import {
   hostedImageCheckRequestedSchema,
   hostedImageScanClaimedSchema,
 } from '@opencrane/events';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { hostedAdmissionSchema } from '@opencrane/protocol';
 import { z } from 'zod';

@@ -1,7 +1,7 @@
 /** @file Recover conditional writes for one silo before accepting another spending change. */
 import { sameCommand, type AppendCommand, type AppendOutcome, type AppendResult, type EventStore,
   type StoredEvent, type Clock, systemClock } from '@opencrane/event-store';
-import type { EventEnvelope } from '@opencrane/events/envelope';
+import type { EventEnvelope } from '@opencrane/events-envelope';
 
 // Keep the saved admission with this error. Preserve the error type for access refusals.
 const refusedAdmissions = new WeakMap<Error, EventEnvelope>();
