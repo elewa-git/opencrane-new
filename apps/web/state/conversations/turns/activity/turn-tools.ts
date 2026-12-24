@@ -15,7 +15,7 @@ const commandExit = {
   Killed: 137,
 } as const;
 const noExitReport = 'unknown';
-const unnamedCommand = 'Ran a command';
+const commandLabel = 'Ran a command';
 
 /** Avoid reporting unfinished calls as successful when the turn ends. */
 export function markRunningCallsUnconfirmed(turn: Turn): void
@@ -82,7 +82,7 @@ export function updateTurnTools(turn: Turn, row: ChatRow): void
   if (row.type !== ConversationEvent.CommandRan)
     return;
   const succeeded = row.data.exitCode === commandExit.Successful;
-  const label = row.data.activityLabel ?? unnamedCommand;
+  const label = row.data.activityLabel ?? commandLabel;
   const detail = commandExitDetail(row.data.exitCode);
   turn.tools.push({ id: row.id, label, detail, command: true,
     failed: !succeeded, time: row.time,

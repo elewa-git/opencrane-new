@@ -41,6 +41,28 @@ export type FinishedToolStatus =
 /** Name a call whose recorded report omits the original tool name. */
 export const unnamedTool = 'Tool call';
 
+/** Distinguish an interrupted reply, a refusal and the reason for a spending stop. */
+export const TurnReason = {
+  /** The member lost access to the selected model. */
+  ModelAccessRefused: 'model_access_refused',
+  /** The computer became unavailable before the reply finished. */
+  ComputerLost: 'computer_lost',
+  /** The assistant tried to use a tool outside its permissions. */
+  ToolRefused: 'restricted_tool_refused',
+  /** The model reached its response length limit. */
+  OutputLimit: 'model_output_limit',
+  /** The model could not finish the current response. */
+  ModelError: 'model_error',
+  /** A Stop request interrupted the reply. */
+  StopInterrupted: 'stop_interrupted',
+  /** The connection to the running assistant was interrupted. */
+  BridgeInterrupted: 'bridge_interrupted',
+  /** The budget check refused further work. */
+  BudgetExhausted: 'budget_exhausted',
+  /** The service requested a stop because the budget ran out. */
+  BudgetStop: 'budget',
+} as const;
+
 /** Describe the speaker relative to the member reading this transcript. */
 export const TurnAuthor = {
   /** A message or upload from the current member. */
@@ -76,7 +98,7 @@ export interface Turn
   /** Link the files attached to the message. */
   files: string[];
   /** Offer budget recovery when spending stopped the reply. */
-  budgetStop?: 'budget_exhausted';
+  budgetStop?: typeof TurnReason.BudgetExhausted;
   /** Explain why the assistant did not receive a submitted screenshot. */
   screenshotRejected?: true;
   /** Describe a refusal or failure when the report includes a reason. */

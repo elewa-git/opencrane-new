@@ -1,7 +1,7 @@
 /** @file Build the visible transcript and file list from the recorded conversation rows. */
 
 import { SessionExecutionMode } from '../session-mode.types.ts';
-import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
+import { TurnAuthor, TurnReason, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { markRunningCallsUnconfirmed, updateTurnTools } from './activity/turn-tools.ts';
 import { failedReply, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../../files/file-refusal-words.ts';
@@ -27,7 +27,7 @@ export function turnContent(turn: Turn): string {
 
 /** Explain how a reply finished and whether the reader still has a partial answer. */
 export function turnOutcome(turn: Turn): string {
-  if (turn.state === 'failed' && turn.reason === 'model_access_refused') {
+  if (turn.state === 'failed' && turn.reason === TurnReason.ModelAccessRefused) {
     return 'You no longer have access to this model. Ask an admin.';
   }
   if (turn.state === 'stopping') return 'Stopping…';
@@ -112,8 +112,8 @@ export function lastConfirmedTurnAt(turns: Turn[]): string {
 
 /** Recognise a spending limit in either a saved decision or a stop request. */
 export function isBudgetStop(row: ChatRow): boolean {
-  if (row.type === 'decision.recorded') return row.data['reason'] === 'budget_exhausted';
-  return row.type === 'agent.turn_stop_requested' && row.data['reason'] === 'budget';
+  if (row.type === 'decision.recorded') return row.data['reason'] === TurnReason.BudgetExhausted;
+  return row.type === 'agent.turn_stop_requested' && row.data['reason'] === TurnReason.BudgetStop;
 }
 
 // Read the same scan result when an upload completes and when the chat reopens.
@@ -201,8 +201,8 @@ export function transcript(
       recordStopRequest(turn, row);
       continue;
     }
-    if (row.type === 'decision.recorded' && data.reason === 'budget_exhausted') {
-      turn.budgetStop = 'budget_exhausted';
+    if (row.type === 'decision.recorded' && data.reason === TurnReason.BudgetExhausted) {
+      turn.budgetStop = TurnReason.BudgetExhausted;
       if (!turn.executionMode) setBudgetStopState(turn, row.time);
     }
     updateTurn(turn, row, messages.get(turn.id)!, lostOutput);
@@ -238,7 +238,7 @@ function filesForMessage(ids: string[] | undefined, uploads: Map<string, string>
 function skipStoppedTurnRow(turn: Turn, row: ChatRow): boolean {
   if (turn.state !== 'stopped') return false;
   if (turn.budgetStop && !turn.stopRequested && row.type === 'agent.turn_stop_requested'
-    && row.data.reason === 'budget') {
+    && row.data.reason === TurnReason.BudgetStop) {
     turn.stopRequested = true;
     turn.endedAt = row.time;
   }
@@ -254,8 +254,8 @@ function skipStoppedTurnRow(turn: Turn, row: ChatRow): boolean {
 /** Freeze the visible reply and record a spending stop when applicable. */
 function recordStopRequest(turn: Turn, row: ChatRow): void {
   turn.stopRequested = true;
-  if (row.data.reason !== 'budget') return;
-  turn.budgetStop = 'budget_exhausted';
+  if (row.data.reason !== TurnReason.BudgetStop) return;
+  turn.budgetStop = TurnReason.BudgetExhausted;
   setBudgetStopState(turn, row.time);
 }
 
@@ -326,8 +326,8 @@ function updateTurnOutcome(turn: Turn, row: ChatRow, lostOutput: Set<string>): v
   if (row.type === 'agent.turn_failed') {
     const stopRequested = turn.stopRequested || turn.state === 'stopping';
     // Keep older saved interruptions readable; newer reports name Stop separately.
-    const stoppedReason = row.data.reason === 'stop_interrupted'
-      || row.data.reason === 'bridge_interrupted';
+    const stoppedReason = row.data.reason === TurnReason.StopInterrupted
+      || row.data.reason === TurnReason.BridgeInterrupted;
     turn.state = stopRequested && stoppedReason ? 'stopped' : 'failed';
     turn.endedAt = row.time;
     turn.endReportedAt = row.time;
