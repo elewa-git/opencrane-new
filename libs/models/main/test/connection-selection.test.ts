@@ -1,4 +1,3 @@
-/* eslint max-lines: ["error", { max: 1502, skipBlankLines: true, skipComments: true }] */
 import { createServer, type Socket } from 'node:net';
 import { once } from 'node:events';
 import { seedKeyAssistant, releaseDigest } from './support/connection-release.ts';
@@ -6,17 +5,17 @@ import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { jetstreamManager } from '@nats-io/jetstream';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore, history, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
 import { connectionCreatedDataSchema, connectionSelectedDataSchema } from '@opencrane/events/connections';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
+import { mcpServerPublishedDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { saveBearerConnection, changePersonalConnection, foldConnection } from '../src/bearer-connections.ts';
 import { changeConnectionSelection, foldConnectionSelection, readConnectionSelection }
   from '../src/connection-selection.ts';
@@ -370,9 +369,9 @@ async function staleReview() {
   const test = await fixture();
   const rows = await history(nats.store, 'mcp-server', 'test');
   const discovery = envelope('test', 'mcp-server', 'mcp.server_discovered',
-    rows.at(-3)!.event.data);
+    mcpServerDiscoveredDataSchema.parse(rows.at(-3)?.event.data));
   const publication = envelope('test', 'mcp-server', 'mcp.server_published',
-    rows.at(-1)!.event.data);
+    mcpServerPublishedDataSchema.parse(rows.at(-1)?.event.data));
   try {
     await nats.seed([discovery, publication]);
     await expect(test.select()).rejects.toThrow();
