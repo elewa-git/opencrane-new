@@ -1,16 +1,16 @@
 {
   "date": "2026-12-24",
   "status": "The published Computer passed the installed source and licence checks, fresh and resumed gVisor checks and all seven private turn journeys. The devbox allowances for host swap and crash dumps still apply.",
-  "sourceCommit": "7414724c6762e662aa8035b82bca1c113a7910a3",
-  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070",
-  "releaseDigest": "sha256:15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070",
-  "uncompressedBytes": 2940839943,
+  "sourceCommit": "3b1cdb0ebbf17e255362e65168e21cde87842ae8",
+  "image": "k3d-ocn-registry:5000/opencrane/computer@sha256:3746478a517c9abfb48ea0fadc4587454448aad9624403046047d60116c5f738",
+  "releaseDigest": "sha256:3746478a517c9abfb48ea0fadc4587454448aad9624403046047d60116c5f738",
+  "uncompressedBytes": 2940873192,
   "codexVersion": "0.159.2",
-  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:eb0592c1abbcfee11e5dcf32a578fed95a48c8359e0d622b224ee5d24d359bd8",
+  "previousImage": "k3d-ocn-registry:5000/opencrane/computer@sha256:15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070",
   "checks": {
     "build": {
       "result": "PASS",
-      "manifestSha256": "15add259be23c87cb04d19a34f2ccbf7bbaaf9198fc5ed7d5ad9259d065f5070"
+      "manifestSha256": "3746478a517c9abfb48ea0fadc4587454448aad9624403046047d60116c5f738"
     },
     "contents": {
       "result": "PASS",
@@ -42,10 +42,10 @@
         "R8": "The standalone probe checks expiry; the real proxy uses a 60-second TTL."
       }
     },
-    "testSourceCommit": "ae712368ffa07c4ab6b3472a03704cf160541f2e",
+    "testSourceCommit": "3b1cdb0ebbf17e255362e65168e21cde87842ae8",
     "freshAndResumed": {
       "result": "PASS",
-      "date": "2026-12-24T17:58:05.937Z",
+      "date": "2026-12-24T18:41:27.385Z",
       "runner": "test/run.mjs",
       "receipts": [
         "Pod ready",
@@ -76,7 +76,7 @@
     },
     "privateTurns": {
       "result": "PASS",
-      "date": "2026-12-24T17:58:34.538Z",
+      "date": "2026-12-24T18:41:37.911Z",
       "runner": "test/private-turns.mjs",
       "passedChecks": 105,
       "journeys": {
@@ -191,7 +191,7 @@
     "apps/computer/tool-user.c": "2b72ab0becbdf7661b6977d14b453692cc87aec6c58f11a33620ab5b62ad0692",
     "libs/events/fields/package.json": "0f291ff3eccbea6dee0c6e0a934bf0b90bcb32c7624fd5d24744e5f8af0b6dec",
     "libs/events/fields/src/ids.ts": "a76aff1559cdc6768c7a28172524fc0ef573ca6db5167aae18596f38c8df9c37",
-    "libs/events/main/package.json": "eb619358a893b4638da2bc6f68ecb5f6c205f3785fd2e78f743f1074b5d1e107",
+    "libs/events/main/package.json": "a8e97e9b718b03967b6d1403b8464a29573a8de27c0c198a2b7884e5ac72040d",
     "libs/events/main/src/bridge-failure-reason.ts": "79edbbb70ed989c09edacddc83e811d35f76992523f2d87fd15853604a891bcd",
     "libs/events/main/src/command-activity-label.ts": "db80a95da5f4c22e0c464043f0f37c4f8b4ee89784d422b6d93b1a15631e4ee0",
     "libs/events/main/src/digest.ts": "6837aa1d322f3496d34323bb572d294ba37e68d59798bd71c566479631647caf",
