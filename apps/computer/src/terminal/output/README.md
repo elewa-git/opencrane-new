@@ -9,6 +9,7 @@ sequences before showing text to the viewer.
 
 ## Main files
 
+- [terminal-update.ts](terminal-update.ts) checks which fields a native command reports.
 - [terminal-mirror.ts](terminal-mirror.ts) tracks the visible commands and their completion.
 - [terminal-output-filter.ts](terminal-output-filter.ts) filters the output stream for display.
 - [Command history](history/README.md) limits how much output the desktop keeps.

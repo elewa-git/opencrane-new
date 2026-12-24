@@ -18,3 +18,14 @@ export type TerminalSnapshot = {
   /** Whether the terminal is waiting for more work. */
   idle: boolean
 };
+
+/** Select the trusted source of visible command output. */
+export const TerminalOutputSource = {
+  /** Use command events sent directly by Codex. */
+  Native: 'native',
+  /** Only show snapshots filtered by the supervisor. */
+  Executor: 'executor',
+} as const;
+
+/** Choose one source for a Computer's entire display session. */
+export type TerminalOutputSource = typeof TerminalOutputSource[keyof typeof TerminalOutputSource];

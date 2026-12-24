@@ -1,6 +1,7 @@
 /** @file Connect the agent to Server and start the proxy for approved tool calls. */
 import { terminalInput } from './terminal/terminal-input.ts';
 import { terminalMirror } from './terminal/output/terminal-mirror.ts';
+import { TerminalOutputSource } from './terminal/output/history/terminal-snapshot.types.ts';
 import { terminalPipe } from './terminal/output/terminal-pipe.ts';
 import { openPrivateSession } from './private/private-session.ts';
 import { launchLine } from './private/private-launch.ts';
@@ -153,7 +154,7 @@ function grantCredential() {
 }
 const grant = proxyGrants(control, grantCredential);
 const terminalOutput = terminalPipe(4);
-const terminal = terminalMirror(terminalOutput, 'executor');
+const terminal = terminalMirror(terminalOutput, TerminalOutputSource.Executor);
 const channel = bridgeChannel(server, {
   terminalNotification: terminal.notification.bind(terminal),
   terminalEnd: terminal.end.bind(terminal),
