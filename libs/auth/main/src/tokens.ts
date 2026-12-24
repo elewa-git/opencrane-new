@@ -189,6 +189,14 @@ function scannerSigner(identity: unknown,
   };
 }
 
+/** A malformed or absent claim must never extend a Memory pass. */
+function memoryPassLifetimeMs(payload: JWTPayload): number
+{
+  const operation = typeof payload['operation'] === 'string' ? payload['operation'] : undefined;
+  const preparing = payload['preparing'] === true;
+  return memoryContextLifetimeMs(operation, preparing);
+}
+
 /** Signed short-lived credentials. Callers keep only the returned id in events. */
 export async function tokenIssuer(options: TokenOptions) {
   const scanner = scannerSigner(options.scannerIdentity, issue);
@@ -220,9 +228,11 @@ export async function tokenIssuer(options: TokenOptions) {
       const payload = { ...checked, typ: 'computer-egress' };
       return issue(payload, 'computer-egress', 60, randomUUID(), egressExpiry(checked));
     },
-    memoryContext(payload: JWTPayload, expiresAt: number) {
+    /** Limit the pass without changing the claims checked by Memory on receipt. */
+    memoryContext(payload: JWTPayload, expiresAt: number)
+    {
       const issuedAt = Date.now() / 1000;
-      const lifetimeMs = memoryContextLifetimeMs(payload['operation'], payload['preparing']);
+      const lifetimeMs = memoryPassLifetimeMs(payload);
       const expires = Math.min(expiresAt / 1000, issuedAt + lifetimeMs / 1000);
       const token = new SignJWT(payload);
       token.setProtectedHeader({ alg: algorithm, kid: 'lifecycle' });

@@ -234,7 +234,8 @@ larger sign-in sessions with a clear error.
 `tokenIssuer.memoryContext(payload, expiresAt)` signs ES256 passes for `memory-mcp`.
 Expiry is the earlier of the supplied deadline and the operation limit. Remember
 allows ten seconds for preparation and five seconds for execution, including final
-confirmations. Other Memory passes allow two seconds.
+confirmations. Only the exact operation `remember` with the boolean `preparing: true`
+gets the preparation limit. Other Memory operations allow two seconds.
 The memory server checks claims and lifetime separately from computer/turn credentials.
 
 ## Personal account commands

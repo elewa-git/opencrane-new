@@ -110,7 +110,7 @@ export function personalMemoryCatalogue() {
 }
 
 function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
-  if (tool.name === 'recall') {
+  if (tool.name === memoryRecallTool.name) {
     return recallDeclaration();
   }
   const definition = losslessJson(JSON.stringify(tool));
@@ -132,12 +132,14 @@ export const rememberWriteCheckMs = 5_000;
 // Bound the wait within the original write window and recheck access after acquisition.
 export const rememberLockWaitMs = 1_000;
 
-export function memoryContextLifetimeMs(operation: unknown, preparing: unknown = false) {
-  if (operation !== 'remember') {
-    return 2_000;
-  }
-  if (preparing === true) {
+const ordinaryMemoryPassMs = 2_000;
+
+/** Use the same upper bound when signing a Memory pass and when admitting the call. */
+export function memoryContextLifetimeMs(operation: string | undefined, preparing = false): number
+{
+  if (operation !== rememberTool.name)
+    return ordinaryMemoryPassMs;
+  if (preparing)
     return rememberPreparationMs;
-  }
   return rememberWriteCheckMs;
 }
