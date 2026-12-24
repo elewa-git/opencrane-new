@@ -13,6 +13,7 @@ export const memoryRecallTool = {
 export const memoryServerInfo = { name: 'OpenCrane memory', version: '1' };
 export const memoryPolicyLocator = 'http://server:3000/mcp/memory/server';
 
+/** Give both catalogues the same digest and review details for reading facts. */
 function recallDeclaration() {
   const definition = losslessJson(JSON.stringify(memoryRecallTool));
   const tool = { name: memoryRecallTool.name, revision: definition.digest,
@@ -22,6 +23,7 @@ function recallDeclaration() {
   return tool;
 }
 
+/** Describe the read-only catalogue advertised by the Memory server. */
 export function memoryRecallCatalogue() {
   const tools = [recallDeclaration()];
   const checkedAt = new Date().toISOString();
@@ -30,6 +32,7 @@ export function memoryRecallCatalogue() {
     toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
 }
 
+/** Recognise the built-in Memory policy written during installation. */
 export function isMemoryPolicyInstallation(event: EventEnvelope): boolean {
   return event.subject === 'mcp-memory' && event.source === 'opencrane-installation' &&
     event.principal?.kind === 'system' && event.principal.id === 'personal-memory-policy';
@@ -100,6 +103,7 @@ export const forgetTool = {
 
 export const personalMemoryTools = [memoryRecallTool, rememberTool, correctTool, forgetTool];
 
+/** Describe the tools available for an assistant's personal Memory policy. */
 export function personalMemoryCatalogue() {
   const tools = personalMemoryTools.map(personalToolDeclaration);
   const checkedAt = new Date().toISOString();
@@ -109,6 +113,7 @@ export function personalMemoryCatalogue() {
     toolCount: tools.length, schemaDigest: catalogueDigest(tools), tools, checkedAt, expiresAt };
 }
 
+/** Keep Recall's read permission separate from the permission to change facts. */
 function personalToolDeclaration(tool: typeof personalMemoryTools[number]) {
   if (tool.name === memoryRecallTool.name) {
     return recallDeclaration();
