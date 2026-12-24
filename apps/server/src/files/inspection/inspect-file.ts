@@ -1,4 +1,6 @@
-import { InspectionRefusal, inspectionReason } from './inspection-refusal.ts';
+/** @file Start one bounded worker per uploaded document and wait for it to close. */
+
+import { InspectionRefusal, inspectionReason } from '@opencrane/files-submission/inspection-refusal';
 import { Worker } from 'node:worker_threads';
 
 /** Keep untrusted parsers off the server event loop and bound their CPU time and heap. */

@@ -153,9 +153,6 @@
       ]
     },
     "libs/files/submission": {
-      "entry": [
-        "src/types-worker.ts"
-      ],
       "project": [
         "src/**/*.ts"
       ]

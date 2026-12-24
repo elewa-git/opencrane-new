@@ -6,4 +6,3 @@ export {
   parseFileInput,
 } from './refusals.ts';
 export { scanFile, type ScanVerdict } from './scanner.ts';
-export { inspectFile } from './types.ts';

@@ -65,13 +65,17 @@ nice -n 10 npm run typecheck -w @opencrane/files
 nice -n 10 npx vitest run apps/server/test/svg-upload.test.ts
 ```
 
-Identify a drawing before scanning it. The result is `image/svg+xml`.
+Check whether the file list has caught up before showing it. Use the signed-in
+member's conversation and the projection settings supplied by Server.
 
 ```ts
-import { inspectFile } from '@opencrane/files';
+import { fileListApplying, type FileListOptions } from '@opencrane/files/delivery';
 
-const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-const type = await inspectFile('drawing.svg', drawing);
+async function canShowFiles(options: FileListOptions, conversationId: string)
+{
+  const applying = await fileListApplying(options, conversationId);
+  return !applying;
+}
 ```
 
 ## Where to read more

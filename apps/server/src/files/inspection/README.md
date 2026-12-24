@@ -13,6 +13,10 @@ to accept and records the result in the conversation.
 
 [The upload adapter](upload.ts) supplies the inspector to the file submission
 operation and to [assistant publications](../artifacts.ts).
+[The launcher](inspect-file.ts) caps the worker heap and waits for shutdown.
+[The worker](types-worker.ts) validates the input and runs the
+[format checks](../../../../../libs/files/submission/src/types-worker.ts).
+Only the recognised media type or a safe failure crosses back to Server.
 
 ## How it connects
 

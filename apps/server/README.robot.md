@@ -1368,7 +1368,7 @@ Disabling secure cookies or allowing insecure OIDC HTTP is only for local testin
 
 ## File refusal reasons
 
-The [Files worker](../../libs/files/submission/src/types-worker.ts) chooses a fixed reason
+The [Files worker](src/files/inspection/types-worker.ts) chooses a fixed reason
 when inspection refuses a file. Its launcher checks the code after the worker copies the error. The upload response adds
 `reason`; the request log records only that code alongside ordinary request facts.
 Parser errors and document details never enter those lines. Refused inspection

@@ -1,6 +1,6 @@
 /** @file Give every Server upload the same document inspection worker. */
 
-import { inspectFile } from '@opencrane/files-submission/inspection';
+import { inspectFile } from './inspect-file.ts';
 import type { FileOptions } from '@opencrane/files-submission/options';
 import { uploadFile as submitFile, type UploadInput } from '@opencrane/files-submission/upload';
 

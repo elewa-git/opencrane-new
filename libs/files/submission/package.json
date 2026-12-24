@@ -11,7 +11,8 @@
     ".": "./src/index.ts",
     "./assistant-file": "./src/assistant-file.ts",
     "./commands": "./src/commands.ts",
-    "./inspection": "./src/types.ts",
+    "./format": "./src/types-worker.ts",
+    "./inspection-refusal": "./src/inspection-refusal.ts",
     "./options": "./src/options.types.ts",
     "./upload": "./src/upload.ts"
   },

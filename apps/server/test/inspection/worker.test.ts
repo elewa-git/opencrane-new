@@ -37,7 +37,7 @@ function workerModule()
 }
 
 vi.doMock('node:worker_threads', workerModule);
-const { inspectFile } = await import('@opencrane/files');
+const { inspectFile } = await import('../../src/files/inspection/inspect-file.ts');
 
 function startClock()
 {

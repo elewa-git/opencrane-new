@@ -328,7 +328,7 @@ class ImageLayerTests(unittest.TestCase):
     def test_document_worker_inspects_files_in_the_packaged_server(self):
         source = """
             import assert from 'node:assert/strict';
-            import { inspectFile } from '@opencrane/files';
+            import { inspectFile } from './apps/server/src/files/inspection/inspect-file.ts';
 
             const bytes = Buffer.from('Meeting at ten.');
             assert.equal(await inspectFile('notes.txt', bytes), 'text/plain');

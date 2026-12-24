@@ -12,7 +12,8 @@ hide another format.
 [Server](../../../apps/server/src/files/routes.ts) checks the member’s session
 and calls [uploadFile](src/upload.ts). The [screenshot route](../../../apps/server/src/computers/screenshots.ts)
 and [assistant uploads](../../../apps/server/src/files/artifacts.ts) use the
-same checks. A worker thread in Server inspects the file format.
+same checks. [Server](../../../apps/server/src/files/inspection/README.md) starts a worker
+thread that runs the format checks in this package.
 [The scanner client](src/scanner.ts) sends the bytes to the separate
 [ClamAV service](../../../infra/clamav/service.mjs) over HTTPS.
 
@@ -72,18 +73,17 @@ nice -n 10 npx vitest run apps/server/test/assistant-files.test.ts
 nice -n 10 npx vitest run apps/server/test/office-upload.test.ts scripts/upload-scanner.test.mjs
 ```
 
-Use the package directly when checking inspection on its own.
+Use the same identity when a member retries an upload after losing the reply.
 
 ```ts
-import { inspectFile } from '@opencrane/files-submission';
+import { uploadIdentity } from '@opencrane/files-submission/upload';
 
-const drawing = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
-const mime = await inspectFile('drawing.svg', drawing);
+const fileId = uploadIdentity('example', 'team-chat', 'member', 'request-1');
 ```
 
 ## Where to read more
 
 - [The domain map](../../../docs/architecture/areas.md#files) separates submission, delivery and storage.
-- [Source guide](src/README.md) locates the worker, scanner and refusal codes.
+- [Source guide](src/README.md) locates the parser, scanner and refusal codes.
 - [Inspection and scan contracts](README.robot.md) give the limits and settings.
 - [Upload API](../../../docs/architecture/upload-api.md) lists the reasons for refusals.

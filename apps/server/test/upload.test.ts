@@ -1,10 +1,11 @@
+import assert from 'node:assert/strict';
 import { readConversationProse } from '@opencrane/events';
 import { z } from 'zod';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import { uploadPdf } from './support/upload-pdf.ts';
 import { expect, it } from 'vitest';
-import { inspectFile } from '@opencrane/files';
+import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
 import { FileUnavailable } from '@opencrane/files';
 
@@ -14,14 +15,15 @@ it('accepts document content and refuses a disguised executable or archive', asy
   await expect(inspectFile('notes.txt', Buffer.from('PK\u0003\u0004archive'))).rejects.toThrow();
 });
 
-it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive', async () => {
+async function checkCyclicWorkbook()
+{
   const { execFile } = await import('node:child_process');
   const { promisify } = await import('node:util');
   // A separate process lets the watchdog stop the old synchronous parser safely.
   const source = `
     import cfb from 'cfb';
     import Fastify from 'fastify';
-    import { inspectFile } from '@opencrane/files';
+    import { inspectFile } from './apps/server/src/files/inspection/inspect-file.ts';
     const container = cfb.utils.cfb_new();
     cfb.utils.cfb_add(container, 'Workbook', Buffer.alloc(8192));
     const bytes = cfb.write(container, { type: 'buffer' });
@@ -49,14 +51,25 @@ it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive
       elapsed: Date.now() - started, health: await health.json(), healthMs }));
     await app.close();
   `;
-  const { stdout } = await promisify(execFile)(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', source], { timeout: 8000 });
-  const result = z.object({ status: z.number(), body: z.object({ error: z.string() }), elapsed: z.number(), health: z.object({ ok: z.boolean() }), healthMs: z.number() }).parse(JSON.parse(stdout) as unknown);
-  expect(result.status).toBe(415);
-  expect(result.body.error).toMatch(/inspection|Office document/iu);
-  expect(result.elapsed).toBeLessThan(5000);
-  expect(result.health).toEqual({ ok: true });
-  expect(result.healthMs).toBeLessThan(500);
-}, 12_000);
+  const execute = promisify(execFile);
+  const { stdout } = await execute(process.execPath, ['--experimental-strip-types', '--input-type=module', '-e', source], { timeout: 8000 });
+  const reply = z.object({
+    status: z.number(),
+    body: z.object({ error: z.string() }),
+    elapsed: z.number(),
+    health: z.object({ ok: z.boolean() }),
+    healthMs: z.number(),
+  });
+  const result = reply.parse(JSON.parse(stdout));
+  assert.equal(result.status, 415);
+  assert.match(result.body.error, /inspection|Office document/iu);
+  assert.ok(result.elapsed < 5000);
+  assert.deepEqual(result.health, { ok: true });
+  assert.ok(result.healthMs < 500);
+}
+
+it('refuses a cyclic FAT chain quickly while other HTTP requests stay responsive',
+  checkCyclicWorkbook, 12_000);
 
 it('scans before storage, publishes only clean files and rebuilds its list from events', async () => {
   const { natsFixture } = await import('@opencrane/event-store/testing');
