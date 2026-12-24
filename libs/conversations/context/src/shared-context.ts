@@ -1,22 +1,20 @@
 /** @file Rebuild the shared discussion as it stood before the current turn first started. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { data as eventFields } from '@opencrane/events-envelope/fields';
 
-import { incompleteExchange } from './context.types.ts';
-import type { ConversationContext, Exchange, Turn } from './context.types.ts';
+import type { ConversationContext, Turn } from './context.types.ts';
+import { exchangeFor, maximumBytes } from './exchanges.ts';
 
 const interruptedTurns = new Set<string>([
   ComputerReportType.OutputLost,
   ComputerReportType.TurnFailed,
   ConversationEventType.TurnStopRequested,
 ]);
-const maximumBytes = 24 * 1024;
 
 /** Select earlier shared exchanges as they stood when this turn first started. */
 export function sharedContext(
@@ -84,19 +82,4 @@ function applyReport(turn: Turn, row: StoredEvent, data: EventPayload)
   if (type === ComputerReportType.MessageCompleted && isText(data)) {
     turn.replies.push(row);
   }
-}
-
-/** Replace an incomplete or lost exchange with its outcome. */
-function exchangeFor(turn: Turn): Exchange
-{
-  const at = turn.message.event.time;
-  if (!turn.completed || turn.lost) {
-    return { at, outcome: incompleteExchange };
-  }
-  const assistant: string[] = [];
-  for (const reply of turn.replies) {
-    const text = conversationUtteranceSchema.parse(reply.event.data);
-    assistant.push(text);
-  }
-  return { at, member: conversationUtteranceSchema.parse(turn.message.event.data), assistant };
 }
