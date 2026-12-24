@@ -1,6 +1,9 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { SharedStateComponent } from '../../../elements/status/shared-state.component';
+/** @file Show when a requester should check a lost decision reply. */
 
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { SharedStateComponent } from '../../../../elements/status/shared-state.component';
+
+/** Offer a status check without repeating a tool decision. */
 @Component({
   selector: 'oc-approval-decision-status',
   imports: [SharedStateComponent],
@@ -24,10 +27,16 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApprovalDecisionStatusComponent {
+  /** Announce the latest progress of the decision. */
   readonly message = input('');
+  /** Offer a read when the result is still uncertain. */
   readonly showCheck = input(false);
+  /** Display a reference only when the requester can use it. */
   readonly showReference = input(false);
+  /** Identify the submitted decision when asking for support. */
   readonly reference = input('');
+  /** Prevent a second check while one is in progress. */
   readonly busy = input(false);
+  /** Ask the parent to refresh this card. */
   readonly checkRequested = output<void>();
 }

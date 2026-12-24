@@ -1,7 +1,10 @@
+/** @file Summarise the action, account and expiry shown in an approval drawer. */
+
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../../../state/presentation';
+import { utcDateTime } from '../../../../../../../state/presentation';
 
+/** Explain which action the requester is deciding. */
 @Component({
   selector: 'oc-approval-ledger',
   templateUrl: './approval-ledger.component.html',
@@ -9,7 +12,9 @@ import { utcDateTime } from '../../../../../state/presentation';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApprovalLedgerComponent {
+  /** Use the saved review of this particular action. */
   readonly card = input.required<ApprovalCard>();
+  /** Identify when the current viewer requested this action. */
   readonly viewerId = input.required<string>();
 
   /** Present saved times in the same time zone as the transcript. */

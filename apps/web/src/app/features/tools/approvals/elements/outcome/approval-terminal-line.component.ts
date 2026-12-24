@@ -1,8 +1,11 @@
+/** @file Keep the final result of a tool request visible in the conversation. */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { ApprovalCard } from '@opencrane/protocol';
-import { ChatIconComponent } from '../../../elements/chat-icon.component';
+import { ChatIconComponent } from '../../../../../elements/chat-icon.component';
 import { terminalGlyph } from './approval-terminal-words';
 
+/** Open the saved details of an approval that no longer needs a decision. */
 @Component({
   selector: 'oc-approval-terminal-line',
   imports: [ChatIconComponent],
@@ -11,9 +14,13 @@ import { terminalGlyph } from './approval-terminal-words';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ApprovalTerminalLineComponent {
+  /** Identify the original request in the list. */
   readonly card = input.required<ApprovalCard>();
+  /** Give the result a short heading. */
   readonly words = input.required<string>();
+  /** Explain the result or the final action taken. */
   readonly detail = input.required<string>();
+  /** Return the opening control so focus can be restored later. */
   readonly opened = output<HTMLElement>();
 
   /** Use a separate symbol for outcomes that need attention. */

@@ -1,6 +1,9 @@
-import type { ApprovalCard } from '@opencrane/protocol';
-import type { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
+/** @file Restore keyboard focus as approval cards open, close or change. */
 
+import type { ApprovalCard } from '@opencrane/protocol';
+import type { ApprovalDrawerStore } from '../../../../../../state/tools/approvals/approval-drawer.store';
+
+/** Keep focus on this conversation when an approval leaves the pending list. */
 export class ApprovalFocus
 {
   private readonly details: ApprovalDrawerStore;

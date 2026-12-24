@@ -1,12 +1,15 @@
+/** @file Describe an approval using the saved card and the latest browser action. */
+
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../../../state/presentation';
+import { utcDateTime } from '../../../../../../state/presentation';
 import {
   ApprovalStatus, type LocalState,
-} from '../../../../../state/tools/approvals/approval-cards.types';
+} from '../../../../../../state/tools/approvals/approval-cards.types';
 import {
   approvalTimeRows, terminalDetail, terminalUseWords, terminalWords, type ApprovalTimeRow,
-} from './approval-terminal-words';
+} from './outcome/approval-terminal-words';
 
+/** Keep visible messages and screen reader announcements in step. */
 export class ApprovalPresentation
 {
   private readonly viewerId: () => string;

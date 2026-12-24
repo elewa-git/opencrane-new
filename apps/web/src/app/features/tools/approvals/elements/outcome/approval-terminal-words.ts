@@ -1,5 +1,7 @@
+/** @file Explain how an approval ended and when the saved actions occurred. */
+
 import type { ApprovalCard } from '@opencrane/protocol';
-import { utcDateTime } from '../../../../../state/presentation';
+import { utcDateTime } from '../../../../../../../state/presentation';
 
 type CancelReason = NonNullable<ApprovalCard['cancelReason']>;
 type TerminalGlyph = 'done' | 'clock' | 'block' | 'dash' | 'failed' | 'closed';
@@ -9,8 +11,11 @@ interface ReasonWords {
   glyph: TerminalGlyph;
 }
 
+/** Show one dated step from a saved approval. */
 export interface ApprovalTimeRow {
+  /** Name the action recorded at this time. */
   label: string;
+  /** Give the time in the same format as the conversation. */
   time: string;
 }
 

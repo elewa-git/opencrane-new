@@ -10,11 +10,11 @@ import {
 import { ApprovalDrawerStore } from '../../../../../state/tools/approvals/approval-drawer.store';
 import { HingeDrawerComponent } from '../../../elements/dialogs/hinge-drawer.component';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
-import { ApprovalLedgerComponent } from './approval-ledger.component';
-import { ApprovalTerminalLineComponent } from './approval-terminal-line.component';
-import { ApprovalPresentation } from './approval-presentation';
-import { ApprovalDecisionStatusComponent } from './approval-decision-status.component';
-import { ApprovalFocus } from './approval-focus';
+import { ApprovalLedgerComponent } from './elements/ledger/approval-ledger.component';
+import { ApprovalTerminalLineComponent } from './elements/outcome/approval-terminal-line.component';
+import { ApprovalPresentation } from './elements/approval-presentation';
+import { ApprovalDecisionStatusComponent } from './elements/approval-decision-status.component';
+import { ApprovalFocus } from './elements/approval-focus';
 
 @Component({
   selector: 'oc-approval-cards',
