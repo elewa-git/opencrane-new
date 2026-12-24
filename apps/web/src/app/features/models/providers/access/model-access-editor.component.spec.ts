@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { modelAccessCommandSchema } from '@opencrane/protocol';
+import { modelAccessCommandSchema } from '@opencrane/protocol-models-access';
 import { z } from 'zod';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { findButton, fixtureElement } from '../../../../../../test/support/model-controls';

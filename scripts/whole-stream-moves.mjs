@@ -408,7 +408,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import { readModelAccessCandidates } from '@opencrane/projections';
 import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
   link: `import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
@@ -418,7 +418,7 @@ import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
 import { readEventAt } from '@opencrane/event-store';
 import { inventoryIndexState, readToolGrantReferences } from '@opencrane/projections';
-import { modelAccessGrantSchema } from '@opencrane/protocol';
+import { modelAccessGrantSchema } from '@opencrane/protocol-models-access';
 import type { GroupOptions } from '@opencrane/people';`,
   publish: 'export { parameters, registered, progress };',
 };

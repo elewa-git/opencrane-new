@@ -6,7 +6,7 @@ import {
   modelAccessCommandSchema,
   modelAccessGrantSchema,
   modelAccessReceiptSchema,
-} from '../src/model-access.ts';
+} from '@opencrane/protocol-models-access';
 import {
   initialReviewAudienceSchema, toolAudienceChangeSchema, toolAudienceReferenceSchema,
   toolAudienceSchema, toolAudienceStatusSchema, toolExplanationNamePattern,

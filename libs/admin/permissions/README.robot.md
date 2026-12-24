@@ -12,6 +12,9 @@ checks, request sizes and public failure mapping.
 
 ## Grants
 
+Import grant commands, candidate queries and saved changes directly from
+[`@opencrane/protocol-models-access`](../../protocol/models/access/README.robot.md).
+
 [Model reads](src/models/access-routes.ts) check current admin membership before
 validating query fields. The event position and projection checkpoint are separate.
 An up-to-date list alone cannot grant permission.

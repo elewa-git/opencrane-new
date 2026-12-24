@@ -7,7 +7,7 @@ import {
   modelAccessResponseSchema, modelAccessCandidatesResponseSchema,
   modelAccessWriteReplySchema, modelAccessChangeSchema, type modelAccessReceiptSchema,
   type ModelAccessResponse, type ModelAccessCandidatesResponse,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-access';
 import { knownLabel } from '../../../presentation';
 import { GranteeKind, GrantProjection, type TaskRouting } from '../requests/provider.types';
 import { isGranted, taskNames } from '../table/model-usage';

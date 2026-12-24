@@ -11,7 +11,7 @@ import { providerAuthority, ProviderConflict }
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessChangeSchema }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { TargetConflict } from '@opencrane/models';
 import { checkOriginal, appendGrant, prepareTargets }

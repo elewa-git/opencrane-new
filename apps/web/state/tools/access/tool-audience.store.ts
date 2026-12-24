@@ -4,11 +4,18 @@ import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  type modelAccessCommandSchema, modelAccessCandidatesResponseSchema,
-  type ModelAccessCandidatesResponse, toolAudienceSchema, toolAudienceReferenceSchema,
-  toolAudienceChangeSchema, toolAudienceStatusSchema, type ToolAudience,
+  toolAudienceSchema,
+  toolAudienceReferenceSchema,
+  toolAudienceChangeSchema,
+  toolAudienceStatusSchema,
+  type ToolAudience,
   type ToolAudienceReference,
 } from '@opencrane/protocol';
+import {
+  type modelAccessCommandSchema,
+  modelAccessCandidatesResponseSchema,
+  type ModelAccessCandidatesResponse,
+} from '@opencrane/protocol-models-access';
 import { memberAccessSchema } from '@opencrane/protocol-people-inventory';
 import type { PresentationState } from '../../../src/app/core/presentation.types';
 

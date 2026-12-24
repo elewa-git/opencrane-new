@@ -1157,6 +1157,12 @@ const catalogueChanges = [
   ['original alias', factsExample, {
     previous: factsExample.previous.replace('readToolPolicy', 'other as readToolPolicy'),
   }],
+  ['retired access query', accessExample, {
+    routeImports: accessExample.routeImports.replace('protocol-models-access', 'protocol'),
+  }],
+  ['redirected grant schema', accessExample, {
+    readerImports: accessExample.readerImports.replace('protocol-models-access', 'protocol-other'),
+  }],
   ['retired grant import', accessExample, {
     readerImports: accessExample.readerImports.replace('@opencrane/events-grants', '@opencrane/events'),
   }],
@@ -1357,6 +1363,12 @@ const grantChanges = [
   ['new directory', { destination: grantReader.replace('policy/', 'other/') }],
   ['wrong entry', { entry: './src/other.ts' }],
   ['extra export', { publish: grantExport + '\nexport { activeTarget };' }],
+  ['retired permission command', {
+    link: grantHandlerImports.replace('protocol-models-access', 'protocol'),
+  }],
+  ['redirected permission command', {
+    imports: grantOperationImports.replace('protocol-models-access', 'protocol-other'),
+  }],
   ['wrong importer', { link: grantHandlerImports.replace('tools-catalogue', 'other') }],
   ['different error', { imports: grantOperationImports.replace('TargetConflict', 'alias') }],
   ['renamed alias', { imports: grantOperationImports.replace('ModelAccessOptions', 'Other') }],

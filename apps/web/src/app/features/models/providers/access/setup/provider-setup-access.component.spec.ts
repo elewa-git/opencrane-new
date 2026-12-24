@@ -1,6 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { modelAccessCommandSchema } from '@opencrane/protocol';
+import { modelAccessCommandSchema } from '@opencrane/protocol-models-access';
 import { z } from 'zod';
 import { fixtureElement } from '../../../../../../../test/support/fixture-element';
 import { deferredReply } from '../../../../../../../test/support/deferred-reply';

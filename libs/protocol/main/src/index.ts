@@ -78,19 +78,6 @@ export {
   memberRemovalCommandSchema, type MemberRemovalReceipt,
 } from './members.ts';
 export type { MemberRemovalCommand } from './member-removal.types.ts';
-export {
-  modelAccessCommandSchema,
-  modelAccessReceiptSchema,
-  modelAccessWriteReplySchema,
-  modelAccessChangeSchema,
-  modelAccessGrantSchema,
-  modelAccessResponseSchema,
-  modelAccessCandidatesQuerySchema,
-  modelAccessCandidateSchema,
-  modelAccessCandidatesResponseSchema,
-  type ModelAccessResponse,
-  type ModelAccessCandidatesResponse,
-} from './model-access.ts';
 
 export {
   toolExplanationNamePattern, initialReviewAudienceSchema, type InitialReviewAudience,

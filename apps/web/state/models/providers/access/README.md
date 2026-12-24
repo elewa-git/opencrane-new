@@ -15,7 +15,8 @@ another change.
 
 ## How it connects
 
-The [access
+The [grant contracts](../../../../../../libs/protocol/models/access/README.md)
+check replies before the store updates the page. The [access
 editor](../../../../src/app/features/models/providers/access/model-access-editor.component.ts)
 controls focus. The [setup store](setup/README.md) keeps checks separate for each enabled
 model.

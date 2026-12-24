@@ -5,8 +5,11 @@ import type { APIResponse, Locator, Page, Response } from 'playwright';
 import { loadAuthConfig } from '@opencrane/auth';
 import { connectEventStore } from '@opencrane/event-store';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
-import { chatContextSchema, chatFeedSchema, modelAccessResponseSchema, type ModelAccessResponse }
-  from '@opencrane/protocol';
+import { chatContextSchema, chatFeedSchema } from '@opencrane/protocol';
+import {
+  modelAccessResponseSchema,
+  type ModelAccessResponse,
+} from '@opencrane/protocol-models-access';
 import { modelForTask } from '@opencrane/models';
 import { browserSessions } from './browser-signin.ts';
 import { authEnv, readEnv, root } from './config.ts';

@@ -381,29 +381,8 @@ the reason before showing its message. `providerForbiddenSchema` also accepts
 `unknown_price` for a refused model test. An unrecognised or malformed reason
 leaves the HTTP refusal in place without claiming a specific cause.
 
-Model access reads use `modelAccessResponseSchema` and
-`modelAccessCandidatesResponseSchema`. A grant response carries at most 100 rows
-and an exact `grantTotal`; it does not repeat the grant rows inside explanations.
-Grant rows name the grantee kind, safe display name, source, latest event and
-whether the content table has applied it. Personal assistant names use the owner's
-display name and the words `personal assistant`.
-The response keeps provider binding, enabled-model, key and verification facts as
-`not_available_yet` until those event-backed records are available.
-Candidate reads require a kind and use an optional id cursor and a limit from 1 to
-100. Group candidates include only the count of current joined members.
-
-Model and integration grants use [the same recipient check](../../events/grants/src/recipients.ts)
-as the recorded grant. A search takes one recipient kind at a time.
-The editor and member reviews share the source of access, which can be
-`direct`, `group` or `assistant`. The saved change requires exactly the
-[content and permission updates](../record/receipts/src/progress.ts).
-Model grant writes use `modelAccessCommandSchema` and return
-`modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
-defines permission checks, conflicts and recovery. The editor uses
-`modelAccessWriteReplySchema` to read a complete receipt or just the status
-and optional refusal reason. An incomplete receipt cannot confirm a change,
-even when it reports `appended`. Match the operation, command and model before
-checking whether the saved grant has been applied.
+[Model access](../models/access/README.robot.md) checks recipient searches
+and saved grant changes. The tool editor also uses its grant rows.
 
 `chatGroupsSchema` and `chatGroupSnapshotSchema` check the member-facing group
 picker replies. `chatListSchema` accepts human group rows with their explicit

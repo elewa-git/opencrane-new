@@ -287,6 +287,9 @@ transport. Production hosted discovery remains unavailable.
 
 ## Saved grants and integration facts
 
+[Model access](../../protocol/models/access/README.robot.md) defines the shared
+grant rows and commands. A tool command still names the tool server it affects.
+
 The [access route](../../admin/permissions/src/integrations/access-reads.ts) checks
 the current administrator before looking up the registration or grant list.
 Only this route imports `@opencrane/tools-catalogue/access-reads`.

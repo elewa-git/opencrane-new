@@ -1,3 +1,4 @@
+/** @file Check the model editor can distinguish a saved grant from an incomplete reply. */
 import { assert, it } from 'vitest';
 
 import {
@@ -6,7 +7,7 @@ import {
   modelAccessGrantSchema,
   modelAccessReceiptSchema,
   modelAccessWriteReplySchema,
-} from '../src/model-access.ts';
+} from '@opencrane/protocol-models-access';
 
 const appended = 'appended';
 const given = 'grant.given';

@@ -6,7 +6,7 @@ import { ProviderConflict, ProviderRefused }
   from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema }
-  from '@opencrane/protocol';
+  from '@opencrane/protocol-models-access';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';
 import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 

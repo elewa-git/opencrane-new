@@ -16,6 +16,8 @@ Each host supplies a Fastify instance and services for one customer installation
 member id to the operation for each setting.
 
 [People](../../people/README.md) checks the current role.
+[Model access](../../protocol/models/access/README.md) checks the grant fields
+shared with the model editor and tool catalogue.
 The handlers read saved events from NATS JetStream and read lists from PostgreSQL
 through [Projections](../../projections/README.md). The Agent Gateway uses the
 saved policy later when an assistant requests a call.

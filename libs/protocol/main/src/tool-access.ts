@@ -2,7 +2,7 @@ import { z } from 'zod';
 import {
   modelAccessResponseSchema, modelAccessGrantSchema, modelAccessChangeSchema,
   modelAccessCommandSchema,
-} from './model-access.ts';
+} from '@opencrane/protocol-models-access';
 
 export const toolExplanationNamePattern = /^[A-Za-z0-9_.-]{1,100}$/u;
 

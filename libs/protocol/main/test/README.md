@@ -31,7 +31,6 @@ optional fields appear.
 - [`personal-profiles.test.ts`](personal-profiles.test.ts) checks account lists and revocation results.
 - [Chat default tests](../../models/chat-default/test/README.md) check the reviewed positions before managed calls start.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
-- [`model-access.test.ts`](model-access.test.ts) keeps grant receipts separate from refusals.
 - [`tool-access.test.ts`](tool-access.test.ts) checks audience limits, permission receipts
   and the recipient and grant states shared with the model editor.
 - [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.

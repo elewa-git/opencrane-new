@@ -3,7 +3,7 @@
 import {
   modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessResponseSchema,
   type modelAccessWriteReplySchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-models-access';
 import { z } from 'zod';
 
 /** A failed read or malformed reply still needs its original status code for recovery. */

@@ -50,7 +50,7 @@ import { ChangeUnknown, TargetConflict } from '@opencrane/models';
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
-  modelAccessChangeSchema } from '@opencrane/protocol';
+  modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
 const definitions = `export class ChangeUnknown extends Error {}
@@ -148,6 +148,8 @@ const modelChanges = [
   ['another history reader', admin, handler.replace("history } from '@opencrane/event-store'",
     "history } from '@opencrane/models'")],
   ['a redirected assistant check', admin, handler.replace('events-agents', 'events-other')],
+  ['a retired model access contract', admin,
+    handler.replace('@opencrane/protocol-models-access', '@opencrane/protocol')],
   ['a redirected envelope', admin, handler.replace('events/envelope', 'events/other')],
   ['a renamed type', admin, handler.replace('as ModelAccessOptions', 'as Other')],
   ['a second error definition', admin, handler + '\n' + definitions],
@@ -254,6 +256,10 @@ function acceptToolMove(example)
 test.each([toolReads, toolChanges])('keeps the original Catalogue split for $entry', acceptToolMove);
 
 const toolEdits = [
+  [toolChanges, 'a retired grant command', 'admin', 'protocol-models-access', 'protocol'],
+  [toolChanges, 'a redirected grant command', 'catalogue', 'protocol-models-access', 'protocol-other'],
+  [toolReads, 'a retired candidate search', 'admin', 'protocol-models-access', 'protocol'],
+  [toolReads, 'a redirected grant row', 'catalogue', 'protocol-models-access', 'protocol-other'],
   [toolChanges, 'another event source', 'catalogue', 'events/envelope', 'events/other'],
   [toolChanges, 'a changed permission check', 'admin', "'admin'", "'member'"],
   [toolChanges, 'a different target stream', 'catalogue', 'targetSubject', 'otherSubject'],

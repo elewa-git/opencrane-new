@@ -11,8 +11,11 @@ import {
   approvalUsedDataSchema,
 } from '@opencrane/events-tools-approvals/decision';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { modelAccessChangeSchema, modelAccessCommandSchema, toolPolicySchema }
-  from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol';
+import {
+  modelAccessChangeSchema,
+  modelAccessCommandSchema,
+} from '@opencrane/protocol-models-access';
 
 const modelIdField = { modelId: true } as const;
 const receiptWithoutModel = modelAccessChangeSchema.omit(modelIdField);

@@ -27,7 +27,7 @@ ${importErrors}
 import { readActiveMember } from '@opencrane/people';
 import { history } from '@opencrane/event-store';
 import { modelAccessCommandSchema, modelAccessReceiptSchema,
-  modelAccessChangeSchema } from '@opencrane/protocol';
+  modelAccessChangeSchema } from '@opencrane/protocol-models-access';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import type { GroupOptions as ModelAccessOptions } from '@opencrane/people';`;
 

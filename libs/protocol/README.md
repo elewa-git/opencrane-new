@@ -34,6 +34,7 @@ checks a viewing ticket and how long Web may keep showing the picture.
 [Groups](people/groups/README.md) checks who belongs to a group and how to
 recognise a saved change before all permissions have updated.
 [Chat setup](models/chat-default/README.md) checks the default before managed calls start.
+[Model access](models/access/README.md) checks who can use a model and how its grants change.
 [Provider replies](models/providers/README.md) explain model usage and refused choices.
 [Model reports](models/README.md) use [spending contracts](models/spending/README.md)
 to separate public charges from the private work behind each call.

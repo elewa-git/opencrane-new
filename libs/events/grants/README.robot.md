@@ -32,7 +32,7 @@ Import `GrantEventType` and `grantEventTypeSchema` from
 `@opencrane/events-grants/changes` for the recorded operation, either
 `grant.given` or `grant.revoked`. Use `GrantState` and `grantStateSchema`
 from the same [module](src/changes.ts) for the latest recorded state,
-either `granted` or `revoked`. The [Protocol examples](../../protocol/main/test/model-access.test.ts)
+either `granted` or `revoked`. The [Protocol examples](../../protocol/models/access/test/model-access.test.ts)
 cover both sets of values.
 
 Import `GrantRecipientKind` and `RecordedGrantState` from
