@@ -31,6 +31,23 @@ export type PendingCreate = CreateGroup & {
   receiptSeen: boolean
 };
 
+/** Keep a failed refresh separate from the initial read in the group list. */
+export const LoadState = {
+  /** Wait for the first checked list. */
+  Loading: ScreenState.Loading,
+  /** Allow a change against the current list. */
+  Ready: ScreenState.Ready,
+  /** Display the retry action if the latest read failed. */
+  Failed: ScreenState.Failed,
+  /** Keep the previous rows on screen during a refresh. */
+  Retrying: 'retrying',
+  /** Withdraw private rows when the account loses access. */
+  Access: ScreenState.Access,
+} as const;
+
+/** Identify the list state independently of a pending command. */
+export type LoadState = typeof LoadState[keyof typeof LoadState];
+
 /** Choose the directory view for members, groups or invitations. */
 export const Tab = {
   /** Search the organisation for a person. */
@@ -86,6 +103,11 @@ export const PeopleNotice = {
   /** The member or group is no longer available. */
   Removed: PresentationState.Removed,
 } as const;
+
+/** The directory reports list reads and changes, with no invitation waiting state. */
+export type DirectoryNotice = Exclude<
+  typeof PeopleNotice[keyof typeof PeopleNotice], typeof PeopleNotice.Waiting
+>;
 
 /** Describe a directory row or candidate with no other group. */
 export const noGroupsLabel = 'No groups';

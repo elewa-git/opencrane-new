@@ -6,6 +6,17 @@ import {
   type groupChangeSchema, type groupReceiptSchema,
 } from '@opencrane/protocol-people-groups';
 
+/** Distinguish a refused read from a single command the caller cannot make. */
+export const GroupMethod = {
+  /** Read groups or check the result of an earlier command. */
+  Read: 'GET',
+  /** Ask for a new group or a membership change. */
+  Change: 'POST',
+} as const;
+
+/** Only group reads and commands take part in status classification. */
+export type GroupMethod = typeof GroupMethod[keyof typeof GroupMethod];
+
 /** Create a group under the same id used for status checks. */
 export type CreateGroup = z.output<typeof createGroupCommandSchema>;
 /** Add a local member with the original command reference. */
