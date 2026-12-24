@@ -260,7 +260,8 @@
         {
           "name": "Model selection",
           "paths": [
-            "libs/models/main/src/selection/"
+            "libs/models/main/src/selection/",
+            "libs/models/pricing/src/"
           ]
         },
         {
@@ -274,6 +275,8 @@
         {
           "name": "Budget and settlement",
           "paths": [
+            "libs/budgets/ceilings/src/",
+            "libs/budgets/replay/src/",
             "libs/models/main/src/budgets/",
             "libs/models/spending/cursors/src/"
           ]

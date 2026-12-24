@@ -4,7 +4,7 @@ import { readToolModeChange } from '@opencrane/models';
 import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';
 import { writeCompanyOptIn } from './company-opt-in-write.ts';
-import { budgetChange } from '@opencrane/models';
+import { budgetChange } from '@opencrane/budgets-ceilings/change';
 import { readPublication, publicationChange } from '@opencrane/projections';
 import { readHostedAdmission, requestHostedCheck } from '@opencrane/tools';
 import { hostedAdmissionSchema } from '@opencrane/protocol';

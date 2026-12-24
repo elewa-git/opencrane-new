@@ -12,6 +12,7 @@
     "measure:chat:memory": "node --experimental-strip-types --expose-gc --max-old-space-size=256 test/chat-summary-memory.ts"
   },
   "dependencies": {
+    "@opencrane/budgets-ceilings": "0.1.0",
     "@opencrane/budgets-replay": "0.1.0",
     "@opencrane/admin-permissions": "0.1.0",
     "@opencrane/admin-requests": "0.1.0",

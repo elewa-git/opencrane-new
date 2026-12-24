@@ -628,7 +628,7 @@ Fresh-install qualification and paid calls: NOT RUN.
 
 ## Original ceiling lookup (P4-26 PR 1; Part of #108)
 
-`budgetChange` replays the existing budget stream with a ten-second history deadline.
+[budgetChange](../../../../budgets/ceilings/src/budget-change.ts) replays the existing budget stream with a ten-second history deadline.
 It selects the exact `budget.ceiling_set` command and derives its saved stop from the
 shared budget fold. There is no SQL command ledger. Current access controls the
 receipt fields; only the active original `setBy` caller can use the minimal receipt.
@@ -906,7 +906,7 @@ unavailable. Fresh-install qualification: NOT RUN.
 
 ## Restoring a missing default payer
 
-[Default payer migration](budget-migration.ts) runs with writers stopped or with the
+[Default payer migration](../../../../budgets/ceilings/src/budget-migration.ts) runs with writers stopped or with the
 writer lease held. A new silo has no budget events yet. The actor sets its initial
 limits. An existing silo keeps its default payer when one is already saved.
 

@@ -527,6 +527,11 @@ a personal ChatGPT plan affects model admission. A personal tool account belongs
 to Tools and accounts.
 
 ```text
+libs/budgets/ceilings/src/
+  budget-change.ts
+  budget-migration.ts
+  ceiling-command.ts
+  ceiling-receipt-recovery.ts
 libs/budgets/replay/src/
   state.ts
   reservation.ts
@@ -547,7 +552,6 @@ libs/models/main/src/
     budget-config.ts
     budget-scope.ts
     budget-resource.ts
-    budget-migration.ts
     budget-writer.ts
     accounting/
     settlement/
@@ -567,10 +571,11 @@ libs/models/main/src/
 | `loaded-memory.ts`, `memory-*.ts` | Memory owns recall, history and preparation. Conversations keeps ownership of turn events, including `agent.memory_context_recorded`. |
 | `routine-*.ts`, `provider-routine-presence.ts`, `root-stop-evidence.ts` | Projections supplies provider usage. Routines checks a run before requesting permission. Tools supplies the selected account. Models decides provider retirement. Budget records a spending stop. |
 | `decision.ts` and `decision-context.ts` | Approver answers permission checks from Agent Gateway. Move dispatch to the gateway, policy changes to Admin API and settlement to Budget. |
-| `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the budget migration in Models. |
+| `event-history.ts`, `budget-migration.ts` and `append-checked-state.ts` | Record supplies bounded reads, event construction and append outcomes. Preserve source and command identity. Keep conversation closure in Conversations and the [default payer migration](libs/budgets/ceilings/src/budget-migration.ts) in Budgets. |
 
 [BudgetActor](libs/models/main/src/budgets/actor.ts) serialises spending changes
-for the silo. [Model pricing](libs/models/pricing/src/pricing.ts) supplies
+for the silo. [Spending limits](libs/budgets/ceilings/README.md) checks a retry
+against the original receipt. [Model pricing](libs/models/pricing/src/pricing.ts) supplies
 the tariff for a reservation. A retired model disappears from new choices, but
 its saved tariff must still price a late receipt. Replay uses those same rules.
 

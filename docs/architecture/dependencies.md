@@ -119,8 +119,8 @@ flowchart LR
 ```
 
 The callers now import `envelope` and `history` directly from
-[Event Store](../../libs/event-store/README.md). The budget migration remains
-in Models. Conversations decides how a recorded closure affects a session.
+[Event Store](../../libs/event-store/README.md). The [default payer migration](../../libs/budgets/ceilings/src/budget-migration.ts)
+now belongs to Budgets. Conversations decides how a recorded closure affects a session.
 
 ### Why operator commands need the same handler list as workers
 

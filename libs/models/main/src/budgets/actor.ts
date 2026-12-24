@@ -2,8 +2,8 @@ import { matchesObservation, observedPayload, reconcileCharge } from './settleme
 import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
   type DispatchQueueDeadline } from './budget-writer.ts';
-import { prepareCeilingChange, readQueuedCeilingReceipt } from './ceiling-command.ts';
-import { CeilingReceiptRecovery } from './ceiling-receipt-recovery.ts';
+import { prepareCeilingChange, readQueuedCeilingReceipt } from '@opencrane/budgets-ceilings';
+import { CeilingReceiptRecovery } from '@opencrane/budgets-ceilings/recovery';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
@@ -29,10 +29,9 @@ import { hasCallEvidence, requireOrganisationTurn, retryReservation, type CallRe
   stopRootAtCeiling } from './root-budget.ts';
 import { readRootStopEvidence, saveRootStop, type RootStopReason } from '../root-stop-evidence.ts';
 import { checkBudget as checkBudgetRefusal, recordRefusedWork, requireBudget } from './budget-refusal.ts';
-import { migrateBudgetDefault } from './budget-migration.ts';
+import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 import { envelope } from '@opencrane/event-store';
 export { BudgetRefused } from './budget-refusal.ts';
-export { migrateBudgetDefault } from './budget-migration.ts';
 
 // Allow three minutes for usage reports before recording a missing result.
 const SETTLE_TIMEOUT_MS = 180_000;

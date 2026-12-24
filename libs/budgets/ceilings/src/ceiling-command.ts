@@ -1,3 +1,5 @@
+/** @file Match a limit change to its saved command before the writer appends it. */
+
 import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';

@@ -18,7 +18,10 @@ define the data that can be saved.
 
 ```mermaid
 flowchart LR
-  writer["Budget writer"] -.-> replay["Budget replay"]
+  writer["Budget writer"] -.-> limits["Spending limits"]
+  server["Server"] -.-> limits
+  limits -.-> replay["Budget replay"]
+  writer -.-> replay
   accounts["Spending projection"] -.-> replay
   replay -.-> events["Budget events"]
   replay -.-> pricing["Model pricing"]
@@ -26,6 +29,8 @@ flowchart LR
 
 ## What it is responsible for
 
+[Spending limits](ceilings/README.md) checks retries, restores a missing
+default payer and verifies who can see a saved receipt.
 [Replay](replay/README.md) checks holds, charges and stops in the order
 they were saved. All limits and final charges are whole euro cents.
 

@@ -1,8 +1,11 @@
+/** @file Remember the last saved limit as the budget writer replays the stream. */
+
 import type { StoredEvent } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { ceilingReceipt } from './ceiling-command.ts';
 import { applyBudget, type BudgetState } from '@opencrane/budgets-replay';
 
+/** Rebuild the latest limit receipt, including any stop saved after the limit. */
 export class CeilingReceiptRecovery {
   private lastCeiling: StoredEvent | undefined;
 

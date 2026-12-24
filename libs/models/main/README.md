@@ -30,6 +30,7 @@ forwarding traffic if the assistant loses access.
 the writer to settle, meaning it replaces the amount held with the final charge.
 [Request checks](../decision-request/README.md) preserve the original text of each signed command.
 [Decision audit](../decision-audit/README.md) saves the outcome before a caller can use a permit.
+[Spending limits](../../budgets/ceilings/README.md) checks each retry against the saved change.
 [Spending cursors](../spending/cursors/README.md) check the saved position before a page read.
 [Model usage](../../events/models/usage/README.md) checks the token counts on each report.
 
@@ -51,7 +52,7 @@ flowchart LR
   owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
-  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
+  models -.-> history["libs/budgets, libs/events, libs/event-store and libs/projections<br/>limits, receipts and usage"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 

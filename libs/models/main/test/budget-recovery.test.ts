@@ -8,7 +8,7 @@ import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { takeRefusedAdmission } from '../src/budgets/budget-writer.ts';
-import { CeilingReceiptRecovery } from '../src/budgets/ceiling-receipt-recovery.ts';
+import { CeilingReceiptRecovery } from '@opencrane/budgets-ceilings/recovery';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let actor: BudgetActor;

@@ -5,7 +5,6 @@ export { budgets, readSpendingCalls, readSpendingEffects, readCurrentEffects,
 export { privateCallers } from './admission/private-callers.ts';
 export type { BudgetPageOptions } from './budgets/budget-page.types.ts';
 export { loadPage as readBudgetChoices } from './budgets/budget-choices.ts';
-export { budgetChange } from './budgets/budget-change.ts';
 export { budgetStopHandler, queuedPayer } from './budgets/budget-stop-handler.ts';
 export { pendingBudgetStops, type BudgetStop } from './budgets/pending-budget-stops.ts';
 export { turnBudgetStop, turnBudgetStopDetails } from './budgets/budget-turn.ts';
@@ -13,7 +12,7 @@ export { settlementHandler } from './budgets/settlement/settlement-handler.ts';
 export { authorise as authoriseEffect, authoriseRead as authoriseEffectRead }
   from './budgets/settlement/effect-access.ts';
 export type { EffectAccessOptions } from './budgets/settlement/effect-access.types.ts';
-export { BudgetActor, migrateBudgetDefault } from './budgets/actor.ts';
+export { BudgetActor } from './budgets/actor.ts';
 export type { DecisionListener, DecisionServiceIdentity, DispatchOptions }
   from './admission/decision-listener.types.ts';
 export type { DecisionConversationReader } from './admission/decision-conversation.ts';

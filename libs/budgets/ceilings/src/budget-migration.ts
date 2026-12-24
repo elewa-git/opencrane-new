@@ -1,3 +1,5 @@
+/** @file Restore a missing default payer without replacing a saved spending limit. */
+
 import { envelope } from '@opencrane/event-store';
 import type { EventStore } from '@opencrane/event-store';
 import { applyBudget, emptyBudget } from '@opencrane/budgets-replay';

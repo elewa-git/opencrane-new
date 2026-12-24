@@ -1,5 +1,5 @@
 import { connectEventStore } from '@opencrane/event-store';
-import { migrateBudgetDefault } from '@opencrane/models';
+import { migrateBudgetDefault } from '@opencrane/budgets-ceilings/migration';
 
 const silo = process.env['SILO_ID']?.trim();
 if (!silo) throw new Error('SILO_ID is required');

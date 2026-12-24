@@ -1,3 +1,5 @@
+/** @file Check who may see a saved spending limit before returning its receipt. */
+
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
