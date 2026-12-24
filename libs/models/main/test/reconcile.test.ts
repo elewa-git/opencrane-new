@@ -1,9 +1,14 @@
+/** @file Verify settlement and manual resolution when usage arrives late or disagrees. */
+import { rejects } from 'node:assert/strict';
 import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readBudget } from '@opencrane/budgets-pages';
-import { BudgetActor } from '../src/index.ts';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { BudgetActor } from '../src/budgets/actor.ts';
+import { resolveEffect, readEffect } from '../src/budgets/settlement/reconciliation.ts';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
+import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
 
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -47,8 +52,7 @@ const replayExample = {
 /** Preserve a single authorised resolution when two administrators attempt to settle a hold. */
 async function checksResolutionReplay()
 {
-  const { resolveEffect, readEffect, budgets } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
+  const { budgets } = await import('../src/index.ts');
   const { databases } = await import('@opencrane/authz/testing');
   const { ProjectionRunner, pgDb } = await import('@opencrane/projections');
   const { createLogger } = await import('@opencrane/observability');
@@ -129,8 +133,6 @@ it('records one evidence-backed resolution across competing operators, restart a
   checksResolutionReplay);
 
 async function resolvesMissingUsageWithReceipt() {
-  const { readEffect, resolveEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner',
   })]);
@@ -164,17 +166,31 @@ async function resolvesMissingUsageWithReceipt() {
 it('accepts one receipt when a previously unsent call becomes uncertain',
   resolvesMissingUsageWithReceipt);
 
-it('collects late usage after the computer is lost', async () => {
-  const { readEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
+function checkCollectedUsage()
+{
+  const balance = totals(actor.state, clock);
+  assert.strictEqual(balance.monthCents, 570);
+  assert.strictEqual(balance.reservedCents, 0);
+}
+
+async function collectsAfterComputerLoss()
+{
   const id = await beginCall();
-  const event = envelope('test', 'computer-assistant', 'computer.lost', { assistantId: 'assistant', computerId: 'computer' });
-  expect((await nats.store.append({ event, expectedSequence: 0 })).status).toBe('appended');
+  const lost = { assistantId: 'assistant', computerId: 'computer' };
+  const event = envelope('test', 'computer-assistant', 'computer.lost', lost);
+  const append = await nats.store.append({ event, expectedSequence: 0 });
+  assert.strictEqual(append.status, 'appended');
   await actor.computerLostRecorded(event.subject, event.id);
-  expect(await readEffect(nats.store, 'test', id)).toMatchObject({ state: 'outcome_unknown', reasons: ['computer_lost'] });
-  await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(id);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
-});
+
+  const pending = await readEffect(nats.store, 'test', id);
+  assert.strictEqual(pending?.state, 'outcome_unknown');
+  assert.deepEqual(pending?.reasons, ['computer_lost']);
+  await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 });
+  await collect(id);
+  checkCollectedUsage();
+}
+it('collects late usage after the computer is lost',
+  collectsAfterComputerLoss);
 
 it.each(['2026-10-01T00:00:00.1Z', 'not-a-timestamp'])('attributes native gateway usage to the reservation, ignoring log time %s', async timestamp => {
   const { gatewayUsage, ingestUsage } = await import('../src/index.ts');
@@ -215,65 +231,132 @@ it.each([
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-it('flags unpriceable usage and continues collecting other calls', async () => {
-  const { readEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
-  const invalid = await beginCall(), valid = await beginCall();
+function currentTime()
+{
+  return clock;
+}
+
+async function continuesAfterMissingPrice()
+{
+  const invalid = await beginCall();
+  const valid = await beginCall();
   await actor.effect(invalid, { inputTokens: 1, outputTokens: 1, cachedInputTokens: 2 });
-  expect(await readEffect(nats.store, 'test', invalid)).toMatchObject({ state: 'outcome_unknown' });
-  await actor.effect(valid, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(valid);
-  const unknown = 'unknown-tariff';
-  await nats.store.append({ event: envelope('test', 'budget-test', 'budget.reserved', { reservationId: unknown,
-    permitId: unknown, amountCents: 1000, payingGroupId: 'group', assistantId: 'assistant', modelCall: {
-      ...actor.state.reservations[0]!.call, priceTableId: 'missing-table',
-    } }), expectedSequence: await nats.store.head('budget-test') });
-  actor = new BudgetActor(nats.store, 'test', () => clock); await actor.start();
-  await actor.effect(unknown, { inputTokens: 100_000, outputTokens: 100_000 });
-  expect(await readEffect(nats.store, 'test', unknown)).toMatchObject({ reasons: ['unknown_tariff'], state: 'outcome_unknown' });
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
-});
+  const invalidCall = await readEffect(nats.store, 'test', invalid);
+  assert.strictEqual(invalidCall?.state, 'outcome_unknown');
+  await actor.effect(valid, { inputTokens: 100_000, outputTokens: 100_000 });
+  await collect(valid);
 
-it('flags conflicting usage before a pending manual resolution is settled', async () => {
-  const { resolveEffect, readEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
-  await nats.store.append({ expectedSequence: 0, event: envelope('test', 'member-owner', 'member.joined',
-    { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner' }) });
-  const id = await beginCall(); await actor.effect(id);
-  const input = { commandId: 'resolve-before-final', expectedSequence: (await readEffect(nats.store, 'test', id))!.sequence,
-    outcome: 'settled', settledCents: 400, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 400 }] };
-  expect((await resolveEffect(nats.store, 'test', id, 'owner', input)).status).toBe('appended');
-  await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 }); await collect(id);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
-  const resolved = (await history(nats.store, `effect-${id}`, 'test')).find(r => r.event.type === 'effect.resolved')!;
+  const missingTariffId = 'unknown-tariff';
+  const reservation = {
+    reservationId: missingTariffId,
+    permitId: missingTariffId,
+    amountCents: 1000,
+    payingGroupId: 'group',
+    assistantId: 'assistant',
+    modelCall: { ...actor.state.reservations[0]!.call, priceTableId: 'missing-table' },
+  };
+  const event = envelope('test', 'budget-test', 'budget.reserved', reservation);
+  const expectedSequence = await nats.store.head('budget-test');
+  await nats.store.append({ event, expectedSequence });
+  actor = new BudgetActor(nats.store, 'test', currentTime);
+  await actor.start();
+  await actor.effect(missingTariffId, { inputTokens: 100_000, outputTokens: 100_000 });
+  const missingPrice = await readEffect(nats.store, 'test', missingTariffId);
+  assert.deepEqual(missingPrice?.reasons, ['unknown_tariff']);
+  assert.strictEqual(missingPrice?.state, 'outcome_unknown');
+  checkCollectedUsage();
+}
+it('flags unpriceable usage and continues collecting other calls',
+  continuesAfterMissingPrice);
+
+function isResolution(row: StoredEvent)
+{
+  return row.event.type === 'effect.resolved';
+}
+
+function receipt(amountCents: number)
+{
+  return { kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents };
+}
+
+async function flagsPendingConflict()
+{
+  const owner = { memberId: 'owner', email: 'owner@example.test', displayName: 'Owner', role: 'owner' };
+  const event = envelope('test', 'member-owner', 'member.joined', owner);
+  await nats.store.append({ expectedSequence: 0, event });
+  const id = await beginCall();
+  await actor.effect(id);
+  const effect = await readEffect(nats.store, 'test', id);
+  assert.isDefined(effect);
+  const input = {
+    commandId: 'resolve-before-final',
+    expectedSequence: effect.sequence,
+    outcome: 'settled',
+    settledCents: 400,
+    evidence: [receipt(400)],
+  };
+  const result = await resolveEffect(nats.store, 'test', id, 'owner', input);
+  assert.strictEqual(result.status, 'appended');
+  await actor.effect(id, { inputTokens: 100_000, outputTokens: 100_000 });
+  await collect(id);
+  checkCollectedUsage();
+  const events = await history(nats.store, `effect-${id}`, 'test');
+  const resolved = events.find(isResolution);
+  assert.isDefined(resolved);
   await actor.settleRecorded(id, resolved.event.id);
-  expect(totals(actor.state, clock)).toMatchObject({ monthCents: 570, reservedCents: 0 });
-});
+  checkCollectedUsage();
+}
+it('flags conflicting usage before a pending manual resolution is settled',
+  flagsPendingConflict);
 
-it('refuses insufficient, conflicting, stale and non-admin resolution without charging the budget', async () => {
-  const { resolveEffect, readEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
-  for (const [memberId, role] of [['owner', 'owner'], ['person', 'member']] as const) {
-    await nats.store.append({ expectedSequence: 0, event: envelope('test', `member-${memberId}`, 'member.joined',
-      { memberId, email: `${memberId}@example.test`, displayName: memberId, role }) });
+function eventType(row: StoredEvent)
+{
+  return row.event.type;
+}
+
+async function rejectsInvalidResolution()
+{
+  for (const [memberId, role] of [['owner', 'owner'], ['person', 'member']] as const)
+  {
+    const member = { memberId, email: `${memberId}@example.test`, displayName: memberId, role };
+    const event = envelope('test', `member-${memberId}`, 'member.joined', member);
+    await nats.store.append({ expectedSequence: 0, event });
   }
-  const id = await beginCall(); await actor.effect(id);
-  const input = { commandId: 'resolve-refused', expectedSequence: (await readEffect(nats.store, 'test', id))!.sequence,
-    outcome: 'settled', settledCents: 400, evidence: [{ kind: 'provider_receipt', reference: 'receipt', digest: 'a'.repeat(64), amountCents: 500 }] };
-  expect((await resolveEffect(nats.store, 'test', id, 'owner', input)).status).toBe('held');
-  await expect(resolveEffect(nats.store, 'test', id, 'person', input)).rejects.toThrow('Access changed');
-  for (const amount of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
-    await expect(resolveEffect(nats.store, 'test', id, 'owner', { ...input, settledCents: amount })).rejects.toThrow();
+  const id = await beginCall();
+  await actor.effect(id);
+  const effect = await readEffect(nats.store, 'test', id);
+  assert.isDefined(effect);
+  const input = {
+    commandId: 'resolve-refused',
+    expectedSequence: effect.sequence,
+    outcome: 'settled',
+    settledCents: 400,
+    evidence: [receipt(500)],
+  };
+  const held = await resolveEffect(nats.store, 'test', id, 'owner', input);
+  assert.strictEqual(held.status, 'held');
+  await rejects(resolveEffect(nats.store, 'test', id, 'person', input), /Access changed/u);
+  for (const settledCents of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1])
+  {
+    const invalid = { ...input, settledCents };
+    await rejects(resolveEffect(nats.store, 'test', id, 'owner', invalid));
   }
-  await expect(resolveEffect(nats.store, 'test', id, 'owner', { ...input, evidence: [] })).rejects.toThrow();
-  expect((await resolveEffect(nats.store, 'test', id, 'owner', { ...input, expectedSequence: 0 })).status).toBe('conflict');
-  expect((await resolveEffect(nats.store, 'test', id, 'owner', { ...input, outcome: 'released', settledCents: 0 })).status).toBe('held');
-  expect((await history(nats.store, `effect-${id}`, 'test')).map(r => r.event.type)).toEqual(['effect.uncertain']);
-  expect(totals(actor.state, clock).reservedCents).toBe(0);
-});
+  const missing = { ...input, evidence: [] };
+  await rejects(resolveEffect(nats.store, 'test', id, 'owner', missing));
+  const stale = { ...input, expectedSequence: 0 };
+  const conflict = await resolveEffect(nats.store, 'test', id, 'owner', stale);
+  assert.strictEqual(conflict.status, 'conflict');
+  const release = { ...input, outcome: 'released', settledCents: 0 };
+  const refused = await resolveEffect(nats.store, 'test', id, 'owner', release);
+  assert.strictEqual(refused.status, 'held');
+  const rows = await history(nats.store, `effect-${id}`, 'test');
+  assert.deepEqual(rows.map(eventType), ['effect.uncertain']);
+  assert.strictEqual(totals(actor.state, clock).reservedCents, 0);
+}
+it('refuses insufficient, conflicting, stale and non-admin resolution without charging the budget',
+  rejectsInvalidResolution);
 
 async function readsResolutionHistoryBeforeAccessCheck() {
-  const { readEffect, resolveEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
   const owner = envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   });
@@ -312,8 +395,6 @@ it('reads an unresolved call with its own history limit before starting the reso
   readsResolutionHistoryBeforeAccessCheck);
 
 async function keepsFinalResolutionChecks(change: string) {
-  const { readEffect, resolveEffect } = await import('../src/index.ts');
-  const { envelope } = await import('@opencrane/event-store/model-event');
   await nats.seed([envelope('test', 'member-owner', 'member.joined', {
     memberId: 'owner', role: 'owner', email: 'owner@example.test', displayName: 'Owner',
   })]);
