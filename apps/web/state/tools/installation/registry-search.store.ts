@@ -5,7 +5,7 @@ import { registrySearchReplySchema } from '@opencrane/protocol-tools-installatio
 import { RegistryNameLength } from '@opencrane/protocol-tools-installation/registry-query';
 import type { RegistryEntry } from '@opencrane/protocol-tools-installation/types';
 
-import { registrationsUrl } from '../register-api';
+import { registrationsUrl } from '../register-address';
 
 /** Classify a failed lookup without disclosing the name or the upstream response. */
 const SearchFailure = {

@@ -1,9 +1,7 @@
 /** @file Request the organisation register and check the list shared by both integration screens. */
 
 import { integrationsResponseSchema, type IntegrationsResponse } from '@opencrane/protocol';
-
-/** Submit one registration or check its progress through the organisation API. */
-export const registrationsUrl = '/api/org/integrations';
+import { registrationsUrl } from './register-address';
 
 /** Let the caller handle a refusal before reading any protected rows. */
 export function requestIntegrationRegister(signal: AbortSignal): Promise<Response>

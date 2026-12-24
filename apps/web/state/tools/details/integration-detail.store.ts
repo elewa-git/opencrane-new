@@ -14,7 +14,8 @@ import { isOlderPublication, publicationRecordSchema } from '../publication/publ
 import { readStoredPublication, removeStoredPublication, storePublication }
   from '../publication/publication-reference';
 import { buildIntegrationFacts } from './facts/integration-facts-map';
-import { requestIntegrationRegister, readIntegrationRegister, registrationsUrl } from '../register-api';
+import { registrationsUrl } from '../register-address';
+import { requestIntegrationRegister, readIntegrationRegister } from '../register-api';
 import { findIntegrationRow } from '../register/integration-filters';
 import { PublicationChangeState, PublicationResult } from './integration-status.types';
 import { DetailState, IntegrationView, type IntegrationDetailEvents } from './integration-detail.types';

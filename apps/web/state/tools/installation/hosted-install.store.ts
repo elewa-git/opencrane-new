@@ -7,7 +7,7 @@ import {
   hostedChangeReplySchema, hostedRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';
 import { utcDateTime } from '../../presentation';
-import { registrationsUrl } from '../register-api';
+import { registrationsUrl } from '../register-address';
 import {
   AdmissionStatus, type HostedPhase, InstallPhase, InstallSource, noAdminAccess,
   PackagePlatform,
