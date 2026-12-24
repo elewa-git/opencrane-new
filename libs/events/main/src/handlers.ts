@@ -1,4 +1,6 @@
 /** @file Map each background handler to the event names that can schedule its work. */
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
+
 import { ConversationEventType } from './chat-event-type.ts';
 
 /** List the triggers for each handler. A worker must register the handler before it can run. */
@@ -26,8 +28,10 @@ export const handlerSubscriptions = {
     "member.invited",
     "member.joined", "silo.owner_bootstrapped",
     "member.role_changed",
-    "member.removed", "member.ownership_confirmed",
-    "ownership.seeded", "ownership.transferred", "ownership.stepped_down",
+    "member.removed", OwnershipEventType.Confirmed,
+    OwnershipEventType.Seeded,
+    OwnershipEventType.Transferred,
+    OwnershipEventType.SteppedDown,
   ],
   /** Update access relationships in OpenFGA after a change to membership or grants. */
   "update-openfga": [
@@ -35,8 +39,10 @@ export const handlerSubscriptions = {
     "provider.created",
     "member.joined", "silo.owner_bootstrapped",
     "member.role_changed",
-    "member.removed", "member.ownership_confirmed",
-    "ownership.seeded", "ownership.transferred", "ownership.stepped_down",
+    "member.removed", OwnershipEventType.Confirmed,
+    OwnershipEventType.Seeded,
+    OwnershipEventType.Transferred,
+    OwnershipEventType.SteppedDown,
     "team.created",
     "team.member_added",
     "team.member_removed",
@@ -48,7 +54,7 @@ export const handlerSubscriptions = {
     "grant.revoked",
   ],
   /** Confirm the new owner after a transfer. */
-  "confirm-ownership": ["ownership.transferred"],
+  "confirm-ownership": [OwnershipEventType.Transferred],
   /** Record the initial owner when the silo is set up. */
   "seed-ownership": ["silo.owner_bootstrapped"],
   /** Choose the first verified provider default without replacing a saved choice. */

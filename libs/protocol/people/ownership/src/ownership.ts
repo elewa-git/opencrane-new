@@ -1,7 +1,12 @@
 /** @file Validate the owner list, proposed changes and saved receipts for People. */
-import { ownershipSteppedDownSchema, ownershipTransferredSchema } from '@opencrane/events-people-ownership';
-import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
+
+import { recordIdSchema } from '@opencrane/events-fields/ids';
+import {
+  OwnershipEventType,
+  ownershipSteppedDownSchema,
+  ownershipTransferredSchema,
+} from '@opencrane/events-people-ownership';
 
 const memberId = recordIdSchema;
 
@@ -61,11 +66,11 @@ const receipt = z.object({
 /** Read each receipt with the same data checks used when recording its event. */
 export const ownershipChangeSchema = z.discriminatedUnion('type', [
   receipt.extend({
-    type: z.literal('ownership.transferred'),
+    type: z.literal(OwnershipEventType.Transferred),
     data: ownershipTransferredSchema,
   }),
   receipt.extend({
-    type: z.literal('ownership.stepped_down'),
+    type: z.literal(OwnershipEventType.SteppedDown),
     data: ownershipSteppedDownSchema,
   }),
 ]);

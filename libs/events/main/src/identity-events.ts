@@ -12,6 +12,7 @@ import {
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
 } from '@opencrane/events-people-membership';
+import { OwnershipEventType } from '@opencrane/events-people-ownership';
 
 import { event } from '@opencrane/events-definitions';
 import type { EventEnvelope } from './envelope.ts';
@@ -117,7 +118,8 @@ export const identityEvents = [
 
 /** Invitations grant no role. Only accepted membership events supply legacy role state. */
 export function legacyMemberRole(event: EventEnvelope): string | undefined {
-  if (event.type === 'member.ownership_confirmed') return 'owner';
+  if (event.type === OwnershipEventType.Confirmed)
+    return 'owner';
   if (event.type === 'member.removed') {
     return '';
   }
