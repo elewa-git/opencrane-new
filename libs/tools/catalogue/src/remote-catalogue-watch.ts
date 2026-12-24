@@ -18,6 +18,7 @@ import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { remoteRequest } from '@opencrane/tools-discovery/remote';
 import type { InventoryMethod } from '@opencrane/tools-discovery/types';
 
+import { checkAndReport } from './gateway/report-check.ts';
 import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 
 const membershipIntervalMs = 1000;
@@ -154,25 +155,6 @@ async function refreshMembership(
   }
   await watch.reconcile(serverIds);
   return serverIds;
-}
-
-/** Keep the cause when a client rejects a check without an Error object. */
-async function checkAndReport(
-  check: () => Promise<void[]>,
-  onError: (error: Error) => void,
-)
-{
-  try
-  {
-    await check();
-  }
-  catch (cause)
-  {
-    if (cause instanceof Error)
-      onError(cause);
-    else
-      onError(new Error('Catalogue check unavailable', { cause }));
-  }
 }
 
 /** Use the saved installation to choose local Memory definitions or remote discovery. */
