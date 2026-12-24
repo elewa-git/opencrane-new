@@ -13,7 +13,8 @@ to finish saving and then goes ahead of queued reports in that conversation.
 ## Main files
 
 - [Bridge input](bridge-input.ts) chooses the next message and the files that
-  were available when it was posted. A computer only confirms its own deliveries.
+  were available when it was posted. It names the frame that starts a turn.
+  A computer only confirms its own deliveries.
 - [Bridge input types](bridge-input.types.ts) describe the session, saved chat rows
   and files used to prepare a turn.
 - [commands.ts](commands.ts) handles conversation creation, messages, Stop and saved history.

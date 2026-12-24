@@ -335,7 +335,8 @@ checks access before returning any history to a caller.
 [`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
 on the saved chat rows. Skip completed, failed and budget-stopped messages.
 A normal Stop skips a waiting message but still needs to reach a started
-turn. Select the first remaining message.
+turn. Send the first remaining message in a frame with type `turnFrameType`.
+The Computer still needs a signed pass to start work.
 
 Check the saved session before including uploads. Exclude assistant output
 and recognise file delivery only for the current computer. A turn can use
