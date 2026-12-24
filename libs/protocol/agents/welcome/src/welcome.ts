@@ -1,51 +1,80 @@
 /** @file Check the welcome shown on return and the receipts for changes to it. */
 
-import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
 import { z } from 'zod';
+
+import { chatIdSchema as idSchema } from '@opencrane/events-conversations/ids';
+import { SetupPage, WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
 import { surveySummarySchema } from '@opencrane/protocol-agents-onboarding/progress';
+import { SurveySaveStatus } from '@opencrane/protocol-agents-survey/choices';
+
+import { WelcomeEvent } from './choices.types.ts';
+import { welcomeAnswerSchema, welcomeStartSchema } from './welcome-commands.ts';
+
+const requiredStep = z.enum([SetupPage.Survey, SetupPage.Persona]);
+const text = z.string();
+const nullableText = text.nullable();
+const timestamp = z.iso.datetime();
+const number = z.number();
+const integer = number.int();
+const positive = integer.positive();
+
+/** Only a welcome that has yet to start can ask for an earlier setup step. */
+const unstarted = z.object({
+  status: z.literal(WelcomeStatus.NotStarted),
+  nextStep: z.null(),
+  answered: z.literal(0),
+  assistantAssigned: z.boolean(),
+  requiredStep: requiredStep.nullable(),
+});
+
+/** Read the saved question with the script and steps accepted by the original commands. */
+const started = z.object({
+  status: z.enum([WelcomeStatus.Active, WelcomeStatus.Pending, WelcomeStatus.Completed]),
+  welcomeId: z.string(),
+  scriptVersion: welcomeStartSchema.shape.scriptVersion,
+  variant: welcomeStartSchema.shape.variant,
+  assignmentStatus: z.string(),
+  generation: positive.optional(),
+  position: integer.nonnegative(),
+  answered: integer,
+  nextStep: welcomeAnswerSchema.shape.stepId.nullable(),
+  question: nullableText,
+  answer: nullableText,
+  startedAt: timestamp,
+  completedAt: timestamp.nullable(),
+});
 
 /** Separate an unstarted welcome from a question, pending completion or saved answer. */
-const savedWelcomeSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('not_started'), nextStep: z.null(), answered: z.literal(0),
-    assistantAssigned: z.boolean(), requiredStep: z.enum(['survey', 'persona']).nullable() }),
-  z.object({
-    status: z.enum(['welcome_active', 'completion_pending', 'completed']),
-    welcomeId: z.string(), scriptVersion: z.literal('welcome-v1'),
-    variant: z.enum(['assistant', 'no_assistant']),
-    assignmentStatus: z.string(), generation: z.number().int().positive().optional(),
-    position: z.number().int().nonnegative(), answered: z.number().int(),
-    nextStep: z.enum(['weekly_help', 'continue_to_workspace']).nullable(),
-    question: z.string().nullable(), answer: z.string().nullable(),
-    startedAt: z.iso.datetime(), completedAt: z.iso.datetime().nullable(),
-  }),
-]);
+export const savedWelcomeSchema = z.discriminatedUnion('status', [unstarted, started]);
+
+/** Welcome needs an approval reference without the time required during persona review. */
+const approval = z.object({ revision: positive, revisionId: z.string() });
+
 /** Check the survey step numbers and approval without reading the private answers. */
-const welcomeProgressSchema = z.object({
+export const welcomeProgressSchema = z.object({
   survey: surveySummarySchema,
-  approval: z.object({ revision: z.number().int().positive(),
-    revisionId: z.string() }).nullable(),
+  approval: approval.nullable(),
 });
+
 /** Identify the start or answer whose completion Web needs to follow. */
-const welcomeReceiptSchema = z.object({ status: z.enum(['confirmed', 'completion_pending']),
-  commandId: z.string(), operation: z.enum(['onboarding.welcome_started',
-    'onboarding.welcome_answer_recorded']) });
+export const welcomeReceiptSchema = z.object({
+  status: z.enum([SurveySaveStatus.Confirmed, WelcomeStatus.Pending]),
+  commandId: z.string(),
+  operation: z.enum([WelcomeEvent.Started, WelcomeEvent.Answered]),
+});
 
 /** Apply an archive choice only to the welcome and position the member saw. */
-const archiveInput = z.strictObject({
-  commandId: idSchema, welcomeId: idSchema, archived: z.boolean(),
-  expectedArchivePosition: z.int().nonnegative(),
+export const welcomeArchiveCommandSchema = z.strictObject({
+  commandId: idSchema,
+  welcomeId: idSchema,
+  archived: z.boolean(),
+  expectedArchivePosition: welcomeStartSchema.shape.expectedPosition,
 });
-
-export { archiveInput as welcomeArchiveCommandSchema };
 
 /** Require the confirmed archive change and its new position. */
-const welcomeArchiveReceiptSchema = z.object({
-  status: z.literal('confirmed'), commandId: z.string(),
-  operation: z.literal('onboarding.welcome_archive_set'),
-  position: z.number().int().positive(),
+export const welcomeArchiveReceiptSchema = z.object({
+  status: z.literal(SurveySaveStatus.Confirmed),
+  commandId: z.string(),
+  operation: z.literal(WelcomeEvent.Archived),
+  position: positive,
 });
-
-export {
-  savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
-  welcomeArchiveReceiptSchema,
-};

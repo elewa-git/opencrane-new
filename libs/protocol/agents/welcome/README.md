@@ -20,6 +20,8 @@ flowchart LR
   web["Web<br/>welcome chat"] -.-> replies["Welcome<br/>saved question and receipts"]
   agents["Personal onboarding"] -.-> request["Welcome<br/>start and answer"]
   agents -.-> replies
+  replies -.-> request
+  replies -.-> survey["Survey<br/>save confirmation"]
   replies -.-> progress["Onboarding<br/>saved step numbers"]
   request -.-> ids["Conversations<br/>identifier rules"]
   replies -.-> ids

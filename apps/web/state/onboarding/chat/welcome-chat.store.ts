@@ -4,6 +4,7 @@ import { chatContextSchema } from '@opencrane/protocol';
 import {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
 } from '@opencrane/protocol-agents-welcome';
+import { welcomeStartSchema } from '@opencrane/protocol-agents-welcome/commands';
 import type { SavedWelcome, WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
 import { unknownSurveyStatusSchema } from '@opencrane/protocol-agents-survey';
 import { WelcomeStatus } from '@opencrane/protocol-agents-onboarding/entry';
@@ -28,7 +29,7 @@ const activeListPath = '/workspace/conversations';
 const archivedListPath = activeListPath + '?section=' + ConversationListStore.Archived;
 const welcomeRequired = 'welcome';
 const chatUnavailable = WelcomeState.Unavailable;
-const firstWelcomeScript = 'welcome-v1';
+const firstWelcomeScript = welcomeStartSchema.shape.scriptVersion.value;
 
 /** Keep survey, persona and no-assistant welcomes independent of the chat context. */
 function needsChatCheck(saved: SavedWelcome): boolean

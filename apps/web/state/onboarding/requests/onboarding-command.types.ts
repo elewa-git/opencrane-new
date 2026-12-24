@@ -1,4 +1,7 @@
 /** @file Describe the setup commands accepted by the shared sender. */
+import {
+  welcomeAnswerSchema, welcomeStartSchema,
+} from '@opencrane/protocol-agents-welcome/commands';
 import { SurveyOperation } from '@opencrane/protocol-agents-survey/choices';
 import type {
   WelcomeArchiveCommand, WelcomeCommand,
@@ -14,7 +17,7 @@ export type OnboardingCommand = Change | WelcomeArchiveCommand;
 export const SetupAction = {
   ...SurveyOperation,
   /** Open a welcome question for the saved assignment. */
-  Start: 'start',
+  Start: welcomeStartSchema.shape.operation.value,
   /** Record the answer to the saved question. */
-  Answer: 'answer',
+  Answer: welcomeAnswerSchema.shape.operation.value,
 } as const;

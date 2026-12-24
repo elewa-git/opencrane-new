@@ -95,7 +95,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/agents/persona`](../../libs/protocol/agents/persona/README.md) | `protocol-agents-persona` | `protocol-agents-onboarding` |
 | [`libs/protocol/agents/shared`](../../libs/protocol/agents/shared/README.md) | `protocol-agents-shared` | `events-agents`, `protocol-computers-inventory`, `protocol-json`, `protocol-record-receipts` |
 | [`libs/protocol/agents/survey`](../../libs/protocol/agents/survey/README.md) | `protocol-agents-survey` | `events`, `events-conversations` |
-| [`libs/protocol/agents/welcome`](../../libs/protocol/agents/welcome/README.md) | `protocol-agents-welcome` | `events-conversations`, `protocol-agents-onboarding` |
+| [`libs/protocol/agents/welcome`](../../libs/protocol/agents/welcome/README.md) | `protocol-agents-welcome` | `events-conversations`, `protocol-agents-onboarding`, `protocol-agents-survey` |
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
 | [`libs/protocol/conversations/main`](../../libs/protocol/conversations/main/README.md) | `protocol-conversations` | `events-agents`, `events-conversations` |

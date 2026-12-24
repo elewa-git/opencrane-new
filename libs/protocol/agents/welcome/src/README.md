@@ -12,7 +12,7 @@ archive choice, which changes how the chat appears in the conversation list.
 
 - [choices.types.ts](choices.types.ts) names the script variants and the operations on receipts.
 - [welcome.ts](welcome.ts) checks saved replies, approval, receipts and archive choices.
-- [welcome-commands.ts](welcome-commands.ts) checks starts and answers.
+- [welcome-commands.ts](welcome-commands.ts) checks starts and answers. Replies use the same script, variant and question checks.
 - [commands.types.ts](commands.types.ts) describes the saved reply and the commands Web can submit.
 
 ## How it connects

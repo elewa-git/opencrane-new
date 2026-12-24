@@ -7,7 +7,7 @@ are available from `@opencrane/protocol-agents-welcome/types`.
 
 Read `WelcomeEvent` and `WelcomeVariant` from `@opencrane/protocol-agents-welcome/choices`.
 [Onboarding](../onboarding/src/entry.ts) names the saved welcome states and
-[Survey](../survey/src/choices.ts) gives the number of steps to complete.
+[Survey](../survey/src/choices.ts) names a confirmed save and the number of steps to complete.
 
 ## Welcome chat
 
@@ -23,7 +23,9 @@ and the last archive position the member saw.
 `savedWelcomeSchema` reads `GET /api/onboarding/welcome`. Before start it
 checks the assignment and whether the survey or persona is required.
 After start it checks the question, answer, variant, position and times for
-`welcome-v1`. The survey generation can be absent.
+`welcome-v1`. The survey generation can be absent. Read the script and
+variant with the checks for a start. The next question uses the step ID
+check for an answer, with `null` allowed after the last question.
 
 `welcomeProgressSchema` reads the survey generation, position and list of
 steps using the same check as review. Both summaries keep only the step
