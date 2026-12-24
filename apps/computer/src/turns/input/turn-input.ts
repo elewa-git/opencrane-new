@@ -1,13 +1,24 @@
 /** @file Assemble Codex input from an admitted message, allowed context and workspace files. */
 
-import { computerSessionConfiguration } from '../../codex/codex-config.ts';
+import { AttachmentMime } from '@opencrane/events/file-delivery';
+import { memoryContextUnavailable } from '@opencrane/events/memory-server-id';
+import {
+  SessionContext, SessionMemory, SessionProcess,
+} from '@opencrane/events/session-configuration/types';
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
 import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory/tool-context';
+import { computerSessionConfiguration } from '../../codex/codex-config.ts';
+import { isSafeFileName, isSafeId } from '../../files/file-rules.ts';
+import { workspaceProcess } from '../../files/files.ts';
+import { jsonObject, parseJson } from '../../json/message.ts';
+import type { JsonValue } from '../../json/message.types.ts';
 import { parseTools } from './turn-frame.ts';
 import type { Turn } from './turn-frame.types.ts';
-import { workspaceProcess } from '../../files/files.ts';
-import { isSafeFileName, isSafeId } from '../../files/file-rules.ts';
-import { record } from '../../codex/http.ts';
 
+const maximumMemoryRecords = 32;
+const maximumTranscriptBytes = 24 * 1024;
+const maximumInitialFrameBytes = 120 * 1024;
+const maximumMemoryBlockBytes = 16 * 1024;
 const MAX_ATTACHMENTS = 100;
 const INLINE_TEXT_BUDGET_BYTES = 32 * 1024;
 const ATTACHMENT_PREAMBLE = '\n\nAttachments: use the text below to answer when sufficient. '
@@ -17,13 +28,16 @@ const ATTACHMENT_PREAMBLE = '\n\nAttachments: use the text below to answer when 
   + 'shell/file tools.\n';
 
 /** Read the requested file through the workspace user. */
-async function readAttachment(path: string, limit: number) {
-  const result = await workspaceProcess([
+async function readAttachment(path: string, limit: number)
+{
+  const command = [
     '/opt/python/bin/python',
     '/app/src/turns/input/read-attachment.py',
     path,
     String(limit),
-  ], Buffer.alloc(0));
+  ];
+  const noInput = Buffer.alloc(0);
+  const result = await workspaceProcess(command, noInput);
   if (result.exitCode !== 0) {
     throw new Error('Attachment text unavailable');
   }
@@ -31,8 +45,9 @@ async function readAttachment(path: string, limit: number) {
 }
 
 /** Identify the permitted workspace locations for attachments. */
-function attachmentPaths(raw: unknown, conversationId: string) {
-  const file = record(raw);
+function attachmentPaths(raw: JsonValue, conversationId: string)
+{
+  const file = jsonObject(raw);
   const fileId = file['fileId'];
   const name = file['name'];
   const mime = file['mime'];
@@ -43,25 +58,33 @@ function attachmentPaths(raw: unknown, conversationId: string) {
 
   const workspacePath = `/workspace/uploads/${conversationId}/${fileId}/${name}`;
   let textPath: string | null = null;
-  if (mime === 'application/pdf') {
+  if (mime === AttachmentMime.Pdf) {
     textPath = `${workspacePath}.md`;
   }
-  if (mime === 'text/plain') {
+  if (mime === AttachmentMime.PlainText) {
     textPath = workspacePath;
   }
   return { workspacePath, textPath };
 }
 
-interface AttachmentContext {
+// Keep the file path even if the attachment has no readable text.
+interface AttachmentContext
+{
+  /** Absolute location of the original upload in this conversation. */
   workspacePath: string;
+  /** Path to the readable text or its converted PDF copy, when one exists. */
   textPath: string | null;
+  /** Include only text that fits in the turn's remaining allowance. */
   text: string;
+  /** Tell the assistant that the file has more text than the prompt can carry. */
   truncated: boolean;
+  /** Distinguish a read error from an empty file. */
   unavailable: boolean;
 }
 
 /** Explain attachments that could not be included in the turn. */
-function attachmentNotice(omitted: number) {
+function attachmentNotice(omitted: number)
+{
   if (!omitted) {
     return '';
   }
@@ -71,11 +94,12 @@ function attachmentNotice(omitted: number) {
 
 /** Collect attachment content and report any omitted input. */
 async function readAttachmentContext(
-  raw: unknown,
+  raw: JsonValue,
   conversationId: string,
   remainingBytes: number,
   read: (path: string, limit: number) => Promise<Buffer>,
-) {
+)
+{
   const paths = attachmentPaths(raw, conversationId);
   let content = '';
   let truncated = false;
@@ -111,10 +135,11 @@ async function readAttachmentContext(
 export async function turnInput(
   text: string,
   conversationId: string,
-  attachments: unknown,
+  attachments: Turn['attachments'],
   read = readAttachment,
   omitted = 0,
-) {
+)
+{
   if (attachments === undefined) {
     return text;
   }
@@ -158,16 +183,23 @@ const SHARED_CONTEXT_PREAMBLE = 'Earlier exchanges in this shared chat follow as
   + 'continue it unless the new message asks for it.\n';
 
 /** Compose the request for a restricted session. */
-export function privateTurnInput(text: string, context: unknown, sharingClass?: 'shared_only') {
+export function privateTurnInput(
+  text: string,
+  context: JsonValue | undefined,
+  sharingClass?: Turn['sharingClass'],
+)
+{
   return privateContextInput(context, sharingClass) + 'New message:\n' + text;
 }
 
 /** Prepare private context for the approved conversation. */
-function privateContextInput(context: unknown, sharingClass?: 'shared_only') {
+function privateContextInput(context: JsonValue | undefined, sharingClass?: Turn['sharingClass'])
+{
   let input = PRIVATE_TURN_NOTE;
   let preamble = CONTEXT_PREAMBLE;
-  const configuration = computerSessionConfiguration({ executionMode: 'restricted', sharingClass });
-  if (configuration.context === 'shared_exchanges') {
+  const session = { executionMode: TurnExecutionMode.Restricted, sharingClass };
+  const configuration = computerSessionConfiguration(session);
+  if (configuration.context === SessionContext.SharedExchanges) {
     input = SHARED_TURN_NOTE;
     preamble = SHARED_CONTEXT_PREAMBLE;
   }
@@ -176,7 +208,7 @@ function privateContextInput(context: unknown, sharingClass?: 'shared_only') {
       || Object.getPrototypeOf(context) !== Object.prototype) {
       throw new Error('Invalid private context');
     }
-    const value = record(context);
+    const value = jsonObject(context);
     const omitted = value['omittedExchanges'];
     if (!Array.isArray(value['exchanges']) || typeof omitted !== 'number'
       || !Number.isSafeInteger(omitted) || omitted < 0) {
@@ -189,40 +221,52 @@ function privateContextInput(context: unknown, sharingClass?: 'shared_only') {
 
 // Render only a live internal delivery. This function grants no permission to start a turn.
 /** Provide the initial input for a personal Memory turn. */
-export function initialMemoryInput(turn: Turn, context: unknown, block: string,
-  identity: MemoryIdentity): Turn {
+export function initialMemoryInput(
+  turn: Turn,
+  context: JsonValue | undefined,
+  block: string,
+  identity: MemoryIdentity,
+): Turn
+{
   try {
     requirePersonalInput(turn, identity, block);
-    const data = record(JSON.parse(block));
-    const savedIdentity = record(data['identity']);
+    const decoded = parseJson(block);
+    const data = jsonObject(decoded);
+    const savedIdentity = jsonObject(data['identity']);
     for (const [name, value] of Object.entries(identity)) {
-      if (savedIdentity[name] !== value) throw new Error();
+      if (savedIdentity[name] !== value)
+        throw new Error();
     }
-    if (!Array.isArray(data['records']) || data['records'].length > 32) throw new Error();
-    if (context !== undefined && Buffer.byteLength(JSON.stringify(context)) > 24 * 1024) {
+    if (!Array.isArray(data['records']) || data['records'].length > maximumMemoryRecords)
+      throw new Error();
+    if (context !== undefined
+      && Buffer.byteLength(JSON.stringify(context)) > maximumTranscriptBytes) {
       throw new Error();
     }
-    if (turn.tools !== undefined) parseTools(turn.tools);
+    if (turn.tools !== undefined)
+      parseTools(turn.tools);
     const transcript = privateContextInput(context);
     const label = 'Initial personal memory follows as JSON data:\n';
     const input = transcript + label + block + '\n\nNew message:\n' + turn.text;
     const frame = { ...turn, text: input };
-    if (Buffer.byteLength(JSON.stringify(frame)) > 120 * 1024) throw new Error();
+    if (Buffer.byteLength(JSON.stringify(frame)) > maximumInitialFrameBytes)
+      throw new Error();
     return frame;
   } catch {
     // Keep JSON parsing errors from returning the remembered text.
-    throw new Error('memory_context_unavailable');
+    throw new Error(memoryContextUnavailable);
   }
 }
 
 /** Check that the input belongs to the personal session. */
-function requirePersonalInput(turn: Turn, identity: MemoryIdentity, block: string) {
+function requirePersonalInput(turn: Turn, identity: MemoryIdentity, block: string)
+{
   const configuration = computerSessionConfiguration(turn);
-  if (configuration.process !== 'fresh_isolated'
-      || configuration.context === 'shared_exchanges' ||
+  if (configuration.process !== SessionProcess.Isolated
+      || configuration.context === SessionContext.SharedExchanges ||
       turn.requesterId !== identity.requester || turn.assistantId !== identity.assistant ||
       turn.conversationId !== identity.conversation || turn.id !== identity.turn ||
-      turn.threadId !== identity.thread || Buffer.byteLength(block) > 16384 ||
+      turn.threadId !== identity.thread || Buffer.byteLength(block) > maximumMemoryBlockBytes ||
       turn.omittedAttachments !== 0 || (turn.attachments !== undefined &&
         (!Array.isArray(turn.attachments) || turn.attachments.length !== 0))) {
     throw new Error();
@@ -230,13 +274,18 @@ function requirePersonalInput(turn: Turn, identity: MemoryIdentity, block: strin
 }
 
 /** Prepare Memory input using the current turn grant. */
-function grantedMemoryInput(input: Turn, context: unknown, initialInput: unknown) {
+function grantedMemoryInput(
+  input: Turn,
+  context: JsonValue | undefined,
+  initialInput: string | undefined,
+)
+{
   const configuration = computerSessionConfiguration(input);
-  const personalMemory = configuration.memory === 'personal';
-  if ((!personalMemory && configuration.process !== 'fresh_isolated')
-    || configuration.context === 'shared_exchanges' || context !== undefined ||
-      typeof initialInput !== 'string' || Buffer.byteLength(initialInput) > 120 * 1024) {
-    throw new Error('memory_context_unavailable');
+  const personalMemory = configuration.memory === SessionMemory.Personal;
+  if ((!personalMemory && configuration.process !== SessionProcess.Isolated)
+    || configuration.context === SessionContext.SharedExchanges || context !== undefined ||
+      typeof initialInput !== 'string' || Buffer.byteLength(initialInput) > maximumInitialFrameBytes) {
+    throw new Error(memoryContextUnavailable);
   }
   if (personalMemory) {
     return turnInput(initialInput, input.conversationId, input.attachments,
@@ -246,12 +295,17 @@ function grantedMemoryInput(input: Turn, context: unknown, initialInput: unknown
 }
 
 /** Select the input permitted by the authorised session mode. */
-export function grantedTurnInput(input: Turn, context: unknown, initialInput: unknown) {
+export function grantedTurnInput(
+  input: Turn,
+  context: JsonValue | undefined,
+  initialInput: string | undefined,
+)
+{
   if (initialInput !== undefined) {
     return grantedMemoryInput(input, context, initialInput);
   }
   const configuration = computerSessionConfiguration(input);
-  if (configuration.context !== 'thread') {
+  if (configuration.context !== SessionContext.Thread) {
     if (!configuration.attachments && ((input.attachments !== undefined
       && (!Array.isArray(input.attachments) || input.attachments.length > 0))
       || input.omittedAttachments > 0)) {

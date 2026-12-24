@@ -17,3 +17,6 @@ export const MemoryTool = {
   /** Remove a recalled fact after checking its revision. */
   Forget: 'forget',
 } as const;
+
+/** Refuse an invalid initial Memory block without disclosing the remembered content. */
+export const memoryContextUnavailable = 'memory_context_unavailable';

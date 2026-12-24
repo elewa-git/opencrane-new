@@ -1,6 +1,7 @@
 /** @file Read the model and context supplied when Server grants a Computer turn. */
 
 import { z } from 'zod';
+import { memoryContextUnavailable } from '@opencrane/events/memory-server-id';
 import { messageJsonSchema } from '@opencrane/protocol-json';
 import type { Grant } from './runner.types.ts';
 
@@ -29,7 +30,7 @@ export function readAcknowledgedGrant<Reply extends object>(
     if (field === grantField.Model)
       return new Error('Invalid turn model', details);
     if (field === grantField.InitialInput)
-      return new Error('memory_context_unavailable', details);
+      return new Error(memoryContextUnavailable, details);
 
     return new Error('Invalid private context', details);
   }
