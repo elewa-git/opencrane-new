@@ -47,11 +47,10 @@ request when Server receives a Memory tool call. Models checks current access.
 flowchart LR
   gateway["Agent Gateway<br/>agent requests"] -->|submits permission checks| approver["apps/approver<br/>private listener"]
   approver -.-> models["libs/models/main<br/>permissions and spending"]
-  owner["apps/server<br/>current budget writer"] -.-> models
+  owner["apps/budget<br/>budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
   models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
-  models -.-> pages["Spending cursors<br/>saved report positions"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 
