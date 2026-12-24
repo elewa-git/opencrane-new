@@ -638,3 +638,65 @@ function _refusesCopiedFixtures()
   ]);
 }
 test('refuses copied, swapped or new users of the routine fixtures', _refusesCopiedFixtures);
+const pausingImport = "import '@opencrane/computers-viewing/pausing';";
+const pauseTimeImport = "import '@opencrane/computers-viewing/pause-time';";
+const pauseWriterGuard = 'pause-writes-only-in-control-and-deadline';
+const pauseTimeGuard = 'pause-observations-only-in-bridge';
+const pauseClockGuard = 'pause-deadline-only-in-viewing';
+
+/** Let the pause writer and the two bridge operations share exactly one clock. */
+function _pauseFixtures()
+{
+  const base = 'libs/computers/viewing/src/control/';
+  const entries = {
+    './pausing': './src/control/bridge-pausing.ts',
+    './pause-time': './src/control/pause-observation.ts',
+  };
+  library('computers/viewing', '@opencrane/computers-viewing', entries);
+  write(base + 'bridge-pause-time.ts', 'export function pauseTimeRemaining() {}');
+  write(base + 'bridge-pausing.ts', "import './bridge-pause-time.ts';");
+  write(base + 'pause-observation.ts', "export { pauseTimeRemaining } from './bridge-pause-time.ts';");
+}
+
+/** Polling may clear an observation. Only the bridge and its watcher can write a pause. */
+function _allowsPauseOperations()
+{
+  _pauseFixtures();
+  const both = pausingImport + '\n' + pauseTimeImport;
+  write('apps/server/src/chat/bridge-control.ts', both);
+  write('apps/server/src/chat/bridge-deadline.ts', both);
+  write('apps/server/src/chat/bridge-poll.ts', pauseTimeImport);
+  write('apps/server/test/bridge-control.test.ts', pausingImport);
+  write('apps/server/test/bridge-gate.test.ts', pausingImport);
+  write('apps/server/test/bridge-pausing.test.ts', pausingImport);
+  write('apps/server/test/bridge-deadline.test.ts', both);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('keeps pause state and the original deadline with their callers', _allowsPauseOperations);
+
+/** A copied bridge or a public barrel cannot expose the private deadline or its writer. */
+function _refusesOtherPauseCallers()
+{
+  _pauseFixtures();
+  write('apps/server/src/chat/bridge-poll.ts', pausingImport);
+  write('apps/server/src/chat/bridge-control-copy.ts', pauseTimeImport);
+  write('libs/computers/viewing/src/index.ts', "export * from './control/bridge-pause-time.ts';");
+  const rules = ruleNames(['apps', 'libs']);
+  expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
+}
+test('rejects copied pause operations and a public deadline export', _refusesOtherPauseCallers);
+
+/** Treat dynamic test imports and relative access to the shared deadline the same way. */
+function _refusesPauseTests()
+{
+  _pauseFixtures();
+  write('apps/server/test/bridge-control-copy.test.ts',
+    "await import('@opencrane/computers-viewing/pausing');");
+  write('apps/server/test/bridge-pausing.test.ts', pauseTimeImport);
+  write('apps/server/test/bridge-deadline.test.ts',
+    "import '../../../libs/computers/viewing/src/control/bridge-pause-time.ts';");
+  const rules = ruleNames(['apps'], testConfig);
+  expect(rules.sort()).toEqual([pauseClockGuard, pauseTimeGuard, pauseWriterGuard]);
+}
+test('keeps pause writes and the private clock out of other tests', _refusesPauseTests);

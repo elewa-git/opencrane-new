@@ -173,6 +173,33 @@ const computerDestinations = _restrictedEntry('destinations-only-in-settings-rou
     'apps/server/test/egress-domains.test.ts',
   ]);
 
+// Keep pause receipts and failures with the signed bridge and its independent deadline watcher.
+const pauseWrites = _restrictedEntry('pause-writes-only-in-control-and-deadline',
+  'libs/computers/viewing/src/control/bridge-pausing.ts', [
+    'apps/server/src/chat/bridge-control.ts',
+    'apps/server/src/chat/bridge-deadline.ts',
+    'apps/server/test/bridge-control.test.ts',
+    'apps/server/test/bridge-gate.test.ts',
+    'apps/server/test/bridge-deadline.test.ts',
+    'apps/server/test/bridge-pausing.test.ts',
+  ]);
+
+// Only existing bridge callers can check or clear a request's remaining time.
+const pauseObservations = _restrictedEntry('pause-observations-only-in-bridge',
+  'libs/computers/viewing/src/control/pause-observation.ts', [
+    'apps/server/src/chat/bridge-control.ts',
+    'apps/server/src/chat/bridge-deadline.ts',
+    'apps/server/src/chat/bridge-poll.ts',
+    'apps/server/test/bridge-deadline.test.ts',
+  ]);
+
+// Expose the absolute deadline only to the writer and the two public observation functions.
+const pauseDeadline = _restrictedEntry('pause-deadline-only-in-viewing',
+  'libs/computers/viewing/src/control/bridge-pause-time.ts', [
+    'libs/computers/viewing/src/control/bridge-pausing.ts',
+    'libs/computers/viewing/src/control/pause-observation.ts',
+  ]);
+
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
@@ -212,6 +239,9 @@ module.exports = {
     registrationReview,
     approvalRequests,
     computerDestinations,
+    pauseWrites,
+    pauseObservations,
+    pauseDeadline,
     personalToolChoice,
     toolExplanation,
     catalogueChanges,
