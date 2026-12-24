@@ -5,7 +5,7 @@ import type { OnboardingOptions } from '../options.ts';
 import { z } from 'zod';
 import type { AppendCommand } from '@opencrane/event-store';
 import { parseEventByType } from '@opencrane/events/parse';
-import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events';
+import { personaRevisedDataSchema, personaApprovedDataSchema } from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { groupMembership } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';

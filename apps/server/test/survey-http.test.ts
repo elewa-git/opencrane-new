@@ -9,7 +9,7 @@ import { testAuthConfig } from '@opencrane/auth/testing';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { welcomeAnswerRecordedDataSchema } from '@opencrane/events';
+import { welcomeAnswerRecordedDataSchema } from '@opencrane/events/survey';
 import { conversationKeys, pgDb, personalSettings, readSurvey, conversations, computers,
   ProjectionRunner }
   from '@opencrane/projections';

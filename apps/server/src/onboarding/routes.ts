@@ -36,7 +36,10 @@ import {
   welcomeArchiveCommand,
   WelcomeNotFound,
 } from '@opencrane/agents-personal-onboarding/welcome/archive';
-import { welcomeStartedDataSchema, welcomeAnswerRecordedDataSchema } from '@opencrane/events';
+import {
+  welcomeStartedDataSchema,
+  welcomeAnswerRecordedDataSchema,
+} from '@opencrane/events/survey';
 
 const parameters = z.strictObject({ commandId: idSchema });
 const revisionParameters = z.strictObject({ revisionId: idSchema });

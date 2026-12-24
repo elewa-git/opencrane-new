@@ -7,7 +7,7 @@ import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import {
   welcomeStartedDataSchema,
   welcomeAnswerRecordedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/survey';
 import {
   memberJoinedDataSchema,
   siloOwnerBootstrappedDataSchema,

@@ -6,7 +6,7 @@ import { memoryScopeId, readEvents } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
-import { onboardingCompletedDataSchema } from '@opencrane/events';
+import { onboardingCompletedDataSchema } from '@opencrane/events/survey';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '@opencrane/authz';

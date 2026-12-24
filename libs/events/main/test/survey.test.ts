@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { parseEventByType } from '../src/parse.ts';
-import { surveyAnswersSchema } from '@opencrane/events/survey';
 import {
+  surveyAnswersSchema,
   surveyGenerationDataSchema,
   surveyRestartedDataSchema,
-} from '../src/index.ts';
+} from '@opencrane/events/survey';
 
 function savedStep() {
   const encryptedBytes = Buffer.alloc(100);
