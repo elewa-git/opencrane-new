@@ -54,7 +54,7 @@ async function savesOnce() {
       assistantId: 'helper', payingGroupId: 'payer' } });
   expect(activated.sequence).toBe(before + 1);
   for (const conversationId of [saved.input.conversationId, saved.data.childConversationId]) {
-    function matches(call: unknown[]) {
+    function matches(call: Parameters<typeof context.nats.store.readStream>) {
       return call[0] === `conversation-${conversationId}`;
     }
     const index = reads.mock.calls.findIndex(matches);
@@ -233,7 +233,7 @@ async function uncertain(kind: string) {
   function broken(): never {
     throw new Error('Unavailable');
   }
-  let fault;
+  let fault: { mockRestore(): void };
   if (kind === 'IAM') fault = vi.spyOn(authz, 'memberAuthorisation').mockImplementation(changed);
   else fault = vi.spyOn(context.nats.store, 'readStream').mockImplementation(broken);
   const before = await context.nats.store.head();

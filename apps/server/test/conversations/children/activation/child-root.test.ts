@@ -6,7 +6,7 @@ import { conversations } from '@opencrane/projections';
 import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { history } from '@opencrane/event-store';
-import { allocateChildRoot } from '@opencrane/conversations/children';
+import { allocateChildRoot, type ChildBudget } from '@opencrane/conversations/children';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';
@@ -66,7 +66,7 @@ async function allocatesOnce() {
   const heads = vi.spyOn(context.nats.store, 'head');
   const root = await allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
   for (const conversationId of [saved.input.conversationId, saved.data.childConversationId]) {
-    function matches(call: unknown[]) {
+    function matches(call: Parameters<typeof context.nats.store.readStream>) {
       return call[0] === `conversation-${conversationId}`;
     }
     const index = reads.mock.calls.findIndex(matches);
@@ -281,12 +281,12 @@ async function queueChange(kind: string) {
   const blocking = actor.configure({ scope: 'global', ceilingCents: 10_000, setBy: 'alice' },
     undefined, undefined, pause);
   await entered.promise;
-  const original = actor.setRootAllowance.bind(actor);
+  const original: ChildBudget['setRootAllowance'] = actor.setRootAllowance.bind(actor);
   function capture(...args: Parameters<typeof original>) {
     queued.resolve();
     return original(...args);
   }
-  vi.spyOn(actor, 'setRootAllowance').mockImplementation(capture);
+  vi.spyOn<ChildBudget, 'setRootAllowance'>(actor, 'setRootAllowance').mockImplementation(capture);
   const pending = allocateChildRoot(context.options, actor, 'alice', saved.input, 1, selected);
   const refused = expect(pending).rejects.toThrow();
   await queued.promise;

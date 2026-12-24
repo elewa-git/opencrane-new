@@ -123,7 +123,7 @@ async function copiesAfterReceipt() {
   const firstHead = heads.mock.invocationCallOrder[0]!;
   const subjects = [`conversation-${input.conversationId}`, `conversation-${data.childConversationId}`];
   for (const subject of subjects) {
-    function matchesSubject(call: unknown[]) {
+    function matchesSubject(call: Parameters<typeof nats.store.readStream>) {
       return call[0] === subject;
     }
     const index = reads.mock.calls.findIndex(matchesSubject);
