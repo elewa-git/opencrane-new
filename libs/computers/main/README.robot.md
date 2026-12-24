@@ -4,7 +4,9 @@ For people, read [README.md](README.md) first.
 
 Server and Ops import from `@opencrane/computers`. The [entry point](src/index.ts)
 re-exports named bindings. It has no process, environment settings or client
-configuration. Both implementation packages are peers. Neither imports this one.
+configuration. Lifecycle and Viewing are peers. Neither imports this one.
+Keep the [destination settings](../destinations/README.robot.md) separate.
+Only the Server route and its test can import those operations.
 
 ## Lifecycle
 

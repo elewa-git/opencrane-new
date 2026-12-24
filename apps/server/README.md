@@ -33,7 +33,7 @@ flowchart LR
   server -->|signs people in and checks permissions| access["Zitadel and OpenFGA<br/>identity and permissions"]
   server -.-> checks["libs/models, libs/tools and libs/isolation<br/>AI plans, providers, spending, tools, networking and process protection"]
   server -.-> shared["libs/projections, libs/files and libs/secrets<br/>tables, files and credentials"]
-  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and desktops"]
+  server -.-> chats["libs/conversations, libs/agents, libs/people and libs/computers<br/>chat, assistants, members and computers"]
 ```
 
 ## What it is responsible for
@@ -61,7 +61,7 @@ flowchart LR
 - Save their own Ask or Block choice for each tool and apply it to later chat calls.
 - Use [Files](../../libs/files/README.md) to inspect and scan uploads before storing them.
 - Check chat access before opening a desktop view or saving a screenshot.
-  [Computers](../../libs/computers/README.md) handles wake requests, views and screenshots.
+  [Computers](../../libs/computers/README.md) handles wake requests, views, screenshots and web settings.
   Refuse signed-out view requests without adding events, and audit signed-in refusals.
 - Let admins search the public MCP Registry by name. An admin chooses a remote
   address before the usual registration, review and publication checks.
@@ -104,8 +104,8 @@ Not built yet:
    [Memory history](../../libs/memory/history/README.md) shows `INV-12` before a pinned `INV-12-001`.
    Recall checks only the results and the facts they rely on.
 5. **An admin changes settings.** The server checks their rights and saves the change.
-   Web access uses the latest saved domain list immediately; other changes also update
-   read tables. The website can check a lost reply without repeating the change.
+   Web access uses the [latest saved domains](../../libs/computers/destinations/README.md).
+   Other settings update read tables. The website can check a lost reply without saving twice.
    The background tool installer remembers which events it has read while the server runs.
    Later tool checks do not make it read that old history again.
 6. **A person opens their data.** The server loads the requested history, files or

@@ -4,7 +4,8 @@
 
 Computers keeps an assistant's working environment available when a member
 needs it. Someone can send a message, wait while a sleeping computer wakes
-and then watch the assistant work on its desktop. When the assistant finishes,
+and then watch the assistant work on its desktop. Admins can also limit which
+sites assistants may visit. When the assistant finishes,
 the computer can pause until the next request.
 
 ## Where it fits
@@ -22,34 +23,40 @@ Server owns the connection to the browser. Temporary control stays switched off.
 
 | Package | When to use it |
 | --- | --- |
-| [Main](main/README.md) | Import computer operations in Server or Ops. |
+| [Main](main/README.md) | Import lifecycle or viewing operations in Server or Ops. |
+| [Destinations](destinations/README.md) | Check and save the list of websites assistants may visit. |
 | [Lifecycle](lifecycle/README.md) | Assign a computer, record turns and decide when it can pause or resume. |
 | [Viewing](viewing/README.md) | Check access, connect to the desktop or capture a screenshot. |
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat and viewing"] -.-> main["libs/computers/main<br/>public computer operations"]
+  server["apps/server<br/>chat, viewing and settings"] -.-> main["libs/computers/main<br/>public computer operations"]
   ops["apps/ops<br/>background worker"] -.-> main
   main -.-> lifecycle["libs/computers/lifecycle<br/>claims and activity"]
   server -.->|checks access| viewing
   main -.-> viewing["libs/computers/viewing<br/>desktop traffic and screenshots"]
   server -.->|records turns| lifecycle
-  lifecycle -.-> chat["Conversations<br/>turn checks"]
-  lifecycle -.-> store["libs/event-store<br/>saved computer changes"]
+  server -.-> destinations["libs/computers/destinations<br/>web access settings"]
+  lifecycle -.-> store["libs/event-store<br/>computer and policy changes"]
   viewing -.-> store
-  lifecycle -.-> isolation["libs/isolation<br/>computer operations"]
-  isolation -->|checks and updates computers| cluster["Kubernetes<br/>running workloads"]
-  viewing -->|opens the desktop stream| cluster
+  destinations -.-> store
+  lifecycle -.-> isolation["libs/isolation<br/>Kubernetes and web policy"]
+  destinations -.-> isolation
 ```
 
 ## What it is responsible for
 
 - Keep track of which computer belongs to each assistant.
+- Let owners and admins set the web domains assistants may visit.
 - Keep a computer awake while a reply is pending.
 - Resume an idle computer or replace one that has been lost.
 - Supply a view of the desktop without letting a viewer type or click.
 
 ## Processes it handles
+
+**An admin limits web access.** [Server](../../apps/server/src/egress/domains.ts)
+asks Destinations to save the organisation’s list. If another admin changed it
+in the meantime, the first admin needs to reload before saving.
 
 **A chat goes quiet.** The worker checks recent activity across the assistant's
 chats. It waits for all open replies to finish before pausing the computer.

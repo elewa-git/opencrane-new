@@ -3535,7 +3535,9 @@ The switch-on command and managed gateway remain unfinished.
 
 The existing `modelAccess` options supply silo, session identity, event store and
 permissions. `GET /api/org/egress/domains` and `POST /api/org/egress/domains` require
-Owner/Admin access. Both are no-store; writes also require the browser origin.
+Owner/Admin access. Both use `no-store` and writes also require the browser origin.
+The [route](src/egress/domains.ts) calls [Destinations](../../libs/computers/destinations/README.robot.md)
+to check current admin access and read or change the list.
 The read returns `domains` and `sequence`. No saved setting means an empty list.
 The write accepts `domains`, `expectedSequence` and `commandId`, then conditionally
 appends one `egress.domains_set` on `egress-policy-<silo>`. It accepts up to 100 exact

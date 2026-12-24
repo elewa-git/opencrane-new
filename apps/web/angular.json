@@ -82,6 +82,7 @@
                 "@opencrane/authz",
                 "@opencrane/computer",
                 "@opencrane/computers",
+                "@opencrane/computers-destinations",
                 "@opencrane/computers-lifecycle",
                 "@opencrane/computers-viewing",
                 "@opencrane/conversations",

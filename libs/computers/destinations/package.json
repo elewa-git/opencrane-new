@@ -1,0 +1,24 @@
+{
+  "name": "@opencrane/computers-destinations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Let owners and admins choose which web domains assistants may visit.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/authz": "0.1.0",
+    "@opencrane/event-store": "0.1.0",
+    "@opencrane/events": "0.1.0",
+    "@opencrane/isolation": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/people": "0.1.0"
+  }
+}

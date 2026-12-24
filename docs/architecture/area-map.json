@@ -154,7 +154,7 @@
         {
           "name": "Network destinations",
           "paths": [
-            "libs/computers/main/src/destinations/"
+            "libs/computers/destinations/src/"
           ]
         }
       ],

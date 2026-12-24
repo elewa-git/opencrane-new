@@ -5,20 +5,20 @@ through the organisation’s gateway. A blank list allows every domain.
 
 ## What it is responsible for
 
-- Reads the organisation’s current saved domain list.
-- Checks the caller’s admin rights before reading or saving settings.
-- Saves one event when the list changes and rejects an edit based on an old version.
-- Returns the saved result when the latest command is repeated with the same fields.
+- Passes the member’s request to [Destinations](../../../../libs/computers/destinations/README.md).
+- Returns the saved domain list and the position of the latest change.
 
 ## Main files
 
 | File | What it does |
 | --- | --- |
-| [domains.ts](domains.ts) | Checks admin access, reads the list and saves changes. |
+| [domains.ts](domains.ts) | Handles the requests to read and save the list. |
 
 ## How it connects
 
-[Models](../models/README.md) registers the organisation requests.
+[Server](../models/access-routes.ts) registers the requests and checks the session.
+Destinations checks current admin rights and saves the change only if the list
+is still at the position supplied by the caller.
 [Isolation](../../../../libs/isolation/main/src/network/egress-domains.ts)
 reads the current list and its saved position for the admin page and the gateway.
 The [models library](../../../../libs/models/README.md) checks access and uses the

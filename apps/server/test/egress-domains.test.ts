@@ -42,7 +42,7 @@ beforeAll(initialise, 120_000);
 afterAll(close);
 
 async function organisationDomainSettings() {
-  const settings = await import('../src/egress/domains.ts');
+  const settings = await import('@opencrane/computers-destinations');
   expect(await settings.readDomains(options(), 'alice'))
     .toEqual({ domains: [], sequence: 0 });
   const command = { domains: ['Example.COM'], commandId: 'domain-list', expectedSequence: 0 };

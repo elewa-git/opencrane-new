@@ -17,6 +17,7 @@
     "@opencrane/auth": "0.1.0",
     "@opencrane/authz": "0.1.0",
     "@opencrane/computers": "0.1.0",
+    "@opencrane/computers-destinations": "0.1.0",
     "@opencrane/computers-lifecycle": "0.1.0",
     "@opencrane/computers-viewing": "0.1.0",
     "@opencrane/conversations": "0.1.0",
