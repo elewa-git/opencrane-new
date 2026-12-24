@@ -32,6 +32,8 @@ const invalid = [
   { route: messages, command: creation },
   { route: sessions, command: send },
   { route: sessions, command: { ...creation, mode: 'direct' } },
+  { route: sessions, command: { ...creation, assistantId: null } },
+  { route: sessions, command: { ...creation, assistantId: '' } },
   { route: state, command: { ...read, throughPosition: 0 } },
   { route: '/other', command: stop },
   { route: '/other/messages', command: send },
