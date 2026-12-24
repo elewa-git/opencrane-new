@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 
-import { CallRetry } from './original-call.types.ts';
+import { CallRetry } from './call-retry.ts';
 
 const dispatch = toolDispatchRecordedDataSchema.shape;
 const text = z.string();

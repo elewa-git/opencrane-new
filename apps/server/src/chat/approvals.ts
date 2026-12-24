@@ -25,7 +25,7 @@ import {
   readStoredApprovalReview,
 } from '@opencrane/models';
 import { approvalDecisionSchema } from '@opencrane/protocol';
-import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
 import { readOriginalCallStatus } from '@opencrane/tools-approvals';
 import {
   approvalRequestEvents,

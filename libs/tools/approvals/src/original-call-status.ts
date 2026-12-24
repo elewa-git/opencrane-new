@@ -17,7 +17,8 @@ import {
   readApproval,
   utcInstant,
 } from '@opencrane/models';
-import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/retry';
+import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
 import type { ApprovalHistory, ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
