@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { decodeSession, encodeSession, loadAuthConfig, type AuthConfig } from '@opencrane/auth';
 import { buildServer } from '../src/server.ts';
-import { DEFAULT_MOCK_USER, startMockOidcProvider, type MockOidcProvider } from './support/mock-oidc-provider.ts';
+import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
+import type { MockOidcProvider } from '../../../tests/fixtures/auth/src/mock-oidc-provider.types.ts';
 import { replaceInCiphertext, tamperCookie, testAuthConfig, truncateAuthTag } from '@opencrane/auth/testing/fixtures';
 
 type Response = Awaited<ReturnType<FastifyInstance['inject']>>;

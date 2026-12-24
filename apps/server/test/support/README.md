@@ -33,7 +33,7 @@ conditions, keeping each expected result with its scenario.
 - [Uploads](uploads/README.md) starts private object storage and checks files with ClamAV.
 - [Add-on requests](addon-requests.ts) send signed-in requests and rebuild the queue.
 - [Auth fixtures](../../../../libs/auth/main/test/fixtures.ts) supply sign-in settings and cookies.
-- [mock-oidc-provider.ts](mock-oidc-provider.ts) acts as an identity provider.
+- The [local provider](../../../../tests/fixtures/auth/README.md) handles sign-in and logout.
 - [bridge-process.ts](bridge-process.ts) controls the assistant connection in tests.
 - [Bridge replay](bridge-replay.ts) checks which text, model and thread reached the
   computer after a reconnect. It also describes the reports that the tests resend.

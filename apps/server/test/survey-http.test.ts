@@ -19,7 +19,7 @@ import { buildServer } from '../src/server.ts';
 import {
   welcomeCompletionHandler,
 } from '@opencrane/agents-personal-onboarding/welcome/welcome-completion';
-import { DEFAULT_MOCK_USER, startMockOidcProvider } from './support/mock-oidc-provider.ts';
+import { DEFAULT_MOCK_USER, startMockOidcProvider } from '../../../tests/fixtures/auth/src/mock-oidc-provider.ts';
 import { loginWithReturnPath } from './support/onboarding/onboarding-login.ts';
 import type { PositionReceipt, RevisionDetail, RevisionList, RevisionReceipt }
   from './survey/receipts.types.ts';
