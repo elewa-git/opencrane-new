@@ -1,10 +1,11 @@
+/** @file Recover grant receipts and identify the teams whose access must be checked. */
 import { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '../members.ts';
 import { readStreamSummary, type EventStore, type StoredEvent, type SummaryKind }
   from '@opencrane/event-store';
 import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
-import { readEventFields } from '@opencrane/events-envelope/fields';
+import { data, readEventFields } from '@opencrane/events-envelope/fields';
 
 /** Distinguish revocations with no earlier team grant when restoring a compact receipt. */
 const grantActions = { given: 0, revoked: 1, revokedWithoutEarlierGrant: 2 } as const;
@@ -155,4 +156,58 @@ export async function readDecisionGrants(store: Pick<EventStore, 'head' | 'readS
   // Recheck from the earlier position so changes saved during catch-up cannot be missed.
   return { subject, sequence: capturedPosition, rows: summary.grants,
     teamGrantees: summary.teamGrantees };
+}
+
+/** Find the teams that can change access for this request. */
+export function authorityTeams(rows: DecisionGrantRow[], silo: string) {
+  // Only the assistant's owner and current resource grantees can supply team authority.
+  const teams = new Set<string>();
+  const grants = new Map<string, Record<string, unknown>>();
+  for (const { event } of rows) {
+    if (event.silo !== silo) continue;
+    const d = data(event);
+    if (event.type === 'assistant.created' && d['kind'] === 'team') teams.add(`team-${String(d['ownerId'])}`);
+    if (event.type === 'grant.given' && d['granteeKind'] === 'team') {
+      grants.set(String(d['granteeId']), d);
+    }
+    if (event.type === 'grant.revoked' &&
+        (d['granteeKind'] === undefined || d['granteeKind'] === 'team')) {
+      grants.delete(String(d['granteeId']));
+    }
+  }
+  for (const d of grants.values()) if (d['granteeKind'] === 'team') teams.add(`team-${String(d['granteeId'])}`);
+  return teams;
+}
+
+/** Include previously granted teams while permission changes may still be pending. */
+export function grantReceiptGrantees(rows: DecisionGrantRow[], requester: string, assistant: string,
+  forDecision: boolean, teamGrantees?: ReadonlySet<string>) {
+  if (!forDecision) return undefined;
+  const grantees = new Set([`member-${requester}`, `assistant-${assistant}`]);
+  if (teamGrantees) {
+    for (const subject of teamGrantees) grantees.add(subject);
+  }
+  for (const { event } of rows) {
+    const fields = data(event);
+    // Keep teams whose grants were revoked too. The permissions service may
+    // still allow the old grant until it applies the revocation.
+    if (event.type === 'grant.given' && fields['granteeKind'] === 'team') {
+      grantees.add(`team-${String(fields['granteeId'])}`);
+    }
+  }
+  return grantees;
+}
+
+/** Check the grantee against all applicable identity kinds. */
+export function matchesGrantKind(fields: Record<string, unknown>, grantees: Set<string>) {
+  const id = String(fields['granteeId']);
+  const kind = fields['granteeKind'];
+  if (typeof kind === 'string') {
+    return grantees.has(`${kind}-${id}`);
+  }
+  if (kind !== undefined) return false;
+  for (const kind of ['member', 'team', 'assistant']) {
+    if (grantees.has(`${kind}-${id}`)) return true;
+  }
+  return false;
 }

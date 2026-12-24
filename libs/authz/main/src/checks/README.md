@@ -13,7 +13,8 @@ ownership confirmation when it changes the evidence for the member's role.
 - [authority.ts](authority.ts) rechecks permissions and the streams that can change them.
 - [mcp-position.ts](mcp-position.ts) checks what changed since a tool call was approved.
 - [catalogue-renewal.ts](catalogue-renewal.ts) rechecks tool availability after a catalogue change.
-- [decision-grants.ts](decision-grants.ts) reads model grants and keeps the order of their receipts.
+- [decision-grants.ts](decision-grants.ts) reads model grants, identifies the teams that affect access
+  and keeps the order of their receipts.
 - [turn-binding-check.ts](turn-binding-check.ts) matches a signed turn to its saved start.
 - [member-state-types.ts](member-state-types.ts) lists changes to a member's recorded state.
 
