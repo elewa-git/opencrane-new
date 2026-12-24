@@ -1,68 +1,144 @@
 /** @file Check the access, tool explanations and departure details shown to a reviewer. */
 import { z } from 'zod';
 
-const checkedGrant = z.enum(['allowed', 'denied', 'unavailable']);
-const source = z.object({
-  kind: z.enum(['direct', 'group', 'assistant']), groupId: z.string().optional(),
-  granteeKind: z.string().optional(), granteeId: z.string().optional(),
-  groupName: z.string().optional(), eventId: z.string(), sequence: z.int().positive(),
-  recordedAt: z.iso.datetime().optional(),
-}).strict();
-const toolExplanationSchema = z.object({
-  assistantId: z.string(), toolName: z.string(), checkedAt: z.iso.datetime(),
-  person: checkedGrant, assistant: checkedGrant, actsFor: checkedGrant,
-  profile: z.enum(['not_required', 'absent_on_version', 'unsupported_history', 'unavailable']),
-  mode: z.enum(['allow', 'ask', 'block']).nullable(),
-  review: z.enum(['current', 'unavailable']), publication: z.literal('unavailable'),
-  freshness: z.enum(['current', 'unavailable']),
-  policySequence: z.int().nonnegative(), policyRevision: z.int().nonnegative(),
-  catalogueCheckedAt: z.iso.datetime().nullable(), catalogueExpiresAt: z.iso.datetime().nullable(),
-  availability: z.literal('unavailable'), reasons: z.array(z.string()),
-}).strict();
+import {
+  CheckedGrant, HistoryStatus, ProfileStatus, ReviewStatus, maximumToolExplanations,
+} from './review-values.ts';
+
+/** Distinguish a personal grant from access through a group or assistant. */
+const grantSources = ['direct', 'group', 'assistant'] as const;
+/** Separate permission to use a resource from permission to act for an assistant. */
+const relations = ['use', 'acts_for'] as const;
+/** Describe how the reviewed policy treats a tool call. */
+const toolModes = ['allow', 'ask', 'block'] as const;
+
+const text = z.string();
+const optionalText = text.optional();
+const nullableText = text.nullable();
+const messages = z.array(text);
+const integer = z.int();
+const count = integer.nonnegative();
+const timestamp = z.iso.datetime();
+const nullableTime = timestamp.nullable();
+const checkedGrant = z.enum(CheckedGrant);
+const toolMode = z.enum(toolModes);
+const review = z.enum(ReviewStatus);
+const unavailable = z.literal(ReviewStatus.Unavailable);
+
+const source = z.strictObject({
+  kind: z.enum(grantSources),
+  groupId: optionalText,
+  granteeKind: optionalText,
+  granteeId: optionalText,
+  groupName: optionalText,
+  eventId: text,
+  sequence: integer.positive(),
+  recordedAt: timestamp.optional(),
+});
+const sources = z.array(source);
+
+const toolExplanationSchema = z.strictObject({
+  assistantId: text,
+  toolName: text,
+  checkedAt: timestamp,
+  person: checkedGrant,
+  assistant: checkedGrant,
+  actsFor: checkedGrant,
+  profile: z.enum(ProfileStatus),
+  mode: toolMode.nullable(),
+  review,
+  publication: unavailable,
+  freshness: review,
+  policySequence: count,
+  policyRevision: count,
+  catalogueCheckedAt: nullableTime,
+  catalogueExpiresAt: nullableTime,
+  availability: unavailable,
+  reasons: messages,
+});
+
 const detailedToolAccessExplanation = toolExplanationSchema.extend({
-  serverId: z.string(), requesterId: z.string(), sources: z.array(source),
-  complete: z.boolean(), unavailableSections: z.array(z.string()), reviewRevision: z.string(),
-}).strict();
-const missingGrantExplanation = z.object({
-  serverId: z.string(), requesterId: z.string(), assistantId: z.string(), toolName: z.string(),
-  checkedAt: z.iso.datetime(), person: checkedGrant, assistant: checkedGrant, actsFor: checkedGrant,
-  reasons: z.array(z.string()), complete: z.literal(false), availability: z.literal('unavailable'),
-}).strict();
+  serverId: text,
+  requesterId: text,
+  sources,
+  complete: z.boolean(),
+  unavailableSections: messages,
+  reviewRevision: text,
+});
+const missingGrantExplanation = z.strictObject({
+  serverId: text,
+  requesterId: text,
+  assistantId: text,
+  toolName: text,
+  checkedAt: timestamp,
+  person: checkedGrant,
+  assistant: checkedGrant,
+  actsFor: checkedGrant,
+  reasons: messages,
+  complete: z.literal(false),
+  availability: unavailable,
+});
+
 /** Reject private grant or policy details in a missing-grant reply. */
 export const toolAccessExplanationSchema = z.union([
   detailedToolAccessExplanation, missingGrantExplanation,
 ]);
 
-const accessRow = z.object({
-  resourceType: z.string(), resourceId: z.string(), label: z.string().optional(),
-  relation: z.enum(['use', 'acts_for']), sources: z.array(source),
-  eligibility: z.object({
-    person: checkedGrant,
-    assistants: z.array(z.object({ assistantId: z.string(), grant: checkedGrant }).strict()),
-    availability: z.literal('unavailable'),
-    toolExplanations: z.array(toolExplanationSchema).max(50).optional(),
-    toolExplanationTotal: z.int().nonnegative().nullable().optional(),
-  }).strict(),
-}).strict();
+const assistantGrant = z.strictObject({ assistantId: text, grant: checkedGrant });
+const explanations = z.array(toolExplanationSchema);
+const page = explanations.max(maximumToolExplanations);
+const total = count.nullable();
+const eligibility = z.strictObject({
+  person: checkedGrant,
+  assistants: z.array(assistantGrant),
+  availability: unavailable,
+  toolExplanations: page.optional(),
+  toolExplanationTotal: total.optional(),
+});
+const accessRow = z.strictObject({
+  resourceType: text,
+  resourceId: text,
+  label: optionalText,
+  relation: z.enum(relations),
+  sources,
+  eligibility,
+});
+const rows = z.array(accessRow);
+
 /** Keep the review time and missing checks with the list of recorded grants. */
-export const memberAccessSchema = z.object({
-  checkedAt: z.iso.datetime(), complete: z.boolean(), unavailableSections: z.array(z.string()),
-  rows: z.array(accessRow),
-}).strict();
-const versionAbsence = z.object({
-  status: z.enum(['absent_on_version', 'unsupported_history', 'unavailable']), message: z.string(),
-}).strict();
+export const memberAccessSchema = z.strictObject({
+  checkedAt: timestamp,
+  complete: z.boolean(),
+  unavailableSections: messages,
+  rows,
+});
+
+const versionAbsence = z.strictObject({
+  status: z.enum(HistoryStatus),
+  message: text,
+});
+const personalComputer = z.strictObject({
+  assistantId: text,
+  computerId: nullableText,
+  status: text,
+});
+const retainedHistory = z.strictObject({
+  count,
+  firstAt: nullableText,
+  lastAt: nullableText,
+});
+const reviewDetails = memberAccessSchema.omit({ rows: true });
+
 /** Require the checked positions and removal decision for a departure review. */
-export const memberDepartureSchema = memberAccessSchema.omit({ rows: true }).extend({
-  memberSequence: z.int().nonnegative(), ownershipSequence: z.int().nonnegative(),
-  reviewRevision: z.string(), accessLost: z.array(accessRow),
-  ownedSharedWork: z.array(z.string()), routines: versionAbsence,
+export const memberDepartureSchema = reviewDetails.extend({
+  memberSequence: count,
+  ownershipSequence: count,
+  reviewRevision: text,
+  accessLost: rows,
+  ownedSharedWork: z.array(text),
+  routines: versionAbsence,
   personalConnections: versionAbsence,
-  personalComputer: z.array(z.object({
-    assistantId: z.string(), computerId: z.string().nullable(), status: z.string(),
-  }).strict()),
-  retainedHistory: z.object({
-    count: z.int().nonnegative(), firstAt: z.string().nullable(), lastAt: z.string().nullable(),
-  }).strict().nullable(),
-  permissions: z.object({ remove: z.boolean() }).strict(),
-}).strict();
+  personalComputer: z.array(personalComputer),
+  retainedHistory: retainedHistory.nullable(),
+  permissions: z.strictObject({ remove: z.boolean() }),
+});

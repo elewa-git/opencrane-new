@@ -2,7 +2,9 @@
 
 Import the runtime checks from `@opencrane/protocol-people-inventory`.
 Import `MemberAccessRow`, `ToolExplanation` and `ToolAccessExplanation` from
-`@opencrane/protocol-people-inventory/types`.
+`@opencrane/protocol-people-inventory/types`. The review builder and reply checks
+share the statuses and `maximumToolExplanations` in
+[review values](src/review-values.ts) through `@opencrane/protocol-people-inventory/review`.
 The [implementation](src/member-inventory.ts) checks fields after the server
 decides what a caller may read. A valid reply does not authorise a change.
 
