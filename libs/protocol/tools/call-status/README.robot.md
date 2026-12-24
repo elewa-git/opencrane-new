@@ -13,7 +13,8 @@ call. It requires the approval and logical request ids, turn and requester ids,
 saved request and expiry dates, dated permit attempts and a retry result of
 `eligible`, `unknown` or `ended`. Decision, end and dispatch observation dates
 appear only when saved. The strict shape has no tool arguments, results or credentials.
-The status read has its own route; the approval card shape is unchanged.
+Server proceeds with a retry request only for `CallRetry.Eligible`.
+The status read has its own route.
 
 [Dispatch fields](../../../events/main/src/tool-dispatch.ts) supply the saved
 outcome, evidence and logical request identifier checks. The reader requires

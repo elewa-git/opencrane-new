@@ -1,14 +1,17 @@
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+/** @file List visible requests and check a live retry against the original requester and chat. */
 import type { StoredEvent } from '@opencrane/event-store';
-import { readOriginalCallStatus } from './original-call-status.ts';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readEvents } from '@opencrane/projections';
+import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
+
+import { readOriginalCallStatus } from './original-call-status.ts';
 import type { ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
 
 /** Check that the computer still holds the call and that neither record has expired. */
 async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
   options: ApprovalRequestOptions, logicalRequestId: string) {
   let retained: RetainedCall | undefined;
-  if (result.status.retry === 'unknown' && result.retainedComputerId) {
+  if (result.status.retry === CallRetry.Unknown && result.retainedComputerId) {
     try {
       retained = await options.retainedCall?.(logicalRequestId, result.assistantId,
         result.retainedComputerId);
@@ -17,13 +20,13 @@ async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCa
     }
     result.status.retry = result.retryWithRetained(retained, new Date());
   }
-  if (result.status.retry === 'eligible' &&
+  if (result.status.retry === CallRetry.Eligible &&
       Date.parse(result.status.expiresAt) <= Date.now()) {
-    result.status.retry = 'ended';
+    result.status.retry = CallRetry.Ended;
   }
-  if (result.status.retry === 'eligible' &&
+  if (result.status.retry === CallRetry.Eligible &&
       (!retained || Date.parse(retained.expiresAt) <= Date.now())) {
-    result.status.retry = 'unknown';
+    result.status.retry = CallRetry.Unknown;
   }
 }
 
@@ -111,10 +114,10 @@ async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: 
     return 'refused';
   }
   await updateLiveStatus(original, options, approvalId);
-  if (original.status.retry !== 'eligible') {
+  if (original.status.retry !== CallRetry.Eligible) {
     return 'conflict';
   }
-  return 'eligible';
+  return CallRetry.Eligible;
 }
 
 export { updateLiveStatus, approvalRequestEvents, approvalRetryStatus };

@@ -16,7 +16,7 @@ import {
   utcInstant,
   type ActivityReadOptions,
 } from '@opencrane/models';
-import type { OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
+import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
 import type { RetainedCall } from './requests.types.ts';
 
@@ -153,15 +153,18 @@ function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
   attempts: OriginalCallStatus['attempts'], activity: Awaited<ReturnType<typeof approvalActivity>>,
   retained: RetainedCall | undefined, callId: string | undefined,
   now: Date): OriginalCallStatus['retry'] {
-  if (!liveOriginalCall(current, activity, now)) return 'ended';
+  if (!liveOriginalCall(current, activity, now))
+    return CallRetry.Ended;
+
   const last = attempts.at(-1);
-  if (current.state !== 'outcome_unknown' || attempts.length !== 1 ||
-      !last || !provedUnsent(last)) return 'unknown';
+  if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
+    return CallRetry.Unknown;
+
   const computer = originalComputer(activity);
-  if (!matchingRetainedCall(retained, current.request, callId, computer, now)) {
-    return 'unknown';
-  }
-  return 'eligible';
+  if (!matchingRetainedCall(retained, current.request, callId, computer, now))
+    return CallRetry.Unknown;
+
+  return CallRetry.Eligible;
 }
 
 /** Read saved attempts and turn activity before Server checks current access. */
