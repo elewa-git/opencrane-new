@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { getEventDefinition } from '../src/event-lookup.ts';
-import { toolDispatchRecordedDataSchema } from '../src/index.ts';
+import { toolDispatchRecordedDataSchema } from '../src/tool-dispatch.ts';
 
 const definition = getEventDefinition('tool.dispatch_recorded')!;
 const example = toolDispatchRecordedDataSchema.parse(definition.example);

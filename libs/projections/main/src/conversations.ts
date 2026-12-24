@@ -4,8 +4,8 @@ import {
   conversationEventId,
   decisionRecordedDataSchema,
   messagePostedDataSchema,
-  toolDispatchRecordedDataSchema,
 } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events/envelope';

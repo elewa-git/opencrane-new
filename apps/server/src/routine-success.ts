@@ -5,8 +5,8 @@ import type { CompanyCredentialRelease as Release } from '@opencrane/events-tool
 import {
   agentToolCallFinishedDataSchema,
   decisionRecordedDataSchema,
-  toolDispatchRecordedDataSchema,
 } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { parseEventByType } from '@opencrane/events/parse';
 import { history } from '@opencrane/event-store';
 

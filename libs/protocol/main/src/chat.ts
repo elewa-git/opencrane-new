@@ -6,8 +6,9 @@ import {
   agentNativeConsentRefusedDataSchema, agentToolCallFinishedDataSchema, chatIdSchema,
   commandActivityLabelSchema, conversationCreatedDataSchema,
   decisionRecordedDataSchema, hasDirectParticipants,
-  providerModelIdSchema, toolDispatchRecordedDataSchema,
+  providerModelIdSchema,
 } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
