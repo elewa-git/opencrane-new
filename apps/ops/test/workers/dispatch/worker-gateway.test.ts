@@ -243,14 +243,14 @@ async function sharedLock(preparationFirst: boolean) {
     return (await setup.latest())?.generation === 2;
   }
   await until(secondGeneration);
-  const tables = await setup.storage.queue.query(
+  const tables = await setup.storage.queue.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename");
   expect(tables.rows).toEqual([
     { tablename: 'handler_dispatcher' }, { tablename: 'handler_receipts' },
   ]);
-  expect((await setup.content.db.query("SELECT to_regclass('handler_dispatcher') AS name"))
+  expect((await setup.content.db.query<{ name: string | null }>("SELECT to_regclass('handler_dispatcher') AS name"))
     .rows[0]?.['name']).toBeNull();
-  expect((await setup.storage.queue.query('SELECT * FROM pgboss.job')).rows.length).toBeGreaterThan(0);
+  expect((await setup.storage.queue.query<{ id: string }>('SELECT * FROM pgboss.job')).rows.length).toBeGreaterThan(0);
   expect(setup.logs()).not.toContain(setup.readerUrl.href);
   expect(setup.logs()).not.toContain('content-canary');
 }
@@ -279,7 +279,7 @@ async function lostContent() {
   await setup.publish('alpha');
   expect(await setup.latest()).toBeNull();
   expect(await history(setup.nats.store, 'gateway-config-test', 'test')).toEqual([]);
-  expect((await setup.storage.queue.query('SELECT * FROM handler_receipts')).rows).toEqual([]);
+  expect((await setup.storage.queue.query<{ event_id: string }>('SELECT * FROM handler_receipts')).rows).toEqual([]);
   expect(setup.logs()).not.toContain('content-canary');
 }
 it('stops without publishing or acknowledging when the content connection is lost', lostContent);
@@ -466,14 +466,14 @@ async function expectBothPublications(setup: WorkerFixture, eventIds: readonly s
   expect(await checkpoint(setup)).toBe(8);
   expect(await setup.nats.store.head()).toBe(8);
   const effects = await history(setup.nats.store, 'gateway-config-test', 'test');
-  function effectPosition(effect: { sequence: number }) {
+  function effectPosition(effect: typeof effects[number]) {
     return effect.sequence;
   }
   expect(effects.map(effectPosition)).toEqual([4, 8]);
   const receipts = await setup.storage.queue.query<{ event_id: string }>(
     `SELECT event_id FROM handler_receipts WHERE handler = 'prepare-gateway-configuration'`,
   );
-  function eventId(receipt: { event_id: string }) {
+  function eventId(receipt: typeof receipts.rows[number]) {
     return receipt.event_id;
   }
   const receivedIds = receipts.rows.map(eventId);

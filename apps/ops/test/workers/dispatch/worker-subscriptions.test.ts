@@ -164,8 +164,8 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
     if (changed) {
       expect(output).toContain('prepare-gateway-configuration');
       expect(output).toContain('drain');
-      expect((await pool.query('SELECT * FROM pgboss.job')).rows).toEqual([]);
-      expect((await pool.query('SELECT * FROM handler_receipts')).rows).toEqual([]);
+      expect((await pool.query<{ id: string }>('SELECT * FROM pgboss.job')).rows).toEqual([]);
+      expect((await pool.query<{ event_id: string }>('SELECT * FROM handler_receipts')).rows).toEqual([]);
       await expect(readFile(`${directory}/calls`)).rejects.toThrow('ENOENT');
     }
     if (configured && !changed) {

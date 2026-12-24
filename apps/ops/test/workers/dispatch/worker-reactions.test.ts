@@ -52,7 +52,7 @@ async function memoryFixture(forgotten = false) {
   }
   async function records() {
     const rows = await history(setup.nats.store, subject, 'test');
-    const saved: unknown[] = [];
+    const saved: EventPayload[] = [];
     for (const row of rows) {
       if (row.event.type === 'memory.maintenance_recorded') {
         saved.push(row.event.data);
