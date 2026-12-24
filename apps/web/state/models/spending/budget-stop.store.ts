@@ -1,3 +1,5 @@
+/** @file Check the saved spending stop before showing a recovery notice in the current chat. */
+
 import { effect, signal, type EffectCleanupRegisterFn } from '@angular/core';
 import { budgetStopStatusSchema } from '@opencrane/protocol-models-budgets';
 import { BudgetStopState } from '@opencrane/protocol-models-spending/values';
