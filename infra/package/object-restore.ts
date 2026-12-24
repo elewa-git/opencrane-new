@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import type { NatsConnection } from '@nats-io/transport-node';
-import { fileUploadedDataSchema } from '@opencrane/events';
+import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { z } from 'zod';
 import type { storageClient } from '@opencrane/files';
