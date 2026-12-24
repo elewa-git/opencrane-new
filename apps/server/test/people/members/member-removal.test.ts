@@ -15,13 +15,13 @@ import { history } from '@opencrane/event-store';
 import { computers, conversations, members, routines, pgDb, ProjectionRunner,
   readEvents, memoryScopeId } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import type { GroupOptions } from '@opencrane/tools';
 import { removalStatus } from '@opencrane/people/removal';
 import { invitationChange } from '@opencrane/people/invitations';
 import { recordMemberRefusal } from '@opencrane/people';
 
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-test' });
 const eventTypeSchema = z.object({ type: z.string() });

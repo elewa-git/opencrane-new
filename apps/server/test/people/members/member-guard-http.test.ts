@@ -6,9 +6,9 @@ import { createStore, memberAuthorisation, type Binding } from '@opencrane/authz
 import { conversations, members } from '@opencrane/projections';
 import { Client } from 'minio/dist/esm/minio.mjs';
 import { beforeAll, afterAll, expect, it, vi } from 'vitest';
-import { buildServer } from '../src/server.ts';
-import { sameOrigin } from '../src/members/guard.ts';
-import { completeWelcome } from './support/completed-welcome.ts';
+import { buildServer } from '../../../src/server.ts';
+import { sameOrigin } from '../../../src/members/guard.ts';
+import { completeWelcome } from '../../support/completed-welcome.ts';
 
 const routes = [
   ['GET', '/api/chat'],

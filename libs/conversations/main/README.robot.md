@@ -64,7 +64,7 @@ read or post permission and the caller’s choice about pending updates. Both us
 `MemberRefusal` from `@opencrane/people/member-refusal`. A missing session returns 401, a denial 403, an
 update still in progress 425 and an unavailable check 503.
 
-Run `nice -n 10 npx vitest run apps/server/test/member-guard-http.test.ts`
+Run `nice -n 10 npx vitest run apps/server/test/people/members/member-guard-http.test.ts`
 for the HTTP checks. The [organisation audit](../../../apps/server/test/organisation-check.test.ts)
 also follows the calls through both packages.
 

@@ -90,13 +90,13 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [removal tests](../../../apps/server/test/member-removal.test.ts)
+Run from the repository root. The [removal tests](../../../apps/server/test/people/members/member-removal.test.ts)
 use [local NATS, PostgreSQL and OpenFGA](README.robot.md#checks).
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/people
 nice -n 10 npx vitest run apps/server/test/email-admission.test.ts
-nice -n 10 npx vitest run apps/server/test/member-removal.test.ts
+nice -n 10 npx vitest run apps/server/test/people/members/member-removal.test.ts
 ```
 
 Find the event stream that records who owns the installation called `acme`.

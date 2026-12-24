@@ -688,7 +688,7 @@ access streams for the write check, rather than private-session ownership.
 more than 100 hidden reports, human posts, read acknowledgements, saved first-close
 position, list status, socket delivery, restart/rebuild and independent parent/child close.
 It also checks removal during HTTP loading and unrelated turn/file activity.
-`test/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
+`test/people/members/member-guard-http.test.ts` keeps missing organisation setup at HTTP 503 and
 checks that unexpected read failure details stay out of replies and logs.
 Raw late rows remain in the event log and read table. There is no unread-count API
 in this backend; hidden completed messages are absent from the displayed history.
@@ -901,7 +901,7 @@ reads a whole conversation history. Commands still load their history before
 starting the two-second write check. File and approval ids keep their existing
 word-character restrictions; chat ids keep the wider event-catalogue format.
 
-`test/member-guard-http.test.ts` checks all 16 migrated HTTP operations for missing
+`test/people/members/member-guard-http.test.ts` checks all 16 migrated HTTP operations for missing
 organisation setup, an unlisted identity and a cookie from another issuer. It also
 checks a silo/binding mismatch with otherwise-valid membership and separate Origin
 refusals for POST messages and participants. Each write succeeds from the website
@@ -3295,7 +3295,7 @@ its receipt shape and returns 404 for another admin's command. Audit routes set
 `test/people/invitations/invitations.test.ts` covers permission denial and outages, unapplied access
 changes, removal during an audit read, reads without writes, refusal recovery
 limits, daily join refusal limits and safe HTTP history after replay.
-`test/member-refusals.test.ts` checks refusal fields, invalid history, the
+`test/people/members/member-refusals.test.ts` checks refusal fields, invalid history, the
 10,000-record limit and real NATS read deadlines. Set `PG_TEST_URL` to a
 PostgreSQL service that allows disposable databases for the route tests.
 
@@ -3468,7 +3468,7 @@ streams that decide access. The conditional append checks the target member posi
 ordinary removal does not use the event store's migration-only global condition.
 The inventory check and target append are separate operations. Only changes on the
 target member stream are ordered atomically against removal.
-`test/member-removal.test.ts` covers refusals, lost replies, ownership races and replay.
+`test/people/members/member-removal.test.ts` covers refusals, lost replies, ownership races and replay.
 It also projects another member's message between the computer and history SQL reads.
 Removal succeeds with the same reviewed revision. A target computer or history change
 between those reads refuses removal, including when the target's history is still

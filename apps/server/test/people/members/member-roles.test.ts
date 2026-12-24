@@ -8,9 +8,9 @@ import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';
-import { buildServer } from '../src/server.ts';
+import { buildServer } from '../../../src/server.ts';
 import { ownershipCommand } from '@opencrane/people/ownership';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;

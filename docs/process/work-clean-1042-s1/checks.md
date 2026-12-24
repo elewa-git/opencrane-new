@@ -83,8 +83,8 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/people/invitations/invitations.test.ts`
 - `apps/server/test/member-inventory-volume.test.ts`
 - `apps/server/test/member-inventory.test.ts`
-- `apps/server/test/member-removal.test.ts`
-- `apps/server/test/member-roles.test.ts`
+- `apps/server/test/people/members/member-removal.test.ts`
+- `apps/server/test/people/members/member-roles.test.ts`
 - `apps/server/test/memory-delivery.test.ts`
 - `apps/server/test/memory-maintenance-preparation.test.ts`
 - `apps/server/test/memory-stop.test.ts`

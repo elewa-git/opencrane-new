@@ -14,6 +14,9 @@ a reply is lost and check that access still applies.
 - [Invitations](invitations/README.md) cover who can invite someone,
   accept an invitation or repeat a request.
 
+- [Member requests](members/README.md) check roles, removal and how Server
+  explains a refusal.
+
 ## How it connects
 
 [Member routes](../../src/members/README.md) receive requests for the
