@@ -999,7 +999,8 @@ async function deadlineWithoutConnection(phase: 'requested' | 'pausing', held: b
       takeoverId: 'control', affectedTurnIds: [test.message.id], epoch: 'supervisor',
       executionQuiet: true, executionInventory: [], desktopInventory: [],
       quietProof: 'complete', controlEnabled: false };
-    await savePausing(test.store, 'test', control, control.position, 'bridge', receipt);
+    const evidence = { bridgeEpoch: 'bridge', report: receipt };
+    await savePausing(test.store, 'test', control, control.position, evidence);
   }
   // Establish the first observation before moving either clock.
   await test.link.control.send();

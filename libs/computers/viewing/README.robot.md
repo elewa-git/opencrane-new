@@ -88,8 +88,12 @@ The process inside the Pod checks its own UID again. Desktop credentials stay
 inside the Pod. The connection closes with its child process.
 
 `@opencrane/computers-viewing/stop-executor` supplies `executorStop` to the
-chat bridge. Viewing checks the supervisor report the bridge passes back. The command
-ignores stderr and rejects malformed or oversized replies.
+chat bridge. The command ignores stderr, stops after 15 seconds and rejects
+outputs above 16,384 bytes. It accepts JSON and keeps the original keys.
+The [transport tests](../../../apps/server/test/executor-stop.test.ts) check
+that unexpected fields reach the strict receipt check. The bridge pairs
+the reply with the current bridge epoch after checking that the connection
+and time limit still allow the transition.
 
 The [connection fixture](../../../apps/server/test/desktop-connection.test.ts)
 checks the Pod lookup and stream with a local command. The

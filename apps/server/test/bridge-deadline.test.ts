@@ -171,10 +171,11 @@ async function terminalDoesNotAppend(phase: 'paused' | 'failed' | 'unverified') 
       takeoverId: 'takeover', affectedTurnIds: ['turn'], epoch: 'supervisor',
       executionQuiet: true, executionInventory: [], desktopInventory: [],
       quietProof: 'complete', controlEnabled: false };
-    await savePausing(test.store, 'test', control, control.position, 'bridge', receipt);
+    const evidence = { bridgeEpoch: 'bridge', report: receipt };
+    await savePausing(test.store, 'test', control, control.position, evidence);
     const pausing = await readComputerControl(test.store, 'test', 'assistant');
     if (!pausing || pausing.phase !== 'pausing') throw new Error('Missing pausing');
-    await savePaused(test.store, 'test', pausing, pausing.position, 'bridge', receipt);
+    await savePaused(test.store, 'test', pausing, pausing.position, evidence);
   } else if (phase === 'failed') {
     await saveFailed(test.store, 'test', control, control.position);
   } else {

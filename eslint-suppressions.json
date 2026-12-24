@@ -103,11 +103,6 @@
       "count": 1
     }
   },
-  "libs/computers/viewing/src/control/bridge-pausing.ts": {
-    "max-params": {
-      "count": 3
-    }
-  },
   "apps/server/src/chat/bridge-poll.ts": {
     "max-lines-per-function": {
       "count": 1

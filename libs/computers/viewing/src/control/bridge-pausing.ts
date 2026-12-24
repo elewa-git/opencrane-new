@@ -1,90 +1,122 @@
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
+import { envelope, readEventAt, type EventStore } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import type { ComputerControl } from '@opencrane/auth';
-import { readEventAt, type EventStore } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
 import { pauseDeadline } from './bridge-pause-time.ts';
+import { PausePhase, type Control, type PauseData, type PauseEvidence,
+  type PauseObservation } from './pause.types.ts';
 
-const identifier = recordIdSchema;
-const stopReceipt = z.object({ kind: z.literal('executor_stop'),
-  generation: z.int().positive(), podUid: identifier, takeoverId: identifier,
-  affectedTurnIds: z.array(identifier).max(64), epoch: identifier,
-  executionQuiet: z.literal(true), executionInventory: z.array(z.never()).max(0),
-  desktopInventory: z.union([z.array(z.never()).max(0), z.literal('unavailable')]),
-  quietProof: z.enum(['unavailable', 'complete']), controlEnabled: z.literal(false) }).strict();
-type Control = Exclude<ComputerControl, { phase: 'unverified' }>;
+/** Keep the event store limit separate from the time left to pause the computer. */
+const storeTimeoutMs = 10_000;
+/** The supervisor must report no more turns than the signed request can bind. */
+const maximumAffectedTurns = 64;
+/** Save the same system identity on the event and its principal. */
+const server = 'opencrane-server';
+/** Do not disclose the supervisor reply when a check fails. */
+const unavailable = 'Stop unavailable';
+const emptyInventory = z.array(z.never()).max(0);
+const stopReceipt = z.strictObject({
+  kind: z.literal('executor_stop'),
+  generation: z.int().positive(),
+  podUid: recordIdSchema,
+  takeoverId: recordIdSchema,
+  affectedTurnIds: z.array(recordIdSchema).max(maximumAffectedTurns),
+  epoch: recordIdSchema,
+  executionQuiet: z.literal(true),
+  executionInventory: emptyInventory,
+  desktopInventory: z.union([emptyInventory, z.literal('unavailable')]),
+  quietProof: z.enum(['unavailable', 'complete']),
+  controlEnabled: z.literal(false),
+});
 
 /** Match the affected turns in the same order as the signed request. */
-function controlBinding(control: Control) {
+function controlBinding(control: Control)
+{
   const affectedTurnIds = [...control.affectedTurnIds];
   affectedTurnIds.sort();
   return { assistantId: control.assistantId, computerId: control.computerId,
     generation: control.generation, podUid: control.podUid,
     takeoverId: control.takeoverId, affectedTurnIds };
 }
+
 /** Accept only the supervisor report for this computer, request and exact set of turns. */
-function checkedReceipt(control: Control, report: unknown) {
+function checkedReceipt(control: Control, report: PauseEvidence['report'])
+{
   const binding = controlBinding(control);
   const parsed = stopReceipt.safeParse(report);
-  if (!parsed.success) throw new Error('Stop unavailable');
+  if (!parsed.success)
+    throw new Error(unavailable);
   const receipt = parsed.data;
-  for (const key of ['generation', 'podUid', 'takeoverId', 'affectedTurnIds'] as const) {
-    if (!isDeepStrictEqual(receipt[key], binding[key])) throw new Error('Stop unavailable');
+  for (const key of ['generation', 'podUid', 'takeoverId', 'affectedTurnIds'] as const)
+  {
+    if (!isDeepStrictEqual(receipt[key], binding[key]))
+      throw new Error(unavailable);
   }
   return receipt;
 }
 
 /** Record that execution stopped before asking for final proof that the desktop is idle. */
 export async function savePausing(store: EventStore, silo: string, control: Control,
-  position: number, bridgeEpoch: string, report: unknown) {
-  if (control.phase !== 'requested') return;
-  const receipt = checkedReceipt(control, report);
-  const data = { ...controlBinding(control), bridgeEpoch, supervisorEpoch: receipt.epoch,
-    executionProof: 'exited', quietProof: 'unavailable' };
-  await appendControl(store, silo, control, position, 'pausing', data);
+  position: number, evidence: PauseEvidence)
+{
+  if (control.phase !== PausePhase.Requested)
+    return;
+  const receipt = checkedReceipt(control, evidence.report);
+  const data: PauseData['pausing'] = {
+    ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch, supervisorEpoch: receipt.epoch,
+    executionProof: 'exited', quietProof: 'unavailable',
+  };
+  const observed = { control, position };
+  await appendControl(store, silo, observed, PausePhase.Pausing, data);
 }
 
 /** Confirm the desktop is idle using a fresh receipt from the same supervisor. */
 export async function savePaused(store: EventStore, silo: string, control: Control,
-  position: number, bridgeEpoch: string, report: unknown) {
-  const receipt = checkedReceipt(control, report);
-  if (control.phase !== 'pausing' || receipt.epoch !== control.supervisorEpoch
-    || receipt.quietProof !== 'complete' || !Array.isArray(receipt.desktopInventory)) {
-    throw new Error('Stop unavailable');
-  }
-  const data = { ...controlBinding(control), bridgeEpoch, supervisorEpoch: receipt.epoch,
-    quietProof: 'complete' };
-  await appendControl(store, silo, control, position, 'paused', data);
+  position: number, evidence: PauseEvidence)
+{
+  const receipt = checkedReceipt(control, evidence.report);
+  if (control.phase !== PausePhase.Pausing || receipt.epoch !== control.supervisorEpoch
+    || receipt.quietProof !== 'complete' || !Array.isArray(receipt.desktopInventory))
+    throw new Error(unavailable);
+  const data: PauseData['paused'] = {
+    ...controlBinding(control), bridgeEpoch: evidence.bridgeEpoch,
+    supervisorEpoch: receipt.epoch, quietProof: 'complete',
+  };
+  const observed = { control, position };
+  await appendControl(store, silo, observed, PausePhase.Paused, data);
 }
 
 /** Record a timeout only while the original pause request is still pending. */
-export async function saveFailed(store: EventStore, silo: string, control: Control,
-  position: number) {
-  if (control.phase !== 'requested' && control.phase !== 'pausing') {
-    throw new Error('Stop unavailable');
-  }
-  const data = { ...controlBinding(control), reason: 'pause_timeout' };
-  await appendControl(store, silo, control, position, 'failed', data);
+export async function saveFailed(store: EventStore, silo: string, control: Control, position: number)
+{
+  if (control.phase !== PausePhase.Requested && control.phase !== PausePhase.Pausing)
+    throw new Error(unavailable);
+  const data: PauseData['failed'] = { ...controlBinding(control), reason: 'pause_timeout' };
+  const observed = { control, position };
+  await appendControl(store, silo, observed, PausePhase.Failed, data);
 }
 
-/** Save one transition at the checked position and verify the event read back from that slot. */
-async function appendControl(store: EventStore, silo: string, control: Control,
-  position: number, phase: 'pausing' | 'paused' | 'failed', data: unknown) {
+/** Save one transition at the checked position and verify the event at the returned sequence. */
+async function appendControl(store: EventStore, silo: string, observed: PauseObservation,
+  phase: 'pausing' | 'paused' | 'failed', data: PauseData[typeof phase])
+{
+  const { control, position } = observed;
   const subject = `computer-${control.assistantId}`;
   const event = envelope(silo, subject, `takeover.${phase}`, data);
   event.id = sha256HexOfJson([silo, subject, control.takeoverId, phase]);
   event.commandId = event.id;
-  event.source = 'opencrane-server';
-  event.principal = { kind: 'system', id: 'opencrane-server' };
-  // Bound every progress publish and retry by the original takeover limit.
-  // Allow failure to be saved after expiry so an outage cannot erase the outcome.
-  let deadline = performance.now() + 10_000;
-  if (phase !== 'failed') deadline = pauseDeadline(store, silo, control);
+  event.source = server;
+  event.principal = { kind: 'system', id: server };
+  // Bound progress by the original deadline. A failure must still be saved after expiry.
+  let deadline = performance.now() + storeTimeoutMs;
+  if (phase !== PausePhase.Failed)
+    deadline = pauseDeadline(store, silo, control);
   const command = { event, expectedSequence: position, historyChecked: true as const, deadline };
   const result = await store.append(command);
-  if (result.status !== 'appended') throw new Error('Stop unavailable');
-  const saved = await readEventAt(store, subject, result.sequence, performance.now() + 10_000);
-  if (!isDeepStrictEqual(saved?.event.data, data)) throw new Error('Stop unavailable');
+  if (result.status !== 'appended')
+    throw new Error(unavailable);
+  const saved = await readEventAt(store, subject, result.sequence, performance.now() + storeTimeoutMs);
+  if (!isDeepStrictEqual(saved?.event.data, data))
+    throw new Error(unavailable);
 }

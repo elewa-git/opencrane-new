@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readComputerControl } from '@opencrane/auth';
 import { envelope } from '@opencrane/event-store';
@@ -25,8 +26,10 @@ async function setup(affectedTurnIds = ['first', 'second']) {
   const receipt = { kind: 'executor_stop', ...binding, epoch: 'supervisor-epoch',
     executionQuiet: true, executionInventory: [], desktopInventory: [], quietProof: 'complete',
     controlEnabled: false };
-  function save(report: unknown) {
-    return savePausing(test.store, 'test', requested, position, 'bridge-epoch', report);
+  function save(report: z.core.util.JSONType)
+  {
+    const evidence = { bridgeEpoch: 'bridge-epoch', report };
+    return savePausing(test.store, 'test', requested, position, evidence);
   }
   return { ...test, requested, position, receipt, save };
 }
@@ -35,7 +38,7 @@ const requiredFields = ['kind', 'generation', 'podUid', 'takeoverId', 'affectedT
   'epoch', 'executionQuiet', 'executionInventory', 'desktopInventory', 'quietProof', 'controlEnabled'];
 async function refusesMissingField(field: string) {
   const test = await setup();
-  const receipt: Record<string, unknown> = { ...test.receipt };
+  const receipt: Record<string, z.core.util.JSONType> = { ...test.receipt };
   delete receipt[field];
   const append = vi.spyOn(test.store, 'append');
   await expect(test.save(receipt)).rejects.toThrow();
@@ -84,15 +87,17 @@ it('refuses an unsuccessful append before reading it back', refusesAppend);
 async function savesBoundOutcome(phase: 'paused' | 'failed', fromPausing: boolean) {
   const test = await setup();
   if (phase === 'paused') {
-    await expect(savePaused(test.store, 'test', test.requested, test.position,
-      'bridge-epoch', test.receipt)).rejects.toThrow();
+    const evidence = { bridgeEpoch: 'bridge-epoch', report: test.receipt };
+    await expect(savePaused(test.store, 'test', test.requested, test.position, evidence))
+      .rejects.toThrow();
   }
   if (fromPausing) await test.save(test.receipt);
   const control = await readComputerControl(test.store, 'test', 'assistant');
   if (!control || control.phase === 'unverified') throw new Error('Missing control');
   const position = await test.store.head('computer-assistant');
   if (phase === 'paused') {
-    await savePaused(test.store, 'test', control, position, 'new-bridge', test.receipt);
+    const evidence = { bridgeEpoch: 'new-bridge', report: test.receipt };
+    await savePaused(test.store, 'test', control, position, evidence);
   } else {
     await saveFailed(test.store, 'test', control, position);
   }
@@ -105,14 +110,15 @@ async function savesBoundOutcome(phase: 'paused' | 'failed', fromPausing: boolea
 it.each([['paused', true], ['failed', false], ['failed', true]] as const)(
   'saves and rebuilds bound %s without outside calls, after pausing: %s', savesBoundOutcome);
 
-async function refusesQuietReceipt(changes: Record<string, unknown>) {
+async function refusesQuietReceipt(changes: Record<string, z.core.util.JSONType>) {
   const test = await setup();
   await test.save(test.receipt);
   const control = await readComputerControl(test.store, 'test', 'assistant');
   if (!control || control.phase === 'unverified') throw new Error('Missing control');
   const position = await test.store.head('computer-assistant');
   const receipt = { ...test.receipt, ...changes };
-  await expect(savePaused(test.store, 'test', control, position, 'bridge-epoch', receipt))
+  const evidence = { bridgeEpoch: 'bridge-epoch', report: receipt };
+  await expect(savePaused(test.store, 'test', control, position, evidence))
     .rejects.toThrow();
   expect(await test.store.head('computer-assistant')).toBe(position);
 }
@@ -128,7 +134,7 @@ async function refusesMismatchedFold(phase: 'paused' | 'failed') {
   await test.save(test.receipt);
   const binding = { assistantId: 'assistant', computerId: 'computer', generation: 1,
     podUid: 'pod', takeoverId: 'other', affectedTurnIds: ['first', 'second'] };
-  let data: unknown = { ...binding, reason: 'pause_timeout' };
+  let data: z.core.util.JSONType = { ...binding, reason: 'pause_timeout' };
   if (phase === 'paused') {
     data = { ...binding, bridgeEpoch: 'bridge-epoch', supervisorEpoch: 'supervisor-epoch',
       quietProof: 'complete' };
@@ -141,7 +147,7 @@ it.each(['paused', 'failed'] as const)('keeps a mismatched %s fold unverified',
   refusesMismatchedFold);
 
 async function failsOversizedRequest() {
-  const turns = [];
+  const turns: string[] = [];
   for (let index = 0; index < 65; index++) turns.push(`turn-${index}`);
   const test = await setup(turns);
   await saveFailed(test.store, 'test', test.requested, test.position);

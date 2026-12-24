@@ -224,6 +224,7 @@ export function bridgeControl(options: Options, computer: Computer, tokens: Toke
   return { send, receive, settled, beforeApproval, get receipt() { return receipt; } };
 }
 
+/** Keep the receipt with its live bridge after checking access, connection and time again. */
 async function advance(options: Options, computer: Computer,
   accepted: z.infer<typeof receiptData>, podUid: string | undefined,
   stillAccepted: () => boolean) {
@@ -247,11 +248,11 @@ async function advance(options: Options, computer: Computer,
     await saveFailed(options.store, options.silo, control, position);
     return;
   }
-  if (control.phase === 'requested') {
-    await savePausing(options.store, options.silo, control, position, accepted.epoch, report);
-  } else {
-    await savePaused(options.store, options.silo, control, position, accepted.epoch, report);
-  }
+  const evidence = { bridgeEpoch: accepted.epoch, report };
+  if (control.phase === 'requested')
+    await savePausing(options.store, options.silo, control, position, evidence);
+  else
+    await savePaused(options.store, options.silo, control, position, evidence);
 }
 
 async function sendUntilChecked(sendOnce: () => Promise<boolean>) {

@@ -13,6 +13,7 @@ import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { fixture as computerFixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { requireBridgeGateAuthority } from '../../computer/test/server.ts';
+import type { StopExecution, StopInput } from '@opencrane/computers';
 import { SandboxClient } from '@opencrane/isolation';
 import { connectBridge, watchBridges } from '../src/chat/bridge.ts';
 import { takeoverClock, waitForControl } from './support/takeover-clock.ts';
@@ -27,9 +28,7 @@ afterEach(async function closeFixture() {
   vi.restoreAllMocks();
 });
 
-type StopInput = { computerId: string; generation: number; podUid: string;
-  takeoverId: string; affectedTurnIds: string[] };
-async function setup(real = false, stopExecution?: (input: StopInput) => Promise<unknown>,
+async function setup(real = false, stopExecution?: StopExecution,
   active = false) {
   const nats = await natsFixture();
   const computer = await computerFixture();
@@ -828,8 +827,8 @@ async function heldProofDeadline(phase: 'requested' | 'pausing', elapsed: number
   if (phase === 'pausing') {
     const input = { computerId: 'computer', podUid: 'pod', generation: 1,
       takeoverId: 'takeover', affectedTurnIds: ['first', 'second'] };
-    await savePausing(test.store, test.silo, requested, requested.position,
-      'first-epoch', stopped(input));
+    const evidence = { bridgeEpoch: 'first-epoch', report: stopped(input) };
+    await savePausing(test.store, test.silo, requested, requested.position, evidence);
   }
   const link = await test.connect();
   const stopDeadline = await test.startDeadline(link);
@@ -884,8 +883,8 @@ async function racesConditionalOutcomes(pausedFirst: boolean) {
   const clock = takeoverClock(requested.requestedAt);
   const input = { computerId: 'computer', podUid: 'pod', generation: 1,
     takeoverId: 'takeover', affectedTurnIds: ['first', 'second'] };
-  await savePausing(test.store, test.silo, requested, requested.position,
-    'first-epoch', stopped(input));
+  const evidence = { bridgeEpoch: 'first-epoch', report: stopped(input) };
+  await savePausing(test.store, test.silo, requested, requested.position, evidence);
   const paused = Promise.withResolvers<void>();
   const failed = Promise.withResolvers<void>();
   const releasePaused = Promise.withResolvers<void>();
