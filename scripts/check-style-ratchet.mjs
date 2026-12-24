@@ -4,6 +4,7 @@ import ts from 'typescript';
 import { inspectInferred } from './audit-inferred-types.mjs';
 import { inspectStyle } from './check-typescript-style.mjs';
 import { qualityBase } from './ci/baseline.mjs';
+import { declarationName, recordDeclarations, transferredDeclarations } from './ci/declaration-moves.mjs';
 import { priorTree, regressions, workingTree } from './ci/quality-files.mjs';
 import { requireWebCoverage, styleProgram } from './style-sources.mjs';
 import { inspectTemplate } from './template-decisions.mjs';
@@ -42,7 +43,8 @@ function inspect(path, source, checker, web, findings)
     const location = source.getLineAndCharacterOfPosition(node.getStart(source));
     const detail = [owner(node), subject];
     const line = location.line + 1;
-    findings.push({ rule: rule + ' ' + label, path, line, detail });
+    const declaration = declarationName(node);
+    findings.push({ rule: rule + ' ' + label, path, line, detail, declaration });
   }
 
   /** A word used as a domain value is distinct from a TypeScript keyword. */
@@ -76,6 +78,7 @@ function inspect(path, source, checker, web, findings)
 function scan(files)
 {
   const findings = [];
+  const declarations = new Map();
   const backend = [];
   const web = [];
   for (const path of files.keys())
@@ -100,10 +103,11 @@ function scan(files)
       const source = program.getSourceFile(name);
       if (!source)
         throw new Error('Missing TypeScript source ' + name);
+      recordDeclarations(source, name, declarations);
       inspect(name, source, checker, names === web, findings);
     }
   }
-  return { findings, files: backend.length + web.length };
+  return { findings, declarations, files: backend.length + web.length };
 }
 
 /** An unchanged file can move once. An existing path cannot give its findings to a copy. */
@@ -153,8 +157,12 @@ function compare(current, proposed)
     return [];
   const prior = scan(saved);
   const moves = movedSources(saved, proposed);
+  const declarations = transferredDeclarations(prior.declarations, current.declarations);
   for (const finding of prior.findings)
-    finding.path = moves.get(finding.path) ?? finding.path;
+  {
+    const target = declarations.get(finding.path)?.get(finding.declaration);
+    finding.path = moves.get(finding.path) ?? target ?? finding.path;
+  }
   return regressions(prior.findings, current.findings);
 }
 

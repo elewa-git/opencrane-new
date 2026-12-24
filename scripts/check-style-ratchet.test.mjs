@@ -204,6 +204,40 @@ test('follows one file move with added JSDoc', allowMove);
 test('cannot use one old file to approve two inferred returns', refuseCopiedMove);
 test('rejects a changed implementation in a moved fixture', rejectChangedMove);
 
+const eventFields = 'libs/events/main/src/data.ts';
+const discovery = 'libs/events/tools/catalogue/src/discovery.ts';
+const retained = 'export const retained = 1;';
+const review = "export function review(value: string) { return value === 'checked'; }";
+
+function allowVerbatimSplit()
+{
+  write(eventFields, [retained, review, source].join('\n'));
+  const base = commitBase(repository);
+  write(eventFields, retained);
+  write(discovery, ['/** Check discovery. */', review, source].join('\n'));
+  const result = check(base);
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refuseAlteredSplit()
+{
+  const current = "export function current() { return readValue('value'); }";
+  const typed = 'declare function readValue(value: string): string;';
+  write(eventFields, [typed, current, review, source].join('\n'));
+  const base = commitBase(repository);
+  write(eventFields, source);
+  const untyped = 'const readValue = JSON.parse;';
+  write(discovery, [untyped, current, review.replace('checked', 'saved'), source].join('\n'));
+  const result = check(base);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(discovery + ':2 inferred any');
+  expect(result.stderr).toContain(discovery + ':3 literal comparison');
+  expect(result.stderr).toContain(discovery + ':4 inferred any');
+}
+
+test('follows findings when one library splits verbatim declarations', allowVerbatimSplit);
+test('refuses copies, changed literals and new inference after a split', refuseAlteredSplit);
+
 function rejectTemplateValues()
 {
   const base = commitBase(repository);
