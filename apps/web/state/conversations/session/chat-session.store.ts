@@ -40,7 +40,8 @@ const noActiveTurn = '';
 
 /** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()
-export class ChatSessionStore implements OnDestroy {
+export class ChatSessionStore implements OnDestroy
+{
   private readonly socket = inject(WebSocketService);
   private readonly selectedValue = signal('');
   /** Identify the current conversation or leave it empty for a new draft. */
@@ -181,7 +182,8 @@ export class ChatSessionStore implements OnDestroy {
     this.reloadReadRow.bind(this), this.clearDenied.bind(this));
   private readonly subscription = this.socket.received.subscribe(
     this.history.receive.bind(this.history));
-  private readonly accessLossSubscription = this.socket.accessLost.subscribe(this.clearDenied.bind(this));
+  private readonly accessLossSubscription = this.socket.accessLost.subscribe(
+    this.clearDenied.bind(this));
   private readonly connectionCloseSubscription = this.socket.connectionClosed.subscribe(
     this.history.socketClosed.bind(this.history));
 
@@ -199,8 +201,10 @@ export class ChatSessionStore implements OnDestroy {
   }
 
   /** Load identity before session history and ignore replies from an older workspace request. */
-  async load(): Promise<void> {
-    if (this.denied()) return;
+  async load(): Promise<void>
+  {
+    if (this.denied())
+      return;
     const revision = this.revision;
     const attempt = ++this.loadAttempt;
     this.errorValue.set('');
@@ -209,10 +213,12 @@ export class ChatSessionStore implements OnDestroy {
     this.sessions.beginRead();
     try {
       const identity = await readChatIdentity();
-      if (!this.isCurrentLoad(revision, attempt)) return;
+      if (!this.isCurrentLoad(revision, attempt))
+        return;
       this.assignment.applyIdentity(identity);
       await this.list(revision, attempt);
-      if (!this.isCurrentLoad(revision, attempt)) return;
+      if (!this.isCurrentLoad(revision, attempt))
+        return;
       this.sessions.finishRead();
       const params = new URL(location.href).searchParams;
       const id = params.get('conversation');
@@ -221,25 +227,34 @@ export class ChatSessionStore implements OnDestroy {
         await this.resumeRequested(id, revision, attempt);
       else if (params.get('new') !== startNewSession && first)
         await this.select(first.conversationId);
-      if (attempt === this.loadAttempt && !this.selected()) this.assignment.watch();
+      if (attempt === this.loadAttempt && !this.selected())
+        this.assignment.watch();
     } catch (error) {
-      if (!this.isCurrentLoad(revision, attempt)) return;
+      if (!this.isCurrentLoad(revision, attempt))
+        return;
       this.fail(chatError.parse(error));
       this.sessions.failedRead(this.denied(), this.selected());
     } finally {
       // A session switch takes over the transcript. Only a newer load takes over the rail.
-      if (attempt === this.loadAttempt) this.sessions.finishRead();
-      if (this.isCurrentLoad(revision, attempt)) this.loadingValue.set(false);
+      if (attempt === this.loadAttempt)
+        this.sessions.finishRead();
+      if (this.isCurrentLoad(revision, attempt))
+        this.loadingValue.set(false);
     }
   }
+
   /** Reject late identity or saved session replies from an earlier visit or load. */
-  private isCurrentLoad(revision: number, attempt: number): boolean {
+  private isCurrentLoad(revision: number, attempt: number): boolean
+  {
     return revision === this.revision && attempt === this.loadAttempt;
   }
+
   /** Open a saved link only after checking the latest list and the member’s access. */
-  private async resumeRequested(id: string, revision: number, attempt: number): Promise<void> {
+  private async resumeRequested(id: string, revision: number, attempt: number): Promise<void>
+  {
     const requested = await resumeAgentSession(id, this.conversations());
-    if (!this.isCurrentLoad(revision, attempt)) return;
+    if (!this.isCurrentLoad(revision, attempt))
+      return;
     if (requested.kind === SessionLookup.Denied) {
       this.clearDenied();
       return;
@@ -260,6 +275,7 @@ export class ChatSessionStore implements OnDestroy {
     this.sessions.includeLinked(requested.row);
     await this.select(id);
   }
+
   /** Keep an outstanding send and its files in the session where they were created. */
   private canSwitchSession(): boolean
   {
@@ -273,17 +289,20 @@ export class ChatSessionStore implements OnDestroy {
    * Carry each conversation’s unsent text and upload receipts across a switch, clearing the
    * previous stop and reconnect state.
    */
-  private switchDraft(id: string): void {
+  private switchDraft(id: string): void
+  {
     this.sessions.clearLink();
     this.history.switchSession();
     this.uploadBatch.open(this.selected(), id);
     this.drafts.open(this.selected(), id);
   }
+
   /**
    * Open a saved conversation only after queued work and uploads have finished in the current
    * one.
    */
-  async select(id: string): Promise<void> {
+  async select(id: string): Promise<void>
+  {
     if (!this.canSwitchSession())
       return;
     const revision = ++this.revision;
@@ -298,37 +317,52 @@ export class ChatSessionStore implements OnDestroy {
       ? sessionDefaults(conversation.assistantKind)
       : sessionDefaults(undefined);
     this.executionModeValue.set(configuration.executionMode);
-    this.errorValue.set(''); this.loadingValue.set(true); this.progress.resetComputer();
+    this.errorValue.set('');
+    this.loadingValue.set(true);
+    this.progress.resetComputer();
     history.replaceState({}, '', workspaceLink(id));
     try {
       await this.catchUp(id, revision);
-      if (revision === this.revision) this.socket.connect();
+      if (revision === this.revision)
+        this.socket.connect();
     } catch (error) {
       if (revision === this.revision)
         this.fail(chatError.parse(error));
+    } finally {
+      if (revision === this.revision)
+        this.loadingValue.set(false);
     }
-    finally { if (revision === this.revision) this.loadingValue.set(false); }
   }
+
   /** Let the next turn start without earlier context when no message is pending. */
-  chooseMemoryFree(): void {
-    if (this.busy() || this.queued()) return;
+  chooseMemoryFree(): void
+  {
+    if (this.busy() || this.queued())
+      return;
     this.executionModeValue.set(SessionExecutionMode.memory_free);
     this.progress.announce(
       'Memory-free selected. This turn has no earlier context and writes to the shared disk.');
   }
+
   /** Keep the existing execution mode until the current send has finished. */
-  choosePrivate(): void {
-    if (this.busy() || this.queued()) return;
+  choosePrivate(): void
+  {
+    if (this.busy() || this.queued())
+      return;
     this.executionModeValue.set(SessionExecutionMode.restricted);
   }
+
   /** Start an empty personal draft without moving pending work out of its original chat. */
-  newSession(): void {
+  newSession(): void
+  {
     if (!this.canSwitchSession())
       return;
     ++this.revision;
     this.switchDraft('');
     this.assignment.openDraft();
-    this.selectedValue.set(''); this.transcript.replace([]); this.errorValue.set('');
+    this.selectedValue.set('');
+    this.transcript.replace([]);
+    this.errorValue.set('');
     this.readMarker.clear();
     this.history.resetPosition();
     this.progress.resetComputer();
@@ -336,40 +370,52 @@ export class ChatSessionStore implements OnDestroy {
     this.executionModeValue.set(SessionExecutionMode.restricted);
     history.replaceState({}, '', workspaceLink());
   }
+
   /** Keep the original text and file references together so a retry sends the same request. */
-  async send(text: string): Promise<boolean> {
-    if (!this.canSend(text)) return false;
+  async send(text: string): Promise<boolean>
+  {
+    if (!this.canSend(text))
+      return false;
     this.progress.clearReconnect();
     const memoryFree = this.teamSession() && this.executionMode() === SessionExecutionMode.memory_free;
     this.delivery.prepare(text, memoryFree);
-    this.busyValue.set(true); this.errorValue.set('');
+    this.busyValue.set(true);
+    this.errorValue.set('');
     const revision = this.revision;
     try {
       await this.delivery.deliver(revision);
-      if (revision !== this.revision) return false;
+      if (revision !== this.revision)
+        return false;
       this.delivery.clear();
       this.uploadBatch.sent();
       this.executionModeValue.set(SessionExecutionMode.restricted);
       return true;
     } catch (error) {
-      if (revision === this.revision) await this.sendFailed(chatError.parse(error));
+      if (revision === this.revision)
+        await this.sendFailed(chatError.parse(error));
       return false;
+    } finally {
+      if (revision === this.revision)
+        this.busyValue.set(false);
     }
-    finally { if (revision === this.revision) this.busyValue.set(false); }
   }
+
   /** Release a refused command so the member can correct the draft without replaying it. */
-  private async sendFailed(error: Error): Promise<void> {
+  private async sendFailed(error: Error): Promise<void>
+  {
     this.delivery.failed(error);
     const reasons = chatMessageRefusalSchema.shape.reason.enum;
     if (error instanceof MessageRefused && error.reason === reasons.personal_plan_refused)
       return this.assignment.planRefused();
     this.fail(error);
   }
+
   /**
    * Allow a file-only message once its uploads are ready and the selected assistant can accept
    * work.
    */
-  canSend(text: string): boolean {
+  canSend(text: string): boolean
+  {
     const hasContent = Boolean(text.trim() || this.uploadBatch.readyIds().length);
     return Boolean(hasContent && !this.setupIssue() && !this.assignment.paymentIssue()
       && !this.busy() && !this.active() && !this.uploadWaitReason()
@@ -377,53 +423,80 @@ export class ChatSessionStore implements OnDestroy {
       && this.selectedAssistantId()
       && !hasSavedClose(this.selectedConversation(), this.rows()));
   }
+
   /** Discard protected data when another request reports that access changed. */
-  clearAfterAccessChange(): void { this.clearDenied(); }
+  clearAfterAccessChange(): void
+  {
+    this.clearDenied();
+  }
+
   /** Refresh the active chat without changing the selection after a late reply. */
-  async refresh(): Promise<boolean> {
-    if (this.denied() || !this.selected()) return false;
+  async refresh(): Promise<boolean>
+  {
+    if (this.denied() || !this.selected())
+      return false;
     const revision = this.revision;
     this.errorValue.set('');
     try {
       await this.catchUp(this.selected(), revision);
-      if (revision === this.revision && !this.connected()) this.socket.connect();
+      if (revision === this.revision && !this.connected())
+        this.socket.connect();
       return revision === this.revision;
     } catch (error) {
-      if (revision === this.revision) this.fail(chatError.parse(error));
+      if (revision === this.revision)
+        this.fail(chatError.parse(error));
       return false;
     }
   }
+
   /** Retry the selected history or load the conversation list for a new draft. */
-  async retryRead(): Promise<void> {
-    if (this.selected()) await this.refresh();
-    else await this.load();
+  async retryRead(): Promise<void>
+  {
+    if (this.selected())
+      await this.refresh();
+    else
+      await this.load();
   }
+
   /** Keep the scroll position when the current page has an older part to load. */
   loadOlder(): Promise<boolean>
   {
     return this.history.loadOlder();
   }
+
   /** Let the read marker advance only after the browser has shown the newest messages. */
-  async markRendered(nearNewest: boolean): Promise<void> {
+  async markRendered(nearNewest: boolean): Promise<void>
+  {
     await this.readMarker.rendered(this.rows(), this.caughtUp(),
       pageIsVisible(), nearNewest);
   }
+
   /** Reconnect only while the member still has access. */
-  reconnect(): void { if (!this.denied()) this.socket.connect(); }
+  reconnect(): void
+  {
+    if (!this.denied())
+    this.socket.connect();
+  }
+
   /** Look up the payer of the selected assistant session for the group name. */
-  selectedPayingGroupId(): string {
+  selectedPayingGroupId(): string
+  {
     return selectedSessionPayingGroupId(this.conversations(), this.selected());
   }
+
   /** Clear the private reply before asking the assistant to stop. */
-  async stop(): Promise<void> {
+  async stop(): Promise<void>
+  {
     this.privateState.clear();
     await this.stopState.stop();
   }
+
   /**
    * Drop private drafts, close the live feed and invalidate outstanding reads when the session
    * ends.
    */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.assignment.destroy();
     this.privateState.destroy();
     this.drafts.clear();
@@ -444,12 +517,14 @@ export class ChatSessionStore implements OnDestroy {
   }
 
   /** Distinguish a missing Stop confirmation from a saved ending for this turn. */
-  stopNotConfirmedFor(turnId = this.active()?.id ?? noActiveTurn): boolean {
+  stopNotConfirmedFor(turnId = this.active()?.id ?? noActiveTurn): boolean
+  {
     return this.stopState.notConfirmedFor(turnId);
   }
 
   /** Keep stop recovery tied to the selected chat and its current revision. */
-  private stopScreen(): StopScreen {
+  private stopScreen(): StopScreen
+  {
     return {
       active: this.active, busy: this.busyValue, error: this.errorValue,
       selected: this.selected.bind(this), revision: this.currentRevision.bind(this),
@@ -457,34 +532,48 @@ export class ChatSessionStore implements OnDestroy {
       recorded: savedChatChange, fail: this.fail.bind(this),
     };
   }
+
   /** Identify the open session even if the member leaves and returns to the same chat. */
-  currentRevision(): number { return this.revision; }
+  currentRevision(): number
+  {
+    return this.revision;
+  }
 
   /** Refresh the member’s conversations only while the original visit remains active. */
-  private async list(revision = this.revision, attempt?: number): Promise<void> {
+  private async list(revision = this.revision, attempt?: number): Promise<void>
+  {
     const previous = this.selectedConversation();
     const value = await requestChat('/api/conversations', chatListSchema);
-    if (revision !== this.revision || this.denied()) return;
-    if (attempt !== undefined && attempt !== this.loadAttempt) return;
+    if (revision !== this.revision || this.denied())
+      return;
+    if (attempt !== undefined && attempt !== this.loadAttempt)
+      return;
     this.sessions.acceptPage(value.rows, Boolean(value.nextCursor));
     const current = this.selectedConversation();
     if (previous?.joinEventId && current?.joinEventId
-      && previous.joinEventId !== current.joinEventId) this.history.resetForNewJoin();
+      && previous.joinEventId !== current.joinEventId)
+      this.history.resetForNewJoin();
     this.readMarker.setRow(current);
   }
+
   /** Require a visible page and a current transcript before marking a message read. */
-  private readAllowed(): boolean {
+  private readAllowed(): boolean
+  {
     return !this.denied() && this.caughtUp() && pageIsVisible()
       && Boolean(this.selected());
   }
+
   /** Refresh the transcript after a new join before returning its read position. */
-  private async reloadReadRow(): Promise<ChatConversation | undefined> {
+  private async reloadReadRow(): Promise<ChatConversation | undefined>
+  {
     const previousJoin = this.selectedConversation()?.joinEventId;
     await this.list();
     const currentJoin = this.selectedConversation()?.joinEventId;
-    if (previousJoin && currentJoin && previousJoin !== currentJoin) await this.refresh();
+    if (previousJoin && currentJoin && previousJoin !== currentJoin)
+      await this.refresh();
     return this.selectedConversation();
   }
+
   /** Keep the new conversation and the location bar in step after the checked list includes it. */
   private openCreated(conversationId: string): void
   {
@@ -499,26 +588,35 @@ export class ChatSessionStore implements OnDestroy {
   }
 
   /** Retry only a file that still belongs to the current draft. */
-  retryUpload(key: string): Promise<void> {
+  retryUpload(key: string): Promise<void>
+  {
     return this.uploadBatch.retryKey(key, this.queued());
   }
+
   /** Let Stop request the current history after both parts of the session exist. */
   private catchUp(id: string, revision: number): Promise<void>
   {
     return this.history.catchUp(id, revision);
   }
+
   /** Keep the original command id available while a message awaits confirmation. */
-  queuedReference(): string {
+  queuedReference(): string
+  {
     return this.delivery.queuedReference();
   }
+
   /** Clear protected chat details on access loss and keep recoverable drafts otherwise. */
-  private fail(error: Error): void {
+  private fail(error: Error): void
+  {
     if (isChatAccessFailure(error)) {
       this.clearDenied();
-    } else this.errorValue.set(chatFailureMessage(error, this.delivery.hasPending()));
+    } else
+      this.errorValue.set(chatFailureMessage(error, this.delivery.hasPending()));
   }
+
   /** Remove private chat data and invalidate late replies as soon as access is denied. */
-  private clearDenied(): void {
+  private clearDenied(): void
+  {
     ++this.revision;
     this.deniedValue.set(true);
     this.drafts.clear();
