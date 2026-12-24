@@ -6,6 +6,11 @@ import {
 } from '@opencrane/events-tools-credentials/startup';
 import { CredentialMode } from '@opencrane/events-tools-credentials/values';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
+import {
+  ToolAccountMode,
+  ToolMode,
+  toolModeSchema,
+} from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
 import { mcpConfigurationObservationSchema } from '@opencrane/events';
@@ -214,14 +219,17 @@ function applyReview(next: ToolPolicy, state: ToolPolicy, event: EventEnvelope):
     reviewRevision: next.sequence, published: sameAccount && keepsPublication(state, tools) };
 }
 
+/** Replay an incomplete review without enabling any of its tools. */
 function blockedLegacyReview(state: ToolPolicy, review: Review, now: number) {
-  function blockIncompleteChoice(choice: Review['tools'][number]) {
+  /** Treat earlier automatic choices without review evidence as blocked. */
+  function blockIncompleteChoice(choice: Review['tools'][number]): Review['tools'][number]
+  {
     function matchesName(tool: { name: string }) {
       return tool.name === choice.name;
     }
     const declaration = state.catalogue?.tools?.find(matchesName);
-    if (choice.mode === 'allow' && declaration?.costCents === 0 && !declaration.review) {
-      return { ...choice, mode: 'block' as const };
+    if (choice.mode === ToolMode.Allow && declaration?.costCents === 0 && !declaration.review) {
+      return { ...choice, mode: ToolMode.Block };
     }
     return choice;
   }
@@ -270,17 +278,19 @@ function applyCapture(next: ToolPolicy, previous: Catalogue | null, catalogue: C
     startupReviewRequired: catalogue.hostedRun ? false : next.startupReviewRequired };
 }
 
+/** Suggest a mode for review and keep the discovered tool blocked. */
 function discoveredTool(tool: NonNullable<Catalogue['tools']>[number]): ToolPolicy['tools'][number] {
   const readOnly = tool.readOnly === true && tool.destructive !== true;
-  const suggestion = readOnly ? 'allow' : 'ask';
+  const suggestion = readOnly ? ToolMode.Allow : ToolMode.Ask;
   const result: ToolPolicy['tools'][number] = { name: tool.name, revision: tool.revision,
-    reviewed: false, readOnly, mode: 'block', suggestion };
+    reviewed: false, readOnly, mode: ToolMode.Block, suggestion };
   if (tool.costCents === 0) {
     result.costCents = 0;
   }
   return result;
 }
 
+/** Apply a saved mode only to the matching reviewed tool revision. */
 function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy['tools'] {
   if (data['connectionId'] !== state.connectionId) {
     return state.tools;
@@ -292,9 +302,9 @@ function applyMode(state: ToolPolicy, data: Record<string, unknown>): ToolPolicy
   if (!selected?.reviewed || selected.revision !== data['toolRevision']) {
     return state.tools;
   }
-  const mode = z.enum(['allow', 'ask', 'block']).parse(data['mode']);
+  const mode = toolModeSchema.parse(data['mode']);
   const declaration = state.catalogue?.tools?.find(matchesName);
-  if (mode !== 'block' && (selected.costCents !== 0 ||
+  if (mode !== ToolMode.Block && (selected.costCents !== 0 ||
       !declaration?.review)) {
     return state.tools;
   }
@@ -325,8 +335,9 @@ function applyCheck(state: ToolPolicy, data: Record<string, unknown>, sequence: 
     expiresAt: String(data['expiresAt']) };
 }
 
+/** Clear a tool’s reviewed status when the review no longer applies. */
 function blockTool(tool: ToolPolicy['tools'][number]): ToolPolicy['tools'][number] {
-  return { ...tool, reviewed: false, mode: 'block' };
+  return { ...tool, reviewed: false, mode: ToolMode.Block };
 }
 
 function applyChange(next: ToolPolicy, state: ToolPolicy, data: Record<string, unknown>) {
@@ -419,8 +430,13 @@ export function reviewedToolChoices(state: ToolPolicy,
   return tools;
 }
 
+/** Retain publication only if every saved choice is at least as restrictive. */
 function keepsPublication(state: ToolPolicy, tools: ToolPolicy['tools']): boolean {
-  const restrictions = { allow: 0, ask: 1, block: 2 };
+  const restrictions = {
+    [ToolMode.Allow]: 0,
+    [ToolMode.Ask]: 1,
+    [ToolMode.Block]: 2,
+  };
   for (const tool of tools) {
     function matchesName(previous: ToolPolicy['tools'][number]) {
       return previous.name === tool.name;
@@ -443,13 +459,20 @@ function matchesReview(state: ToolPolicy, review: Review, now: number): boolean 
     review.policyRevision === state.policyRevision && review.tools.length === state.tools.length;
 }
 
+/** Check whether the chosen account matches the discovered connection. */
 function matchesAccountReview(state: ToolPolicy, review: Review): boolean {
-  if (review.accountMode === 'company') return state.accountMode === 'company';
-  if (state.accountMode !== 'none' && state.accountMode !== 'personal') return false;
-  if (review.accountMode === 'none') return review.identityTool === undefined;
+  if (review.accountMode === ToolAccountMode.Company) {
+    return state.accountMode === ToolAccountMode.Company;
+  }
+  if (state.accountMode !== ToolAccountMode.None && state.accountMode !== ToolAccountMode.Personal) {
+    return false;
+  }
+  if (review.accountMode === ToolAccountMode.None) {
+    return review.identityTool === undefined;
+  }
   if (!review.identityTool) {
     // Keep existing installations readable; only newly marked servers require an identity tool.
-    return state.accountMode === 'personal' && state.identityTool === undefined;
+    return state.accountMode === ToolAccountMode.Personal && state.identityTool === undefined;
   }
   function isIdentityTool(tool: ToolPolicy['tools'][number]) {
     return tool.name === review.identityTool && tool.readOnly && tool.costCents === 0;
@@ -457,15 +480,16 @@ function matchesAccountReview(state: ToolPolicy, review: Review): boolean {
   return state.tools.some(isIdentityTool);
 }
 
+/** Require a matching revision, digest and evidence before a review can permit calls. */
 function matchesChoice(tool: ToolPolicy['tools'][number],
   declaration: NonNullable<Catalogue['tools']>[number], choice: Review['tools'][number]): boolean {
   if (choice.revision !== tool.revision || choice.reviewDigest !== toolReviewDigest(declaration)) {
     return false;
   }
-  if (choice.mode !== 'block' && declaration.costCents !== 0) {
+  if (choice.mode !== ToolMode.Block && declaration.costCents !== 0) {
     return false;
   }
-  if (choice.mode !== 'block' && !declaration.review) {
+  if (choice.mode !== ToolMode.Block && !declaration.review) {
     return false;
   }
   return true;
