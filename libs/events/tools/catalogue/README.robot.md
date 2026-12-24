@@ -12,6 +12,11 @@ When a price is present, only zero cents is accepted.
 
 ## Review and publication
 
+Use `@opencrane/events-tools-catalogue/modes` for `ToolAccountMode`, `ToolMode`
+and their validators, `accountModeSchema` and `toolModeSchema`. Account choices
+are `none`, `personal` and `company`. Discovery can omit the account choice.
+A review must state it.
+
 Use `@opencrane/events-tools-catalogue/review` for the accepted review, rejection
 and mode change schemas. A review lists at most 1,000 tools. The mode is
 `allow`, `ask` or `block`. A mode change can omit the connection and tool revision

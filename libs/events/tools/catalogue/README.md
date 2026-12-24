@@ -28,7 +28,7 @@ flowchart LR
 - Check the identifiers, counts, tool definitions and rejection codes.
 - Bind a hosted run to one container and one workload generation.
 - Check the dates supplied with an inspection.
-- Record the account and access mode chosen for each tool.
+- Define the [account and access modes](src/modes.ts) used during review and replay.
 - Check the review revision and settings digest attached to a publication request.
 
 ## Processes it handles

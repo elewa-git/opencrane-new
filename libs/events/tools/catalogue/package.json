@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/discovery.ts",
+    "./modes": "./src/modes.ts",
     "./review": "./src/review.ts",
     "./publication": "./src/publication.ts"
   },

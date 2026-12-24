@@ -1,4 +1,4 @@
-# Discovery schemas
+# Tool catalogue schemas
 
 Browser settings and event readers check the same discovered tools.
 
@@ -9,6 +9,7 @@ Check the tool list, dates, review and publication without connecting to a serve
 ## Main files
 
 [Discovery](discovery.ts) checks the reported tools and the inspection window.
+[Modes](modes.ts) defines the account choices and when a tool needs approval.
 [Review](review.ts) checks the account and access mode recorded for a tool.
 [Publication](publication.ts) checks the command to publish or withdraw a tool server.
 
