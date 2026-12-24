@@ -1,5 +1,21 @@
 # Recall references and proofs
 
+## Initial access and preview
+
+Import `initialMemoryAccess` from `@opencrane/memory-recall/initial-access`.
+Confirm saved membership before using OpenFGA, the permission service. Check
+that membership events have been applied. Reuse permission results only within
+this load. At confirmation check membership positions first. A change to the
+Memory catalogue needs a verified renewal. Keep the original deadline.
+
+Import `turnMemoryPreview` from `@opencrane/memory-recall/preview`. Read the
+chat creation event and check the requester, posting rights, running turn and
+computer generation. The local tool request describes the permission to check.
+It makes no network call to a tool. Select permitted preferences and pinned
+facts from one projection generation. Read supporting history before the final
+access checks. Limit the preview to 32 references and 16 KiB. Recheck keys
+after the last asynchronous access check.
+
 ## Page preparation
 
 Call `recallReferences` from `@opencrane/memory-recall` with the same scope,

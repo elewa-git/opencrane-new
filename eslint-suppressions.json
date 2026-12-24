@@ -356,7 +356,7 @@
       "count": 1
     }
   },
-  "apps/server/src/memory/turn-preview.ts": {
+  "libs/memory/recall/src/initial/preview.ts": {
     "max-params": {
       "count": 1
     }

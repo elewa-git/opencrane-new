@@ -20,6 +20,8 @@ flowchart LR
   agent["Assistant"] --> gateway["Agent Gateway"]
   gateway -->|Recall| server["Server"]
   server -->|selected facts and turn| recall["Memory Recall"]
+  recall -->|checks membership| people["People"]
+  recall -->|checks access| rights["Permission"]
   recall -->|checks the turn| chat["Conversations"]
   recall -->|records returned revisions| store["Event Store"]
   recall -->|checks page position| history["Memory history"]
@@ -30,6 +32,8 @@ flowchart LR
 
 ## What it is responsible for
 
+- Check current membership and the running computer before preparing the
+  initial facts for a private turn.
 - Follow the links from each fact to the earlier facts it used. Read their
   identifiers and status without copying the text of those earlier facts.
 - Refuse a page if a write or a rebuild changed it during the checks.

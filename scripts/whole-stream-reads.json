@@ -51,7 +51,7 @@
     "libs/memory/changes/src/maintenance/binding.ts": 1,
     "libs/memory/recall/src/recall-delivery.ts": 1,
     "apps/server/src/memory/routes.ts": 1,
-    "apps/server/src/memory/turn-preview.ts": 1,
+    "libs/memory/recall/src/initial/preview.ts": 1,
     "apps/server/src/models/access-changes.ts": 6,
     "libs/agents/personal/onboarding/src/welcome/welcome.ts": 1,
     "apps/server/src/routine-access-pause.ts": 1,

@@ -32,6 +32,7 @@ type Candidate = { scope: Scope; saved: z.infer<typeof candidateSchema>;
 type PreviewRecord = { scopeId: string; memoryId: string; revision: number;
   kind: 'fact' | 'preference'; text: string };
 
+/** Read the creation event to establish who started the private chat. */
 async function recordedSession(options: MemoryOptions, conversationId: string) {
   const subject = `conversation-${conversationId}`;
   const deadline = performance.now() + 10_000;
@@ -49,6 +50,7 @@ async function recordedSession(options: MemoryOptions, conversationId: string) {
   throw new MemoryRefused();
 }
 
+/** Match the requester and the open turn to the current computer generation. */
 async function recordedTurn(options: MemoryOptions, requester: string, params: Params, permissions?: Permissions) {
   const session = await recordedSession(options, params.conversationId);
   if (session.createdBy !== requester) {
@@ -65,6 +67,7 @@ async function recordedTurn(options: MemoryOptions, requester: string, params: P
   const assistantEvent = await creationEvent(options.store, options.silo,
     `assistant-${session.assistantId}`, 'assistant.created');
   const assistant = assistantSchema.parse(assistantEvent.data);
+  /** Select the requested turn and the latest computer status from the summary. */
   function take(summary: import('@opencrane/auth').ComputerSummary) {
     return { turn: summary.turns.get(params.turnId), lifecycle: summary.lifecycle };
   }
@@ -86,6 +89,7 @@ async function recordedTurn(options: MemoryOptions, requester: string, params: P
   return { claims, assistant };
 }
 
+/** Use the same permission checks as a tool request without calling the tool. */
 function requestFor(claims: Claims, scope?: Scope) {
   const metadata = { threadId: claims.thread, callId: 'initial-preview',
     'io.modelcontextprotocol/protocolVersion': '2026-07-28',
@@ -103,6 +107,7 @@ function requestFor(claims: Claims, scope?: Scope) {
   return parseMemoryRequest(raw, headers);
 }
 
+/** Omit a scope with a refused grant without disclosing its contents. */
 async function allowedScope(options: MemoryOptions, claims: Claims, scope: Scope, permissions?: Permissions) {
   try {
     return await memoryRights(options.store, options.binding, claims, requestFor(claims, scope),
@@ -116,6 +121,7 @@ async function allowedScope(options: MemoryOptions, claims: Claims, scope: Scope
   }
 }
 
+/** Read a bounded set of unexpired preferences or pinned facts in a stable order. */
 async function candidates(options: MemoryOptions, scope: Scope, preference: boolean,
   state: Awaited<ReturnType<typeof memorySnapshot>>, asOf: string,
   references: ReturnType<typeof memoryReferences>) {
@@ -142,6 +148,7 @@ async function candidates(options: MemoryOptions, scope: Scope, preference: bool
   return records;
 }
 
+/** Check supporting facts before opening a candidate’s private text. */
 function recordFor(options: MemoryOptions, candidate: Candidate): PreviewRecord | undefined {
   if (!options.keyDirectory) {
     throw new Error('Memory keys unavailable');
@@ -170,6 +177,7 @@ function recordFor(options: MemoryOptions, candidate: Candidate): PreviewRecord 
     kind: saved.kind, text };
 }
 
+/** Limit the initial block and confirm access before returning any text. */
 export async function turnMemoryPreview(options: MemoryOptions, requester: string, params: Params, permissions?: Permissions) {
   const { claims, assistant } = await recordedTurn(options, requester, params, permissions);
   const base = await memoryRights(options.store, options.binding, claims, requestFor(claims),
@@ -231,6 +239,7 @@ export async function turnMemoryPreview(options: MemoryOptions, requester: strin
     }
   }
   const block = renderBlock(claims, records);
+  /** Identify the revision used by the preview without copying its text. */
   function reference(record: PreviewRecord) {
     return { scopeId: record.scopeId, memoryId: record.memoryId, revision: record.revision };
   }
@@ -239,6 +248,7 @@ export async function turnMemoryPreview(options: MemoryOptions, requester: strin
     limits: previewLimits };
 }
 
+/** Keep all scopes on the same projection generation and check supporting history. */
 async function readCandidates(options: MemoryOptions, claims: Claims, scopes: Scope[], permissions?: Permissions) {
   const selected: { scope: Scope; state: Awaited<ReturnType<typeof memorySnapshot>>;
     rights: Awaited<ReturnType<typeof memoryRights>> }[] = [];
@@ -275,6 +285,7 @@ async function readCandidates(options: MemoryOptions, claims: Claims, scopes: Sc
   return { selected, eligible };
 }
 
+/** Use the computer input format when measuring the size of a preview. */
 function renderBlock(identity: Claims, records: PreviewRecord[]) {
   const value = { warning, identity, records };
   return JSON.stringify(value);

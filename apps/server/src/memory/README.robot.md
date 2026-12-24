@@ -115,6 +115,12 @@ The check uses `readChatStopRows`, outside any access deadline, and matches the 
 and turn. A late completion cannot hide the Stop. Repeated polls notify the original
 browser once and keep tracking until the computer confirms clearance.
 
+## Initial access
+
+Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#initial-access-and-preview)
+for initial permission checks and turn previews. Server supplies the current turn
+and deadline and checks that the computer can receive the input.
+
 ## Recall delivery checks
 
 Use [Memory Recall](../../../../libs/memory/recall/README.robot.md#recording-delivery)

@@ -14,7 +14,7 @@ import { detailFact, listFacts, memorySnapshot, readInput, readParams,
   scopeInput, limits, MemoryConflict } from '@opencrane/memory-history';
 
 import { maintenanceDetail, maintenanceStatus } from '@opencrane/memory-changes/maintenance';
-import { previewParams, turnMemoryPreview } from './turn-preview.ts';
+import { previewParams, turnMemoryPreview } from '@opencrane/memory-recall/preview';
 
 export function registerMemoryReads(app: FastifyInstance, config: AuthConfig,
   options?: MemoryOptions) {

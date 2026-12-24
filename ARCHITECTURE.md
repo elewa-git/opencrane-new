@@ -124,6 +124,8 @@ flowchart LR
   server -->|scope and requester| memory["Memory access"]
   server -->|page or fact| history["Memory history"]
   server -->|prepares an assistant reply| recall["Memory Recall"]
+  recall -->|checks initial rights| permission
+  recall -->|checks saved membership| people
   recall -->|checks the turn| conversations
   recall -->|records returned revisions| store
   recall -->|checks the page position| history

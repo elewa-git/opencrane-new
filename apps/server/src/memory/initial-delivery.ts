@@ -13,9 +13,9 @@ import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { creationEvent } from '@opencrane/conversations/private-session';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import { scopeFor, type MemoryOptions } from '@opencrane/memory';
-import { initialMemoryAccess, refuseInitialMemory } from './initial-access.ts';
+import { initialMemoryAccess, refuseInitialMemory } from '@opencrane/memory-recall/initial-access';
 import { memorySnapshot } from '@opencrane/memory-history';
-import { turnMemoryPreview } from './turn-preview.ts';
+import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { logInitialMemoryRefusal, measureMemoryOperation } from '@opencrane/memory/operations';
 
 const initialMemoryStepMs = 10_000;

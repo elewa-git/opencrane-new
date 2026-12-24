@@ -8,6 +8,7 @@ import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 type Permissions = NonNullable<Parameters<typeof memoryRights>[7]>;
 
+/** Confirm saved membership before making any request to the permission service. */
 async function savedMember(options: MemoryOptions, requester: string, deadline: number) {
   const membership = await currentMembership(options.store, options.silo, requester,
     undefined, deadline);
@@ -15,10 +16,12 @@ async function savedMember(options: MemoryOptions, requester: string, deadline: 
   return membership;
 }
 
+/** Share repeated permission checks only within the same initial load. */
 function cached<Arguments extends unknown[], Result>(
   read: (...args: Arguments) => Promise<Result>,
 ) {
   const results = new Map<string, Promise<Result>>();
+  /** Keep the in-flight check so simultaneous callers receive the same result. */
   function once(...args: Arguments) {
     const key = JSON.stringify(args);
     let result = results.get(key);
@@ -31,14 +34,17 @@ function cached<Arguments extends unknown[], Result>(
   return once;
 }
 
+/** Measure the first access check using the caller’s existing deadline. */
 export async function initialMemoryAccess(options: MemoryOptions, requester: string,
   deadline: number): Promise<Permissions> {
+  /** Use one membership check for the initial load and its later confirmations. */
   function read() {
     return readInitialMemoryAccess(options, requester, deadline);
   }
   return measureMemoryOperation('initial_permissions', read);
 }
 
+/** Check that saved membership and the permission service agree before loading facts. */
 async function readInitialMemoryAccess(options: MemoryOptions, requester: string,
   deadline: number): Promise<Permissions> {
   // Establish saved membership before any catalogue, permission or qualification read.
@@ -53,9 +59,11 @@ async function readInitialMemoryAccess(options: MemoryOptions, requester: string
   for (const row of membership.facts) {
     if (!await auth.applied(row.event.id)) throw new Error('Membership still being applied');
   }
+  /** Remember the additional streams that can affect this decision. */
   function include(...added: string[]) {
     for (const subject of added) subjects.add(subject);
   }
+  /** Recheck membership first so a removal takes priority over a failed service call. */
   async function confirm() {
     if (performance.now() >= deadline) throw new LoadedMemoryRefused();
     const positions = new Map<string, Promise<number>>();
@@ -97,6 +105,7 @@ async function readInitialMemoryAccess(options: MemoryOptions, requester: string
   return { check, actsFor, conversation, use, include, confirm };
 }
 
+/** Report a confirmed removal even when a separate check also failed. */
 export async function refuseInitialMemory(options: MemoryOptions, requester: string,
   deadline: number, error: unknown): Promise<never> {
   if (error instanceof MemberAccessRefused) throw error;

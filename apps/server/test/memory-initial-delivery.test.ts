@@ -3,7 +3,7 @@ import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { randomUUID } from 'node:crypto';
 import { initialMemoryInput } from '../../computer/test/server.ts';
-import { turnMemoryPreview } from '../src/memory/turn-preview.ts';
+import { turnMemoryPreview } from '@opencrane/memory-recall/preview';
 import { z } from 'zod';
 import { memoryContextRecordedEventSchema } from '@opencrane/events';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -17,7 +17,7 @@ import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@open
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { memoryAdmission } from '@opencrane/conversations/memory-admission';
-import { initialMemoryAccess } from '../src/memory/initial-access.ts';
+import { initialMemoryAccess } from '@opencrane/memory-recall/initial-access';
 import { prepareInitialMemory } from '../src/memory/initial-delivery.ts';
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import type { MemoryOptions } from '@opencrane/memory';
