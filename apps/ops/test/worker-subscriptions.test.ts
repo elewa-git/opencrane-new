@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 import { provisionDispatcher } from '@opencrane/handlers/dispatcher';
-import { fork, type ForkOptions } from 'node:child_process';
+import { fork, type ForkOptions, type Serializable } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -106,7 +106,7 @@ async function workerWaitsBeforeStartingReactions(scenario: string) {
   const runtimeStopped = Promise.withResolvers<void>();
   const scanReady = Promise.withResolvers<void>();
   let storageClosing = false;
-  function received(message: unknown) {
+  function received(message: Serializable) {
     if (message === 'watcher-ready') {
       watcherReady.resolve();
     }

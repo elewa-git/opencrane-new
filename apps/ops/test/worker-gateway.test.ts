@@ -1,4 +1,4 @@
-import { fork, type ChildProcess, type ForkOptions } from 'node:child_process';
+import { fork, type ChildProcess, type ForkOptions, type Serializable } from 'node:child_process';
 import { once } from 'node:events';
 import { generateKeyPairSync, randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -80,7 +80,7 @@ async function fixture(contentSetting?: string, pausePreparation = false,
   const exited = once(child, 'exit');
   const preparing = Promise.withResolvers<void>();
   const pullInboxes: string[] = [];
-  function message(value: unknown) {
+  function message(value: Serializable) {
     if (value === 'preparing') preparing.resolve();
     if (typeof value === 'object' && value !== null && 'pullInbox' in value &&
         typeof value.pullInbox === 'string') {

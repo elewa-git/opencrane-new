@@ -39,7 +39,7 @@ export async function reactionWorker(pauseHandlers = false) {
   const ordering: string[] = [];
   let boss: PgBoss;
   let ready = Promise.withResolvers<void>();
-  let running: Promise<unknown> | undefined;
+  let running: Promise<typeof import('../../src/worker.ts')> | undefined;
   let workerContent: ReturnType<typeof projections.connectProjectionDb>;
   let scan: (occurrence: Date) => Promise<void>;
   const previousExitCode = process.exitCode;
