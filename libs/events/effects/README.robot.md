@@ -15,6 +15,13 @@ The [registry](../main/src/registry.ts) associates these records with the effect
   `settle_timeout`, `computer_lost`, `unknown_tariff`, `missing_usage` or
   `transport_failure`. It supplies no final charge.
 
+## Choices used by review forms
+
+Import [the saved choices](src/effect-values.ts) from `@opencrane/events-effects/values`.
+`ObservationOutcome` distinguishes a successful attempt from an error. `EffectReason`
+describes why a charge is uncertain. `EffectEvidenceKind` distinguishes a provider
+receipt from evidence that the request never went out.
+
 ## Resolution
 
 `effect.resolved` requires the permit, reservation, person resolving the

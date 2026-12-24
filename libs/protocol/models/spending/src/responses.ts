@@ -2,8 +2,10 @@
 
 import { z } from 'zod';
 
+import { ObservationOutcome } from '@opencrane/events-effects/values';
+
 import { maximumReportRows } from './queries.ts';
-import { EffectState, ObservationOutcome } from './spending.types.ts';
+import { EffectState } from './spending.types.ts';
 
 const text = z.string();
 const reference = text.min(1);

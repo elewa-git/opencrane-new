@@ -21,12 +21,14 @@ flowchart LR
   models["libs/models/main<br/>budget replay"] -.-> effects
   audit["libs/projections/main<br/>audit view"] -.-> effects
   effects -.-> fields["libs/events/fields<br/>money and identifiers"]
+  review["Protocol spending<br/>public charge details"] -.-> choices["libs/events/effects/values<br/>outcomes and evidence"]
   effects -.-> usage["libs/events/models/usage<br/>token counts"]
 ```
 
 ## What it is responsible for
 
 - Check the permit, computer, destination and cost of a completed call.
+- Share the recorded outcomes with the [public review checks](../../protocol/models/effects/README.md).
 - Identify why a charge is still uncertain.
 - Check the evidence for a final charge or the release of reserved money.
 

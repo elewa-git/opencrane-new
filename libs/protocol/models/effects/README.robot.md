@@ -2,6 +2,8 @@
 
 ## Public checks
 
+Use the [recorded choices](../../../events/effects/README.robot.md#choices-used-by-review-forms)
+for observations, uncertainty reasons and evidence kinds.
 Import the validators directly from `@opencrane/protocol-models-effects`.
 Import `EffectDetail` and `EffectStatus` through `@opencrane/protocol-models-effects/types`.
 Use `effectListResponseSchema` for `GET /api/org/effects` and

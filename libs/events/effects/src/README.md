@@ -9,6 +9,7 @@ Check evidence from a gateway or a person before replay uses the cost.
 ## Main files
 
 [effects.ts](effects.ts) names and checks observed, uncertain and resolved calls.
+[effect-values.ts](effect-values.ts) names each result, reason and kind of evidence.
 [effects.types.ts](effects.types.ts) describes the checked gateway receipt.
 
 ## How it connects

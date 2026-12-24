@@ -114,9 +114,9 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/models/access`](../../libs/protocol/models/access/README.md) | `protocol-models-access` | `events-fields`, `events-grants`, `events-models-providers`, `protocol-record-receipts` |
 | [`libs/protocol/models/budgets`](../../libs/protocol/models/budgets/README.md) | `protocol-models-budgets` | `events-budgets`, `events-fields`, `events-people-membership`, `protocol-models-spending` |
 | [`libs/protocol/models/chat-default`](../../libs/protocol/models/chat-default/README.md) | `protocol-models-chat-default` | `events-fields`, `events-models-providers`, `protocol-models-providers` |
-| [`libs/protocol/models/effects`](../../libs/protocol/models/effects/README.md) | `protocol-models-effects` | `events-fields`, `protocol-models-spending` |
+| [`libs/protocol/models/effects`](../../libs/protocol/models/effects/README.md) | `protocol-models-effects` | `events-effects`, `events-fields`, `protocol-models-spending` |
 | [`libs/protocol/models/providers`](../../libs/protocol/models/providers/README.md) | `protocol-models-providers` | `events-models-providers`, `protocol-json`, `protocol-record-receipts` |
-| [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | None |
+| [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | `events-effects` |
 | [`libs/protocol/organisation/overview`](../../libs/protocol/organisation/overview/README.md) | `protocol-organisation-overview` | `events-people-membership` |
 | [`libs/protocol/people/groups`](../../libs/protocol/people/groups/README.md) | `protocol-people-groups` | `events-fields`, `events-people-membership`, `protocol-record-receipts` |
 | [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | `events-grants` |

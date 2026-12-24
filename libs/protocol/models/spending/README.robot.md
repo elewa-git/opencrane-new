@@ -36,7 +36,9 @@ and effect position.
 
 Use `@opencrane/protocol-models-spending/values` for the names used in Web forms
 and [budget checks](../../main/README.robot.md#account-links-and-spending).
-The module has no imports. It does not load the report validators.
+The module takes its browser choices from Zod enums over the
+[saved values](../../../events/effects/src/effect-values.ts). It does not
+load the report validators or the event registry.
 
 The separate [budget scope](../../../events/fields/README.robot.md#budget-scope)
 selects the organisation, a group or an assistant. A stop names

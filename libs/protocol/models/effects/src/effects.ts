@@ -5,8 +5,11 @@ import { z } from 'zod';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import {
-  EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,
-} from '@opencrane/protocol-models-spending/values';
+  EffectEvidenceKind,
+  EffectReason,
+  ObservationOutcome,
+} from '@opencrane/events-effects/values';
+import { EffectState } from '@opencrane/protocol-models-spending/values';
 
 const maximumEventIdLength = 200;
 const text = z.string();

@@ -1,5 +1,13 @@
 /** @file Share the budget and charge choices used by Web and the spending contracts. */
 
+import { z } from 'zod';
+
+import {
+  EffectEvidenceKind as RecordedEvidence,
+  EffectReason as RecordedReason,
+  ObservationOutcome as RecordedOutcome,
+} from '@opencrane/events-effects/values';
+
 /** Name the two possible replies to a budget stop lookup. */
 export const BudgetStopState = {
   /** This turn has no saved stop details. */
@@ -50,32 +58,15 @@ export const EffectState = {
   Released: 'released',
 } as const;
 
-/** Distinguish the two proofs an admin can supply for a disputed call. */
-export const EffectEvidenceKind = {
-  /** Show the exact cost reported by the provider. */
-  ProviderReceipt: 'provider_receipt',
-  /** Confirm that the call never reached the provider. */
-  DispatchRecord: 'dispatch_record',
-} as const;
+const evidence = z.enum(RecordedEvidence);
+const outcomes = z.enum(RecordedOutcome);
+const reasons = z.enum(RecordedReason);
 
-/** Record the result of an attempt separately from its final cost. */
-export const ObservationOutcome = {
-  /** The provider reported a successful call. */
-  Success: 'success',
-  /** Keep the cost observation even when the call failed. */
-  Error: 'error',
-} as const;
+/** Offer administrators only evidence kinds that a saved resolution can contain. */
+export const EffectEvidenceKind = evidence.enum;
 
-/** Explain why an unresolved call needs attention. */
-export const EffectReason = {
-  /** The expected final usage did not arrive in time. */
-  SettleTimeout: 'settle_timeout',
-  /** The computer disappeared before the cost was known. */
-  ComputerLost: 'computer_lost',
-  /** No price was available for this revision of the model. */
-  UnknownTariff: 'unknown_tariff',
-  /** The usage record was missing. */
-  MissingUsage: 'missing_usage',
-  /** The reply was lost during delivery. */
-  TransportFailure: 'transport_failure',
-} as const;
+/** Give the spending page the available results for one observed attempt. */
+export const ObservationOutcome = outcomes.enum;
+
+/** Name the reasons a charge can require review on the spending page. */
+export const EffectReason = reasons.enum;
