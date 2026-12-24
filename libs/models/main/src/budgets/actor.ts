@@ -1,10 +1,10 @@
 /** @file Serialise spending decisions against the confirmed budget of one silo. */
 import {
-  matchesObservation, observedPayload, reconcileCharge, redundantTimeout,
+  checkedReport, findReservation, matchesObservation, nextReportId, observedPayload, reconcileCharge,
+  resolvedCharge,
 } from './settlement/settlement-amount.ts';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { AppendBudgetChange } from '@opencrane/budgets-writer/types';
-import { sha256Hex } from '@opencrane/events/digest';
 import { BudgetWriter, withinBudgetDeadline, withinAdmissionDeadline, accessDeadline, knownAccessDeadline,
   type DispatchQueueDeadline } from '@opencrane/budgets-writer';
 import { prepareCeilingChange, readQueuedCeilingReceipt } from '@opencrane/budgets-ceilings';
@@ -15,12 +15,9 @@ import {
   envelope, history, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
-import {
-  effectResolvedDataSchema,
-  effectUncertainDataSchema,
-  effectObservedDataSchema,
-} from '@opencrane/events-effects';
+import { EffectEventType, effectObservedDataSchema } from '@opencrane/events-effects';
 import type { EffectObservedData, EffectUncertainData } from '@opencrane/events-effects/types';
+import { EffectReason, ObservationOutcome } from '@opencrane/events-effects/values';
 import { computerLost, containsLifecycleEvent } from '@opencrane/events-computers/lifecycle';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';
@@ -323,30 +320,29 @@ export class BudgetActor {
    * Verify the permit, model and price before counting usage. Handle a saved human resolution
    * separately.
    */
-  settle(event: EventEnvelope) {
-    return this.serial(async () => {
-      if (event.silo !== this.silo) throw new Error('Wrong effect');
-      if (event.type === 'effect.resolved') return this.settleResolution(event);
-      if (event.type !== 'effect.observed') throw new Error('Wrong effect');
-      const d = effectObservedDataSchema.parse(event.data);
-      const r = this.state.reservations.find(r => r.id === d.permitId);
-      if (!r || !matchesObservation(r, d) || !(await this.permitted(d.permitId, r.call.requestId))) {
-        await this.alert(d.permitId); return;
-      }
-      await this.settleCharge(r, d.costCents, false, d.usage);
-    });
+  settle(event: EventEnvelope)
+  {
+    const save = this.settleEffect.bind(this, event);
+    return this.serial(save);
   }
-  /** Match the recorded resolution to the person and reservation it names. */
-  private async settleResolution(event: EventEnvelope) {
-    const d = effectResolvedDataSchema.parse(event.data);
-    const r = this.state.reservations.find(r => r.id === d.reservationId && r.id === d.permitId);
-    if (!r || event.principal?.kind !== 'human' || event.principal.id !== d.resolvedBy) throw new Error('Invalid resolution');
-    /** Use dispatch records as evidence when releasing a disputed amount. */
-    function provesNoDispatch(evidence: typeof d.evidence[number]) {
-      return evidence.kind === 'dispatch_record';
+
+  /** Check a saved approval or provider receipt while this writer holds the reservation. */
+  private async settleEffect(event: EventEnvelope)
+  {
+    if (event.silo !== this.silo)
+      throw new Error('Wrong effect');
+    if (event.type === EffectEventType.Resolved) {
+      const charge = resolvedCharge(this.state, event);
+      return this.settleCharge(charge.reservation, charge.cents, charge.released);
     }
-    const released = d.outcome === 'released' && d.evidence.every(provesNoDispatch);
-    await this.settleCharge(r, d.settledCents, released);
+    if (event.type !== EffectEventType.Observed)
+      throw new Error('Wrong effect');
+    const receipt = effectObservedDataSchema.parse(event.data);
+    const reservation = findReservation(this.state, receipt.permitId);
+    if (!reservation || !matchesObservation(reservation, receipt) ||
+      !(await this.permitted(receipt.permitId, reservation.call.requestId)))
+      return this.alert(receipt.permitId);
+    await this.settleCharge(reservation, receipt.costCents, false, receipt.usage);
   }
   /** Append only when the highest exact charge or the certainty of the report changes. */
   private async settleCharge(r: BudgetState['reservations'][number], cents: number, released = false, usage?: ReportedUsage) {
@@ -359,30 +355,41 @@ export class BudgetActor {
   }
 
   /** Keep the reason a final charge could not be established. */
-  uncertain(id: string, reason: EffectUncertainData['reason']) {
-    return this.serial(() => this.recordEffect(id, undefined, 'success', reason));
+  uncertain(id: string, reason: EffectUncertainData['reason'])
+  {
+    const save = this.recordEffect.bind(this, id, undefined, ObservationOutcome.Success, reason);
+    return this.serial(save);
   }
+
   /** Queue the reported outcome alongside earlier changes to the reservation. */
-  effect(id: string, usage?: ModelUsage, outcome: EffectObservedData['outcome'] = 'success') {
-    return this.serial(() => this.recordEffect(id, usage, outcome));
+  effect(
+    id: string,
+    usage?: ModelUsage,
+    outcome: EffectObservedData['outcome'] = ObservationOutcome.Success,
+  )
+  {
+    const save = this.recordEffect.bind(this, id, usage, outcome);
+    return this.serial(save);
   }
+
   /**
    * Match a report to its permit. Reopen an apparent zero charge if the call may have run without
    * reporting usage.
    */
-  private async recordEffect(id: string, usage?: ModelUsage,
-    outcome: EffectObservedData['outcome'] = 'success', reason = 'settle_timeout') {
-    /** Match the reported outcome to its original reservation. */
-    function matchesReservation(reservation: BudgetState['reservations'][number]) {
-      return reservation.id === id;
-    }
-    const reservation = this.state.reservations.find(matchesReservation);
+  private async recordEffect(
+    id: string,
+    usage: ModelUsage | undefined,
+    outcome: EffectObservedData['outcome'],
+    reason: EffectUncertainData['reason'] = EffectReason.SettleTimeout,
+  )
+  {
+    const reservation = findReservation(this.state, id);
     if (!reservation || !(await this.permitted(id, reservation.call.requestId))) {
       await this.alert(id);
       return;
     }
     await this.recordEffectEvidence(reservation, usage, outcome, reason);
-    if (!usage && outcome === 'success' && reservation.settledCents === 0 &&
+    if (!usage && outcome === ObservationOutcome.Success && reservation.settledCents === 0 &&
         !reservation.outcomeUnknown) {
       // Mark the outcome pending if a call previously reported as free may have run.
       // Retry this write even when its uncertainty record already exists.
@@ -393,46 +400,24 @@ export class BudgetActor {
     }
   }
   /** Save the provider evidence before settling the charge. */
-  private async recordEffectEvidence(reservation: BudgetState['reservations'][number],
-    usage: ModelUsage | undefined, outcome: EffectObservedData['outcome'], reason: string) {
-    /** Price the report using the model and tariff of the original call. */
-    function matchesTariff(model: (typeof models)[number]) {
-      return model.id === reservation.call.model &&
-        model.priceTableId === reservation.call.priceTableId;
-    }
-    const knownTariff = models.some(matchesTariff);
+  private async recordEffectEvidence(
+    reservation: BudgetState['reservations'][number],
+    usage: ModelUsage | undefined,
+    outcome: EffectObservedData['outcome'],
+    reason: EffectUncertainData['reason'],
+  )
+  {
     const id = reservation.id;
     const observed = observedPayload(reservation, usage, outcome);
-    const type = observed ? 'effect.observed' : 'effect.uncertain';
+    const type = observed ? EffectEventType.Observed : EffectEventType.Uncertain;
     const rows = await history(this.store, `effect-${id}`, this.silo);
-    if (redundantTimeout(type, reason, rows)) {
-      this.timedOut.add(id);
+    const payload = checkedReport(reservation, observed, reason, usage);
+    const eventId = nextReportId(rows, type, payload, reason);
+    if (!eventId) {
+      if (type === EffectEventType.Uncertain)
+        this.timedOut.add(id);
       return;
     }
-    const uncertainty = {
-      permitId: id, computerId: reservation.call.computerId,
-      reason: knownTariff && !usage ? reason : 'unknown_tariff',
-    };
-    const payload = observed ? effectObservedDataSchema.parse(observed) :
-      effectUncertainDataSchema.parse(uncertainty);
-    const payloadText = JSON.stringify(payload);
-    /** Recognise a repeated report even when the caller lost its reply. */
-    function matchesPayload(row: (typeof rows)[number]) {
-      return row.event.type === type && JSON.stringify(row.event.data) === payloadText;
-    }
-    /** Keep different kinds of evidence for the same reservation distinct. */
-    function matchesType(row: (typeof rows)[number]) {
-      return row.event.type === type;
-    }
-    if (rows.some(matchesPayload)) {
-      if (type === 'effect.uncertain') this.timedOut.add(id);
-      return;
-    }
-    let suffix = '';
-    if (rows.some(matchesType)) {
-      suffix = `:${sha256Hex(payloadText)}`;
-    }
-    const eventId = `${id}:${type}${suffix}`;
     const event = envelope(this.silo, `effect-${id}`, type, payload, eventId);
     const command = { event, expectedSequence: rows.at(-1)?.sequence ?? 0 };
     const result = await this.store.append(command);
@@ -440,7 +425,8 @@ export class BudgetActor {
       throw new Error('Effect append failed');
     }
     // Skip later expiry reads only after the uncertainty record has been saved.
-    if (type === 'effect.uncertain') this.timedOut.add(id);
+    if (type === EffectEventType.Uncertain)
+      this.timedOut.add(id);
   }
   /** Match the permit to an approval recorded for the same request. */
   private async permitted(permitId: string, requestId?: string) {
@@ -493,7 +479,9 @@ export class BudgetActor {
     // Older calls have no recorded one-use dispatch gate.
     if (reservation.dispatchGate === undefined) {
       await this.closeExpiredReservation(reservation);
-      await this.recordEffectEvidence(reservation, undefined, 'success', 'settle_timeout');
+      await this.recordEffectEvidence(
+        reservation, undefined, ObservationOutcome.Success, EffectReason.SettleTimeout,
+      );
       return;
     }
     const dispatched = await this.providerDispatched(reservation);
@@ -508,7 +496,9 @@ export class BudgetActor {
       await this.alert(reservation.id);
     }
     await this.closeExpiredReservation(reservation);
-    await this.recordEffectEvidence(reservation, undefined, 'success', 'settle_timeout');
+    await this.recordEffectEvidence(
+      reservation, undefined, ObservationOutcome.Success, EffectReason.SettleTimeout,
+    );
   }
   /** Save expiry once so that replay cannot reopen a timed out reservation. */
   private async closeExpiredReservation(reservation: BudgetState['reservations'][number]) {
@@ -520,11 +510,7 @@ export class BudgetActor {
   }
   /** Record a zero charge only after ruling out every form of dispatch. */
   private async appendNotDispatched(reservationId: string) {
-    /** Find the original reservation before changing its recorded outcome. */
-    function matchesReservation(saved: BudgetState['reservations'][number]) {
-      return saved.id === reservationId;
-    }
-    const reservation = this.state.reservations.find(matchesReservation);
+    const reservation = findReservation(this.state, reservationId);
     if (!reservation || await this.hasDispatchEvidence(reservation)) {
       throw new Error('Call may have been dispatched');
     }
@@ -587,7 +573,9 @@ export class BudgetActor {
       for (const reservation of this.state.reservations) {
         if (reservation.call.computerId === computerId &&
             reservation.settledCents === undefined && openedBeforeLoss.has(reservation.id)) {
-          await this.recordEffect(reservation.id, undefined, 'success', 'computer_lost');
+          await this.recordEffect(
+            reservation.id, undefined, ObservationOutcome.Success, EffectReason.ComputerLost,
+          );
         }
       }
     }
