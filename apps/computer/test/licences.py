@@ -80,6 +80,13 @@ nested_notices = {'/app/libs/events/LICENSE': repository_notice,
 installed_events = dict(tool_package, locations=[{'path': '/app/libs/events/package.json'}])
 assert result(installed_events, {'notices': nested_notices}) == 'FAIL', 'a nested notice changes the package'
 
+json_package = dict(tool_package, name='@opencrane/protocol-json')
+json_notice = '/app/libs/protocol-json/LICENSE'
+json_evidence = {'notices': {json_notice: repository_notice}}
+assert result(json_package, json_evidence) == 'PASS', 'the JSON reader uses the repository licence'
+json_evidence['notices'][json_notice] = 'changed licence'
+assert result(json_package, json_evidence) == 'FAIL', 'a changed JSON reader licence requires review'
+
 isolation_package = {'name': '@opencrane/isolation', 'version': '0.1.0', 'type': 'npm',
                      'licenses': [{'value': 'AGPL-3.0-or-later'}]}
 isolation_evidence = {'notices': {'/app/libs/isolation/LICENSE': (root.parent.parent / 'LICENSE').read_text()}}

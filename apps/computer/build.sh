@@ -77,6 +77,7 @@ run docker run --rm -i \
   -v "$PWD/src:/expected/src:ro" \
   -v "$PWD/../../libs/isolation/main/src/protection:/expected/protection:ro" \
   -v "$PWD/../../libs/models/main/src/selection/routing.ts:/expected/routing.ts:ro" \
+  -v "$PWD/../../libs/protocol/json/src/message-json.ts:/expected/message-json.ts:ro" \
   -v "$PWD/../../libs/events/main/src/tool-call.ts:/expected/tool-call.ts:ro" \
   -v "$PWD/../../libs/events/main/src/command-activity-label.ts:/expected/command-activity-label.ts:ro" \
   --entrypoint /usr/bin/python3 ocn-computer-runtime - < test/contents.py

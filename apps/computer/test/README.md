@@ -12,6 +12,7 @@ and file permissions inside a running container.
 ## Main files
 
 - [web-fetch.test.ts](web-fetch.test.ts) checks redirects, refusals and cancellation.
+- [json.test.ts](json.test.ts) checks missing fields, nested messages and malformed JSON.
 - [command-redaction.test.ts](command-redaction.test.ts) checks command labels for sensitive values.
 - [approval-holds.test.ts](approval-holds.test.ts) checks how Codex pauses a request for approval.
 - [personal-model.test.ts](personal-model.test.ts) checks the proxy's two model routes and a lost connection.

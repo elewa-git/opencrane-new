@@ -30,6 +30,7 @@ flowchart LR
   computer -->|sends instructions and current tools| desktop["Codex, shell and terminal<br/>working tools and masked output"]
   computer -->|sends personal or company calls and web requests| gateway["agentgateway<br/>AI gateway"]
   computer -.->|reads shared checks| events["libs/events<br/>session settings, IDs and digests"]
+  computer -.-> protocol["libs/protocol/json<br/>message validation"]
   computer -.-> isolation["libs/isolation<br/>process protection"]
   computer -.-> models["libs/models<br/>private caller checks"]
 ```
