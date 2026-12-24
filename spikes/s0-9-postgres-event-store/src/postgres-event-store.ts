@@ -1,6 +1,6 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Pool, PoolClient } from 'pg';
-import type { EventEnvelope } from '@opencrane/events';
+import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   matchesConversationRead, sameCommand, validateCommand, wireSubject,
   type AppendCommand, type AppendResult, type StoredEvent,
