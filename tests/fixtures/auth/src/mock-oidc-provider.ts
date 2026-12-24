@@ -14,6 +14,7 @@ import type {
   MockOidcOptions,
   MockOidcProvider,
   MockUser,
+  ProviderFields,
 } from './mock-oidc-provider.types.ts';
 
 // An hour in the past, not "now": a login that wrongly uses its own time
@@ -51,7 +52,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
   const publicJwk: JWK = { ...(await exportJWK(publicKey)), kid: KEY_ID, use: 'sig', alg: 'ES256' };
 
   const codes = new Map<string, PendingCode>();
-  const tokenRequests: Array<Record<string, string | undefined>> = [];
+  const tokenRequests: ProviderFields[] = [];
   let baseUrl = '';
 
   const app: FastifyInstance = Fastify({ logger: false });
@@ -91,7 +92,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
 
   // No login form: this provider always signs the request in as `user`.
   // Tests that need a different identity pass one to startMockOidcProvider.
-  app.get<{ Querystring: Record<string, string | undefined> }>('/authorize', (request, reply) => {
+  app.get<{ Querystring: ProviderFields }>('/authorize', (request, reply) => {
     const query = request.query;
     const redirectUri = query['redirect_uri'];
     const codeChallenge = query['code_challenge'];
@@ -117,7 +118,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
     reply.redirect(target.href, 302);
   });
 
-  app.post<{ Body: Record<string, string | undefined> }>('/token', async (request, reply) => {
+  app.post<{ Body: ProviderFields }>('/token', async (request, reply) => {
     const body = request.body;
     tokenRequests.push(body);
     const code = body['code'];
@@ -161,7 +162,7 @@ export async function startMockOidcProvider(options: MockOidcOptions = {}): Prom
     reply.send({ access_token: randomBytes(16).toString('hex'), id_token: idToken, token_type: 'Bearer', expires_in: MOCK_ID_TOKEN_LIFETIME_SECONDS });
   });
 
-  app.get<{ Querystring: Record<string, string | undefined> }>('/endsession', (request, reply) => {
+  app.get<{ Querystring: ProviderFields }>('/endsession', (request, reply) => {
     const query = request.query;
     reply.redirect(query['post_logout_redirect_uri'] ?? '/', 302);
   });

@@ -5,6 +5,9 @@ import type { z } from 'zod';
 /** Send JSON values and leave out claims that the test sets to undefined. */
 export type MockClaims = Record<string, z.core.util.JSONType | undefined>;
 
+/** Read the named fields present in a login query or token request. */
+export type ProviderFields = Record<string, string | undefined>;
+
 /** Choose the identity and claims to return for the next test sign-in. */
 export interface MockUser {
   /** Identify the person within this provider. */
@@ -26,7 +29,7 @@ export interface MockOidcProvider {
   /** Send this identifier when exchanging a code for a token. */
   clientId: string;
   /** Read the submitted form fields for accepted and refused token requests. */
-  tokenRequests: () => Array<Record<string, string | undefined>>;
+  tokenRequests: () => ProviderFields[];
   /** Release the HTTP listener after the test. */
   close: () => Promise<void>;
 }
