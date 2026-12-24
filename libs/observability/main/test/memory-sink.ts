@@ -1,13 +1,36 @@
-import { record as asRecord } from './record.ts';
 import type { LogDestination } from '../src/logger.types.ts';
+import type { LogFields } from '../src/sanitize.types.ts';
+import { parseLogLine } from './record.ts';
 
-/** An in-memory log destination that keeps every line written to it, so a test can read back the JSON pino actually produced. */
-export function memorySink(): { stream: LogDestination; text: () => string; lines: () => Record<string, unknown>[] } {
+/** Keep Pino's exact output and expose the same records as checked log fields. */
+export function memorySink()
+{
   const chunks: string[] = [];
-  const text = (): string => chunks.join('');
-  return {
-    stream: { write: (msg: string) => void chunks.push(msg) },
-    text,
-    lines: () => text().split('\n').filter(Boolean).map((line) => asRecord(JSON.parse(line))),
-  };
+
+  /** Capture bytes in write order, even if a record spans several writes. */
+  function write(chunk: string): void
+  {
+    chunks.push(chunk);
+  }
+
+  /** Keep the original bytes available for checks that secrets never reach the stream. */
+  function text(): string
+  {
+    return chunks.join('');
+  }
+
+  /** Read each complete record for assertions on the fields that reached the stream. */
+  function lines(): LogFields[]
+  {
+    const records: LogFields[] = [];
+    for (const line of text().split('\n'))
+    {
+      if (line.length > 0)
+        records.push(parseLogLine(line));
+    }
+    return records;
+  }
+
+  const stream: LogDestination = { write };
+  return { stream, text, lines };
 }

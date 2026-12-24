@@ -17,7 +17,9 @@ node --experimental-strip-types --input-type=module -e "import { createLogger } 
 ```
 
 Tests import `memorySink` from `@opencrane/observability/testing`. It collects the
-actual log bytes and parses records for assertions; it adds no runtime dependency.
+actual log bytes. Use `text()` to check the complete output for leaks. Use
+`lines()` to read the log fields. It ignores empty lines, keeps special keys such
+as `__proto__` and rejects malformed JSON, arrays and scalars at the root.
 
 This emits a JSON log line. `LOG_LEVEL` defaults to `info`.
 Use `runWithContext` for safe request/entity identifiers, and `runHandler` to record

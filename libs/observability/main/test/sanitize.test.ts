@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogFields } from '../src/sanitize.types.ts';
 import { sanitizeLogFields, sanitizeLogLine } from '../src/sanitize.ts';
+import { parseLogLine } from './record.ts';
 
 describe('sanitizeLogFields', () => {
   it('redacts the Authorization, Cookie, Set-Cookie and Proxy-Authorization headers and the api_key / x-api-key spellings, wherever they are nested', () => {
@@ -85,14 +86,14 @@ describe('sanitizeLogLine', () => {
     const out = sanitizeLogLine(`${line}\n`);
 
     expect(out.endsWith('\n')).toBe(true);
-    expect(JSON.parse(out)).toEqual({ level: 30, msg: 'hi', headers: { authorization: '[Redacted]' }, url: '/x' });
+    expect(parseLogLine(out)).toEqual({ level: 30, msg: 'hi', headers: { authorization: '[Redacted]' }, url: '/x' });
   });
 
   it('drops a line that is not valid JSON and never writes its text', () => {
     const out = sanitizeLogLine('not json, token=SECRET_RAW password=SECRET_PW');
 
     expect(out).not.toContain('SECRET_');
-    expect(JSON.parse(out)).toMatchObject({ level: 50, msg: 'log line dropped: it could not be sanitised' });
+    expect(parseLogLine(out)).toMatchObject({ level: 50, msg: 'log line dropped: it could not be sanitised' });
   });
 });
 

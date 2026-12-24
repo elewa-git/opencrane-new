@@ -1,36 +1,33 @@
-import { record as asRecord } from './record.ts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { createLogger } from '../src/logger.ts';
 import { runWithContext } from '../src/context.ts';
 import { memorySink } from './memory-sink.ts';
+import { recordingLogger } from './recording-logger.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** A logger writing to memory, for tests that look at what pino really produced. */
-function testLogger(opts: Parameters<typeof createLogger>[1] = {}) {
-  const sink = memorySink();
-  return { ...sink, logger: createLogger('test', { destination: sink.stream, level: 'info', ...opts }) };
-}
+const serialisedError = z.object({ type: z.string(), message: z.string(), stack: z.string() });
 
 describe('createLogger', () => {
   it('writes one JSON line per record with the name, level and message, and turns an err field into {type, message, stack}', () => {
-    const { logger, lines } = testLogger();
+    const { logger, lines } = recordingLogger();
 
     logger.info({ example: 1 }, 'hello');
     logger.error({ err: new TypeError('boom') }, 'handler.failed');
 
     const [first, second] = lines();
     expect(first).toMatchObject({ name: 'test', level: 30, msg: 'hello', example: 1 });
-    const err = asRecord(second?.['err']);
+    const err = serialisedError.parse(second?.['err']);
     expect(err).toMatchObject({ type: 'TypeError', message: 'boom' });
-    expect(err['stack']).toContain('boom');
+    expect(err.stack).toContain('boom');
   });
 
   describe('redaction on the finished line', () => {
     it('redacts headers, password/token/apiKey, api_key, x-api-key and proxy-authorization wherever a call puts them', () => {
-      const { logger, text } = testLogger();
+      const { logger, text } = recordingLogger();
 
       logger.info(
         {
@@ -47,7 +44,7 @@ describe('createLogger', () => {
     });
 
     it('redacts a secret carried on an Error as a property, which a formatter-based redactor never saw (found leaking from runHandler)', () => {
-      const { logger, lines, text } = testLogger();
+      const { logger, lines, text } = recordingLogger();
       const err = Object.assign(new Error('openfga write failed'), {
         config: { headers: { authorization: 'Bearer SECRET_RUNHANDLER' } },
         apiKey: 'SECRET_RH_APIKEY',
@@ -62,7 +59,7 @@ describe('createLogger', () => {
     });
 
     it('redacts a secret given to logger.child() (also a child of a child) and to setBindings: pino skips formatters for child bindings', () => {
-      const { logger, text } = testLogger();
+      const { logger, text } = recordingLogger();
 
       const child = logger.child({ token: 'SECRET_BINDING', 'x-api-key': 'SECRET_CHILD_KEY' });
       child.info('child event');
@@ -75,7 +72,7 @@ describe('createLogger', () => {
     });
 
     it('redacts class instances, objects with toJSON and custom serializer output, and keeps usage counts and secret references', () => {
-      const { logger, lines, text } = testLogger({
+      const { logger, lines, text } = recordingLogger({
         serializers: { req: () => ({ headers: { authorization: 'Bearer SECRET_SER' }, url: '/x?token=SECRET_SER_URL' }) },
       });
       class Credentials {
@@ -100,7 +97,7 @@ describe('createLogger', () => {
     });
 
     it('redacts query-string secrets in the message, in printf-style arguments, and in an error message and stack', () => {
-      const { logger, text } = testLogger();
+      const { logger, text } = recordingLogger();
 
       logger.info('Route GET:/nope?token=SECRET_B404&code=SECRET_CODE not found');
       logger.info('callback %s', '/cb?access_token=SECRET_FMT');
@@ -112,7 +109,7 @@ describe('createLogger', () => {
   });
 
   it('merges the active request context into every line written inside its scope', () => {
-    const { logger, lines } = testLogger();
+    const { logger, lines } = recordingLogger();
 
     runWithContext({ requestId: 'req_9', extra: { silo: 'acme' } }, () => {
       logger.info({}, 'inside scope');
@@ -131,7 +128,9 @@ describe('createLogger', () => {
     expect(fromEnv.level).toBe('warn');
     fromEnv.info('should be dropped');
     fromEnv.warn('should appear');
-    expect(sink.lines().map((line) => line['msg'])).toEqual(['should appear']);
+    const records = sink.lines();
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ msg: 'should appear' });
 
     expect(createLogger('test', { destination: sink.stream, level: 'debug' }).level).toBe('debug');
 

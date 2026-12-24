@@ -10,7 +10,9 @@ trace.
 
 ## Main files
 
-- [`memory-sink.ts`](memory-sink.ts) captures log output in memory for assertions.
+- [`memory-sink.ts`](memory-sink.ts) keeps the exact output for tests that check for leaks.
+  [`record.ts`](record.ts) checks that each non-empty line contains a JSON object.
+- [`recording-logger.ts`](recording-logger.ts) sends the shared logger's output to memory.
 - [`cause.test.ts`](cause.test.ts) checks error details and redaction of nested causes.
 - [`sanitize.test.ts`](sanitize.test.ts) covers headers, nested fields and malformed log lines.
 - [`context.test.ts`](context.test.ts) checks how request context travels.
