@@ -1,5 +1,7 @@
+/** @file Save an admin’s company account choice for the current service installation. */
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema as id } from '@opencrane/events/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
@@ -7,7 +9,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
-import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
+import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';
 
 /** Refuse an attempt to replace a choice that has already changed. */
 export class CompanyOptInConflict extends Error {}

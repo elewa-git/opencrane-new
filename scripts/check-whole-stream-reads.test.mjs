@@ -814,6 +814,7 @@ import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+import { recordIdSchema as id } from '@opencrane/events/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
@@ -821,7 +822,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
-import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
+import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
 const previousImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events';
@@ -852,7 +853,7 @@ async function saveCompanyOptIn(store) {
   await authorityFence(store);
   return history(store, 'receipt');
 }`;
-const optInExport = 'export { id, type Choice, subjectFor, validIdentity };';
+const optInExport = 'export { type Choice, subjectFor, validIdentity };';
 const nextFold = [optInFoldImports, optInState, optInExport].join('\n');
 const nextCommand = [optInCommandImports, optInWrite].join('\n');
 const foldEntry = './src/company-opt-in-fold.ts';
@@ -899,6 +900,15 @@ const optInErrors = [
   ['existing fold', { existingFold: true }],
   ['entry point', { target: './src/index.ts' }],
   ['original alias', { previous: previousImports.replace('as digest', 'as other') }],
+  ['record identifier source', {
+    command: nextCommand.replace('@opencrane/events/ids', '@opencrane/events'),
+  }],
+  ['record identifier alias', {
+    command: nextCommand.replace('recordIdSchema as id', 'recordIdSchema as other'),
+  }],
+  ['indirect identifier export', {
+    fold: nextFold.replace(optInExport, 'export { id, type Choice, subjectFor, validIdentity };'),
+  }],
   ['history import', { command: nextCommand.replace('{ history }', '{ read as history }') }],
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],

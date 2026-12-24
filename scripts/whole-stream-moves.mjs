@@ -418,8 +418,11 @@ import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';`;
+const optInId = "import { recordIdSchema as id } from '@opencrane/events/ids';";
+const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
+${optInId}
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema, type EventEnvelope } from '@opencrane/events';
@@ -427,9 +430,8 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { toolPolicyFromRows } from '@opencrane/models';
-import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';`;
-const optInLink = "import { id, type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
-const optInExport = 'export { id, type Choice, subjectFor, validIdentity };';
+${optInLink}`;
+const optInExport = 'export { type Choice, subjectFor, validIdentity };';
 const foldNames = new Set([
   'id', 'Choice', 'Installation', 'subjectFor', 'validIdentity', 'foldCompanyOptIn',
 ]);
@@ -479,7 +481,7 @@ export function movedCompanyChoice(previous, old, file, content)
   if (!_hasExactImports(state, optInFoldImports))
     return false;
   const fold = { content: state, names: foldNames, wiring: [optInExport] };
-  const command = { content, names: commandNames, wiring: [optInLink] };
+  const command = { content, names: commandNames, wiring: [optInId, optInLink] };
   return sameDeclarations(old.content, [fold, command]);
 }
 

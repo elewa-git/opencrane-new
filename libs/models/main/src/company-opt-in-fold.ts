@@ -1,3 +1,4 @@
+/** @file Decide whether the saved company account choice applies to this installation. */
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
@@ -43,4 +44,4 @@ export function foldCompanyOptIn(rows: StoredEvent[], installation: Installation
   return { enabled, sequence };
 }
 
-export { id, type Choice, subjectFor, validIdentity };
+export { type Choice, subjectFor, validIdentity };
