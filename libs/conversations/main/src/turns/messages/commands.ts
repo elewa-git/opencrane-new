@@ -18,6 +18,7 @@ import {
 import { conversationCreatedDataSchema } from '@opencrane/events';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { PrincipalKind } from '@opencrane/events-envelope';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';
 import {
   maximumMessageAttachments,
@@ -162,7 +163,7 @@ function verifyRetry(
   previous: StoredEvent, input: Input, context: Context,
 ) {
   verifyCommandIdentity(previous, input, context);
-  const data = z.record(z.string(), z.unknown()).parse(previous.event.data);
+  const data = eventFields(previous.event);
   let matches: boolean;
   if ('assistantId' in input) {
     matches = data['assistantId'] === input.assistantId &&
@@ -184,7 +185,7 @@ function verifyRetry(
 
 /** Check that a repeated send keeps the original content, execution mode and payer. */
 function sameMessageRetry(
-  data: Record<string, unknown>,
+  data: StoredEvent['event']['data'],
   input: Extract<Input, { text: string }>,
   context: Context,
 ): boolean {
@@ -215,7 +216,7 @@ export function matchesHumanChatCommand(event: StoredEvent['event'], commandId: 
 }
 
 /** Compare the same group snapshot and participants regardless of their order. */
-function sameGroupCreation(data: unknown,
+function sameGroupCreation(data: StoredEvent['event']['data'],
   input: Extract<Input, { participantIds: string[] }>, memberId: string) {
   const created = conversationCreatedDataSchema.parse(data);
   if (created.mode !== ConversationMode.Group)
