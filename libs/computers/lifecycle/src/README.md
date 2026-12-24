@@ -30,5 +30,5 @@ when confirming a loss.
 Run from the repository root with the NATS test server available.
 
 ```sh
-nice -n 10 npx vitest run apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/idle.test.ts apps/ops/test/computers/wake.test.ts
 ```

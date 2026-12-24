@@ -65,12 +65,12 @@ the old request fails without issuing a pass for that replacement.
 
 Run from the repository root after installing the test NATS binary with
 [`sh scripts/fetch-nats.sh`](../../../scripts/fetch-nats.sh). The
-[idle tests](../../../apps/ops/test/idle.test.ts) and [wake-up tests](../../../apps/ops/test/wake.test.ts)
+[idle tests](../../../apps/ops/test/computers/idle.test.ts) and [wake-up tests](../../../apps/ops/test/computers/wake.test.ts)
 supply a local stand-in for Kubernetes.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/computers-lifecycle
-nice -n 10 npx vitest run apps/ops/test/idle.test.ts apps/ops/test/wake.test.ts
+nice -n 10 npx vitest run apps/ops/test/computers/idle.test.ts apps/ops/test/computers/wake.test.ts
 ```
 
 Ask for a pass for a specific computer. The caller supplies the store,
