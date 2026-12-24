@@ -212,6 +212,26 @@ const historyRows = _restrictedEntry('history-rows-only-in-checked-route',
     'apps/server/src/chat/history.ts',
   ]);
 
+// Keep the payment choice in setup. A send can only ask for a fresh permission check.
+const personalModels = _restrictedEntry('personal-models-only-in-setup-and-plan-check',
+  'libs/conversations/main/src/sessions/personal-chat.ts', [
+    'apps/server/src/chat/personal-chat-setup.ts',
+    'libs/conversations/main/src/sessions/plan-access.ts',
+  ]);
+const planAccess = _restrictedEntry('plan-access-only-in-chat-route',
+  'libs/conversations/main/src/sessions/plan-access.ts', [
+    'apps/server/src/chat/routes.ts',
+  ]);
+
+// Keep the message, selected files and original Stop decision with the bridge.
+const bridgeInput = _restrictedEntry('bridge-input-only-in-message-delivery',
+  'libs/conversations/main/src/turns/messages/bridge-input.ts', [
+    'apps/server/src/chat/bridge-conversation.ts',
+    'apps/server/test/saved-upload-guards.test.ts',
+    'apps/server/test/shared-assistant.test.ts',
+    'apps/server/test/turn-tools.test.ts',
+  ]);
+
 // Only the authenticated route and two direct tests submit a personal tool choice.
 const personalToolChoice = _restrictedEntry('personal-tool-choices-only-in-route-and-tests',
   'libs/tools/catalogue/src/policy/tool-permissions.ts', [
@@ -256,6 +276,9 @@ module.exports = {
     pauseDeadline,
     historyRows,
     childPublication,
+    bridgeInput,
+    personalModels,
+    planAccess,
     personalToolChoice,
     toolExplanation,
     catalogueChanges,

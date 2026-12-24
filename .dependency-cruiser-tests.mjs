@@ -12,6 +12,9 @@ function _checksRestrictedOperations(rule)
     rule.name === 'pause-deadline-only-in-viewing' ||
     rule.name === 'child-publication-only-in-checked-route' ||
     rule.name === 'history-rows-only-in-checked-route' ||
+    rule.name === 'personal-models-only-in-setup-and-plan-check' ||
+    rule.name === 'plan-access-only-in-chat-route' ||
+    rule.name === 'bridge-input-only-in-message-delivery' ||
     rule.name === 'tool-explanation-only-in-checked-route' ||
     rule.name === 'personal-tool-choices-only-in-route-and-tests';
 }

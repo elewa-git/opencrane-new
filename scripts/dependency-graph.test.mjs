@@ -745,6 +745,18 @@ const checkedChatRoutes = [
     route: 'apps/server/src/chat/history.ts',
     guard: 'history-rows-only-in-checked-route',
   },
+  {
+    entry: 'personal-chat',
+    target: 'sessions/personal-chat.ts',
+    route: 'apps/server/src/chat/personal-chat-setup.ts',
+    guard: 'personal-models-only-in-setup-and-plan-check',
+  },
+  {
+    entry: 'plan-access',
+    target: 'sessions/plan-access.ts',
+    route: 'apps/server/src/chat/routes.ts',
+    guard: 'plan-access-only-in-chat-route',
+  },
 ];
 
 /** Bind the restricted entry to the same source used by the real package. */
@@ -795,3 +807,70 @@ function _refusesDirectChatTest(operation)
   expect(ruleNames(['apps'], testConfig)).toEqual([operation.guard]);
 }
 test.each(checkedChatRoutes)('rejects a direct chat test import for $entry', _refusesDirectChatTest);
+/** A send must check plan access before confirmation without choosing the payer again. */
+function _separatesPersonalModelChecks()
+{
+  const sessions = 'libs/conversations/main/src/sessions/';
+  const entries = {
+    './personal-chat': './src/sessions/personal-chat.ts',
+    './plan-access': './src/sessions/plan-access.ts',
+  };
+  library('conversations/main', '@opencrane/conversations', entries);
+  write(sessions + 'personal-chat.ts', 'export function chatModel() {}');
+  write(sessions + 'plan-access.ts', "import './personal-chat.ts';");
+  const allowed = "import '@opencrane/conversations/plan-access';";
+  write('apps/server/src/chat/routes.ts', allowed);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  const forbidden = "import '@opencrane/conversations/personal-chat';";
+  write('apps/server/src/chat/routes.ts', forbidden);
+  write('apps/server/src/chat/personal-chat-setup.ts', allowed);
+  const expected = ['personal-models-only-in-setup-and-plan-check', 'plan-access-only-in-chat-route'];
+  expect(ruleNames(['libs', 'apps']).sort()).toEqual(expected);
+}
+test('keeps model selection separate from plan confirmation', _separatesPersonalModelChecks);
+const bridgeMessageGuard = 'bridge-input-only-in-message-delivery';
+const bridgeMessageImport = "import '@opencrane/conversations/bridge-input';";
+
+/** Locate the operation that assembles the text and files for one assistant turn. */
+function _bridgeMessageFixture()
+{
+  const entry = { './bridge-input': './src/turns/messages/bridge-input.ts' };
+  library('conversations/main', '@opencrane/conversations', entry);
+  write('libs/conversations/main/src/turns/messages/bridge-input.ts',
+    'export function turnMessage() {}');
+}
+
+/** Permit the bridge and only the tests that inspect the actual input frame. */
+function _allowsMessageDelivery()
+{
+  _bridgeMessageFixture();
+  write('apps/server/src/chat/bridge-conversation.ts', bridgeMessageImport);
+  write('apps/server/test/saved-upload-guards.test.ts', bridgeMessageImport);
+  write('apps/server/test/shared-assistant.test.ts', bridgeMessageImport);
+  write('apps/server/test/turn-tools.test.ts', bridgeMessageImport);
+  expect(ruleNames(['libs', 'apps'])).toEqual([]);
+  expect(ruleNames(['apps'], testConfig)).toEqual([]);
+}
+test('allows the bridge input and delivery checks', _allowsMessageDelivery);
+
+/** Keep a copied bridge and the public package entry away from the input frame. */
+function _refusesOtherMessageCallers()
+{
+  _bridgeMessageFixture();
+  write('apps/server/src/chat/bridge-conversation-copy.ts', bridgeMessageImport);
+  expect(ruleNames(['libs', 'apps'])).toEqual([bridgeMessageGuard]);
+  const barrel = "export * from './turns/messages/bridge-input.ts';";
+  write('libs/conversations/main/src/index.ts', barrel);
+  expect(ruleNames(['libs'])).toEqual([bridgeMessageGuard]);
+}
+test('rejects a copied caller or a public bridge input export', _refusesOtherMessageCallers);
+
+/** Apply the same restriction to dynamic imports in tests. */
+function _refusesCopiedDeliveryTests()
+{
+  _bridgeMessageFixture();
+  const dynamic = "await import('@opencrane/conversations/bridge-input');";
+  write('apps/server/test/turn-tools-copy.test.ts', dynamic);
+  expect(ruleNames(['apps'], testConfig)).toEqual([bridgeMessageGuard]);
+}
+test('rejects copied bridge input tests', _refusesCopiedDeliveryTests);
