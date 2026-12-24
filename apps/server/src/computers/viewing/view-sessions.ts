@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { ViewStop } from '@opencrane/events-computers-viewing/views';
 import type { ViewStopReason } from '@opencrane/events-computers-viewing/views.types';
 
-import type { ViewTicket } from './view-sessions.types.ts';
+import type { TicketIdentity, ViewTicket } from './view-sessions.types.ts';
 
 // Allow time to connect without keeping unused tickets indefinitely.
 const TICKET_TTL_MS = 15_000;
@@ -24,7 +24,7 @@ export class ViewSessions
   private readonly audits = new Set<Promise<void>>();
 
   /** Return a one-use key or refuse admission when tickets or viewer slots run out. */
-  issueTicket(identity: Omit<ViewTicket, 'expires' | 'redeemBy'>, sessionExpiresAt: number)
+  issueTicket(identity: TicketIdentity, sessionExpiresAt: number)
   {
     for (const [key, ticket] of this.tickets) {
       if (ticket.redeemBy <= Date.now())
