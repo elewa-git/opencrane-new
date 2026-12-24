@@ -6,7 +6,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { DogEar } from '../../../elements/paper';
 import { MermaidDiagramComponent } from './diagrams/mermaid-diagram.component';
 import { parseMarkdown } from './parsing/markdown-parser';
-import type { MarkdownBlock } from './parsing/markdown.types';
+import {
+  BlockKind, InlineKind, mermaidLanguage, type MarkdownBlock,
+} from './parsing/markdown.types';
 import { fileName } from '../../../../../state/files/file-presentation';
 import { fileUrl } from '../../../../../state/files/file-url';
 import { navigateInApp } from '../../../core/navigate';
@@ -38,6 +40,9 @@ export class AssistantMarkdownComponent implements OnDestroy
   readonly sharingAllowed = input(false);
   readonly sharingBlocked = input(false);
   readonly fileShareRequested = output<string>();
+  protected readonly blockKinds = BlockKind;
+  protected readonly inlineKinds = InlineKind;
+  protected readonly diagramLanguage = mermaidLanguage;
   protected readonly blocks = computed(this.parseReply.bind(this));
 
   /** Prepare only the Markdown blocks allowed for this reply. */

@@ -1,7 +1,7 @@
 @for (block of blocks(); track $index) {
   @switch (block.kind) {
-    @case ('code') {
-      @if (!inlineOnly() && block.language.toLowerCase() === 'mermaid') {
+    @case (blockKinds.Code) {
+      @if (!inlineOnly() && block.language.toLowerCase() === diagramLanguage) {
         <oc-mermaid-diagram [code]="block.text" [closed]="block.closed" [volatile]="volatile()" />
       } @else {
         <section class="code-block" aria-label="Code block">
@@ -15,14 +15,14 @@
         </section>
       }
     }
-    @case ('a2ui') {
+    @case (blockKinds.Interactive) {
       <div class="a2ui" [ocDogEar]="true">
         <header><span class="agent-badge">Ag</span>
           Interactive · built from approved components</header>
         <p>This interface is not available yet.</p>
       </div>
     }
-    @case ('heading') {
+    @case (blockKinds.Heading) {
       @switch (block.level) {
         @case (1) { <h1><ng-container
           *ngTemplateOutlet="inline; context: { $implicit: block.lines[0] }" /></h1> }
@@ -38,21 +38,21 @@
           *ngTemplateOutlet="inline; context: { $implicit: block.lines[0] }" /></h6> }
       }
     }
-    @case ('ul') {
+    @case (blockKinds.Bullets) {
       <ul>@for (line of block.lines; track $index) {
         <li><ng-container *ngTemplateOutlet="inline; context: { $implicit: line }" /></li>
       }</ul>
     }
-    @case ('ol') {
+    @case (blockKinds.NumberedList) {
       <ol [start]="block.start">@for (line of block.lines; track $index) {
         <li><ng-container *ngTemplateOutlet="inline; context: { $implicit: line }" /></li>
       }</ol>
     }
-    @case ('quote') {
+    @case (blockKinds.Quote) {
       <blockquote><ng-container
         *ngTemplateOutlet="inline; context: { $implicit: block.lines[0] }" /></blockquote>
     }
-    @case ('paragraph') {
+    @case (blockKinds.Paragraph) {
       <p><ng-container *ngTemplateOutlet="inline; context: { $implicit: block.lines[0] }" /></p>
     }
   }
@@ -60,19 +60,19 @@
 <ng-template #inline let-parts>
   @for (part of parts; track $index) {
     @switch (part.kind) {
-      @case ('bold') { <strong><ng-container
+      @case (inlineKinds.Bold) { <strong><ng-container
         *ngTemplateOutlet="inline; context: { $implicit: part.children }" /></strong> }
-      @case ('italic') { <em><ng-container
+      @case (inlineKinds.Italic) { <em><ng-container
         *ngTemplateOutlet="inline; context: { $implicit: part.children }" /></em> }
-      @case ('code') { <code>{{ part.text }}</code> }
-      @case ('link') {
+      @case (inlineKinds.Code) { <code>{{ part.text }}</code> }
+      @case (inlineKinds.Link) {
         <a [href]="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>
       }
-      @case ('app-link') {
+      @case (inlineKinds.AppLink) {
         <a [href]="part.href" [attr.aria-disabled]="navigationBlocked() || null"
           (click)="followAppLink($event, part.href)">{{ part.text }}</a>
       }
-      @case ('workspace-file') {
+      @case (inlineKinds.WorkspaceFile) {
         @if (publishedFile(part.href); as path) {
           <button type="button" class="workspace-file-link" (click)="openFile(path)">
             {{ fileLabel(part.text, path) }}
@@ -81,7 +81,7 @@
           <ng-container *ngTemplateOutlet="unshared; context: { $implicit: part.href }" />
         }
       }
-      @case ('workspace-image') {
+      @case (inlineKinds.WorkspaceImage) {
         @if (publishedFile(part.href); as path) {
           <img class="workspace-image" [src]="imageUrl(path)" [alt]="part.text"
             loading="lazy" referrerpolicy="no-referrer">
@@ -89,13 +89,13 @@
           <ng-container *ngTemplateOutlet="unshared; context: { $implicit: part.href }" />
         }
       }
-      @case ('citation') {
+      @case (inlineKinds.Citation) {
         <button type="button" class="citation" [attr.aria-label]="'Citation ' + part.text"
           (click)="citationOpened.emit('Citation [' + part.text + ']')">
           <span class="citation-paper" [ocDogEar]="true">{{ part.text }}</span>
         </button>
       }
-      @case ('text') {<ng-container>{{ part.text }}</ng-container>}
+      @case (inlineKinds.Text) {<ng-container>{{ part.text }}</ng-container>}
     }
   }
 </ng-template>

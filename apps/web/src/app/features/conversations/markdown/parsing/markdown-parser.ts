@@ -1,6 +1,6 @@
 /** @file Read the supported Markdown in a conversation without inserting raw HTML. */
 
-import type { InlinePart, MarkdownBlock } from './markdown.types';
+import { BlockKind, InlineKind, type InlinePart, type MarkdownBlock } from './markdown.types';
 
 /** Resolve links within this origin against the current page. */
 function appLink(value: string): string | undefined {
@@ -59,26 +59,26 @@ function localFileLink(value: string): boolean {
 
 /** Render supported local pictures and treat other local paths as files. */
 function describeImageMatch(label: string, href: string, whole: string): InlinePart {
-  if (!localFileLink(href)) return { kind: 'text', text: whole };
+  if (!localFileLink(href)) return { kind: InlineKind.Text, text: whole };
   if (/\.(?:png|jpe?g|webp|gif)$/iu.test(href)) {
-    return { kind: 'workspace-image', text: label, href };
+    return { kind: InlineKind.WorkspaceImage, text: label, href };
   }
-  return { kind: 'workspace-file', text: label, href };
+  return { kind: InlineKind.WorkspaceFile, text: label, href };
 }
 
 /** Route files and app links separately and leave unsafe destinations as text. */
 function describeLinkMatch(label: string, href: string, whole: string): InlinePart {
   if (workspaceFileLink(href)) {
-    return { kind: 'workspace-file', text: label, href };
+    return { kind: InlineKind.WorkspaceFile, text: label, href };
   }
   const destination = appLink(href);
   if (destination !== undefined) {
-    return { kind: 'app-link', text: label, href: destination };
+    return { kind: InlineKind.AppLink, text: label, href: destination };
   }
   if (safeLink(href)) {
-    return { kind: 'link', text: label, href };
+    return { kind: InlineKind.Link, text: label, href };
   }
-  return { kind: 'text', text: whole };
+  return { kind: InlineKind.Text, text: whole };
 }
 
 /** Describe each inline match for the template without interpreting HTML. */
@@ -86,11 +86,11 @@ function describeInlineMatch(match: RegExpMatchArray): InlinePart {
   const groups = match.groups ?? {};
   const whole = match[0];
   if (groups['code'] !== undefined) {
-    return { kind: 'code', text: groups['code'] };
+    return { kind: InlineKind.Code, text: groups['code'] };
   }
   const formatted = groups['bold'] ?? groups['italic'] ?? groups['underscoreItalic'];
   if (formatted !== undefined) {
-    const kind = groups['bold'] !== undefined ? 'bold' : 'italic';
+    const kind = groups['bold'] !== undefined ? InlineKind.Bold : InlineKind.Italic;
     return { kind, text: formatted, children: parseInline(formatted) };
   }
   if (groups['imageLabel'] !== undefined) {
@@ -100,9 +100,9 @@ function describeInlineMatch(match: RegExpMatchArray): InlinePart {
     return describeLinkMatch(groups['label'], groups['href'] ?? '', whole);
   }
   if (groups['citation'] !== undefined) {
-    return { kind: 'citation', text: groups['citation'] };
+    return { kind: InlineKind.Citation, text: groups['citation'] };
   }
-  return { kind: 'text', text: whole };
+  return { kind: InlineKind.Text, text: whole };
 }
 
 /** Supply the scheme for a bare address before checking the destination. */
@@ -137,14 +137,14 @@ function parseInline(text: string): InlinePart[] {
   let position = 0;
   for (const match of text.matchAll(pattern)) {
     if (match.index > position) {
-      parts.push({ kind: 'text', text: text.slice(position, match.index) });
+      parts.push({ kind: InlineKind.Text, text: text.slice(position, match.index) });
     }
     const bare = match.groups?.['address'];
     if (bare !== undefined) {
       const trimmed = bare.replace(/[.,!?;:)\]}]+$/u, '');
       parts.push(describeBareAddress(trimmed));
       if (trimmed.length < bare.length) {
-        parts.push({ kind: 'text', text: bare.slice(trimmed.length) });
+        parts.push({ kind: InlineKind.Text, text: bare.slice(trimmed.length) });
       }
     } else {
       parts.push(describeInlineMatch(match));
@@ -152,7 +152,7 @@ function parseInline(text: string): InlinePart[] {
     position = match.index + match[0].length;
   }
   if (position < text.length) {
-    parts.push({ kind: 'text', text: text.slice(position) });
+    parts.push({ kind: InlineKind.Text, text: text.slice(position) });
   }
   return parts;
 }
@@ -164,19 +164,19 @@ function describeLine(line: string, inlineOnly?: boolean): MarkdownBlock {
   const ordered = /^\s{0,3}(\d{1,9})[.)]\s+(.+)$/.exec(formattedLine);
   const unordered = /^\s{0,3}[-+*]\s+(.+)$/.exec(formattedLine);
   const quote = /^>\s?(.*)$/.exec(formattedLine);
-  let kind: MarkdownBlock['kind'] = 'paragraph';
+  let kind: MarkdownBlock['kind'] = BlockKind.Paragraph;
   let text = line;
   if (heading) {
-    kind = 'heading';
+    kind = BlockKind.Heading;
     text = heading[2] ?? '';
   } else if (ordered) {
-    kind = 'ol';
+    kind = BlockKind.NumberedList;
     text = ordered[2] ?? '';
   } else if (unordered) {
-    kind = 'ul';
+    kind = BlockKind.Bullets;
     text = unordered[1] ?? '';
   } else if (quote) {
-    kind = 'quote';
+    kind = BlockKind.Quote;
     text = quote[1] ?? '';
   }
   return {
@@ -200,11 +200,11 @@ function closesFence(line: string, fence: string): boolean {
 function appendBlock(
   blocks: MarkdownBlock[], block: MarkdownBlock, previous: MarkdownBlock | undefined,
 ): MarkdownBlock {
-  if (previous?.kind !== block.kind || block.kind === 'heading') {
+  if (previous?.kind !== block.kind || block.kind === BlockKind.Heading) {
     blocks.push(block);
     return block;
   }
-  if (block.kind === 'paragraph' || block.kind === 'quote') {
+  if (block.kind === BlockKind.Paragraph || block.kind === BlockKind.Quote) {
     previous.text += '\n' + block.text;
   } else {
     previous.lines.push(block.lines[0] ?? []);
@@ -234,8 +234,9 @@ export function parseMarkdown(text: string, inlineOnly?: boolean): MarkdownBlock
     if (opening) {
       fence = opening[1] ?? '';
       const language = (opening[2] ?? '').trim();
-      fenced = { kind: language === 'a2ui' && !inlineOnly ? 'a2ui' : 'code', text: '',
-        language, lines: [], level: 0, start: 1, closed: false };
+      const interactive = language === BlockKind.Interactive && !inlineOnly;
+      const kind = interactive ? BlockKind.Interactive : BlockKind.Code;
+      fenced = { kind, text: '', language, lines: [], level: 0, start: 1, closed: false };
       blocks.push(fenced);
       previous = undefined;
       continue;
@@ -248,10 +249,10 @@ export function parseMarkdown(text: string, inlineOnly?: boolean): MarkdownBlock
     previous = appendBlock(blocks, block, previous);
   }
   for (const block of blocks) {
-    if (block.kind === 'paragraph' || block.kind === 'quote') {
+    if (block.kind === BlockKind.Paragraph || block.kind === BlockKind.Quote) {
       block.lines = [parseInline(block.text)];
     }
-    if (block.kind === 'code' || block.kind === 'a2ui') {
+    if (block.kind === BlockKind.Code || block.kind === BlockKind.Interactive) {
       block.text = block.text.replace(/\n$/, '');
     }
   }
