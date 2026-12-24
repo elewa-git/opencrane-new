@@ -4,7 +4,8 @@ See [the package guide](README.md) for the responsibilities of Server and
 the client. Import the [validators](src/checks.ts) directly from
 `@opencrane/protocol-connection-checks`. Import the corresponding
 [types](src/checks.types.ts) from `@opencrane/protocol-connection-checks/types`.
-Each message rejects fields outside its definition.
+`SocketCheckType` supplies the names for greetings, errors, event requests
+and validation replies. Each message rejects fields outside its definition.
 
 ## Greeting and error
 

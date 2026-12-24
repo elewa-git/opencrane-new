@@ -8,7 +8,7 @@ Reject unexpected fields and keep the proposed event intact for Server.
 
 ## Main files
 
-[checks.ts](checks.ts) defines the message checks.
+[checks.ts](checks.ts) defines the message names and checks.
 [checks.types.ts](checks.types.ts) derives the corresponding request and reply types.
 
 ## How it connects
