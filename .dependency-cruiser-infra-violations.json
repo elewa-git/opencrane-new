@@ -651,20 +651,6 @@
   },
   {
     "type": "dependency",
-    "from": "infra/package/upgrade-recovery-files-effects.ts",
-    "to": "libs/models/main/src/mcp-dispatch.ts",
-    "unresolvedTo": "../../libs/models/main/src/mcp-dispatch.ts",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "public-entry-only-libs-models"
-    }
-  },
-  {
-    "type": "dependency",
     "from": "infra/package/provider-secrets.mjs",
     "to": "libs/projections/main/src/member-key-custody.ts",
     "unresolvedTo": "../../libs/projections/main/src/member-key-custody.ts",
