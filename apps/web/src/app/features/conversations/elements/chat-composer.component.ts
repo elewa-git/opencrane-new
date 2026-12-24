@@ -4,7 +4,7 @@ import { AttachmentMenu } from '../../../../../state/conversations/chat-controls
 import type { ChatSession } from '../../../../../state/conversations/chat-session';
 import { ChatIconComponent } from '../../../elements/chat-icon.component';
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import type { UploadChip } from '../../../../../state/files/uploads/upload-batch.store';
+import type { UploadChip } from '../../../../../state/files/uploads/upload-batch.types';
 
 @Component({ selector: 'oc-chat-composer', imports: [ChatIconComponent], templateUrl: './chat-composer.component.html', styleUrl: './chat-composer.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class ChatComposerComponent

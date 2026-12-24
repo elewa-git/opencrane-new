@@ -11,7 +11,8 @@ key so a missing reply cannot create two attachments.
 
 ## Main files
 
-The [batch store](upload-batch.store.ts) tracks selections and saved file ids.
+The [batch store](upload-batch.store.ts) tracks [selections](upload-batch.types.ts)
+and saved file ids.
 The [upload request](upload.ts) checks the receipt and waits for the file list.
 
 ## How it connects

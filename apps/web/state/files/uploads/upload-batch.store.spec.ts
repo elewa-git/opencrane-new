@@ -1,7 +1,8 @@
 import { signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
 import { expect, it, vi } from 'vitest';
-import { UploadBatch, type UploadFailure } from './upload-batch.store';
+import { UploadBatch } from './upload-batch.store';
+import type { UploadFailure } from './upload-batch.types';
 
 function makeFile(name: string): File {
   return new File(['contents'], name);

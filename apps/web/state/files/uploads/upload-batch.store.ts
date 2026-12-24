@@ -2,26 +2,9 @@
 
 import { computed, signal } from '@angular/core';
 import type { ChatRow } from '@opencrane/protocol';
+import type { PendingUpload, UploadChip, UploadFailure } from './upload-batch.types';
 import type { sendUpload } from './upload';
 import type { UploadReceipt } from '../../conversations/chat-state';
-
-export interface PendingUpload {
-  file: File;
-  key: string;
-  conversation: string;
-}
-
-export interface UploadFailure extends PendingUpload {
-  error: string;
-}
-
-export interface UploadChip extends Partial<UploadReceipt> {
-  key: string;
-  name: string;
-  progress: number;
-  state: 'queued' | 'uploading' | 'scanning' | 'preparing' | 'ready' | 'failed';
-  error?: string;
-}
 
 /** Track one composer’s selected files and the receipts waiting for delivery. */
 export class UploadBatch {
