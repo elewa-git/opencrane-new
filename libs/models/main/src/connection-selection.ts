@@ -1,6 +1,10 @@
+/** @file Recheck saved tool grants and membership before selecting a connection for a turn. */
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { GrantEventType } from '@opencrane/events-grants/changes';
+import { legacyIdentifierTextSchema } from '@opencrane/events-grants/legacy-identifier';
+import { GranteeKind } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/protocol';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
@@ -101,21 +105,24 @@ function profileMatchesSelection(profile: ReturnType<typeof foldConnection>,
     saved.profile === selection.profileId &&
     saved.activation.connectionId === selection.connectionId;
 }
-async function grantFacts(store: EventStore, binding: Binding, userId: string, serverId: string) {
+/** Read direct and team grant receipts before confirming the connection's access. */
+async function grantFacts(store: EventStore, binding: Binding, userId: string, serverId: string)
+{
   const deadline = performance.now() + 10_000;
   const subject = grantStream('mcp_server', serverId);
   const grants = await history(store, subject, binding.silo, deadline);
   const positions = new Map([[subject, grants.at(-1)?.sequence ?? 0]]);
   const teams = new Set<string>();
   const receipts: StoredEvent[] = [];
-  let allowed = savedGrant(grants, serverId, 'member', userId);
+  let allowed = savedGrant(grants, serverId, GranteeKind.Member, userId);
   for (const row of grants) {
     const fields = data(row.event);
-    if (fields['granteeKind'] === 'team') {
-      teams.add(String(fields['granteeId']));
+    const team = fields['granteeKind'] === GranteeKind.Team;
+    if (team) {
+      const teamId = legacyIdentifierTextSchema.parse(fields['granteeId']);
+      teams.add(teamId);
     }
-    if (fields['granteeId'] === userId || fields['granteeKind'] === 'team' ||
-        fields['granteeKind'] === undefined) {
+    if (fields['granteeId'] === userId || team || fields['granteeKind'] === undefined) {
       receipts.push(row);
     }
   }
@@ -125,7 +132,7 @@ async function grantFacts(store: EventStore, binding: Binding, userId: string, s
     positions.set(teamSubject, rows.at(-1)?.sequence ?? 0);
     const membership = savedTeamMembership(rows, userId);
     receipts.push(...membership.receipts);
-    if (membership.member && savedGrant(grants, serverId, 'team', team)) {
+    if (membership.member && savedGrant(grants, serverId, GranteeKind.Team, team)) {
       allowed = true;
     }
   }
@@ -147,8 +154,15 @@ function savedTeamMembership(rows: StoredEvent[], userId: string) {
   }
   return { member, receipts };
 }
-function savedGrant(rows: StoredEvent[], serverId: string, kind: 'member' | 'team',
-  granteeId: string) {
+
+/** Apply the latest matching grant or revocation, including older untyped revocations. */
+function savedGrant(
+  rows: StoredEvent[],
+  serverId: string,
+  kind: typeof GranteeKind.Member | typeof GranteeKind.Team,
+  granteeId: string,
+)
+{
   let allowed = false;
   for (const row of rows) {
     const fields = data(row.event);
@@ -156,14 +170,14 @@ function savedGrant(rows: StoredEvent[], serverId: string, kind: 'member' | 'tea
         fields['granteeId'] !== granteeId) {
       continue;
     }
-    const untypedRevoke = row.event.type === 'grant.revoked' &&
+    const untypedRevoke = row.event.type === GrantEventType.Revoked &&
       fields['granteeKind'] === undefined;
     if (fields['granteeKind'] !== kind && !untypedRevoke) {
       continue;
     }
-    if (row.event.type === 'grant.given') {
+    if (row.event.type === GrantEventType.Given) {
       allowed = true;
-    } else if (row.event.type === 'grant.revoked') {
+    } else if (row.event.type === GrantEventType.Revoked) {
       allowed = false;
     }
   }
