@@ -31,8 +31,6 @@ export const budgetSummarySchema = z.object({
   ...totals, dailyCeilingCents: cents, dailyLimitReached: z.boolean().optional(),
   ceilings: z.array(z.object({ scope: namedScope, scopeId: id, ...totals })),
 });
-/** Give the spending editor the saved amounts and sequence for its next change. */
-export type BudgetSummary = z.infer<typeof budgetSummarySchema>;
 
 /** Read the saved limits and usage without trusting other account settings in this reply. */
 export const budgetResponseSchema = z.object({ budget: budgetSummarySchema });
@@ -96,5 +94,3 @@ export const budgetStopStatusSchema = z.discriminatedUnion('status', [
       computer: position, budget: position }).strict(),
   }).strict(),
 ]);
-/** Describe the stop reply available to a participant in this conversation. */
-export type BudgetStopStatus = z.infer<typeof budgetStopStatusSchema>;

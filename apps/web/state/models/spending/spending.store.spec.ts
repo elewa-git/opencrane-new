@@ -1,5 +1,5 @@
 import { isSignal } from '@angular/core';
-import type { BudgetSummary } from '@opencrane/protocol-models-budgets';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import type { EffectDetail } from '@opencrane/protocol-models-effects/types';
 import type { ResolutionCommand } from './spending.types';
 import { afterEach, expect, it, vi } from 'vitest';

@@ -1,6 +1,6 @@
 import { signal, type Signal } from '@angular/core';
-import { budgetChoicesResponseSchema, type BudgetSummary }
-  from '@opencrane/protocol-models-budgets';
+import { budgetChoicesResponseSchema } from '@opencrane/protocol-models-budgets';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { z } from 'zod';
 import {

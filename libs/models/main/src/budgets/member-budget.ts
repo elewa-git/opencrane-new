@@ -1,4 +1,4 @@
-import type { MemberBudget } from '@opencrane/protocol-models-budgets/member';
+import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { totals, type BudgetState } from './state.ts';
 
 type Reservation = BudgetState['reservations'][number];

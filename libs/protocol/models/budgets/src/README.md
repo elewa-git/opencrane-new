@@ -11,6 +11,7 @@ decides whether a requested change may proceed.
 
 - [Limits and stops](budgets.ts) check commands, saved limits, choices and stopped work.
 - [Private budget](member-budget.ts) checks a member's own spending by model.
+- [Budget types](budgets.types.ts) describe the three checked replies.
 
 ## How it connects
 

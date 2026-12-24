@@ -2,7 +2,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject, Injector,
   input, output, viewChild, type OnChanges, type OnDestroy, type SimpleChanges,
 } from '@angular/core';
-import type { BudgetSummary } from '@opencrane/protocol-models-budgets';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { BudgetScope } from '@opencrane/events-fields/budget';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { BudgetLimitStore } from '../../../../../state/models/spending/budget-limit.store';

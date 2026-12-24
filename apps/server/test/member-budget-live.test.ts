@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { until } from '@opencrane/authz/testing';
 import { serverMessageSchema } from '@opencrane/protocol';
-import type { MemberBudget } from '@opencrane/protocol-models-budgets/member';
+import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import { chatContextFixture } from './support/chat-context-fixture.ts';
 
 let fixture: Awaited<ReturnType<typeof chatContextFixture>>;

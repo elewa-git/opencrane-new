@@ -2,6 +2,8 @@
 
 ## Limits and choices
 
+Import `BudgetSummary`, `BudgetStopStatus` and `MemberBudget` from
+`@opencrane/protocol-models-budgets/types` for type-only use.
 Import the validators from `@opencrane/protocol-models-budgets`.
 `budgetCommandSchema` requires `commandId`, `expectedSequence` and a non-negative
 safe integer `ceilingCents`. A global change may set `dailyCeilingCents` and

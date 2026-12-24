@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
-import { budgetCommandSchema, type BudgetSummary } from '@opencrane/protocol-models-budgets';
+import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
+import type { BudgetSummary } from '@opencrane/protocol-models-budgets/types';
 import { BudgetEditorSaveState, type BudgetCommand } from './budget-limit.types';
 import { monthPeriod } from './effect-rules';
 import { readBudgetSave, readBudget } from './spending-reads';

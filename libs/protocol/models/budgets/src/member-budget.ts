@@ -12,5 +12,3 @@ export const memberBudgetSchema = z.object({
   resetAt: z.iso.datetime({ offset: true }),
   models: z.array(z.object({ model: z.string().min(1), usedCents: cents }).strict()),
 }).strict();
-/** Give the account page only the spending details its member may see. */
-export type MemberBudget = z.infer<typeof memberBudgetSchema>;
