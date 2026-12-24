@@ -39,11 +39,29 @@ type RecordedRequest = {
   url: string | undefined;
 };
 
-const definition = JSON.stringify({ name: 'read', inputSchema: { type: 'object' } });
+const primaryConversation = 'chat-A';
+const primaryThread = 'thread-A';
+const sendMethod = 'POST';
+const policyRefusal = '{"reason":"policy_block"}';
+const objectInput = 'object';
+const discoveryResult = 'complete';
+const privateCatalogue = 'private';
+const responseClosed = 'close';
+const malformedId = 'bad';
+const refusalCode = 'policy_block';
+const refusalText = 'Request refused';
+const requestedApproval = 'approval_requested';
+const requiredApproval = 'approval_required';
+const memoryFreeTurn = 'memory_free';
+const chatTask = 'chat_turn';
+
+const retryApproval = 'retry';
+
+const definition = JSON.stringify({ name: 'read', inputSchema: { type: objectInput } });
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server', connectionId: 'installed',
   modes: { read: 'allow' as const },
   definitions: [definition], serverInfo: { name: 'Reviewed', version: '1' } }];
-const metadata = { threadId: 'thread-A', callId: 'call',
+const metadata = { threadId: primaryThread, callId: 'call',
   'io.modelcontextprotocol/protocolVersion': '2026-07-28' };
 const call = { jsonrpc: '2.0', id: 7, method: 'tools/call',
   params: { name: 'read', arguments: { number: 1.0 }, _meta: metadata } };
@@ -113,30 +131,30 @@ async function fixture(approvalSupport = false) {
         function end() { resolve(response.statusCode); }
         response.on('end', end);
       }
-      const outgoing = request({ socketPath: controlSocket, path, method: 'POST' }, accept);
+      const outgoing = request({ socketPath: controlSocket, path, method: sendMethod }, accept);
       outgoing.on('error', reject);
       outgoing.end(JSON.stringify(input));
     }
     return new Promise(send);
   }
-  async function catalogue(loadKey = loadA, conversation = 'chat-A', thread = 'thread-A',
+  async function catalogue(loadKey = loadA, conversation: string = primaryConversation, thread: string = primaryThread,
     listedTools = tools) {
     expect(await control('/catalogue', { loadKey, turnId: thread, conversation, thread, tools: listedTools })).toBe(200);
   }
-  async function grant(thread = 'thread-A', conversation = 'chat-A', generation = 1) {
+  async function grant(thread: string = primaryThread, conversation: string = primaryConversation, generation = 1) {
     const input = { thread, turnId: thread, conversation, computer: 'computer',
       computerId: 'computer-id', generation, token: `token-${thread}`,
       expires: Date.now() + 60_000 };
     expect(await control('/grant', input)).toBe(200);
   }
-  async function send(body = call, extra: Record<string, string> = {}, loadKey = loadA, method = 'POST',
+  async function send(body = call, extra: Record<string, string> = {}, loadKey = loadA, method: string = sendMethod,
     signal?: AbortSignal): Promise<ToolReply> {
     const headers = { authorization: `Bearer ${local.caller}`,
       'mcp-protocol-version': '2026-07-28', 'mcp-method': body.method,
       'mcp-name': body.params.name, ...extra };
     const raw = JSON.stringify(body).replace('"number":1', '"number":1.0');
     const options: RequestInit = { method, headers };
-    if (method !== 'GET') options.body = raw;
+    if (method !== ProtocolMismatch.Get) options.body = raw;
     if (signal) options.signal = signal;
     const response = await fetch(`${local.url}/mcp/${loadKey}/${tools[0]!.key}`, options);
     const text = await response.text();
@@ -145,12 +163,12 @@ async function fixture(approvalSupport = false) {
   async function sendRaw(raw: string) {
     const headers = { authorization: `Bearer ${local.caller}`,
       'mcp-protocol-version': '2026-07-28', 'mcp-method': 'tools/call' };
-    const options = { method: 'POST', headers, body: raw };
+    const options = { method: sendMethod, headers, body: raw };
     const response = await fetch(`${local.url}/mcp/${loadA}/${tools[0]!.key}`, options);
     await response.text();
     return response.status;
   }
-  function answer(code: number, marker = false, text = '{"reason":"policy_block"}') {
+  function answer(code: number, marker = false, text: string = policyRefusal) {
     status = code; marked = marker; reply = text;
   }
   function deferReply() { deferred = true; }
@@ -180,8 +198,8 @@ async function discoveryIsPrivate() {
     const discovery = { ...call, method: 'server/discover', params: { ...call.params, name: '' } };
     const result = await test.send(discovery);
     expect(parseJson(result.text)).toEqual({ jsonrpc: '2.0', id: 7, result: {
-      resultType: 'complete', supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
-      serverInfo: { name: 'Reviewed', version: '1' }, ttlMs: 60000, cacheScope: 'private',
+      resultType: discoveryResult, supportedVersions: ['2026-07-28'], capabilities: { tools: {} },
+      serverInfo: { name: 'Reviewed', version: '1' }, ttlMs: 60000, cacheScope: privateCatalogue,
     } });
     const list = { ...discovery, method: 'tools/list' };
     expect((await test.send(list)).text).toContain('"name":"read"');
@@ -194,26 +212,35 @@ async function discoveryIsPrivate() {
 }
 it('answers discovery from only that load and refuses a dropped list', discoveryIsPrivate);
 
-async function refusesOutsideList(kind: string) {
+const CatalogueMismatch = {
+  Thread: 'thread',
+  OtherThreadSameConversation: 'same-conversation-thread',
+  Tool: 'tool',
+  Conversation: 'conversation',
+  EndedTurn: 'ended',
+  ExpiredTurn: 'expired',
+} as const;
+
+async function refusesOutsideList(kind: typeof CatalogueMismatch[keyof typeof CatalogueMismatch]) {
   const test = await fixture();
   try {
     await test.catalogue();
     await test.grant();
     await test.grant('thread-B', 'chat-B');
     let body = call;
-    if (kind === 'same-conversation-thread') await test.grant('thread-B', 'chat-A');
-    if (kind === 'thread' || kind === 'same-conversation-thread') body = { ...call, params: { ...call.params,
+    if (kind === CatalogueMismatch.OtherThreadSameConversation) await test.grant('thread-B', primaryConversation);
+    if (kind === CatalogueMismatch.Thread || kind === CatalogueMismatch.OtherThreadSameConversation) body = { ...call, params: { ...call.params,
       _meta: { ...metadata, threadId: 'thread-B' } } };
-    if (kind === 'tool') body = { ...call, params: { ...call.params, name: 'unlisted' } };
-    if (kind === 'conversation') await test.grant('thread-A', 'chat-B');
-    if (kind === 'ended') await test.control('/drop', { thread: 'thread-A', turnId: 'thread-A' });
-    if (kind === 'expired') {
+    if (kind === CatalogueMismatch.Tool) body = { ...call, params: { ...call.params, name: 'unlisted' } };
+    if (kind === CatalogueMismatch.Conversation) await test.grant(primaryThread, 'chat-B');
+    if (kind === CatalogueMismatch.EndedTurn) await test.control('/drop', { thread: primaryThread, turnId: primaryThread });
+    if (kind === CatalogueMismatch.ExpiredTurn) {
       const clock = Date.now() + 61_000;
       vi.spyOn(Date, 'now').mockReturnValue(clock);
     }
     const result = await test.send(body);
     expect(result.status).toBe(200);
-    if (kind === 'ended') expect(result.text).toContain('Unknown tool list');
+    if (kind === CatalogueMismatch.EndedTurn) expect(result.text).toContain('Unknown tool list');
     else {
       expect(result.text).toContain('"isError":true');
       expect(result.text).toContain('Nothing was sent');
@@ -221,7 +248,7 @@ async function refusesOutsideList(kind: string) {
     expect(test.received).toEqual([]);
   } finally { await test.close(); }
 }
-it.each(['thread', 'same-conversation-thread', 'tool', 'conversation', 'ended', 'expired'])(
+it.each(Object.values(CatalogueMismatch))(
   'refuses a call with another %s or no live turn without sending it', refusesOutsideList);
 
 async function forwardsExactly() {
@@ -235,7 +262,7 @@ async function forwardsExactly() {
     expect(test.received).toHaveLength(1);
     expect(test.received[0]).toMatchObject({ raw: result.raw, url: '/mcp/server/installed',
       headers: { authorization: 'Bearer computer', 'x-turn-token': 'token-thread-A',
-        'session-id': 'thread-A', 'mcp-name': 'read', 'x-opencrane-tool-mode': 'allow' } });
+        'session-id': primaryThread, 'mcp-name': 'read', 'x-opencrane-tool-mode': 'allow' } });
     expect(test.received[0]!.headers).not.toHaveProperty('x-secret');
     expect(test.received[0]!.headers).not.toHaveProperty('x-opencrane-decision');
     await test.catalogue(loadB, 'chat-B', 'thread-B');
@@ -249,22 +276,31 @@ async function forwardsExactly() {
 }
 it('forwards unchanged bytes with only that thread grant and allowed headers', forwardsExactly);
 
-async function refusalWording(kind: string) {
+const RefusalExample = {
+  Marked: 'marked',
+  MarkedError: 'error',
+  Forged: 'forged',
+  Unavailable: 'unavailable',
+  Disconnected: 'dropped',
+  Partial: 'partial',
+} as const;
+
+async function refusalWording(kind: typeof RefusalExample[keyof typeof RefusalExample]) {
   const test = await fixture();
   try {
     await test.catalogue();
     await test.grant();
-    if (kind === 'marked') test.answer(403, true);
-    if (kind === 'error') test.answer(403, true, '{"error":"Request refused"}');
-    if (kind === 'forged') test.answer(403);
-    if (kind === 'unavailable') test.answer(502);
-    if (kind === 'dropped') test.disconnect();
-    if (kind === 'partial') test.partialReply();
+    if (kind === RefusalExample.Marked) test.answer(403, true);
+    if (kind === RefusalExample.MarkedError) test.answer(403, true, '{"error":"Request refused"}');
+    if (kind === RefusalExample.Forged) test.answer(403);
+    if (kind === RefusalExample.Unavailable) test.answer(502);
+    if (kind === RefusalExample.Disconnected) test.disconnect();
+    if (kind === RefusalExample.Partial) test.partialReply();
     const result = await test.send();
     expect(result.text).toContain('"isError":true');
-    if (kind === 'marked' || kind === 'error') {
+    if (kind === RefusalExample.Marked || kind === RefusalExample.MarkedError) {
       expect(result.text).toContain('Nothing was sent to the tool');
-      expect(result.text).toContain(kind === 'marked' ? 'policy_block' : 'Request refused');
+      expect(result.text).toContain(kind === RefusalExample.Marked ? refusalCode : refusalText);
     } else {
       expect(result.text).toContain('may have received');
       expect(result.text).not.toContain('Nothing was sent');
@@ -272,34 +308,47 @@ async function refusalWording(kind: string) {
     expect(test.received).toHaveLength(1);
   } finally { await test.close(); }
 }
-it.each(['marked', 'error', 'forged', 'unavailable', 'dropped', 'partial'])(
+it.each(Object.values(RefusalExample))(
   'reports a %s reply honestly and never sends it again', refusalWording);
 
-async function rejectsProtocol(kind: string) {
+const ProtocolMismatch = {
+  Caller: 'caller',
+  Session: 'session',
+  Version: 'version',
+  Metadata: 'meta',
+  Method: 'method',
+  Name: 'name',
+  Initialise: 'initialize',
+  Size: 'size',
+  Get: 'GET',
+  Delete: 'DELETE',
+} as const;
+
+async function rejectsProtocol(kind: typeof ProtocolMismatch[keyof typeof ProtocolMismatch]) {
   const test = await fixture();
   try {
     await test.catalogue();
     await test.grant();
     let extra: Record<string, string> = {};
     let body = call;
-    let method = 'POST';
-    if (kind === 'caller') extra = { authorization: '' };
-    if (kind === 'session') extra = { 'mcp-session-id': 'session' };
-    if (kind === 'version') extra = { 'mcp-protocol-version': '2025-06-18' };
-    if (kind === 'meta') body = { ...call, params: { ...call.params,
+    let method: string = sendMethod;
+    if (kind === ProtocolMismatch.Caller) extra = { authorization: '' };
+    if (kind === ProtocolMismatch.Session) extra = { 'mcp-session-id': 'session' };
+    if (kind === ProtocolMismatch.Version) extra = { 'mcp-protocol-version': '2025-06-18' };
+    if (kind === ProtocolMismatch.Metadata) body = { ...call, params: { ...call.params,
       _meta: { ...metadata, 'io.modelcontextprotocol/protocolVersion': '2025-06-18' } } };
-    if (kind === 'method') extra = { 'mcp-method': 'tools/list' };
-    if (kind === 'name') extra = { 'mcp-name': 'write' };
-    if (kind === 'initialize') body = { ...call, method: 'initialize' };
-    if (kind === 'size') body = { ...call, params: { ...call.params,
+    if (kind === ProtocolMismatch.Method) extra = { 'mcp-method': 'tools/list' };
+    if (kind === ProtocolMismatch.Name) extra = { 'mcp-name': 'write' };
+    if (kind === ProtocolMismatch.Initialise) body = { ...call, method: 'initialize' };
+    if (kind === ProtocolMismatch.Size) body = { ...call, params: { ...call.params,
       _meta: { ...metadata, callId: 'x'.repeat(1024 * 1024) } } };
-    if (kind === 'GET' || kind === 'DELETE') method = kind;
+    if (kind === ProtocolMismatch.Get || kind === ProtocolMismatch.Delete) method = kind;
     const result = await test.send(body, extra, loadA, method);
-    expect(result.status).toBe(kind === 'caller' ? 401 : 400);
+    expect(result.status).toBe(kind === ProtocolMismatch.Caller ? 401 : 400);
     expect(test.received).toEqual([]);
   } finally { await test.close(); }
 }
-it.each(['caller', 'session', 'version', 'meta', 'method', 'name', 'initialize', 'size', 'GET', 'DELETE'])(
+it.each(Object.values(ProtocolMismatch))(
   'refuses %s before forwarding', rejectsProtocol);
 
 async function resetsDeadline() {
@@ -331,7 +380,7 @@ async function replacedLoadIsUnavailable() {
   const test = await fixture();
   try {
     await test.catalogue();
-    await test.catalogue(loadB, 'chat-A', 'thread-A');
+    await test.catalogue(loadB, primaryConversation, primaryThread);
     const list = { ...call, method: 'tools/list' };
     expect((await test.send(list)).text).toContain('Unknown tool list');
     expect((await test.send(list, {}, loadB)).text).toContain('"name":"read"');
@@ -362,7 +411,7 @@ it('settles an oversized tool reply at once without retrying', settlesOversizedR
 async function remembersFirstList() {
   const test = await fixture();
   try {
-    const input = { loadKey: loadA, turnId: 'thread-A', conversation: 'chat-A', tools };
+    const input = { loadKey: loadA, turnId: primaryThread, conversation: primaryConversation, tools };
     expect(await test.control('/catalogue', input)).toBe(200);
     const list = { ...call, method: 'tools/list' };
     expect((await test.send(list)).text).toContain('"name":"read"');
@@ -382,23 +431,23 @@ async function retainsOnlyOriginalLiveAttempt() {
   const controller = new AbortController();
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
-    const pending = test.send(call, {}, loadA, 'POST', controller.signal);
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
+    const pending = test.send(call, {}, loadA, sendMethod, controller.signal);
     void pending.catch(ignoreAbortedCall);
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     await vi.waitFor(waiting);
     expect(test.retainedCall(approvalId)).toBeUndefined();
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     const signal = test.retainedCall(approvalId);
-    expect(signal).toMatchObject({ approvalId, turnId: 'thread-A', callId: 'call' });
+    expect(signal).toMatchObject({ approvalId, turnId: primaryThread, callId: 'call' });
     expect(JSON.stringify(signal)).not.toContain('arguments');
     expect(JSON.stringify(signal)).not.toContain('number');
     expect(test.retainedCall('b'.repeat(64))).toBeUndefined();
     expect(test.received[1]?.raw).toContain('1.0');
-    test.approvals.endThread('thread-A');
+    test.approvals.endThread(primaryThread);
     expect(test.retainedCall(approvalId)).toBeUndefined();
     expect((await pending).text).not.toContain('1.0');
   } finally {
@@ -421,10 +470,10 @@ async function duplicateHoldKeepsOriginalBytes() {
   const originalController = new AbortController();
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
-    const original = test.send(call, {}, loadA, 'POST', originalController.signal);
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
+    const original = test.send(call, {}, loadA, sendMethod, originalController.signal);
     void original.catch(ignoreAbortedCall);
     const originalSettled = vi.fn<() => void>();
     void original.then(originalSettled, originalSettled);
@@ -432,11 +481,11 @@ async function duplicateHoldKeepsOriginalBytes() {
     function bothWaiting() { expect(test.received).toHaveLength(2); }
     await vi.waitFor(bothWaiting);
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     await follower;
     expect(test.retainedCall(approvalId)).toMatchObject({ callId: 'call' });
     expect(originalSettled).not.toHaveBeenCalled();
-    test.approvals.endThread('thread-A');
+    test.approvals.endThread(primaryThread);
     await original;
   } finally {
     originalController.abort();
@@ -451,21 +500,21 @@ async function sendsRetainedReplacementOnlyOnce() {
   const controller = new AbortController();
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
-    const original = test.send(call, {}, loadA, 'POST', controller.signal);
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
+    const original = test.send(call, {}, loadA, sendMethod, controller.signal);
     void original.catch(ignoreAbortedCall);
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     await vi.waitFor(waiting);
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     const retained = test.retainedCall(approvalId);
     expect(retained).toMatchObject({ callId: 'call' });
     test.answer(200, false, '{"jsonrpc":"2.0","id":7,"result":{"content":[]}}');
     await Promise.all([
-      test.approvals.settle(approvalId, 'retry'),
-      test.approvals.settle(approvalId, 'retry'),
+      test.approvals.settle(approvalId, retryApproval),
+      test.approvals.settle(approvalId, retryApproval),
     ]);
     function replacementSent() { expect(test.received).toHaveLength(3); }
     await vi.waitFor(replacementSent);
@@ -475,7 +524,7 @@ async function sendsRetainedReplacementOnlyOnce() {
     expect(test.received[2]?.raw).toBe(result.raw);
     expect(test.received[2]?.headers['x-opencrane-approval-id']).toBe(approvalId);
     expect(test.retainedCall(approvalId)).toBeUndefined();
-    await test.approvals.settle(approvalId, 'retry');
+    await test.approvals.settle(approvalId, retryApproval);
     expect(test.received).toHaveLength(3);
   } finally {
     controller.abort();
@@ -485,39 +534,49 @@ async function sendsRetainedReplacementOnlyOnce() {
 it('sends the retained Ask request once through the live proxy after retry is saved',
   sendsRetainedReplacementOnlyOnce);
 
-async function refusesReplacementWithoutLiveAuthority(cause: string) {
+const AuthorityLoss = {
+  LostHold: 'lost hold',
+  Stop: 'Stop',
+  ChangedTool: 'changed tool',
+  ExpiredHold: 'expired hold',
+  RevokedPass: 'revoked pass',
+  BudgetExhausted: 'spending exhausted',
+  ReplacedComputer: 'replaced computer',
+} as const;
+
+async function refusesReplacementWithoutLiveAuthority(cause: typeof AuthorityLoss[keyof typeof AuthorityLoss]) {
   const test = await fixture(true);
   const controller = new AbortController();
   let pending: Promise<ToolReply> | undefined;
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
-    pending = test.send(call, {}, loadA, 'POST', controller.signal);
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
+    pending = test.send(call, {}, loadA, sendMethod, controller.signal);
     void pending.catch(ignoreAbortedCall);
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     await vi.waitFor(waiting);
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     expect(test.retainedCall(approvalId)).toBeDefined();
-    if (cause === 'lost hold') test.approvals.endThread('thread-A');
-    if (cause === 'Stop') test.approvals.stop();
-    if (cause === 'changed tool') {
+    if (cause === AuthorityLoss.LostHold) test.approvals.endThread(primaryThread);
+    if (cause === AuthorityLoss.Stop) test.approvals.stop();
+    if (cause === AuthorityLoss.ChangedTool) {
       await test.control('/catalogue/drop', { loadKey: loadA });
     }
-    if (cause === 'expired hold') {
+    if (cause === AuthorityLoss.ExpiredHold) {
       const later = Date.now() + 16 * 60_000;
       vi.spyOn(Date, 'now').mockReturnValue(later);
     }
-    if (cause === 'revoked pass' || cause === 'spending exhausted') {
+    if (cause === AuthorityLoss.RevokedPass || cause === AuthorityLoss.BudgetExhausted) {
       test.renew.mockRejectedValueOnce(new Error('Access refused'));
     }
-    if (cause === 'replaced computer') {
-      async function replaced() { await test.grant('thread-A', 'chat-A', 2); }
+    if (cause === AuthorityLoss.ReplacedComputer) {
+      async function replaced() { await test.grant(primaryThread, primaryConversation, 2); }
       test.renew.mockImplementationOnce(replaced);
     }
-    await test.approvals.settle(approvalId, 'retry');
+    await test.approvals.settle(approvalId, retryApproval);
     expect(test.received).toHaveLength(2);
   } finally {
     controller.abort();
@@ -525,8 +584,7 @@ async function refusesReplacementWithoutLiveAuthority(cause: string) {
     await test.close();
   }
 }
-it.each(['lost hold', 'Stop', 'changed tool', 'expired hold',
-  'revoked pass', 'spending exhausted', 'replaced computer'])(
+it.each(Object.values(AuthorityLoss))(
   'refuses a retained replacement after %s without another gateway call',
   refusesReplacementWithoutLiveAuthority);
 
@@ -534,18 +592,18 @@ async function lostReplacementReplyDoesNotResend() {
   const test = await fixture(true);
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
     const pending = test.send();
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     await vi.waitFor(waiting);
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     test.disconnect();
-    await test.approvals.settle(approvalId, 'retry');
+    await test.approvals.settle(approvalId, retryApproval);
     expect((await pending).text).toContain('may have received');
-    await test.approvals.settle(approvalId, 'retry');
+    await test.approvals.settle(approvalId, retryApproval);
     expect(test.received).toHaveLength(3);
   } finally { await test.close(); }
 }
@@ -558,7 +616,7 @@ async function retainedCallsHaveTotalByteLimit() {
   const pending: Promise<ToolReply | undefined>[] = [];
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
     const largeCall = { ...call, params: { ...call.params,
       arguments: { ...call.params.arguments, text: 'x'.repeat(900_000) } } };
@@ -568,13 +626,13 @@ async function retainedCallsHaveTotalByteLimit() {
         _meta: { ...metadata, callId: `call-${index}` } } };
       const controller = new AbortController();
       controllers.push(controller);
-      test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId: id }));
-      const held = test.send(body, {}, loadA, 'POST', controller.signal);
+      test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId: id }));
+      const held = test.send(body, {}, loadA, sendMethod, controller.signal);
       pending.push(held.catch(ignoreAbortedCall));
       function receivedHold() { expect(test.waiting).toHaveBeenCalledTimes(2 * index + 1); }
       await vi.waitFor(receivedHold);
       test.answer(503, false, '{"reason":"dispatch_refused"}');
-      await test.approvals.settle(id, 'approved');
+      await test.approvals.settle(id, HeldCallExample.Approved);
     }
     const firstId = '0'.repeat(64);
     const lastId = (9).toString(16).padStart(64, '0');
@@ -583,15 +641,15 @@ async function retainedCallsHaveTotalByteLimit() {
     controllers[0]?.abort();
     await pending[0];
     const freeId = 'f'.repeat(64);
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId: freeId }));
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId: freeId }));
     const freeController = new AbortController();
     controllers.push(freeController);
-    const freed = test.send(largeCall, {}, loadA, 'POST', freeController.signal);
+    const freed = test.send(largeCall, {}, loadA, sendMethod, freeController.signal);
     pending.push(freed.catch(ignoreAbortedCall));
     function receivedFreeHold() { expect(test.waiting).toHaveBeenCalledTimes(20); }
     await vi.waitFor(receivedFreeHold);
     test.answer(503, false, '{"reason":"dispatch_refused"}');
-    await test.approvals.settle(freeId, 'approved');
+    await test.approvals.settle(freeId, HeldCallExample.Approved);
     expect(test.retainedCall(freeId)).toBeDefined();
   } finally {
     for (const controller of controllers) controller.abort();
@@ -608,7 +666,7 @@ async function retainedCallsHaveEntryLimit() {
   const pending: Promise<ToolReply | undefined>[] = [];
   try {
     const askTools: ToolServer[] = [{ ...tools[0]!, modes: { read: 'ask' } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', askTools);
+    await test.catalogue(loadA, primaryConversation, primaryThread, askTools);
     await test.grant();
     for (let index = 0; index < 17; index++) {
       const id = index.toString(16).padStart(64, '0');
@@ -616,13 +674,13 @@ async function retainedCallsHaveEntryLimit() {
         _meta: { ...metadata, callId: `small-call-${index}` } } };
       const controller = new AbortController();
       controllers.push(controller);
-      test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId: id }));
-      const held = test.send(body, {}, loadA, 'POST', controller.signal);
+      test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId: id }));
+      const held = test.send(body, {}, loadA, sendMethod, controller.signal);
       pending.push(held.catch(ignoreAbortedCall));
       function receivedHold() { expect(test.waiting).toHaveBeenCalledTimes(2 * index + 1); }
       await vi.waitFor(receivedHold);
       test.answer(503, false, '{"reason":"dispatch_refused"}');
-      await test.approvals.settle(id, 'approved');
+      await test.approvals.settle(id, HeldCallExample.Approved);
     }
     expect(test.retainedCall('0'.repeat(64))).toBeDefined();
     expect(test.retainedCall((15).toString(16).padStart(64, '0'))).toBeDefined();
@@ -635,57 +693,78 @@ async function retainedCallsHaveEntryLimit() {
 }
 it('refuses a seventeenth retained call even when its request is small',
   retainedCallsHaveEntryLimit, 30_000);
-async function heldCall(state: string) {
+const HeldCallExample = {
+  Approved: 'approved',
+  Denied: 'denied',
+  Expired: 'expired',
+  Cancelled: 'cancelled',
+  Uncertain: 'outcome_unknown',
+  RefusedRetry: 'retry403',
+  StoppedAfterSend: 'stop-sent',
+  RevertedAfterSend: 'rollback-sent',
+  Dropped: 'drop',
+  Reverted: 'rollback',
+} as const;
+
+async function heldCall(state: typeof HeldCallExample[keyof typeof HeldCallExample]) {
   const test = await fixture(true);
   try {
     const ask = [{ ...tools[0]!, modes: { read: 'ask' as const } }];
-    await test.catalogue(loadA, 'chat-A', 'thread-A', ask);
+    await test.catalogue(loadA, primaryConversation, primaryThread, ask);
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
     const pending = test.send();
     await vi.waitFor(waiting);
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     expect(test.received).toHaveLength(1);
-    test.answer(state === 'retry403' ? 403 : 200, true);
-    if (state === 'stop-sent' || state === 'rollback-sent') test.deferReply();
-    const sentAlready = state === 'stop-sent' || state === 'rollback-sent';
-    const releasing = state === 'drop' || state === 'rollback';
-    const decision = state === 'retry403' || sentAlready || releasing ? 'approved' : state;
-    if (state === 'drop') await test.control('/drop', { thread: 'thread-A', turnId: 'thread-A' });
-    if (state === 'rollback') test.approvals.resume(false);
+    test.answer(state === HeldCallExample.RefusedRetry ? 403 : 200, true);
+    if (state === HeldCallExample.StoppedAfterSend || state === HeldCallExample.RevertedAfterSend) test.deferReply();
+    const sentAlready = state === HeldCallExample.StoppedAfterSend || state === HeldCallExample.RevertedAfterSend;
+    const releasing = state === HeldCallExample.Dropped || state === HeldCallExample.Reverted;
+    const decision = state === HeldCallExample.RefusedRetry || sentAlready || releasing ? HeldCallExample.Approved : state;
+    if (state === HeldCallExample.Dropped) await test.control('/drop', { thread: primaryThread, turnId: primaryThread });
+    if (state === HeldCallExample.Reverted) test.approvals.resume(false);
     const settled = test.approvals.settle(approvalId, decision);
     if (sentAlready) {
       function sent() { expect(test.received).toHaveLength(2); }
       await vi.waitFor(sent);
-      if (state === 'stop-sent') test.approvals.endThread('thread-A');
+      if (state === HeldCallExample.StoppedAfterSend) test.approvals.endThread(primaryThread);
       else test.approvals.resume(false);
       expect((await pending).text).toContain('may have received');
       test.deliverReply();
     }
     await settled;
     const result = await pending;
-    const sent = state === 'approved' || state === 'retry403' || sentAlready;
+    const sent = state === HeldCallExample.Approved || state === HeldCallExample.RefusedRetry || sentAlready;
     expect(test.received).toHaveLength(sent ? 2 : 1);
     if (sent) {
       expect(test.received[1]?.raw).toBe(result.raw);
       expect(test.received[1]?.headers['x-opencrane-approval-id']).toBe(approvalId);
-    } else if (state === 'outcome_unknown') {
+    } else if (state === HeldCallExample.Uncertain) {
       expect(result.text).toContain('The approval was already used');
     } else expect(result.text).toContain('Nothing was sent');
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     expect(test.received).toHaveLength(sent ? 2 : 1);
   } finally { await test.close(); }
 }
-it.each(['approved', 'denied', 'expired', 'cancelled', 'outcome_unknown', 'retry403', 'stop-sent', 'rollback-sent', 'drop', 'rollback'])(
+it.each(Object.values(HeldCallExample))(
   'holds marked Ask, then handles %s once with unchanged bytes', heldCall);
-async function malformedApproval(kind: string) {
-  const test = await fixture(kind !== 'unsupported');
+const InvalidApproval = {
+  Unsupported: 'unsupported',
+  InvalidId: 'bad-id',
+  UnexpectedRefusal: 'wrong-reason',
+  Unmarked: 'unmarked',
+  PaymentRequired: '402',
+} as const;
+
+async function malformedApproval(kind: typeof InvalidApproval[keyof typeof InvalidApproval]) {
+  const test = await fixture(kind !== InvalidApproval.Unsupported);
   try {
     await test.catalogue();
     await test.grant();
-    const id = kind === 'bad-id' ? 'bad' : approvalId;
-    const reason = kind === 'wrong-reason' ? 'approval_required' : 'approval_requested';
-    test.answer(kind === '402' ? 402 : 403, kind !== 'unmarked',
+    const id = kind === InvalidApproval.InvalidId ? malformedId : approvalId;
+    const reason = kind === InvalidApproval.UnexpectedRefusal ? requiredApproval : requestedApproval;
+    test.answer(kind === InvalidApproval.PaymentRequired ? 402 : 403, kind !== InvalidApproval.Unmarked,
       JSON.stringify({ reason, approvalId: id }));
     const result = await test.send();
     expect(result.text).toContain('isError');
@@ -693,7 +772,7 @@ async function malformedApproval(kind: string) {
     expect(test.received).toHaveLength(1);
   } finally { await test.close(); }
 }
-it.each(['unsupported', 'bad-id', 'wrong-reason', 'unmarked', '402'])(
+it.each(Object.values(InvalidApproval))(
   'never holds a refusal with %s', malformedApproval);
 
 function hasResponseRequest<Value>(response: Value): response is Value & ServerResponse
@@ -706,9 +785,9 @@ async function abortsHeldRequest() {
   try {
     await test.catalogue();
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
     const controller = new AbortController();
-    const pending = test.send(call, {}, loadA, 'POST', controller.signal);
+    const pending = test.send(call, {}, loadA, sendMethod, controller.signal);
     const aborted = expect(pending).rejects.toThrow();
     function waiting() { expect(test.waiting).toHaveBeenCalledOnce(); }
     await vi.waitFor(waiting);
@@ -719,7 +798,7 @@ async function abortsHeldRequest() {
         if (!hasResponseRequest(responseEvents.mock.contexts[responseIndex]))
           continue;
         const incoming = responseEvents.mock.contexts[responseIndex].req;
-        if (responseEvents.mock.calls[index]?.[0] === 'close'
+        if (responseEvents.mock.calls[index]?.[0] === responseClosed
           && incoming.url === `/mcp/${loadA}/${tools[0]!.key}`) return;
       }
       throw new Error('The proxy has not seen the aborted request close');
@@ -727,7 +806,7 @@ async function abortsHeldRequest() {
     controller.abort();
     await aborted;
     await vi.waitFor(closed);
-    await test.approvals.settle(approvalId, 'approved');
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     expect(test.received).toHaveLength(1);
   } finally { await test.close(); }
 }
@@ -738,14 +817,14 @@ async function stopsBeforeRefusal() {
   try {
     await test.catalogue();
     await test.grant();
-    test.answer(403, true, JSON.stringify({ reason: 'approval_requested', approvalId }));
+    test.answer(403, true, JSON.stringify({ reason: requestedApproval, approvalId }));
     test.deferReply();
     const pending = test.send();
     function received() { expect(test.received).toHaveLength(1); }
     await vi.waitFor(received);
     const journalDirectory = mkdtempSync(`${tmpdir()}/late-approval-stop-`);
     function rpc() {
-      return Promise.resolve({ thread: { id: 'thread-A' }, turn: { id: 'codex-turn' } });
+      return Promise.resolve({ thread: { id: primaryThread }, turn: { id: 'codex-turn' } });
     }
     async function grant() {}
     function credential() { return { value: 'computer', expiresAt: Date.now() + 60_000 }; }
@@ -762,16 +841,16 @@ async function stopsBeforeRefusal() {
     const controls = { approvals: test.approvals };
     const runner = turnRunner(driver, journal, send, close, controls);
     try {
-      await runner.start({ id: 'turn', conversationId: 'chat-A', assistantId: 'assistant',
-        executionMode: 'memory_free', text: 'Use tool', token: 'initial',
-        expiresAt: Date.now() + 60_000, taskKind: 'chat_turn', omittedAttachments: 0 });
+      await runner.start({ id: 'turn', conversationId: primaryConversation, assistantId: 'assistant',
+        executionMode: memoryFreeTurn, text: 'Use tool', token: 'initial',
+        expiresAt: Date.now() + 60_000, taskKind: chatTask, omittedAttachments: 0 });
       test.waiting.mockImplementation(runner.approvalWaiting.bind(runner));
-      await runner.interrupt({ turnId: 'turn', conversationId: 'chat-A' });
+      await runner.interrupt({ turnId: 'turn', conversationId: primaryConversation });
     } finally { rmSync(journalDirectory, { recursive: true, force: true }); }
     test.deliverReply();
     expect((await pending).text).toContain('This turn was stopped');
-    expect(test.approvals.until('thread-A')).toBe(0);
-    await test.approvals.settle(approvalId, 'approved');
+    expect(test.approvals.until(primaryThread)).toBe(0);
+    await test.approvals.settle(approvalId, HeldCallExample.Approved);
     expect(test.received).toHaveLength(1);
   } finally { await test.close(); }
 }
