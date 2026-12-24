@@ -1,7 +1,5 @@
 import { assert, expect, it } from 'vitest';
-import { integrationFactsSchema } from '../src/integrations.ts';
 import {
-  modelAccessCandidatesQuerySchema,
   modelAccessChangeSchema,
   modelAccessCommandSchema,
   modelAccessGrantSchema,
@@ -55,36 +53,6 @@ function distinguishesRefusals()
 it('keeps both operations and waits for the two recorded permission updates', acceptsReceipt);
 it('never upgrades incomplete proof into a saved model grant', rejectsFalseReceipts);
 it('checks the error status and optional reason separately', distinguishesRefusals);
-
-/** Preserve the recipient names used by the model editor and the saved tool audience. */
-function checkRecipientChoices()
-{
-  const recipients = ['member', 'team', 'assistant'];
-  const names = { member: 'member', team: 'team', assistant: 'assistant' };
-  const allowedFor = integrationFactsSchema.shape.allowedFor;
-  const grant = allowedFor.shape.grants.element;
-  assert.deepEqual(grant.shape.granteeKind.options, recipients);
-  assert.deepEqual(modelAccessCandidatesQuerySchema.shape.kind.options, recipients);
-  assert.deepEqual(modelAccessCommandSchema.shape.granteeKind.options, recipients);
-  assert.deepEqual(modelAccessGrantSchema.shape.granteeKind.enum, names);
-}
-
-it('keeps the recipient choices stable for models and tools', checkRecipientChoices);
-
-/** Preserve the recorded grant operations and the resulting states shown in Web. */
-function checkGrantChanges()
-{
-  const operations = ['grant.given', 'grant.revoked'];
-  const states = ['granted', 'revoked'];
-  const names = { granted: 'granted', revoked: 'revoked' };
-  const allowedFor = integrationFactsSchema.shape.allowedFor;
-  const grant = allowedFor.shape.grants.element;
-  assert.deepEqual(modelAccessReceiptSchema.shape.operation.options, operations);
-  assert.deepEqual(grant.shape.state.options, states);
-  assert.deepEqual(modelAccessGrantSchema.shape.state.enum, names);
-}
-
-it('distinguishes recorded operations from displayed grant states', checkGrantChanges);
 
 /** Keep the exact command and progress keys used by the browser's model editor. */
 function checkAccessChoices()
