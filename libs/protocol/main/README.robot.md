@@ -404,6 +404,8 @@ The response keeps provider binding, enabled-model, key and verification facts a
 Candidate reads require a kind and use an optional id cursor and a limit from 1 to
 100. Group candidates include only the count of current joined members.
 
+Model and integration grants use [the same recipient check](../../events/grants/src/recipients.ts)
+as the recorded grant. A search takes one recipient kind at a time.
 Model grant writes use `modelAccessCommandSchema` and return
 `modelAccessReceiptSchema`. The [HTTP contract](../../../apps/server/README.robot.md#model-grant-changes)
 defines permission checks, conflicts and recovery. The editor uses

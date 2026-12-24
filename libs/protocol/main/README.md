@@ -55,7 +55,7 @@ flowchart LR
   [Groups](../people/groups/README.md) checks the directory used to select the payer.
 - Check policy replies once [Tools](../tools/installation/README.md)
   has checked the registration and the first tool list.
-- Keep a tool's saved audience separate from permission changes still being applied.
+- Distinguish [saved grants](../../events/grants/README.md) from pending access changes.
 - Check that the gateway has acknowledged the exact published settings.
 - Check values and keep only the fields each message permits.
 - Keep saved results separate from current state and access decisions.

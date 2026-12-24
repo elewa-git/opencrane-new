@@ -1,4 +1,6 @@
+/** @file Check access to saved Memory against the current member, assistant and grant records. */
 import { recordIdSchema } from '@opencrane/events/ids';
+import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream, type authorityFence } from '@opencrane/authz';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
@@ -213,7 +215,7 @@ export async function readAssistant(options: MemoryOptions, assistantId: string)
 }
 
 const grantFields = z.object({ granteeId: z.string(),
-  granteeKind: z.enum(['member', 'team', 'assistant']).optional() });
+  granteeKind: granteeKindSchema.optional() });
 type Grant = z.infer<typeof grantFields>;
 
 /** Match the requester, assistant or a group the requester belongs to. */

@@ -61,6 +61,8 @@ so the reply contains no second copy of the private text.
 `resolveScope` has a default ten-second deadline. For a non-personal lookup it
 checks the groups and computers projection checkpoints against later creation
 events in this silo. Missing or stale checkpoints leave the request unavailable.
+The grant reader uses the [recorded recipient kinds](../../events/grants/src/recipients.ts).
+It accepts earlier revocations without a recipient kind.
 `readAssistant` and each operation's grant history have a ten-second read
 deadline. Keep the short access window for a write separate from history reads.
 

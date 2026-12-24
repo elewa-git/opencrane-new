@@ -1,5 +1,6 @@
 /** @file Check integration settings and saved tool policies before the browser displays them. */
 import { recordIdSchema } from '@opencrane/events/ids';
+import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { hostedImageCheckedSchema, mcpConfigurationObservationSchema } from '@opencrane/events';
 import {
   ToolMode,
@@ -122,7 +123,7 @@ const factId = recordIdSchema;
 const factDate = z.iso.datetime({ offset: true });
 const factProgress = z.enum(['current', 'applying']);
 const savedGrantFact = z.strictObject({
-  granteeKind: z.enum(['member', 'team', 'assistant']), granteeId: factId,
+  granteeKind: granteeKindSchema, granteeId: factId,
   state: z.enum(['granted', 'revoked']), eventId: factId, eventTime: factDate,
   sequence: z.int().positive(), iam: factProgress, projection: factProgress,
   membershipStatus: z.enum(['joined', 'invited', 'departed', 'unknown']).nullable(),
