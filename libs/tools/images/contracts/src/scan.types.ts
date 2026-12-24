@@ -7,3 +7,13 @@ export type Scan = (store: EventStore, silo: string, serverId: string, attemptId
   readSettings: () => Promise<unknown>,
   readIndependentChecks: (attempt: unknown, signal?: AbortSignal) => Promise<unknown>,
   signal?: AbortSignal) => Promise<{ status: string }>;
+
+/** Supply trusted files and check settings for one verified attempt. */
+export type Inputs = {
+  /** Load the exact image the registration or retry identifies. */
+  prepareImage: Parameters<Scan>[4];
+  /** Supply the scanner configuration for this installation. */
+  readSettings: Parameters<Scan>[5];
+  /** Verify the publisher, licences and vulnerability evidence for the same image. */
+  readIndependentChecks: Parameters<Scan>[6];
+};

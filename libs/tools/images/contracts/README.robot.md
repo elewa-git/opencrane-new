@@ -6,6 +6,9 @@ Import `Scan` from `@opencrane/tools-images-contracts/scan`. It accepts the
 Event Store, silo, server ID, attempt number, image loader, scanner settings
 loader, independent checks and an optional cancellation signal, in that order.
 
+The same module supplies `Inputs` to [Ops](../../../../apps/ops/src/dispatcher/hosted-image-inputs.ts)
+and the Catalogue handler. Its three methods are the callbacks above.
+
 ## Callers
 
 The [handler](../../catalogue/src/hosted/hosted-image-check.ts) requires

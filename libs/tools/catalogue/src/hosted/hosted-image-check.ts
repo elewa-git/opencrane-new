@@ -6,19 +6,10 @@ import { hostedImageCheckRequestedSchema } from '@opencrane/events/hosted-image'
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';
-import type { Scan } from '@opencrane/tools-images-contracts/scan';
+import type { Inputs, Scan } from '@opencrane/tools-images-contracts/scan';
 import { readHostedImageScanAttempt } from '../index.ts';
 import { readEvents, type EventSource, type Query } from '@opencrane/projections';
 
-/** Supply trusted files and check settings for one verified attempt. */
-export type Inputs = {
-  /** Load the exact image the registration or retry identifies. */
-  prepareImage: Parameters<Scan>[4];
-  /** Supply the scanner configuration for this installation. */
-  readSettings: Parameters<Scan>[5];
-  /** Verify the publisher, licences and vulnerability evidence for the same image. */
-  readIndependentChecks: Parameters<Scan>[6];
-};
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 
 /** Accept an initial registration or the specific retry a person requested. */
