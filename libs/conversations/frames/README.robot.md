@@ -1,0 +1,20 @@
+# Computer frame contract
+
+## Input and result
+
+Pass one decoded message to `computerFrameSchema` from
+`@opencrane/conversations-frames`. It accepts a non-null object other than
+an array when `type` is a string. Recognition of the operation and checks
+on the remaining fields happen in the receiver.
+
+Use `ComputerFrame` from `@opencrane/conversations-frames/types`. Its only
+declared property is `readonly type: string`. Parse the complete object
+again with the selected validator before using any other field.
+
+## Object identity
+
+Return the same object. Copying just the known fields could hide an
+unexpected property from a strict check. The test includes a JSON object
+with its own `__proto__` property and verifies the receiver sees it.
+
+Run `nice -n 10 npx vitest run --maxWorkers=1 libs/conversations/frames/test/`.

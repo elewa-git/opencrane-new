@@ -6,7 +6,7 @@ import { computerSummary, type ComputerSummary, type TurnSummary } from '@opencr
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
 import { reportData } from '@opencrane/conversations/computer-report';

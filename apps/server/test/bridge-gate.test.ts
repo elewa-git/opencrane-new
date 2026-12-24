@@ -1,7 +1,7 @@
 /** @file Exercise the access checks required before a bridge can carry a turn. */
 import { once } from 'node:events';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
+import { computerFrameSchema } from '@opencrane/conversations-frames';
 import { socketInbox } from './support/sockets/socket-inbox.ts';
 import { socketClose } from './support/sockets/socket-close.ts';
 import { createServer } from 'node:http';

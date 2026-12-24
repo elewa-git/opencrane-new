@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
+import { computerFrameSchema } from '@opencrane/conversations-frames';
 
 const malformed = [null, true, [], 4, 'receipt', {}, { type: null }, { type: 1 }];
 

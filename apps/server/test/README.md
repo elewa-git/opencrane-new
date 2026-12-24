@@ -40,7 +40,7 @@ requests, dispatch attempts and how uncertain costs were settled.
 - [account-http.test.ts](account-http.test.ts) checks the current member’s Account read.
 - [chat-http.test.ts](conversations/messages/chat-http.test.ts) checks conversation requests.
 - [Saved messages](conversations/summary/chat-message-facts.test.ts) check the session default and malformed fields.
-- [Computer messages](computer-frame.test.ts) keep unexpected fields visible to strict checks.
+- [Computer messages](../../../libs/conversations/frames/test/computer-frame.test.ts) keep unexpected fields visible to strict checks.
 - [Socket messages](socket-inbox.test.ts) check that the test listener keeps the
   validator's output and rejects invalid messages before adding them to the list.
 - [Private replies](private-output-cleanup.test.ts) check that a disconnect clears pending output.

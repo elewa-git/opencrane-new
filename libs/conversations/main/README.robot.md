@@ -8,12 +8,12 @@ For types only, use `@opencrane/conversations/initial-reply/types` for an admitt
 turn, `@opencrane/conversations/history-rows/types` for history options and
 `@opencrane/conversations/personal-chat/types` for setup and model settings.
 
-Import `computerFrameSchema` from `@opencrane/conversations/computer-frame`
-and `ComputerFrame` from `@opencrane/conversations/computer-frame/types`.
-Use [`computerFrameSchema`](src/turns/computer-frame.ts) on a decoded Computer
+Import `computerFrameSchema` from `@opencrane/conversations-frames`
+and `ComputerFrame` from `@opencrane/conversations-frames/types`.
+Use [`computerFrameSchema`](../frames/src/computer-frame.ts) on a decoded Computer
 message. It checks only the string `type` and returns the original object.
 Keep every field so the next validator can reject extra data. A type alone
-never authorises a write or a delivery. [The tests](../../../apps/server/test/computer-frame.test.ts)
+never authorises a write or a delivery. [The tests](../frames/test/computer-frame.test.ts)
 cover malformed headers, new message types and unexpected fields.
 
 Import `ReplyIdentity` from `@opencrane/conversations/private-reply/types`.

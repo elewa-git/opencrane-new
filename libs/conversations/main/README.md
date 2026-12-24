@@ -15,7 +15,7 @@ posts and requests to stop a turn.
 For an assistant turn, [Server](../../../apps/server/src/chat/bridge-conversation.ts)
 sends the [permitted history](src/turns/history/turn-context.ts),
 [message and files](src/turns/messages/bridge-input.ts) to the [Computer](../../../apps/computer/README.md).
-[Conversations](src/turns/computer-frame.ts) identifies each reply so Server can validate it.
+[Frames](../frames/README.md) identifies each reply so Server can validate it.
 Server keeps private text until the saved turn matches the connection and Computer.
 Before a start, [turn admission](src/turns/admission.ts) checks the request,
 the payer and whether an assistant may still use the selected thread.

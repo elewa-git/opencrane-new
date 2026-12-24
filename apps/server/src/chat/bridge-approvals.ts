@@ -1,7 +1,7 @@
 /** @file Keep computer waits in sync with saved approvals and deliver stops before settlements. */
 import { WebSocket } from 'ws';
 
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { history } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { pendingBudgetStops, readApproval } from '@opencrane/models';

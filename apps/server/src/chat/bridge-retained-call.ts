@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { z } from 'zod';
 
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
 import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/waiting';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';

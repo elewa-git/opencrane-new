@@ -7,7 +7,7 @@ import {
   readChatFacts, readChatStopRows,
 } from '@opencrane/conversations/chat-summary';
 import type { ChatFacts } from '@opencrane/conversations/chat-summary/types';
-import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
+import type { ComputerFrame } from '@opencrane/conversations-frames/types';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import {
   memoryContextRecordedDataSchema, readRecordedContext, type MemoryContextRecord,

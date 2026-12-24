@@ -14,7 +14,9 @@ the [server](../../apps/server/src/chat/routes.ts). [Chat commands](commands/REA
 check whether a request contains the right fields. The [main package](main/README.md)
 checks participation, saves messages and selects the exchanges an assistant
 may use. Server sends the work to the [assistant computer](../../apps/computer/README.md)
-and receives its replies. [Turns](turns/README.md) orders Stop requests
+and receives its replies. [Frames](frames/README.md) identifies the type
+of each incoming message without discarding any fields.
+[Turns](turns/README.md) orders Stop requests
 and reports. It also checks whether a saved event ended a particular turn.
 
 [Event Store](../event-store/README.md) saves the chat history in NATS

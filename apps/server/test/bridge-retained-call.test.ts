@@ -4,7 +4,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { computerFrameSchema } from '@opencrane/conversations/computer-frame';
+import { computerFrameSchema } from '@opencrane/conversations-frames';
 
 import { bridgeRetainedCalls } from '../src/chat/bridge-retained-call.ts';
 
