@@ -1,0 +1,33 @@
+# Remote tool checks
+
+## Imports and execution
+
+Call `requireRemoteRevision` from `@opencrane/tools-remote/revision` before sending.
+Call `requireRemoteReply` from `@opencrane/tools-remote/reply` with the received
+buffer, content type, original JSON and optional credential. The caller owns
+the permit, destination, network timeout and dispatch evidence.
+
+## Revision
+
+The saved discovery result must contain
+`capabilities.experimental["io.opencrane/expectedRevision"]`.
+A missing declaration refuses dispatch. A declaration alone cannot authorise a call.
+
+## Response
+
+The JSON-RPC object must contain exactly three fields. Require version `2.0`,
+the original identifier and one object named `result` or `error`. The
+[JSON reader](../../events/main/src/lossless-json.ts) preserves number text and
+rejects duplicate keys. Reject malformed replies before the computer can see them.
+
+The [credential checks](../../secrets/main/src/custody/credential-patterns.ts)
+cover individual and joined fields, object keys, text blocks, the encoded
+reply and content type. For an echoed credential or a valid remote error,
+return code `-32603` and message `Remote tool error`. Replace an unsafe ID with
+`null`. Never log the credential, request or response.
+
+## Verification
+
+Run the [local tests](README.md#how-to-run-or-test-it). The
+[dispatch tests](../../models/main/test/mcp-dispatch.test.ts) exercise remote
+calls with a real gateway, including refusals and ambiguous results.

@@ -320,6 +320,9 @@ both `x-opencrane-mcp-revision` (catalogue digest) and `x-opencrane-mcp-generati
 (exact running instance identity) atomically before tool execution. HTTP 409 never retries.
 A declaration in an untrusted tool description is not a qualification.
 
+[Remote tool checks](../../tools/remote/README.robot.md) validate revision support and
+match the HTTPS response to the original request before returning its bytes.
+
 The final send consumes a signed, process-bound permit. Its request id links to the saved
 allow decision and its requester, assistant, conversation, turn and call id. It also binds
 silo, exact body digest, policy/tool/catalogue revisions, connection and backend generation.
