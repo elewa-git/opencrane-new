@@ -12,6 +12,12 @@ export const ConversationEvent = {
   Read: 'conversation.read_advanced',
   /** Stop accepting messages for the closed conversation. */
   Closed: 'conversation.closed',
+  /** Offer a saved attachment to members of this conversation. */
+  FileUploaded: 'file.uploaded',
+  /** Remove a refused screenshot from the list of pending captures. */
+  FileRejected: 'file.rejected',
+  /** Apply a file change reported by the assistant’s computer. */
+  FileChanged: 'agent.file_changed',
   /** Identify the first report for a new assistant reply. */
   TurnStarted: 'agent.turn_started',
   /** Record that the member asked to interrupt the current reply. */
