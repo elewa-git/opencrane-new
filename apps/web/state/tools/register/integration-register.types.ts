@@ -19,6 +19,8 @@ export const RegisterMessage = {
   Loading: 'Loading integrations…',
   /** Keep a dated list available while refreshing. */
   Refreshing: 'Refreshing the integrations list…',
+  /** Tell the reader the previous results can still be used. */
+  Retained: 'The list below stays usable.',
   /** Wait for a retry with no previous list. */
   Waiting: 'Waiting for the list to load.',
   /** Explain why the first read returned no usable list. */

@@ -22,7 +22,8 @@ A hidden workspace cannot mark messages as read.
 
 [Presentation](presentation.ts) gives screens shared status names and shows saved
 actions in UTC so approvals, screenshots and closed conversations agree.
-The directory also uses a 24-hour UTC clock for the last membership and permission checks.
+The directory and integration register use a 24-hour UTC clock for the last
+successful read.
 The short time on a file card, a recovery message or a live announcement
 uses the reader's local clock.
 Claim, provider status and grant messages use a label from the page’s own

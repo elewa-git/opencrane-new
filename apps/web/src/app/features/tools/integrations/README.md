@@ -47,6 +47,8 @@ loads a server's rules and checks the saved review before publication.
 checks the evidence that those exact rules have taken effect.
 The [register store](../../../../../state/tools/register/integration-register.store.ts)
 keeps search text and filters with the current list. The
+[tab helper](../../../elements/tabs/README.md) keeps the selected filter and keyboard
+focus together. The
 [web access store](../../../../../state/tools/access/web-domains.store.ts) checks the
 saved revision before another edit. The
 [explanation store](../../../../../state/tools/access/tool-access-explanation.store.ts)
@@ -63,6 +65,9 @@ sets tool rules and initial permissions. [Models](../../models/providers/README.
 Browse [all website pages and shared controls](../../../README.md).
 
 ## How to run or test it
+
+The [register test](integration-register.component.spec.ts) checks the arrow keys,
+Home and End while the initial read is still pending.
 
 From the repository root, run
 
