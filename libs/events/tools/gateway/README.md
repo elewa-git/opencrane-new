@@ -46,7 +46,7 @@ Run the following commands from the root. The checks need no running gateway.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/events-tools-gateway
-nice -n 10 npx vitest run libs/events/main/test/registry.test.ts
+nice -n 10 npx vitest run libs/events/tools/gateway/test libs/events/main/test/registry.test.ts
 ```
 
 For example, read the generation in the registered request example.
@@ -61,5 +61,6 @@ const request = gatewayConfigurationSchema.parse(gatewayConfigurationEvent.examp
 
 ## Where to read more
 
-Read the [record fields](README.robot.md), [validator guide](src/README.md)
+Read the [record fields](README.robot.md), [validator guide](src/README.md),
+[wire examples](test/README.md)
 and [tool publication process](../../../tools/catalogue/README.md).
