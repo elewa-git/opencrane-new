@@ -1,3 +1,4 @@
+/** @file Measure how many events Server reads before admitting a turn on a long conversation. */
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -11,6 +12,16 @@ import { envelope } from '@opencrane/event-store';
 
 import { recordReport } from '../../../../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
+import {
+  AccessCase, AccessRole, AssistantKind, Execution, MessageField, SessionContext, SharedEvent,
+  SigningFormat, WorkStatus,
+} from '../../examples.ts';
+
+const longConversation = 'long';
+const Measurement = {
+  Long: '500-event chat',
+  New: 'new chat',
+} as const;
 
 async function admissionGrowth(longChat: boolean) {
   const nats = await natsFixture();
@@ -18,8 +29,8 @@ async function admissionGrowth(longChat: boolean) {
     const store = nats.store;
     const directory = dirname(nats.env().NATS_CA_FILE);
     const keyOptions = { namedCurve: 'P-256',
-      privateKeyEncoding: { type: 'pkcs8' as const, format: 'pem' as const },
-      publicKeyEncoding: { type: 'spki' as const, format: 'pem' as const } };
+      privateKeyEncoding: { type: SigningFormat.Private, format: 'pem' as const },
+      publicKeyEncoding: { type: SigningFormat.Public, format: 'pem' as const } };
     const key = generateKeyPairSync('ec', keyOptions);
     const privateKeyPath = `${directory}/signing.pem`;
     await writeFile(privateKeyPath, key.privateKey, { mode: 0o600 });
@@ -35,41 +46,41 @@ async function admissionGrowth(longChat: boolean) {
         historyChecked: true as const };
       const result = await store.append(command);
       expect(result.status).toBe('appended');
-      if (result.status !== 'appended') throw new Error('Fixture append refused');
+      if (result.status !== WorkStatus.Appended) throw new Error('Fixture append refused');
       positions.set(subject, result.sequence);
     }
-    await append('member-alice', 'member.joined', {
-      memberId: 'alice', role: 'member', email: 'alice@example.test',
+    await append('member-alice', SharedEvent.MemberJoined, {
+      memberId: 'alice', role: AccessRole.Member, email: 'alice@example.test',
       displayName: 'Alice', invitationId: 'invite-alice',
     }, 'joined');
     const identity = { assistantId: 'assistant', computerId: 'computer', generation: 1 };
-    await append('assistant-assistant', 'assistant.created', {
-      assistantId: 'assistant', ownerId: 'alice', kind: 'personal',
+    await append('assistant-assistant', SharedEvent.AssistantCreated, {
+      assistantId: 'assistant', ownerId: 'alice', kind: AssistantKind.Personal,
     }, 'assistant');
-    await append('computer-assistant', 'computer.claimed', {
+    await append('computer-assistant', SharedEvent.ComputerClaimed, {
       ...identity, tokenId: computer.id,
     }, 'claim');
-    await append('computer-assistant', 'computer.ready', identity, 'ready');
-    await append('budget-test', 'budget.ceiling_set', { scope: 'global',
+    await append('computer-assistant', SharedEvent.ComputerReady, identity, 'ready');
+    await append('budget-test', 'budget.ceiling_set', { scope: AccessCase.Global,
       dailyCeilingCents: 100_000_000, ceilingCents: 100_000_000, setBy: 'installation',
       defaultPayingGroupId: 'personal' }, 'budget');
     async function createChat(conversationId: string) {
 
-      await append(`conversation-${conversationId}`, 'conversation.created', {
-        conversationId, assistantId: 'assistant', createdBy: 'alice', mode: 'agent_session',
+      await append(`conversation-${conversationId}`, SharedEvent.ConversationCreated, {
+        conversationId, assistantId: 'assistant', createdBy: 'alice', mode: SessionContext.Agent,
       }, `create-${conversationId}`);
     }
     async function post(conversationId: string, turnId: string) {
       const text = ({ utterance: 'Hello' });
-      await append(`conversation-${conversationId}`, 'message.posted', {
-        conversationId, authorId: 'alice', authorKind: 'human', contentType: 'text', ...text,
+      await append(`conversation-${conversationId}`, SharedEvent.MessagePosted, {
+        conversationId, authorId: 'alice', authorKind: MessageField.Human, contentType: MessageField.Text, ...text,
       }, turnId);
     }
     if (longChat) {
       await createChat('long');
       await post('long', 'initial-message');
       for (let index = 0; index < 498; index++) {
-        await append('conversation-long', 'agent.output_lost', {
+        await append('conversation-long', SharedEvent.OutputLost, {
           conversationId: 'long', turnId: 'initial-message',
         }, `output-${index}`);
       }
@@ -91,10 +102,10 @@ async function admissionGrowth(longChat: boolean) {
       }
       const started = { assistantId: 'assistant', computerId: 'computer',
         conversationId, turnId, threadId: `thread-${conversationId}`,
-        requesterId: 'alice', task: 'chat_turn', executionMode: 'memory_free' };
-      await append('computer-assistant', 'computer.turn_started', started, `start-${turnId}`);
-      await append('computer-assistant', 'computer.turn_closed', {
-        ...started, status: 'completed',
+        requesterId: 'alice', task: 'chat_turn', executionMode: Execution.MemoryFree };
+      await append('computer-assistant', SharedEvent.ComputerStarted, started, `start-${turnId}`);
+      await append('computer-assistant', SharedEvent.ComputerClosed, {
+        ...started, status: WorkStatus.Completed,
       }, `close-${turnId}`);
       await append('budget-test', 'budget.period_started', {
         periodStart: `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
@@ -102,18 +113,18 @@ async function admissionGrowth(longChat: boolean) {
       earlierTurns++;
     }
     async function oneAdmission(name: string, actor: BudgetActor, measured: boolean) {
-      const conversationId = longChat ? 'long' : name;
+      const conversationId = longChat ? longConversation : name;
       if (!longChat) await createChat(conversationId);
       const turnId = `message-${name}`;
       await post(conversationId, turnId);
       const start = { sequence: ++reportSequence, previousSequence: longChat ? previousLongReport : 0,
-        conversationId, turnId, assistantId: 'assistant', type: 'agent.turn_started',
+        conversationId, turnId, assistantId: 'assistant', type: SharedEvent.TurnStarted,
         threadId: `thread-${conversationId}`, requesterId: 'alice' };
       reads.clear();
       const began = performance.now();
       expect(await recordReport(store, context, start)).toBe('recorded');
-      const admitted = await turnCommand(store, context, { ...start, status: 'started' });
-      expect(admitted).toMatchObject({ payingGroupId: 'personal', executionMode: 'memory_free' });
+      const admitted = await turnCommand(store, context, { ...start, status: WorkStatus.Started });
+      expect(admitted).toMatchObject({ payingGroupId: 'personal', executionMode: Execution.MemoryFree });
       const credentialReadStart = reads.calls.length;
       const grant = await credentials.turn({ ...start, task: 'chat_turn', model: 'gpt-6-luna' });
       expect(grant.value).toBeTruthy();
@@ -133,7 +144,7 @@ async function admissionGrowth(longChat: boolean) {
         measuredReads.push([...reads.calls]);
       }
       if (longChat) previousLongReport = start.sequence;
-      await turnCommand(store, context, { ...start, status: 'completed' });
+      await turnCommand(store, context, { ...start, status: WorkStatus.Completed });
       positions.set('computer-assistant', await store.head('computer-assistant'));
       positions.set('budget-test', await store.head('budget-test'));
       positions.set(`conversation-${conversationId}`, await store.head(`conversation-${conversationId}`));
@@ -147,7 +158,7 @@ async function admissionGrowth(longChat: boolean) {
       await oneAdmission(`warm-${target}`, actor, false);
       await oneAdmission(`measured-${target}`, actor, true);
     }
-    console.info(JSON.stringify({ shape: longChat ? '500-event chat' : 'new chat', measurements }));
+    console.info(JSON.stringify({ shape: longChat ? Measurement.Long : Measurement.New, measurements }));
     expect(measurements[2]?.rows).toBeLessThanOrEqual((measurements[0]?.rows ?? 0) + 2);
     for (const calls of measuredReads) expectNoWholeReads(calls);
   } finally {
