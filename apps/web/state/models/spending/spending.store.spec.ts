@@ -1,6 +1,6 @@
 import { isSignal } from '@angular/core';
 import type { BudgetSummary } from '@opencrane/protocol';
-import type { EffectDetail } from '@opencrane/protocol-models-effects';
+import type { EffectDetail } from '@opencrane/protocol-models-effects/types';
 import type { ResolutionCommand } from './spending.types';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';

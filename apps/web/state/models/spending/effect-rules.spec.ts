@@ -1,4 +1,4 @@
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import type { SentResolution } from './spending.types';
 import { heldEffects, waitingCount } from './spending-view';
 import {

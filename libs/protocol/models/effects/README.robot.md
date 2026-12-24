@@ -3,6 +3,7 @@
 ## Public checks
 
 Import the validators directly from `@opencrane/protocol-models-effects`.
+Import `EffectDetail` and `EffectStatus` through `@opencrane/protocol-models-effects/types`.
 Use `effectListResponseSchema` for `GET /api/org/effects` and
 `effectDetailResponseSchema` for `GET /api/org/effects/:permitId`.
 Each list item passes `effectStatusSchema`. Only the detail includes the

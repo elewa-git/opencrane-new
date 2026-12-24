@@ -10,7 +10,8 @@ the browser's state.
 ## Main files
 
 [Review checks](effects.ts) validate the charge and distinguish receipts from
-proof that a call was never sent.
+proof that a call was never sent. [Review types](effects.types.ts) give Web the
+fields of the list and the detailed reply.
 
 ## How it connects
 

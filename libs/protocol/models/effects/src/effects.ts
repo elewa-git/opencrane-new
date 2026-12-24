@@ -78,10 +78,5 @@ export const effectDetailResponseSchema = effectStatusSchema.extend({
   }).strict().nullable().optional(),
 }).strict();
 
-/** Describe a call in the spending list without the details needed to submit a decision. */
-export type EffectStatus = z.infer<typeof effectStatusSchema>;
-/** Keep the checked call details and the token needed to send a decision together. */
-export type EffectDetail = z.infer<typeof effectDetailResponseSchema>;
-
 /** Distinguish held evidence from other conflicts that require a fresh read. */
 export const resolutionConflictSchema = z.object({ status: z.string() });

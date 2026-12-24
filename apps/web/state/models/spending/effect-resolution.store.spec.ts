@@ -1,5 +1,5 @@
 import { isSignal, signal } from '@angular/core';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { expect, it, vi } from 'vitest';
 import { EffectResolutionStore } from './effect-resolution.store';
 import type { DrawerReadState, DrawerSubmitState } from './spending.types';

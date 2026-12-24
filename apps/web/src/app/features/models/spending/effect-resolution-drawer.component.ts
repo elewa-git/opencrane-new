@@ -2,7 +2,7 @@ import {
   afterNextRender, ChangeDetectionStrategy, Component, ElementRef,
   inject, Injector, input, output,
 } from '@angular/core';
-import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects';
+import type { EffectDetail, EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { EffectState } from '@opencrane/protocol-models-spending/values';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import {
