@@ -14,7 +14,7 @@ import { BridgeGate } from '../bridge/bridge-gate.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
-import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active/active-turns.ts';
+import { carriesMemoryTools, containsTurn, deleteTurn } from './active/active-turns.ts';
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
 import type { Grant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
@@ -24,7 +24,7 @@ import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
 import { grantedTurnInput } from './input/turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './threads/thread-loads.ts';
-import { revokeTurnAccess } from './turn-stop.ts';
+import { TurnStops } from './stop/turn-stops.ts';
 import { routineThreads, startPrivateThread } from './threads/routine-threads.ts';
 import type { PrivateSession } from './threads/routine-threads.types.ts';
 
@@ -37,19 +37,15 @@ class TurnRunner {
   private readonly recalls = new Map<string, ReturnType<typeof privateRecall>>();
   private readonly artifactStarts = new Map<string, Record<string, string>>();
   private preparingCount = 0;
-  private readonly stoppedTurns = new Set<string>();
-  private readonly routineStopTimers = new Map<string, NodeJS.Timeout>();
   private readonly turnModels = new Map<string, string>();
   private readonly renewals = new Map<string, Promise<void>>();
-  private readonly stopRemovals = new WeakMap<Turn, Promise<void>>();
-  private readonly stoppedAccessRemoved = new WeakSet<Turn>();
-  private readonly interrupts = new WeakMap<Turn, Promise<void>>();
   private readonly grantInstalls = new Map<string, GrantInstallation>();
   private readonly driver: TurnDriver;
   private readonly approvals: TurnControls['approvals'];
   private readonly loads: ReturnType<typeof threadLoads>;
   private readonly routines: ReturnType<typeof routineThreads>;
   private readonly reports: TurnReports;
+  private readonly stops: TurnStops;
   private readonly notifications: TurnNotifications;
   private readonly journal: ReturnType<typeof reportJournal>;
   private readonly grantRequests: GrantRequests;
@@ -83,17 +79,29 @@ class TurnRunner {
     this.grantRequests = new GrantRequests(journal, send, this.state);
     this.closeCurrentSocket = closeCurrentSocket;
     this.reports = new TurnReports(journal, send, driver);
+    const control = {
+      state: this.state,
+      gate: this.gate,
+      journal,
+      reports: this.reports,
+      approvals: this.approvals,
+      loads: this.loads,
+      routines: this.routines,
+      dropAccess: this.dropAccess.bind(this),
+      rpcFor: this.rpcFor.bind(this),
+    };
+    this.stops = new TurnStops(control);
     const progress = {
       state: this.state,
       recalls: this.recalls,
       artifactStarts: this.artifactStarts,
-      stoppedTurns: this.stoppedTurns,
+      stoppedTurns: this.stops.stoppedTurns,
       grantInstalls: this.grantInstalls,
     };
     const outcomes = {
       closeCurrentSocket: this.closeCurrentSocket.bind(this),
       releaseClosedThread: this.releaseClosedThread.bind(this),
-      refuseTool: this.refuseTool.bind(this),
+      refuseTool: this.stops.refuseTool.bind(this.stops),
       isActiveTurn: this.isActiveTurn.bind(this),
       releaseTurn: this.releaseTurn.bind(this),
       failTurn: this.failTurn.bind(this),
@@ -332,9 +340,9 @@ class TurnRunner {
   /** Release the turn and its outstanding state. */
   private releaseTurn(turnId: string) {
     if (this.keepInstallingTurn(turnId)) return;
-    clearTimeout(this.routineStopTimers.get(turnId));
-    this.routineStopTimers.delete(turnId);
-    const threadId = this.findRunningThread(turnId);
+    clearTimeout(this.stops.routineStopTimers.get(turnId));
+    this.stops.routineStopTimers.delete(turnId);
+    const threadId = this.stops.findRunningThread(turnId);
     const turn = threadId && this.state.running.get(threadId);
     if (threadId) this.approvals?.endThread(threadId);
     deleteTurn(this.state, turnId);
@@ -342,7 +350,7 @@ class TurnRunner {
     this.turnModels.delete(turnId);
     this.artifactStarts.delete(turnId);
     this.state.cancelled.delete(turnId);
-    this.stoppedTurns.delete(turnId);
+    this.stops.stoppedTurns.delete(turnId);
     this.state.refusedTools.delete(turnId);
     const session = this.state.sessions.get(turnId);
     this.state.sessions.delete(turnId);
@@ -365,7 +373,7 @@ class TurnRunner {
     // Keep a separate removal while Stop is pending, as the thread may be reused.
     // A completed private Stop has already removed that private grant.
     const configuration = computerSessionConfiguration(turn);
-    if (configuration.process === SessionProcess.Isolated && this.stoppedAccessRemoved.has(turn))
+    if (configuration.process === SessionProcess.Isolated && this.stops.stoppedAccessRemoved.has(turn))
       return;
     void this.gate.track(this.dropAccess(threadId, turn));
   }
@@ -377,7 +385,7 @@ class TurnRunner {
     installation.terminal = true;
     // Keep an old installation from replacing or revoking the next turn's pass.
     this.state.cancelled.add(turnId);
-    const threadId = this.findRunningThread(turnId);
+    const threadId = this.stops.findRunningThread(turnId);
     const turn = threadId && this.state.running.get(threadId);
     if (threadId && turn) {
       this.approvals?.endThread(threadId);
@@ -390,10 +398,10 @@ class TurnRunner {
   private failTurn(input: Turn, reason: BridgeFailureReason = BridgeFailure.Model,
     nativeTermination?: 'turn_completed') {
     if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
-      this.cancelTurn(input);
+      this.stops.cancelTurn(input);
     if (!this.reports.isFinished(input.id)) {
       // Keep Stop when removing its connection makes Codex report a failure.
-      if (this.stoppedTurns.has(input.id)) {
+      if (this.stops.stoppedTurns.has(input.id)) {
         reason = BridgeFailure.Stopped;
       }
       const extra: Partial<BridgeReport> = { reason };
@@ -609,162 +617,11 @@ class TurnRunner {
     this.grantRequests.acknowledge(sequence, value);
   }
 
-  /** Withdraw the selected turn and clear private text before asynchronous cleanup. */
-  async interrupt(value: Record<string, unknown>, cleared?: () => void) {
-    const turnId = requiredString(value, 'turnId');
-    const conversationId = requiredString(value, 'conversationId');
-    // Ignore delayed withdrawal for a thread that has already been replaced.
-    const expectedThread = value['threadId'];
-    if (expectedThread !== undefined) {
-      const started = this.reports.lastStartedReport(turnId);
-      const threadId = this.findRunningThread(turnId) ?? started?.threadId;
-      if (expectedThread !== threadId || started?.conversationId !== conversationId) return;
-    }
-    this.routines.cancel(turnId, conversationId);
-    // Clear queued and replayable private text before any asynchronous cleanup.
-    this.journal.forgetTurnText(conversationId, turnId);
-    const input = findTurn(this.state, turnId, conversationId);
-    if (!input) {
-      this.confirmPrivateClearance(turnId, cleared);
-      return;
-    }
-    const privateSession = computerSessionConfiguration(input).process === SessionProcess.Isolated
-      ? this.state.sessions.get(input.id) : undefined;
-
-    if (!this.gate.closed) {
-      this.stoppedTurns.add(turnId);
-    }
-    this.cancelTurn(input);
-    this.boundRoutineStop(input);
-    this.confirmPrivateClearance(turnId, cleared);
-    const heldThread = this.findRunningThread(turnId);
-    await this.stopRunningTurn(input, heldThread, privateSession, value['reason']);
-  }
-
-  /** Stop Codex work and account for any pending tool approvals. */
-  private async stopRunningTurn(input: Turn, heldThread: string | undefined,
-    privateSession: PrivateSession | undefined, reason: unknown) {
-    // Close this process only for a closed chat. Other Stops keep their terminal ordering.
-    const sessionToClose = !this.gate.closed && reason === 'conversation_closed'
-      ? privateSession : undefined;
-    if (!this.gate.closed) {
-      try {
-        await this.removeStoppedAccess(input, heldThread);
-      } catch (error) {
-        sessionToClose?.close();
-        // Retry this private turn on the next Stop without disconnecting its neighbours.
-        if (input.senderAttemptId && computerSessionConfiguration(input).process === SessionProcess.Isolated) {
-          return;
-        }
-        throw error;
-      }
-    } else this.endTurnHolds(heldThread);
-    const codexTurnId = this.state.codexTurns.get(input.id);
-    if (!codexTurnId) {
-      sessionToClose?.close();
-      return;
-    }
-    const threadId = this.findRunningThread(input.id);
-    if (!threadId) {
-      sessionToClose?.close();
-      return;
-    }
-    try {
-      await this.interruptOnce(input, threadId, codexTurnId);
-    } finally {
-      sessionToClose?.close();
-    }
-  }
-
-  /** Check whether the interruption belongs to this prepared routine. */
-  private boundRoutineStop(input: Turn) {
-    if (!input.senderAttemptId || computerSessionConfiguration(input).process !== SessionProcess.Isolated ||
-        this.routineStopTimers.has(input.id)) {
-      return;
-    }
-    const session = this.state.sessions.get(input.id);
-    if (!session) {
-      return;
-    }
-    const expired = session.close;
-    // Keep the original deadline across retries and a delayed native start reply.
-    const timer = setTimeout(expired, 10_000);
-    this.routineStopTimers.set(input.id, timer);
-  }
-
-  /** Confirm private cleanup before acknowledging withdrawal. */
-  private confirmPrivateClearance(turnId: string, cleared: (() => void) | undefined) {
-    const started = this.reports.lastStartedReport(turnId);
-    if (!started) {
-      return;
-    }
-    const configuration = computerSessionConfiguration(started);
-    if (configuration.executionMode === 'restricted'
-      && configuration.context !== 'shared_exchanges') {
-      cleared?.();
-    }
-  }
-
-  /** Release access owned by a stopped turn and track the result. */
-  private removeStoppedAccess(input: Turn, threadId: string | undefined) {
-    const existing = this.stopRemovals.get(input);
-    if (existing) return existing;
-    const revoke = this.dropStoppedAccess.bind(this, input, threadId);
-    const endHolds = this.endTurnHolds.bind(this, threadId);
-    const pending = revokeTurnAccess(input.id, this.state.waiting,
-      this.journal.reports, revoke, endHolds);
-    const removals = this.stopRemovals;
-    const removed = this.stoppedAccessRemoved;
-    /** Record that permission removal has finished. */
-    function finished() { removed.add(input); }
-    /** Propagate the cleanup failure without claiming access was removed. */
-    function failed(error: unknown): never {
-      removals.delete(input);
-      throw error;
-    }
-    const removal = pending.then(finished, failed);
-    removals.set(input, removal);
-    return removal;
-  }
-
-  /** Share one interruption request for the same active turn. */
-  private async interruptOnce(input: Turn, threadId: string, codexTurnId: string) {
-    const existing = this.interrupts.get(input);
-    if (existing) return existing;
-    // Share pending and successful work for this exact turn, including a late start reply.
-    // Forget failures so an ordinary turn can retry after its connection recovers.
-    const pending = this.interruptNative(input, threadId, codexTurnId);
-    this.interrupts.set(input, pending);
-    try {
-      await pending;
-    } catch (error) {
-      this.interrupts.delete(input);
-      throw error;
-    }
-  }
-
-  /** Send the interruption to the Codex instance that owns the turn. */
-  private async interruptNative(input: Turn, threadId: string, codexTurnId: string) {
-    const interruptParams = { threadId, turnId: codexTurnId };
-    try {
-      await this.rpcFor(input)('turn/interrupt', interruptParams);
-    } catch (error) {
-      if (computerSessionConfiguration(input).process !== SessionProcess.Isolated)
-        throw error;
-      this.state.sessions.get(input.id)?.close();
-    }
-  }
-
-  /** Close tool approvals still waiting on this thread. */
-  private endTurnHolds(threadId: string | undefined) {
-    if (threadId) this.approvals?.endThread(threadId);
-  }
-
-  /** Mark the turn cancelled before releasing its pending work. */
-  private cancelTurn(input: Turn) {
-    // Refuse new content and clear shared queue records before cleanup can yield.
-    this.state.cancelled.add(input.id);
-    this.journal.forgetTurnText(input.conversationId, input.id);
+  /** Stop the selected turn and confirm private text removal to the bridge. */
+  interrupt<Message extends object>(value: Message, cleared?: () => void)
+  {
+    const request = jsonObject(value);
+    return this.stops.interrupt(request, cleared);
   }
 
   /** Withdraw work that cannot continue after a lost connection. */
@@ -774,28 +631,12 @@ class TurnRunner {
     for (const report of this.journal.reports) this.journal.forgetText(report.sequence);
     for (const input of this.state.preparing.values()) {
       if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
-        this.cancelTurn(input);
+        this.stops.cancelTurn(input);
     }
     for (const input of this.state.running.values()) {
       if (computerSessionConfiguration(input).process === SessionProcess.Isolated)
         this.failTurn(input);
     }
-  }
-
-  /** Drop the stopped turn's access without revoking a replacement. */
-  private async dropStoppedAccess(input: Turn, threadId: string | undefined) {
-    if (threadId) await this.dropAccess(threadId, input);
-    else await this.loads.cancel(input.id);
-  }
-
-  /** Find the thread that currently owns this turn. */
-  private findRunningThread(turnId: string) {
-    for (const [threadId, turn] of this.state.running) {
-      if (turn.id === turnId) {
-        return threadId;
-      }
-    }
-    return undefined;
   }
 
   /** Keep one ordered notification queue per bridge across socket changes. */
@@ -809,25 +650,6 @@ class TurnRunner {
   private releaseClosedThread(threadId: string, input: Turn | undefined) {
     if (input) this.failTurn(input);
     else void this.gate.track(releaseLoad(this.loads, this.driver, threadId, '', ''));
-  }
-
-  /** Refuse the disallowed tool and halt the affected turn. */
-  private refuseTool(input: Turn, threadId: string) {
-    if (this.state.refusedTools.has(input.id)) return;
-    this.state.refusedTools.add(input.id);
-    this.cancelTurn(input);
-    const revoke = this.dropStoppedAccess.bind(this, input, threadId);
-    const endHolds = this.endTurnHolds.bind(this, threadId);
-    const revoking = revokeTurnAccess(input.id, this.state.waiting,
-      this.journal.reports, revoke, endHolds);
-    void this.gate.track(revoking);
-    const session = this.state.sessions.get(input.id);
-    const codexTurnId = this.state.codexTurns.get(input.id);
-    if (!codexTurnId) { session?.close(); return; }
-    /** Close the private session if the native interruption fails. */
-    function interruptFailed() { session?.close(); }
-    const params = { threadId, turnId: codexTurnId };
-    void this.rpcFor(input)('turn/interrupt', params).catch(interruptFailed);
   }
 
   /** Read an authorised artifact chunk for a bridge request. */

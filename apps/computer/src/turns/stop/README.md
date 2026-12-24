@@ -9,6 +9,8 @@ together so a delayed message cannot interrupt a replacement.
 
 ## Main files
 
+[Turn stops](turn-stops.ts) clears text held for replay, withdraws access and tells
+Codex to interrupt the matching turn. Repeated stops share the same pending request.
 The [stop controls](stop.types.ts) describe which reports, permissions and running
 processes the Computer can use when a stop arrives.
 
