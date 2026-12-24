@@ -83,10 +83,13 @@ async function routeFixture()
   function observeHandler(route: RouteOptions)
   {
     const original = route.handler;
-    async function handler(this: FastifyInstance, request: FastifyRequest, reply: FastifyReply)
+    // Both invitation routes send the HTTP response themselves. Observe only when work ends.
+    async function handler(
+      this: FastifyInstance, request: FastifyRequest, reply: FastifyReply,
+    ): Promise<void>
     {
       try {
-        return await original.call(this, request, reply);
+        await original.call(this, request, reply);
       } finally {
         // Resolve only after the handler has resumed and returned from its late access check.
         finished.resolve();
@@ -106,7 +109,7 @@ interface TimeoutCase {
   name: string;
   url: string;
   milliseconds: number;
-  payload: object;
+  payload: typeof firstInvitation | Pick<typeof firstInvitation, 'email'>;
 }
 const timeoutCases: TimeoutCase[] = [
   { name: 'invitation command', url: '/api/invitations', milliseconds: 15_000,
