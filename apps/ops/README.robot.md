@@ -766,7 +766,7 @@ Each new receipt saves a random 128-bit public reference and its scope kind.
 Preflight results retain that reference. The deterministic night and event ids
 remain in the private event stream for idempotency, never in organisation replies.
 
-Tests: `apps/ops/test/nightly-memory.test.ts` uses real PostgreSQL and NATS,
+Tests: `apps/ops/test/memory/maintenance/nightly-memory.test.ts` uses real PostgreSQL and NATS,
 including two child processes. `test/worker-reactions.test.ts` runs the wired callback
 with separate jobs/content databases and a read-only content role. It checks refused,
 missed and no_changes results, duplicates, restart, unavailable checkpoints and retained
@@ -809,7 +809,7 @@ It has no runtime effect. The final source also passed the ops package typecheck
 
 Every test process ran under `nice -n 10` with `--maxWorkers=1` and `PG_TEST_URL`
 pointing to the disposable database. Target runs were sequential. A second process
-repeated `apps/ops/test/nightly-memory.test.ts` alongside them; all 22 companion runs
+repeated `apps/ops/test/memory/maintenance/nightly-memory.test.ts` alongside them; all 22 companion runs
 PASS with 14/14 tests each. No test run was retried. Local logs and JSON reports are
 in `/tmp/ci-flakes-12-repeat/`, named `recovery-<run>` and `load-<run>`.
 

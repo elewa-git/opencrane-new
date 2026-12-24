@@ -6,11 +6,11 @@ import { PgBoss, TestClock, type Db } from 'pg-boss';
 import { scheduleNightly } from '@opencrane/handlers/queue';
 import { event } from '@opencrane/event-store/testing';
 import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
-import { memoryWrittenExample } from '../../../libs/events/main/src/memory.ts';
+import { memoryWrittenExample } from '@opencrane/events/memory';
 import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
 import { fixture, logger, until } from '@opencrane/handlers/testing';
 import { setTimeout as delay } from 'node:timers/promises';
-import { scanNightlyMemory } from '../src/nightly-memory.ts';
+import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 
 let services: Awaited<ReturnType<typeof fixture>>;
 beforeEach(function enableMemory() {

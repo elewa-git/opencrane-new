@@ -18,12 +18,12 @@ the worker reports a malformed database address without printing credentials.
   with pending, failed and completed work.
 - [Startup checks](worker-memory-startup.test.ts) run the Memory worker
   with an invalid address and inspect its output.
-- [Nightly process](nightly-process.ts) pauses one scan after reading
-  the latest event position so that two scans can start together.
+- [Nightly checks](maintenance/README.md) verify the records picked
+  for review and the recovery of a missed scan.
 
 ## How it connects
 
-[The nightly tests](../nightly-memory.test.ts) start two copies of the
+[The nightly tests](maintenance/nightly-memory.test.ts) start two copies of the
 [Ops scan](../../src/nightly-memory.ts). The [Memory handlers](../../../../libs/memory/changes/README.md)
 record the outcome of cleanup in NATS. The dispatcher uses PostgreSQL
 to track unfinished jobs.
@@ -31,4 +31,4 @@ to track unfinished jobs.
 ## How to run or test it
 
 With the [Ops test services](../../README.md) ready, run
-`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/memory/ apps/ops/test/nightly-memory.test.ts`.
+`nice -n 10 npx vitest run --maxWorkers=1 apps/ops/test/memory/`.
