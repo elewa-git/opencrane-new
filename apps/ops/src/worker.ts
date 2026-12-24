@@ -49,6 +49,7 @@ import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';
+import type { ProjectionSelection } from './projector/selection.types.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
 import { runProjectionWorker } from './projector/startup.ts';
 import type { Handler } from '@opencrane/handlers/registration';
@@ -63,9 +64,12 @@ function required(name: string): string {
 }
 const mode = workerMode(process.argv[2]);
 const logger = createLogger(`worker-${mode}`);
-function workerProjection() {
+/** Find the requested table, leaving Memory unavailable when the key directory is missing. */
+function workerProjection(selection: ProjectionSelection): Projection | undefined
+{
+  const { mode, budgets, logger } = selection;
   if (mode === WorkerMode.Memory) {
-    const directory = process.env['MEMORY_KEY_DIRECTORY']?.trim();
+    const directory = selection.memoryDirectory;
     if (!directory) {
       logger.warn('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
       return undefined;
@@ -319,7 +323,10 @@ try {
     const hooks = { ready: startWorkers, failed: dispatchFailed, reportRecovery };
     await dispatch(connection, runtime, stop.signal, hooks);
   } else {
-    const projection = workerProjection();
+    const memoryDirectory = mode === WorkerMode.Memory
+      ? process.env['MEMORY_KEY_DIRECTORY']?.trim() : undefined;
+    const selection: ProjectionSelection = { mode, budgets, logger, memoryDirectory };
+    const projection = workerProjection(selection);
     if (projection) {
       const startup: ProjectionStartup = {
         mode, database: db.db, logger, signal: stop.signal,
