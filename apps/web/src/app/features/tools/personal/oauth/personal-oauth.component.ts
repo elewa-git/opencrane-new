@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output,
   type OnInit, type OnDestroy } from '@angular/core';
-import { PersonalOAuthStore } from '../../../../../../state/tools/personal-oauth.store';
+import { PersonalOAuthStore } from '../../../../../../state/tools/personal/oauth/personal-oauth.store';
 
 @Component({
   selector: 'oc-personal-oauth',

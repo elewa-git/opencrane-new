@@ -30,9 +30,9 @@ looks for tools and checks who can use them.
 | [Chat notice](personal-connection-notice.store.ts) | Clears old connection names on an assistant change and checks again when the tab regains focus. |
 | [My tools](my-tools.store.ts) | Keeps the chosen app, name search and open permissions panels for this visit. |
 | [Saved connections](tool-connections.store.ts) | Checks a profile and follows an uncertain revocation by its original reference. |
-| [Key](personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
-| [Provider sign-in](personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
-| [Assistant choices](key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
+| [Key](personal/credentials/personal-key.store.ts) | Checks the saved profile before offering an explicit selection. |
+| [Provider sign-in](personal/oauth/personal-oauth.store.ts) | Expires the consent link and checks the original profile on return. |
+| [Assistant choices](personal/credentials/key-assistants.store.ts) | Checks the original change before refreshing the allowed assistants. |
 | [Tool permissions](tool-permissions.store.ts) | Saves one mode against its last revision and hides uncertain choices until reload. |
 
 The [comparison](comparison/tool-changes.ts) checks what changed between tool lists.
@@ -62,7 +62,7 @@ list during a failed refresh and when a refusal must clear the rows.
 [App shortcuts](register/featured-apps.ts) match personal tools by name. A member
 can search for a suite or one product without changing which tool they open.
 
-[Sign-in permissions](oauth-scopes.ts) label known scopes and flag write
+[Sign-in permissions](personal/oauth/oauth-scopes.ts) label known scopes and flag write
 access before a member decides whether to continue.
 
 ## How it connects
@@ -84,8 +84,8 @@ a person or assistant permission to use the tools.
 
 Run the [installation](installation/installation.store.spec.ts),
 [register](register/register.store.spec.ts), [access](access/access.store.spec.ts),
-[detail](details/integration-detail.store.spec.ts), [personal connection](personal-key.store.spec.ts),
-[assistant choice](key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
+[detail](details/integration-detail.store.spec.ts), [personal connection](personal/credentials/personal-key.store.spec.ts),
+[assistant choice](personal/credentials/key-assistants.store.spec.ts), [revocation](tool-connections.store.spec.ts)
 and [policy tests](policy/tool-policy.store.spec.ts)
 from the repository root.
 

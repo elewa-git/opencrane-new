@@ -14,8 +14,8 @@ list](key-assistants.component.ts) submits the member’s selection.
 
 ## How it connects
 
-The [key store](../../../../../../state/tools/personal-key.store.ts) verifies the account.
-The [assistant store](../../../../../../state/tools/key-assistants.store.ts) supplies
+The [key store](../../../../../../state/tools/personal/credentials/personal-key.store.ts) verifies the account.
+The [assistant store](../../../../../../state/tools/personal/credentials/key-assistants.store.ts) supplies
 eligible assistants and follows the original save if a reply goes missing.
 
 ## How to run or test it

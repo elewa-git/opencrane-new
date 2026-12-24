@@ -14,8 +14,8 @@ The [sign-in component](personal-oauth.component.ts) sends choices from the
 
 ## How it connects
 
-The [sign-in store](../../../../../../state/tools/personal-oauth.store.ts) checks the
-profile. Its [scope descriptions](../../../../../../state/tools/oauth-scopes.ts) explain
+The [sign-in store](../../../../../../state/tools/personal/oauth/personal-oauth.store.ts) checks the
+profile. Its [scope descriptions](../../../../../../state/tools/personal/oauth/oauth-scopes.ts) explain
 each permission without hiding the original name.
 
 ## How to run or test it

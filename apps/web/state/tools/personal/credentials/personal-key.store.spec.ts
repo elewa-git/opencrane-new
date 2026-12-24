@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { PersonalProfileMetadata } from '@opencrane/protocol';
 import { PersonalKeyStore, type PersonalKeyControls } from './personal-key.store';
-import { PersonalOAuthStore } from './personal-oauth.store';
+import { PersonalOAuthStore } from '../oauth/personal-oauth.store';
 
 const settings = {
   serverId: 'fixture', connectionId: 'installed', identityTool: 'who_am_i', selectionRevision: 5,

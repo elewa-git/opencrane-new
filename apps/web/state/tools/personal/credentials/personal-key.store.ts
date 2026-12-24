@@ -6,7 +6,7 @@ import {
   personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings,
   type PersonalProfileMetadata, type connectionSelectionBodySchema,
 } from '@opencrane/protocol';
-import { toolsConversation, workspaceLink } from '../navigation/personal-pages';
+import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 
 export interface PersonalKeyControls {
   readInput(): string;

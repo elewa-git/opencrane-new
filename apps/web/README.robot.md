@@ -83,7 +83,7 @@ Allow and the person's own choice requires Ask. The browser saves the personal
 choice before sending the ordinary approval or denial command. An unconfirmed
 save stops that second command. Both commands check access separately.
 It uses the [personal settings contracts](src/app/features/account/README.robot.md)
-for assistant consent. A [store for each panel](state/tools/key-assistants.store.ts)
+for assistant consent. A [store for each panel](state/tools/personal/credentials/key-assistants.store.ts)
 checks any outstanding selection before another save. [Tool permissions](state/tools/tool-permissions.store.ts)
 keep the last saved revision for each personal mode.
 Chat’s personal-connection notice handles `assistant_not_allowed`
@@ -96,9 +96,9 @@ status. The shared add-on panel uses a [store](state/tools/register/addon-reques
 for each visit so members can request tools and read their own outcomes. Owners and admins decide open requests in Integrations. The
 [add-on API](../../docs/api/addon-requests.md) defines the saved fields and refusals.
 Connect opens that tool's [personal account form](src/app/features/tools/personal/README.md).
-The [key store](state/tools/personal-key.store.ts) checks the original command
+The [key store](state/tools/personal/credentials/personal-key.store.ts) checks the original command
 after a lost reply without reading or sending the key again. The
-[sign-in store](state/tools/personal-oauth.store.ts) checks the server and
+[sign-in store](state/tools/personal/oauth/personal-oauth.store.ts) checks the server and
 profile when the member returns from the provider. An unavailable previous OAuth account
 shows Needs your attention and Reconnect. Reconnect opens the same consent form;
 a successful return shows Connected again. OAuth settings show the required

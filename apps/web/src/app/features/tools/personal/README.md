@@ -37,12 +37,12 @@ checks which connections the selected assistant needs. Leaving chat cancels
 the request and clears private names.
 The page closes the review dialog on a refusal and restores focus after cancellation.
 [Protocol](../../../../../../../libs/protocol/main/README.md) defines the
-connection settings and saved replies. The [key store](../../../../../state/tools/personal-key.store.ts)
+connection settings and saved replies. The [key store](../../../../../state/tools/personal/credentials/personal-key.store.ts)
 reads and clears the password field through the form. The
-[sign-in store](../../../../../state/tools/personal-oauth.store.ts) checks the
-same server and profile on return. [Sign-in descriptions](../../../../../state/tools/oauth-scopes.ts)
+[sign-in store](../../../../../state/tools/personal/oauth/personal-oauth.store.ts) checks the
+same server and profile on return. [Sign-in descriptions](../../../../../state/tools/personal/oauth/oauth-scopes.ts)
 explain the requested permissions while keeping the original scope names visible.
-The [assistant store](../../../../../state/tools/key-assistants.store.ts)
+The [assistant store](../../../../../state/tools/personal/credentials/key-assistants.store.ts)
 checks which assistants the member can start. The
 [permissions store](../../../../../state/tools/tool-permissions.store.ts)
 keeps the saved choice for each tool.

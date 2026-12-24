@@ -4,7 +4,7 @@ import {
   personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
   type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
 } from '@opencrane/protocol';
-import { toolsConversation, workspaceLink } from '../navigation/personal-pages';
+import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 import { consentReview } from './oauth-scopes';
 
 const handoffLifetimeMs = 10 * 60 * 1000;

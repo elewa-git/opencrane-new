@@ -8,7 +8,7 @@ import {
   type connectionSelectionBodySchema,
 } from '@opencrane/protocol';
 
-import { RequestProblem } from '../connection/reads/request-problem.types';
+import { RequestProblem } from '../../../connection/reads/request-problem.types';
 import type { Assistant } from './key-assistants.types';
 
 type FailureCategory = 'http' | 'receipt_identity';

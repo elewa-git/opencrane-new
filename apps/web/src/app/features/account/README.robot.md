@@ -73,9 +73,9 @@ puts its app first. Tool permissions load when the member opens that app's choic
 When `setupRequired` is true, the page shows Waiting for setup. A saved account
 can still be revoked. When setup is available, an unavailable previous OAuth
 account shows Needs your attention and Reconnect, which opens consent again. Connect opens the personal account form for that server. OAuth servers use
-[the sign-in form](../tools/personal/oauth/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal-oauth.store.ts),
+[the sign-in form](../tools/personal/oauth/personal-oauth.component.ts), a [store for this visit](../../../../state/tools/personal/oauth/personal-oauth.store.ts),
 the shared protocol schemas and the
-[personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/oauth-scopes.ts)
+[personal OAuth API](../../../../../../docs/api/personal-oauth.md). [The scope list](../../../../state/tools/personal/oauth/oauth-scopes.ts)
 explains known scopes beside their exact names and shows the sign-in host.
 The tab stores a
 random profile id and, after review, the consent link and scopes. Reload restores
@@ -96,14 +96,14 @@ to `/workspace`. The workspace checks chat access. The return link never carries
 message text or sends a message. Completion and cancellation clear the saved
 consent.
 
-The [key store](../../../../state/tools/personal-key.store.ts) reads and clears the
+The [key store](../../../../state/tools/personal/credentials/personal-key.store.ts) reads and clears the
 password field before validating the input. It saves only the kind of change,
 profile ID and original reference in the tab. Checking the status of a lost
 save reads that change and its profile without sending the key again.
 
 Manage connection opens the member's saved profiles, including after a grant is
 removed. Saving a choice or revoking a key refreshes the tool statuses.
-[Assistant choices](../../../../state/tools/key-assistants.store.ts) keep an uncertain
+[Assistant choices](../../../../state/tools/personal/credentials/key-assistants.store.ts) keep an uncertain
 selection with its original reference. The status check reads the result before
 refreshing the list. [Tool permissions](../tools/personal/permissions/tool-permissions.component.ts)
 show saved Allow, Ask or Block. The [store](../../../../state/tools/tool-permissions.store.ts)
