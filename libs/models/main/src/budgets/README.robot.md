@@ -835,6 +835,12 @@ Uncertainty records do not by themselves undo a recorded settlement. These state
 never prove an outside action succeeded. Checkpoint and generation describe progress,
 not an immutable snapshot across pages; later evidence can update the same row.
 
+The budget projection checks each event against the Events catalogue before
+reading references or amounts. The history and current tables use the same
+checked report. A report's stream names the permit for its current status.
+Only a matching server resolution, reservation, human and permit can identify
+the person who resolved it.
+
 The budget projection's apply function uses three database queries per reservation
 or settlement. The runner still records receipts and checkpoints separately. One
 indexed join reads the budget and the permit's earlier evidence. A second query saves the call.

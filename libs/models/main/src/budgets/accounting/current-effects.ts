@@ -1,8 +1,24 @@
 import { z } from 'zod';
-import type { EventEnvelope } from '@opencrane/events';
+import {
+  effectObservedDataSchema, effectResolvedDataSchema, type EventEnvelope,
+} from '@opencrane/events';
 import type { Query } from '@opencrane/projections';
 import { type BudgetState } from '../state.ts';
-import { data } from '@opencrane/events';
+
+const observed = effectObservedDataSchema.shape;
+const resolved = effectResolvedDataSchema.shape;
+export const effectOutcome = z.enum([...observed.outcome.options, ...resolved.outcome.options]);
+
+// The projection has checked the full event. Keep the fields needed by both tables.
+// A report of uncertainty supplies no amount or outcome.
+export const effectEvidence = z.object({
+  permitId: observed.permitId,
+  reservationId: resolved.reservationId.optional(),
+  resolvedBy: resolved.resolvedBy.optional(),
+  outcome: effectOutcome.optional(),
+  costCents: observed.costCents.optional(),
+  settledCents: resolved.settledCents.optional(),
+});
 
 type Resolution = { outcome: 'settled' | 'released'; settledCents: number };
 /**
@@ -40,7 +56,7 @@ export function currentEffectState(outcomeUnknown: boolean, settledCents: number
 }
 
 export const currentEffectSchema = z.object({
-  silo: z.string(), permitId: z.string(), position: z.coerce.number().int().nonnegative(),
+  silo: z.string(), permitId: z.string(), position: z.coerce.number<string | number>().int().nonnegative(),
   payingGroupId: z.string().nullable(), assistantId: z.string().nullable(), reservedAt: z.string(),
   heldCents: z.int().nonnegative(), settledCents: z.int().nonnegative().nullable(),
   state: z.enum(['outcome_unknown', 'resolution_pending', 'released', 'settled']),
@@ -48,10 +64,12 @@ export const currentEffectSchema = z.object({
 });
 const storedSchema = currentEffectSchema.extend({
   amounts: z.array(z.int().nonnegative()).max(2), outcomeUnknown: z.boolean(),
-  resolution: z.object({ outcome: z.enum(['settled', 'released']),
-    settledCents: z.int().nonnegative() }).optional(),
+  resolution: z.object({
+    outcome: resolved.outcome,
+    settledCents: resolved.settledCents,
+  }).optional(),
 });
-type CurrentEffect = z.infer<typeof storedSchema>;
+export type CurrentEffect = z.infer<typeof storedSchema>;
 export const currentEffectFields = `silo, permit_id AS "permitId", position,
   data->'payingGroupId' AS "payingGroupId", data->'assistantId' AS "assistantId",
   data->'reservedAt' AS "reservedAt", data->'heldCents' AS "heldCents",
@@ -60,12 +78,13 @@ export const currentEffectFields = `silo, permit_id AS "permitId", position,
 
 /** Look up the latest report by its silo and permit before applying new evidence. */
 async function loadCurrentEffect(db: Query, table: string, silo: string, permitId: string) {
-  const result = await db.query<{ data: unknown }>(
+  const result = await db.query<{ data: CurrentEffect }>(
     `SELECT data FROM ${table} WHERE silo = $1 AND permit_id = $2`, [silo, permitId]);
   return currentEffect(result.rows[0]?.data, silo, permitId);
 }
 /** Retain early evidence even when the corresponding reservation has yet to arrive. */
-function currentEffect(saved: unknown, silo: string, permitId: string) {
+function currentEffect(saved: CurrentEffect | null | undefined, silo: string, permitId: string)
+{
   if (saved !== undefined) {
     return storedSchema.parse(saved);
   }
@@ -94,8 +113,9 @@ async function saveCurrentEffect(db: Query, table: string, row: CurrentEffect) {
  * Apply a newer budget entry once and keep the original payer, assistant and date for later
  * charges.
  */
-export function currentEffectBudget(saved: unknown, silo: string,
-  position: number, reservation: BudgetState['reservations'][number]) {
+export function currentEffectBudget(saved: CurrentEffect | null | undefined, silo: string,
+  position: number, reservation: BudgetState['reservations'][number])
+{
   const row = currentEffect(saved, silo, reservation.id);
   if (position <= row.budgetPosition) {
     return undefined;
@@ -114,7 +134,8 @@ export function currentEffectBudget(saved: unknown, silo: string,
 }
 /** Ignore repeated reports and keep the evidence that can change a charge. */
 export async function updateCurrentEffectEvidence(db: Query, table: string,
-  event: EventEnvelope, position: number) {
+  event: EventEnvelope, position: number, evidence: z.infer<typeof effectEvidence>)
+{
   // Match the stream read by readEffect, rather than trusting a payload's permit reference.
   if (!event.subject.startsWith('effect-')) {
     return;
@@ -124,14 +145,16 @@ export async function updateCurrentEffectEvidence(db: Query, table: string,
   if (position <= row.effectPosition) {
     return;
   }
-  const payload = data(event);
-  if (event.type === 'effect.observed') {
-    const amount = z.int().nonnegative().parse(payload['costCents']);
+  if (event.type === 'effect.observed')
+  {
+    const amount = observed.costCents.parse(evidence.costCents);
     const amounts = [...row.amounts, amount];
     // Retain only the extremes needed to detect conflicts, regardless of history size.
     row.amounts = [Math.min(...amounts), Math.max(...amounts)];
-  } else if (event.type === 'effect.resolved') {
-    row.resolution = storedSchema.shape.resolution.parse(payload);
+  }
+  else if (event.type === 'effect.resolved')
+  {
+    row.resolution = storedSchema.shape.resolution.parse(evidence);
   }
   row.effectPosition = position;
   await saveCurrentEffect(db, table, row);
