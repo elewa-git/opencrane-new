@@ -10,6 +10,7 @@ still check the turn identity, permissions and message fields before using an up
 ## Main files
 
 [Requests](requests.ts) choose a turn or thread operation.
+[Request fields](requests.types.ts) bind each operation to its permitted arguments.
 [Notifications](methods.ts) name incoming updates, their items and the final turn states.
 
 ## How it connects
