@@ -1,6 +1,9 @@
 /** @file Describe the exchanges a new turn can use and the saved reports behind them. */
 import type { StoredEvent } from '@opencrane/event-store/contract';
 
+/** Mark an unfinished exchange without forwarding any of its text. */
+export const incompleteExchange = 'not_completed';
+
 /** Keep the selected request and its available completed replies in their original order. */
 type CompletedExchange = {
   /** Use the time of the member's request. */
@@ -16,7 +19,7 @@ type UnfinishedExchange = {
   /** Use the original message time even when no reply arrived. */
   at: string;
   /** Tell the next turn that a finished answer is unavailable. */
-  outcome: 'not_completed';
+  outcome: typeof incompleteExchange;
 };
 
 /** Give the assistant either the checked exchange or its incomplete outcome. */

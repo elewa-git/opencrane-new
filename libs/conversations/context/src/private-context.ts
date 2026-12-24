@@ -1,11 +1,24 @@
 /** @file Select earlier turns for one requester without passing on replies that used Memory. */
-import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { data as eventFields } from '@opencrane/events-envelope/fields';
-import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store/contract';
-import type { ConversationContext } from './context.types.ts';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { memoryContextEvent } from '@opencrane/events/memory-context';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
+import { ComputerReportType } from '@opencrane/events-conversations-reports';
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { PrincipalKind } from '@opencrane/events-envelope';
+import { data as eventFields } from '@opencrane/events-envelope/fields';
 
+import { incompleteExchange } from './context.types.ts';
+import type { ConversationContext, Exchange } from './context.types.ts';
+
+/** Cap the JSON supplied with the next request, including its count of omissions. */
 export const PRIVATE_CONTEXT_LIMIT_BYTES = 24 * 1024;
+
+const privateReports = new Set<string>([
+  ComputerReportType.TurnCompleted,
+  ComputerReportType.OutputLost,
+  ComputerReportType.MessageCompleted,
+]);
 
 /** Read event fields only from an object with named values. */
 function eventData(row: StoredEvent): EventPayload
@@ -18,8 +31,9 @@ function eventData(row: StoredEvent): EventPayload
 }
 
 /** Exclude turns with recorded Memory from the private text passed to a later turn. */
-function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
-  if (row.event.type !== 'agent.memory_context_recorded') {
+function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>)
+{
+  if (row.event.type !== memoryContextEvent.type) {
     return;
   }
   const turnId = eventData(row)['turnId'];
@@ -28,10 +42,13 @@ function recordMemoryTurn(row: StoredEvent, turnIds: Set<string>) {
   }
 }
 
-// Read replies across the stream. An earlier turn can finish after the next message is posted.
-/** Collect earlier exchanges for this requester within the private context limit. */
+/**
+ * Collect earlier exchanges for this requester within the private context limit.
+ * Include later replies to an earlier request, even after the next message arrives.
+ */
 export function privateContext(rows: StoredEvent[], message: StoredEvent,
-  requesterId: string): ConversationContext | undefined {
+  requesterId: string): ConversationContext | undefined
+{
   const messages: StoredEvent[] = [];
   const completed = new Set<string>();
   const lost = new Set<string>();
@@ -40,27 +57,27 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
   for (const row of rows) {
     const type = row.event.type;
     recordMemoryTurn(row, memoryTurns);
-    if (type === 'message.posted') {
+    if (type === ConversationEventType.MessagePosted) {
       if (isEarlierMessage(row, message, requesterId)) {
         messages.push(row);
       }
       continue;
     }
-    if (!['agent.turn_completed', 'agent.output_lost', 'agent.message_completed'].includes(type)) {
+    if (!privateReports.has(type)) {
       continue;
     }
     const turnId = eventData(row)['turnId'];
     if (typeof turnId !== 'string' || turnId === message.event.id) {
       continue;
     }
-    if (type === 'agent.turn_completed') {
+    if (type === ComputerReportType.TurnCompleted) {
       completed.add(turnId);
     }
-    if (type === 'agent.output_lost') {
+    if (type === ComputerReportType.OutputLost) {
       lost.add(turnId);
     }
-    if (type === 'agent.message_completed') {
-      const texts = replies.get(turnId) ?? [];
+    if (type === ComputerReportType.MessageCompleted) {
+      const texts: StoredEvent[] = replies.get(turnId) ?? [];
       texts.push(row);
       replies.set(turnId, texts);
     }
@@ -89,11 +106,12 @@ export function privateContext(rows: StoredEvent[], message: StoredEvent,
 
 /** Keep incomplete and lost turns from contributing reply text. */
 function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<string>,
-  replies: Map<string, StoredEvent[]>) {
+  replies: Map<string, StoredEvent[]>): Exchange
+{
   const at = message.event.time;
   const turnId = message.event.id;
   if (!completed.has(turnId) || lost.has(turnId)) {
-    return { at, outcome: 'not_completed' as const };
+    return { at, outcome: incompleteExchange };
   }
   const assistant: string[] = [];
   for (const reply of replies.get(turnId) ?? []) {
@@ -103,10 +121,10 @@ function exchangeFor(message: StoredEvent, completed: Set<string>, lost: Set<str
   return { at, member: conversationUtteranceSchema.parse(message.event.data), assistant };
 }
 
-
 /** Select the requester's earlier messages and exclude the current input. */
-function isEarlierMessage(row: StoredEvent, message: StoredEvent, requesterId: string) {
+function isEarlierMessage(row: StoredEvent, message: StoredEvent, requesterId: string)
+{
   const data = eventData(row);
   return row.sequence < message.sequence && row.event.id !== message.event.id
-    && data['authorKind'] === 'human' && data['authorId'] === requesterId;
+    && data['authorKind'] === PrincipalKind.Human && data['authorId'] === requesterId;
 }

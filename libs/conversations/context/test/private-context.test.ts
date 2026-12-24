@@ -18,6 +18,7 @@ const wire = {
   OutputLost: 'agent.output_lost',
   Replied: 'agent.message_completed',
   Memory: 'agent.memory_context_recorded',
+  Requester: 'alice',
   Human: 'human',
   Text: 'text',
   Markdown: 'markdown',
@@ -38,7 +39,7 @@ function row(sequence: number, type: string, data: EventPayload, id = `row-${seq
   return { sequence, event } satisfies StoredEvent;
 }
 
-function message(sequence: number, text: string, authorId = 'alice')
+function message(sequence: number, text: string, authorId: string = wire.Requester)
 {
   const input = { authorKind: wire.Human, authorId, utterance: text };
   return row(sequence, wire.Posted, input);
