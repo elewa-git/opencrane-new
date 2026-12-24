@@ -5,8 +5,8 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { GroupSearchStore } from '../../../../../state/people/group-search.store';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import { GroupSearchStore } from '../../../../../state/people/groups/group-search.store';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 
 type Candidate = MemberDirectory['rows'][number];
 

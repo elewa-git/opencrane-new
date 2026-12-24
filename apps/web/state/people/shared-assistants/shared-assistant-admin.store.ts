@@ -1,14 +1,14 @@
 /** @file Keep a group assistant draft available until creation and access are confirmed. */
 
-import { bothProjectionsCurrent } from '../projections';
+import { bothProjectionsCurrent } from '../../projections';
 import { signal, type Signal } from '@angular/core';
 import {
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
   type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
   type GroupRow,
 } from '@opencrane/protocol';
-import { classifyStatus } from './groups-api';
-import { GroupReply } from './groups.types';
+import { classifyStatus } from '../groups/requests/groups-api';
+import { GroupReply } from '../groups/requests/groups.types';
 import { readAdminChoices } from './shared-assistant-choices';
 import {
   PendingStage, ChoiceState, type AdminChoices, type PendingCreate, type SharedAssistantView,

@@ -7,7 +7,7 @@ import {
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
-import { GroupDetailStore } from '../../../../../state/people/group-detail.store';
+import { GroupDetailStore } from '../../../../../state/people/groups/group-detail.store';
 import { GroupAddPanelComponent } from '../elements/group-add-panel.component';
 import { GroupDetailComponent, type RemoveRequested } from '../elements/group-detail.component';
 import { grantResourceLabel } from '../../../../../state/people/group-wording';

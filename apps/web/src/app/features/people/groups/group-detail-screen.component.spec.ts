@@ -1,8 +1,8 @@
 import { deferredReply } from '../../../../../test/support/deferred-reply';
-import type { GroupChange, Receipt } from '../../../../../state/people/groups.types';
+import type { GroupChange, Receipt } from '../../../../../state/people/groups/requests/groups.types';
 import type { GroupRow } from '@opencrane/protocol';
 import { fixtureElement as rootElement } from '../../../../../test/support/fixture-element';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { afterEach, expect, it, vi } from 'vitest';

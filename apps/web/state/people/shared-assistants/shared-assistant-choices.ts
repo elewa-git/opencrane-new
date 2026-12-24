@@ -1,8 +1,8 @@
 /** @file Check every list for lost access before replacing shared assistant choices. */
 
 import type { z } from 'zod';
-import { classifyStatus, fetchGroup, fetchGroups } from './groups-api';
-import { GroupReply, type Outcome } from './groups.types';
+import { classifyStatus, fetchGroup, fetchGroups } from '../groups/requests/groups-api';
+import { GroupReply, type Outcome } from '../groups/requests/groups.types';
 import {
   assistantReply, modelReply, readFailure, ChoiceState, type AdminChoicesResult, type CheckedList,
 } from './shared-assistant-admin.types';

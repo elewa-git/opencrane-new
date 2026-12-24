@@ -1,8 +1,8 @@
 /** @file Search for members while the add panel is open and discard stale results. */
 
 import { signal } from '@angular/core';
-import { searchMembers } from './member-search-api';
-import type { MemberDirectory } from './member-search.types';
+import { searchMembers } from '../members/search/member-search-api';
+import type { MemberDirectory } from '../members/search/member-search.types';
 
 type Candidate = MemberDirectory['rows'][number];
 type SearchState = 'idle' | 'loading' | 'ready' | 'failed';

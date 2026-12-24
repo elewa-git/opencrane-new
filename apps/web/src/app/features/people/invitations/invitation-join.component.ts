@@ -5,9 +5,9 @@ import { ChangeDetectionStrategy, Component, inject, input, type OnDestroy, type
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { SignOutComponent } from '../../../elements/sign-out.component';
 import { NAVIGATE } from '../../../core/navigate';
-import { InvitationJoinStore } from '../../../../../state/people/invitation-join.store';
+import { InvitationJoinStore } from '../../../../../state/people/invitations/accept/invitation-join.store';
 import { invitationRoute, InvitationState, type InvitationLink }
-  from '../../../../../state/people/invitation-join.types';
+  from '../../../../../state/people/invitations/accept/invitation-join.types';
 
 /** Open only a complete invitation URL containing two valid record IDs. */
 export function invitationLink(pathname: string): InvitationLink | undefined

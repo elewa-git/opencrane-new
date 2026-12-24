@@ -5,7 +5,7 @@ import { memberAccessSchema, memberDepartureSchema, memberDetailSchema,
   memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,
   type MemberRemovalCommand } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { fetchMemberRead } from './member-search-api';
+import { fetchMemberRead } from './search/member-search-api';
 import {
   MemberResult, type Access, type Departure, type Detail, type Header, type ReadResult,
   type RemovalResult, type RoleCommand, type RoleReceipt, type RoleResult, type RoleStatus,

@@ -1,6 +1,6 @@
 import { isSignal, signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { deferredReply } from '../../test/support/deferred-reply';
+import { deferredReply } from '../../../../test/support/deferred-reply';
 import { InvitationJoinStore } from './invitation-join.store';
 
 const invitation = { memberId: 'member-one', invitationId: 'invite-one' };

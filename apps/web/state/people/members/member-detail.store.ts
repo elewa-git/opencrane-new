@@ -1,6 +1,6 @@
 /** @file Keep role changes and departure reviews separate during one member visit. */
 
-import { bothProjectionsCurrent } from '../projections';
+import { bothProjectionsCurrent } from '../../projections';
 import { computed, signal, type Signal } from '@angular/core';
 import type { MemberRemovalReceipt } from '@opencrane/protocol';
 import { fetchDeparture, fetchMember, fetchMemberAccess, fetchRemovalStatus,

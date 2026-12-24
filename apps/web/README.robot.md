@@ -486,10 +486,10 @@ save again. A saved tool policy stays visible until the server replies with new 
 Connected state and access grants remain unavailable until the server provides those details.
 People & groups reads flat group rows from `/api/groups`, validates them through
 the shared protocol package and creates groups through the same-origin API.
-[GroupDetailStore](state/people/group-detail.store.ts) holds one group's
+[GroupDetailStore](state/people/groups/group-detail.store.ts) holds one group's
 membership review, pending request and status. The screen keeps the opening
 button for keyboard focus. The separate
-[search store](state/people/group-search.store.ts) lives for as long as its
+[search store](state/people/groups/group-search.store.ts) lives for as long as its
 panel. It searches `/api/members` after a 250 ms pause with at most 100
 characters, an empty `after` cursor and a limit of 20. Show more follows `next` and
 removes repeated ids. The add command uses a new UUID once. A pending addition blocks
@@ -501,7 +501,7 @@ search clears the group and late results; a temporary
 search failure keeps the group on screen.
 [PeopleStore](state/people/people.store.ts) lives for the directory visit.
 It holds group creation and the selected tab. Each visit to Members creates
-a fresh [MembersStore](state/people/members.store.ts) for search and paging.
+a fresh [MembersStore](state/people/members/search/members.store.ts) for search and paging.
 The default Members tab reads `/api/members?q=&after=&limit=20`. Search starts a new
 page, and `next` loads more rows. Directory and member detail reads retry only
 HTTP 425 with `{ status: 'access_applying' }`. They retry up to ten times, 500 ms apart,
@@ -516,7 +516,7 @@ drops older successful and ordinary failed search replies. Any live 401 or 403
 clears member and group rows, closes the tabs and stops later replies from showing
 names. Member rows are read-only in this part.
 Each member name links to `/org/people/members/<id>`. The page creates one
-[MemberDetailStore](state/people/member-detail.store.ts) per visit. It holds
+[MemberDetailStore](state/people/members/member-detail.store.ts) per visit. It holds
 both command IDs privately so a role change and a departure cannot overlap.
 The screen passes in the member ID and a callback that focuses the access
 notice. Leaving the page cancels the requests and any pending focus timer.
@@ -531,13 +531,13 @@ see [the receipt](../../docs/process/screen-p4-3-detail/receipt.md).
 The Members read also supplies `permissions.invite`. When true, People & groups shows
 Invite people. The drawer always requests `personalAssistant: provision`; it offers
 no assistant choice. Older saved invitations with `none` remain readable.
-[InviteStore](state/people/invite.store.ts) owns the draft, the two IDs and
+[InviteStore](state/people/invitations/invite.store.ts) owns the draft, the two IDs and
 status checks. The drawer passes in permission to invite and handles focus
 and copying. The store checks the email with `/api/invitations/identity`, creates
 one invitation command and reads `/api/invitations/:memberId/command-changes/:commandId`
 for the link and exact expiry. A lost create reply keeps both random ids in memory and
 offers GET-only Check status on the Invitations tab. The tab's list remains unavailable.
-The operator sends the link. The [invitation store](state/people/invitation-join.store.ts)
+The operator sends the link. The [invitation store](state/people/invitations/accept/invitation-join.store.ts)
 for `/join/:memberId/:invitationId` checks the session
 via `GET /auth/me` and returns to the same path after single sign-on. It posts
 the two IDs, display name and a command ID to `POST /members/join` only when the
@@ -778,7 +778,7 @@ computer provisioning. [P4-7 screen receipt](../../docs/process/p4-7-screens/rec
 
 ## Ownership
 
-The [ownership store](state/people/ownership.store.ts) for
+The [ownership store](state/people/ownership/ownership.store.ts) for
 `/org/people/owners` reads `/api/ownership`. The response lists current owner member
 ids and display names, the ownership sequence, the viewer id and role, and whether the
 screen is ready. Owners can enter a known member id as a proposed successor. The API
@@ -1339,7 +1339,7 @@ The last confirmed time is calculated from loaded Done turns in the browser.
 ## Shared assistant administration
 
 An organisation admin opens a group's shared assistant page from People & groups.
-The [administration store](state/people/shared-assistant-admin.store.ts)
+The [administration store](state/people/shared-assistants/shared-assistant-admin.store.ts)
 reads the group, group list, assistant list and active model list before it
 offers a create. It offers the group's model and tool grants, and sends the selected
 paying group with the create command. A 401 or a refused read clears the protected

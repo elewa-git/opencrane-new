@@ -10,8 +10,8 @@ import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.compo
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
 import type {
   Departure, Detail, MemberAccessSource, MemberGrantStatus,
-} from '../../../../../state/people/members.types';
-import { MemberDetailStore } from '../../../../../state/people/member-detail.store';
+} from '../../../../../state/people/members/members.types';
+import { MemberDetailStore } from '../../../../../state/people/members/member-detail.store';
 
 /** Send each review to the current member store and restore focus on close. */
 @Component({

@@ -6,8 +6,8 @@ import {
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { GrainLoaderComponent } from '../../../elements/status/grain-loader.component';
 import { checkTimeLabel } from '../../../../../state/people/group-wording';
-import { MembersStore } from '../../../../../state/people/members.store';
-import type { MemberDirectory } from '../../../../../state/people/member-search.types';
+import { MembersStore } from '../../../../../state/people/members/search/members.store';
+import type { MemberDirectory } from '../../../../../state/people/members/search/member-search.types';
 
 type Member = MemberDirectory['rows'][number];
 

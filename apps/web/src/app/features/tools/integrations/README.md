@@ -50,7 +50,7 @@ keeps search text and filters with the current list. The
 saved revision before another edit. The
 [explanation store](../../../../../state/tools/tool-access-explanation.store.ts)
 checks the person, assistant and tool against the reply. The page uses
-[member access types](../../../../../state/people/members.types.ts) for the
+[member access types](../../../../../state/people/members/members.types.ts) for the
 same grants shown on a person's profile. The
 [confirmation store](../../../../../state/tools/initial-review-confirmation.store.ts)
 requires a fresh acknowledgement each time the first review opens.

@@ -1,9 +1,9 @@
 /** @file Read one member page and wait for a new account's directory access when requested. */
 
 import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/protocol';
-import { retryRead } from '../connection/read-retry';
-import { classifyStatus } from './groups-api';
-import { GroupReply } from './groups.types';
+import { retryRead } from '../../../connection/read-retry';
+import { classifyStatus } from '../../groups/requests/groups-api';
+import { GroupReply } from '../../groups/requests/groups.types';
 import { accessApplying, type DirectoryResult } from './member-search.types';
 
 /** Check one bounded page of member results and report when access is still updating. */

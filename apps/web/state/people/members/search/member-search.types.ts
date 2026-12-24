@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 import { memberAccessApplyingSchema, type memberDirectorySchema } from '@opencrane/protocol';
-import { GroupReply, type FailureKind } from './groups.types';
+import { GroupReply, type FailureKind } from '../../groups/requests/groups.types';
 
 /** Keep only the checked rows, permission and counts returned for one page. */
 export type MemberDirectory = z.output<typeof memberDirectorySchema>;

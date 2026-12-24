@@ -3,9 +3,9 @@
 import { signal, type Signal } from '@angular/core';
 import { InvitationJoinStatus, invitationJoinReplySchema } from '@opencrane/protocol';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
-import type { Navigate } from '../../src/app/core/navigate';
-import { onboardingEntry, reportEntryFailure } from '../onboarding/entry';
-import { EntryKind, EntryPage } from '../onboarding/entry.types';
+import type { Navigate } from '../../../../src/app/core/navigate';
+import { onboardingEntry, reportEntryFailure } from '../../../onboarding/entry';
+import { EntryKind, EntryPage } from '../../../onboarding/entry.types';
 import {
   InvitationRefusal, invitationRoute, InvitationState, type InvitationLink, type JoinAttempt,
 } from './invitation-join.types';

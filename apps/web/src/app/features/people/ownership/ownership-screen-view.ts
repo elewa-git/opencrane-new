@@ -1,6 +1,6 @@
 /** @file Explain ownership changes using the latest owner list and the saved change. */
 
-import { ownerMatchesMemberId } from '../../../../../state/people/ownership.store';
+import { ownerMatchesMemberId } from '../../../../../state/people/ownership/ownership.store';
 import type { OwnershipChange, OwnershipOwner } from '@opencrane/protocol-people-ownership/types';
 
 /** Show the saved time in UTC and omit a missing or invalid date. */

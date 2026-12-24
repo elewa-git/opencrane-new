@@ -1,6 +1,6 @@
 /** @file Guide an owner through a transfer or step down and confirm the result. */
 
-import { bothProjectionsCurrent } from '../projections';
+import { bothProjectionsCurrent } from '../../projections';
 import { signal } from '@angular/core';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { OwnershipAction } from '@opencrane/protocol-people-ownership';

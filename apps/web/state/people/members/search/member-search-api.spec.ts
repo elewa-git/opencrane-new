@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { controlledTimeout } from '../../test/support/controlled-timeout';
+import { controlledTimeout } from '../../../../test/support/controlled-timeout';
 import { searchMembers } from './member-search-api';
-import { fetchMember } from './members-api';
+import { fetchMember } from '../members-api';
 
 function restore() {
   vi.useRealTimers();

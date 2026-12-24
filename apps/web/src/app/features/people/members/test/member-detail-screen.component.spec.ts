@@ -1,7 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { renderedFixture } from '../../../../../test/support/fixture-element';
-import { MemberDetailScreenComponent } from './member-detail-screen.component';
+import { renderedFixture } from '../../../../../../test/support/fixture-element';
+import { MemberDetailScreenComponent } from '../member-detail-screen.component';
 
 const member = { memberId: 'alex-kim', displayName: 'Alex Kim', role: 'member',
   permissions: { changeRole: false, remove: false, manageOwnership: false },

@@ -1,7 +1,7 @@
 /** @file Read groups and confirm changes against both membership and access. */
 
-import { bothProjectionsCurrent } from '../projections';
-import { waitForRead } from '../connection/read-retry';
+import { bothProjectionsCurrent } from '../../../projections';
+import { waitForRead } from '../../../connection/read-retry';
 import {
   addMemberCommandSchema, createGroupCommandSchema, groupChangeSchema, groupReceiptSchema,
   groupsResponseSchema,

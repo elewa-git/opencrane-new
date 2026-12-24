@@ -1,9 +1,9 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { memberRemovalCommandSchema, type MemberRemovalCommand } from '@opencrane/protocol';
-import { openPanelDialog, closePanelDialog } from '../../../../../test/support/dialog-fixture';
-import { fixtureElement, renderedFixture } from '../../../../../test/support/fixture-element';
-import { MemberDetailScreenComponent } from './member-detail-screen.component';
+import { openPanelDialog, closePanelDialog } from '../../../../../../test/support/dialog-fixture';
+import { fixtureElement, renderedFixture } from '../../../../../../test/support/fixture-element';
+import { MemberDetailScreenComponent } from '../member-detail-screen.component';
 
 const member = { memberId: 'alex', displayName: 'Alex Kim', role: 'member',
   permissions: { changeRole: true, remove: true, manageOwnership: true },

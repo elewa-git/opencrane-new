@@ -665,12 +665,17 @@ apps/web/
 │   │   └── status/
 │   └── features/
 │       ├── people/
-│       │   ├── elements/             Member picker and role badge
+│       │   ├── directory/            Member search and group creation
+│       │   ├── elements/             Lists, group controls and invitation drawer
+│       │   ├── groups/               Membership reviews
+│       │   ├── invitations/          Accept an invitation after sign-in
+│       │   ├── ownership/            Appointments and step-downs
+│       │   ├── shared-assistants/    Group assistant setup
 │       │   └── members/
-│       │       ├── members.component.ts
-│       │       ├── members.component.html
-│       │       ├── members.component.css
-│       │       └── members.component.spec.ts
+│       │       ├── member-detail-screen.component.ts
+│       │       ├── member-detail-screen.component.html
+│       │       ├── member-detail-screen.component.css
+│       │       └── test/             Details, roles and departures
 │       ├── agents/welcome/
 │       │   ├── survey/               Survey form and screen tests
 │       │   ├── persona/              Review and confirmation dialogs
@@ -686,7 +691,14 @@ apps/web/
 │       └── record/
 └── state/                            Angular state library private to Web
     ├── people/
-    │   └── members.store.ts
+    │   ├── people.store.ts           Directory visit and new group
+    │   ├── members/
+    │   │   ├── member-detail.store.ts
+    │   │   └── search/members.store.ts
+    │   ├── groups/                   Membership and search panel
+    │   ├── invitations/              Issue and accept links
+    │   ├── ownership/                Owner list and pending commands
+    │   └── shared-assistants/         Group choices and creation
     └── onboarding/
         ├── entry.ts                  Next page after sign-in
         ├── requests/                 Shared sender and reply reader

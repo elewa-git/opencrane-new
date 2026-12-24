@@ -1,12 +1,12 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import { memberRoleCommandSchema } from '@opencrane/protocol';
-import type { RoleCommand } from '../../../../../state/people/members.types';
+import type { RoleCommand } from '../../../../../../state/people/members/members.types';
 import {
   installQuietDialog, replacesAndRestoresDialogMethod,
-} from '../../../../../test/support/dialog-fixture';
-import { renderedFixture } from '../../../../../test/support/fixture-element';
-import { MemberDetailScreenComponent } from './member-detail-screen.component';
+} from '../../../../../../test/support/dialog-fixture';
+import { renderedFixture } from '../../../../../../test/support/fixture-element';
+import { MemberDetailScreenComponent } from '../member-detail-screen.component';
 
 installQuietDialog();
 

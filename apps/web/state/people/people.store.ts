@@ -2,7 +2,7 @@
 
 import { computed, signal } from '@angular/core';
 import type { GroupRow } from '@opencrane/protocol';
-import { fetchGroups, followChange, sendCreateGroup } from './groups-api';
+import { fetchGroups, followChange, sendCreateGroup } from './groups/requests/groups-api';
 import { isDuplicateName, newGroupId, checkTimeLabel } from './group-wording';
 
 type LoadState = 'loading' | 'ready' | 'failed' | 'retrying' | 'access';

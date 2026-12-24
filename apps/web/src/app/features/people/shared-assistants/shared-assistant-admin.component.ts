@@ -6,9 +6,9 @@ import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protoc
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { ModalSheetComponent } from '../../../elements/dialogs/modal-sheet.component';
 import { PendingStage, type SharedAssistantView }
-  from '../../../../../state/people/shared-assistant-admin.types';
+  from '../../../../../state/people/shared-assistants/shared-assistant-admin.types';
 import { SharedAssistantAdminStore }
-  from '../../../../../state/people/shared-assistant-admin.store';
+  from '../../../../../state/people/shared-assistants/shared-assistant-admin.store';
 
 /** Connect the assistant form and review dialog to the group draft. */
 @Component({ selector: 'oc-shared-assistant-admin', imports: [SharedStateComponent, ModalSheetComponent],

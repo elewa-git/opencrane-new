@@ -13,25 +13,25 @@ a separate decision and the organisation must keep at least one owner.
 ## Main files
 
 - [Ownership screen](ownership-screen.component.ts) shows the list and manages keyboard focus.
-- [Ownership store](../../../../../state/people/ownership.store.ts) keeps the draft separate from the pending change.
+- [Ownership store](../../../../../state/people/ownership/ownership.store.ts) keeps the draft separate from the pending change.
 - [Form](ownership-screen.component.html) shows the current owners and the effect of a change.
 - [Labels](ownership-screen-view.ts) show names, owner counts and times in UTC.
 
 ## How it connects
 
 The [directory](../directory/README.md) links to this page. The
-[ownership requests](../../../../../state/people/ownership-api.ts) check
+[ownership requests](../../../../../state/people/ownership/ownership-api.ts) check
 replies using [Protocol](../../../../../../../libs/protocol/people/ownership/README.md).
 [Server](../../../../../../server/src/members/README.md) checks that the person
 being appointed is active and that an owner will remain after a step-down.
 
 ## How to run or test it
 
-Run the [screen tests](ownership-screen.component.spec.ts), [store tests](../../../../../state/people/ownership.store.spec.ts) and
-[request tests](../../../../../state/people/ownership-api.spec.ts) together
+Run the [screen tests](ownership-screen.component.spec.ts), [store tests](../../../../../state/people/ownership/ownership.store.spec.ts) and
+[request tests](../../../../../state/people/ownership/ownership-api.spec.ts) together
 from the repository root.
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
-  --include='**/ownership-screen.component.spec.ts' --include='../state/people/ownership*.spec.ts'
+  --include='**/ownership-screen.component.spec.ts' --include='../state/people/ownership/*.spec.ts'
 ```

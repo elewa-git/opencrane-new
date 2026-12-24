@@ -13,20 +13,20 @@ search still clears protected details.
 ## Main files
 
 - `members-list.component.ts` shows search results from the
-  [member list store](../../../../../state/people/members.store.ts) and reports permission to invite.
+  [member list store](../../../../../state/people/members/search/members.store.ts) and reports permission to invite.
 - `groups-list.component.ts` shows the groups and their shared assistants.
 - `group-detail.component.ts` lists members and opens a removal review through its parent.
 - `group-add-panel.component.ts` passes search text to a
-  [search store](../../../../../state/people/group-search.store.ts) for this panel.
+  [search store](../../../../../state/people/groups/group-search.store.ts) for this panel.
   The store waits for typing to pause and ignores earlier results.
 - `invite-panel.component.ts` handles focus and copying. Its
-  [invitation store](../../../../../state/people/invite.store.ts) checks the
+  [invitation store](../../../../../state/people/invitations/invite.store.ts) checks the
   address and requests a link with an expiry.
 - `people.css` supplies shared styles for the screens and these controls.
 
 ## How it connects
 
-The [member search](../../../../../state/people/member-search-api.ts) serves both member lists.
+The [member search](../../../../../state/people/members/search/member-search-api.ts) serves both member lists.
 The group screen sends any requested membership change. The invitation drawer
 checks the original command if the save reply is lost. The operator sends the link.
 The recipient [accepts it after signing in](../invitations/README.md), which

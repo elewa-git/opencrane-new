@@ -18,17 +18,16 @@ and the information this account can read.
 ## Main files
 
 `member-detail-screen.component.ts` displays one person's details. It passes
-actions to the [member store](../../../../../state/people/member-detail.store.ts)
+actions to the [member store](../../../../../state/people/members/member-detail.store.ts)
 and manages focus when a dialog closes or access is lost. The matching template
 and stylesheet present the results.
-`member-detail-screen.component.spec.ts`, `member-role.spec.ts` and
-`member-departure.spec.ts` cover reads and the two changes.
+The [screen tests](test/README.md) cover reads and the two changes.
 
 ## How it connects
 
 [Page selection](../../../README.md) supplies the member ID from
 `/org/people/members/<id>`. Each visit creates one store and cancels its
-outstanding reads on leaving the page. [Member requests](../../../../../state/people/members-api.ts)
+outstanding reads on leaving the page. [Member requests](../../../../../state/people/members/members-api.ts)
 read the latest details and submit the version reviewed. A status check uses
 the original command ID if a reply is lost. Owners use the separate
 [ownership page](../ownership/README.md) to step down.
@@ -39,6 +38,6 @@ From the repository root, run
 
 ```sh
 nice -n 10 npm test -w apps/web -- --watch=false \
-  --include='src/app/features/people/members/*.spec.ts' \
-  --include='../state/people/member-detail.store.spec.ts'
+  --include='src/app/features/people/members/test/*.spec.ts' \
+  --include='../state/people/members/member-detail.store.spec.ts'
 ```

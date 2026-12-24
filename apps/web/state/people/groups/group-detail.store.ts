@@ -2,13 +2,13 @@
 
 import { computed, signal, type Signal } from '@angular/core';
 import type { GroupRow, SharedStateKind } from '@opencrane/protocol';
-import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './groups-api';
+import { fetchGroup, followChange, sendAddMember, sendRemoveMember } from './requests/groups-api';
 import {
   GroupReply, MembershipAction, type MembershipChange, type Outcome, type PendingChange,
-} from './groups.types';
-import type { MemberDirectory } from './member-search.types';
-import type { ScreenState } from './members.types';
-import { checkTimeLabel } from './group-wording';
+} from './requests/groups.types';
+import type { MemberDirectory } from '../members/search/member-search.types';
+import type { ScreenState } from '../members/members.types';
+import { checkTimeLabel } from '../group-wording';
 
 type GroupNotice = SharedStateKind | 'applying' | 'confirmed' | 'refused' | 'removed';
 type ActionState = 'idle' | 'applying' | 'unknown' | 'conflict' | 'refused' | 'confirmed';
