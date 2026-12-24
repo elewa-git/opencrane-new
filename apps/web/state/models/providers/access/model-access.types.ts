@@ -97,12 +97,14 @@ export const GrantOperation = {
   Revoked: modelAccessReceiptSchema.shape.operation.enum['grant.revoked'],
 } as const;
 
-/** Recover only a model, command reference and intended operation after reload. */
-export const recoverySchema = z.object({
+const recoveryFields = z.object({
   modelId: modelAccessResponseSchema.shape.modelId,
   commandId: modelAccessCommandSchema.shape.commandId,
   operation: modelAccessCommandSchema.shape.action,
-}).strict();
+});
+
+/** Recover only a model, command reference and intended operation after reload. */
+export const recoverySchema = recoveryFields.strict();
 
 /** Follow a saved reference without restoring the original request body. */
 export type Recovery = z.infer<typeof recoverySchema>;

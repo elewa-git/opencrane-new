@@ -42,7 +42,8 @@ export class HeldEffectsListComponent
     if (!match)
       return model;
     const variant = match[2]!;
-    return 'GPT-' + match[1] + ' ' + variant.charAt(0).toUpperCase() + variant.slice(1);
+    const initial = variant.charAt(0);
+    return 'GPT-' + match[1] + ' ' + initial.toUpperCase() + variant.slice(1);
   }
 
   /** Show a recorded decision awaiting application separately from a call needing review. */
