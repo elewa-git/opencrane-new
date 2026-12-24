@@ -16,8 +16,6 @@ import {
   type ParticipantCommand, type ReadCommand, type SendMessage,
 } from './chat-api.types';
 
-export type { DirectFailure, DirectHistory, DirectOutcome } from './chat-api.types';
-
 /** Read the signed-in identity and the assistant available to this member. */
 export async function fetchChatContext(signal: AbortSignal)
 {

@@ -32,18 +32,51 @@ export const DirectResult = {
 export type DirectFailure = Exclude<typeof DirectResult[keyof typeof DirectResult], typeof DirectResult.Ok>;
 
 /** A failed request can have a status but never supplies data to display. */
-export type DirectOutcome<T> = { kind: typeof DirectResult.Ok; value: T }
-  | { kind: DirectFailure; status?: number };
+export type DirectOutcome<T> =
+  | {
+      /** Confirm the reply passed its parser. */
+      kind: typeof DirectResult.Ok;
+      /** Supply the data checked for this operation. */
+      value: T;
+    }
+  | {
+      /** Tell the caller which recovery action is possible. */
+      kind: DirectFailure;
+      /** Keep the HTTP status when the server sent a reply. */
+      status?: number;
+    };
 
 /** Tell the reader when a new join has invalidated the previous rows. */
-export type DirectHistory = HistoryPage & { visibilityChanged: boolean };
+export type DirectHistory = HistoryPage & {
+  /** Clear previously visible messages when the membership has changed. */
+  visibilityChanged: boolean;
+};
 
 /** Keep an individual colleague separate from the reviewed participants of a group. */
 export type CreateConversation =
-  | { id: string; conversationId: string; mode: 'direct'; colleagueId: string }
   | {
-      id: string; conversationId: string; mode: 'group'; participantIds: string[];
-      groupId?: string; groupSnapshotPosition?: number;
+      /** Reuse this command id when checking a lost reply. */
+      id: string;
+      /** Keep the first message tied to the new chat. */
+      conversationId: string;
+      /** Start a conversation with one colleague. */
+      mode: 'direct';
+      /** Identify the other member. */
+      colleagueId: string;
+    }
+  | {
+      /** Reuse this command id when checking a lost reply. */
+      id: string;
+      /** Keep the first message tied to the new chat. */
+      conversationId: string;
+      /** Create a conversation with the reviewed group. */
+      mode: 'group';
+      /** Send the ids of the people the member reviewed. */
+      participantIds: string[];
+      /** Name the organisation group when it supplied the recipients. */
+      groupId?: string;
+      /** Detect a membership change since the audience review. */
+      groupSnapshotPosition?: number;
     };
 
 /** Put the conversation id in the request path and send only the saved text and message id. */
@@ -62,10 +95,16 @@ export type DirectCommand =
   | ArchiveCommand;
 
 /** Change only the saved archive choice for this join. */
-export type ArchiveCommand = Extract<z.output<typeof chatStateCommandSchema>, { action: 'archive' }>;
+export type ArchiveCommand = Extract<z.output<typeof chatStateCommandSchema>, {
+  /** Select only the archive command from the state contract. */
+  action: 'archive';
+}>;
 
 /** Mark a visible message as read under the current join. */
-export type ReadCommand = Extract<z.output<typeof chatStateCommandSchema>, { action: 'read' }>;
+export type ReadCommand = Extract<z.output<typeof chatStateCommandSchema>, {
+  /** Select only the read command from the state contract. */
+  action: 'read';
+}>;
 
 /** Change participants only at the reviewed access position. */
 export type ParticipantCommand = z.output<typeof chatParticipantCommandSchema>;

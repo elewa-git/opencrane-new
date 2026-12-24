@@ -12,6 +12,7 @@ import {
 import { ReadState } from '../../read-state.types';
 import type { Colleague } from '../../recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
+import type { ParticipantIdentity } from './participants.types';
 
 type State = 'closed' | 'loading' | 'ready' | 'applying' | 'unknown' | 'failed';
 type Action = z.infer<typeof chatParticipantCommandSchema>['action'];
@@ -23,13 +24,13 @@ function isColleague(memberId: string, person: Colleague): boolean {
 }
 
 /** Compare eligibility by member id without sharing display details. */
-function memberIdOf(person: { memberId: string }): string {
+function memberIdOf(person: ParticipantIdentity): string {
   return person.memberId;
 }
 
 /** Exclude the removed member while keeping the rest in order. */
 function isNotParticipant(
-  participantId: string, person: { memberId: string },
+  participantId: string, person: ParticipantIdentity,
 ): boolean {
   return person.memberId !== participantId;
 }

@@ -7,8 +7,9 @@ import type {
 } from './sending.types';
 import { newDirectCommandId } from '../requests/command-id';
 import {
-  checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage, type DirectFailure,
+  checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
+import type { DirectFailure } from '../requests/chat-api.types';
 
 /** Submit a message or check the outcome of a previous attempt. */
 export class DirectChatSendingStore {
