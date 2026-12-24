@@ -1,3 +1,5 @@
+/** @file List calls whose final charge needs checking before the amount can be released. */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import type { EffectStatus } from '@opencrane/protocol-models-effects/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
@@ -5,6 +7,7 @@ import { GrainLoaderComponent } from '../../../elements/status/loaders/grain-loa
 import { isRecordedNotApplied, reasons, utcDateTime } from '../../../../../state/models/spending/effect-rules';
 import { SpendingReadState } from '../../../../../state/models/spending/spending.types';
 
+/** Let the member choose one pending call to check or retry the list after a failure. */
 @Component({
   selector: 'oc-held-effects-list',
   imports: [GrainLoaderComponent, SharedStateComponent],
@@ -16,11 +19,17 @@ export class HeldEffectsListComponent
 {
   /** Keep the last successful list when a refresh fails. */
   protected readonly reads = SpendingReadState;
+  /** Show the recorded calls that are still awaiting a decision. */
   readonly effects = input.required<EffectStatus[]>();
+  /** Display the reported count even if only some calls are visible. */
   readonly waitingCount = input.required<number>();
+  /** Choose the available loading, failure or retry controls. */
   readonly loadState = input.required<SpendingReadState>();
+  /** Distinguish a previously empty list from a missing initial reply. */
   readonly hasLoaded = input.required<boolean>();
+  /** Pass the selected permit and the control to return to after the review. */
   readonly checkStatus = output<{ permitId: string; opener: HTMLElement }>();
+  /** Ask the spending page for a fresh list. */
   readonly retry = output<void>();
   protected readonly utcDateTime = utcDateTime;
 

@@ -1,3 +1,5 @@
+/** @file Connect spending totals and limits to the calls awaiting a decision. */
+
 import {
   ChangeDetectionStrategy, Component, viewChild, type OnDestroy, type OnInit,
 } from '@angular/core';
@@ -16,6 +18,7 @@ import { EffectResolutionDrawerComponent } from './effect-resolution-drawer.comp
 import { HeldEffectsListComponent } from './held-effects-list.component';
 import { MoneyCardComponent } from './money-card.component';
 
+/** Keep the selected charge review alongside the organisation’s current spending. */
 @Component({
   selector: 'oc-spending',
   imports: [
