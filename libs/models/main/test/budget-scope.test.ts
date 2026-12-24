@@ -54,7 +54,9 @@ async function initialiseDefault() {
 beforeEach(initialiseDefault);
 afterEach(close);
 
-async function save(raw: unknown) {
+/** Sign the same value that the listener forwards for verification. */
+async function save(raw: Parameters<typeof configureBudget>[3])
+{
   const hash = createHash('sha256');
   hash.update(JSON.stringify(raw));
   const claims = { typ: 'budget-admin', silo: 'test', memberId: 'alice',

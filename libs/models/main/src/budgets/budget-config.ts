@@ -1,7 +1,7 @@
 import { activeMember, MemberAccessRefused } from '@opencrane/people';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { CommandAccessRefused, verifyCommand } from '@opencrane/auth';
-import type { JSONWebKeySet } from 'jose';
+import type { DecisionIssuer, UnverifiedCommand } from '../admission/decision-operations.types.ts';
 import { BudgetActor } from './actor.ts';
 import { currentMembership } from '@opencrane/people';
 import { budgetSummary } from './state.ts';
@@ -10,7 +10,8 @@ import { budgetScope, BudgetChoiceRefused } from './budget-scope.ts';
 
 /** Apply the signed spending choice only while the member still has admin access. */
 export async function configureBudget(actor: BudgetActor, binding: Binding,
-  identity: { jwks: JSONWebKeySet; issuer: string }, raw: unknown, authorization?: string) {
+  identity: DecisionIssuer, raw: UnverifiedCommand, authorization?: string)
+{
   const checked = await verifyCommand(identity, raw, actor.silo, authorization, 'budget-admin');
   if (binding.silo !== actor.silo) {
     throw new CommandAccessRefused('Access changed');

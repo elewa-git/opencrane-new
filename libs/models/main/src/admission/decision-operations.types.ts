@@ -1,6 +1,10 @@
 import type { computerTurnStartedDataSchema } from '@opencrane/events';
 import type { JSONWebKeySet } from 'jose';
 import type { z } from 'zod';
+import type { signedValue } from './signed-value.validator.ts';
+
+/** Retain the original JSON for verification. Only a signed command can supply budget fields. */
+export type UnverifiedCommand = z.output<typeof signedValue>;
 
 /** Verify the computer pass with the issuer and keys of this installation. */
 export interface DecisionIssuer
