@@ -9,8 +9,6 @@ export {
   type MessagePostedData,
 } from './examples.ts';
 
-export { memoryCleanupRecordedDataSchema, memoryCleanupRecordedEventSchema } from './memory.ts';
-
 export { memberInvitedDataSchema, memberRoleChangedDataSchema, memberRemovedDataSchema,
   grantRevokedDataSchema } from './data.ts';
 
@@ -41,9 +39,6 @@ export { agentToolCallStartedDataSchema, agentToolCallFinishedDataSchema } from 
 
 export { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from './data.ts';
 
-export { memoryWrittenDataSchema, memoryWrittenIdentity, memoryWrittenEventSchema, memoryRevisionIdentitySchema,
-  type MemoryIdentity } from './memory.ts';
-
 export { conversationEventId, chatIdSchema, groupConversationCommandSchema } from './conversation.ts';
 
 export { providerTurnBindingSchema, optionalProviderTurnBindingSchema } from './turn-binding.ts';
@@ -57,7 +52,6 @@ export { delegationStartedDataSchema, delegationCompletedDataSchema } from './de
 export { egressDestinationSchema, egressRuleSchema, egressCommandSchema,
   egressDestinationDataSchema, type EgressRule } from './egress.ts';
 
-export { memoryMaintenanceBoundDataSchema } from './memory.ts';
 export { mcpInstanceStartSchema, mcpInstanceStopSchema,
   mcpInstanceObservedSchema } from './mcp-instance.ts';
 
@@ -81,21 +75,8 @@ export { routineDefinitionSchema, routineRecordIdentitySchema, routineMissedSche
   routineControlSchema, routineStopSchema, routineActivationSchema }
   from './routines.ts';
 export { foldRoutine, type RoutineState } from './routine-fold.ts';
-export { memoryForgottenDataSchema, memoryForgottenEventSchema } from './memory.ts';
 
-export { memoryMaintenanceRecordedDataSchema } from './memory.ts';
-
-export { companyConnectionRefreshedDataSchema, companyConnectionCreatedDataSchema,
-  companyConnectionVerifiedDataSchema,
-  connectionCreatedDataSchema, connectionRefreshedDataSchema, connectionRevokedDataSchema,
-  personalConnectionCreation,
-  connectionDisabledDataSchema,
-  connectionOperationClosedDataSchema, connectionSelectedDataSchema,
-  companyOptInSetDataSchema, connectionOAuthStartedDataSchema, connectionRefreshStartedDataSchema,
-  connectionOAuthExchangeClaimedDataSchema } from './connections.ts';
 export { readRecordedContext } from './recorded-context.ts';
-export { memoryContextRecordedDataSchema, memoryContextRecordedEventSchema,
-  type MemoryContextRecord } from './memory-context.ts';
 
 export { mcpPublicationIntentDataSchema } from './data.ts';
 export type { GatewayAcknowledgement } from './gateway-configuration.ts';
@@ -113,8 +94,6 @@ export { childResultPublishedDataSchema } from './child-publication.ts';
 
 export { egressCloseSchema, egressObservationSchema, egressObservationId }
   from './egress-observation.ts';
-
-export { memoryCorrectedEventSchema, memoryValueEventSchema } from './memory.ts';
 
 export { approvalUsedDataSchema } from './data.ts';
 
