@@ -1,6 +1,7 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import { effectObservedDataSchema, effectResolvedDataSchema, type EffectObservedData } from '@opencrane/events';
-import { receiptUnits, type BudgetState, type ModelUsage, type ReportedUsage } from '@opencrane/budgets-replay';
+import { receiptUnits } from '@opencrane/budgets-replay';
+import type { BudgetState, ModelUsage, ReportedUsage } from '@opencrane/budgets-replay/types';
 import { costCents, models } from '@opencrane/models-pricing';
 
 /** Check both new and saved receipts against the original call before using their price. */

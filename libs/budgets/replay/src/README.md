@@ -10,6 +10,7 @@ identify spending stops. Leave storage and permission checks to the caller.
 ## Main files
 
 - [state.ts](state.ts) applies each event in order and calculates totals.
+- [state.types.ts](state.types.ts) relates each charge to the call and usage report behind it.
 - [reservation.ts](reservation.ts) checks which call and payer a hold covers.
 
 ## How it connects

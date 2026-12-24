@@ -6,6 +6,9 @@ for the data recorded by the writer.
 ## Position and state
 
 Import `stateSchema`, `emptyBudget` and `applyBudget` from `@opencrane/budgets-replay`.
+Import the types `BudgetState`, `ModelCall`, `ModelUsage` and `ReportedUsage`
+from `@opencrane/budgets-replay/types`. The first two follow the saved snapshot
+and call schemas. `ReportedUsage` also identifies the tariff used for a receipt.
 Parse a saved snapshot before applying newer events. With no snapshot,
 `emptyBudget()` starts at sequence zero with zero spending authority.
 Pass the mutable state, saved event and its stream sequence to `applyBudget`.

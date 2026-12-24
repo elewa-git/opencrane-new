@@ -10,7 +10,8 @@ import { history } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { authorityFence } from '@opencrane/authz';
-import { applyBudget, emptyBudget, type BudgetState } from '@opencrane/budgets-replay';
+import { applyBudget, emptyBudget } from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 const id = recordIdSchema;
 export const resolutionCommandSchema = z.object({ commandId: id, expectedSequence: z.int().nonnegative(),

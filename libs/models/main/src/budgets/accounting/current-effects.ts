@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { effectObservedDataSchema, effectResolvedDataSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { Query } from '@opencrane/projections';
-import type { BudgetState } from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 const observed = effectObservedDataSchema.shape;
 const resolved = effectResolvedDataSchema.shape;

@@ -1,6 +1,7 @@
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';
-import { applyBudget, budgetStopId, emptyBudget, matchesScope, type BudgetState } from '@opencrane/budgets-replay';
+import { applyBudget, budgetStopId, emptyBudget, matchesScope } from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 import type { BudgetStopStatus } from '@opencrane/protocol-models-budgets/types';
 import type { computerTurnStartedDataSchema } from '@opencrane/events';
 

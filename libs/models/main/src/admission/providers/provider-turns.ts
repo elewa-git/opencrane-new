@@ -1,5 +1,6 @@
-import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId,
-  type BudgetState } from '@opencrane/budgets-replay';
+import { applyBudget, budgetStopId, emptyBudget, exceededReasons, scopeStopId }
+  from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { providerBindingSchema, providerDrainSchema, providerRetiredSchema } from '@opencrane/events-models-providers';
 import { readStreamSummary, type EventStore, type StoredEvent,
   type SummaryKind } from '@opencrane/event-store';

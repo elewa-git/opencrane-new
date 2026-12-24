@@ -3,7 +3,8 @@
 import type { StoredEvent } from '@opencrane/event-store';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { ceilingReceipt } from './ceiling-command.ts';
-import { applyBudget, type BudgetState } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 /** Rebuild the latest limit receipt, including any stop saved after the limit. */
 export class CeilingReceiptRecovery {

@@ -9,7 +9,8 @@ import { linkLogger } from '../src/admission/chatgpt/diagnostics.ts';
 import {
   BudgetActor, createChatGptGrantsFromFile, memberBudgetSummary, type ChatGptGrants,
 } from '../src/index.ts';
-import { totals, type ModelCall } from '@opencrane/budgets-replay';
+import { totals } from '@opencrane/budgets-replay';
+import type { ModelCall } from '@opencrane/budgets-replay/types';
 import { envelope } from '@opencrane/event-store';
 import { AuthorityRefused, ModelAccessRefused } from '@opencrane/authz';
 import { modelAdmission } from '../src/decision-context.ts';

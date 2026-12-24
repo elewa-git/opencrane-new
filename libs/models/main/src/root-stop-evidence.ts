@@ -11,7 +11,7 @@ import {
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { readRoutineApproval } from './routine-approval-evidence.ts';
 import { currentMembership } from '@opencrane/people';
-import type { BudgetState } from '@opencrane/budgets-replay';
+import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events/envelope';
 import { withinBudgetDeadline } from './budgets/budget-writer.ts';
 

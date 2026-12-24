@@ -1,4 +1,5 @@
-import { budgetStopId, budgetStopMessage, type BudgetState, type ModelCall } from '@opencrane/budgets-replay';
+import { budgetStopId, budgetStopMessage } from '@opencrane/budgets-replay';
+import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { checkRootGrant } from './root-budget.ts';
 
 export class BudgetRefused extends Error {}

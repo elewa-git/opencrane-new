@@ -9,8 +9,8 @@ import {
 } from '@opencrane/events-budgets/roots';
 import type { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { applyBudget, budgetStopId, chatGptPlan, emptyBudget, exceededReasons,
-  requireDispatchReservation, settledUnits, wholeCents,
-  type BudgetState, type ModelCall } from '@opencrane/budgets-replay';
+  requireDispatchReservation, settledUnits, wholeCents } from '@opencrane/budgets-replay';
+import type { BudgetState, ModelCall } from '@opencrane/budgets-replay/types';
 import { roundedCents } from '@opencrane/models-pricing';
 
 type Append = (type: string, payload: unknown) => Promise<void>;

@@ -12,14 +12,12 @@ import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import type { modelUsageSchema } from '@opencrane/events-models-usage';
+import type { BudgetState, ModelCall, ReportedUsage } from './state.types.ts';
 import {
-  type callSchema, readCharge, readOutcome, readReservation, reservationSchema,
+  readCharge, readOutcome, readReservation, reservationSchema,
 } from './reservation.ts';
 import { costUnits, roundedCents, unitsPerCent } from '@opencrane/models-pricing';
 
-/** Preserve the counts reported for each kind of token on a saved receipt. */
-export type ReportedUsage = z.infer<typeof modelUsageSchema>;
 
 /** Rebuild an exact price from the original tariff. Older and manual receipts give whole cents. */
 export function receiptUnits(call: ModelCall, cents: number, usage?: ReportedUsage) {
@@ -41,8 +39,6 @@ export function wholeCents(units: bigint) {
 
 /** Reject a model request when the original hold can no longer cover it. */
 export class ModelRequestRefused extends Error {}
-/** Identify the turn, payer and tariff used to place a hold. */
-export type ModelCall = z.infer<typeof callSchema>;
 const ceilingsSchema = z.array(z.object({ scope: z.enum(['paying_group', 'assistant']), scopeId: z.string(), ceilingCents: z.int().nonnegative() }));
 const stopSchema = z.object({ id: z.string(), position: z.int().nonnegative(),
   reasons: z.array(budgetStopReasonSchema) });
@@ -57,8 +53,6 @@ export const stateSchema = z.object({ dailyCeilingCents: z.int().nonnegative(), 
   roots: z.array(rootSchema).default([]), reservations: z.array(reservationSchema), limits: z.array(budgetStopReasonSchema).default([]),
   dispatches: z.array(budgetCallDispatchAdmittedDataSchema).default([]),
   stops: z.array(stopSchema).default([]), stoppedWork: z.array(stoppedWorkSchema).default([]) });
-/** Keep the running limits, holds and stops for a single silo. */
-export type BudgetState = z.infer<typeof stateSchema>;
 /** Identify usage paid for by a personal plan outside the organisation budget. */
 export const chatGptPlan = 'chatgpt-plan';
 
@@ -578,14 +572,3 @@ export function exceededReasons(state: BudgetState, call: BudgetScope, now: Date
   }
   return reasons;
 }
-/** Supply the measured token counts needed to verify a model charge. */
-export type ModelUsage = {
-  /** Include all prompt tokens in this count, including cached input. */
-  inputTokens: number;
-  /** Count tokens returned by the model. */
-  outputTokens: number;
-  /** Count input tokens read from the provider cache. */
-  cachedInputTokens?: number | undefined;
-  /** Count input tokens saved to the provider cache. */
-  cacheWriteTokens?: number | undefined;
-};
