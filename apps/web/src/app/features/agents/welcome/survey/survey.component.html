@@ -127,38 +127,38 @@
           }
           <form (submit)="continue($event)" novalidate>
             <label for="survey-work">Your work <small>Required</small></label>
-            <textarea id="survey-work" rows="5" [value]="survey.workDescription()"
-              [disabled]="survey.state() !== 'ready' || survey.groupsState() !== 'ready'"
-              [attr.aria-invalid]="survey.workError() ? 'true' : null"
-              [attr.aria-describedby]="survey.workError() ? 'work-error' : null"
+            <textarea id="survey-work" rows="5" [value]="survey.work.description()"
+              [disabled]="survey.state() !== 'ready' || survey.work.groupsState() !== 'ready'"
+              [attr.aria-invalid]="survey.work.error() ? 'true' : null"
+              [attr.aria-describedby]="survey.work.error() ? 'work-error' : null"
               (input)="changeWork($event)"></textarea>
-            @if (survey.workError()) { <p class="field-error" id="work-error">{{ survey.workError() }}</p> }
+            @if (survey.work.error()) { <p class="field-error" id="work-error">{{ survey.work.error() }}</p> }
             <h3>Current group context</h3>
-            @if (survey.groupsState() === 'loading') {
+            @if (survey.work.groupsState() === 'loading') {
               <oc-shared-state kind="checking" message="Checking your current groups"
                 [showAction]="false" />
-            } @else if (survey.groupsState() === 'failed') {
+            } @else if (survey.work.groupsState() === 'failed') {
               <oc-shared-state kind="failed" message="Your groups could not be loaded"
                 detail="Check your current groups before continuing." [showAction]="false" />
               <button type="button" (click)="survey.tryGroupsAgain()">Try again</button>
-            } @else if (survey.groups().length === 0 && !survey.hasMoreGroups()) {
+            } @else if (survey.work.groups().length === 0 && !survey.work.hasMoreGroups()) {
               <p>You are not in any groups.</p>
-            } @else if (survey.groups().length > 0) {
+            } @else if (survey.work.groups().length > 0) {
               <ul class="group-list">
-                @for (group of survey.groups(); track group.groupId) {
+                @for (group of survey.work.groups(); track group.groupId) {
                   <li><span aria-hidden="true">🔒</span> {{ group.name }}</li>
                 }
               </ul>
             }
-            @if (survey.groupsState() === 'ready' && survey.hasMoreGroups()) {
+            @if (survey.work.groupsState() === 'ready' && survey.work.hasMoreGroups()) {
               <p class="hint">Only the first 16 groups are used.</p>
             }
             <p class="hint">Your organisation manages these groups. Your answers won’t change who has access.</p>
-            @if (survey.currentGroupsChanged()) {
+            @if (survey.work.currentGroupsChanged()) {
               <p class="hint">Your current groups differ from your saved groups. Continuing will
                 replace the saved group list.</p>
             }
-            @if (survey.workConfirmation()) {
+            @if (survey.work.confirmation()) {
               <p role="alert">Please confirm this change before saving it.</p>
             }
             @if (survey.state() === 'saving') {
@@ -180,11 +180,11 @@
                 [showAction]="false" />
               <button type="button" (click)="survey.review()">Review answer</button>
             }
-            @if (survey.state() === 'ready' && survey.groupsState() === 'ready') {
+            @if (survey.state() === 'ready' && survey.work.groupsState() === 'ready') {
               <button class="primary" type="submit">
-                @if (survey.workConfirmation() && (survey.progress()?.survey?.steps?.length ?? 0) > 2) {
+                @if (survey.work.confirmation() && (survey.progress()?.survey?.steps?.length ?? 0) > 2) {
                   Save and review later steps
-                } @else if (survey.workConfirmation()) {
+                } @else if (survey.work.confirmation()) {
                   Replace saved groups
                 } @else {
                   Continue

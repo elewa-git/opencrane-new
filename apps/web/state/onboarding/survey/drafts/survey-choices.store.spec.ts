@@ -1,10 +1,10 @@
 import type { TaskAnswers } from '@opencrane/protocol';
-import { sameTaskAnswers, SurveyChoices } from './survey-choices.store';
+import { sameTaskAnswers, SurveyChoicesStore } from './survey-choices.store';
 
 /** A malformed task list must not discard a valid earlier style answer. */
 function restoreRecognisedChoices()
 {
-  const choices = new SurveyChoices();
+  const choices = new SurveyChoicesStore();
   const style = { step: 3, tone: 'warm', length: 'detailed', citations: false };
   const tasks = { step: 4, tasks: ['summarise_meetings'], ownTask: 'Check notes' };
   const previous = [{ answers: { step: 1 } }, { answers: { step: 2 } }, { answers: style }];
@@ -20,7 +20,8 @@ function restoreRecognisedChoices()
   expect(choices.checkedTaskAnswers()).toEqual({ step: 4, tasks: [], ownTask: null });
 }
 
-function compareTaskSelections() {
+function compareTaskSelections()
+{
   const saved: TaskAnswers = {
     step: 4, tasks: ['draft_documents', 'summarise_meetings'], ownTask: 'Check notes',
   };
@@ -29,7 +30,5 @@ function compareTaskSelections() {
   expect(sameTaskAnswers(saved, { ...reordered, ownTask: null })).toBe(false);
 }
 
-describe('Survey choices', () => {
-  it('retains the saved style when a task is unfamiliar', restoreRecognisedChoices);
-  it('ignores task order but notices a removed custom task', compareTaskSelections);
-});
+it('retains the saved style when a task is unfamiliar', restoreRecognisedChoices);
+it('ignores task order but notices a removed custom task', compareTaskSelections);

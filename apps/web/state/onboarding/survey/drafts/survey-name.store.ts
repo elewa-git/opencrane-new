@@ -12,7 +12,7 @@ function hasForbiddenControl(value: string): boolean {
 }
 
 /** Track the first survey answer and check it before submission. */
-export class SurveyName {
+export class SurveyNameStore {
   private readonly nameValue = signal('');
   private readonly pronounsValue = signal('');
   private readonly nameErrorValue = signal('');

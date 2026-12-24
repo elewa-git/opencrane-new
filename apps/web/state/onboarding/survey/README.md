@@ -13,7 +13,9 @@ access refusal clears private answers even after a step change.
 [The survey store](survey.store.ts) selects the step, checks saves and
 asks the page to focus the new heading. [Work](survey-work.ts) reads
 groups and compares their ids regardless of display order.
-[Drafts](drafts/README.md) holds the other answers.
+[The work store](drafts/survey-work.store.ts) keeps the description and
+group list together while a member checks changes.
+[Name and choice drafts](drafts/README.md) hold the other answers.
 
 [The types](survey.types.ts) describe which states and group data the form can display.
 

@@ -19,7 +19,7 @@ export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boole
 }
 
 /** Keep style and task drafts separate from the last confirmed answers. */
-export class SurveyChoices {
+export class SurveyChoicesStore {
   private readonly laterAnswersConfirmationValue = signal(false);
   private readonly toneValue = signal<StyleAnswers['tone']>('direct');
   private readonly lengthValue = signal<StyleAnswers['length']>('brief');

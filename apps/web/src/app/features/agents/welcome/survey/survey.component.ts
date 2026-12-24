@@ -47,7 +47,7 @@ export class SurveyComponent implements OnDestroy {
   protected changeWork(event: Event): void {
     const field = event.target;
     if (!(field instanceof HTMLTextAreaElement)) return;
-    this.survey.changeWork(field.value);
+    this.survey.work.changeDescription(field.value);
   }
 
   /** Forward the custom task without submitting the form. */

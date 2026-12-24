@@ -1,15 +1,16 @@
 import { isSignal } from '@angular/core';
 import { SurveyStore } from './survey.store';
 
-function checkSurveySignals() {
+function checkSurveySignals()
+{
   const store = new SurveyStore(vi.fn(), vi.fn());
   const name = store.nameDraft;
   const choices = store.choices;
   const signals = [
-    store.state, store.progress, store.currentStep, store.workDescription,
-    store.workError, store.workConfirmation, store.groups, store.groupsState,
-    store.hasMoreGroups, store.announcement, store.savedTime, store.formattedTime,
-    store.stepLabel, store.currentGroupsChanged, store.recoveredName,
+    store.state, store.progress, store.currentStep, store.work.description,
+    store.work.error, store.work.confirmation, store.work.groups, store.work.groupsState,
+    store.work.hasMoreGroups, store.announcement, store.savedTime, store.formattedTime,
+    store.stepLabel, store.work.currentGroupsChanged, store.recoveredName,
     name.name, name.pronouns, name.nameError, name.pronounsError,
     choices.tone, choices.length, choices.citations, choices.tasks, choices.ownTask,
     choices.ownTaskError, choices.laterAnswersConfirmation, choices.editingCompletedTasks,
@@ -21,7 +22,8 @@ function checkSurveySignals() {
   }
 }
 
-function keepDraftsSeparate() {
+function keepDraftsSeparate()
+{
   const first = new SurveyStore(vi.fn(), vi.fn());
   const second = new SurveyStore(vi.fn(), vi.fn());
   first.nameDraft.prefill('Sam');

@@ -37,8 +37,10 @@ A delayed refusal clears protected answers even after the person leaves that ste
 Each screen instance creates one store with its own [drafts](../../../../../state/onboarding/README.md).
 `SurveyComponent` starts the load after rendering, reads the heading with
 `viewChild()` and moves focus after the next step is visible. It forwards
-form values and calls `close()` on destruction. The store owns cancellation, group reply ordering,
-the work draft and the pending command.
+form values and calls `close()` on destruction. The survey store owns cancellation and
+the pending command. [The work store](../../../../../state/onboarding/survey/drafts/survey-work.store.ts)
+owns the work draft. Each change of step invalidates older group results. A late access refusal
+still clears the survey even if the member has opened another step.
 The task and work inputs share `checkedWorkDescription`, which checks 1–4,096
 UTF-8 bytes after trimming and rejects text that changes on decoding.
 

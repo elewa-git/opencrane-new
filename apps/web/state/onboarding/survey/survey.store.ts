@@ -1,20 +1,18 @@
 /** @file Guide one member through the survey and confirm each saved answer. */
 import { computed, signal } from '@angular/core';
 import {
-  progressSchema, savedName, savedWork, savedStyle, savedTasks, surveyReceiptSchema,
+  progressSchema, savedName, savedStyle, savedTasks, surveyReceiptSchema,
   unknownSurveyStatusSchema, type Progress, type SurveyAction, type SurveyCommand,
-  type WorkAnswers,
 } from '@opencrane/protocol';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../src/app/core/navigate';
 import { postOnboardingCommand } from '../requests/onboarding-command';
 import { readOnboardingReply } from '../requests/onboarding-reply';
 import { OnboardingProgressStore } from '../progress/onboarding-progress.store';
-import { SurveyChoices, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
-import { SurveyName } from './drafts/survey-name.store';
-import { checkedWorkDescription, groupIdFromRow, readCurrentGroups, sameGroupIds,
-  sameWorkAnswers } from './survey-work';
-import type { GroupRow, SurveyState } from './survey.types';
+import { SurveyChoicesStore, sameStyleAnswers, sameTaskAnswers } from './drafts/survey-choices.store';
+import { SurveyNameStore } from './drafts/survey-name.store';
+import { SurveyWorkStore } from './drafts/survey-work.store';
+import { WorkDecision, type SurveyState } from './survey.types';
 
 /** Resume the first unfinished step and protect drafts until Server confirms the result. */
 export class SurveyStore {
@@ -24,15 +22,11 @@ export class SurveyStore {
   private readonly onboarding = new OnboardingProgressStore(progressSchema);
   private readonly currentStepValue = signal(1);
   /** Keep the member’s chosen name separate from account suggestions. */
-  readonly nameDraft = new SurveyName();
-  private readonly workDescriptionValue = signal('');
-  private readonly workErrorValue = signal('');
-  private readonly workConfirmationValue = signal(false);
+  readonly nameDraft = new SurveyNameStore();
+  /** Keep the description and the current membership check in the same draft. */
+  readonly work = new SurveyWorkStore(this.onboarding.progress);
   /** Keep style and task edits until a save or reset. */
-  readonly choices = new SurveyChoices();
-  private readonly groupsValue = signal<GroupRow[]>([]);
-  private readonly groupsStateValue = signal<'loading' | 'ready' | 'failed'>('loading');
-  private readonly hasMoreGroupsValue = signal(false);
+  readonly choices = new SurveyChoicesStore();
   private readonly announcementValue = signal('');
 
   /** Show only the answers confirmed by the progress request. */
@@ -41,18 +35,6 @@ export class SurveyStore {
   readonly state = this.stateValue.asReadonly();
   /** Identify the survey step on screen. */
   readonly currentStep = this.currentStepValue.asReadonly();
-  /** Hold the editable description of the member’s work. */
-  readonly workDescription = this.workDescriptionValue.asReadonly();
-  /** Explain why the work answer cannot be saved. */
-  readonly workError = this.workErrorValue.asReadonly();
-  /** Ask before replacing answers that depend on earlier work details. */
-  readonly workConfirmation = this.workConfirmationValue.asReadonly();
-  /** Show the groups returned for the current visit to the work step. */
-  readonly groups = this.groupsValue.asReadonly();
-  /** Tell the member when the group list can be used or retried. */
-  readonly groupsState = this.groupsStateValue.asReadonly();
-  /** Warn when the first page cannot show every group. */
-  readonly hasMoreGroups = this.hasMoreGroupsValue.asReadonly();
   /** Give screen readers a message when a save or recovery changes the form. */
   readonly announcement = this.announcementValue.asReadonly();
 
@@ -62,8 +44,6 @@ export class SurveyStore {
   readonly formattedTime = computed(this.formatSavedTime.bind(this));
   /** Give the current step a readable heading. */
   readonly stepLabel = computed(this.currentStepLabel.bind(this));
-  /** Warn when current membership differs from the saved work answer. */
-  readonly currentGroupsChanged = computed(this.compareGroups.bind(this));
   /** Show the saved name alongside an unsaved draft after recovery. */
   readonly recoveredName = computed(this.readRecoveredName.bind(this));
 
@@ -71,7 +51,6 @@ export class SurveyStore {
   private request = new AbortController();
   private identityLoaded = false;
   private draftWithoutProgress = false;
-  private groupRead = 0;
 
   /** Keep navigation and heading focus with the screen that created this draft. */
   constructor(navigate: Navigate, focusHeading: () => void) {
@@ -165,20 +144,10 @@ export class SurveyStore {
     else this.stateValue.set('read_failed');
   }
 
-  /** Leave the description blank when there is no valid second answer. */
-  private restoreSavedWork(progress: Progress): void {
-    const secondStep = savedWork.safeParse(progress.survey.steps[1]?.answers);
-    if (!secondStep.success) {
-      this.workDescriptionValue.set('');
-      return;
-    }
-    this.workDescriptionValue.set(secondStep.data.workDescription);
-  }
-
   /** Fill each draft from the same set of saved answers. */
   private restoreConfirmedAnswers(progress: Progress): void {
     this.nameDraft.restore(progress.survey.steps[0]?.answers);
-    this.restoreSavedWork(progress);
+    this.work.restore(progress);
     this.choices.restore(progress.survey.steps);
   }
 
@@ -188,10 +157,8 @@ export class SurveyStore {
     this.request = new AbortController();
     this.onboarding.clear();
     this.nameDraft.clear();
-    this.workDescriptionValue.set('');
+    this.work.clear();
     this.choices.clear();
-    this.groupsValue.set([]);
-    this.groupRead += 1;
     this.pendingCommand = null;
     this.stateValue.set('refused');
     this.announcementValue.set('Access changed. Your survey details were cleared.');
@@ -200,44 +167,20 @@ export class SurveyStore {
   /** Reset checks for the new step and focus its heading after rendering. */
   private openStep(step: number): void {
     this.currentStepValue.set(step);
-    this.workConfirmationValue.set(false);
+    this.work.resetStep();
     this.choices.resetStep();
     this.nameDraft.resetErrors();
-    this.workErrorValue.set('');
-    if (step === 2) void this.loadGroups();
-    else this.groupRead += 1;
+    if (step === 2)
+      this.tryGroupsAgain();
     setTimeout(this.focusHeading.bind(this), 0);
-  }
-
-  /** Use only the latest group list but honour access refusals on any step. */
-  private async loadGroups(): Promise<void> {
-    this.groupRead += 1;
-    const read = this.groupRead;
-    const request = this.request;
-    this.groupsStateValue.set('loading');
-    this.groupsValue.set([]);
-    this.hasMoreGroupsValue.set(false);
-    this.workConfirmationValue.set(false);
-    const result = await readCurrentGroups(request);
-    if (request.signal.aborted || request !== this.request) return;
-    // A refused protected read clears answers even after the person leaves this step.
-    if (result.kind === 'refused') {
-      this.refuseRead(result.status);
-      return;
-    }
-    if (read !== this.groupRead || this.currentStep() !== 2) return;
-    if (result.kind === 'failed') {
-      this.groupsStateValue.set('failed');
-      return;
-    }
-    this.groupsValue.set(result.rows);
-    this.hasMoreGroupsValue.set(result.hasMore);
-    this.groupsStateValue.set('ready');
   }
 
   /** Request a fresh group list without losing the work description. */
   tryGroupsAgain(): void {
-    void this.loadGroups();
+    if (this.currentStep() !== 2)
+      return;
+    const refused = this.refuseRead.bind(this);
+    void this.work.loadGroups(this.request, refused);
   }
 
   /** Return the timestamp of the most recently listed saved step. */
@@ -263,22 +206,6 @@ export class SurveyStore {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
       timeZone: 'UTC', hourCycle: 'h23',
     }) + ' UTC';
-  }
-
-  /** Discard any earlier confirmation when the work description changes. */
-  changeWork(value: string): void {
-    this.workDescriptionValue.set(value);
-    this.workErrorValue.set('');
-    this.workConfirmationValue.set(false);
-  }
-
-  /** Compare group membership once both current and saved groups are known. */
-  private compareGroups(): boolean {
-    if (this.groupsState() !== 'ready') return false;
-    const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
-    if (!saved.success) return false;
-    const currentIds = this.groups().map(groupIdFromRow);
-    return !sameGroupIds(saved.data.groupIds, currentIds);
   }
 
   /** Reopen the final answer after the survey has reached review. */
@@ -331,29 +258,18 @@ export class SurveyStore {
     if (step === 4) await this.continueTasks();
   }
 
-  /** Confirm changes that replace saved groups or clear later answers. */
-  private async continueWork(): Promise<void> {
-    if (this.groupsState() !== 'ready') return;
-    const description = checkedWorkDescription(this.workDescription());
-    if (description === null) {
-      this.workErrorValue.set('Enter 1–4,096 UTF-8 bytes of text. Emoji and some letters count '
-        + 'as more than one byte. Tabs and new lines are allowed; other control characters are not.');
+  /** Advance without a write when the work answer still matches the saved one. */
+  private async continueWork(): Promise<void>
+  {
+    const checked = this.work.checkedAnswers();
+    if (checked.state === WorkDecision.Wait)
       return;
-    }
-    const answers: WorkAnswers = { step: 2, workDescription: description,
-      groupIds: this.groups().map(groupIdFromRow) };
-    const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
-    if (saved.success && sameWorkAnswers(saved.data, answers)) {
+    if (checked.state === WorkDecision.Unchanged)
+    {
       this.openStep(3);
       return;
     }
-    const laterStepsSaved = (this.progress()?.survey.steps.length ?? 0) > 2;
-    const groupsChanged = saved.success && !sameGroupIds(saved.data.groupIds, answers.groupIds);
-    if (saved.success && (laterStepsSaved || groupsChanged) && !this.workConfirmation()) {
-      this.workConfirmationValue.set(true);
-      return;
-    }
-    this.workConfirmationValue.set(false);
+    const answers = checked.answers;
     await this.submit({ operation: 'save_step', answers });
   }
 

@@ -13,6 +13,9 @@ Discard drafts when access ends.
 [Name](survey-name.store.ts) checks the name and optional pronouns.
 [Choices](survey-choices.store.ts) restores the writing preferences
 and checks suggested tasks and a custom request.
+[Work](survey-work.store.ts) owns the description and group choices.
+It drops a late group list when a member leaves the step. An access
+refusal still clears private answers throughout the survey.
 
 ## How it connects
 
