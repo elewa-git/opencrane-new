@@ -173,6 +173,10 @@ any agent skill that prefers short code.
   copy. Compare values by their fields, not by comparing `JSON.stringify` text.
 - Keep the cause when you catch an error: log it through the structured
   logger, then return the safe message.
+- Import from the owning module through an explicit package export. No barrels.
+  Reserve `main` for real domain-wide code. Review a library above five files.
+  Keep each app folder to five files. Put service entry points under apps and
+  shared test servers under tests/fixtures.
 - One app never imports another app's source, and product source never imports
   from `scripts/`. Move shared code to a library.
 - UK English throughout docs and comments.

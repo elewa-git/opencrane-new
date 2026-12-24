@@ -43,6 +43,12 @@ unchanged. Generalise methods after the structural moves. Never increase the
 total number of whole-stream reads. Keep npm workspaces and dependency-cruiser.
 Reconsider build tools only after Models is split and only if CI time is a problem.
 
+Import each operation directly from its owning module. Keep `main` only for
+code that serves the domain itself. A library with more than five files needs
+review. Keep at most five files in an application folder. Follow the
+[quality checks](docs/architecture/migration-plan.md#repository-quality-checks)
+before reporting progress. File moves alone cannot establish that a domain is ready.
+
 Deploy **five services per silo** in separate Pods. Ingress routes ordinary
 requests to Web Server, which connects users to agents. Admin clients reach
 Admin API directly through ingress. Both Admin API and Approver must scale

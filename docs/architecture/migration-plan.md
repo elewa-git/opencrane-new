@@ -11,21 +11,46 @@ Neither is a new feature. The steps describe dependencies, not a stack of eight 
 ## Package layout across the repository
 
 Use the [library standard](../process/standards.md#library-packages) across
-`libs/`. Keep a README at the domain root, a main package and peer subdomain
+`libs/`. Keep a README at the domain root, an optional main package and peer subdomain
 packages. Group further by responsibility, as in
 `libs/agents/personal/onboarding/src`. Never have both `libs/agents/src` and
 `libs/agents/shared/src`.
 
 1. Teach npm, TypeScript, test discovery, dependency checks, read and event
    checks, documentation checks and image builds to recognise nested workspaces.
-2. Start with Agents. Keep the public entry point in `main` and give personal
-   onboarding and shared assistants separate packages. Verify both callers.
+2. Start with Agents. Import personal onboarding and shared assistant operations
+   from their owning modules. Remove forwarding packages. Verify both callers.
 3. Move remaining packages in dependency order, from Events and the platform
    libraries through People and Models to their consumers. Move relative paths,
    entry points and build inputs together. Keep links to historical revisions fixed.
 4. Split distinct subdomains into peer packages as their dependencies close.
    Keep the public import path stable where possible. Update the live package
    graph and verify each move in an isolated checkout.
+
+## Repository quality checks
+
+1. Inventory every workspace, application folder and export. Count implementation,
+   declarations, templates, styles and tests. Count a library recursively across
+   its package and an app one folder at a time. Keep required guides, package
+   metadata and build configuration separate. Show each group above five and
+   stop new violations. Split libraries by responsibility or take them to review.
+   Split app folders. Existing findings remain open until resolved.
+2. Import from the file an operation belongs to through an explicit package export.
+   Remove barrels, including type forwarding. Only apps launch live services.
+   Keep test servers under shared fixtures. Verify the dependency graph in Git.
+   Split Events by the [event owners](areas.md), starting with independent
+   contracts. The registry still checks all event types together.
+3. Check types and domain values in implementation and tests, including inferred
+   types, promises, defaults and templates. Check Angular naming, stores and
+   requests. Check JSDoc, the package guides, diagrams and runnable examples.
+   Review the meaning of each value and the accuracy of the guides with the code.
+4. Run these checks with the existing lint, compiler, event, licence, build and
+   test gates. Report failures and checks which did not run. Keep the full audit
+   distinct from the comparison with a previous revision. No earlier finding
+   counts as approval. Human review and fresh installation tests remain separate.
+5. Report the numbers for each rule and the unreviewed areas. Verify ownership,
+   direct imports, failure paths and replay before marking a domain complete.
+   Do not infer a percentage of the whole migration from the path inventory.
 
 ## How to move a file
 

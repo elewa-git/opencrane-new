@@ -201,13 +201,18 @@ Give each library domain a directory in `libs/`. Put domain-wide code in the
 `main` package. Give a subdomain with its own operations a separate npm workspace
 beside it. Use further grouping folders where they help a reader find the package.
 
-For example, `libs/agents/main/src`, `libs/agents/shared/src` and
-`libs/agents/personal/onboarding/src` belong to three packages. Never mix a
+For example, `libs/agents/shared/src` and
+`libs/agents/personal/onboarding/src` belong to two packages. Never mix a
 domain-level `src` with a subdomain package. A directory that groups packages has
 a README and no package manifest or source root. Each package has a manifest,
-source, tests where needed and its own guides. Keep one public API per package.
-The main package may assemble the domain's public operations. A child package
-must not import a parent that depends on it.
+source, tests where needed and its own guides. List individual implementation and type files in the
+package exports. Import the operation from the module that owns it. Do not use
+barrels in any package. Create `main` only when it owns domain-wide behaviour.
+
+Keep a library to five files before review. Keep each app folder to five files.
+Use the [quality checks](../architecture/migration-plan.md#repository-quality-checks)
+to find groups that need attention. A move to a deeper library folder does
+not reduce its total.
 
 The domain README introduces the problem, the people involved and the boundaries
 with other domains. Link to each package and say when to use it. In each package
