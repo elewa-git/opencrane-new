@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 const definition = {
   name: 'Daily orders', ownerId: 'alice', ownerAdmissionId: 'joined-alice',

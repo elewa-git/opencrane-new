@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition, parseEventByType } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 function membershipEvent(type: string, personalAssistant?: unknown) {
   const definition = getEventDefinition(type);

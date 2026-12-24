@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { parseEventByType, surveyAnswersSchema, surveyGenerationDataSchema,
-  surveyRestartedDataSchema } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
+import {
+  surveyAnswersSchema,
+  surveyGenerationDataSchema,
+  surveyRestartedDataSchema,
+} from '../src/index.ts';
 
 function savedStep() {
   const encryptedBytes = Buffer.alloc(100);

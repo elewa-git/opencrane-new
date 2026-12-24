@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { conversationCreatedDataSchema, parseEventByType } from '../src/index.ts';
+import { conversationCreatedDataSchema } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 const origin = { parentConversationId: 'parent', sourceMessageId: 'source', sourcePosition: 3,
   intentEventId: 'intent', intentPosition: 4, requestId: 'request', firstInputId: 'input' };

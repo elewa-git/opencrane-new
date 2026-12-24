@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition, parseEventByType } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
+import { parseEventByType } from '../src/parse.ts';
 
 function record() {
   const definition = getEventDefinition('conversation.child_requested');

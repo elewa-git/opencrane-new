@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { getEventDefinition } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
 
 function refusalContract() {
   const definition = getEventDefinition('takeover.refused');

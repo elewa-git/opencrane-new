@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseEventByType } from '../src/index.ts';
+import { parseEventByType } from '../src/parse.ts';
 import { memoryWrittenExample } from '../src/memory.ts';
 
 const correction = { id: 'correction', commandId: 'correction', type: 'memory.corrected',

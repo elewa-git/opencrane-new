@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { foldRoutine, getEventDefinition, routineDefinitionSchema, type EventEnvelope } from '../src/index.ts';
+import { foldRoutine, routineDefinitionSchema } from '../src/index.ts';
+import { getEventDefinition } from '../src/event-lookup.ts';
+import type { EventEnvelope } from '../src/envelope.ts';
 
 function record(type: string, data: unknown): EventEnvelope {
   return { id: type, commandId: type, type, data, silo: 'test',

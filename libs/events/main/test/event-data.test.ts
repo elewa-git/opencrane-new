@@ -1,6 +1,6 @@
 import { expect, expectTypeOf, test } from 'vitest';
 import { z } from 'zod';
-import { data, readEventFields } from '../src/index.ts';
+import { data, readEventFields } from '../src/envelope.ts';
 
 /** Leave field validation to the schema for the recorded event type. */
 function readsObjectFields()
