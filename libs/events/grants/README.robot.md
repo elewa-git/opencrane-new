@@ -17,6 +17,10 @@ Both records accept `member`, `team` or `assistant` when the kind is supplied.
 The [registry tests](../main/test/registry.test.ts) exercise each kind,
 a missing kind and an invalid one.
 
+Use `grantSources` from the same module for a [member access review](../../protocol/people/inventory/README.md).
+A source can be `direct`, `group` or `assistant`. A group is reported as `group`
+here even though the recorded grant identifies its recipient as `team`.
+
 ## Receipts and saved grant states
 
 Import `GrantEventType` and `grantEventTypeSchema` from

@@ -13,3 +13,6 @@ export const GranteeKind = {
 
 /** Reject a recipient outside the kinds supported by a resource grant. */
 export const granteeKindSchema = z.enum(Object.values(GranteeKind));
+
+/** Distinguish a personal grant from access through a group or assistant. */
+export const grantSources = ['direct', 'group', 'assistant'] as const;

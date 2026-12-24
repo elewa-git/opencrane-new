@@ -106,7 +106,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/models/providers`](../../libs/protocol/models/providers/README.md) | `protocol-models-providers` | `protocol-json` |
 | [`libs/protocol/models/spending`](../../libs/protocol/models/spending/README.md) | `protocol-models-spending` | None |
 | [`libs/protocol/people/groups`](../../libs/protocol/people/groups/README.md) | `protocol-people-groups` | `events-fields`, `events-people-membership`, `protocol-record-receipts` |
-| [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | None |
+| [`libs/protocol/people/inventory`](../../libs/protocol/people/inventory/README.md) | `protocol-people-inventory` | `events-grants` |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events-fields`, `events-people-membership`, `events-people-ownership`, `protocol-record-receipts` |
 | [`libs/protocol/people/updates`](../../libs/protocol/people/updates/README.md) | `protocol-people-updates` | None |
 | [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |

@@ -1,12 +1,12 @@
 /** @file Check the access, tool explanations and departure details shown to a reviewer. */
 import { z } from 'zod';
 
+import { grantSources } from '@opencrane/events-grants/recipients';
+
 import {
   CheckedGrant, HistoryStatus, ProfileStatus, ReviewStatus, maximumToolExplanations,
 } from './review-values.ts';
 
-/** Distinguish a personal grant from access through a group or assistant. */
-const grantSources = ['direct', 'group', 'assistant'] as const;
 /** Separate permission to use a resource from permission to act for an assistant. */
 const relations = ['use', 'acts_for'] as const;
 /** Describe how the reviewed policy treats a tool call. */

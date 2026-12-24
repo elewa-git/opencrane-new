@@ -26,8 +26,8 @@ The member inventory integration tests check overflow and the shared reply schem
 
 `toolAccessExplanationSchema` checks the safe explanation reply. MCP member access
 rows can carry up to 50 `toolExplanations` and a nullable `toolExplanationTotal`.
-A null total means the full count could not be checked. Grant sources distinguish `direct`, `group`
-and `assistant`. Profile history absence and IAM failure remain separate fields.
+A null total means the full count could not be checked. [Grant sources](../../../events/grants/src/recipients.ts)
+distinguish `direct`, `group` and `assistant`. Profile history absence and IAM failure remain separate fields.
 Publication and availability stay unavailable until the missing checks are built.
 See the [API contract](../../../../docs/api/members.md#tool-access-explanations).
 

@@ -14,7 +14,8 @@ This [People](../README.md) package describes replies used by the
 and the [member page](../../../../apps/web/state/people/members/README.md).
 [People](../../../people/main/src/membership/inventory/README.md) prepares
 the access review. [Tools](../../../tools/catalogue/src/policy/tool-explanation.ts)
-explains a particular tool. These checks run in memory on either side of HTTP.
+explains a particular tool. [Grants](../../../events/grants/README.md) names
+the ways a person can receive access. These checks run in memory on either side of HTTP.
 
 ```mermaid
 flowchart LR
@@ -23,6 +24,7 @@ flowchart LR
   web["apps/web<br/>member page"] -->|requests a review| server["apps/server<br/>member routes"]
   server -.-> checks
   web -.-> checks
+  checks -.-> grants["Events Grants<br/>sources of access"]
   checks -.-> zod["Zod<br/>field checks"]
 ```
 
