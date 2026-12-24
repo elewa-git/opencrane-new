@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { event } from '@opencrane/events-definitions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
+import { FileDeliveryOutcome } from './file-delivery.ts';
 
 /** Distinguish the scan result from the Computer’s later acknowledgement. */
 export const FileEventType = {
@@ -33,9 +34,11 @@ export const fileUploadedDataSchema = z.strictObject({
 /** Record the refused file’s identity and the scanner’s reason. */
 export const fileRejectedDataSchema = z.object({ ...identity, reason: z.literal('infected') }).strict();
 
+const deliveryOutcome = z.enum([FileDeliveryOutcome.Saved, FileDeliveryOutcome.KeptExisting]);
+
 /** Check the Computer and digest before recording the delivery outcome. */
 export const fileDeliveredDataSchema = z.object({ conversationId: id, fileId: id, computerId: id, sha256: identity.sha256,
-  outcome: z.enum(['saved', 'kept_existing']).optional() }).strict();
+  outcome: deliveryOutcome.optional() }).strict();
 const example = { conversationId: 'conv_1', fileId: 'file_1', uploadedBy: 'mem_1', name: 'notes.txt', size: 5, sha256: 'a'.repeat(64) };
 const publicationStarted = z.object({ conversationId: id, turnId: id,
   digest: z.string().regex(/^[a-f0-9]{64}$/u) }).strict();

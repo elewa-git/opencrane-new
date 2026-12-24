@@ -1,7 +1,7 @@
 import { fileDeliveredDataSchema } from '@opencrane/events/file-events';
 import type { RawData, WebSocket } from 'ws';
 import { z } from 'zod';
-import { FileFrame } from '@opencrane/events/file-delivery';
+import { FileDeliveryOutcome, FileFrame } from '@opencrane/events/file-delivery';
 import type { DeliveryFile, DeliveryOutcome, OutgoingFileFrame } from './delivery.types.ts';
 
 /** Limit the whole transfer, including time spent waiting for a receipt. */
@@ -19,7 +19,7 @@ const receiptSchema = z.object({
   fileId: delivered.fileId,
   // Even a short digest for this file must fail immediately instead of timing out.
   sha256: z.string(),
-  outcome: delivered.outcome.default('saved'),
+  outcome: delivered.outcome.default(FileDeliveryOutcome.Saved),
 });
 
 /** Ignore unrelated messages, but distinguish malformed JSON from an unrelated reply. */

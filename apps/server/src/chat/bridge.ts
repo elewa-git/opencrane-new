@@ -15,6 +15,7 @@ import { releaseTurnCredentials, sendAcknowledgement } from './turn-credentials.
 import { prepareRoutineThread } from './routine-thread.ts';
 import { admitBridgeTurn, checkedReportStage } from './bridge-turn-admission.ts';
 import { sha256Hex } from '@opencrane/events/digest';
+import { FileFrame } from '@opencrane/events/file-delivery';
 import { fileDeliveredDataSchema, fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { sendFile } from '../files/delivery.ts';
 import { ownConversation, fileCommand } from '@opencrane/files-submission/commands';
@@ -58,7 +59,7 @@ type ReportBatch = { values: ComputerFrame[]; sequences: number[]; textLength: n
   bytes: number; started: boolean };
 type ReportQueue = { pending: Promise<void>; count: number; bytes: number;
   last?: ReportBatch };
-const receiptData = z.object({ type: z.enum(['artifact_chunk', 'file_received', 'routine_prepared',
+const receiptData = z.object({ type: z.enum(['artifact_chunk', FileFrame.Received, 'routine_prepared',
   'routine_prepare_refused']) });
 const reportDetails = z.object({
   sequence: z.int(), previousSequence: z.int().optional(), conversationId: z.string(),

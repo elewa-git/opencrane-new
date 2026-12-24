@@ -11,3 +11,11 @@ export const FileFrame = {
   /** Confirm the digest and whether the computer kept an existing copy. */
   Received: 'file_received',
 } as const;
+
+/** Tell the sender whether delivery wrote bytes or preserved an existing workspace copy. */
+export const FileDeliveryOutcome = {
+  /** Store the verified upload under its workspace name. */
+  Saved: 'saved',
+  /** Leave the workspace copy untouched when it already exists. */
+  KeptExisting: 'kept_existing',
+} as const;
