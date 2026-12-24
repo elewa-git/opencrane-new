@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { z } from 'zod';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sessionCookie } from '@opencrane/auth/testing';
@@ -14,7 +13,7 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
-import { event } from './example.ts';
+import { auditFields, event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const canary = 'private-arguments-upstream-reply-credential-canary';
@@ -324,8 +323,7 @@ it.each(['permit', 'approval'] as const)(
 
 async function preservesRefusedDecision(decision: 'ask' | 'deny') {
   const saved = dispatchEvents('responded');
-  const dataSchema = z.record(z.string(), z.unknown());
-  const data = dataSchema.parse(saved.decision.data);
+  const data = auditFields.parse(saved.decision.data);
   saved.decision.data = { ...data, outcome: decision };
   await append(saved.decision);
   await append(saved.start);
@@ -351,7 +349,7 @@ async function isolatesAttempts() {
   await append(saved.start);
   await append(saved.observation);
   // Reuse an approval but keep the second attempt's own request authoritative.
-  const otherData = z.record(z.string(), z.unknown()).parse(other.observation.data);
+  const otherData = auditFields.parse(other.observation.data);
   other.observation.data = { ...otherData, approvalId: saved.approvalId };
   other.observation.correlation = { request: saved.requestId, permit: saved.requestId };
   await append(other.observation);

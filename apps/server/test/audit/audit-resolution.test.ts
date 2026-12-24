@@ -1,6 +1,5 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { z } from 'zod';
 import { Writable } from 'node:stream';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sessionCookie } from '@opencrane/auth/testing';
@@ -21,7 +20,7 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
-import { event } from './example.ts';
+import { auditFields, event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
 const canary = 'private-arguments-upstream-reply-credential-canary';
@@ -251,7 +250,7 @@ const invalidCases = ['resolver', 'source', 'subject', 'permit', 'reservation', 
   'evidence', 'resolver-id', 'permit-id'] as const;
 async function invalidResolution(invalid: typeof invalidCases[number]) {
   const saved = resolution();
-  const data = z.record(z.string(), z.unknown()).parse(saved.data);
+  const data = auditFields.parse(saved.data);
   switch (invalid) {
     case 'resolver':
       data['resolvedBy'] = 'operator';
