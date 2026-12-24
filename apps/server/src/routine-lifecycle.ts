@@ -1,5 +1,6 @@
 import { foldRoutineHistory } from '@opencrane/authz';
-import { conversationCreatedDataSchema, type RoutineState } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import { type BudgetActor } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

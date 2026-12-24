@@ -3,7 +3,7 @@ import { WebSocket } from 'ws';
 
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { history } from '@opencrane/event-store';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { pendingBudgetStops, readApproval } from '@opencrane/models';
 import {
   approvalCardsSchema, approvalDecisionSchema,

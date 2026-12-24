@@ -8,7 +8,7 @@ import {
   budgetRootAllowanceSetDataSchema,
   budgetRootStoppedDataSchema,
 } from '@opencrane/events-budgets/roots';
-import { routineActivationSchema } from '@opencrane/events';
+import { routineActivationSchema } from '@opencrane/events/routines';
 import { rootStartBudget } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { verifySaved } from '@opencrane/conversations/children';

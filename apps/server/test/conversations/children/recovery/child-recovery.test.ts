@@ -10,7 +10,7 @@ import { retryChildRequest } from '@opencrane/conversations/children';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore } from '@opencrane/event-store';
 import { failingPublishStore } from '@opencrane/event-store/testing';
-import { conversationCreatedDataSchema } from '@opencrane/events';
+import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
 import { savedEventFields } from '@opencrane/events-envelope/testing';

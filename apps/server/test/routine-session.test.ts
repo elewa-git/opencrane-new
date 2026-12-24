@@ -34,7 +34,7 @@ import { promisify } from 'node:util';
 import { z } from 'zod';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';

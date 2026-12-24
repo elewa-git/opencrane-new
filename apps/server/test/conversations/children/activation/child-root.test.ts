@@ -7,7 +7,10 @@ import { activateRequestedChild } from '@opencrane/conversations/children';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children';
 import { history } from '@opencrane/event-store';
-import { childRequestedDataSchema, childStartFailedEventSchema } from '@opencrane/events';
+import {
+  childRequestedDataSchema,
+  childStartFailedEventSchema,
+} from '@opencrane/events/child-request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
 import { conversations } from '@opencrane/projections';

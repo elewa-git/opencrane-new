@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { snapshotPositions, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { grantStream, memberAuthorisation, type Binding } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
-import { mcpOAuthConfigurationDataSchema } from '@opencrane/events';
-import type { RoutineState } from '@opencrane/events';
+import { mcpOAuthConfigurationDataSchema } from '@opencrane/events/mcp-events';
+import type { RoutineState } from '@opencrane/events/routine-fold';
 import { readCurrentCompanyProfile } from '@opencrane/tools';
 import { companySelectionFacts, foldCompanyConnection, foldConnectionSelection,
   type CompanyProfileReader, toolPolicyFromRows, type OAuthConfigurationLoader }

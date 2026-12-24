@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson } from '@opencrane/events/digest';
-import { routineActivationSchema } from '@opencrane/events';
+import { routineActivationSchema } from '@opencrane/events/routines';
 import { stopUnconfirmedRoutine } from './routine-delivery-stop.ts';
 import type { connectBridge } from './chat/bridge.ts';
 import { cancelRoutineThread } from './chat/routine-thread.ts';

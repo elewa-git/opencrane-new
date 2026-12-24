@@ -5,7 +5,7 @@ import type { AppendCommand } from '@opencrane/event-store';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { foldRoutine, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';

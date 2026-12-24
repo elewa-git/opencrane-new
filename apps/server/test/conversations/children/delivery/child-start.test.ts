@@ -7,7 +7,7 @@ import { BudgetActor, budgets, rootTotals, type ChildStartRequest }
 import { startTestDecision } from '@opencrane/models/testing/decision';
 import { envelope } from '@opencrane/event-store';
 import { conversations } from '@opencrane/projections';
-import { childRequestedDataSchema } from '@opencrane/events';
+import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { history } from '@opencrane/event-store';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '@opencrane/conversations/children';

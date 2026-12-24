@@ -2,7 +2,10 @@ import { sha256Hex } from '@opencrane/events/digest';
 import type { StoredEvent } from '@opencrane/event-store';
 import { isDeepStrictEqual } from 'node:util';
 import { isComputerLifecycle } from '@opencrane/events-computers/lifecycle';
-import { computerTurnStartedDataSchema, computerTurnClosedDataSchema } from '@opencrane/events';
+import {
+  computerTurnStartedDataSchema,
+  computerTurnClosedDataSchema,
+} from '@opencrane/events/data';
 import { providerTurnAdmission, type BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { loadRootPreparation, requireRootComputer, rootPreparationModel }

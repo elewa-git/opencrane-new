@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { event } from '@opencrane/event-store/testing';
 import type { AppendCommand } from '@opencrane/event-store';
-import { foldRoutine } from '@opencrane/events';
+import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, readRootStopEvidence } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';

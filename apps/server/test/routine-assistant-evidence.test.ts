@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { routineControlSchema } from '@opencrane/events';
+import { routineControlSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, readRootStopEvidence } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';

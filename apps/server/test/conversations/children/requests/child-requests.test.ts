@@ -11,7 +11,7 @@ import { reviewChildRequest, requestChild, createRequestedChild }
   from '@opencrane/conversations/children';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import { childRequestedDataSchema } from '@opencrane/events';
+import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { createLogger } from '@opencrane/observability';
 import { computers, conversations, connectMemberFeed, pgDb, ProjectionRunner, readConversation }

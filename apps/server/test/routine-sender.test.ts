@@ -34,7 +34,8 @@ import { createRoutineSender, inspectRoutineSender } from '../src/routine-sender
 import { createStore, foldRoutineHistory, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { natsFixture, event, type ManualClock }
   from '@opencrane/event-store/testing';
-import { foldRoutine, routineActivationSchema, type RoutineState } from '@opencrane/events';
+import { foldRoutine, type RoutineState } from '@opencrane/events/routine-fold';
+import { routineActivationSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, rootTotals } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';

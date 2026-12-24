@@ -10,7 +10,7 @@ import { addChildFirstInput, createRequestedChild, requestChild, retryChildReque
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { createEventStore, type StoredEvent } from '@opencrane/event-store';
-import { childRequestedDataSchema } from '@opencrane/events';
+import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { conversations } from '@opencrane/projections';
 import { attachWebSocketServer } from '../../../../src/websocket.ts';

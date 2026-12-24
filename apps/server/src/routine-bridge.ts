@@ -4,9 +4,8 @@ import { budgetRootAllowanceSetDataSchema } from '@opencrane/events-budgets/root
 import {
   computerTurnStartedDataSchema,
   conversationCreatedDataSchema,
-  routineControlSchema,
-  routineStopSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/data';
+import { routineControlSchema, routineStopSchema } from '@opencrane/events/routines';
 import { readRootStopEvidence } from '@opencrane/models';
 import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';

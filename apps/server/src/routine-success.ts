@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
-import { agentToolCallFinishedDataSchema } from '@opencrane/events';
+import { agentToolCallFinishedDataSchema } from '@opencrane/events/data';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { parseEventByType } from '@opencrane/events/parse';

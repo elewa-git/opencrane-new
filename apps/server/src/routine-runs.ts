@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { memberAuthorisation } from '@opencrane/authz';
 import type { StoredEvent } from '@opencrane/event-store';
-import { routineControlSchema, routineMissedSchema } from '@opencrane/events';
+import { routineControlSchema, routineMissedSchema } from '@opencrane/events/routines';
 import { MemberAccessRefused } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/tools';
 import { conversationListCursor, ConversationListChanged } from '@opencrane/conversations/list-cursor';

@@ -12,7 +12,7 @@ import {
   isChatRefused,
   writeChatAccess,
 } from '@opencrane/conversations/access';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { sha256Hex } from '@opencrane/events/digest';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {

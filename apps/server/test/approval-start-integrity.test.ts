@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { toolApprovalRequestedDataSchema } from '@opencrane/events/data';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { approvalInvalidation } from '../../../libs/models/main/src/approval-invalidation.ts';
