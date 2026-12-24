@@ -3,7 +3,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream, authorityFence } from '@opencrane/authz';
 import { computerSummary } from '@opencrane/auth';
-import { readStreamSummary, type StoredEvent } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memoryMaintenanceBoundDataSchema, memoryMaintenanceRecordedDataSchema }
   from '@opencrane/events/memory';
 import {
@@ -14,7 +15,7 @@ import { isActiveModel, priceTableId } from '@opencrane/models-pricing';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { groupMembership, PayingGroupRefused } from '@opencrane/people';
 import { type ProviderSecrets } from '@opencrane/secrets';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import type { MemoryOptions } from '@opencrane/memory';
 import { readAssistant, MemoryRefused } from '@opencrane/memory';
 

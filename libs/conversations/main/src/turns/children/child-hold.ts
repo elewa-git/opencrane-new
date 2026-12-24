@@ -1,4 +1,5 @@
-import { readEventAt, type EventStore } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { childActivatedEventSchema } from '@opencrane/events/child-activation';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 

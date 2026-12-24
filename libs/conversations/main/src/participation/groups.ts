@@ -6,8 +6,12 @@ import type { AccountResponse } from '@opencrane/protocol-people-members/types';
 import { memberAuthorisation } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { readStreamSummary, WrongSiloError, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import {
+  readStreamSummary,
+  WrongSiloError,
+  type SummaryKind,
+} from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { activeChatMember, ChatRefused, isChatRefused } from './access.ts';
 import type { ParticipationOptions } from '@opencrane/people/group-options';
 import { ChatConflict } from '../turns/messages/commands.ts';

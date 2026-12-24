@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { z } from 'zod';
 import { parseEventByType } from '@opencrane/events/parse';
 import { welcomeArchiveSetDataSchema, welcomeStartedDataSchema } from '@opencrane/events/survey';

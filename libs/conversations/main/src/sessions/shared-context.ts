@@ -1,6 +1,6 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 const maximumBytes = 24 * 1024;
 type Exchange = { at: string; member: string; assistant: string[] }

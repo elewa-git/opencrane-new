@@ -1,12 +1,13 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { assistantGrantSchema } from '@opencrane/events-agents/grants';
 import { models } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { activeMember, GroupConflict, GroupRefused } from '@opencrane/people';
 
 const id = recordIdSchema;

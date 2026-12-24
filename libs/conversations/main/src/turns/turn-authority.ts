@@ -1,4 +1,4 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { authorityFence } from '@opencrane/authz';
 import { chatMembership } from '../participation/participation.ts';
 import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';

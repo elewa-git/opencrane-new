@@ -1,6 +1,6 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 type CompletedExchange = { at: string; member: string; assistant: string[] };
 type UnfinishedExchange = { at: string; outcome: 'not_completed' };

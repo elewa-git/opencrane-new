@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex } from '@opencrane/events/digest';
 import { randomUUID } from 'node:crypto';
 import type { OnboardingOptions } from '../options.ts';
@@ -15,7 +15,7 @@ import {
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { currentAdmission } from '@opencrane/people';
 import { isAuthorityChanged } from '@opencrane/authz';

@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { childStartFailure, childStartState } from './child-failure.ts';
@@ -7,7 +7,8 @@ import { z } from 'zod';
 import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol/child-requests';
 import { groupMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
-import { readEventAt, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
   childRequestedDataSchema,

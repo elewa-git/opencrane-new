@@ -1,4 +1,4 @@
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { childActivatedDataSchema } from '@opencrane/events/child-activation';
 import { childStartState } from './child-failure.ts';
 import { checkedChildInput, ChildRequestChanged, ChildRequestClosed,

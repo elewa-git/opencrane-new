@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { childRequestedEventSchema, type ChildRequest } from '@opencrane/events/child-request';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import type { Logger } from '@opencrane/observability';
 import { isChatRefused } from '../../participation/access.ts';
 import type { ChildRequestOptions as Options } from './child-requests.types.ts';

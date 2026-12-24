@@ -1,4 +1,4 @@
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { z } from 'zod';
 import type { conversationParticipation } from '../../participation/access.ts';
 import type { bindingSchema, publishInput, reviewInput } from './publication.validators.ts';

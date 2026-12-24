@@ -2,7 +2,7 @@ import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { computerSummary } from '@opencrane/auth';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { readStreamSummary } from '@opencrane/event-store';
+import { readStreamSummary } from '@opencrane/event-store/stream-summary';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { memoryReferences } from '@opencrane/memory/references';
 import { memoryRights, parseMemoryRequest } from '@opencrane/models';

@@ -13,8 +13,9 @@ import {
   welcomeArchiveSetDataSchema,
 } from '@opencrane/events/survey';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readStreamSummary, readEventAt, type StoredEvent, type SummaryKind }
-  from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 type HistoryOptions = Pick<OnboardingOptions, 'store' | 'silo'>;
 
 type Reference = ReturnType<typeof surveyReceipt> & {

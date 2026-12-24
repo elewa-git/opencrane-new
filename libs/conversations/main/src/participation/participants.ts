@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { conversationEventId } from '@opencrane/events/conversation';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readStreamSummary, type StoredEvent, type SummaryKind } from '@opencrane/event-store';
+import { readStreamSummary, type SummaryKind } from '@opencrane/event-store/stream-summary';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { memberAuthorisation, isAuthorityChanged, conversationAccessFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { activeChatMember, conversationParticipation, ChatRefused } from './access.ts';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { inheritedChildSubjects } from '../turns/child-access.ts';

@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { authorityFence } from '@opencrane/authz';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { ChildRequest, childRetryRequestedDataSchema } from '@opencrane/events/child-request';
 import type { childActivatedDataSchema } from '@opencrane/events/child-activation';
 import type { conversationCreatedDataSchema } from '@opencrane/events/data';

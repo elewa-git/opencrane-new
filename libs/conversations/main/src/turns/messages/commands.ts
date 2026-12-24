@@ -7,10 +7,11 @@ import type { ChatCommand, ChatSubmission } from '@opencrane/conversations-comma
 import { ChatWriteAction } from '@opencrane/conversations-commands/write-check';
 import type { CheckBeforeChatWrite } from '@opencrane/conversations-commands/write-check.types';
 import { chatWrite, ChatWriteKind } from '@opencrane/conversations-turns/write-priority';
-import { serverEvent } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
 import { AppendStatus } from '@opencrane/event-store-receipts';
-import { readEventAt,
-  type AppendResult, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { AppendResult, StoredEvent } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { ConversationMode } from '@opencrane/events-conversations/modes';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';

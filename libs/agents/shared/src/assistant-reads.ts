@@ -1,7 +1,7 @@
 import { memberAuthorisation } from '@opencrane/authz';
 import type { ParticipationOptions as ChatOptions } from '@opencrane/people/group-options';
 import { creationEvent, sharedAssistantRead } from '@opencrane/conversations/private-session';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { assistantCreatedDataSchema } from '@opencrane/events-agents';
 import { GroupRefused, PayingGroupRefused, groupMembership } from '@opencrane/people';
 import { mapComputerRows } from '@opencrane/projections';
