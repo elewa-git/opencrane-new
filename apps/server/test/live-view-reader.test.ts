@@ -5,7 +5,7 @@ import { WebSocket } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { memberAuthorisation } from '@opencrane/authz';
 import { conversations } from '@opencrane/projections';
-import { objectId, TupleClient } from '../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '@opencrane/authz/client';
 import { buildServer } from '../src/server.ts';
 import { nextBinaryMessage } from './support/rfb-viewer.ts';
 import { holdOpenFgaReply } from './support/view-read-permission.ts';
