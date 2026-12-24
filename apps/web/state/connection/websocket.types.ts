@@ -1,3 +1,4 @@
+/** @file Limit socket operations to browser messages understood by the Web connection store. */
 import type { privateOutputClearedSchema, privateReplySchema } from '@opencrane/protocol';
 import type { z } from 'zod';
 
@@ -11,7 +12,8 @@ export type PrivateFrame = PrivateReply | z.output<typeof privateOutputClearedSc
 export type SocketMessage = MessageEvent<string | Blob | ArrayBuffer>;
 
 /** Expose only the browser socket operations and handlers that this client needs. */
-export interface SocketLike {
+export interface SocketLike
+{
   /** Send only when the browser reports an open connection. */
   readonly readyState: number;
   /** Subscribe again after a successful connection. */
