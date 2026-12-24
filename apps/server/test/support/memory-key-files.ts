@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { vi } from 'vitest';
-import type { MemoryIdentity } from '@opencrane/events';
+import type { MemoryIdentity } from '@opencrane/events/memory';
 
 const original = await vi.importActual<typeof fs>('node:fs');
 

@@ -1,4 +1,4 @@
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { confirmedBinding, identityFields, type Binding } from '@opencrane/memory-recall/stop';
 import { WebSocket } from 'ws';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

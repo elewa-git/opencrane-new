@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

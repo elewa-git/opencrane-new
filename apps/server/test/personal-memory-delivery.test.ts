@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';
 import { encodeSession } from '@opencrane/auth';
 import { parseMemoryRequest, readToolPolicy } from '@opencrane/models';
-import { memoryWrittenEventSchema } from '@opencrane/events';
+import { memoryWrittenEventSchema } from '@opencrane/events/memory';
 import { memoryScopeId, type Db } from '@opencrane/projections';
 import { z } from 'zod';
 import Fastify from 'fastify';

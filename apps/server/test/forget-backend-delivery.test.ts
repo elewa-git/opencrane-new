@@ -3,8 +3,11 @@ import * as crypto from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import { memoryForgottenEventSchema, memoryContextRecordedEventSchema,
-  memoryCleanupRecordedEventSchema } from '@opencrane/events';
+import {
+  memoryForgottenEventSchema,
+  memoryCleanupRecordedEventSchema,
+} from '@opencrane/events/memory';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { authorityFence } from '@opencrane/authz';
 import { history } from '@opencrane/event-store';

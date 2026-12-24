@@ -6,10 +6,8 @@ import { z } from 'zod';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import {
-  budgetRootAllowanceSetDataSchema,
-  memoryMaintenanceRecordedDataSchema,
-} from '@opencrane/events';
+import { budgetRootAllowanceSetDataSchema } from '@opencrane/events';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { createLogger } from '@opencrane/observability';
 import { memoryPrepareHandler } from '@opencrane/handlers';
