@@ -10,7 +10,8 @@ a stop already recorded for another turn.
 ## Main files
 
 - [Budget refusals](budget-refusal.test.ts) require both the existing stop
-  and the conversation and turn that could not proceed.
+  and the conversation and turn that could not proceed. The same examples
+  check all five causes and which limits support daily stops.
 - [Root stops](root-stop.test.ts) require a positive position, subject and
   event id for stops triggered by an earlier change.
 
