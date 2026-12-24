@@ -3,6 +3,8 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, type ElementRef, inject,
   Injector, input, viewChild, type OnInit, type OnDestroy } from '@angular/core';
 import type { AddonRequestRow } from '@opencrane/protocol';
+import { AddonOutcome }
+  from '../../../../../../state/tools/register/requests/addon-decision.types';
 import { AddonRequestsStore } from '../../../../../../state/tools/register/requests/addon-requests.store';
 
 /** Show a member’s requests or the administrator’s queue and focus the next form field. */
@@ -12,7 +14,10 @@ import { AddonRequestsStore } from '../../../../../../state/tools/register/reque
   styleUrl: './addon-requests.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AddonRequestsComponent implements OnInit, OnDestroy {
+export class AddonRequestsComponent implements OnInit, OnDestroy
+{
+  protected readonly AddonOutcome = AddonOutcome;
+
   /** Request the organisation queue when the surrounding page is for administrators. */
   readonly admin = input(false);
   private readonly appName = viewChild<ElementRef<HTMLInputElement>>('appName');
@@ -21,39 +26,48 @@ export class AddonRequestsComponent implements OnInit, OnDestroy {
   protected readonly store = new AddonRequestsStore(this.admin, this.scheduleFocus.bind(this));
 
   /** Read the current person’s requests or the administrator’s queue. */
-  ngOnInit(): void {
+  ngOnInit(): void
+  {
     void this.store.load();
   }
 
   /** Cancel outstanding reads and writes when the panel closes. */
-  ngOnDestroy(): void {
+  ngOnDestroy(): void
+  {
     this.store.close();
   }
 
   /** Let My tools disable shortcuts while a request cannot be started. */
-  canRequest(): boolean {
+  canRequest(): boolean
+  {
     return this.store.canRequest();
   }
 
   /** Pass the member’s choice from My tools to this request form. */
-  prepareRequest(name: string): void {
+  prepareRequest(name: string): void
+  {
     this.store.prepareRequest(name);
   }
 
   /** Wait for the suggested name to appear before placing the cursor. */
-  private scheduleFocus(): void {
+  private scheduleFocus(): void
+  {
     afterNextRender(this.focusRequest.bind(this), { injector: this.injector });
   }
 
   /** Skip a prefilled name and put the cursor where the member can describe the task. */
-  private focusRequest(): void {
+  private focusRequest(): void
+  {
     const field = this.appName()?.nativeElement;
-    if (field && !field.value.trim()) field.focus();
-    else this.purpose()?.nativeElement.focus();
+    if (field && !field.value.trim())
+      field.focus();
+    else
+      this.purpose()?.nativeElement.focus();
   }
 
   /** Read only the submitted form and ignore clicks while saving. */
-  protected async submit(event: Event): Promise<void> {
+  protected async submit(event: Event): Promise<void>
+  {
     event.preventDefault();
     if (!(event.target instanceof HTMLFormElement) || this.store.busy()) {
       return;
@@ -64,7 +78,8 @@ export class AddonRequestsComponent implements OnInit, OnDestroy {
   }
 
   /** Show when the person submitted the request. */
-  protected requestedTime(row: AddonRequestRow): string {
+  protected requestedTime(row: AddonRequestRow): string
+  {
     const requestedAt = new Date(row.requestedAt);
     return requestedAt.toLocaleString('en-GB');
   }

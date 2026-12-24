@@ -39,7 +39,7 @@
         <p>Requested @if (admin()) { by {{ row.requesterName }} }
           <time [attr.datetime]="row.requestedAt">{{ requestedTime(row) }}</time></p>
         @if (row.decision; as decision) {
-          @if (decision.outcome === 'declined') {
+          @if (decision.outcome === AddonOutcome.Declined) {
             <p><strong>Declined:</strong> {{ decision.reason }}</p>
           } @else {
             <p><strong>Added.</strong>
@@ -55,13 +55,13 @@
                 <option [value]="tool.serverId">{{ tool.name }}</option>
               }
             </select>
-            <button type="button" [disabled]="store.busy()" (click)="store.decide(row, 'added', tool.value)">
+            <button type="button" [disabled]="store.busy()" (click)="store.decide(row, AddonOutcome.Added, tool.value)">
               Mark as added
             </button>
             <label [for]="'reason-' + row.requestId">Reason to decline {{ row.name }}</label>
             <textarea #reason [id]="'reason-' + row.requestId" maxlength="500"></textarea>
             <button type="button" [disabled]="store.busy()"
-              (click)="store.decide(row, 'declined', reason.value)">Decline request</button>
+              (click)="store.decide(row, AddonOutcome.Declined, reason.value)">Decline request</button>
           </div>
         } @else {
           <p>Open — waiting for an owner or admin.</p>

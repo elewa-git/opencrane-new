@@ -12,6 +12,8 @@ reviewed app or explain a refusal. It gives no additional tool permissions.
 The [request store](addon-requests.store.ts) checks form values and saved replies before
 updating the list.
 
+The [decision choices](addon-decision.types.ts) come from the checked request contract.
+
 ## How it connects
 
 The [request panel](../../../../src/app/features/tools/elements/requests/README.md) passes

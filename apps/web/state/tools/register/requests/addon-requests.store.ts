@@ -5,10 +5,19 @@ import type { z } from 'zod';
 import { addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
   type AddonRequestRow } from '@opencrane/protocol';
 
+import { AddonOutcome } from './addon-decision.types';
+
+const queueUrl = '/api/org/addon-requests';
+const memberUrl = '/api/my/addon-requests';
+const adminRefusal = 'Access refused. An owner or admin must decide add-on requests.';
+const memberRefusal = 'Access refused.';
+const missingCause = 'Unknown';
+
 type ReviewedTool = { serverId: string; name: string };
 
 /** Keep a member’s own requests separate from the organisation’s review queue. */
-export class AddonRequestsStore {
+export class AddonRequestsStore
+{
   private readonly request = new AbortController();
   private readonly edited = signal(false);
   private readonly admin: Signal<boolean>;
@@ -37,29 +46,35 @@ export class AddonRequestsStore {
   readonly message = this.messageValue.asReadonly();
 
   /** Read the current role and let the form choose where to put focus. */
-  constructor(admin: Signal<boolean>, focusRequest: () => void) {
+  constructor(admin: Signal<boolean>, focusRequest: () => void)
+  {
     this.admin = admin;
     this.focusRequest = focusRequest;
   }
 
   /** Keep a future suggestion from overwriting the member’s own draft. */
-  markEdited(): void {
+  markEdited(): void
+  {
     this.edited.set(true);
   }
 
   /** Cancel outstanding reads and writes when the panel closes. */
-  close(): void {
+  close(): void
+  {
     this.request.abort();
   }
 
   /** Keep member requests separate from admin review and prevent overlapping submissions. */
-  canRequest(): boolean {
+  canRequest(): boolean
+  {
     return !this.admin() && !this.busy() && !this.accessLost();
   }
 
   /** Prefill an app suggestion without overwriting a request the member has started editing. */
-  prepareRequest(name: string): void {
-    if (!this.canRequest()) return;
+  prepareRequest(name: string): void
+  {
+    if (!this.canRequest())
+      return;
     if (this.edited()) {
       if (!this.message()) {
         this.messageValue.set('Your draft is still here. Finish or cancel it before starting another.');
@@ -73,7 +88,8 @@ export class AddonRequestsStore {
   }
 
   /** Clear the previous message when opening or closing the request form. */
-  toggleForm(): void {
+  toggleForm(): void
+  {
     this.messageValue.set('');
     if (this.showForm()) {
       this.closeForm();
@@ -83,19 +99,22 @@ export class AddonRequestsStore {
   }
 
   /** Discard the suggestion and edited flag so the next request can start with a different app. */
-  private closeForm(): void {
+  private closeForm(): void
+  {
     this.suggestionValue.set('');
     this.edited.set(false);
     this.showFormValue.set(false);
   }
 
   /** Refresh the displayed list without submitting a change. */
-  refresh(): void {
+  refresh(): void
+  {
     void this.load();
   }
 
   /** Check the app name, purpose and optional link before sending a new request for review. */
-  async submit(fields: FormData): Promise<void> {
+  async submit(fields: FormData): Promise<void>
+  {
     const link = fields.get('link');
     const raw = { requestId: crypto.randomUUID(), name: fields.get('name'),
       purpose: fields.get('purpose'), ...(link ? { link } : {}) };
@@ -104,20 +123,21 @@ export class AddonRequestsStore {
       this.messageValue.set('Enter a name, what you need it for, and an optional web link.');
       return;
     }
-    if (await this.save('/api/my/addon-requests', parsed.data)) {
+    if (await this.save(memberUrl, parsed.data)) {
       this.closeForm();
     }
   }
 
   /** Check the proposed decision before sending it for the selected request. */
-  async decide(row: AddonRequestRow, outcome: 'added' | 'declined', value: string) {
-    const raw = outcome === 'added' ? { outcome, serverId: value } : { outcome, reason: value };
+  async decide(row: AddonRequestRow, outcome: AddonOutcome, value: string)
+  {
+    const raw = outcome === AddonOutcome.Added ? { outcome, serverId: value } : { outcome, reason: value };
     const parsed = addonDecisionInputSchema.safeParse(raw);
     if (!parsed.success) {
       this.messageValue.set('Choose a reviewed tool to mark Added, or give a short reason to decline.');
       return;
     }
-    const path = `/api/org/addon-requests/${encodeURIComponent(row.requestId)}/decision`;
+    const path = `${queueUrl}/${encodeURIComponent(row.requestId)}/decision`;
     if (await this.save(path, parsed.data)) {
       const remaining: AddonRequestRow[] = [];
       for (const existing of this.rows()) {
@@ -130,12 +150,14 @@ export class AddonRequestsStore {
   }
 
   /** Choose the personal list or the organisation queue for this panel. */
-  private url(): string {
-    return this.admin() ? '/api/org/addon-requests' : '/api/my/addon-requests';
+  private url(): string
+  {
+    return this.admin() ? queueUrl : memberUrl;
   }
 
   /** Read the current list without reusing a cached response. */
-  async load(): Promise<void> {
+  async load(): Promise<void>
+  {
     try {
       const options: RequestInit = { cache: 'no-store', signal: this.request.signal };
       const reply = await fetch(this.url(), options);
@@ -164,7 +186,8 @@ export class AddonRequestsStore {
   }
 
   /** Remove request details and stop outstanding reads when sign-in or permissions change. */
-  private refused(reply: Response): boolean {
+  private refused(reply: Response): boolean
+  {
     if (reply.status !== 401 && reply.status !== 403) {
       return false;
     }
@@ -173,9 +196,7 @@ export class AddonRequestsStore {
     this.rowsValue.set([]);
     this.toolsValue.set([]);
     this.closeForm();
-    const message = this.admin()
-      ? 'Access refused. An owner or admin must decide add-on requests.'
-      : 'Access refused.';
+    const message = this.admin() ? adminRefusal : memberRefusal;
     this.messageValue.set(message);
     return true;
   }
@@ -224,7 +245,7 @@ export class AddonRequestsStore {
     if (this.request.signal.aborted) {
       return;
     }
-    const cause = error ? error.name : 'Unknown';
+    const cause = error ? error.name : missingCause;
     console.warn('Add-on request operation failed', { cause });
     this.messageValue.set(message);
   }
