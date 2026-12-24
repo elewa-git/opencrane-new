@@ -5,7 +5,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';
 import { auditFilterSchema, auditDetailFilterSchema, type AuditDetailFilter,
-  type AuditRow, type AuditRecord } from '@opencrane/protocol';
+  type AuditRow, type AuditRecord } from '@opencrane/protocol-record-history';
 import { readAudit, readAuditDetail, type Query, type connectMemberFeed } from '@opencrane/projections';
 import { currentMembership } from '@opencrane/people';
 import { readAccountingProgress } from '@opencrane/models';

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { auditRecordSchema } from '../src/index.ts';
+import { auditRecordSchema } from '../src/audit.ts';
 
 /** Keep actor labels tied to the information the server is allowed to provide. */
 function _checkActors()

@@ -26,7 +26,7 @@ a conversation only shows what that member may see.
 
 The [history screen](../../src/app/features/record/history/README.md) opens one
 store per visit. The [server](../../../server/README.md) checks access on each
-read. [Protocol](../../../../libs/protocol/main/src/audit.ts) checks the data
+read. [Protocol](../../../../libs/protocol/record/history/src/audit.ts) checks the data
 returned by the server. The screen controls focus and only offers a link
 supplied in an authorised reply.
 

@@ -10,7 +10,7 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
 import { envelope } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
-import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol';
+import { auditResponseSchema, auditDetailSchema } from '@opencrane/protocol-record-history';
 import { auditTrail, connectMemberFeed, conversations, members, pgDb, ProjectionRunner,
   readAudit, readAuditDetail, rebuildAuditProjection, memoryScopeId,
   memoryProjection } from '@opencrane/projections';

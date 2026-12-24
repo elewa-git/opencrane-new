@@ -1,7 +1,7 @@
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { z } from 'zod';
 import { parseEventByType, type EventEnvelope } from '@opencrane/events';
-import type { AuditRecord, AuditRow } from '@opencrane/protocol';
+import type { AuditRecord, AuditRow } from '@opencrane/protocol-record-history';
 
 const occurrenceTypes = new Set([
   'routine.due', 'routine.occurrence_skipped', 'routine.occurrences_missed',

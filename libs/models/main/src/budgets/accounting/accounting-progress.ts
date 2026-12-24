@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import { auditRecordSchema, type AuditRecord } from '@opencrane/protocol';
+import { auditRecordSchema, type AuditRecord } from '@opencrane/protocol-record-history';
 import type { Query } from '@opencrane/projections';
 
 const position = z.coerce.number().int().nonnegative().safe();

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { eventRegistry, getEventDefinition, parseEventByType, type EventEnvelope } from '@opencrane/events';
-import type { AuditFilter, AuditRow } from '@opencrane/protocol';
+import type { AuditFilter, AuditRow } from '@opencrane/protocol-record-history';
 import type { Query } from '../src/db.ts';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, readAudit, readAuditDetail, rebuildAuditProjection, ProjectionRunner } from '../src/index.ts';

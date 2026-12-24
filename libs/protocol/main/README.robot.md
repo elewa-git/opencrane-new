@@ -7,12 +7,8 @@ For people, read [README.md](README.md) first.
 The shared event schemas own domain validation. An empty list means unrestricted
 public domains; entries allow exact names, including separately listed subdomains.
 
-[Audit actors](src/audit.ts) identify people, agents, the system or an
-unverified source. A person needs an ID. Unverified actors cannot carry
-one. The [history tests](test/audit-actor.test.ts) cover all four kinds.
-
-`auditFilterSchema.family` accepts `members`, `tools`, `spending`, `memory` or
-`routines`. It is separate from the existing single-prefix `type` filter.
+[History](../record/history/README.robot.md) checks the public evidence for
+recorded changes and the filters a reader may apply.
 
 `agent.command_ran` display rows accept an optional masked `preview` of at most
 16,384 characters. The server sends it only after decrypting a saved view for a
@@ -268,7 +264,8 @@ npm run typecheck -w libs/protocol/main
 Tests cover valid and invalid messages. Server tests cover the runtime socket
 boundary; Angular tests cover client handling. The package defines message shapes for
 chat, settings and audit screens. It stores no recoverable state.
-The only runtime dependency is Zod; the package is usable by browser and Node code.
+Browser and Node callers use Zod with checks from [Events](../../events/README.md)
+and [Onboarding](../agents/onboarding/README.md).
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
 The [validateEvent message](src/messages.ts) checks that the payload is JSON.
@@ -284,21 +281,6 @@ web app delivers each validated envelope without Angular signal coalescing.
 The optional `dispatcherReady` boolean travels in chat history and WebSocket
 `ready` frames. Older servers omit it, which clients treat as ready. The field
 does not name an internal process or maintenance command.
-
-Audit history uses `auditFilterSchema`, `auditDetailFilterSchema`,
-`auditResponseSchema` and `auditDetailSchema`: request/permit/conversation/turn
-ids, event time, safe actor, command digest, separate decision and observed
-outcome, integer cents and fixed readable reasons. Strict metadata schemas
-reject private payload fields. Organisation filters include UTC bounds, event
-family, actor id, outcome and event/request/permit reference. The list defaults
-to 20 anchors and the detail defaults to 20 records; both stop at 50.
-The Angular history views use this same contract; no event payload is passed to
-browser rendering. See the [HTTP contract](../../../apps/server/README.robot.md#permission-scoped-audit-p3-19).
-Publication records may carry `parentConversationId`, `childConversationId`,
-`publicationKind`, `resultEventId` and `taskHref`. The server removes each chat id
-unless the current reader may read that chat. Only a parent reader gets `taskHref`.
-The event id is the saved parent entry. There is no asset count or file link because
-the publication event has no file receipt. A missing result reference remains absent.
 
 The People & groups screen uses `groupRowSchema`, `groupsResponseSchema`,
 `groupReceiptSchema`, `groupChangeSchema` and `createGroupCommandSchema` for its
@@ -326,12 +308,6 @@ turns that are Done; completed turns with lost output are excluded. It is not a
 separate server field. Suspended and resumed computers use the starting state.
 
 ## Tool fields in chat rows
-
-Organisation audit replies accept validated nightly memory action, personal scope kind,
-random reference and optional root allowance metadata. Only the personal owner receives the
-scope and member ids and a link to the existing maintenance status read. A prepared
-record does not mean a run completed. The 100-cent allowance has its own field; it
-does not use the charge field.
 
 `chatRowSchema.data` allows optional strings `callId`, `serverId`, `toolName`,
 `requestId` and `approvalId`. Tool rows check `status` as completed/failed;
@@ -522,15 +498,6 @@ or a saved startup refusal. Startup policies remain unpublished while their runt
 is unavailable. Existing per-call policies, including memory registrations without
 a startup contract, keep their existing publication checks. The field grants no
 access by itself.
-
-## Control history
-
-`requester_only` and `control_conflict` have fixed human-readable refusal descriptions
-in auditReasons. Refusal records use the existing actor, time and event reference fields.
-
-Audit records may include computer id, generation, takeover/lease references,
-reviewed requester event and affected-turn count. These are references, never
-bearer credentials. Private affected-turn lists are not part of organisation history.
 
 ## Dated MCP catalogue evidence
 
@@ -809,19 +776,6 @@ requester and assistant, so this contract permits only unavailable. Account mode
 means no account required; other account verification remains unavailable.
 See the [server contract](../../../apps/server/README.robot.md#bounded-saved-integration-facts-part-of-623).
 
-## Role and ownership audit detail
-
-Audit operations also include `role_change`, `transfer_intent`, `appointment`,
-`ownership_confirmation` and `step_down`. Optional previousRole, newRole and appointmentId
-carry only event-proved facts. The detail-only `progress` object has `readModel` and `iam`
-(current/applying) plus a fresh UTC `checkedAt`. It reports receipt processing, not the
-person's current role, permission to act, or proof that a later change did not supersede it.
-
-Removal uses the existing optional `memberId`, fixed `reason` and `progress` fields with
-`operation: remove`. No new field name is introduced. Both current receipts prove only
-that this exact removal reached the members table and permission service. They do not
-prove departure cleanup finished; cleanup state is absent from this contract.
-
 ## Saved effect spending pages
 
 `spendingEffectsQuerySchema` and `spendingEffectsResponseSchema` define the strict
@@ -830,32 +784,11 @@ Queries accept only a limit, optional permit and continuation. Replies contain s
 saved event fields, integer euro cents, checkpoint, generation and next page.
 Records stay separate from current effect state. Private evidence and usage are excluded.
 
-## Saved resolution history
-
-Audit records accept optional `savedOutcome: settled | released`. The existing
-`amountCents` is the resolution's chosen integer euro-cent amount, including zero.
-The existing actor, event, time, position and command digest identify that saved
-choice. `status: recorded` does not imply an external result or a released hold.
-Budget settlement and gateway observations keep their own records and meanings.
-Older replies without `savedOutcome` remain valid. The strict schema accepts no
-evidence references, usage, private text or credentials.
-
 ## Approval reply evidence
 
 Approval cards accept optional boolean `toolReplied`. Missing values keep the older
 unconfirmed presentation. The server derives it from matching adapter dispatch evidence;
 it is separate from `state` and `canRetry`. See [approval replies](../../../docs/api/approvals.md).
-
-## Current accounting beside saved resolution history
-
-Audit detail records also accept optional strict `currentAccounting`. A `current`
-result includes UTC `checkedAt`, non-negative safe integer `sequence` and `generation`,
-`state: held | settled | unknown | not_dispatched`, integer euro `heldCents` and
-nullable `settledCents`. Null means no recorded settlement, never zero.
-An `applying` result includes the check time and optional position/generation, without
-money. An `unavailable` result includes only status and check time. No result claims
-that the saved resolution caused current accounting or that execution finished.
-The saved resolution fields remain separate. Older replies can omit this field.
 
 ## Current effect pages
 

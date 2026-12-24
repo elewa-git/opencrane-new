@@ -2056,7 +2056,7 @@ their status meanings and the required replay for existing installations.
 Decision and observed outcome are separate. An allowed request
 with a saved tool start but no saved dispatch outcome reads `unknown`, even if a
 generic effect reports success. The outcome filter and rebuild preserve this result. The
-[shared response contract](../../libs/protocol/main/src/audit.ts) is strict and permits
+[shared response contract](../../libs/protocol/record/history/src/audit.ts) is strict and permits
 only fixed readable reasons. Run the `audit` ops worker alongside the existing
 projections. API startup enables these reads with the existing event store,
 database, member feed and OpenFGA settings; no conversation encryption key is needed.

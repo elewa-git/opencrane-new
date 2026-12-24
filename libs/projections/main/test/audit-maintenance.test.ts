@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventEnvelope } from '@opencrane/events';
-import { auditRecordSchema } from '@opencrane/protocol';
+import { auditRecordSchema } from '@opencrane/protocol-record-history';
 import { memoryScopeId } from '../src/memory-keys.ts';
 import { maintenanceAuditData, maintenanceMetadata,
   maintenanceStatus } from '../src/audit-maintenance.ts';

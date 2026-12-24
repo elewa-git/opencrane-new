@@ -1,6 +1,6 @@
 import { memoryMaintenanceRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { z } from 'zod';
-import type { AuditRecord } from '@opencrane/protocol';
+import type { AuditRecord } from '@opencrane/protocol-record-history';
 import { memoryScopeId } from './memory-keys.ts';
 import type { Query } from './db.ts';
 

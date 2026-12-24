@@ -5,7 +5,7 @@ import {
 import {
   AuditActorKind, auditFilterSchema, auditRecordSchema, auditRowSchema,
   type AuditRecord, type AuditRow,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-record-history';
 import { HistoryDays, LoadState, noFilter } from '../../../../../state/record/audit.types';
 import { AuditStore } from '../../../../../state/record/audit.store';
 

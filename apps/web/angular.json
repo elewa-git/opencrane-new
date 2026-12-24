@@ -116,6 +116,7 @@
                 "@opencrane/protocol-memory-reads",
                 "@opencrane/protocol-memory-receipts",
                 "@opencrane/protocol-people-ownership",
+                "@opencrane/protocol-record-history",
                 "@opencrane/secrets",
                 "@opencrane/server",
                 "@opencrane/tools",

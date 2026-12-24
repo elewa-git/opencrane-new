@@ -1,4 +1,4 @@
-import type { AuditFilter } from '@opencrane/protocol';
+import type { AuditFilter } from '@opencrane/protocol-record-history';
 
 const familyPrefixes = {
   members: ['member', 'ownership', 'team', 'assistant', 'grant', 'silo'],

@@ -12,8 +12,8 @@ flowchart LR
   approver["apps/approver"] -.-> approverLibs["authz, models, observability"]
   computer["apps/computer"] -.-> computerLibs["events, isolation, models"]
   ops["apps/ops"] -.-> opsLibs["agents-personal-onboarding, auth, authz<br/>computers, event-store, events<br/>handlers, isolation, memory<br/>memory-changes, models, observability<br/>people, projections, secrets<br/>tools, tools-catalogue"]
-  server["apps/server"] -.-> serverLibs["admin-permissions, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-lifecycle, computers-viewing, conversations<br/>event-store, events, events-conversations-reports<br/>events-tools-catalogue, events-tools-credentials, files<br/>files-submission, isolation, memory<br/>memory-changes, memory-history, memory-recall<br/>models, observability, people<br/>projections, protocol, protocol-computers-viewing<br/>secrets, tools, tools-approvals<br/>tools-catalogue"]
-  web["apps/web"] -.-> webLibs["protocol, protocol-computers-viewing, protocol-identity-sessions<br/>protocol-memory-reads, protocol-memory-receipts, protocol-people-ownership"]
+  server["apps/server"] -.-> serverLibs["admin-permissions, agents-personal-onboarding, agents-shared<br/>auth, authz, computers<br/>computers-lifecycle, computers-viewing, conversations<br/>event-store, events, events-conversations-reports<br/>events-tools-catalogue, events-tools-credentials, files<br/>files-submission, isolation, memory<br/>memory-changes, memory-history, memory-recall<br/>models, observability, people<br/>projections, protocol, protocol-computers-viewing<br/>protocol-record-history, secrets, tools<br/>tools-approvals, tools-catalogue"]
+  web["apps/web"] -.-> webLibs["protocol, protocol-computers-viewing, protocol-identity-sessions<br/>protocol-memory-reads, protocol-memory-receipts, protocol-people-ownership<br/>protocol-record-history"]
 ```
 
 ## Packages
@@ -26,8 +26,8 @@ for the rules that apply when adding a dependency.
 | [`apps/approver`](../../apps/approver/README.md) | `approver` | `authz`, `models`, `observability` |
 | [`apps/computer`](../../apps/computer/README.md) | `computer` | `events`, `isolation`, `models` |
 | [`apps/ops`](../../apps/ops/README.md) | `ops` | `agents-personal-onboarding`, `auth`, `authz`, `computers`, `event-store`, `events`, `handlers`, `isolation`, `memory`, `memory-changes`, `models`, `observability`, `people`, `projections`, `secrets`, `tools`, `tools-catalogue` |
-| [`apps/server`](../../apps/server/README.md) | `server` | `admin-permissions`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `events-conversations-reports`, `events-tools-catalogue`, `events-tools-credentials`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-computers-viewing`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
-| [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-ownership` |
+| [`apps/server`](../../apps/server/README.md) | `server` | `admin-permissions`, `agents-personal-onboarding`, `agents-shared`, `auth`, `authz`, `computers`, `computers-lifecycle`, `computers-viewing`, `conversations`, `event-store`, `events`, `events-conversations-reports`, `events-tools-catalogue`, `events-tools-credentials`, `files`, `files-submission`, `isolation`, `memory`, `memory-changes`, `memory-history`, `memory-recall`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-computers-viewing`, `protocol-record-history`, `secrets`, `tools`, `tools-approvals`, `tools-catalogue` |
+| [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-ownership`, `protocol-record-history` |
 | [`libs/admin/permissions`](../../libs/admin/permissions/README.md) | `admin-permissions` | `admin-requests`, `auth`, `authz`, `computers-destinations`, `event-store`, `events`, `models`, `people`, `projections`, `protocol`, `tools-catalogue` |
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
 | [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
@@ -55,10 +55,10 @@ for the rules that apply when adding a dependency.
 | [`libs/memory/history`](../../libs/memory/history/README.md) | `memory-history` | `conversations`, `event-store`, `events`, `memory`, `projections` |
 | [`libs/memory/main`](../../libs/memory/main/README.md) | `memory` | `authz`, `event-store`, `events`, `observability`, `people`, `projections` |
 | [`libs/memory/recall`](../../libs/memory/recall/README.md) | `memory-recall` | `auth`, `authz`, `conversations`, `event-store`, `events`, `isolation`, `memory`, `memory-history`, `models`, `people`, `projections` |
-| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-models-usage`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `memory`, `observability`, `people`, `projections`, `protocol`, `secrets` |
+| [`libs/models/main`](../../libs/models/main/README.md) | `models` | `auth`, `authz`, `event-store`, `events`, `events-models-usage`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `memory`, `observability`, `people`, `projections`, `protocol`, `protocol-record-history`, `secrets` |
 | [`libs/observability/main`](../../libs/observability/main/README.md) | `observability` | None |
-| [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol` |
-| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `observability`, `protocol` |
+| [`libs/people/main`](../../libs/people/main/README.md) | `people` | `authz`, `event-store`, `events`, `handlers`, `projections`, `protocol`, `protocol-record-history` |
+| [`libs/projections/main`](../../libs/projections/main/README.md) | `projections` | `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `observability`, `protocol`, `protocol-record-history` |
 | [`libs/protocol/agents/onboarding`](../../libs/protocol/agents/onboarding/README.md) | `protocol-agents-onboarding` | `events` |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
 | [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
@@ -66,6 +66,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events` |
+| [`libs/protocol/record/history`](../../libs/protocol/record/history/README.md) | `protocol-record-history` | None |
 | [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol` |

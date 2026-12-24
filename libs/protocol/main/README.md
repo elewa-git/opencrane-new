@@ -106,8 +106,8 @@ fallback for older records. The browser can also show a completed welcome and sa
 
 ### Change history and approvals
 
-History can identify the affected person, a saved operation and which readers have applied
-it. A parent chat link requires read access. A personal memory link requires an owner check.
+[History](../record/history/README.md) can identify the affected person,
+a saved operation and which readers have applied it. A parent chat link requires read access. A personal memory link requires an owner check.
 Refusals omit private computer and turn details. An approval can show when takeover ended
 it. A recorded tool reply gives no permission to repeat the action. Retry status includes
 the attempts and their dates without disclosing tool arguments or results.
@@ -119,7 +119,8 @@ refusal lets an admin choose a different group or assistant without losing a dra
 [The reply checks](README.robot.md#account-links-and-spending) distinguish it from
 a lost reply.
 
-History can show who resolved a charge, when they decided and what amount they recorded.
+[History](../record/history/README.md) can show who resolved a charge,
+when they decided and what amount they recorded.
 The current charge and any remaining hold have their own observation time. Amounts use
 integer euro cents. A missing amount differs from zero. A recorded resolution can remain
 pending while a hold remains, and a root allowance by itself records no charge.

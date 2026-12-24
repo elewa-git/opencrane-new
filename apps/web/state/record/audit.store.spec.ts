@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import { auditRowSchema } from '@opencrane/protocol';
+import { auditRowSchema } from '@opencrane/protocol-record-history';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { AuditStore } from './audit.store';
 
