@@ -9,6 +9,7 @@ the assistant received without putting the text in the proof.
 
 ## Main files
 
+- [recorded-context.ts](recorded-context.ts) checks a saved record before a caller uses it.
 - [Withdrawal](withdrawal/README.md) checks when a turn must stop using its facts.
 - [Initial delivery](initial/README.md) prepares and releases private input once.
 - [preparation.ts](preparation.ts) holds reads for a single signed request.

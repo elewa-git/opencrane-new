@@ -1,8 +1,9 @@
 import type { Binding } from '@opencrane/authz';
+import { readRecordedContext } from '@opencrane/memory-recall/recorded-context';
 import { invalidateMemoryAccess } from '@opencrane/memory-recall/withdrawal';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';
 import { readStreamSummary, type EventStore } from '@opencrane/event-store';
-import { agentTurnStopRequestedDataSchema, memoryContextRecordedEventSchema,
+import { agentTurnStopRequestedDataSchema,
   type MemoryContextRecord } from '@opencrane/events';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
@@ -41,16 +42,17 @@ async function hasSavedStop(options: Options, binding: MemoryContextRecord) {
   return false;
 }
 
+/** Use the first saved event to identify the private input even after withdrawal. */
 function savedPreparation(chat: ChatFacts) {
   if (!chat.memoryContext) return undefined;
   const events = chat.memoryContext.events.values();
   const encoded = events.next().value;
   if (!encoded) return undefined;
-  const decoded: unknown = JSON.parse(encoded);
-  const binding = memoryContextRecordedEventSchema.parse(decoded).data;
+  const binding = readRecordedContext(encoded).data;
   return { binding, context: chat.memoryContext };
 }
 
+/** Track private turns on one computer connection until its replies have been cleared. */
 export function memoryBridge(options: Options, computer: Computer, socket: WebSocket,
   clearOutput: (binding: MemoryContextRecord) => void) {
   const observed = new Map<string, Pick<Report, 'sequence' | 'turnId' | 'threadId'>>();
@@ -107,6 +109,7 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
     conversation.set(turn.turnId, active);
     turns.set(report.conversationId, conversation);
   }
+  /** Confirm a change against the saved turn before clearing output or sending Stop. */
   async function deliverTurn(conversationId: string, active: TrackedTurn) {
     if (socket.readyState !== WebSocket.OPEN) return;
     try {
@@ -137,8 +140,7 @@ export function memoryBridge(options: Options, computer: Computer, socket: WebSo
       if (chat.conversationClosed) clearOutput(preparationBinding);
       let hasInvalidation = false;
       for (const encoded of checkedPreparation.context.events.values()) {
-        const decoded: unknown = JSON.parse(encoded);
-        const event = memoryContextRecordedEventSchema.parse(decoded);
+        const event = readRecordedContext(encoded);
         if (event.data.action !== 'invalidated') continue;
         hasInvalidation = true;
         // Use saved preparation to keep the input generation independent of the invalidation.

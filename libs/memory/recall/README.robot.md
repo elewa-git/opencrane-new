@@ -1,5 +1,13 @@
 # Recall references and proofs
 
+## Reading a saved turn
+
+Use `readRecordedContext` from `@opencrane/memory-recall/recorded-context`.
+The revision watcher, the Server bridge and the Stop check use the event
+validator for the whole record, including its source and conversation.
+Return the validator’s result, including defaults. Malformed JSON or an
+invalid event fails the read before a caller can act on it.
+
 ## Withdrawing loaded facts
 
 Import `invalidateMemoryContext` or `invalidateMemoryAccess` from

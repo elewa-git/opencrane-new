@@ -15,6 +15,7 @@
     "./preview": "./src/initial/preview.ts",
     "./initial-delivery": "./src/initial/delivery.ts",
     "./preparation": "./src/preparation.ts",
+    "./recorded-context": "./src/recorded-context.ts",
     "./stop": "./src/withdrawal/stop.ts",
     "./withdrawal": "./src/withdrawal/invalidation.ts"
   },

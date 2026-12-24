@@ -1,5 +1,5 @@
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { memoryContextRecordedEventSchema } from '@opencrane/events';
+import { readRecordedContext } from '@opencrane/memory-recall/recorded-context';
 import type { MemoryContextState } from '@opencrane/models';
 import { memoryScopeId } from '@opencrane/projections';
 import { invalidateMemoryContext } from '@opencrane/memory-recall/withdrawal';
@@ -44,8 +44,7 @@ export function memoryChanges(options: Options) {
     let saved;
     let firstPosition = Infinity;
     for (const encoded of state.events.values()) {
-      const decoded: unknown = JSON.parse(encoded);
-      const event = memoryContextRecordedEventSchema.parse(decoded);
+      const event = readRecordedContext(encoded);
       if (event.data.action === 'invalidated') return;
       saved ??= event.data;
       if (event.data.action !== 'loaded') continue;
