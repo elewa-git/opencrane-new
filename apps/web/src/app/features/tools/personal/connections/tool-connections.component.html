@@ -55,7 +55,7 @@
             }
             <span class="open">Open details ›</span>
           </button>
-          @if (canConnect() && row.status !== 'unavailable' && !row.adminBlocked) {
+          @if (canConnect() && row.status !== ProfileStatus.unavailable && !row.adminBlocked) {
             <oc-key-assistants [serverId]="serverId()" [profileId]="row.profileId"
               [profileRevision]="row.profileRevision" [selected]="row.selected" [refreshVersion]="store.choicesVersion()"
               (changed)="store.refresh()" />
@@ -80,9 +80,9 @@
           <dt>Tool access</dt><dd>Requires a selected account and current permissions</dd>
         </dl>
         <p>Connecting an account does not change your organisation’s tool permissions.</p>
-        @if (profile.status !== 'unavailable' && !profile.adminBlocked &&
+        @if (profile.status !== ProfileStatus.unavailable && !profile.adminBlocked &&
              !store.pendingReference()) {
-          <button type="button" class="danger-outline" (click)="reviewRevoke($event)">
+          <button #reviewOpener type="button" class="danger-outline" (click)="reviewRevoke()">
             Revoke this connection
           </button>
         }

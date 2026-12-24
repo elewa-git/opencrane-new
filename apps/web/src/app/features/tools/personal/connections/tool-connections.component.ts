@@ -1,7 +1,7 @@
 /** @file Show a member’s saved accounts and confirm requests to revoke access. */
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChild, type OnDestroy, type OnInit } from '@angular/core';
-import { ToolListState } from '../../../../../../state/tools/personal/my-tools.types';
+import { ProfileStatus, ToolListState } from '../../../../../../state/tools/personal/my-tools.types';
 import { ToolConnectionsStore } from '../../../../../../state/tools/personal/connections/tool-connections.store';
 import { KeyAssistantsComponent } from '../credentials/key-assistants.component';
 import { PersonalKeyComponent } from '../credentials/personal-key.component';
@@ -16,6 +16,8 @@ import { PersonalKeyComponent } from '../credentials/personal-key.component';
 })
 export class ToolConnectionsComponent implements OnInit, OnDestroy
 {
+  protected readonly ProfileStatus = ProfileStatus;
+
   /** Name the tool whose profiles the member has opened. */
   readonly serverId = input.required<string>();
   /** Identify the tool in the revocation dialog. */
@@ -31,7 +33,7 @@ export class ToolConnectionsComponent implements OnInit, OnDestroy
   /** Read the confirmation question when the dialog opens. */
   private readonly reviewHeading = viewChild<ElementRef<HTMLHeadingElement>>('reviewHeading');
   /** Return to the same button when the member cancels. */
-  private reviewOpener?: HTMLElement;
+  private readonly reviewOpener = viewChild<ElementRef<HTMLButtonElement>>('reviewOpener');
   /** Use the same display states as the profile list. */
   protected readonly ToolListState = ToolListState;
   /** Keep one selected profile and one pending reference for this visit. */
@@ -62,16 +64,11 @@ export class ToolConnectionsComponent implements OnInit, OnDestroy
   }
 
   /** Focus the warning only when a checked profile has no pending change. */
-  protected reviewRevoke(event: Event): void
+  protected reviewRevoke(): void
   {
     if (!this.store.detail() || this.store.pendingReference())
     {
       return;
-    }
-    const opener = event.currentTarget;
-    if (opener instanceof HTMLElement)
-    {
-      this.reviewOpener = opener;
     }
     this.review()?.nativeElement.showModal();
     this.reviewHeading()?.nativeElement.focus();
@@ -81,7 +78,7 @@ export class ToolConnectionsComponent implements OnInit, OnDestroy
   protected cancelReview(): void
   {
     this.closeReview();
-    this.reviewOpener?.focus();
+    this.reviewOpener()?.nativeElement.focus();
   }
 
   /** Close an open dialog after confirmation, cancellation or loss of access. */
