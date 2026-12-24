@@ -37,7 +37,7 @@ export const ConversationEvent = {
   /** Withdraw private output that the computer can no longer supply. */
   OutputLost: 'agent.output_lost',
   /** Record the permission or budget decision that applies to this turn. */
-  Decision: 'decision.recorded',
+  DecisionRecorded: 'decision.recorded',
   /** Append a fragment of the assistant’s visible reply. */
   MessagePart: 'agent.message_delta',
   /** Advance the read position only for the completed assistant message. */

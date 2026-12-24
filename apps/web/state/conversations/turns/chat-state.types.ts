@@ -1,21 +1,22 @@
 /** @file Describe the messages, assistant replies and tool reports shown in chat. */
 
+import { conversationStatusSchema } from '@opencrane/protocol-conversations/modes';
 import type { SessionExecutionMode } from '../session-mode.types.ts';
 
 /** Distinguish the progress of a reply from the status of an individual tool. */
 export const TurnState = {
   /** The assistant can still supply more output. */
-  Working: 'working',
+  Working: conversationStatusSchema.enum.Working,
   /** A stop has been requested but the assistant has yet to confirm it. */
   Stopping: 'stopping',
   /** The reply is complete. */
-  Done: 'done',
+  Done: conversationStatusSchema.enum.Done,
   /** The turn ended with a recorded failure. */
-  Failed: 'failed',
+  Failed: conversationStatusSchema.enum.Failed,
   /** The assistant confirmed a stop. */
-  Stopped: 'stopped',
+  Stopped: conversationStatusSchema.enum.Stopped,
   /** The assistant can no longer supply the earlier output. */
-  Lost: 'lost',
+  Lost: conversationStatusSchema.enum.Lost,
 } as const;
 
 /** Label an individual tool report independently of the assistant’s reply. */
@@ -25,7 +26,7 @@ export const ToolStatus = {
   /** The tool reported a successful completion. */
   Completed: 'completed',
   /** The tool reported a failure. */
-  Failed: 'failed',
+  Failed: conversationStatusSchema.enum.Failed,
   /** The tool finished without a more specific result. */
   Finished: 'finished',
   /** The turn ended before a final tool report arrived. */
