@@ -70,7 +70,7 @@ function positions(previous: MemoryContextState['scopePositions'], data: MemoryC
   if (saved.size > 3) {
     throw new Error('Memory scope limit exceeded');
   }
-  const result = [];
+  const result: MemoryContextState['scopePositions'] = [];
   for (const [scopeId, position] of saved) {
     const savedPosition = { scopeId, position };
     result.push(savedPosition);
@@ -138,7 +138,7 @@ export function foldMemoryContext(previous: MemoryContextState | undefined,
     binding: identity, status: 'prepared', references: [], scopePositions: [],
     recallCalls: 0, recallBytes: 0, initialLoaded: false, initialBytes: 0, reason: 'none',
     hasOmissions: false,
-    events: new Map(), calls: new Set(), dispatches: new Set(), executionAvailable: false,
+    events: new Map<string, string>(), calls: new Set<string>(), dispatches: new Set<string>(), executionAvailable: false,
   };
   state.scopePositions = positions(state.scopePositions, data);
   if (data.action === 'loaded') {
