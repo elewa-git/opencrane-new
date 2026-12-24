@@ -1,5 +1,3 @@
-export { fixtureElement } from './fixture-element';
-
 /** Match the visible label even when the button contains an icon. */
 export function findButton(element: HTMLElement, label: string): HTMLButtonElement | undefined {
   /** Ignore surrounding space in the rendered template. */

@@ -5,7 +5,8 @@ import {
   providerCommand, type SeenProviderCommand,
 } from '../../../../../../test/support/provider-command.types';
 import { OrgOpenAiConnectionComponent } from './org-openai-connection.component';
-import { fixtureElement, requiredButton } from '../../../../../../test/support/model-controls';
+import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { requiredButton } from '../../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../../state/models/providers/requests/provider.types';
 
 type Fixture = ComponentFixture<OrgOpenAiConnectionComponent>;

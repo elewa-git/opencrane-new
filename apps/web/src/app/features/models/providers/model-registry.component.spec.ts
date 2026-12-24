@@ -5,7 +5,8 @@ import {
   providerCommand, type ProviderSample, type SeenProviderCommand,
 } from '../../../../../test/support/provider-command.types';
 import { ModelRegistryComponent } from './model-registry.component';
-import { fixtureElement as screenElement, requiredButton } from '../../../../../test/support/model-controls';
+import { fixtureElement as screenElement } from '../../../../../test/support/fixture-element';
+import { requiredButton } from '../../../../../test/support/model-controls';
 import type { ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 
 Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
