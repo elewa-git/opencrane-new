@@ -230,11 +230,6 @@
       "count": 1
     }
   },
-  "apps/server/src/members/directory/inventory-routes.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/people/main/src/membership/departure/cleanup.ts": {
     "max-params": {
       "count": 1
