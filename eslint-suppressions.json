@@ -766,11 +766,6 @@
       "count": 1
     }
   },
-  "libs/projections/main/src/model-access.ts": {
-    "max-params": {
-      "count": 1
-    }
-  },
   "libs/projections/main/src/routines.ts": {
     "max-params": {
       "count": 2

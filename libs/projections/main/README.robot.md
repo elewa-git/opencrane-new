@@ -416,7 +416,8 @@ with 102 local grants and a foreign grant on the same subject.
 
 ## Model access reads
 
-Use the [recorded recipient and grant state](../../events/grants/src/grants.types.ts)
+Check each grant and revocation with its [event validator](../../events/grants/src/grants.ts)
+before filtering by resource. Use the [recorded recipient and grant state](../../events/grants/src/grants.types.ts)
 when mapping the last saved grant to a model access row.
 
 The members worker also fills `model_access_grants` and
