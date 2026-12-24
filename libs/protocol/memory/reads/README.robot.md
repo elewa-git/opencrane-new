@@ -1,0 +1,22 @@
+# Memory read contracts
+
+Import validators from `@opencrane/protocol-memory-reads`. Import the
+[inferred types](src/reads.types.ts) from `@opencrane/protocol-memory-reads/types`.
+
+## Scopes, pages and details
+
+[Read checks](src/reads.ts) require a non-empty scope id and a count
+matching the returned rows. A row with reason `page_limit` retains only its
+id and revision. A detail with status `unavailable` must carry a reason and
+cannot return text. Keep a source reference only for `available`. Refused
+and unavailable sources retain their status alone. Only an HTTP 503 with
+`status: unavailable` and `reason: permissions_applying` tells Web to wait
+for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed
+scopes, pages, missing references, removal notices and the retry condition.
+
+## Request identity
+
+[The reader](../../../../apps/web/state/memory/memory-panel-reads.ts) compares
+the checked scope and fact ids with the request. A valid reply to an earlier
+request must never replace the active visit. The validators do not check
+the current user or obtain access on the caller's behalf.

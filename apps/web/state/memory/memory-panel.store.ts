@@ -1,8 +1,11 @@
 import { signal } from '@angular/core';
 import type {
-  MemoryFact as Fact, MemoryPage, MemoryPageFact as PageFact,
-  MemoryScope as Scope, MemorySource as Source,
-} from '@opencrane/protocol';
+  MemoryFact as Fact,
+  MemoryPage,
+  MemoryPageFact as PageFact,
+  MemoryScope as Scope,
+  MemorySource as Source,
+} from '@opencrane/protocol-memory-reads/types';
 import { canReadScope } from './memory-panel-data';
 import { factIndex, withoutForgetTarget, withoutHiddenFactText } from './memory-panel-forget';
 import {

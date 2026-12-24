@@ -1,3 +1,4 @@
+/** @file Check saved Memory replies before the browser shows facts or links to their sources. */
 import { z } from 'zod';
 
 const identifier = z.string().min(1);
@@ -38,6 +39,7 @@ function _matchesCount(reply: z.infer<typeof page>): boolean
   return reply.returnedCount === reply.facts.length;
 }
 
+/** Reject incomplete pages before the caller uses their next cursor. */
 export const memoryPageSchema = page.refine(_matchesCount);
 
 const reference = z.object({ conversationId: identifier, messageId: identifier });

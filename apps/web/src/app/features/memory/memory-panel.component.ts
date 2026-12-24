@@ -11,7 +11,7 @@ import {
   type AfterRenderRef,
   type OnDestroy,
 } from '@angular/core';
-import type { MemoryFact } from '@opencrane/protocol';
+import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import {
   savedDate,
   scopeAudience,

@@ -4,13 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryPanelComponent } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';
 import { MemoryForgetComponent } from './memory-forget.component';
-import {
-  memoryForgetCommandSchema,
-  memoryForgetResultSchema,
-  type MemoryDetail,
-  type MemoryFact,
-  type MemoryScope,
-} from '@opencrane/protocol';
+import { memoryForgetCommandSchema, memoryForgetResultSchema } from '@opencrane/protocol';
+import type {
+  MemoryDetail,
+  MemoryFact,
+  MemoryScope,
+} from '@opencrane/protocol-memory-reads/types';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { ChangeStatus } from '../../../../state/memory/memory-change.types';
 

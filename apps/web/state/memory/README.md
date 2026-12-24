@@ -39,7 +39,7 @@ the correction.
 ## How it connects
 
 The [Server Memory routes](../../../server/src/memory/README.md) decide which
-facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/main/src/memory/README.md)
+facts a member may read or change. The reader uses [Protocol](../../../../libs/protocol/memory/reads/README.md)
 to check each reply, then compares the scope and fact ids with the request.
 The panel store holds one visit in memory. When the requester changes or
 loses access, it cancels pending reads and clears the draft and search.

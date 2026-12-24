@@ -3,11 +3,13 @@ import {
   memoryPageSchema,
   memoryPermissionsApplyingSchema,
   memoryScopesSchema,
-  type MemoryPage,
-  type MemoryScope as Scope,
-  type MemorySource as Source,
-  type MemorySourceReference,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-memory-reads';
+import type {
+  MemoryPage,
+  MemoryScope as Scope,
+  MemorySource as Source,
+  MemorySourceReference,
+} from '@opencrane/protocol-memory-reads/types';
 import type { z } from 'zod';
 import type { ApplyingRead, DetailRead, JsonRead } from './memory-panel-reads.types';
 

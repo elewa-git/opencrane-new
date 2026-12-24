@@ -1,4 +1,4 @@
-import type { MemoryScope as Scope } from '@opencrane/protocol';
+import type { MemoryScope as Scope } from '@opencrane/protocol-memory-reads/types';
 
 /** Allow tabs and line breaks while rejecting other control characters. */
 export function hasRefusedMemoryControl(text: string): boolean {

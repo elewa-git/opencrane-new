@@ -1,4 +1,4 @@
-import type { ReadableMemoryDetail } from '@opencrane/protocol';
+import type { ReadableMemoryDetail } from '@opencrane/protocol-memory-reads/types';
 
 /** A missing fact has no displayable text. An unavailable read may still recover. */
 export type DetailRead =

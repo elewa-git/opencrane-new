@@ -1,10 +1,11 @@
+/** @file Pin the read contract with independent examples of readable and hidden facts. */
 import { expect, it } from 'vitest';
 import {
   memoryDetailSchema,
   memoryPageSchema,
   memoryPermissionsApplyingSchema,
   memoryScopesSchema,
-} from '../src/index.ts';
+} from '../src/reads.ts';
 
 const scopeId = 'personal';
 const memoryId = 'fact';

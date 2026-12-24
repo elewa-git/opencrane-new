@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
-import type { MemoryCorrectionResult, MemoryFact } from '@opencrane/protocol';
+import type { MemoryCorrectionResult } from '@opencrane/protocol';
+import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import type { DetailRead } from './memory-panel-reads.types';
 
 export const EditState = {

@@ -1,4 +1,5 @@
-import type { MemorySaveCommand, MemoryScope, MemorySource } from '@opencrane/protocol';
+import type { MemorySaveCommand } from '@opencrane/protocol';
+import type { MemoryScope, MemorySource } from '@opencrane/protocol-memory-reads/types';
 
 /** An unconfirmed save can be checked but cannot be sent again. */
 export const SaveState = {

@@ -953,11 +953,6 @@ separate all three operations and cover missing evidence.
 
 ## Memory reads
 
-[Read checks](src/memory/reads.ts) require a non-empty scope id and a count
-matching the returned rows. A row with reason `page_limit` retains only its
-id and revision. A detail with status `unavailable` must carry a reason and
-cannot return text. Keep a source reference only for `available`. Refused
-and unavailable sources retain their status alone. Only an HTTP 503 with
-`status: unavailable` and `reason: permissions_applying` tells Web to wait
-for access to take effect. [Tests](test/memory-reads.test.ts) cover malformed
-scopes, pages, missing references, removal notices and the retry condition.
+Use [the read contracts](../memory/reads/README.robot.md) for scopes, fact
+lists, details and permission delays. This package owns only the change
+commands and their receipts for Memory.

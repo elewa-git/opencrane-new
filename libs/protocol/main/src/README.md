@@ -17,7 +17,7 @@ reader may do now.
 - [Ownership](ownership.ts) checks the saved event on each appointment or
   step-down and supplies the [types](ownership.types.ts) for both changes.
 - [Provider checks](providers/README.md) cover model choices, access, switch-on and saved changes.
-- [Memory](memory/README.md) checks scopes, fact lists, details and source references.
+- [Memory changes](memory/README.md) check commands and receipts for saved facts.
 - [Live view](live-view.ts) checks the admission reply and the permission notices on the socket.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).

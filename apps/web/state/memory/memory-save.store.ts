@@ -1,10 +1,6 @@
 import { computed, signal } from '@angular/core';
-import {
-  memorySaveResultSchema,
-  type MemoryFact,
-  type MemorySaveResult,
-  type MemorySourceReference,
-} from '@opencrane/protocol';
+import { memorySaveResultSchema, type MemorySaveResult } from '@opencrane/protocol';
+import type { MemoryFact, MemorySourceReference } from '@opencrane/protocol-memory-reads/types';
 import { changeUrl, requestChange } from './memory-change';
 import { ChangeStatus } from './memory-change.types';
 import { firstTrustedSource, waitForRetry } from './memory-panel-reads';

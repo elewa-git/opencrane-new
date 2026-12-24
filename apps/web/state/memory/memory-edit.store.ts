@@ -3,8 +3,8 @@ import {
   memoryCorrectionResultSchema,
   type MemoryCorrectionCommand,
   type MemoryCorrectionResult,
-  type MemoryFact,
 } from '@opencrane/protocol';
+import type { MemoryFact } from '@opencrane/protocol-memory-reads/types';
 import { changeUrl, followsReview, requestChange } from './memory-change';
 import { ChangeStatus } from './memory-change.types';
 import { EditState, type CorrectionReceipt, type EditorContext } from './memory-edit.types';

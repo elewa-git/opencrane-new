@@ -7,8 +7,8 @@ import {
   memoryCorrectionResultSchema,
   memoryForgetCommandSchema,
   type MemoryCorrectionResult,
-  type MemoryFact as Fact,
 } from '@opencrane/protocol';
+import type { MemoryFact as Fact } from '@opencrane/protocol-memory-reads/types';
 import { fixtureElement } from '../../../../test/support/fixture-element';
 import { MemoryPanelComponent } from './memory-panel.component';
 import { dialogFixture } from '../../../../test/support/dialog-fixture';

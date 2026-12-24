@@ -111,6 +111,7 @@
                 "@opencrane/projections",
                 "@opencrane/protocol",
                 "@opencrane/protocol-agents-onboarding",
+                "@opencrane/protocol-memory-reads",
                 "@opencrane/secrets",
                 "@opencrane/server",
                 "@opencrane/tools",

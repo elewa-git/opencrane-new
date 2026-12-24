@@ -1166,7 +1166,7 @@ pending reads and discards the draft, its source, the search and review targets.
 The component owns the native controls, dialog focus and session inputs.
 
 [The shared reader](state/memory/memory-panel-reads.ts) checks each successful
-response with the [Protocol validator](../../libs/protocol/main/src/memory/reads.ts)
+response with the [Protocol validator](../../libs/protocol/memory/reads/src/reads.ts)
 for scopes, pages or details. Verify the scope id before accepting a page or
 cursor. Require the requested scope and fact ids on readable details, including
 after a correction. Reject a conflicting id on a removal notice. Never keep

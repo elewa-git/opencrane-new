@@ -1,6 +1,9 @@
+import type { MemorySaveCommand } from '@opencrane/protocol';
 import type {
-  MemorySaveCommand, MemoryScope as Scope, MemorySource as Source, MemorySourceReference,
-} from '@opencrane/protocol';
+  MemoryScope as Scope,
+  MemorySource as Source,
+  MemorySourceReference,
+} from '@opencrane/protocol-memory-reads/types';
 import { hasRefusedMemoryControl } from './memory-panel-data';
 import { sourceMatchesReference } from './memory-panel-reads';
 
