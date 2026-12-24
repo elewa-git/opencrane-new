@@ -16,12 +16,14 @@ import {
 import {
   chatSubscribeSchema,
   chatContextSubscribeSchema,
+} from '@opencrane/protocol';
+import {
   errorMessageSchema,
   eventValidationResultSchema,
   helloMessageSchema,
   validateEventMessageSchema,
-  type HelloEcho,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-connection-checks';
+import type { HelloEcho } from '@opencrane/protocol-connection-checks/types';
 import { subscribeSchema } from '@opencrane/protocol-people-updates';
 
 import { contextSubscription } from './chat/context-live.ts';

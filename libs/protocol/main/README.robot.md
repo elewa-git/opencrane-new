@@ -167,7 +167,8 @@ carry a projection generation, and every members reply carries that generation.
 Server messages include hello echoes, errors, validation results and versioned members updates. See
 [messages.ts](src/messages.ts), [member updates](../people/updates/README.robot.md) and the
 [subscription contract](../../../apps/server/README.robot.md#members-realtime-and-shutdown).
-The event-validation request carries `unknown` data: the server must validate it
+The [event request](../connection/checks/README.robot.md) carries JSON.
+Server validates it
 against the [event catalogue package](../../events/README.md) before accepting it.
 `integrationsResponseSchema` defines MCP register rows and their shared state kinds;
 `integrationsRefusalSchema` names the admin-only refusal without trusting cookie roles.
@@ -224,7 +225,7 @@ Browser and Node callers use Zod with checks from [Events](../../events/README.m
 and [Onboarding](../agents/onboarding/README.md).
 See the [repository architecture](../../../README.md) and [plan](../../../plan.md).
 
-The [validateEvent message](src/messages.ts) uses the [JSON check](../json/README.robot.md).
+The [validateEvent message](../connection/checks/src/checks.ts) uses the [JSON check](../json/README.robot.md).
 Pass the original JSON value to the event registry. Parsing a copy can discard
 a field before the registry checks it. Extra fields on chat data, administrative
 assistant rows, models and bindings must also be JSON. The

@@ -5,7 +5,12 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { buildServer } from '../src/server.ts';
 import { attachWebSocketServer, WEBSOCKET_PATH } from '../src/websocket.ts';
-import { helloEchoSchema, errorMessageSchema, eventValidationResultSchema, type HelloEcho } from '@opencrane/protocol';
+import {
+  helloEchoSchema,
+  errorMessageSchema,
+  eventValidationResultSchema,
+} from '@opencrane/protocol-connection-checks';
+import type { HelloEcho } from '@opencrane/protocol-connection-checks/types';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 // Configure the session's organisation so these tests exercise WebSocket messages.

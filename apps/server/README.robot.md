@@ -1554,7 +1554,9 @@ Zitadel ends **all accounts in that browser**, returns without a chooser and
 requires credentials on the next sign-in (which may first select a remembered
 account); see the [live evidence](../../docs/process/signin-evidence.md).
 Invalid callbacks return 400; `/ws` upgrades require a valid cookie and matching Origin.
-The socket supports resumable members subscriptions, plus the existing hello and event-validation demos; it never appends events.
+The socket supports resumable member subscriptions and
+[greetings and event checks](../../libs/protocol/connection/checks/README.robot.md).
+It never appends events.
 
 Browser sockets accept at most 20 messages per one-second window. The next message
 closes with 1013 and the fixed reason `rate limit` before parsing or handling it.

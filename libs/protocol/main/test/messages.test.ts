@@ -1,13 +1,12 @@
 import { assert, describe, expect, it } from 'vitest';
 import {
-  clientMessageSchema,
   errorMessageSchema,
   eventValidationResultSchema,
   helloEchoSchema,
   helloMessageSchema,
-  serverMessageSchema,
   validateEventMessageSchema,
-} from '../src/messages.ts';
+} from '@opencrane/protocol-connection-checks';
+import { clientMessageSchema, serverMessageSchema } from '../src/messages.ts';
 
 describe('hello message', () => {
   it('accepts a well-formed hello', () => {

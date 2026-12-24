@@ -10,6 +10,8 @@ reader may do now.
 
 ## Main files
 
+- [Socket messages](messages.ts) include [greetings and event checks](../../connection/checks/README.md)
+  as well as subscriptions and live updates.
 - [Conversation checks](../../conversations/main/README.md) check the participants and
   mode in each conversation returned by [chat](chat.ts).
 - [Child requests](child-requests.ts) check the audience, payer, allowance and

@@ -73,7 +73,7 @@ before [Web compares the input fields](../../../apps/web/state/tools/comparison/
 A field can contain a rule or a simple yes or no. A missing field means something
 different from a rule that refuses every value.
 
-The [socket check](src/messages.ts) keeps the original event for
+The [socket check](../connection/checks/README.md) keeps the original event for
 [Events](../../events/main/README.md) to validate. Chat and model lists can also
 carry [extra JSON fields](../json/README.md) from a newer server.
 
@@ -115,9 +115,9 @@ Run `nice -n 10 npx vitest run libs/protocol/main/test/messages.test.ts` for the
 [socket tests](test/messages.test.ts). The first greeting needs some text.
 
 ```ts
-import { helloMessageSchema } from '@opencrane/protocol';
+import { clientMessageSchema } from '@opencrane/protocol';
 
-const message = helloMessageSchema.parse({ type: 'hello', text: 'Hello' });
+const message = clientMessageSchema.parse({ type: 'hello', text: 'Hello' });
 ```
 
 ## Where to read more

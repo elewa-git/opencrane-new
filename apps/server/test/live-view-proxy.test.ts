@@ -14,7 +14,7 @@ import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { history } from '@opencrane/event-store';
 import { freePort } from '@opencrane/event-store/testing';
-import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol';
+import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connection-checks';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 
 import { attachWebSocketServer } from '../src/websocket.ts';
