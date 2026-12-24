@@ -133,3 +133,18 @@ function verifyInlineCommands()
 }
 
 test('resolve inline commands and workspace scripts against their own manifests', verifyInlineCommands);
+
+function fixtureWorkspaces()
+{
+  const manifest = '{"name":"@opencrane/tool-fixture"}';
+  const tree = new Map([
+    ['tests/fixtures/tool/package.json', manifest],
+    ['tests/fixtures/tool/test/example/package.json', '{}'],
+    ['libs/tools/main/test/fixtures/tool/package.json', '{}'],
+  ]);
+  const findings = inspectGuides(tree);
+  assert.ok(findings.some(issue => issue.rule === 'diagram'));
+  assert.ok(findings.every(issue => issue.path === 'tests/fixtures/tool/README.md'));
+}
+
+test('check shared fixture packages while ignoring nested test data', fixtureWorkspaces);

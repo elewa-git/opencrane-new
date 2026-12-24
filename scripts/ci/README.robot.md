@@ -369,12 +369,12 @@ deciding whether to extract another workspace.
 
 ## Guide evidence
 
-`npm run lint:guides` checks package READMEs under apps and libs in addition
-to the folder rules. Each needs a technical guide with topics, links to its
+`npm run lint:guides` checks every app, library and shared fixture package
+in addition to the folder rules. It permits no historical exceptions. Each needs a technical guide with topics, links to its
 neighbours and a command in the run section. Libraries need an example and
 links in both directions between the package and its domain. Include one
 flowchart with up to eight named boxes. Label solid runtime arrows.
-`npm run audit:guides` shows every missing item, including earlier omissions.
+`npm run audit:guides` runs the same complete check during the full inventory.
 Inspect the linked code, the retry and failure descriptions and the meaning of
 the arrows during review. A code block alone cannot prove the example works.
 

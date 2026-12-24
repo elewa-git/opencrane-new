@@ -1,20 +1,21 @@
-/** @file Check package navigation, runnable examples and diagrams against the previous guides. */
+/** @file Check package navigation, runnable examples and diagrams in every workspace. */
 import { dirname, join } from 'node:path/posix';
 import { pathToFileURL } from 'node:url';
 
 import ts from 'typescript';
 
 import { readSections } from '../check-folder-readmes.mjs';
-import { qualityBase } from './baseline.mjs';
-import { priorTree, regressions, workingTree } from './quality-files.mjs';
+import { workingTree } from './quality-files.mjs';
 
-const roots = ['apps', 'libs', 'package.json'];
+const roots = ['apps', 'libs', 'tests/fixtures', 'package.json'];
 const diagramLimit = 8;
 const guidePath = /\/(?:package\.json|README(?:\.robot)?\.md)$/u;
 
 /** Leave example packages and their sample data to the enclosing test folder. */
 function select(path)
 {
+  if (/^tests\/fixtures\/[^/]+\/(?:package\.json|README(?:\.robot)?\.md)$/u.test(path))
+    return true;
   if (path === 'package.json')
     return true;
   return guidePath.test(path) && !/\/(?:src|tests?|fixtures|node_modules)\//u.test(path);
@@ -284,17 +285,14 @@ export function inspectGuides(tree)
   return findings;
 }
 
-/** Report inherited findings separately from new omissions that block a change. */
+/** Fail on every missing guide requirement, including those in unchanged workspaces. */
 function main()
 {
   const current = inspectGuides(workingTree(select, roots));
-  const strict = process.argv.includes('--strict');
-  const before = strict ? [] : inspectGuides(priorTree(qualityBase(), select, roots));
-  const added = regressions(before, current);
   console.log('Outstanding package guide findings', current.length);
-  for (const issue of added)
+  for (const issue of current)
     console.error(issue.path, issue.rule);
-  if (added.length)
+  if (current.length)
     process.exitCode = 1;
 }
 

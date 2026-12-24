@@ -18,7 +18,7 @@
     "audit:jsdoc": "node scripts/check-jsdoc.mjs --modules-all",
     "audit:implementations": "node scripts/check-jsdoc.mjs --all",
     "lint:guides": "node scripts/ci/guides.mjs",
-    "audit:guides": "node scripts/ci/guides.mjs --strict",
+    "audit:guides": "node scripts/ci/guides.mjs",
     "lint:architecture": "node scripts/ci/architecture.mjs",
     "audit:architecture": "node scripts/ci/architecture.mjs --strict",
     "lint": "node scripts/ci/quality.mjs lint",
