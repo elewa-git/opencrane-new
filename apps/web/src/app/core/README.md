@@ -1,6 +1,7 @@
 # Browser helpers
 
-Pages use these helpers to show the organisation name and move between screens.
+Pages use these helpers to show the organisation name, offer settings links
+and move between screens.
 
 ## What it is responsible for
 
@@ -11,6 +12,8 @@ browser operations out of the decisions about people and conversations.
 
 - [Copy text](clipboard.ts) passes a button request to the browser. The caller handles
   permission failure and decides whether to offer keyboard selection.
+- [Organisation menu](organisation-menu.ts) recognises the roles that see setup links.
+  Server checks permission again when someone follows a link.
 - [Organisation name](organisation-name.ts) reads the public name supplied by the installation.
 - [Navigation](navigate.ts) supplies browser navigation and links that change the chat address
   without reloading.

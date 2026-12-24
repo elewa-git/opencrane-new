@@ -1,6 +1,7 @@
 /** @file Match browser addresses and access decisions to organisation menu entries. */
 
-import { memberHeaderSchema, type OverviewReply } from '@opencrane/protocol';
+import type { OverviewReply } from '@opencrane/protocol';
+import { isOwnerOrAdmin } from '../../../src/app/core/organisation-menu';
 import { OrganisationPage } from './organisation-pages.types';
 
 /** Use the same address in the menu and in links from invitation tasks. */
@@ -50,13 +51,6 @@ function _mayOpen(
   if (entry.field === ReadFlag.Own)
     return permissions[entry.name]?.readOwn === true;
   return permissions[entry.name]?.read === true;
-}
-
-/** Offer organisation navigation only to an owner or administrator. */
-export function isOwnerOrAdmin(role: NonNullable<OverviewReply['viewer']>['role']): boolean
-{
-  const roles = memberHeaderSchema.shape.role.enum;
-  return role === roles.owner || role === roles.admin;
 }
 
 /** Show authorised pages in menu order, keeping the overview for administrators. */
