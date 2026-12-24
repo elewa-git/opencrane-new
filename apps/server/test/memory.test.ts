@@ -1438,11 +1438,11 @@ it('excludes expired, destroyed and quarantined content', async function exclude
 
 it('refuses a rebuild that starts during the content query', async function rebuilding() {
   const original = memory.db.query.bind(memory.db);
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
+  async function query<Parameter>(sql: string, values?: Parameter[]) {
     if (sql.includes('FROM memory_facts') && sql.includes('ORDER BY pinned')) {
       await runner.rebuild(projection);
     }
-    return original<Row>(sql, values);
+    return original(sql, values);
   }
   const spy = vi.spyOn(memory.db, 'query').mockImplementation(query);
   try {
@@ -1454,8 +1454,8 @@ it('refuses a rebuild that starts during the content query', async function rebu
 
 it('refuses a rebuild after the content query', async function rebuiltAfterQuery() {
   const original = memory.db.query.bind(memory.db);
-  async function query<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
-    const result = await original<Row>(sql, values);
+  async function query<Parameter>(sql: string, values?: Parameter[]) {
+    const result = await original(sql, values);
     if (sql.includes('FROM memory_facts') && sql.includes('ORDER BY pinned')) await runner.rebuild(projection);
     return result;
   }
@@ -2426,9 +2426,9 @@ it('accepts accessible personal chat messages and refuses missing or private mes
     }
     const lockSpy = vi.spyOn(memory.db, 'lock').mockImplementation(trackedLock);
     const query = memory.db.query.bind(memory.db);
-    async function outsideLock<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
+    async function outsideLock<Parameter>(sql: string, values?: Parameter[]) {
       if (sql.includes('conversation_feed')) expect(locked).toBe(false);
-      return query<Row>(sql, values);
+      return query(sql, values);
     }
     const querySpy = vi.spyOn(memory.db, 'query').mockImplementation(outsideLock);
     try {
@@ -3817,8 +3817,8 @@ async function pagedMaintenanceHistory() {
   const maintenanceQueries: string[] = [];
   const missingDeadlines: string[] = [];
   const originalQuery = memory.db.query.bind(memory.db);
-  async function recordMaintenanceSql<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[], options?: { deadline: number }) {
+  async function recordMaintenanceSql<Parameter>(
+    sql: string, values?: Parameter[], options?: { deadline: number }) {
     maintenanceQueries.push(sql);
     if (options?.deadline === undefined) {
       missingDeadlines.push(sql);
@@ -3826,7 +3826,7 @@ async function pagedMaintenanceHistory() {
     if (sql.includes('memory_maintenance_runs')) {
       maintenanceSql.push(sql);
     }
-    return originalQuery<Row>(sql, values, options);
+    return originalQuery(sql, values, options);
   }
   const querySpy = vi.spyOn(memory.db, 'query').mockImplementation(recordMaintenanceSql);
   const first = await get(maintenancePath, 'pager');
@@ -3889,12 +3889,12 @@ async function pagedMaintenanceHistory() {
   expect(detail.body).not.toContain('inputRefs');
   expect(detail.body).not.toContain('private-source');
   const query = memory.db.query.bind(memory.db);
-  async function blockedDetail<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[], options?: { deadline: number }) {
+  async function blockedDetail<Parameter>(
+    sql: string, values?: Parameter[], options?: { deadline: number }) {
     if (sql.includes('AND position=$5')) {
-      return query<Row>('SELECT pg_sleep(5)', [], options);
+      return query('SELECT pg_sleep(5)', [], options);
     }
-    return query<Row>(sql, values, options);
+    return query(sql, values, options);
   }
   const blockedDetailQuery = vi.spyOn(memory.db, 'query').mockImplementation(blockedDetail);
   try {
@@ -4017,11 +4017,11 @@ async function maintenanceReadAccess()
   const afterReplay = await get(personal, readerId);
   assert.strictEqual(afterReplay.statusCode, 200);
   const query = memory.db.query.bind(memory.db);
-  async function timeout<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
+  async function timeout<Parameter>(sql: string, values?: Parameter[]) {
     if (sql.includes('SELECT run.event_id')) {
       throw new Error('Private database timeout');
     }
-    return query<Row>(sql, values);
+    return query(sql, values);
   }
   const outage = vi.spyOn(memory.db, 'query').mockImplementation(timeout);
   try {
@@ -4031,12 +4031,12 @@ async function maintenanceReadAccess()
   } finally {
     outage.mockRestore();
   }
-  async function blockedRead<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[], options?: { deadline: number }) {
+  async function blockedRead<Parameter>(
+    sql: string, values?: Parameter[], options?: { deadline: number }) {
     if (sql.includes('memory_maintenance_runs')) {
-      return query<Row>('SELECT pg_sleep(5)', [], options);
+      return query('SELECT pg_sleep(5)', [], options);
     }
-    return query<Row>(sql, values, options);
+    return query(sql, values, options);
   }
   const blocked = vi.spyOn(memory.db, 'query').mockImplementation(blockedRead);
   try {
