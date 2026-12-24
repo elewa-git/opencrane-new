@@ -2121,7 +2121,7 @@ widths under `docs/process/evidence/chat-tail-window/` using browser fixtures.
 | Folder | What it contains |
 | --- | --- |
 | [src](src/) | Browser startup in `main.ts`, `csp.ts` and `startup.ts`, the page in `index.html` and shared styles in `styles.css`. |
-| [test](test/) | `chat-browser.test.ts`, `chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
+| [test](test/) | `chat-browser.test.ts`, `test/conversations/chat-state.test.ts` and `theme.test.ts`; example pages in `live-view-main.ts` and `overlays-main.ts`; and the `chat-state.ts` transcript helper used by server recovery tests. |
 | [state/identity](state/identity/README.md) | Sign-in, returning tabs and the first owner's claim. |
 | [state/record](state/record/README.md) | History filters, selected evidence and refusal handling. |
 | [state/organisation](state/organisation/README.md) | Organisation tasks, permitted links and the phone menu. |
