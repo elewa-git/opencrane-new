@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import type { memberJoinedDataSchema } from '@opencrane/events';
+import type { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { appendEvent } from '@opencrane/event-store/testing';
 import type { memberAuthorisation } from '@opencrane/authz';

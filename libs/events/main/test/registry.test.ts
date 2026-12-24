@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import {
   effectObservedDataSchema,
-  memberJoinedDataSchema,
   messagePostedDataSchema,
 } from '../src/index.ts';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { eventRegistry } from '../src/registry.ts';
 import { getEventDefinition, listEventTypes } from '../src/event-lookup.ts';
 

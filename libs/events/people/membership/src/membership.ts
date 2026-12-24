@@ -24,6 +24,23 @@ export const memberInvitedDataSchema = z
   })
   .strict();
 
+/** Check who accepted an invitation and retain records that predate identity binding. */
+export const memberJoinedDataSchema = z
+  .object({
+    memberId: z.string().min(1),
+    email: z.email(),
+    displayName: z.string().min(1),
+    role: z.enum(['owner', 'admin', 'member']),
+    // Optional for older events. The server acceptance command always sets it.
+    invitationId: z.string().min(1).optional(),
+    personalAssistant: z.enum(['provision', 'none']).optional(),
+    identity: z.object({ issuer: z.url(), sub: z.string().min(1) }).strict().optional(),
+  })
+  .strict();
+
+/** Describe the fields available after a saved acceptance passes validation. */
+export type MemberJoinedData = z.infer<typeof memberJoinedDataSchema>;
+
 /** Record the old role as well as the change authorised by an administrator. */
 export const memberRoleChangedDataSchema = z
   .object({ memberId: id, previousRole: roleSchema, newRole: roleSchema, changedBy: id })

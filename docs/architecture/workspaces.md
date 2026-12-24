@@ -34,7 +34,7 @@ for the rules that apply when adding a dependency.
 | [`apps/web`](../../apps/web/README.md) | `web` | `protocol`, `protocol-computers-inventory`, `protocol-computers-viewing`, `protocol-identity-sessions`, `protocol-memory-reads`, `protocol-memory-receipts`, `protocol-people-groups`, `protocol-people-inventory`, `protocol-people-ownership`, `protocol-record-history`, `protocol-record-ids`, `protocol-tools-definitions`, `protocol-tools-installation` |
 | [`libs/admin/permissions`](../../libs/admin/permissions/README.md) | `admin-permissions` | `admin-requests`, `auth`, `authz`, `computers-destinations`, `event-store`, `events`, `models`, `people`, `projections`, `protocol`, `tools-catalogue` |
 | [`libs/admin/requests`](../../libs/admin/requests/README.md) | `admin-requests` | `auth`, `models`, `people` |
-| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
+| [`libs/agents/personal/onboarding`](../../libs/agents/personal/onboarding/README.md) | `agents-personal-onboarding` | `authz`, `conversations`, `event-store`, `events`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol-agents-onboarding` |
 | [`libs/agents/shared`](../../libs/agents/shared/README.md) | `agents-shared` | `authz`, `conversations`, `event-store`, `events`, `models`, `people`, `projections` |
 | [`libs/auth/main`](../../libs/auth/main/README.md) | `auth` | `event-store`, `events` |
 | [`libs/authz/main`](../../libs/authz/main/README.md) | `authz` | `event-store`, `events`, `handlers`, `observability`, `projections`, `protocol` |
@@ -83,7 +83,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/tools/call-status`](../../libs/protocol/tools/call-status/README.md) | `protocol-tools-call-status` | `events` |
 | [`libs/protocol/tools/definitions`](../../libs/protocol/tools/definitions/README.md) | `protocol-tools-definitions` | None |
 | [`libs/protocol/tools/installation`](../../libs/protocol/tools/installation/README.md) | `protocol-tools-installation` | None |
-| [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `handlers`, `people`, `projections`, `protocol` |
+| [`libs/secrets/main`](../../libs/secrets/main/README.md) | `secrets` | `event-store`, `events`, `events-people-membership`, `handlers`, `people`, `projections`, `protocol` |
 | [`libs/tools/accounts`](../../libs/tools/accounts/README.md) | `tools-accounts` | `auth`, `authz`, `conversations`, `event-store`, `events`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `secrets`, `tools-catalogue` |
 | [`libs/tools/approvals`](../../libs/tools/approvals/README.md) | `tools-approvals` | `event-store`, `events`, `models`, `projections`, `protocol-tools-call-status` |
 | [`libs/tools/catalogue`](../../libs/tools/catalogue/README.md) | `tools-catalogue` | `auth`, `authz`, `conversations`, `event-store`, `events`, `events-tools-catalogue`, `events-tools-credentials`, `handlers`, `isolation`, `models`, `observability`, `people`, `projections`, `protocol`, `protocol-people-inventory` |

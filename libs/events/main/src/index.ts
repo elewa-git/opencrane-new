@@ -2,10 +2,8 @@ export { personalToolRequestSchema } from './decision-events.ts';
 
 export {
   effectObservedDataSchema,
-  memberJoinedDataSchema,
   messagePostedDataSchema,
   type EffectObservedData,
-  type MemberJoinedData,
   type MessagePostedData,
 } from './examples.ts';
 

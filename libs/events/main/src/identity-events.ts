@@ -3,7 +3,7 @@ import { recordIdSchema } from './ids.ts';
 import { z } from 'zod';
 import type { EventEnvelope } from './envelope.ts';
 import { event } from './definition.ts';
-import { memberJoinedDataSchema } from './examples.ts';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import * as data from '@opencrane/events-people-membership';
 
 export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({

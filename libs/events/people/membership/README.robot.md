@@ -11,6 +11,8 @@ event type and validator. These checks grant no permission and append no event.
 `member.invited` carries the invitation ID, member ID, email, role and inviter.
 Older invitations may omit the external identity and expiry time.
 [People](../../../people/main/src/membership/invitations/join.ts) checks both before acceptance.
+`member.joined` stores the display name and role. Records saved before the current
+acceptance flow may omit the invitation ID and the identity.
 `member.role_changed` stores the previous role, the new role and the member who changed it.
 `member.removed` accepts an optional reason code and an optional review revision
 of 64 lower-case hexadecimal characters.

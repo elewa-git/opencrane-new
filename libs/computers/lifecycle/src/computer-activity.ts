@@ -2,11 +2,10 @@ import {
   agentTurnCompletedDataSchema,
   agentTurnFailedDataSchema,
   conversationCreatedDataSchema,
-  memberJoinedDataSchema,
   messagePostedDataSchema,
   siloOwnerBootstrappedDataSchema,
 } from '@opencrane/events';
-import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
+import { memberRemovedDataSchema, memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 

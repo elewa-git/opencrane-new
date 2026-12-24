@@ -1,4 +1,4 @@
-import { memberJoinedDataSchema } from '@opencrane/events';
+import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events/ids';
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
