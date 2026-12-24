@@ -1,3 +1,5 @@
+/** @file Explain who may use a model and which tasks or assistants depend on it. */
+
 import type { ModelAccessResponse } from '@opencrane/protocol';
 import { GrantState, type TaskRouting } from '../requests/provider.types';
 

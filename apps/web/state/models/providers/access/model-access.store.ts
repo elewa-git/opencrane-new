@@ -1,3 +1,5 @@
+/** @file Load model access and check grant changes against the list the admin reviewed. */
+
 import { bothProjectionsCurrent } from '../../../projections';
 import { effect, signal, untracked, type Signal } from '@angular/core';
 import type { z } from 'zod';
@@ -53,17 +55,29 @@ export class ModelAccessStore
   private readonly editValue = signal<Edit | undefined>(undefined);
   private readonly openerValue = signal<HTMLElement | undefined>(undefined);
 
+  /** Show the reference for the most recent request. */
   readonly reference = this.referenceValue.asReadonly();
+  /** Indicate whether the access editor is open. */
   readonly opened = this.openedValue.asReadonly();
+  /** Identify the model whose permissions the admin is editing. */
   readonly model = this.modelValue.asReadonly();
+  /** Show the last checked list of grants for this model. */
   readonly list = this.listValue.asReadonly();
+  /** List the recipients returned by the current search. */
   readonly candidates = this.candidatesValue.asReadonly();
+  /** Choose which type of recipient the next lookup should return. */
   readonly kind = this.kindValue.asReadonly();
+  /** Indicate whether the current change can be sent or checked. */
   readonly phase = this.phaseValue.asReadonly();
+  /** Explain why an access change needs another step. */
   readonly detail = this.detailValue.asReadonly();
+  /** Keep the editor locked while a grant request is in progress. */
   readonly busy = this.busyValue.asReadonly();
+  /** Prevent overlapping requests for more recipients. */
   readonly picking = this.pickingValue.asReadonly();
+  /** Show the proposed change before the admin confirms it. */
   readonly edit = this.editValue.asReadonly();
+  /** Remember the control to focus when the drawer closes. */
   readonly opener = this.openerValue.asReadonly();
 
   private readonly pending = new Map<string, Pending>();

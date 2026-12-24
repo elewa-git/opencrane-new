@@ -1,3 +1,5 @@
+/** @file Collect the separate checks used to explain model access and usage in the table. */
+
 import type { z } from 'zod';
 import {
   modelBindingSchema as bindingSchema,
@@ -13,8 +15,11 @@ export type Binding = z.infer<typeof bindingSchema>;
 export type Assistant = z.infer<typeof assistantsSchema>['rows'][number];
 /** Keep incomplete checks distinct from a verified empty list. */
 export type Details = {
+  /** Look up each model’s grants without assuming an unread list is empty. */
   access: Map<string, ModelAccessResponse>;
+  /** Show selected chat defaults once their bindings are available. */
   bindings?: Binding[] | undefined;
+  /** Identify assistants by name when their details are available. */
   assistants?: Assistant[] | undefined;
 };
 

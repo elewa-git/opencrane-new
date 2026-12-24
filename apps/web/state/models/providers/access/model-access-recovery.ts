@@ -1,3 +1,5 @@
+/** @file Keep enough information in this browser tab to check an unfinished model grant. */
+
 import { recoverySchema, type Pending, type Recovery } from './model-access.types';
 
 const storagePrefix = 'model-access:';

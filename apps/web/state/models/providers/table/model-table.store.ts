@@ -1,3 +1,5 @@
+/** @file Read model grants and usage together and refresh the edited row when the drawer closes. */
+
 import { effect, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 

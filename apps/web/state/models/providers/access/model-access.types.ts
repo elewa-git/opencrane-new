@@ -1,3 +1,5 @@
+/** @file Describe how a model grant moves from recipient selection to confirmation. */
+
 import {
   modelAccessCommandSchema, modelAccessReceiptSchema, modelAccessResponseSchema,
   type modelAccessWriteReplySchema,
@@ -5,7 +7,12 @@ import {
 import { z } from 'zod';
 
 /** A failed read or malformed reply still needs its original status code for recovery. */
-export type AccessReply<T> = { code: number; data: T | undefined };
+export type AccessReply<T> = {
+  /** Preserve the HTTP status even if the body could not be read. */
+  code: number;
+  /** Supply a reply only when it passed the requested check. */
+  data: T | undefined;
+};
 
 /** Accept a complete grant receipt or just the status and optional reason. */
 export type AccessWriteReply = z.infer<typeof modelAccessWriteReplySchema>;
@@ -16,15 +23,33 @@ export type Command = z.infer<typeof modelAccessCommandSchema>;
 export type Kind = Command['granteeKind'];
 /** Select one recipient before assigning a command reference. */
 export type Edit = {
+  /** Specify whether to grant or remove access. */
   action: Command['action'];
+  /** Identify a person, group or assistant as the recipient. */
   granteeKind: Kind;
+  /** Select one recipient within that category. */
   granteeId: Command['granteeId'];
 };
 /** Show names in the current editor without saving them to session storage. */
-export type Grantee = Edit & { displayName: string; memberCount?: number | undefined };
+export type Grantee = Edit & {
+  /** Show the name the admin reviewed without saving it in the browser. */
+  displayName: string;
+  /** Show how many people a group change may affect when the count is available. */
+  memberCount?: number | undefined;
+};
 /** Report a single change to the setup summary for this model. */
-export type AccessOutcome = { modelId: string; commandId: string; operation: Edit['action'];
-  grantee: Grantee; phase: AccessPhase };
+export type AccessOutcome = {
+  /** Match the change to its model in the setup summary. */
+  modelId: string;
+  /** Identify the command to check again if confirmation takes time. */
+  commandId: string;
+  /** Distinguish an access grant from a removal. */
+  operation: Edit['action'];
+  /** Describe the recipient whose permissions are changing. */
+  grantee: Grantee;
+  /** Report whether this change still needs confirmation. */
+  phase: AccessPhase;
+};
 
 /** Recognise only the two responses that can safely end or repeat a submission. */
 export const GrantRefusal = {
@@ -83,6 +108,8 @@ export const recoverySchema = z.object({
 export type Recovery = z.infer<typeof recoverySchema>;
 /** Keep the body for this visit only when the original submission is available. */
 export type Pending = Recovery & {
+  /** Keep the original command when the admin can safely try it again. */
   body?: Command;
+  /** Pick the next check from the result of the previous attempt. */
   phase: typeof AccessPhase.Applying | typeof AccessPhase.Uncertain | typeof AccessPhase.Unavailable;
 };
