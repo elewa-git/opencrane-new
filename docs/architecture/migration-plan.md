@@ -361,6 +361,24 @@ either package would close that cycle.
    fact cannot reach a turn and that rebuilding a projection still gives the
    same answer. Keep the existing history limits and deadlines.
 
+### Checking the signed request for a Memory tool
+
+Models checks whether an agent may use a tool. Server receives the signed
+request at the [Memory endpoint](../../apps/server/src/memory/mcp.ts).
+Both sides need the same description of the request and turn. The Computer
+also checks the turn identity before adding an initial block to its input.
+
+1. Limit the verifier's request type to the body digest, operation, scope,
+   method and the two ids it compares. Keep the parser in Models for now.
+   Derive the tool names from the [Memory catalogue](../../libs/events/main/src/memory-recall.ts).
+2. Move the complete verifier and its declarations to shared Memory. Keep
+   its key selection, issuer, audience, lifetime and request checks intact.
+   Use the existing clock tests against the new entry point. Models still
+   checks current rights. Server still decides when to consume a request.
+3. Use the same eight fields for the identity in Models, Recall and Computer.
+   Compare the emitted JavaScript before and after replacing duplicate types.
+   Test refusal for a different thread, scope, generation or request body.
+
 ### Checking access before and after delivery
 
 The inventory placed `initial-access.ts` in Changes. Its only caller is
