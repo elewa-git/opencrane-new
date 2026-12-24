@@ -10,20 +10,10 @@ import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
 import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
-import { auditTrail } from '@opencrane/projections/audit';
-import { computers } from '@opencrane/projections/computers';
-import { conversations } from '@opencrane/projections/conversations';
-import { delegations } from '@opencrane/projections/delegations';
-import { files } from '@opencrane/projections/files';
 import { conversationKeys } from '@opencrane/projections/keys';
-import { mcpCatalogue } from '@opencrane/projections/mcp-catalogue';
-import { members } from '@opencrane/projections/members';
-import { memoryProjection } from '@opencrane/projections/memory';
 import { memoryProjectionDatabaseUrl } from '@opencrane/projections/memory-database';
 import { memoryKeys } from '@opencrane/projections/memory-keys';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { routines } from '@opencrane/projections/routines';
-import type { Projection } from '@opencrane/projections/runner';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
 import { dispatch } from '@opencrane/handlers/dispatcher';
 import { memberAuthorisation } from '@opencrane/authz';
@@ -49,6 +39,7 @@ import { trustedHostedImageInputs } from './hosted-image-inputs.ts';
 import { runAndWriteHostedImageCheck } from '../../../infra/clamav/image-worker.mjs';
 import { runRoutineScheduler } from './routine-production.ts';
 import { workerMode, WorkerMode } from './worker/modes.ts';
+import { workerProjection } from './projector/selection.ts';
 import type { ProjectionSelection } from './projector/selection.types.ts';
 import type { ProjectionStartup } from './projector/startup.types.ts';
 import { runProjectionWorker } from './projector/startup.ts';
@@ -64,33 +55,6 @@ function required(name: string): string {
 }
 const mode = workerMode(process.argv[2]);
 const logger = createLogger(`worker-${mode}`);
-/** Find the requested table, leaving Memory unavailable when the key directory is missing. */
-function workerProjection(selection: ProjectionSelection): Projection | undefined
-{
-  const { mode, budgets, logger } = selection;
-  if (mode === WorkerMode.Memory) {
-    const directory = selection.memoryDirectory;
-    if (!directory) {
-      logger.warn('Memory reads unavailable: MEMORY_KEY_DIRECTORY is not configured');
-      return undefined;
-    }
-    const keys = memoryKeys(directory);
-    const custody = { decrypt: keys.decrypt };
-    return memoryProjection(custody);
-  }
-  const projections: Record<string, Projection> = {
-    [WorkerMode.Files]: files,
-    [WorkerMode.Audit]: auditTrail,
-    [WorkerMode.Conversations]: conversations,
-    [WorkerMode.Members]: members,
-    [WorkerMode.Budgets]: budgets,
-    [WorkerMode.Delegations]: delegations,
-    [WorkerMode.Routines]: routines,
-    [WorkerMode.Computers]: computers,
-    [WorkerMode.Catalogue]: mcpCatalogue,
-  };
-  return projections[mode];
-}
 const stop = new AbortController();
 const readinessFile = process.env['DEV_DISPATCHER_READY_FILE'];
 const recoveryFile = process.env['DEV_JETSTREAM_RECOVERY_FILE'];
