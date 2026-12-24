@@ -295,6 +295,7 @@ export class EventStore {
     return unavailableAppend(cause, publication.possible);
   }
 
+  /** Check for a saved command and renew write authority immediately before publication. */
   private async attempt(
     event: EventEnvelope,
     expectedSequence: number,
@@ -347,6 +348,7 @@ export class EventStore {
       expectedGlobalSequence, historyChecked, publication);
   }
 
+  /** Publish with the expected sequence and reconcile a duplicate before claiming success. */
   private async publishConditional(
     event: EventEnvelope,
     expectedSequence: number,
