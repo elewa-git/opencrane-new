@@ -2,7 +2,8 @@ import { readConversationProse } from '@opencrane/events-conversations-prose';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { recordReport, recordReports, reportPosition } from '../src/chat/reports.ts';
@@ -27,31 +28,48 @@ async function reservesProviderConversationPrefix() {
 it('reserves the provider conversation prefix for verification accounting',
   reservesProviderConversationPrefix);
 
-it('creates and posts with event-id retries, rejects changed retries, and stores readable conversation prose', async () => {
+async function rejectConflictingPostRetries()
+{
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/chat-keys-`);
   try {
     const conversationId = randomUUID();
     const context = { silo: 'test', memberId: 'alice' };
 
     const created = { id: randomUUID(), conversationId, assistantId: 'assistant' };
-    expect((await chatCommand(nats.store, context, created)).status).toBe('appended');
-    expect((await chatCommand(nats.store, context, created)).status).toBe('appended');
+    assert.strictEqual((await chatCommand(nats.store, context, created)).status, 'appended');
+    assert.strictEqual((await chatCommand(nats.store, context, created)).status, 'appended');
     const raw = await nats.connection.request('$JS.API.STREAM.MSG.GET.EVENTS', JSON.stringify({ seq: 1 }));
     const stored = raw.json<{ message: { data: string } }>();
-    expect(JSON.parse(Buffer.from(stored.message.data, 'base64').toString()) as unknown).toMatchObject({ data: { mode: 'agent_session' } });
+    const encoded = Buffer.from(stored.message.data, 'base64');
+    const savedData = z.object({ data: z.object({ mode: z.string() }) });
+    const decoded = savedData.parse(JSON.parse(encoded.toString()));
+    const savedEnvelopeCheck = expect(decoded);
+    savedEnvelopeCheck.toMatchObject({ data: { mode: 'agent_session' } });
     const posted = { id: randomUUID(), conversationId, text: 'Hello computer' };
-    expect((await chatCommand(nats.store, context, posted)).status).toBe('appended');
-    expect((await chatCommand(nats.store, context, posted)).status).toBe('appended');
-    await expect(chatCommand(nats.store, context, { ...posted, text: 'different' })).rejects.toThrow('Id reused');
+    assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
+    assert.strictEqual((await chatCommand(nats.store, context, posted)).status, 'appended');
+    const changedMessageCheck = expect(chatCommand(nats.store, context, { ...posted, text: 'different' }));
+    await changedMessageCheck.rejects.toThrow('Id reused');
     const events = await chatHistory(nats.store, context.silo, conversationId);
-    expect(events.map(r => r.event.type)).toEqual(['conversation.created', 'message.posted']);
-    expect(events[1]!.event.data).toMatchObject({ utterance: 'Hello computer' });
-    expect(events[1]!.event.data).not.toHaveProperty('ciphertext');
-    expect(readConversationProse(events[1]!.event.data)).toBe('Hello computer');
+    function savedType(row: (typeof events)[number])
+    {
+      return row.event.type;
+    }
+    const createdRecordsCheck = expect(events.map(savedType));
+    createdRecordsCheck.toEqual(['conversation.created', 'message.posted']);
+    const savedMessageCheck = expect(events[1]!.event.data);
+    savedMessageCheck.toMatchObject({ utterance: 'Hello computer' });
+    const readableMessageCheck = expect(events[1]!.event.data);
+    readableMessageCheck.not.toHaveProperty('ciphertext');
+    assert.strictEqual(readConversationProse(events[1]!.event.data), 'Hello computer');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
-});
+}
 
-it('rebuilds conversation messages and report positions from NATS in real PostgreSQL', async () => {
+it('creates and posts with event-id retries, rejects changed retries, and stores readable conversation prose',
+  rejectConflictingPostRetries);
+
+async function rebuildChatFromEvents()
+{
   const { databases } = await import('@opencrane/authz/testing');
   const { pgDb, ProjectionRunner, conversations, readConversation } = await import('@opencrane/projections');
   const { createLogger } = await import('@opencrane/observability');
@@ -65,7 +83,8 @@ it('rebuilds conversation messages and report positions from NATS in real Postgr
     const posted = (await chatHistory(nats.store, 'test', conversationId))[1]!.event;
     const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
     const report = { sequence: 1, conversationId, turnId: posted.id, assistantId: 'assistant', type: 'agent.turn_started' };
-    await expect(recordReport(nats.store, context, { ...report, sequence: 2 })).rejects.toThrow('sequence gap');
+    const conflictingReportCheck = expect(recordReport(nats.store, context, { ...report, sequence: 2 }));
+    await conflictingReportCheck.rejects.toThrow('sequence gap');
     await recordReport(nats.store, context, report);
     await recordReport(nats.store, context, report); // Lost acknowledgement, repeated on a new server connection.
     await recordReport(nats.store, context, { ...report, sequence: 2, type: 'agent.message_delta', messageId: 'reply', text: 'Hello back' });
@@ -73,13 +92,23 @@ it('rebuilds conversation messages and report positions from NATS in real Postgr
     await recordReport(nats.store, context, { ...report, sequence: 4, type: 'agent.turn_completed' });
     await runner.run(conversations);
     const before = await readConversation(db, 'test', conversationId);
-    expect(before.rows[0]?.data).toMatchObject({ mode: 'agent_session' });
-    expect(before.rows.map(r => r.type)).toEqual(['conversation.created', 'message.posted', 'agent.turn_started', 'agent.message_delta', 'agent.message_completed', 'agent.turn_completed']);
-    expect(readConversationProse(before.rows[1]!.data)).toBe('Hello computer');
+    const createdSessionCheck = expect(before.rows[0]?.data);
+    createdSessionCheck.toMatchObject({ mode: 'agent_session' });
+    function replayedType(row: (typeof before.rows)[number])
+    {
+      return row.type;
+    }
+    const replayedEventsCheck = expect(before.rows.map(replayedType));
+    replayedEventsCheck.toEqual(['conversation.created', 'message.posted', 'agent.turn_started', 'agent.message_delta', 'agent.message_completed', 'agent.turn_completed']);
+    assert.strictEqual(readConversationProse(before.rows[1]!.data), 'Hello computer');
     await runner.rebuild(conversations);
-    expect((await readConversation(db, 'test', conversationId)).rows).toEqual(before.rows);
+    const restoredConversationCheck = expect((await readConversation(db, 'test', conversationId)).rows);
+    restoredConversationCheck.toEqual(before.rows);
   } finally { await nats.close(); await dbs.close(); await rm(directory, { recursive: true, force: true }); }
-}, 30_000);
+}
+
+it('rebuilds conversation messages and report positions from NATS in real PostgreSQL',
+  rebuildChatFromEvents, 30_000);
 
 it('projects conversation access for participants only, including owners/admins, and revokes removed members', async () => {
   const { openfga } = await import('@opencrane/authz/testing');
@@ -101,7 +130,8 @@ it('projects conversation access for participants only, including owners/admins,
   } finally { await fga.close(); }
 }, 120_000);
 
-it('rejects a concurrent conflicting report and only acknowledges the committed payload in real NATS', async () => {
+async function acknowledgeCommittedReport()
+{
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/report-race-`);
   try {
 
@@ -110,20 +140,41 @@ it('rejects a concurrent conflicting report and only acknowledges the committed 
     const context = { silo: 'test', computerId: 'computer', assistantId: 'assistant' };
     const report = { sequence: 1, conversationId: 'race', turnId: 'message', assistantId: 'assistant', type: 'agent.message_completed', messageId: 'reply' };
     // Hold both writers at the append boundary, after both have read the same history.
-    let release!: () => void, arrived = 0;
-    const gate = new Promise<void>(resolve => { release = resolve; });
-    const append = nats.store.append.bind(nats.store), store = nats.store;
-    vi.spyOn(store, 'append').mockImplementation(async (...args) => {
-      if (++arrived === 2) release(); await gate; return append(...args);
-    });
-    const results = await Promise.allSettled(['first', 'second'].map(text => recordReport(store, context, { ...report, text })));
-    expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-    const winner = results.findIndex(r => r.status === 'fulfilled');
+    let arrived = 0;
+    const gate = Promise.withResolvers<void>();
+    const store = nats.store;
+    const append = store.append.bind(store);
+    async function appendTogether(...args: Parameters<typeof append>)
+    {
+      arrived++;
+      if (arrived === 2)
+        gate.resolve();
+      await gate.promise;
+      return append(...args);
+    }
+    const appendSpy = vi.spyOn(store, 'append');
+    appendSpy.mockImplementation(appendTogether);
+    function writeReply(text: string)
+    {
+      return recordReport(store, context, { ...report, text });
+    }
+    const replies = ['first', 'second'].map(writeReply);
+    const results = await Promise.allSettled(replies);
+    function succeeded(result: (typeof results)[number])
+    {
+      return result.status === 'fulfilled';
+    }
+    assert.lengthOf(results.filter(succeeded), 1);
+    const winner = results.findIndex(succeeded);
     const rows = await chatHistory(nats.store, 'test', 'race');
-    expect(readConversationProse(rows.at(-1)!.event.data)).toBe(['first', 'second'][winner]);
-    await expect(recordReport(nats.store, context, { ...report, text: ['second', 'first'][winner] })).rejects.toThrow('Report sequence reused');
+    assert.strictEqual(readConversationProse(rows.at(-1)!.event.data), ['first', 'second'][winner]);
+    const rejectedReportCheck = expect(recordReport(nats.store, context, { ...report, text: ['second', 'first'][winner] }));
+    await rejectedReportCheck.rejects.toThrow('Report sequence reused');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
-});
+}
+
+it('rejects a concurrent conflicting report and only acknowledges the committed payload in real NATS',
+  acknowledgeCommittedReport);
 
 it('records immutable agent_session mode and refuses binding an assistant to a human mode', async () => {
   const nats = await natsFixture(), directory = await mkdtemp(`${tmpdir()}/chat-mode-`);

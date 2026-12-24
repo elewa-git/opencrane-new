@@ -4,12 +4,13 @@ import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 
 
-it('records two direct participants, retries without duplicates and never admits an assistant turn', async () => {
+async function retryDirectChat()
+{
   const nats = await natsFixture();
   const directory = await mkdtemp(`${tmpdir()}/direct-chat-`);
   try {
@@ -20,37 +21,47 @@ it('records two direct participants, retries without duplicates and never admits
     const create = {
       id: 'create', conversationId: 'direct', mode: 'direct' as const, colleagueId: 'bob',
     };
-    await expect(chatCommand(nats.store, alice, {
+    const invalidParticipantCheck = expect(chatCommand(nats.store, alice, {
       ...create, id: 'self', colleagueId: 'alice',
-    })).rejects.toBeInstanceOf(z.ZodError);
+    }));
+    await invalidParticipantCheck.rejects.toBeInstanceOf(z.ZodError);
     const original = await chatCommand(nats.store, alice, create);
-    expect(await chatCommand(nats.store, alice, create)).toEqual(original);
-    await expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'alice' }))
-      .rejects.toThrow('Id reused');
+    const retriedCreationCheck = expect(await chatCommand(nats.store, alice, create));
+    retriedCreationCheck.toEqual(original);
+    const changedParticipantCheck = expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'alice' }));
+    await changedParticipantCheck.rejects.toThrow('Id reused');
     const send = { id: 'hello', conversationId: 'direct', text: 'Hello @agent' };
     const posted = await chatCommand(nats.store, bob, send);
-    expect(await chatCommand(nats.store, bob, send)).toEqual(posted);
+    const retriedSendCheck = expect(await chatCommand(nats.store, bob, send));
+    retriedSendCheck.toEqual(posted);
     const rows = await chatHistory(nats.store, 'test', 'direct');
-    expect(rows[0]?.event.data).toEqual({
+    const participantsCheck = expect(rows[0]?.event.data);
+    participantsCheck.toEqual({
       conversationId: 'direct', createdBy: 'alice', mode: 'direct', participantIds: ['alice', 'bob'],
     });
-    expect(rows.map(eventType)).toEqual(['conversation.created', 'message.posted']);
-    expect(readConversationProse(rows[1]!.event.data)).toBe('Hello @agent');
-    await expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'carol' }))
-      .rejects.toThrow('Id reused');
-    await expect(chatCommand(nats.store, bob, { ...send, text: 'Changed' }))
-      .rejects.toThrow('Id reused');
-    await expect(chatCommand(nats.store, { silo: 'test', memberId: 'carol' }, {
+    const postedMessagesCheck = expect(rows.map(eventType));
+    postedMessagesCheck.toEqual(['conversation.created', 'message.posted']);
+    assert.strictEqual(readConversationProse(rows[1]!.event.data), 'Hello @agent');
+    const differentRecipientCheck = expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'carol' }));
+    await differentRecipientCheck.rejects.toThrow('Id reused');
+    const differentTextCheck = expect(chatCommand(nats.store, bob, { ...send, text: 'Changed' }));
+    await differentTextCheck.rejects.toThrow('Id reused');
+    const outsiderSendCheck = expect(chatCommand(nats.store, { silo: 'test', memberId: 'carol' }, {
       id: 'intrusion', conversationId: 'direct', text: 'Third person',
-    })).rejects.toThrow();
-    await expect(chatCommand(nats.store, bob, {
+    }));
+    await outsiderSendCheck.rejects.toThrow();
+    const assistantTurnCheck = expect(chatCommand(nats.store, bob, {
       id: 'stop', conversationId: 'direct', stopTurnId: 'hello',
-    })).rejects.toThrow();
+    }));
+    await assistantTurnCheck.rejects.toThrow();
   } finally {
     await nats.close();
     await rm(directory, { recursive: true, force: true });
   }
-});
+}
+
+it('records two direct participants, retries without duplicates and never admits an assistant turn',
+  retryDirectChat);
 
 function eventType(row: Awaited<ReturnType<typeof chatHistory>>[number]) {
   return row.event.type;
