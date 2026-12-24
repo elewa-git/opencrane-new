@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { discoverInventory } from '@opencrane/tools';
+import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 
 const metadata = { resultType: 'complete', ttlMs: 1000, cacheScope: 'public' };
 const discovery = { ...metadata, supportedVersions: ['2026-07-28'], capabilities: { tools: {} },

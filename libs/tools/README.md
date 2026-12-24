@@ -12,8 +12,9 @@ particular action on their behalf.
 [Tools and accounts](../../docs/architecture/areas.md#tools-and-accounts)
 connects the organisation's catalogue to the tools available in each chat.
 The [server](../../apps/server/src/integrations/install-worker.ts) asks
-what a remote service offers. Server and Ops import the operations through the
-[main package](main/README.md). Chat also uses the
+what a remote service offers. It uses the [main package](main/README.md)
+to request a page and the [catalogue parser](catalogue/src/inventory.ts)
+to check the complete list. Chat uses the
 [turn readers](catalogue/README.robot.md#turn-access) directly to check
 access before showing an account notice or offering a tool.
 

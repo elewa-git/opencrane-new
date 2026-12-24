@@ -13,7 +13,9 @@ This package exports [Catalogue](../catalogue/README.md),
 [Accounts](../accounts/README.md) and [Approvals](../approvals/README.md).
 The [chat routes](../../../apps/server/src/chat/approvals.ts) use Tools
 to check the outcome of an approved call. The [server](../../../apps/server/src/integrations/install-worker.ts)
-requests descriptions from remote tool servers. The [Ops worker](../../../apps/ops/src/worker.ts)
+requests descriptions from remote tool servers and uses the
+[catalogue parser](../catalogue/src/inventory.ts) directly to check the replies.
+The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
 [cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.
 The [models process](../../../apps/server/src/models-main.ts) uses Tools to keep
@@ -26,13 +28,15 @@ in order. [Models](../../models/README.md) checks permission for each call.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>catalogue, chat and approvals"] -.-> tools["libs/tools<br/>tools and accounts"]
+  server["apps/server<br/>catalogue, chat and approvals"] -.-> tools["libs/tools/main"]
+  server -.->|checks replies| catalogue["libs/tools/catalogue"]
   ops["apps/ops<br/>publication and cleanup"] -.-> tools
-  tools -.-> models["libs/models<br/>connections and gateway"]
-  tools -.-> isolation["libs/isolation<br/>tool workloads"]
-  tools -.-> events["libs/event-store<br/>publication and sign-in events"]
-  tools -.-> jobs["libs/handlers<br/>background jobs"]
-  tools -->|locks profiles and gateway updates| db["PostgreSQL<br/>shared database"]
+  tools -.-> catalogue
+  tools -.-> accounts["libs/tools/accounts"]
+  tools -.-> approvals["libs/tools/approvals"]
+  catalogue -.-> models["libs/models<br/>connections and gateway"]
+  catalogue -->|locks gateway updates| db["PostgreSQL<br/>shared database"]
+  accounts -->|locks profiles| db
 ```
 
 ## What it is responsible for
@@ -41,7 +45,6 @@ flowchart LR
 - Record a remote service once per silo and show its discovery result.
 - Request tool descriptions without forwarding a member’s credentials.
 - Refresh the current silo’s remote tool lists while the models process holds leadership.
-- Validate the reply and list unsuitable tools separately for review.
 - Check the status of an approved tool call before offering to try again.
 - Register a hosted tool and show the decision for its current image.
 - Check hosted images against the operator’s trust and package review.

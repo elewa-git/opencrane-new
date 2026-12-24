@@ -1,4 +1,4 @@
-import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
+/** @file Check each registered tool server and record the result for administrator review. */
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
@@ -7,7 +7,9 @@ import { isEventStoreUnavailable, type EventStore }
 import { losslessJson } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { discoverInventory, remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
+import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 
 const input = z.object({ method: z.enum(['server/discover', 'tools/list']), cursor: z.string().min(1).max(4096).optional() }).strict().refine(c => c.method === 'tools/list' || c.cursor === undefined);
 const reasons = new Set([

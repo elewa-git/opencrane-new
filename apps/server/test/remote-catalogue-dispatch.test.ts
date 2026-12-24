@@ -13,7 +13,7 @@ import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
-import { discoverInventory } from '@opencrane/tools';
+import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 import { remoteCatalogueWatch } from '@opencrane/tools';
 
 function restoreClock() {

@@ -27,6 +27,7 @@ flowchart LR
   operator["Operator"] -->|optional test accounts| demo
   demo -->|read or change| quote["One quote in process memory"]
   demo -->|catalogue or result| tests
+  tests -.->|check advertised tools| reader["Catalogue parser"]
 ```
 
 ## What it is responsible for
@@ -53,8 +54,9 @@ flowchart LR
 The tool server uses the patched Fastify HTTP server. Its request limits and
 checks also run in the ordinary tests.
 
-The [protocol tests](test/server.test.ts) check the catalogue with the product
-inventory parser. The [account tests](test/credentials.test.ts) check who can
+The [protocol tests](test/server.test.ts) use the same
+[catalogue parser](../../../libs/tools/catalogue/src/inventory.ts) as Server.
+The [account tests](test/credentials.test.ts) check who can
 change the quote.
 Without TLS settings, startup binds only to the local machine on port 18445.
 

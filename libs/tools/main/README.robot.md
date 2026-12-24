@@ -15,7 +15,9 @@ second call. Models still owns approval decisions and saved retry requests.
 [Registration](../catalogue/README.robot.md#registration) supplies
 `remoteReference`, `registerRemote`, `discoveryStatus` and `startupContractRejection`.
 [Discovery and gateway preparation](../catalogue/README.robot.md) cover
-`remoteRequest`, `version`, `RemoteNetwork`, `discoverInventory` and `prepareGatewayConfigurationHandler`.
+`remoteRequest`, `version`, `RemoteNetwork` and `prepareGatewayConfigurationHandler`.
+To check the returned tool list, import `discoverInventory` directly from
+[`@opencrane/tools-catalogue/inventory`](../catalogue/README.robot.md#reviewing-a-catalogue).
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
 workload client to `stopMcpInstanceHandler`.
 

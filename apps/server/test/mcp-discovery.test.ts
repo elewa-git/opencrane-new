@@ -9,7 +9,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { registerRemote, discoveryStatus } from '@opencrane/tools';
 import { installWorker } from '../src/integrations/install-worker.ts';
-import { discoverInventory } from '@opencrane/tools';
+import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 
 vi.setConfig({ testTimeout: 20_000 });

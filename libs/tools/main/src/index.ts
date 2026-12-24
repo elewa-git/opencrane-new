@@ -1,3 +1,4 @@
+/** @file Expose the tool registration, account and approval operations used by Server and Ops. */
 export { gatewayDelivery } from '@opencrane/tools-catalogue';
 export { renderGatewayConfiguration, type GatewayRenderSettings }
   from '@opencrane/tools-catalogue';
@@ -5,7 +6,6 @@ export { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue';
 export { remoteRequest, version, type RemoteNetwork } from '@opencrane/tools-catalogue';
 export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { stopMcpInstanceHandler } from '@opencrane/tools-catalogue';
-export { discoverInventory } from '@opencrane/tools-catalogue';
 export { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools-catalogue';
 export { startupContractRejection } from '@opencrane/tools-catalogue';
 export { captureHostedStart, type HostedCaptureTransport } from '@opencrane/tools-catalogue';

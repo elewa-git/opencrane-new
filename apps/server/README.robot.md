@@ -4143,9 +4143,11 @@ continue while captures run; a stalled worker cannot extend saved catalogue expi
 
 The shared policy summary keeps the latest saved registration and credential-free
 connection. Renewal and capture read only events after its saved position. The
-registration still identifies the server and checks the bundled Memory installation. `remoteRequest`
-and `discoverInventory` check public DNS, pin addresses and verify hostname TLS. Production
-injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
+registration still identifies the server and checks the bundled Memory installation.
+`remoteRequest` checks public DNS, pins addresses and verifies the TLS hostname.
+[`discoverInventory`](../../libs/tools/catalogue/src/inventory.ts) checks each page and
+the complete tool list. The install worker imports it from `@opencrane/tools-catalogue/inventory`.
+Production injects no resolver or CA. The shared watch keeps its 30-second attempt, inventory bounds,
 one capture per server and shortest discovery/page TTL, capped at 300000 ms.
 Checks start after one quarter of short TTLs, with the existing 30-second margin for longer TTLs.
 A timer starts the next poll even when the main models loop is busy. Zero TTL still refuses.
