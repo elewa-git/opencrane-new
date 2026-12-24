@@ -14,6 +14,7 @@ let the test decide when to submit a decision.
 - [Server and gateway](approval-fixture.ts) prepare the reviewed catalogue
   and the member session. The [fixture type](approval-fixture.types.ts) links
   both to one installation.
+- [Command patch](approval-command.types.ts) describes the forged field sent in a refusal test.
 - [Conversation history](approval-history.ts) saves earlier messages and
   advances the projection to the same position as the stream.
 - [Browser checks](approval-browser.ts) open the same conversation on a phone

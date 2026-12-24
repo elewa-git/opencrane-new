@@ -11,6 +11,7 @@ import { auditTrail, conversations } from '@opencrane/projections';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
 import { buildServer } from '../../../src/server.ts';
+import type { ApprovalCommandPatch } from './approval-command.types.ts';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
 type ReadRetainedCall = () => Promise<RetainedCall | undefined>;
@@ -73,7 +74,7 @@ function approvalReader(setup: Setup, config: AuthConfig,
   async function decide(
     decision: ApprovalDecision['decision'] = 'approved',
     session = headers(),
-    patch: { requesterId?: string } = {},
+    patch: ApprovalCommandPatch = {},
   )
   {
     const { cards, csrf } = await read(session);
