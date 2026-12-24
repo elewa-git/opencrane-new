@@ -8,7 +8,7 @@ Keep model choice and paid test refusals distinct. Reject malformed reasons.
 
 ## Main files
 
-[Provider refusal tests](provider-refusal.test.ts) cover known and unfamiliar replies.
+[Provider reply tests](provider-replies.test.ts) cover known and unfamiliar replies.
 
 ## How it connects
 
