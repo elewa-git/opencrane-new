@@ -7,7 +7,8 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 export const maxRequestBodyBytes = 1_048_576;
 
 /** Refuse before holding money when the gateway or another client has hung up. */
-export function requireConnectedClient(req: IncomingMessage, res: ServerResponse) {
+export function requireConnectedClient(req: IncomingMessage, res: ServerResponse)
+{
   if (req.socket.destroyed || res.destroyed) {
     throw new Error('Decision client disconnected');
   }
