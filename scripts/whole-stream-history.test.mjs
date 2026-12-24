@@ -291,3 +291,124 @@ function blocksTemporaryReadBeforeMove()
 }
 
 test('rejects a changed stream restored just before a move', blocksTemporaryReadBeforeMove);
+
+const firstActor = 'libs/models/src/actor.ts';
+const mainActor = 'libs/models/main/src/actor.ts';
+const budgetActor = 'libs/models/main/src/budgets/actor.ts';
+const firstImageCheck = 'apps/ops/src/hosted-image-check.ts';
+const hostedImageCheck = 'libs/tools/catalogue/src/hosted/hosted-image-check.ts';
+
+function actorMoves(changeDuringMove = false)
+{
+  rmSync(join(repository, original));
+  const reads = "history(store, 'budget');\n".repeat(9);
+  const initial = [
+    "import { history } from './event-history.ts';",
+    "import { envelope, migrateBudgetDefault } from './budget-migration.ts';",
+    "export { BudgetRefused } from './budget-refusal.ts';",
+    "export { envelope, migrateBudgetDefault } from './budget-migration.ts';",
+    "export { history } from './event-history.ts';",
+    reads,
+  ].join('\n');
+  write(firstActor, initial);
+  record(firstActor, 9);
+  base = commitBase(repository);
+
+  const prepared = [
+    "import { history, envelope } from '@opencrane/event-store';",
+    "import { migrateBudgetDefault } from './budget-migration.ts';",
+    "export { BudgetRefused } from './budgets/budget-refusal.ts';",
+    "export { migrateBudgetDefault } from './budget-migration.ts';",
+    reads,
+  ].join('\n');
+  write(firstActor, prepared);
+  write('libs/event-store/main/src/index.ts', [
+    "export { history } from './event-history.ts';",
+    "export { envelope } from './model-event.ts';",
+  ].join('\n'));
+  write('libs/event-store/main/src/event-history.ts', 'export function history() { return []; }');
+  write('libs/event-store/main/src/model-event.ts', 'export function envelope() { return {}; }');
+  commitBase(repository);
+  rmSync(join(repository, firstActor));
+  write(mainActor, prepared);
+  record(mainActor, 9);
+  commitBase(repository);
+
+  const refusal = prepared.replace('./budgets/budget-refusal.ts', './budget-refusal.ts');
+  const grouped = refusal.replaceAll('./budget-migration.ts', '../budget-migration.ts');
+  rmSync(join(repository, mainActor));
+  const operation = 'export const charge = 1;\n';
+  write(budgetActor, changeDuringMove ? grouped + operation : grouped);
+  record(budgetActor, 9);
+  commitBase(repository);
+  write(budgetActor, grouped + operation);
+}
+
+function imageMove(changeDuringMove = false)
+{
+  rmSync(join(repository, original));
+  const scan = 'export type Scan = (store: EventStore) => Promise<void>;';
+  const store = "import type { EventStore } from '@opencrane/event-store';";
+  const handlers = "import { registerHandler, type Handler, type HandlerRuntime } from '@opencrane/handlers';";
+  const imports = [
+    "import { isDeepStrictEqual } from 'node:util';",
+    'import { getEventDefinition, hostedImageCheckRequestedSchema,',
+    "  type EventEnvelope } from '@opencrane/events';",
+    store,
+    handlers,
+    "import { readHostedImageScanAttempt } from '@opencrane/models';",
+    "import { readEvents, type EventSource, type Query } from '@opencrane/projections';",
+    "import { z } from 'zod';",
+  ].join('\n');
+  const operation = "function scanImage() { return store.readStream('image', 1); }";
+  write(firstImageCheck, [imports, scan, operation].join('\n'));
+  record(firstImageCheck);
+  base = commitBase(repository);
+
+  write('libs/handlers/main/src/dispatcher/scan.ts', store + '\n' + scan);
+  write('libs/handlers/main/src/index.ts', "export type { Scan } from './dispatcher/scan.ts';");
+  const shared = imports.replace('HandlerRuntime }', 'HandlerRuntime, type Scan }');
+  write(firstImageCheck, shared + '\n' + operation);
+  commitBase(repository);
+  const local = shared.replace('@opencrane/models', '../index.ts');
+  const content = local + '\n' + operation;
+  const changed = content + '\nexport const maximum = 2;';
+  rmSync(join(repository, firstImageCheck));
+  write(hostedImageCheck, changeDuringMove ? changed : content);
+  record(hostedImageCheck);
+  commitBase(repository);
+  write(hostedImageCheck, changed);
+}
+
+function permitsLaterActorChanges()
+{
+  actorMoves();
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refusesCombinedActorChanges()
+{
+  actorMoves(true);
+  const result = check();
+  expect(result.stderr).toContain(budgetActor + ': new baseline entry');
+}
+
+function permitsLaterImageChanges()
+{
+  imageMove();
+  const result = check();
+  expect(result.status, result.stderr).toBe(0);
+}
+
+function refusesCombinedImageChanges()
+{
+  imageMove(true);
+  const result = check();
+  expect(result.stderr).toContain(hostedImageCheck + ': new baseline entry');
+}
+
+test('accepts budget edits only after both actor moves', permitsLaterActorChanges);
+test('refuses a budget edit in the actor move', refusesCombinedActorChanges);
+test('accepts hosted image edits after moving the scan type and reader', permitsLaterImageChanges);
+test('refuses a hosted image edit during the reader move', refusesCombinedImageChanges);

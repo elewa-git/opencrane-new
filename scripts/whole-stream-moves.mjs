@@ -515,11 +515,14 @@ const originalHandlers =
 const scannerImport =
   "import { registerHandler, type Handler, type HandlerRuntime, type Scan } from '@opencrane/handlers';";
 const eventStoreType = "import type { EventStore } from '@opencrane/event-store';";
-const imageImports = [
-  "import { isDeepStrictEqual } from 'node:util';",
+const imageEventImports = [
   "import { getEventDefinition } from '@opencrane/events/event-lookup';",
   "import { hostedImageCheckRequestedSchema } from '@opencrane/events';",
   "import type { EventEnvelope } from '@opencrane/events-envelope/types';",
+].join('\n');
+const imageImports = [
+  "import { isDeepStrictEqual } from 'node:util';",
+  imageEventImports,
   eventStoreType,
   scannerImport,
   "import { readHostedImageScanAttempt } from '../index.ts';",
@@ -527,14 +530,22 @@ const imageImports = [
   "import { z } from 'zod';",
 ].join('\n');
 
+// The catalogue reader moved before the three Events imports were separated.
+const firstImageEvents = [
+  'import { getEventDefinition, hostedImageCheckRequestedSchema,',
+  "  type EventEnvelope } from '@opencrane/events';",
+].join('\n');
+const firstImageImports = imageImports.replace(imageEventImports, firstImageEvents);
+
 /** Check the earlier Scan type move before transferring the single hosted image read. */
-export function movedImageCheck(previous, old, file, content)
+export function movedImageCheck(previous, old, file, content, committed = false)
 {
   if (file !== imageHandler || old.count !== 1 || previous !== 'apps/ops/src/hosted-image-check.ts')
     return false;
   if (!existsSync(handlerTypes) || readAtBase(handlerTypes) !== undefined)
     return false;
-  if (!_hasExactImports(content, imageImports) || !hasStatement(handlerIndex, scannerExport))
+  const expected = committed ? firstImageImports : imageImports;
+  if (!_hasExactImports(content, expected) || !hasStatement(handlerIndex, scannerExport))
     return false;
   const type = readFileSync(handlerTypes, 'utf8');
   const source = ts.createSourceFile(handlerTypes, type, ts.ScriptTarget.Latest);

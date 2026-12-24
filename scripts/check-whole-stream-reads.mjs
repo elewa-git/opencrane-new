@@ -292,14 +292,14 @@ function removedFiles(previous) {
 const eventStore = 'libs/event-store/main/src/';
 
 /** Keep the original actor except for the three re-exports affected by the earlier moves. */
-function actorAfterExports(content) {
+function actorAfterExports(content, keepMigration = budgetMigrationFile() !== ceilingMigration) {
   const previous = [
     "export { BudgetRefused } from './budget-refusal.ts';",
     "export { envelope, migrateBudgetDefault } from './budget-migration.ts';",
     "export { history } from './event-history.ts';",
   ].join('\n');
   const retained = ["export { BudgetRefused } from './budgets/budget-refusal.ts';"];
-  if (budgetMigrationFile() !== ceilingMigration)
+  if (keepMigration)
     retained.push("export { migrateBudgetDefault } from './budget-migration.ts';");
   if (content.includes(previous))
     return content.replace(previous, retained.join('\n'));
@@ -389,6 +389,20 @@ function sameAfterModelsMove(previous, old, program, file) {
     importsBudgetReaders(current, program.getTypeChecker());
 }
 
+/** Validate the first moved file against its base before checking later changes to its reads. */
+function matchesPreparedReader(request, first, old)
+{
+  const { previous, file, content } = first;
+  if (previous === 'libs/models/src/actor.ts' && old.count === 9 &&
+      file === 'libs/models/main/src/actor.ts') {
+    const prepared = actorAfterExports(old.content, true);
+    const current = request.program.getSourceFile(request.file);
+    return Boolean(prepared && sameImplementation(prepared, content) && current &&
+      importsBudgetReaders(current, request.program.getTypeChecker()));
+  }
+  return movedImageCheck(previous, old, file, content, true);
+}
+
 /** Match the unchanged implementation at a fresh path and consume each allowance at most once. */
 function consumesMove(file, count, removed, program) {
   if (!removed.size || !existsSync(file) || readAtBase(file) !== undefined) return false;
@@ -405,7 +419,10 @@ function consumesMove(file, count, removed, program) {
       return true;
     }
   }
-  const request = { file, count, removed, program, ledger: baselinePath, isRead: isWholeStreamCall };
+  const request = {
+    file, count, removed, program, ledger: baselinePath,
+    isRead: isWholeStreamCall, matchesPreparedReader,
+  };
   return consumesCommittedMove(request);
 }
 

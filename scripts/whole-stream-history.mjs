@@ -201,7 +201,11 @@ function originalPath(request, transfer)
     if (status !== 'D' || before[previous] !== request.count)
       continue;
     const parent = git(['show', move + '^:' + previous]);
-    if (!sameImplementation(parent, content))
+    const actor = previous === 'libs/models/main/src/actor.ts' &&
+      file === 'libs/models/main/src/budgets/actor.ts';
+    const unchanged = actor ? sameMovedModule(previous, parent, file, content) :
+      sameImplementation(parent, content);
+    if (!unchanged)
       continue;
     if (match)
       return;
@@ -247,7 +251,8 @@ export function consumesCommittedMove(request)
   if (old?.count !== request.count)
     return false;
   // A reviewed type extraction can precede the move. originalPath checks the move itself.
-  if (!sameMovedModule(first.previous, old.content, first.file, first.content))
+  if (!sameMovedModule(first.previous, old.content, first.file, first.content) &&
+      !request.matchesPreparedReader(request, first, old))
     return false;
   if (!sameCount(request, base, transfers) || !sameReads(request, base, transfers))
     return false;
