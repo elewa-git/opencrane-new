@@ -139,7 +139,7 @@ async function fixture(
   }
   const settings = { binaryPath, databasePath,
     databaseDigest: databasePin ?? digest(database) };
-  const input = { sbom, sbomDigest: inputChange?.sbomDigest ?? digest(sbom), imageDigest,
+  const input = { sbom: Buffer.from(sbom), sbomDigest: inputChange?.sbomDigest ?? digest(sbom), imageDigest,
     platform: inputChange?.platform ?? standardPlatform,
     packageCount: inputChange?.packageCount ?? 1 };
   try {
