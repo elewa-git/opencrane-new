@@ -2,6 +2,7 @@
 import { z } from 'zod';
 
 import { history, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { EventSource } from '@opencrane/events/envelope';
 import { computerTurnStartedDataSchema } from '@opencrane/events';
 import { decisionRecordedDataSchema } from '@opencrane/events/decision-recorded';
 import { DecisionEventType, DecisionOutcome, DecisionRoute } from '@opencrane/events-decisions';
@@ -50,7 +51,7 @@ type RequestBinding = {
 /** Require a saved permission for this exact request before trusting a dispatch result. */
 function matchingDecision(row: StoredEvent, request: RequestBinding, permitId: string)
 {
-  if (row.event.type !== DecisionEventType.Recorded || row.event.source !== 'models')
+  if (row.event.type !== DecisionEventType.Recorded || row.event.source !== EventSource.Models)
     return false;
   const parsed = decisionRecordedDataSchema.safeParse(row.event.data);
   if (!parsed.success)
@@ -69,7 +70,8 @@ function matchingDecision(row: StoredEvent, request: RequestBinding, permitId: s
 /** Match the recorded dispatch to its original permit, turn and tool server. */
 function matchingObservation(row: StoredEvent, request: RequestBinding, permitId: string)
 {
-  if (row.event.type !== DecisionEventType.ToolDispatchRecorded || row.event.source !== 'models' ||
+  if (row.event.type !== DecisionEventType.ToolDispatchRecorded ||
+    row.event.source !== EventSource.Models ||
       row.event.subject !== `decision-${permitId}`)
     return false;
   const parsed = toolDispatchRecordedDataSchema.safeParse(row.event.data);

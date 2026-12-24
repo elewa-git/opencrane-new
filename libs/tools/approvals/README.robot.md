@@ -80,7 +80,10 @@ A change in the approval, computer, conversation, participation
 or policy stream makes the bridge check again. Expiry also forces a check.
 Use the positions from before the read to notice a change during it.
 
-A retry needs a saved request from Server and an approved state.
+A retry needs a saved request from Server and an approved state. The reader
+checks the latest event against [the approval names](../../events/tools/approvals/src/approval-decision.ts)
+and checks the writer against [the envelope](../../events/main/src/envelope.ts).
+The earlier decision and dispatch record must both come from Models.
 `hasSavedNonDispatch` checks one refusal before dispatch on the same
 unexpired call. Server still reads the approval and conversation histories,
 sends any saved Stop and rechecks the computer before sending a retry.

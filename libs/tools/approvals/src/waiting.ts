@@ -3,6 +3,10 @@ import { z } from 'zod';
 
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
+import { EventSource, type EventEnvelope } from '@opencrane/events/envelope';
+import { ApprovalEventType } from '@opencrane/events-tools-approvals/decision';
+import { approvalCardsSchema } from '@opencrane/protocol-tools-approvals';
+import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 
 import type { ApprovalPositions, CheckedApprovalPositions, Waiting } from './requests.types.ts';
 import { provedUnsent, readOriginalCallStatus } from './original-call-status.ts';
@@ -16,11 +20,12 @@ function matchesRequest(request: z.infer<typeof toolApprovalRequestedDataSchema>
 }
 
 /** Require a retry request saved by Server and an approved call. */
-function isSavedRetry(last: { type: string; source: string } | undefined,
-  state: string)
+function isSavedRetry(last: Pick<EventEnvelope, 'type' | 'source'> | undefined,
+  state: ApprovalCard['state'])
 {
-  return last?.type === 'approval.retry_requested' &&
-    last.source === 'opencrane-server' && state === 'approved';
+  const states = approvalCardsSchema.element.shape.state.enum;
+  return last?.type === ApprovalEventType.RetryRequested &&
+    last.source === EventSource.Server && state === states.approved;
 }
 
 /** Check again if a saved position changed or the wait has expired. */
