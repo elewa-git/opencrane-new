@@ -150,25 +150,6 @@ function matchingRetainedCall(retained: RetainedCall | undefined,
   return expiresAt > now.getTime() && expiresAt <= now.getTime() + 5_000;
 }
 
-/** Offer a retry only for a single unsent call still held by its original computer. */
-function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
-  attempts: OriginalCallStatus['attempts'], activity: Awaited<ReturnType<typeof approvalActivity>>,
-  retained: RetainedCall | undefined, callId: string | undefined,
-  now: Date): OriginalCallStatus['retry'] {
-  if (!liveOriginalCall(current, activity, now))
-    return CallRetry.Ended;
-
-  const last = attempts.at(-1);
-  if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
-    return CallRetry.Unknown;
-
-  const computer = originalComputer(activity);
-  if (!matchingRetainedCall(retained, current.request, callId, computer, now))
-    return CallRetry.Unknown;
-
-  return CallRetry.Eligible;
-}
-
 /** Read saved attempts and turn activity before Server checks current access. */
 export async function readOriginalCallStatus(
   source: ApprovalHistory,
@@ -202,8 +183,23 @@ export async function readOriginalCallStatus(
   const retainedComputerId = firstStart.success ? firstStart.data.computerId : undefined;
   const checkedAt = now ?? new Date();
   /** Recheck eligibility at the time Server receives the live computer reply. */
-  function retryWithRetained(signal: RetainedCall | undefined, checkedAt: Date) {
-    return retryResult(current, attempts, activity, signal, lastCallId, checkedAt);
+  function retryWithRetained(
+    signal: RetainedCall | undefined,
+    verifiedAt: Date,
+  ): OriginalCallStatus['retry']
+  {
+    if (!liveOriginalCall(current, activity, verifiedAt))
+      return CallRetry.Ended;
+
+    const last = attempts.at(-1);
+    if (current.state !== 'outcome_unknown' || attempts.length !== 1 || !provedUnsent(last))
+      return CallRetry.Unknown;
+
+    const computer = originalComputer(activity);
+    if (!matchingRetainedCall(signal, current.request, lastCallId, computer, verifiedAt))
+      return CallRetry.Unknown;
+
+    return CallRetry.Eligible;
   }
   const status: OriginalCallStatus = {
     logicalRequestId, approvalId: request.approvalId, turnId: request.turnId,
