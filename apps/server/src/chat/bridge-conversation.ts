@@ -1,6 +1,7 @@
 import type { PreparePersonalOAuth } from '@opencrane/models';
 import { prepareOAuthToolServers } from '@opencrane/tools';
-import { readConversationProse } from '@opencrane/events';
+import { turnIdData, pendingMessage, pendingUploads, turnMessage, conversationUploads }
+  from '@opencrane/conversations/bridge-input';
 import { assistantTurnIdentity } from '@opencrane/agents';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 /* eslint max-lines: ["error", { max: 520, skipBlankLines: true, skipComments: true }] */
@@ -12,9 +13,8 @@ import { sendBudgetStops } from './bridge-budget-stops.ts';
 import { chatMembership } from '@opencrane/conversations/participation';
 import { isComputerLifecycle, readComputerControl } from '@opencrane/auth';
 import type { Client } from 'minio/dist/esm/minio.mjs';
-import { agentTurnStopRequestedDataSchema, fileDeliveredDataSchema, fileUploadedDataSchema,
-  messagePostedDataSchema, sessionAssistantSchema, sessionConfiguration,
-  type SessionConfiguration }
+import { agentTurnStopRequestedDataSchema, fileUploadedDataSchema,
+  sessionAssistantSchema, sessionConfiguration }
   from '@opencrane/events';
 import type { WebSocket } from 'ws';
 import type { connectMcpCatalogue } from '@opencrane/projections';
@@ -63,85 +63,9 @@ export type ConversationProgress = {
   connectionId?: number;
   cursor?: CloseCleanupCursor;
 };
-const turnIdData = z.object({ turnId: z.string() });
 const computerData = z.object({ computerId: z.string() });
 const logger = createLogger('bridge');
 const toolBuildLimitMs = 1000;
-
-function pendingMessage(rows: ChatRows) {
-  const completed = new Set<string>();
-  const started = new Set<string>();
-  const stopped = new Set<string>();
-  const budgetStopped = new Set<string>();
-  for (const row of rows) {
-    if (['agent.turn_completed', 'agent.turn_failed'].includes(row.event.type)) {
-      completed.add(turnIdData.parse(row.event.data).turnId);
-    }
-    if (row.event.type === 'agent.turn_started') {
-      started.add(turnIdData.parse(row.event.data).turnId);
-    }
-    if (row.event.type === 'agent.turn_stop_requested') {
-      const stop = agentTurnStopRequestedDataSchema.parse(row.event.data);
-      stopped.add(stop.turnId);
-      if ('reason' in stop) budgetStopped.add(stop.turnId);
-    }
-  }
-  function isPending(row: ChatRows[number]) {
-    return row.event.type === 'message.posted' && !completed.has(row.event.id) &&
-      !budgetStopped.has(row.event.id) &&
-      (!stopped.has(row.event.id) || started.has(row.event.id));
-  }
-  return rows.find(isPending);
-}
-
-function pendingUploads(rows: ChatRows, uploads: Upload[], computerId: string) {
-  const acknowledged = new Set<string>();
-  for (const row of rows) {
-    if (row.event.type !== 'file.delivered') continue;
-    const delivery = fileDeliveredDataSchema.parse(row.event.data);
-    if (delivery.computerId === computerId) acknowledged.add(delivery.fileId);
-  }
-  function notDelivered(file: Upload) {
-    return !acknowledged.has(file.fileId);
-  }
-  return uploads.filter(notDelivered);
-}
-
-function attachmentsBefore(
-  rows: ChatRows, uploads: Upload[], sequence: number, attachmentIds?: string[],
-) {
-  const available = new Set<string>();
-  for (const upload of uploads) available.add(upload.fileId);
-  const requested = attachmentIds ? new Set(attachmentIds) : undefined;
-  const attachments: { fileId: string; name: string; mime: string }[] = [];
-  for (const row of rows) {
-    if (row.event.type !== 'file.uploaded' || row.sequence >= sequence) continue;
-    const file = fileUploadedDataSchema.parse(row.event.data);
-    if (!available.has(file.fileId)) continue;
-    if (requested && !requested.has(file.fileId)) continue;
-    attachments.push({ fileId: file.fileId, name: file.name, mime: file.mime });
-  }
-  return attachments;
-}
-
-export function turnMessage(conversation: AgentSession, rows: ChatRows,
-  uploads: Upload[], message: ChatRows[number], executionMode: ExecutionMode) {
-  const posted = messagePostedDataSchema.parse(message.event.data);
-  const configuration = sessionConfiguration({ conversation, requestedMode: executionMode,
-    assistantKind: conversation.assistantKind, memoryEnabled: executionMode === 'restricted' });
-  const attachments = configuration.attachments
-    ? attachmentsBefore(rows, uploads, message.sequence, posted.attachmentIds) : [];
-  const requester = z.object({ authorId: z.string() }).parse(message.event.data);
-  const text = readConversationProse(message.event.data);
-  const turn = { type: 'turn', id: message.event.id, conversationId: conversation.conversationId,
-    requesterId: requester.authorId, assistantId: conversation.assistantId, text, executionMode,
-    attachments: attachments.slice(-100), omittedAttachments: Math.max(0, attachments.length - 100),
-    token: 'preparing', expiresAt: Date.now() + 120_000 };
-  if (configuration.sharingClass) {
-    return { ...turn, sharingClass: configuration.sharingClass };
-  }
-  return turn;
-}
 
 async function deliverUploads(options: WatchOptions, link: BridgeLink, uploads: Upload[],
   controlPending: ControlCheck) {
@@ -479,19 +403,6 @@ function isPublishedServer(
   row: Awaited<ReturnType<NonNullable<WatchOptions['catalogue']>['rows']>>[number],
 ) {
   return row.status.kind === 'ready';
-}
-
-function conversationUploads(rows: ChatRows, uploadsAllowed: SessionConfiguration['uploads']) {
-  // Keep old team uploads off the shared disk and out of every new turn's input.
-  if (!uploadsAllowed) return [];
-  const uploads = rows.filter(isUpload);
-  function isUpload(row: typeof rows[number]) {
-    return row.event.type === 'file.uploaded' && !fileUploadedDataSchema.parse(row.event.data).turnId;
-  }
-  function uploadedFile(row: typeof rows[number]) {
-    return fileUploadedDataSchema.parse(row.event.data);
-  }
-  return uploads.map(uploadedFile);
 }
 
 function sendStop(socket: WebSocket, rows: ChatRows,

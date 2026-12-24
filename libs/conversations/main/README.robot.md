@@ -302,6 +302,22 @@ stop a turn. Messages allow up to 32,000 characters and 100 attachments.
 order. Load that history before the final write access check. The server still
 checks access before returning any history to a caller.
 
+### Selecting the next message for a computer
+
+[Server](../../../apps/server/src/chat/bridge-conversation.ts) calls
+[`@opencrane/conversations/bridge-input`](src/turns/messages/bridge-input.ts)
+on the saved chat rows. Skip completed, failed and budget-stopped messages.
+A normal Stop skips a waiting message but still needs to reach a started
+turn. Select the first remaining message.
+
+Check the saved session before including uploads. Exclude assistant output
+and recognise file delivery only for the current computer. A turn can use
+only permitted uploads from before the message, narrowed to its selected
+file IDs when present. Send at most the last 100 and report how many were
+omitted. Server handles sockets, object reads, current control checks
+and signing. See [the upload restrictions](../../../apps/server/test/saved-upload-guards.test.ts)
+and [budget stops](../../../apps/server/test/bridge-budget-stop.test.ts).
+
 ## Showing messages
 
 Only the [history route](../../../apps/server/src/chat/history.ts) imports

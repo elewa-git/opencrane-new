@@ -3,8 +3,8 @@ import { Readable } from 'node:stream';
 import { WebSocket } from 'ws';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { assistantSnapshot, processConversation, turnMessage }
-  from '../src/chat/bridge-conversation.ts';
+import { assistantSnapshot, processConversation } from '../src/chat/bridge-conversation.ts';
+import { turnMessage } from '@opencrane/conversations/bridge-input';
 import type { ExecutionMode } from '@opencrane/computers-lifecycle/turns';
 import { saveInput, saveSession, saveUpload, savedSessionFixture }
   from './support/saved-session.ts';

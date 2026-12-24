@@ -40,7 +40,7 @@ import { lifecycleHandlers } from '@opencrane/computers';
 import { buildServer } from '../src/server.ts';
 
 import * as privateHistory from '@opencrane/conversations';
-import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
+import { turnMessage, type AgentSession } from '@opencrane/conversations/bridge-input';
 import { assistantSnapshot } from '../src/chat/bridge-conversation.ts';
 import { cleanClosedConversation } from '../src/chat/close-cleanup.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

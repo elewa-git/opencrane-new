@@ -6,7 +6,7 @@ import { fileUploadedDataSchema, messagePostedDataSchema } from '@opencrane/even
 import { buildTurnTools, type TurnToolServerState } from '@opencrane/tools-catalogue/turn-tools';
 import { mayOfferTurnTools, toolsForMessage, type TurnDelivery }
   from '@opencrane/conversations/tool-delivery';
-import { turnMessage, type AgentSession } from '../src/chat/bridge-conversation.ts';
+import { turnMessage, type AgentSession } from '@opencrane/conversations/bridge-input';
 import { agentSessionData } from '@opencrane/conversations';
 import { parseComputerTurn } from '../../computer/test/support/turn-parser.ts';
 

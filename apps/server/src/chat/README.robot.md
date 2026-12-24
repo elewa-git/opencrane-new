@@ -88,8 +88,11 @@ command id and returns its position with `projection.content: applying`.
 [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts),
 [child-turn.ts](../../../../libs/conversations/main/src/turns/children/child-turn.ts),
 [tool delivery](../../../../libs/conversations/main/src/turns/tool-delivery.ts),
+[turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts),
 `bridge-conversation.ts` and `turn-credentials.ts` read `sessionConfiguration`
-from the events library.
+from the events library. Server retains the socket, object reads and delivery.
+Conversations selects a pending message and assembles the text and permitted
+files before Server signs the pass.
 [Session creation](../../../../libs/conversations/main/src/sessions/session-creation.ts)
 and `@opencrane/conversations/private-session` share the assistant schema
 and payer comparison. Server checks permission to use the assistant before

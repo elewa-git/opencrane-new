@@ -12,6 +12,8 @@ to finish saving and then goes ahead of queued reports in that conversation.
 
 ## Main files
 
+- [Bridge input](bridge-input.ts) chooses the next message and the files that
+  were available when it was posted. A computer only confirms its own deliveries.
 - [Bridge input types](bridge-input.types.ts) describe the session, saved chat rows
   and files used to prepare a turn.
 - [commands.ts](commands.ts) handles conversation creation, messages, Stop and saved history.
@@ -30,7 +32,10 @@ use the same local ordering as Stop.
 
 Run [the write priority test](../../../../../../apps/server/test/write-priority.test.ts)
 from the repository root. This test checks independent Stops in two chats.
+The [saved upload checks](../../../../../../apps/server/test/saved-upload-guards.test.ts)
+cover restrictions on shared assistant files.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/write-priority.test.ts
+nice -n 10 npx vitest run apps/server/test/saved-upload-guards.test.ts
 ```

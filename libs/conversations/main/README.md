@@ -13,7 +13,8 @@ This back-end library runs inside [Server](../../../apps/server/src/main.ts).
 The [chat routes](../../../apps/server/src/chat/routes.ts) check the signed-in
 member and call Conversations to save a message. If a reply needs an assistant,
 [Conversations](src/turns/history/turn-context.ts) chooses the permitted history.
-Server sends it to the [computer](../../../apps/computer/README.md).
+[Server](../../../apps/server/src/chat/bridge-conversation.ts) sends the history and the
+[next message and files](src/turns/messages/bridge-input.ts) to the [computer](../../../apps/computer/README.md).
 When a message comes back, [Conversations](src/turns/computer-frame.ts)
 checks its type. Server uses that type to choose the full check for the message.
 Before showing a private reply, Server asks Conversations to match the
@@ -47,7 +48,7 @@ chat with that group assistant, Conversations checks who started it.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests and replies"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
+  server["apps/server<br/>chat requests and turn delivery"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
   chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
