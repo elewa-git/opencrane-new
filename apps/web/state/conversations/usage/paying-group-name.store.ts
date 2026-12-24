@@ -22,7 +22,7 @@ export class PayingGroupNameStore
   }
 
   /** Clear the old name as soon as the paying group or chat access changes. */
-  update(groupId: string, denied: boolean): void
+  followPayer(groupId: string, denied: boolean): void
   {
     if (groupId === this.lastGroupId && denied === this.lastDenied) {
       return;

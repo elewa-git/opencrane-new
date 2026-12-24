@@ -12,6 +12,8 @@ const desktopWidth = 1100;
 export class WorkspacePanelStore
 {
   private readonly chat: PanelSession;
+  private previousConversation: string;
+  private previouslyDenied: boolean;
   private readonly recipientValue = signal(true);
   private readonly tabValue = signal<WorkspaceTab>(WorkspaceTab.Files);
   private readonly approvalValue = signal(false);
@@ -48,7 +50,21 @@ export class WorkspacePanelStore
   constructor(chat: PanelSession, width: number)
   {
     this.chat = chat;
+    this.previousConversation = chat.selected();
+    this.previouslyDenied = chat.denied();
     this.desktopValue.set(width >= desktopWidth);
+  }
+
+  /** Discard a previous chat's capture on navigation and clear protected panels on refusal. */
+  sessionChange()
+  {
+    const conversation = this.chat.selected();
+    const denied = this.chat.denied();
+    const accessRevoked = !this.previouslyDenied && denied;
+    const resetCapture = conversation !== this.previousConversation || accessRevoked;
+    this.previousConversation = conversation;
+    this.previouslyDenied = denied;
+    return { resetCapture, accessRevoked };
   }
 
   /** A new draft starts with the personal assistant selected and navigation closed. */

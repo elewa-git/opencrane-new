@@ -148,8 +148,6 @@ export class WorkspaceComponent implements OnInit
   private previousComputerState = this.chat.computer();
   private pendingToolFocus = '';
   private focusComposerAfterNavigation = false;
-  private previousCaptureConversation = this.chat.selected();
-  private previousCaptureDenied = this.chat.denied();
   private readonly accessNotice = viewChild<ElementRef<HTMLElement>>('accessNotice');
   private readonly unavailableLink = viewChild<ElementRef<HTMLElement>>('unavailableLink');
   private focusAccess = false;
@@ -168,7 +166,7 @@ export class WorkspaceComponent implements OnInit
 
   /** Show the current payer only while this conversation remains available. */
   private checkPayingGroupName(): void {
-    this.payingGroup.update(this.chat.selectedPayingGroupId(), this.chat.denied());
+    this.payingGroup.followPayer(this.chat.selectedPayingGroupId(), this.chat.denied());
   }
 
   /** Dismiss a close review when the member can no longer see the conversation. */
@@ -342,23 +340,18 @@ export class WorkspaceComponent implements OnInit
    * access loss.
    */
   private resetCaptureWhenSessionChanges(): void {
-    const conversationId = this.chat.selected();
-    const denied = this.chat.denied();
-    const conversationChanged = conversationId !== this.previousCaptureConversation;
-    const accessWasRevoked = !this.previousCaptureDenied && denied;
-    if (conversationChanged || accessWasRevoked) {
+    const change = this.view.sessionChange();
+    if (change.resetCapture) {
       this.capture.reset();
       this.view.closePreview();
     }
-    if (accessWasRevoked) {
+    if (change.accessRevoked) {
       this.focusAccess = true;
       this.view.searchFor('');
       this.activityPanel.clearAccess();
       this.toolOpener = undefined;
       this.view.closeAfterAccessLoss();
     }
-    this.previousCaptureConversation = conversationId;
-    this.previousCaptureDenied = denied;
   }
   /** Remember whether the message box had focus when computer recovery started. */
   private rememberRecoveryFocus(): void {
