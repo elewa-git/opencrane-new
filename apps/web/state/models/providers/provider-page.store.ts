@@ -1,16 +1,16 @@
 /** @file Keep model provider setup and recovery with the organisation’s checked registry. */
 
-import { signal } from '@angular/core';
 import { ProviderFeedbackStore } from './visit/provider-feedback.store';
 import { ProviderKeyInputStore } from './visit/provider-key-input.store';
 import { ProviderCommandsStore } from './visit/provider-commands.store';
 import { ProviderSelectionStore } from './visit/provider-selection.store';
+import { ProviderCatalogueStore } from './visit/provider-catalogue.store';
 import { readProvider, readProviderChange, readProviders, readRegistry } from './requests/provider-api';
 import { matchesProvider, replaceProvider, unfinishedCheck } from './setup/provider-list';
 import { formatTime, steps, stepLabels, stepNames } from './setup/provider-display';
 
 import type { PresentationState } from '../../../src/app/core/presentation.types';
-import { ProviderKind, type ProviderRow, type TaskRouting } from './requests/provider.types';
+import { ProviderKind, type ProviderRow } from './requests/provider.types';
 import { CheckAction } from './requests/provider-command.types';
 import { ProviderResult, type ApiResult, type ProviderFailure } from './requests/provider-api.types';
 import {
@@ -30,27 +30,21 @@ export abstract class ProviderPageStore
   protected readonly keys = new ProviderKeyInputStore();
   protected readonly commands = new ProviderCommandsStore();
   protected readonly selection = new ProviderSelectionStore();
-  protected readonly providersValue = signal<ProviderRow[]>([]);
-  protected readonly registryValue = signal<string[]>([]);
-  protected readonly routingValue = signal<TaskRouting>({});
-  protected readonly loadStateValue = signal<LoadState>(LoadState.Loading);
-  protected readonly loadedAtValue = signal<string | undefined>(undefined);
-  protected readonly refreshErrorValue = signal(false);
-  protected readonly priceTableIdValue = signal('');
+  protected readonly catalogue = new ProviderCatalogueStore();
   // Keep each original command with its provider while another provider is open.
 
   /** List the provider connections visible to the current administrator. */
-  readonly providers = this.providersValue.asReadonly();
+  readonly providers = this.catalogue.providers;
   /** Show the model identifiers available to this organisation. */
-  readonly registry = this.registryValue.asReadonly();
+  readonly registry = this.catalogue.registry;
   /** Identify which tasks use each model before changing its access. */
-  readonly routing = this.routingValue.asReadonly();
+  readonly routing = this.catalogue.routing;
   /** Distinguish a delayed registry read from a refusal of access. */
-  readonly loadState = this.loadStateValue.asReadonly();
+  readonly loadState = this.catalogue.loadState;
   /** Tell the member when the displayed list was read. */
-  readonly loadedAt = this.loadedAtValue.asReadonly();
+  readonly loadedAt = this.catalogue.loadedAt;
   /** Explain a failed refresh while showing the last usable list. */
-  readonly refreshError = this.refreshErrorValue.asReadonly();
+  readonly refreshError = this.catalogue.refreshError;
   /** Announce changes to the provider list and setup controls. */
   readonly liveStatus = this.feedback.liveStatus;
   /** Show setup controls only during a visit to the setup dialog. */
@@ -74,7 +68,7 @@ export abstract class ProviderPageStore
   /** Block overlapping requests while a change is being submitted. */
   readonly busy = this.feedback.busy;
   /** Associate the model test with the prices shown to the member. */
-  readonly priceTableId = this.priceTableIdValue.asReadonly();
+  readonly priceTableId = this.catalogue.priceTableId;
   /** Check that the member agreed to this model, connection and price table. */
   readonly modelTestConsent = this.commands.modelTestConsent;
   /** Distinguish a repeat test from the first connection check. */
@@ -135,7 +129,7 @@ export abstract class ProviderPageStore
     this.listReadInFlight = true;
     this.feedback.announce('Refreshing providers.');
     const hadRows = this.loadedAt() !== undefined;
-    this.loadStateValue.set(hadRows ? LoadState.Retrying : LoadState.Loading);
+    this.catalogue.markRead(hadRows ? LoadState.Retrying : LoadState.Loading);
     const [providerResult, modelResult] = await Promise.all([
       this.checkReadAccess(readProviders(this.request.signal)),
       this.checkReadAccess(readRegistry(this.request.signal)),
@@ -147,8 +141,7 @@ export abstract class ProviderPageStore
     }
     if (providerResult.kind !== ProviderResult.Ok || modelResult.kind !== ProviderResult.Ok)
     {
-      this.refreshErrorValue.set(hadRows);
-      this.loadStateValue.set(hadRows ? LoadState.Ready : LoadState.Failed);
+      this.catalogue.readFailed(hadRows, hadRows ? LoadState.Ready : LoadState.Failed);
       this.feedback.announce(
         hadRows
           ? 'Refresh failed. The last loaded provider and model data is still shown.'
@@ -156,15 +149,11 @@ export abstract class ProviderPageStore
       );
       return;
     }
-    this.providersValue.set(providerResult.value.rows);
+    this.catalogue.showProviders(providerResult.value.rows);
     this.restoreUnfinishedChecks(providerResult.value.rows);
-    this.registryValue.set(modelResult.value.models);
-    this.priceTableIdValue.set(modelResult.value.priceTableId);
+    this.catalogue.showModels(modelResult.value.models, modelResult.value.priceTableId);
     this.commands.clearConsent();
-    this.routingValue.set(modelResult.value.taskRouting);
-    this.loadedAtValue.set(providerResult.value.loadedAt);
-    this.refreshErrorValue.set(false);
-    this.loadStateValue.set(LoadState.Ready);
+    this.catalogue.finishRefresh(modelResult.value.taskRouting, providerResult.value.loadedAt);
     this.feedback.announce('Providers and models loaded.');
   }
 
@@ -515,17 +504,12 @@ export abstract class ProviderPageStore
     this.keys.explainInitial('');
     this.keys.explainReplacement('');
     this.feedback.finish();
-    this.refreshErrorValue.set(false);
+    this.catalogue.clearError();
     this.selection.forgetSelection();
     this.keys.forgetProvider();
     this.resetTestConsent();
     this.feedback.clear();
-    this.providersValue.set([]);
-    this.registryValue.set([]);
-    this.priceTableIdValue.set('');
-    this.routingValue.set({});
-    this.loadedAtValue.set(undefined);
-    this.loadStateValue.set(LoadState.Access);
+    this.catalogue.loseAccess();
     this.selection.close();
     this.keys.hideReplacement();
     this.clearKeyDraft();
@@ -537,7 +521,7 @@ export abstract class ProviderPageStore
   clearForbiddenData(): void
   {
     this.clearProtectedData();
-    this.loadStateValue.set(LoadState.Forbidden);
+    this.catalogue.markRead(LoadState.Forbidden);
     this.feedback.announce('Provider settings need the Owner or Admin role.');
   }
 
@@ -567,7 +551,7 @@ export abstract class ProviderPageStore
       return;
     }
     const updatedProviders = replaceProvider(this.providers(), result.value);
-    this.providersValue.set(updatedProviders);
+    this.catalogue.showProviders(updatedProviders);
     this.restoreUnfinishedChecks(updatedProviders);
     if (this.providerIdDraft() === providerIdValue)
     {

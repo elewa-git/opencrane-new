@@ -125,7 +125,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
   /** Recover outstanding checks from the provider list before enabling setup. */
   override async load()
   {
-    this.loadStateValue.set(LoadState.Loading);
+    this.catalogue.markRead(LoadState.Loading);
     const result = await readProviders(this.request.signal);
     if (this.request.signal.aborted)
       return;
@@ -135,12 +135,12 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return this.clearProtectedData();
     if (result.kind !== ProviderResult.Ok)
     {
-      this.loadStateValue.set(LoadState.Failed);
+      this.catalogue.markRead(LoadState.Failed);
       return;
     }
-    this.providersValue.set(result.value.rows);
+    this.catalogue.showProviders(result.value.rows);
     this.restoreUnfinishedChecks(result.value.rows);
-    this.loadStateValue.set(LoadState.Ready);
+    this.catalogue.markRead(LoadState.Ready);
   }
 
   /**
@@ -288,7 +288,7 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
       return;
     if (row?.reachable?.outcome !== CheckOutcome.Passed || row.status === ProviderStatus.Ready)
       return;
-    this.registryValue.set([]);
+    this.catalogue.offerModels([]);
     this.commands.clearConsent();
     this.feedback.begin();
     const result = await readRegistry(this.request.signal);
@@ -307,13 +307,13 @@ export class OrgOpenAiConnectionStore extends ProviderChecksStore
     const { models, taskRouting, priceTableId } = result.value;
     const model = row.enabledModels[0] ?? taskRouting['chat_turn']?.model ?? models[0];
     this.chooseTestModel(model, models);
-    this.priceTableIdValue.set(priceTableId);
+    this.catalogue.usePrices(priceTableId);
   }
 
   /** Send the admin to provider settings if the chosen model is no longer available. */
   private chooseTestModel(model: string | undefined, models: string[])
   {
-    this.registryValue.set(model && models.includes(model) ? [model] : []);
+    this.catalogue.offerModels(model && models.includes(model) ? [model] : []);
     if (!this.model())
       this.feedback.explain('Choose an available model in Models & providers.');
   }

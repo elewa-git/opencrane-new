@@ -16,6 +16,7 @@ loss. Only the actions for a particular part of setup can update its signals.
 - [ProviderKeyInputStore](provider-key-input.store.ts) — Keep the first provider key separate from a proposed replacement.
 - [ProviderCommandsStore](provider-commands.store.ts) — Keep outstanding provider commands separate from consent to run a paid test.
 - [ProviderSelectionStore](provider-selection.store.ts) — Keep the current provider and model choices with their setup step.
+- [ProviderCatalogueStore](provider-catalogue.store.ts) — Keep the visible provider catalogue with its prices, routing and refresh status.
 
 ## How it connects
 
