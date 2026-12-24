@@ -443,10 +443,10 @@ function malwareEntries()
   library('tools/catalogue', '@opencrane/tools-catalogue');
   library('tools/images/malware', '@opencrane/tools-images-malware', {
     './walk': './src/image-walk.mjs',
-    './client': './src/image-client.mjs',
+    './client': './src/image-client.ts',
   });
-  write(malwareFolder + 'image-client.mjs', 'export const part = 1;');
-  write(malwareFolder + 'image-walk.mjs', "import './image-client.mjs';");
+  write(malwareFolder + 'image-client.ts', 'export const part = 1;');
+  write(malwareFolder + 'image-walk.mjs', "import './image-client.ts';");
 }
 
 /** Only the private worker and admission check may consult the scanner directly. */
@@ -472,7 +472,7 @@ function refusesMalwareCallers()
   write(hostedFolder + 'hosted-request.ts', walkImport);
   write(hostedFolder + 'image-scan-evidence.ts', walkImport);
   write('libs/tools/catalogue/test/hosted-admission-proof-copy.test.ts', walkImport);
-  write(malwareFolder + 'unrelated.mjs', "import './image-client.mjs';");
+  write(malwareFolder + 'unrelated.mjs', "import './image-client.ts';");
   const problems = ruleNames(['libs', 'infra', 'apps/server/src']);
   problems.sort();
   expect(problems).toEqual([

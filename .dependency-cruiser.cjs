@@ -134,7 +134,7 @@ function _restrictedEntry(name, target, importers)
 
 // Only the image walk may send package contents to the private scanner.
 const imageParts = _restrictedEntry('image-part-client-only-in-walk',
-  'libs/tools/images/malware/src/image-client.mjs', [
+  'libs/tools/images/malware/src/image-client.ts', [
     'libs/tools/images/malware/src/image-walk.mjs',
     'scripts/clamav-image-client.test.mjs',
   ]);
