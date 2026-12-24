@@ -136,10 +136,13 @@ export function organisationPage(pathname: string): OrganisationPage | undefined
   return undefined;
 }
 
+/** Keep an address made of slashes at the visible root of the site. */
+const siteRoot = '/';
+
 /** Treat trailing slashes alike while keeping the root address intact. */
 export function normalisePathname(pathname: string): string
 {
-  return pathname.replace(/\/+$/u, '') || '/';
+  return pathname.replace(/\/+$/u, '') || siteRoot;
 }
 
 /** Use the same name in the phone header and the desktop menu. */
