@@ -1,7 +1,9 @@
+/** @file Track a screenshot request until the member knows whether it was saved. */
+
 import { Injectable, signal, type OnDestroy } from '@angular/core';
 import { fileUploadReceiptSchema } from '@opencrane/protocol';
-import type { ChatAttachment } from '../conversations/chat-state';
-import { utcDateTime, type PresentationState } from '../presentation';
+import type { ChatAttachment } from '../../conversations/chat-state';
+import { utcDateTime, type PresentationState } from '../../presentation';
 import { CapturePhase, type CaptureState, type CaptureViewModel } from './screenshot-capture.types';
 
 const createdStatus = 201;
@@ -13,8 +15,10 @@ const FAILED_SCREENSHOT_DETAIL = 'The server reported that it could not save the
 const UNKNOWN_SCREENSHOT_DETAIL = "We couldn't tell whether it was recorded. "
   + 'Check its status before sending again. Reference:';
 
+/** Keep the request key for a safe repeat when the screenshot reply goes missing. */
 @Injectable()
 export class ScreenshotCapture implements OnDestroy {
+  /** Report the current capture while ignoring late replies from a previous conversation. */
   readonly state = signal<CaptureState>({ phase: CapturePhase.Idle });
   private abort = new AbortController();
   private requestNumber = 0;

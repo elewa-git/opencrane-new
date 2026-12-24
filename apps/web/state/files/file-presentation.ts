@@ -4,7 +4,7 @@ import type { ChatAttachment } from '../conversations/chat-state';
 import { TurnAuthor, type Turn } from '../conversations/chat-state.types';
 import { utcDateTime } from '../presentation';
 import { fileUrl } from './file-url';
-import { FileCreator, type ScreenshotFacts } from './screenshot-capture.types';
+import { FileCreator, type ScreenshotFacts } from './screenshots/screenshot-capture.types';
 
 /** Show the final name without the storage path. */
 export function fileName(path: string): string {

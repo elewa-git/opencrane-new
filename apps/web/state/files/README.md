@@ -23,7 +23,7 @@ screenshot can be read by other participants, and an assistant file needs a
 matching saved attachment before the conversation creator can preview it.
 Server checks access again when serving the file.
 
-A [capture phase](screenshot-capture.types.ts) describes the browser request.
+A [capture phase](screenshots/screenshot-capture.types.ts) describes the browser request.
 A saved file id, a rejection and a reply that needs a history check each
 offer a different action. The file creator label is for display only.
 
@@ -33,12 +33,12 @@ The next attempt gets a fresh address without changing the file path.
 [File details](file-presentation.ts) match a screenshot to its saved id and
 transcript path. They also provide the file card and preview labels.
 
-The [upload request](upload.ts) and [screenshot capture](screenshot-capture.ts)
+The [upload request](upload.ts) and [screenshot capture](screenshots/README.md)
 check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
 before reporting success. An upload then waits for the file list to catch up.
 The [batch](upload-batch.ts) tracks progress and lets a person send the
 attachment once its delivery appears in the conversation.
-[Screenshot state](screenshot-capture.types.ts) keeps the original reference
+[Screenshot state](screenshots/screenshot-capture.types.ts) keeps the original reference
 when a reply goes missing and ignores late replies after a reset.
 
 [File refusal messages](file-refusal-words.ts) explain rejected uploads and
@@ -61,7 +61,7 @@ the member can still read the file.
 ## How to run or test it
 
 Run the [upload](upload.spec.ts), [batch](upload-batch.spec.ts),
-[screenshot](screenshot-capture.spec.ts), [address](file-url.spec.ts)
+[screenshot](screenshots/screenshot-capture.store.spec.ts), [address](file-url.spec.ts)
 and [preview](preview/file-preview.store.spec.ts) checks from the repository root.
 
 ```sh

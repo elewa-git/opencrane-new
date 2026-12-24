@@ -13,10 +13,10 @@ import {
   attachmentForPath, capturedByLine, hasTranscriptScreenshot, isOwnedAgentFile,
   isScreenshotAttachment, screenshotFacts, screenshotIdFromFile,
 } from '../file-presentation';
-import { captureView, type ScreenshotCapture } from '../screenshot-capture';
+import { captureView, type ScreenshotCapture } from '../screenshots/screenshot-capture.store';
 import {
   CapturePhase, FileCreator, type ScreenshotCreator,
-} from '../screenshot-capture.types';
+} from '../screenshots/screenshot-capture.types';
 import type { WorkspaceFileSession } from './workspace-files.types';
 
 /** Exclude tool output and screenshots from the list of member uploads. */

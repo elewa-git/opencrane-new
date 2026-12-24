@@ -1,7 +1,9 @@
+/** @file Describe the capture request and evidence shown beside a screenshot. */
+
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
-import { TurnAuthor } from '../conversations/chat-state.types';
-import type { PresentationState } from '../presentation';
+import { TurnAuthor } from '../../conversations/chat-state.types';
+import type { PresentationState } from '../../presentation';
 
 /** Track the browser's request separately from the saved screenshot in the transcript. */
 export const CapturePhase = {

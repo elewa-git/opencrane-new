@@ -12,7 +12,7 @@ import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser';
 import {
   capturedByLine, fileName, fileSize, imageSize, screenshotCaption,
 } from '../../../../../state/files/file-presentation';
-import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshot-capture.types';
+import { FileCreator, type ScreenshotCreator, type ScreenshotFacts } from '../../../../../state/files/screenshots/screenshot-capture.types';
 import { fileUrl } from '../../../../../state/files/file-url';
 
 import { FilePreviewStore } from '../../../../../state/files/preview/file-preview.store';

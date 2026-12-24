@@ -39,7 +39,7 @@ import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/chat-announcement';
 import { PayingGroupName } from '../../../../../state/conversations/paying-group-name';
-import { ScreenshotCapture } from '../../../../../state/files/screenshot-capture';
+import { ScreenshotCapture } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace.types';
 import { WorkspaceFilesStore } from '../../../../../state/files/workspace/workspace-files.store';

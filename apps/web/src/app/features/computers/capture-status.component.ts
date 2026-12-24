@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, input, output, viewChil
 import { sharedStateKindSchema } from '@opencrane/protocol';
 
 import { SharedStateComponent } from '../../elements/status/shared-state.component';
-import type { CaptureViewModel } from '../../../../state/files/screenshot-capture.types';
+import type { CaptureViewModel } from '../../../../state/files/screenshots/screenshot-capture.types';
 
 @Component({
   selector: 'oc-capture-status',

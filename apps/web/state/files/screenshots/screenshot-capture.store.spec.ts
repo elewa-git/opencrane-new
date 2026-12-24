@@ -3,10 +3,10 @@
 import { isRecordId } from '@opencrane/protocol-record-ids';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, assert, expect, it, vi } from 'vitest';
-import { ScreenshotCapture, captureView } from './screenshot-capture';
+import { ScreenshotCapture, captureView } from './screenshot-capture.store';
 import type { CaptureState } from './screenshot-capture.types';
-import { savedFileReceipt } from '../../test/support/workspace-message';
-import type { ChatAttachment } from '../conversations/chat-state';
+import { savedFileReceipt } from '../../../test/support/workspace-message';
+import type { ChatAttachment } from '../../conversations/chat-state';
 
 interface RecordedFetch {
   url: string;
