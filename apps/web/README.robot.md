@@ -1060,7 +1060,7 @@ keeps list reads, pending commands and access checks together.
 [Key changes](state/models/providers/provider-key-changes.store.ts) handle
 creation and write-only key saves. Both screens use the same
 [verification code](state/models/providers/provider-checks.store.ts).
-[Controls](src/app/features/models/providers/provider-controls.ts) handle focus
+[Controls](src/app/features/models/providers/elements/provider-controls.ts) handle focus
 and cancellation. Closing the screen during a paid test aborts the request.
 Neither screen repeats the paid test when the reply is lost.
 [Provider requests](state/models/providers/requests/provider-api.ts) check replies to reads,

@@ -66,7 +66,7 @@ grants and show tasks in registry order.
 
 ## How it connects
 
-[Provider controls](../../../src/app/features/models/providers/provider-controls.ts)
+[Provider controls](../../../src/app/features/models/providers/elements/provider-controls.ts)
 keep the dialog’s focus and browser navigation on the page. The stores expose
 read-only signals for progress, consent and the saved facts.
 

@@ -42,7 +42,7 @@ changes keep setup open so the person can still check their original requests.
 | --- | --- |
 | `model-registry.component.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
 | `org-openai-connection.component.*` | Show the organisation’s OpenAI connection in Spending. |
-| [Provider controls](provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
+| [Provider controls](elements/provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
 | [Setup stores](../../../../../state/models/providers/README.md) | Check access, save keys and look up pending changes for Models and Spending. |
 | [Provider requests](../../../../../state/models/providers/requests/provider-api.ts), [display rules](../../../../../state/models/providers/setup/provider-display.ts) | Read checked provider replies and explain saved facts. |
 | `provider-chat.component.*` | Choose the chat default and switch on calls with the [chat store](../../../../../state/models/providers/chat/provider-chat.store.ts). |

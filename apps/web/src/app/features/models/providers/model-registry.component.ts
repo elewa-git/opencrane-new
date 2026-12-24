@@ -11,7 +11,7 @@ import { SharedStateComponent } from '../../../elements/status/shared-state.comp
 import { SetupStep, SetupProgress } from '../../../../../state/models/providers/setup/provider-setup.types';
 import { ProviderKind, type ProviderRow } from '../../../../../state/models/providers/requests/provider.types';
 import { ModelRegistryStore } from '../../../../../state/models/providers/model-registry.store';
-import { ProviderControls, inputValue } from './provider-controls';
+import { ProviderControls, inputValue } from './elements/provider-controls';
 
 /** Return keyboard focus to the affected provider after an edit or a key change. */
 @Component({
