@@ -14,7 +14,7 @@ import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store';
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { memoryHistory } from '@opencrane/memory/access-history';
 import { readCatalogueState } from './catalogue-authority.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
@@ -159,7 +159,7 @@ function reviewMetadata(rows: StoredEvent[], name: string,
 }
 
 function plain(node: JsonValue): unknown {
-  if (node.kind === 'number') {
+  if (node.kind === JsonKind.Number) {
     return Number(node.canonical);
   }
   if (node.value instanceof Map) {
@@ -179,14 +179,14 @@ function plainEntry([name, node]: [string, JsonValue]): [string, unknown] {
 
 export function parseMcpCall(body: string) {
   const parsed = losslessJson(body);
-  if (!(parsed.value instanceof Map) || parsed.value.get('jsonrpc')?.kind !== 'string') {
+  if (!(parsed.value instanceof Map) || parsed.value.get('jsonrpc')?.kind !== JsonKind.String) {
     throw new Error('JSON-RPC object required');
   }
   // Convert numbers for schema checks while keeping argument number text for approval binding.
   const call = callSchema.parse(plain(parsed));
   const params = parsed.value.get('params');
   const args = params?.value instanceof Map ? params.value.get('arguments') : undefined;
-  if (!(params?.value instanceof Map) || params.value.get('name')?.kind !== 'string') {
+  if (!(params?.value instanceof Map) || params.value.get('name')?.kind !== JsonKind.String) {
     throw new Error('Tool name must be a string');
   }
   if (!args || !(args.value instanceof Map)) {

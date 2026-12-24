@@ -14,7 +14,7 @@ import { approvalInvalidation, invalidatesApproval, type ApprovalConversationSna
 import { approvalPolicyChange } from './approval-cancellation.ts';
 export { invalidatesApproval, closesDecisionTurn } from './approval-invalidation.ts';
 import { approvalRecord } from './approval-record.ts';
-import type { JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import type { mcpPolicy } from './mcp.ts';
 import type { DecisionConversationReader } from './admission/decision-conversation.ts';
 
@@ -58,7 +58,7 @@ function prepareApproval(silo: string, bound: Binding,
       missingFields.push(field);
       continue;
     }
-    if (argument.kind === 'object' || argument.kind === 'array') {
+    if (argument.kind === JsonKind.Object || argument.kind === JsonKind.Array) {
       throw new Error('Unreviewed arguments');
     }
   }
@@ -101,7 +101,8 @@ function approvalAccount(policy: Policy) {
 function reviewTarget(args: Map<string, JsonValue>, targetArgument: string, missingFields: string[]) {
   const target = args.get(targetArgument);
   let targetText: unknown = target?.canonical ?? '';
-  if (target?.kind === 'string') targetText = target.value;
+  if (target?.kind === JsonKind.String)
+    targetText = target.value;
   if (targetText === '' && !missingFields.includes(targetArgument)) {
     missingFields.push(targetArgument);
   }

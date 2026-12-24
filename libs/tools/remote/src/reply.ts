@@ -2,7 +2,7 @@
 import { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 
 import { jsonRpcVersion, requestIdSchema } from './request.ts';
@@ -18,8 +18,7 @@ const unavailable = 'Remote reply unavailable';
 const safeError = { code: -32603, message: 'Remote tool error' } as const;
 const replyFieldCount = 3;
 const decoderOptions = { fatal: true };
-const stringKind = 'string';
-const objectKind = 'object';
+const textBlockField = 'text';
 
 /** Collect decoded strings to check for fragments split across fields. */
 function collectStringValues(value: JsonValue, values: string[]): void
@@ -38,7 +37,7 @@ function collectStringValues(value: JsonValue, values: string[]): void
     }
     return;
   }
-  if (value.kind === stringKind && typeof value.value === 'string') {
+  if (value.kind === JsonKind.String && typeof value.value === 'string') {
     values.push(value.value);
   }
 }
@@ -48,7 +47,7 @@ function collectTextBlocks(value: JsonValue, values: string[]): void
 {
   if (value.value instanceof Map) {
     for (const [key, nested] of value.value) {
-      if (key === 'text' && nested.kind === stringKind &&
+      if (key === textBlockField && nested.kind === JsonKind.String &&
           typeof nested.value === 'string') {
         values.push(nested.value);
       } else {
@@ -137,7 +136,7 @@ export function requireRemoteReply(data: Buffer, contentType: string, raw: strin
   const result = reply.get('result');
   const error = reply.get('error');
   if (Boolean(result) === Boolean(error) ||
-      (result ?? error)?.kind !== objectKind) {
+      (result ?? error)?.kind !== JsonKind.Object) {
     throw new Error(unavailable);
   }
   // Check decoded JSON values and keys before any upstream text reaches the computer.

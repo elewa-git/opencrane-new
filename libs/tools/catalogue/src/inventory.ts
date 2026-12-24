@@ -3,7 +3,7 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import { z } from 'zod';
 
 import { losslessJson } from '@opencrane/events/lossless-json';
-import type { JsonValue } from '@opencrane/events/lossless-json.types';
+import { JsonKind, type JsonValue } from '@opencrane/events/lossless-json.types';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 
 import * as inventory from './inventory.types.ts';
@@ -196,7 +196,7 @@ function _declaresExactZero(original: JsonValue): boolean
   const metadata = original.value instanceof Map ? original.value.get('_meta') : undefined;
   const fields = metadata?.value;
   const cost = fields instanceof Map ? fields.get(costField) : undefined;
-  return cost?.kind === 'number' && /^-?0(?:\.0+)?(?:[eE][+-]?\d+)?$/u.test(cost.canonical);
+  return cost?.kind === JsonKind.Number && /^-?0(?:\.0+)?(?:[eE][+-]?\d+)?$/u.test(cost.canonical);
 }
 
 /** Report the first invalid field without copying the server's value into an event. */
