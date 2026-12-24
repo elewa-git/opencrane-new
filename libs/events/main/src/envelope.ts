@@ -1,6 +1,14 @@
 /** @file Check the common fields around each saved event before a reader uses its data. */
 import { z } from 'zod';
 
+/** Identify the writers whose records an approval reader needs to distinguish. */
+export const EventSource = {
+  /** Record a member's command after Server has checked the session and access. */
+  Server: 'opencrane-server',
+  /** Record a permission decision or the outcome of a tool dispatch. */
+  Models: 'models',
+} as const;
+
 /** Check the optional identifiers that connect a request to its related records. */
 export const correlationIdsSchema = z
   .object({

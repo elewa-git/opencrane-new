@@ -16,6 +16,8 @@ Import common money, digest, reason, text and identifier checks from
 
 - Import metadata types and payload field readers from
   [`@opencrane/events/envelope`](src/envelope.ts). They do not load the event registry.
+  Its `EventSource` names the Server and Models writers. Other writers can still
+  supply their own source. The name alone cannot establish permission.
 - Build each catalogue entry with [`@opencrane/events-definitions`](../definitions/README.robot.md).
   The registry combines those entries and keeps their examples in catalogue order.
 - Validate an entire record with [`@opencrane/events/parse`](src/parse.ts).
