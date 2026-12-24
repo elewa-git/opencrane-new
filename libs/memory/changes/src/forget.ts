@@ -1,4 +1,4 @@
-import { forgetInput } from '@opencrane/protocol-memory-changes/forget';
+import { memoryForgetCommandSchema } from '@opencrane/protocol-memory-changes/forget';
 import type {
   MemoryChangeTarget,
   MemoryForgetCommand as Input,
@@ -154,7 +154,7 @@ export async function forget(options: MemoryOptions, requester: string,
   const initialAccess = await scopeAccess(options, requester, scope, true);
   requireForgetAccess(initialAccess);
   const { memoryId } = target;
-  const input = readCommandBody(raw, forgetInput);
+  const input = readCommandBody(raw, memoryForgetCommandSchema);
   // Refuse unknown ids before reading private history. The events still decide the revision.
   const known = await options.db.query(`SELECT memory_id FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND memory_id=$3`, [options.silo, scope.scopeId, memoryId]);

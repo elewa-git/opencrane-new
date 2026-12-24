@@ -1,9 +1,9 @@
 import { assert, it } from 'vitest';
 import { memoryChangeTargetSchema } from '../src/target.ts';
 import {
-  inputSchema as memoryCorrectionCommandSchema, memoryAgentCorrectionCommandSchema,
+  memoryCorrectionCommandSchema, memoryAgentCorrectionCommandSchema,
 } from '../src/correct.ts';
-import { forgetInput as memoryForgetCommandSchema } from '../src/forget.ts';
+import { memoryForgetCommandSchema } from '../src/forget.ts';
 
 const target = { scopeId: 'personal', memoryId: 'fact_1' };
 const deletion = { commandId: 'change-1', expectedRevision: 1 };

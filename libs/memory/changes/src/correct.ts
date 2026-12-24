@@ -1,6 +1,6 @@
 import {
-  memoryAgentCorrectionCommandSchema as agentInputSchema,
-  inputSchema,
+  memoryAgentCorrectionCommandSchema,
+  memoryCorrectionCommandSchema,
 } from '@opencrane/protocol-memory-changes/correct';
 import type {
   MemoryChangeTarget,
@@ -106,7 +106,7 @@ async function correctionTarget(options: MemoryOptions, requester: string,
 export async function correct(options: MemoryOptions, requester: string,
   params: MemoryInput<MemoryChangeTarget>, raw: MemoryInput<Input>, agent?: AgentChange) {
   const { scope, memoryId } = await correctionTarget(options, requester, params, agent);
-  const validator = agent ? agentInputSchema : inputSchema;
+  const validator = agent ? memoryAgentCorrectionCommandSchema : memoryCorrectionCommandSchema;
   const input = readCommandBody(raw, validator);
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
   if (!options.keyDirectory || !options.db.lock) {
@@ -177,7 +177,9 @@ async function correctLocked(options: MemoryOptions, requester: string, scope: S
   reference: string, state: State, previous: ReturnType<typeof targetValue>,
   fresh: WriteAuthority, agent?: AgentChange) {
   const principalKind: 'agent' | 'human' = agent ? 'agent' : 'human';
-  const dependencies = agent ? agentInputSchema.parse(input).dependsOn : previous.dependsOn;
+  const dependencies = agent
+    ? memoryAgentCorrectionCommandSchema.parse(input).dependsOn
+    : previous.dependsOn;
   const journal = commandJournal(options.keyDirectory!, reference);
   const memoryId = previous.memoryId;
   const reservation = factReservation(options, scope.scopeId, requester, memoryId);

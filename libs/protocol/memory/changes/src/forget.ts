@@ -5,7 +5,7 @@ import { memoryRevisionIdentitySchema } from '@opencrane/events/memory';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 /** Reject extra fields and require the revision the member last saw. */
-export const forgetInput = z.strictObject({
+export const memoryForgetCommandSchema = z.strictObject({
   commandId: recordIdSchema,
   expectedRevision: memoryRevisionIdentitySchema.shape.revision,
 });

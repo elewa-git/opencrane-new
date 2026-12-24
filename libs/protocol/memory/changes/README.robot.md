@@ -12,7 +12,7 @@ scope and checks access before it reads the command body.
 
 ## Corrections
 
-[`/correct`](src/correct.ts) exports `inputSchema` for a member. It checks
+[`/correct`](src/correct.ts) exports `memoryCorrectionCommandSchema` for a member. It checks
 `commandId`, `expectedRevision`, `text`, `kind`, `pinned` and `expiresAt`.
 A correction uses the same [text limits](../save/README.robot.md) as a
 new fact. Both corrections and removal use the
@@ -25,7 +25,7 @@ Use `memoryAgentCorrectionCommandSchema` only for an assistant. It requires
 
 ## Removal
 
-[`/forget`](src/forget.ts) exports `forgetInput`. It accepts a command ID and
+[`/forget`](src/forget.ts) exports `memoryForgetCommandSchema`. It accepts a command ID and
 a positive integer `expectedRevision`. A [receipt](../receipts/README.robot.md)
 distinguishes a saved removal from completed cleanup.
 
