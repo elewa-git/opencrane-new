@@ -12,6 +12,16 @@ import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import { verifyHostedImage, currentHostedVerification } from '../src/hosted-verification.ts';
 import { verifyPublisherSignature } from '../src/hosted-cosign.ts';
 
+const keyFormat = 'spki';
+const defaultArchitecture = 'amd64';
+const layerLayout = 'layers';
+const manifestFormat = 'application/vnd.oci.image.manifest.v1+json';
+const indexFormat = 'application/vnd.oci.image.index.v1+json';
+const signatureClaim = 'cosign container image signature';
+const accepted = 'pass';
+const signatureRefused = 'signature_refused';
+const imageRefused = 'image_refused';
+
 const repository = 'registry.example/publisher/tool';
 const cosign = `${process.cwd()}/.tools/cosign`;
 const keys = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
@@ -21,11 +31,12 @@ const execute = promisify(execFile);
 const cosignReplacement = vi.hoisted(() => ({ source: '', replaced: false }));
 vi.mock('node:fs/promises', async function mockCosignRead(importOriginal) {
   const original = await importOriginal<typeof import('node:fs/promises')>();
-  async function readFileWithReplacement(...args: Parameters<typeof original.readFile>) {
+  async function readFileWithReplacement(...args: Parameters<typeof original.readFile>)
+  {
     const bytes = await original.readFile(...args);
     const path = args[0];
     if (typeof path === 'string' && path.endsWith('/cosign') &&
-      path.includes('hosted-signature-') && cosignReplacement.source !== '' &&
+      path.includes('hosted-signature-') && cosignReplacement.source.length > 0 &&
       !cosignReplacement.replaced) {
       cosignReplacement.replaced = true;
       const replacement = `#!/bin/sh\ntouch "${cosignReplacement.source}.called"\nprintf 'Verified OK\\n'\n`;
@@ -36,46 +47,56 @@ vi.mock('node:fs/promises', async function mockCosignRead(importOriginal) {
   return { ...original, readFile: readFileWithReplacement };
 });
 
-function publicPem(key: KeyObject) {
-  const exported = key.export({ type: 'spki', format: 'pem' });
+function publicPem(key: KeyObject)
+{
+  const exported = key.export({ type: keyFormat, format: 'pem' });
   return exported.toString();
 }
-function fetchCosign() {
+function fetchCosign()
+{
   execFileSync('sh', ['scripts/fetch-cosign.sh'], { stdio: 'pipe', timeout: 120_000 });
 }
 beforeAll(fetchCosign, 120_000);
-function hash(bytes: Uint8Array) {
+function hash(bytes: Uint8Array)
+{
   const digest = createHash('sha256');
   digest.update(bytes);
   return digest.digest('hex');
 }
-function bytes(value: z.core.util.JSONType) {
+function bytes(value: z.core.util.JSONType)
+{
   return Buffer.from(JSON.stringify(value));
 }
-function descriptor(value: Buffer, mediaType: string) {
+function descriptor(value: Buffer, mediaType: string)
+{
   return { digest: `sha256:${hash(value)}`, size: value.length, mediaType };
 }
-function fixture(architecture = 'amd64') {
+function fixture(architecture = defaultArchitecture)
+{
   const blobs = new Map<string, Buffer>();
   const reads: string[] = [];
   const layer = Buffer.alloc(1024);
   const lastLayer = Buffer.alloc(2048);
   const config = bytes({ os: 'linux', architecture,
-    rootfs: { type: 'layers', diff_ids: [`sha256:${hash(layer)}`, `sha256:${hash(lastLayer)}`] },
+    rootfs: { type: layerLayout, diff_ids: [`sha256:${hash(layer)}`, `sha256:${hash(lastLayer)}`] },
     config: { Cmd: ['/candidate-must-never-run'] } });
-  const manifest = bytes({ schemaVersion: 2,
-    mediaType: 'application/vnd.oci.image.manifest.v1+json',
+  const manifestFields = {
+    schemaVersion: 2,
+    mediaType: manifestFormat,
     config: descriptor(config, 'application/vnd.oci.image.config.v1+json'),
     layers: [descriptor(layer, 'application/vnd.oci.image.layer.v1.tar'),
-      descriptor(lastLayer, 'application/vnd.oci.image.layer.v1.tar')] });
+      descriptor(lastLayer, 'application/vnd.oci.image.layer.v1.tar')],
+  };
+  const manifest = bytes(manifestFields);
   const imageDigest = hash(manifest);
   const request = { repository, imageDigest, platform: `linux/${architecture}` };
   const trust = { version: 1, repository, publicKey, revoked: false };
-  function signed(subject = imageDigest, identity = repository, signingKey = keys.privateKey) {
+  function signed(subject = imageDigest, identity = repository, signingKey = keys.privateKey)
+  {
     const payload = JSON.stringify({ critical: {
       identity: { 'docker-reference': identity },
       image: { 'docker-manifest-digest': `sha256:${subject}` },
-      type: 'cosign container image signature' } });
+      type: signatureClaim } });
     const signedBytes = sign('sha256', Buffer.from(payload), signingKey);
     const signature = signedBytes.toString('base64');
     blobs.set('signature', bytes({ payload, signature }));
@@ -85,7 +106,8 @@ function fixture(architecture = 'amd64') {
   blobs.set(`sha256:${hash(config)}`, config);
   blobs.set(`sha256:${hash(layer)}`, layer);
   blobs.set(`sha256:${hash(lastLayer)}`, lastLayer);
-  function read(scope: string, resource: string) {
+  function read(scope: string, resource: string)
+  {
     expect(scope).toBe(repository);
     reads.push(resource);
     const value = blobs.get(resource);
@@ -94,19 +116,23 @@ function fixture(architecture = 'amd64') {
     }
     return Promise.resolve(value);
   }
-  function verify(binary = cosign) {
+  function verify(binary = cosign)
+  {
     return verifyHostedImage(request, trust, read, binary);
   }
-  return { blobs, reads, request, trust, signed, verify, manifest, config, layer, lastLayer };
+  return {
+    blobs, reads, request, trust, signed, verify, manifestFields, manifest, config, layer, lastLayer,
+  };
 }
 
-async function acceptsExactImage(architecture: string) {
+async function acceptsExactImage(architecture: string)
+{
   const image = fixture(architecture);
   const result = await image.verify();
   expect(result).toMatchObject({ verdict: 'pass', evidence: {
     imageDigest: image.request.imageDigest, platform: image.request.platform, trustVersion: 1,
   } });
-  if (result.verdict !== 'pass') {
+  if (result.verdict !== accepted) {
     throw new Error('Expected verified image');
   }
   expect(currentHostedVerification(result.evidence, image.request, image.trust)).toBe(true);
@@ -125,7 +151,19 @@ async function acceptsExactImage(architecture: string) {
 }
 it.each(['amd64', 'arm64'])('verifies the signed %s subject and all stored bytes', acceptsExactImage);
 
-async function verifiesWithoutNetwork() {
+const signedFile = z.object({ payload: z.string(), signature: z.string() });
+
+function savedSignature(image: ReturnType<typeof fixture>)
+{
+  const saved = image.blobs.get('signature');
+  if (!saved)
+    throw new Error('Expected the detached signature in the fixture');
+  const text = saved.toString();
+  return signedFile.parse(JSON.parse(text));
+}
+
+async function verifiesWithoutNetwork()
+{
   const directory = await mkdtemp(join(tmpdir(), 'hosted-offline-test-'));
   try {
     const tracePath = join(directory, 'network.trace');
@@ -133,8 +171,7 @@ async function verifiesWithoutNetwork() {
     const payloadPath = join(directory, 'payload');
     const signaturePath = join(directory, 'signature');
     const image = fixture();
-    const signed = z.object({ payload: z.string(), signature: z.string() }).parse(
-      JSON.parse(image.blobs.get('signature')!.toString()));
+    const signed = savedSignature(image);
     await writeFile(keyPath, publicKey);
     await writeFile(payloadPath, signed.payload);
     await writeFile(signaturePath, signed.signature);
@@ -157,7 +194,8 @@ async function verifiesWithoutNetwork() {
 }
 it('verifies a valid signature with no outbound network attempts', verifiesWithoutNetwork);
 
-async function forgedSuccessCannotVerifySignature() {
+async function forgedSuccessCannotVerifySignature()
+{
   const directory = await mkdtemp(join(tmpdir(), 'hosted-forged-cosign-'));
   try {
     const binary = join(directory, 'cosign');
@@ -171,7 +209,8 @@ async function forgedSuccessCannotVerifySignature() {
 }
 it('does not trust a forged Cosign success string', forgedSuccessCannotVerifySignature);
 
-async function runsCheckedCosignAfterOriginalPathChanges() {
+async function runsCheckedCosignAfterOriginalPathChanges()
+{
   const directory = await mkdtemp(join(tmpdir(), 'hosted-cosign-replaced-'));
   const source = join(directory, 'cosign');
   try {
@@ -190,32 +229,43 @@ async function runsCheckedCosignAfterOriginalPathChanges() {
 }
 it('runs the checked Cosign copy after the supplied path changes', runsCheckedCosignAfterOriginalPathChanges);
 
-const signatureFailures = ['unsigned', 'wrong_key', 'wrong_subject', 'wrong_repository',
-  'revoked', 'scope', 'malformed', 'installer_key'];
-async function refusesSignature(mode: string) {
+const SignatureFault = {
+  Unsigned: 'unsigned',
+  Key: 'wrong_key',
+  Subject: 'wrong_subject',
+  Repository: 'wrong_repository',
+  Revoked: 'revoked',
+  OtherRepository: 'scope',
+  Malformed: 'malformed',
+  InstallerKey: 'installer_key',
+} as const;
+const signatureFailures = Object.values(SignatureFault);
+
+async function refusesSignature(mode: typeof signatureFailures[number])
+{
   const image = fixture();
-  if (mode === 'unsigned') {
+  if (mode === SignatureFault.Unsigned) {
     image.blobs.set('signature', bytes({}));
   }
-  if (mode === 'wrong_key') {
+  if (mode === SignatureFault.Key) {
     image.signed(undefined, undefined, otherKeys.privateKey);
   }
-  if (mode === 'wrong_subject') {
+  if (mode === SignatureFault.Subject) {
     image.signed('a'.repeat(64));
   }
-  if (mode === 'wrong_repository') {
+  if (mode === SignatureFault.Repository) {
     image.signed(undefined, 'registry.example/other');
   }
-  if (mode === 'revoked') {
+  if (mode === SignatureFault.Revoked) {
     image.trust.revoked = true;
   }
-  if (mode === 'scope') {
+  if (mode === SignatureFault.OtherRepository) {
     image.trust.repository += '-other';
   }
-  if (mode === 'malformed') {
+  if (mode === SignatureFault.Malformed) {
     image.blobs.set('signature', Buffer.from('private package text'));
   }
-  if (mode === 'installer_key') {
+  if (mode === SignatureFault.InstallerKey) {
     image.signed(undefined, undefined, otherKeys.privateKey);
     const installerTrust = { publicKey: publicPem(otherKeys.publicKey) };
     Object.assign(image.request, installerTrust);
@@ -225,24 +275,33 @@ async function refusesSignature(mode: string) {
 }
 it.each(signatureFailures)('refuses %s before reading candidate bytes', refusesSignature);
 
-async function refusesTamperedBytes(part: 'manifest' | 'config' | 'layer' | 'lastLayer') {
+const signedParts = ['manifest', 'config', 'layer', 'lastLayer'] as const;
+async function refusesTamperedBytes(part: typeof signedParts[number])
+{
   const image = fixture();
   const digest = `sha256:${hash(image[part])}`;
   image.blobs.set(digest, Buffer.from('tampered private bytes'));
   expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
 }
-it.each(['manifest', 'config', 'layer', 'lastLayer'] as const)('refuses tampered %s', refusesTamperedBytes);
+it.each(signedParts)('refuses tampered %s', refusesTamperedBytes);
 
-async function refusesManifest(mode: string) {
+const ManifestFault = { Index: 'index', Size: 'size', Layer: 'layer_type' } as const;
+const substitutions = Object.values(ManifestFault);
+
+async function refusesManifest(mode: typeof substitutions[number])
+{
   const image = fixture();
-  const original = z.record(z.string(), z.unknown()).parse(JSON.parse(image.manifest.toString()));
-  if (mode === 'index') {
-    original['mediaType'] = 'application/vnd.oci.image.index.v1+json';
+  const original = { ...image.manifestFields };
+  if (mode === ManifestFault.Index) {
+    original.mediaType = indexFormat;
   }
-  if (mode === 'size') original['config'] = { ...descriptor(image.config,
-    'application/vnd.oci.image.config.v1+json'), size: 1 };
-  if (mode === 'layer_type') {
-    original['layers'] = [descriptor(image.layer, 'foreign/layer')];
+  if (mode === ManifestFault.Size)
+  {
+    const config = descriptor(image.config, 'application/vnd.oci.image.config.v1+json');
+    original.config = { ...config, size: 1 };
+  }
+  if (mode === ManifestFault.Layer) {
+    original.layers = [descriptor(image.layer, 'foreign/layer')];
   }
   const changed = bytes(original);
   image.request.imageDigest = hash(changed);
@@ -250,9 +309,10 @@ async function refusesManifest(mode: string) {
   image.signed(hash(changed));
   expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
 }
-it.each(['index', 'size', 'layer_type'])('refuses signed %s substitution', refusesManifest);
+it.each(substitutions)('refuses signed %s substitution', refusesManifest);
 
-async function refusesArchitecture() {
+async function refusesArchitecture()
+{
   const image = fixture('arm64');
   image.request.platform = 'linux/amd64';
   expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode: 'image_refused' });
@@ -260,10 +320,11 @@ async function refusesArchitecture() {
 }
 it('refuses the wrong architecture before reading layers', refusesArchitecture);
 
-async function invalidatesTrust() {
+async function invalidatesTrust()
+{
   const image = fixture();
   const result = await image.verify();
-  if (result.verdict !== 'pass') {
+  if (result.verdict !== accepted) {
     throw new Error('Expected verified image');
   }
   const changes = [{ version: 2 }, { revoked: true }, { repository: `${repository}-other` },
@@ -277,13 +338,15 @@ async function invalidatesTrust() {
 }
 it('invalidates old evidence after rotation, revocation, scope or platform changes', invalidatesTrust);
 
-async function unavailableRegistry() {
+async function unavailableRegistry()
+{
   const image = fixture();
   image.blobs.delete(`sha256:${hash(image.layer)}`);
   expect(await image.verify()).toEqual({ verdict: 'unavailable', reasonCode: 'registry_unavailable' });
 }
 it('reports a registry outage without exposing private error data', unavailableRegistry);
-async function unavailableVerifier() {
+async function unavailableVerifier()
+{
   const image = fixture();
   expect(await image.verify('/missing/cosign')).toEqual({ verdict: 'unavailable',
     reasonCode: 'verifier_unavailable' });
@@ -291,10 +354,10 @@ async function unavailableVerifier() {
 }
 it('reports a missing verifier before reading candidate bytes', unavailableVerifier);
 
-async function unreadablePublisherKeyIsUnavailable() {
+async function unreadablePublisherKeyIsUnavailable()
+{
   const image = fixture();
-  const signed = z.object({ payload: z.string(), signature: z.string() }).parse(
-    JSON.parse(image.blobs.get('signature')!.toString()));
+  const signed = savedSignature(image);
   const verdict = await verifyPublisherSignature(cosign, 'not a public key',
     signed.payload, signed.signature);
   expect(verdict).toBe('unavailable');
@@ -302,9 +365,11 @@ async function unreadablePublisherKeyIsUnavailable() {
 it('keeps a real Cosign key-file error separate from signature failure',
   unreadablePublisherKeyIsUnavailable);
 
-async function refusesChangedTrustDuringRead() {
+async function refusesChangedTrustDuringRead()
+{
   const image = fixture();
-  function read(_scope: string, resource: string) {
+  function read(_scope: string, resource: string)
+  {
     if (resource === `sha256:${hash(image.layer)}`) {
       image.trust.revoked = true;
     }
@@ -315,12 +380,15 @@ async function refusesChangedTrustDuringRead() {
 }
 it('refuses trust revoked while reading the image', refusesChangedTrustDuringRead);
 
-async function unavailableStalledRegistry() {
+async function unavailableStalledRegistry()
+{
   const image = fixture();
-  function neverCompletes() {
+  function neverCompletes()
+  {
     return new Promise<Uint8Array>(keepPending);
   }
-  function keepPending() {
+  function keepPending()
+  {
     // Model a registry that ignores cancellation.
   }
   expect(await verifyHostedImage(image.request, image.trust, neverCompletes, cosign))
@@ -328,40 +396,49 @@ async function unavailableStalledRegistry() {
 }
 it('bounds a stalled registry read', unavailableStalledRegistry);
 
-async function refusesBounds(mode: string) {
+type LargeManifest = ReturnType<typeof fixture>['manifestFields'] & { annotations?: string };
+const Oversize = {
+  Signature: 'signature', Manifest: 'manifest', Config: 'config',
+  Count: 'count', Layer: 'layer', Total: 'total',
+} as const;
+const excessive = Object.values(Oversize);
+
+async function refusesBounds(mode: typeof excessive[number])
+{
   const image = fixture();
-  if (mode === 'signature') {
+  if (mode === Oversize.Signature) {
     image.blobs.set('signature', Buffer.alloc(65_537));
   } else {
-    const original = z.record(z.string(), z.unknown()).parse(JSON.parse(image.manifest.toString()));
-    if (mode === 'manifest') {
-      original['annotations'] = 'x'.repeat(1024 * 1024);
+    const original: LargeManifest = { ...image.manifestFields };
+    if (mode === Oversize.Manifest) {
+      original.annotations = 'x'.repeat(1024 * 1024);
     }
-    if (mode === 'config') {
+    if (mode === Oversize.Config) {
       const config = bytes({ architecture: 'amd64', os: 'linux', extra: 'x'.repeat(1024 * 1024) });
-      original['config'] = descriptor(config, 'application/vnd.oci.image.config.v1+json');
+      original.config = descriptor(config, 'application/vnd.oci.image.config.v1+json');
       image.blobs.set(`sha256:${hash(config)}`, config);
     }
     const layer = descriptor(image.layer, 'application/vnd.oci.image.layer.v1.tar');
-    if (mode === 'total') {
+    if (mode === Oversize.Total) {
       const largeLayer = Buffer.alloc(32 * 1024 * 1024);
       const largeDescriptor = descriptor(largeLayer, 'application/vnd.oci.image.layer.v1.tar');
       image.blobs.set(largeDescriptor.digest, largeLayer);
-      original['layers'] = Array(4).fill(largeDescriptor);
+      const layers = Array<typeof largeDescriptor>(4);
+      original.layers = layers.fill(largeDescriptor);
     }
-    if (mode === 'count') {
-      original['layers'] = Array(65).fill(layer);
+    if (mode === Oversize.Count) {
+      const layers = Array<typeof layer>(65);
+      original.layers = layers.fill(layer);
     }
-    if (mode === 'layer') {
-      original['layers'] = [{ ...layer, size: 32 * 1024 * 1024 + 1 }];
+    if (mode === Oversize.Layer) {
+      original.layers = [{ ...layer, size: 32 * 1024 * 1024 + 1 }];
     }
     const changed = bytes(original);
     image.request.imageDigest = hash(changed);
     image.blobs.set(`sha256:${hash(changed)}`, changed);
     image.signed(hash(changed));
   }
-  const reasonCode = mode === 'signature' ? 'signature_refused' : 'image_refused';
+  const reasonCode = mode === Oversize.Signature ? signatureRefused : imageRefused;
   expect(await image.verify()).toEqual({ verdict: 'fail', reasonCode });
 }
-const excessive = ['signature', 'manifest', 'config', 'count', 'layer', 'total'];
 it.each(excessive)('refuses excess %s bytes or count', refusesBounds);
