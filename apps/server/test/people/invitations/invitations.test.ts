@@ -105,7 +105,6 @@ type InvitationExample = Omit<typeof input, 'personalAssistant' | 'memberId'> & 
   invitedBy?: string;
 };
 type JoinInput = ReturnType<typeof joinInputSchema.parse>;
-type InvitationReply = Awaited<ReturnType<typeof request>>;
 
 function request(method: 'GET' | 'POST', payload: InvitationExample = input,
   sub = 'admin', orgId = 'org-acme', origin = 'https://app.example.test') {
@@ -120,6 +119,18 @@ function request(method: 'GET' | 'POST', payload: InvitationExample = input,
 }
 function records() {
   return history(nats.store, `member-${memberId}`, 'acme');
+}
+
+/** Set the time observed by both the HTTP route and the test checking the saved change. */
+function setInvitationTime(value: Date)
+{
+  clock = value;
+}
+
+/** Make the next request and teardown use the server opened after a simulated restart. */
+function useInvitationServer(next: ReturnType<typeof buildServer>)
+{
+  app = next;
 }
 
 async function createsOnce(role: string) {
@@ -208,7 +219,7 @@ async function renews(expired: boolean) {
   if (expired) {
     const saved = (await records())[0]!;
     const data = memberInvitedDataSchema.parse(saved.event.data);
-    clock = new Date(data.expiresAt!);
+    setInvitationTime(new Date(data.expiresAt!));
   }
   const before = await records();
   const body = { ...input, commandId: 'renew-person', role: 'admin',
@@ -248,7 +259,7 @@ async function reconcilesLostReply() {
   await app.close();
   await nats.stop();
   await nats.restart();
-  app = server();
+  useInvitationServer(server());
   const before = await records();
   const writes = vi.spyOn(nats.store, 'append');
   const status = await request('GET');
@@ -474,7 +485,7 @@ it('stores one event when two admins invite the same target with different comma
 async function refusesStatusAccess(kind: string) {
   expect((await request('POST')).statusCode).toBe(200);
   const before = await records();
-  let response: InvitationReply;
+  let response: Awaited<ReturnType<typeof request>>;
   if (kind === 'session') {
     const url = `/api/invitations/${memberId}/changes/${input.commandId}`;
     const options = { method: 'GET' as const, url };
@@ -618,7 +629,7 @@ async function renewsAtExpiry(offset: number) {
   const first = (await records())[0]!;
   await members.apply(pgDb(dbs.queue), first.event, first.sequence);
   const data = memberInvitedDataSchema.parse(first.event.data);
-  clock = new Date(Date.parse(data.expiresAt!) + offset);
+  setInvitationTime(new Date(Date.parse(data.expiresAt!) + offset));
   const body = { ...input, commandId: 'renew-at-expiry', expectedSequence: first.sequence };
   const response = await request('POST', body);
   expect(response.statusCode).toBe(200);
@@ -965,7 +976,7 @@ async function boundsRefusalsPerDay() {
       memberId, operation: 'invite', reason: 'access_refused',
     } });
   expect(JSON.stringify(firstDay)).not.toContain(email);
-  clock = new Date('2026-10-02T12:00:00Z');
+  setInvitationTime(new Date('2026-10-02T12:00:00Z'));
   expect((await request('POST', input, 'member')).statusCode).toBe(403);
   expect(await history(nats.store, subject, 'acme')).toHaveLength(2);
   expect(await records()).toEqual([]);
@@ -1047,7 +1058,7 @@ async function recordsWrongAccount() {
   expect(safeRecord).not.toContain('private-address');
   expect(safeRecord).not.toContain('Private name');
   expect(safeRecord).not.toContain('another-account');
-  clock = new Date('2026-10-08T12:00:00Z');
+  setInvitationTime(new Date('2026-10-08T12:00:00Z'));
   const expiredResponse = await app.inject(options);
   expect(expiredResponse.json()).toEqual(response.json());
   expect(await records()).toHaveLength(1);
@@ -1171,7 +1182,7 @@ it('sets no-store on successful invitation and refusal audit history', neverCach
 
 async function neverCachesAuditError(kind: string, status: number) {
   await prepareAuditProjection();
-  let response: InvitationReply;
+  let response: Awaited<ReturnType<typeof request>>;
   if (kind === 'no_session') {
     const options = { method: 'GET' as const, url: '/api/org/history' };
     response = await app.inject(options);
@@ -1223,7 +1234,7 @@ async function refusesReadWithoutCurrentPermissions(route: string, failure: stri
     expect((await memberAuthorisation(binding).check('admin', 'admin')).allowed).toBe(true);
   }
   const appendSpy = vi.spyOn(nats.store, 'append');
-  let response: InvitationReply;
+  let response: Awaited<ReturnType<typeof request>>;
   if (route === 'audit') {
     response = await organisationHistory();
   } else if (route === 'legacy') {
@@ -1265,7 +1276,7 @@ async function refusesAuditAuthorityLossDuringRead() {
   }
   const controlledDb = { query };
   await app.close();
-  app = server(controlledDb);
+  useInvitationServer(server(controlledDb));
   const response = await organisationHistory();
   expect(removed).toBe(true);
   expect(response.statusCode).toBe(403);
@@ -1359,7 +1370,7 @@ async function excludesInvalidJoinHistoryFromAudit() {
 it('records neither a join nor refusal audit for invalid invitation history',
   excludesInvalidJoinHistoryFromAudit);
 
-function wrongAccountJoin(payload: JoinInput, sub = 'another-account', orgId = 'org-acme') {
+function wrongAccountJoin(payload: ReturnType<typeof joinInputSchema.parse>, sub = 'another-account', orgId = 'org-acme') {
   const session = { sub, orgId, roles: [], email: 'private-address@example.test',
     emailVerified: true, authTime: clock.getTime() / 1000, exp: 2000000000 };
   const headers = { origin: 'https://app.example.test', 'content-type': 'application/json',
@@ -1388,7 +1399,7 @@ async function boundsJoinRefusalsPerDay() {
   expect(firstDay[0]?.event.data).toMatchObject({ operation: 'join', reason: 'wrong_identity' });
   const payload = { memberId, invitationId: created.invitationId,
     commandId: 'wrong-account-next-day', displayName: 'Private name' };
-  clock = new Date('2026-10-02T12:00:00Z');
+  setInvitationTime(new Date('2026-10-02T12:00:00Z'));
   expect((await wrongAccountJoin(payload)).json()).toEqual(responses[0]!.json());
   expect(await history(nats.store, subject, 'acme')).toHaveLength(2);
   expect((await wrongAccountJoin(payload, 'different-account')).statusCode).toBe(409);
