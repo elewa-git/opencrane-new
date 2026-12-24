@@ -1,7 +1,9 @@
 import { toolDecision, type mcpPolicy } from './mcp.ts';
 import type { BudgetActor } from './budgets/actor.ts';
 import { readEventAt, type EventStore } from '@opencrane/event-store';
-import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
+import {
+  personalToolChoiceDataSchema, ToolPermissionEventType,
+} from '@opencrane/events-tools-permissions';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readToolPolicy } from './tool-policy.ts';
 import type { toolApprovalRequestedDataSchema } from '@opencrane/events';
@@ -22,7 +24,7 @@ export async function readPersonalToolChoice(store: EventStore, silo: string,
   // Read the saved choice directly so a new Block applies before the read table catches up.
   const saved = await readEventAt(store, subject, sequence, deadline);
   const choice = personalToolChoiceDataSchema.parse(saved?.event.data);
-  if (saved?.event.silo !== silo || saved.event.type !== 'permission.tool_mode_set' ||
+  if (saved?.event.silo !== silo || saved.event.type !== ToolPermissionEventType.ModeSet ||
     choice.memberId !== memberId || choice.serverId !== serverId || choice.toolName !== toolName) {
     throw new Error('Personal tool choice unavailable');
   }

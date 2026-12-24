@@ -1,4 +1,6 @@
-import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
+import {
+  personalToolChoiceDataSchema, ToolPermissionEventType,
+} from '@opencrane/events-tools-permissions';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { PersonalToolPermission } from '@opencrane/protocol-tools-permissions/types';
 import type { Query } from './db.ts';
@@ -14,7 +16,7 @@ async function drop(db: Query) {
   await db.query('DROP TABLE IF EXISTS personal_tool_permissions');
 }
 async function apply(db: Query, event: EventEnvelope, position: number) {
-  if (event.type !== 'permission.tool_mode_set') {
+  if (event.type !== ToolPermissionEventType.ModeSet) {
     return;
   }
   const choice = personalToolChoiceDataSchema.parse(event.data);

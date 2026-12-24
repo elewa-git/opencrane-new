@@ -14,7 +14,9 @@ import {
   mcpServerPublishedDataSchema,
   mcpServerUnpublishedDataSchema,
 } from '@opencrane/events-tools-catalogue/publication';
-import { personalToolChoiceDataSchema } from '@opencrane/events-tools-permissions';
+import {
+  personalToolChoiceDataSchema, ToolPermissionEventType,
+} from '@opencrane/events-tools-permissions';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import * as connections from './connections.ts';
@@ -48,7 +50,7 @@ export const mcpOAuthConfigurationDataSchema = z.discriminatedUnion('status', [
 
 /** Pair each tool, connection and access record with the validator readers use on replay. */
 export const mcpEvents = [
-  event('permission.tool_mode_set', 'permission',
+  event(ToolPermissionEventType.ModeSet, 'permission',
     'A person chose Ask or Block for one tool in all their chats.',
     personalToolChoiceDataSchema, { memberId: 'alice', serverId: 'mcp_1',
       toolName: 'search', mode: 'ask', expectedSequence: 0 }),
