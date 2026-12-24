@@ -84,6 +84,7 @@ export class ViewSessions {
     }
   }
 
+  /** Stop all viewers, discard unused tickets and wait for outstanding audit writes. */
   async shutdown() {
     for (const stop of this.stops) {
       stop(ViewStop.Shutdown);

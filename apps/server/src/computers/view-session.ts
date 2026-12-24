@@ -93,14 +93,17 @@ export class LiveViewSession<Computer> {
     this.delivery.leasePaused();
   }
 
+  /** End the view when a completed check shows that the viewer lost access. */
   private denied() {
     this.steps.stop(ViewStop.AccessChanged);
   }
 
+  /** End the view when Server cannot confirm permission to continue. */
   private unconfirmed() {
     this.steps.stop(ViewStop.Unavailable);
   }
 
+  /** Stop sending pictures when the session reaches its deadline. */
   private expired() {
     this.steps.stop(ViewStop.Expired);
   }

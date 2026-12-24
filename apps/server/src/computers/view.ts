@@ -116,6 +116,7 @@ function createViewRefusal(app: FastifyInstance, options?: LiveViewOptions) {
   return refusal;
 }
 
+/** Register the desktop ticket route, WebSocket upgrade handler and shutdown cleanup. */
 export function registerLiveView(app: FastifyInstance, config: AuthConfig, options?: LiveViewOptions) {
   const sessions = new ViewSessions();
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false, autoPong: false,
@@ -256,6 +257,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     request: IncomingMessage; socket: Duplex; head: Buffer; ticket: Ticket;
     computer: Computer; audit: StartAudit; expiresAt: number; timing: Timing; upgradeAt: number;
   };
+  /** Reserve a viewing slot after the start audit and watch for the browser disconnecting. */
   function startViewerSession(options: StartViewerSessionOptions) {
     const { request, socket, head, ticket, computer, audit, expiresAt, timing, upgradeAt } = options;
     function check(
@@ -271,6 +273,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     function stop(reason: StopReason) {
       stopSession(session, reason);
     }
+    /** Release the viewing slot if the browser leaves before the WebSocket opens. */
     function disconnected() {
       stopSession(session, ViewStop.Disconnected);
     }
@@ -289,6 +292,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     lifetime.start();
   }
 
+  /** Open the Computer connection only while access holds, then upgrade the browser socket. */
   async function openDesktop(session: ViewerSession) {
     if (!canOpenDesktop(session)) return;
     session.upstreamAt = performance.now();
@@ -322,6 +326,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     }
   }
 
+  /** Stop expired sessions and require a current viewing lease before opening the desktop. */
   function canOpenDesktop(session: ViewerSession) {
     if (session.lifetime.isStopped()) return false;
     const now = monotonicClock.now();
@@ -332,6 +337,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     return session.lifetime.lease.allows(now);
   }
 
+  /** Connect the viewer to the desktop and stop delivery if either connection fails. */
   function connectViewer(session: ViewerSession, viewer: WebSocket) {
     session.viewer = viewer;
     const { timing } = session;
@@ -341,6 +347,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     timing('websocket_upgrade', 'ok', performance.now() - session.upgradeAt);
     let pingWindow = Date.now();
     let pings = 0;
+    /** Answer pings while the viewer keeps up and stays within the ping limit. */
     function pong(bytes: Buffer) {
       if (session.lifetime.isStopped()) return;
       if (Date.now() - pingWindow >= 1000) {
@@ -354,12 +361,15 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       }
       viewer.pong(bytes);
     }
+    /** End the session if the viewer sends an invalid desktop message. */
     function protocolFault() {
       stopSession(session, ViewStop.Protocol);
     }
+    /** Stop the desktop connection when the viewer closes its WebSocket. */
     function disconnected() {
       stopSession(session, ViewStop.Disconnected);
     }
+    /** End the view if the Computer connection closes or fails. */
     function upstreamFault() {
       stopSession(session, ViewStop.Upstream);
     }
@@ -443,6 +453,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     return sessions.recordStop(append);
   }
 
+  /** Redeem the ticket, recheck access and record the start before opening a view. */
   async function handleViewerUpgrade(
     request: IncomingMessage, socket: Duplex, head: Buffer, conversationId: string,
   ) {
@@ -481,6 +492,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     }
   }
 
+  /** Handle only desktop upgrades and reserve capacity before checking the ticket. */
   function viewerUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer) {
     const match = liveViewPath.exec(request.url ?? '');
     if (!match?.[1]) return;
@@ -492,6 +504,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     function start() {
       return handleViewerUpgrade(request, socket, head, conversationId);
     }
+    /** Record the refusal and close the socket when all viewing slots are occupied. */
     async function refuseCapacity() {
       const authenticated = readViewSession(app, config, request.headers) !== undefined;
       await refusal(authenticated, ViewRefusal.Capacity, conversationId);
