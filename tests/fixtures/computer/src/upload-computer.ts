@@ -1,18 +1,17 @@
 /** @file Run a disposable Computer and its model stub for bridge, upload and Memory tests. */
 
-import { tokenIssuer } from '@opencrane/auth';
-import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
-import { createPrivateKey, generateKeyPairSync, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { until } from '@opencrane/authz/testing';
 import { tcpProxy } from '@opencrane/event-store/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { approvalJourneyTool } from '../../../../infra/dev-stack/journey-tool-policy.ts';
 import { z } from 'zod';
+import { computerIssuer, installCredential } from './computer-credentials.ts';
 import type { InstallationCredential, UploadComputerOptions } from './upload-computer.types.ts';
 const exec = promisify(execFile);
 
@@ -48,21 +47,7 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
   const docker = async (...args: string[]) => (await exec('docker', args, { timeout: 120_000 })).stdout.trim();
   const close = async () => { if (container) await docker('rm', '-f', '-v', container); if (disk) await docker('volume', 'rm', disk); await relay?.close(); stub.kill(); await rm(capture, { recursive: true, force: true }); };
   try {
-    const key = generateKeyPairSync('ec', { namedCurve: 'P-256',
-      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
-      publicKeyEncoding: { type: 'spki', format: 'pem' } });
-    await writeFile(`${capture}/key`, key.privateKey, { mode: 0o600 });
-    const signingKey = createPrivateKey(key.privateKey);
-    const privateVerifier = signingKey.export({ format: 'jwk' });
-    async function issue(tokenId = `token:${randomUUID()}`, lifetime = 600) {
-      const options = { privateKeyPath: `${capture}/key`, issuer: 'fixture',
-        computerTtlSeconds: lifetime };
-      const issuer = await tokenIssuer(options);
-      const identity = { silo: 'test', computerId: 'computer',
-        assistantId: 'assistant', generation: 1, tokenId };
-      const credential = await issuer.computer(identity);
-      return { ...credential, verifier: issuer.jwks.keys[0] };
-    }
+    const { issue, privateVerifier } = await computerIssuer(capture);
     const credential = await issue('token:test');
     disk = await docker('volume', 'create', `upload-disk-${randomUUID()}`);
     await until(() => /Stub ready (\d+)/u.test(output));
@@ -97,17 +82,12 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
     };
     await start();
     const ready = () => until(async () => { try { return (await fetch(`${url}/health`)).ok; } catch { return false; } }, 30_000);
-    async function install(token: InstallationCredential, uid = 0) {
-      const args = ['exec', '-i', '--user', String(uid), container!,
-        '/usr/bin/env', '-u', 'NODE_OPTIONS', '/usr/local/bin/node', '--disable-sigusr1',
-        '--experimental-strip-types', '/app/src/install-credential.ts'];
-      const child = spawn('docker', args, { stdio: ['pipe', 'ignore', 'ignore'] });
-      const exited = once(child, 'exit');
-      child.stdin.on('error', ignoreClosedInput);
-      child.stdin.end(JSON.stringify(token));
-      const result: unknown[] = await exited;
-      const code = result[0];
-      if (code !== 0) throw new Error('Test credential refused');
+    /** Send a replacement credential to the currently running container. */
+    async function install(token: InstallationCredential, uid = 0)
+    {
+      if (!container)
+        throw new Error('Computer is not running');
+      await installCredential(container, token, uid);
     }
     const credentials = async () => {
       await ready();
@@ -124,5 +104,3 @@ export async function uploadComputer(deliverCredential = true, nodeOptions = '',
       mtime: (path: string) => docker('exec', container!, 'stat', '-c', '%Y', path) };
   } catch (error) { await close(); throw error; }
 }
-
-function ignoreClosedInput() {}

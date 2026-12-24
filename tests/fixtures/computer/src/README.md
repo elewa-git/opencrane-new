@@ -13,7 +13,8 @@ returned fixture and must call `close` after use.
 [Computer setup](upload-computer.ts) runs the test image. The
 [bridge client](computer-bridge.ts) opens an authenticated WebSocket. The
 [fixture settings](upload-computer.types.ts) describe the image, credentials
-and isolation choices.
+and isolation choices. [Test credentials](computer-credentials.ts) use a
+temporary issuer and the installer inside the running image.
 
 ## How it connects
 
