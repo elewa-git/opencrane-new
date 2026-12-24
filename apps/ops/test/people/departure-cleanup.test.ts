@@ -9,6 +9,7 @@ import { createLogger } from '@opencrane/observability';
 import { members, memoryScopeId, ProjectionRunner, readEvents } from '@opencrane/projections';
 import { departureCleanupCompletedSchema } from '@opencrane/events-people-membership/records';
 import { grantGivenDataSchema } from '@opencrane/events-grants';
+import type { GrantRecipientKind } from '@opencrane/events-grants/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
@@ -39,7 +40,7 @@ async function group(teamId: string) {
   }
 }
 
-async function grant(granteeKind: string, granteeId: string, resourceId = 'test-model') {
+async function grant(granteeKind: GrantRecipientKind, granteeId: string, resourceId = 'test-model') {
   await appendEvent(nats.store, {
     id: `departure-${++counter}`, silo: 'test',
     subject: grantStream('model', resourceId), type: 'grant.given',
@@ -140,8 +141,8 @@ async function currentResources() {
   await grant('member', 'alice', 'later-model');
   await runner.run(members);
   await expect(deliver()).rejects.toThrow('Departure permissions pending');
-  const removals = [];
-  const revocations = [];
+  const removals: EventEnvelope['data'][] = [];
+  const revocations: EventEnvelope['data'][] = [];
   for await (const row of readEvents(nats.store, 1, await nats.store.head())) {
     if (row.event.type === 'team.member_removed') removals.push(row.event.data);
     if (row.event.type === 'grant.revoked') revocations.push(row.event.data);
@@ -201,7 +202,7 @@ async function welcomeGrants() {
     { resourceType: 'mcp_server', resourceId: 'memory' },
     { resourceType: 'memory_read', resourceId: memoryScopeId('test', 'person', memberId) },
   ];
-  const grants = [];
+  const grants: ReturnType<typeof grantGivenDataSchema.parse>[] = [];
   for (const resource of resources) {
     const rows = await history(nats.store, grantStream(resource.resourceType, resource.resourceId));
     for (const { event: saved } of rows) {
@@ -229,7 +230,7 @@ async function revokesWelcomeGrants() {
   const grants = await welcomeGrants();
   await expect(deliver()).rejects.toThrow('Departure permissions pending');
   await finish();
-  const revocationIds = [];
+  const revocationIds: string[] = [];
   for (const grant of grants) {
     const subject = grantStream(grant.resourceType, grant.resourceId);
     const rows = await history(nats.store, subject);
@@ -280,7 +281,7 @@ async function retries() {
   await runner.run(members);
   await deliver();
   expect(await nats.store.head()).toBe(saved + 1);
-  const outcomes = [];
+  const outcomes: EventEnvelope[] = [];
   for await (const row of readEvents(nats.store, 1, saved)) {
     if (row.event.source !== 'opencrane-worker') continue;
     expect(row.event.id).toMatch(/^[a-f0-9]{64}$/u);
