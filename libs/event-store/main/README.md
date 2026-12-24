@@ -129,7 +129,7 @@ nice -n 10 npm test -- libs/event-store/main/test
 ```
 
 ```ts
-import { wireSubject } from '@opencrane/event-store';
+import { wireSubject } from '@opencrane/event-store/contract';
 
 const subject = wireSubject('member-alice');
 // Expect 'ev.member.alice'.

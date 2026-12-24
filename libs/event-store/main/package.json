@@ -12,7 +12,15 @@
     "./jetstream": "./src/jetstream.ts",
     "./model-event": "./src/model-event.ts",
     "./nats-connection": "./src/nats-connection.ts",
-    "./testing": "./test/testing.ts"
+    "./testing": "./test/testing.ts",
+    "./clock": "./src/clock.ts",
+    "./server-event": "./src/server-event.ts",
+    "./contract": "./src/contract.ts",
+    "./read-event-at": "./src/read-event-at.ts",
+    "./snapshot-positions": "./src/snapshot-positions.ts",
+    "./stream-summary": "./src/stream-summary.ts",
+    "./event-history": "./src/event-history.ts",
+    "./append-checked-state": "./src/append-checked-state.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

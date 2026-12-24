@@ -63,10 +63,26 @@ Optional `id` and `time` default to a random UUID and the current ISO timestamp;
 It does not validate; the append contract still owns validation. Existing records
 spread into its input retain their other fields for saved-event comparisons.
 
-The public entrypoint is `src/index.ts`:
+## Choose an Event Store import
+
+Import each operation from its path under `@opencrane/event-store`.
+
+- [`/contract`](src/contract.ts) supplies `StoredEvent`, append types and subject checks.
+- [`/jetstream`](src/jetstream.ts) opens the store. [`/nats-connection`](src/nats-connection.ts)
+  connects clients that also need the underlying NATS connection.
+- [`/server-event`](src/server-event.ts) and [`/model-event`](src/model-event.ts) name
+  the writer when building an event. [`/clock`](src/clock.ts) supplies the process clock.
+- [`/first-event`](src/read-first-event.ts) checks a creation record.
+  [`/read-event-at`](src/read-event-at.ts) reads one saved position.
+- [`/snapshot-positions`](src/snapshot-positions.ts) and [`/stream-summary`](src/stream-summary.ts)
+  check positions without loading a conversation. [`/event-history`](src/event-history.ts)
+  reads an entire stream and is subject to the whole-stream read check.
+- [`/append-checked-state`](src/append-checked-state.ts) rechecks state after a conflict.
+
+The application that opens a connection must close it during shutdown.
 
 ```ts
-import { connectEventStore } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
 
 // NATS_URL, NATS_CA_FILE, NATS_CERT_FILE, NATS_KEY_FILE,
 // NATS_NKEY_SEED_FILE and NATS_INBOX_PREFIX are required.
