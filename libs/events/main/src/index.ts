@@ -9,8 +9,6 @@ export {
 
 export { toolApprovalRequestedDataSchema } from './data.ts';
 export { mcpOAuthConfigurationDataSchema } from './mcp-events.ts';
-export { fileUploadedDataSchema, fileRejectedDataSchema, fileDeliveredDataSchema } from './file-events.ts';
-
 export { conversationCreatedDataSchema, conversationParticipantIds } from './data.ts';
 
 export { agentCommandRanDataSchema, commandActivityLabelSchema } from './command-activity.ts';
@@ -49,9 +47,6 @@ export { childRetryRequestedDataSchema, childRetryRequestedEventSchema }
   from './child-request.ts';
 
 export { childActivatedDataSchema, childActivatedEventSchema } from './child-activation.ts';
-
-export { artifactListSchema } from './file-events.ts';
-
 
 export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 
