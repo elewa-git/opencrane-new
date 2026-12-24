@@ -20,6 +20,7 @@ import {
   effectUncertainDataSchema,
   effectObservedDataSchema,
 } from '@opencrane/events-effects';
+import type { EffectObservedData, EffectUncertainData } from '@opencrane/events-effects/types';
 import { computerLost, containsLifecycleEvent } from '@opencrane/events-computers/lifecycle';
 import { providerDispatchedSchema } from '@opencrane/events-models-providers';
 import { data } from '@opencrane/events-envelope/fields';
@@ -358,11 +359,11 @@ export class BudgetActor {
   }
 
   /** Keep the reason a final charge could not be established. */
-  uncertain(id: string, reason: z.infer<typeof effectUncertainDataSchema>['reason']) {
+  uncertain(id: string, reason: EffectUncertainData['reason']) {
     return this.serial(() => this.recordEffect(id, undefined, 'success', reason));
   }
   /** Queue the reported outcome alongside earlier changes to the reservation. */
-  effect(id: string, usage?: ModelUsage, outcome: 'success' | 'error' = 'success') {
+  effect(id: string, usage?: ModelUsage, outcome: EffectObservedData['outcome'] = 'success') {
     return this.serial(() => this.recordEffect(id, usage, outcome));
   }
   /**
@@ -370,7 +371,7 @@ export class BudgetActor {
    * reporting usage.
    */
   private async recordEffect(id: string, usage?: ModelUsage,
-    outcome: 'success' | 'error' = 'success', reason = 'settle_timeout') {
+    outcome: EffectObservedData['outcome'] = 'success', reason = 'settle_timeout') {
     /** Match the reported outcome to its original reservation. */
     function matchesReservation(reservation: BudgetState['reservations'][number]) {
       return reservation.id === id;
@@ -393,7 +394,7 @@ export class BudgetActor {
   }
   /** Save the provider evidence before settling the charge. */
   private async recordEffectEvidence(reservation: BudgetState['reservations'][number],
-    usage: ModelUsage | undefined, outcome: 'success' | 'error', reason: string) {
+    usage: ModelUsage | undefined, outcome: EffectObservedData['outcome'], reason: string) {
     /** Price the report using the model and tariff of the original call. */
     function matchesTariff(model: (typeof models)[number]) {
       return model.id === reservation.call.model &&
