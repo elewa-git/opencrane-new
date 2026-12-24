@@ -1,3 +1,4 @@
+/** @file Stop a private Memory check and its descendants if the collector disconnects. */
 import { spawn } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, rmdirSync,
   statfsSync, writeFileSync } from 'node:fs';

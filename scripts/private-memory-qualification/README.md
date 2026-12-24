@@ -16,6 +16,8 @@ journey helper checks its own live protection before and after work.
 
 The collector belongs to the developer tools layer, beside the local qualification checker.
 It uses Docker on the deployment host and reads the deployment's event store.
+It runs the same [supervisor](../../apps/server/src/qualification/README.md)
+as Server so a cancelled check cannot leave private processes running.
 
 ```mermaid
 flowchart LR

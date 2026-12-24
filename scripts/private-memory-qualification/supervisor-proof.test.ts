@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { runInContainer } from '@opencrane/isolation/protection/container-process';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { proveComputerSupervisor } from './supervisor-proof.ts';
 
 vi.mock('node:child_process', { spy: true });
-vi.mock('@opencrane/isolation/protection/container-process', { spy: true });
+vi.mock('../../apps/server/src/qualification/container-process.ts', { spy: true });
 
 const containerId = 'a'.repeat(64);
 const installationId = `sha256:${'b'.repeat(64)}`;

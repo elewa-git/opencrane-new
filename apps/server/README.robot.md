@@ -4891,6 +4891,18 @@ retry validation. Tests also cover receipt recovery after a later failure and re
 changed source, audience and spending fields in retry input.
 Activation, root allocation and bridge release are not built. Fresh-install qualification: NOT RUN.
 
+## Private Memory installation check
+
+[The reader](src/qualification/reader.ts) supplies a supervised probe to
+[Isolation](../../libs/isolation/main/src/protection/deployment.ts) for both
+personal tool requests and the current budget leader. The collector uses the
+same [launcher](src/qualification/container-process.ts). Keep
+[supervisor.mjs](src/qualification/supervisor.mjs) beside it in the image.
+The launcher reads that file as source for Docker exec. The administrator chooses
+the container and command. Never pass either from an assistant request.
+See [the process limits](../../libs/isolation/main/README.robot.md#container-checks)
+and [the collector](../../scripts/private-memory-qualification/README.robot.md).
+
 ## Models relay startup (Part of #61)
 
 Inside the budget leader lock, `models-main.ts` calls `startEgress` once and passes its

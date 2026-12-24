@@ -14,14 +14,16 @@ Renewal releases its database connection while the tool provider replies.
 
 ## Where it fits
 
-The back end receives browser requests from [apps/web](../web/README.md).
+[Web](../web/README.md) sends requests to Server and keeps chat connections open.
 [apps/computer](../computer/README.md) runs the assistants' computers.
 The server uses [People](../../libs/people/README.md) to match accounts to members.
 [Conversations](../../libs/conversations/README.md) saves messages and reads chat history.
 [Agents](../../libs/agents/README.md) supplies welcome questions and creates shared assistants.
 [apps/ops](../ops/README.md) updates the read tables from saved events.
-Both use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
+Server and Ops use [Isolation](../../libs/isolation/README.md) for short-lived computer access.
 Isolation also protects Server from process memory dumps.
+Before releasing private Memory, [Server checks the installation](src/qualification/README.md)
+against the result the deployment owner saved.
 The [private launcher](src/models-main.ts) supplies a [local listener](src/gateway/README.md)
 for each permitted connection from an assistant to an outside site.
 
@@ -139,12 +141,9 @@ The server and models process need the services and settings described there.
 ## Where to read more
 
 - [Application index](../README.md)
-- [README.robot.md](README.robot.md): exact contracts, settings, folders and test details.
 - [Chat](src/chat/README.md): conversations and assistant work.
 - [Files](src/files/README.md): uploads and assistant files.
 - [Members](src/members/README.md): invitations, groups and ownership.
-- [apps/web](../web/README.md): the website that sends requests.
-- [apps/ops](../ops/README.md): workers that apply saved changes.
 - [Models](../../libs/models/README.md) checks AI access, tool rules, limits and charge reviews.
 - [Why NATS holds the event log](../../docs/adr/0001-event-store-nats-jetstream.md).
 - [Glossary](../../GLOSSARY.md): shared words used in these guides.

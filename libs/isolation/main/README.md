@@ -27,14 +27,15 @@ supplies the checks for the key files.
 The [assistant computer](../../../apps/computer/src/service-protection.ts)
 uses the process protections to keep private text out of crash dumps.
 The [private Memory checks](../../../scripts/private-memory-qualification/README.md)
-use Isolation to start and stop tests in a container.
+use the [Server launcher](../../../apps/server/src/qualification/README.md) to run
+a check in a container. Isolation compares the reply with the saved installation.
 
 ```mermaid
 flowchart LR
   models["libs/models<br/>AI access rules"] -.-> isolation["libs/isolation/main<br/>network and computer checks"]
   tools["libs/tools<br/>accounts and catalogue"] -.-> isolation
   ops["apps/ops<br/>background workers"] -.->|manages computers and tools| isolation
-  server["apps/server<br/>personal Memory requests"] -.->|checks key directory| isolation
+  server["apps/server<br/>personal Memory requests"] -.->|checks keys and installation| isolation
   isolation -->|looks up addresses| dns["DNS<br/>site address lookup"]
   isolation -->|connects to checked address| site["Remote site<br/>HTTPS service"]
   isolation -->|checks and manages workloads| kube["Kubernetes<br/>computers and tool servers"]
@@ -69,8 +70,8 @@ flowchart LR
 4. **A person stops a tool server.** Ops checks the saved request. The client
    stops only the matching run and waits until its Pod and controller are gone.
 5. **A developer checks a deployment.** The collector supplies a fixed command.
-   Isolation supervises the check in the container. It stops any children left
-   behind before returning the result.
+   Server supervises the check in the container and stops any children left behind.
+   Isolation checks the saved result against the current installation.
 
 ## How to run or test it
 

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { runInContainer } from '@opencrane/isolation/protection/container-process';
+import { runInContainer } from '../../apps/server/src/qualification/container-process.ts';
 import { isProtectionFailure, type ProtectionFailure } from '@opencrane/isolation/protection/failure';
 
 type ContainerIdentity = {

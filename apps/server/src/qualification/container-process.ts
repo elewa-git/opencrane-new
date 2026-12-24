@@ -1,6 +1,7 @@
+/** @file Run a fixed deployment check inside the selected container and bound its output. */
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { protectionMessages } from './protection-failure.ts';
+import { protectionMessages } from '@opencrane/isolation/protection/failure';
 
 /** Run a fixed check through the local Docker socket and read its supervised result. */
 export async function runInContainer(

@@ -9,7 +9,7 @@ import { recallBackend, factText, scopeId, threadId }
   from '../../apps/server/test/support/recall-backend.ts';
 import { recallAnswerCheck } from './native-recall-checks.ts';
 import { fixture as answerFixture } from './native-recall-answer.fixture.ts';
-import { readDeploymentQualification } from '@opencrane/isolation/protection/deployment';
+import { readDeploymentQualification } from '../../apps/server/src/qualification/reader.ts';
 
 function mockOptions() {
   return { spy: true };

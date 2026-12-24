@@ -62,10 +62,11 @@ include local socket tests and restricted Docker tests of the native helper.
 
 ## Container checks
 
-Import `runInContainer` from `@opencrane/isolation/protection/container-process`.
-Callers must choose the container and command from trusted deployment settings.
-The collector runs Docker locally and passes [supervisor.mjs](src/protection/supervisor.mjs)
-as source. Keep this file next to [container-process.ts](src/protection/container-process.ts).
+The [Server adapter](../../../apps/server/src/qualification/reader.ts) supplies
+`runProbe` to `readDeploymentQualification`, `assertFresh` and `assertInstallation`.
+Isolation supplies the command and the strict schema for the event stream response.
+Server runs the [supervisor](../../../apps/server/src/qualification/supervisor.mjs)
+in the selected container. A failed probe or malformed response refuses the check.
 
 The supervisor starts one process group under `/run/opencrane-memory-qualification.lock`.
 It cancels on input closure, a 120-second deadline or more than 64 KiB of combined
