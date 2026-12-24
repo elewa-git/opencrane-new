@@ -6,6 +6,28 @@ import { startDecision } from '../src/main.ts';
 import type { DecisionConversationReader } from '@opencrane/models';
 import { privateChatHistory } from '@opencrane/models/testing/admission';
 
+/** Keep the first listener serving the silo when a second process tries to bind the same port. */
+async function refusesOccupiedPort()
+{
+  const { store, binding } = privateChatHistory();
+  const actor = new BudgetActor(store, binding.silo);
+  await actor.start();
+  const conversationHistory = vi.fn<DecisionConversationReader>();
+  const identity = { issuer: 'test', jwks: { keys: [] }, conversationHistory };
+  const first = await startDecision(actor, identity, binding);
+  onTestFinished(first.close);
+  const port = Number(new URL(first.url).port);
+  const other = startDecision(actor, identity, binding, port);
+  await expect(other).rejects.toMatchObject({ code: 'EADDRINUSE' });
+
+  const keys = await fetch(first.url + '/jwks.json');
+  expect(keys.status).toBe(200);
+  expect(await keys.text()).toBe('{"keys":[]}');
+  expect(conversationHistory).not.toHaveBeenCalled();
+}
+
+it('refuses a second bind without displacing the first listener', refusesOccupiedPort);
+
 /** Check the real socket without starting the gateway or using a provider. */
 async function closePrivateListener()
 {
