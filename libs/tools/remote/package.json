@@ -6,6 +6,7 @@
   "description": "Check the revision capability and response from a remote tool.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./request": "./src/request.ts",
     "./reply": "./src/reply.ts",
     "./revision": "./src/revision.ts"
   },

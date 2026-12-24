@@ -4,30 +4,50 @@ import { z } from 'zod';
 import { losslessJson, type JsonValue } from '@opencrane/events/lossless-json';
 import { credentialPatterns, containsCredentialText } from '@opencrane/secrets/credential-patterns';
 
+import { jsonRpcVersion, requestIdSchema } from './request.ts';
+
+const errorData = z.json();
 const remoteErrorSchema = z.strictObject({
-  code: z.int(), message: z.string(), data: z.unknown().optional(),
+  code: z.int(),
+  message: z.string(),
+  data: errorData.optional(),
 });
 
+const unavailable = 'Remote reply unavailable';
+const safeError = { code: -32603, message: 'Remote tool error' } as const;
+const replyFieldCount = 3;
+const decoderOptions = { fatal: true };
+const stringKind = 'string';
+const objectKind = 'object';
+
 /** Collect decoded strings to check for fragments split across fields. */
-function collectStringValues(value: JsonValue, values: string[]): void {
+function collectStringValues(value: JsonValue, values: string[]): void
+{
   if (value.value instanceof Map) {
-    for (const nested of value.value.values()) collectStringValues(nested, values);
+    for (const nested of value.value.values())
+    {
+      collectStringValues(nested, values);
+    }
     return;
   }
   if (Array.isArray(value.value)) {
-    for (const nested of value.value) collectStringValues(nested, values);
+    for (const nested of value.value)
+    {
+      collectStringValues(nested, values);
+    }
     return;
   }
-  if (value.kind === 'string' && typeof value.value === 'string') {
+  if (value.kind === stringKind && typeof value.value === 'string') {
     values.push(value.value);
   }
 }
 
 /** Check text blocks in the order a reader would join them. */
-function collectTextBlocks(value: JsonValue, values: string[]): void {
+function collectTextBlocks(value: JsonValue, values: string[]): void
+{
   if (value.value instanceof Map) {
     for (const [key, nested] of value.value) {
-      if (key === 'text' && nested.kind === 'string' &&
+      if (key === 'text' && nested.kind === stringKind &&
           typeof nested.value === 'string') {
         values.push(nested.value);
       } else {
@@ -37,12 +57,16 @@ function collectTextBlocks(value: JsonValue, values: string[]): void {
     return;
   }
   if (Array.isArray(value.value)) {
-    for (const nested of value.value) collectTextBlocks(nested, values);
+    for (const nested of value.value)
+    {
+      collectTextBlocks(nested, values);
+    }
   }
 }
 
 /** Look for a copied credential in object keys as well as values. */
-function containsCredential(value: JsonValue, patterns: string[]): boolean {
+function containsCredential(value: JsonValue, patterns: string[]): boolean
+{
   if (value.value instanceof Map) {
     for (const [key, nested] of value.value) {
       if (containsCredentialText(key, patterns) || containsCredential(nested, patterns)) {
@@ -53,7 +77,10 @@ function containsCredential(value: JsonValue, patterns: string[]): boolean {
   }
   if (Array.isArray(value.value)) {
     for (const nested of value.value) {
-      if (containsCredential(nested, patterns)) return true;
+      if (containsCredential(nested, patterns))
+      {
+        return true;
+      }
     }
     return false;
   }
@@ -61,22 +88,23 @@ function containsCredential(value: JsonValue, patterns: string[]): boolean {
 }
 
 /** Keep the request ID only if it cannot reveal the credential. */
-function safeRemoteError(sent: Map<string, JsonValue>, material: string | undefined): Buffer {
+function safeRemoteError(sent: Map<string, JsonValue>, material: string | undefined): Buffer
+{
   const originalId = sent.get('id')!;
   const patterns = credentialPatterns(material);
-  let requestId: unknown = null;
+  let requestId: z.infer<typeof requestIdSchema> | null = null;
   // Keep a credential-bearing request id out of the refusal too.
   if (!containsCredential(originalId, patterns)) {
-    requestId = JSON.parse(originalId.canonical);
+    requestId = requestIdSchema.parse(JSON.parse(originalId.canonical));
   }
-  const safeReply = { jsonrpc: '2.0', id: requestId,
-    error: { code: -32603, message: 'Remote tool error' } };
+  const safeReply = { jsonrpc: jsonRpcVersion, id: requestId, error: safeError };
   return Buffer.from(JSON.stringify(safeReply));
 }
 
 /** Check the response body and its content type before releasing any bytes. */
 function replyContainsCredential(reply: JsonValue, contentType: string,
-  material: string | undefined): boolean {
+  material: string | undefined): boolean
+{
   const patterns = credentialPatterns(material);
   const values: string[] = [];
   const textBlocks: string[] = [];
@@ -93,29 +121,30 @@ function replyContainsCredential(reply: JsonValue, contentType: string,
 
 /** Match the response to this request and withhold unsafe content from the computer. */
 export function requireRemoteReply(data: Buffer, contentType: string, raw: string,
-  material?: string): Buffer {
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(data);
+  material?: string): Buffer
+{
+  const decoder = new TextDecoder('utf-8', decoderOptions);
+  const text = decoder.decode(data);
   const parsedReply = losslessJson(text);
   const reply = parsedReply.value;
   const sent = losslessJson(raw).value;
   if (!(reply instanceof Map) || !(sent instanceof Map) ||
-      reply.size !== 3 || reply.get('jsonrpc')?.value !== '2.0' ||
+      reply.size !== replyFieldCount || reply.get('jsonrpc')?.value !== jsonRpcVersion ||
       reply.get('id')?.canonical !== sent.get('id')?.canonical) {
-    throw new Error('Remote reply unavailable');
+    throw new Error(unavailable);
   }
   const result = reply.get('result');
   const error = reply.get('error');
   if (Boolean(result) === Boolean(error) ||
-      (result ?? error)?.kind !== 'object') {
-    throw new Error('Remote reply unavailable');
+      (result ?? error)?.kind !== objectKind) {
+    throw new Error(unavailable);
   }
   // Check decoded JSON values and keys before any upstream text reaches the computer.
   if (replyContainsCredential(parsedReply, contentType, material)) {
     return safeRemoteError(sent, material);
   }
   if (error) {
-    const parsedError: unknown = JSON.parse(error.canonical);
-    remoteErrorSchema.parse(parsedError);
+    remoteErrorSchema.parse(JSON.parse(error.canonical));
     // Return fixed error fields because the remote server may copy our bearer into them.
     return safeRemoteError(sent, material);
   }

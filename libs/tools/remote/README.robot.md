@@ -17,6 +17,10 @@ A declaration alone cannot authorise a call.
 
 ## Response
 
+Import `requestIdSchema` and `jsonRpcVersion` from `@opencrane/tools-remote/request`.
+Accept an integer or a string up to 200 characters. A numeric string and a number
+are different identifiers.
+
 The JSON-RPC object must contain exactly three fields. Require version `2.0`,
 the original identifier and one object named `result` or `error`. The
 [JSON reader](../../events/main/src/lossless-json.ts) preserves number text and

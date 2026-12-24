@@ -9,6 +9,7 @@ belongs to the request and can be shown without exposing a private credential.
 
 ## Main files
 
+- [Request](request.ts) defines the JSON-RPC version and supported request identifiers.
 - [Revision](revision.ts) checks the server's declared capability.
 - [Reply](reply.ts) compares the identifiers and checks the response.
 
@@ -16,8 +17,8 @@ belongs to the request and can be shown without exposing a private credential.
 
 [The dispatcher](../../../models/main/src/mcp-dispatch.ts) passes in the saved
 discovery data, request and reply. The [credential checks](../../../secrets/main/src/custody/credential-patterns.ts)
-help keep copied tokens private. Neither module opens a connection or records a dispatch.
+help keep copied tokens private. These checks never open a connection or record a dispatch.
 
 ## How to run or test it
 
-Run the [package checks](../README.md#how-to-run-or-test-it) to verify both modules.
+Run the [package checks](../README.md#how-to-run-or-test-it) to verify the modules.

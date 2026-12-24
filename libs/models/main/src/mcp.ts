@@ -1,3 +1,5 @@
+/** @file Match the tool request and current turn to the silo's saved tool policy. */
+import { jsonRpcVersion, requestIdSchema } from '@opencrane/tools-remote/request';
 import { effectiveToolMode } from '@opencrane/events';
 import { recordIdSchema } from '@opencrane/events/ids';
 import { isToolPolicyAvailable } from '@opencrane/projections';
@@ -43,8 +45,8 @@ const metadataSchema = z.object({
     z.union([z.string().max(2000), z.number(), z.boolean()])).refine(boundedMetadataEntries).optional(),
 }).strict();
 const callSchema = z.object({
-  jsonrpc: z.literal('2.0'),
-  id: z.union([boundedText, z.int()]),
+  jsonrpc: z.literal(jsonRpcVersion),
+  id: requestIdSchema,
   method: z.literal('tools/call'),
   params: z.object({
     name: boundedText.min(1),
