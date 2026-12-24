@@ -1,4 +1,4 @@
-// Copied from OpenCrane 1 (10abd0ef6).
+/** @file Create a service logger that redacts every line before writing it. */
 import pino, { type Logger } from 'pino';
 
 import { contextMixin } from './context.ts';

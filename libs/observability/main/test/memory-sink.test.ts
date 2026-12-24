@@ -1,3 +1,4 @@
+/** @file Pin which log lines the shared test destination accepts. */
 import { expect, it } from 'vitest';
 import { memorySink } from './memory-sink.ts';
 

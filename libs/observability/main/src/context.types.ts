@@ -1,3 +1,4 @@
+/** @file Describe the request data that all log lines in a scope may share. */
 import type { LogFields } from './sanitize.types.ts';
 
 /** Fields carried through one request or handler run. */

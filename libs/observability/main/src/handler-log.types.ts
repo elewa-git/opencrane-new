@@ -1,3 +1,5 @@
+/** @file Identify the saved event and attempt behind one handler trace. */
+
 /** Describe one run of a projection or reaction handler. */
 export interface HandlerRun
 {

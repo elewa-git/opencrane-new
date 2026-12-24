@@ -1,4 +1,4 @@
-// Copied from OpenCrane 1 (10abd0ef6).
+/** @file Check log values, bound nested data and remove secrets from the finished output. */
 import { z } from 'zod';
 
 import type { LogFields, LogValue } from './sanitize.types.ts';
@@ -20,7 +20,11 @@ const field = z.union([
   z.string(), z.number(), z.boolean(), z.null(), z.undefined(), container, list, nonFinite, z.nan(),
 ]);
 
-/** Preserve errors for the logger's serialiser. Only the final log line has private fields removed. */
+/**
+ * Check a rejected value before giving it to the logger. Keep Error instances
+ * for the serialiser and hide unsupported values. Only the final log line
+ * has private fields removed, so never send this intermediate value to clients.
+ */
 export const logCauseSchema = field.catch(REDACTED_VALUE);
 
 const entries = z.array(z.tuple([z.string(), field]));

@@ -1,3 +1,4 @@
+/** @file Exercise trace startup and shutdown without contacting a collector. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ReportFlushFailure } from '../src/telemetry.types.ts';

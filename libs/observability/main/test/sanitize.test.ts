@@ -1,3 +1,4 @@
+/** @file Verify redaction, truncation and the fallback for malformed log lines. */
 import { describe, expect, it } from 'vitest';
 import type { LogFields } from '../src/sanitize.types.ts';
 import { sanitizeLogFields, sanitizeLogLine } from '../src/sanitize.ts';

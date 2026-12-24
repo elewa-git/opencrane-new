@@ -1,3 +1,4 @@
+/** @file Verify request isolation and the lifetime of active trace identifiers. */
 import { describe, expect, it } from 'vitest';
 import { context, trace } from '@opentelemetry/api';
 import { AsyncHooksContextManager } from '@opentelemetry/context-async-hooks';

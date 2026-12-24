@@ -1,4 +1,6 @@
-/** Write this value where logged data has been hidden. */
+/** @file Remove private query data and identifiers from addresses embedded in log messages. */
+
+/** Mark a hidden value so operators can tell redaction from a missing log field. */
 export const REDACTED_VALUE = '[Redacted]';
 
 /**

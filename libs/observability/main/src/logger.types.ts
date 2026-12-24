@@ -1,3 +1,4 @@
+/** @file Describe how a service sets its log level, destination and serialisers. */
 import type pino from 'pino';
 
 /** Accept a stream with a `write(line)` method so callers need no Pino dependency. */

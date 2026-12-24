@@ -1,3 +1,4 @@
+/** @file Check the records a service writes after serialisation and redaction. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createLogger } from '../src/logger.ts';

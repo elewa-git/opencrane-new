@@ -1,3 +1,4 @@
+/** @file Capture complete service logs so tests can inspect the output for leaks. */
 import type { LogDestination } from '../src/logger.types.ts';
 import type { LogFields } from '../src/sanitize.types.ts';
 import { parseLogLine } from './record.ts';

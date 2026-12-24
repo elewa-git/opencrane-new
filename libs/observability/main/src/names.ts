@@ -1,9 +1,4 @@
-// Decide whether a log field name may hold a secret (sanitize.ts).
-//
-// Check the words in a name so `api_key`, `x-api-key` and `accessToken` match.
-// Keep usage counts such as `input_tokens` and references such as `secretRef`:
-// events carry secret references, never secret values.
-
+/** @file Recognise fields that may hold credentials while keeping usage counts and references. */
 import type { LogValue } from './sanitize.types.ts';
 
 /** Hide names ending in these words, such as `authorization` or `set-cookie`. */

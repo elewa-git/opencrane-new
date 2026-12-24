@@ -1,3 +1,4 @@
+/** @file Read a log record without losing fields with unusual JSON keys. */
 import { z } from 'zod';
 import type { LogFields } from '../src/sanitize.types.ts';
 

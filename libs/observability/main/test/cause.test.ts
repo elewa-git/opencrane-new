@@ -1,3 +1,4 @@
+/** @file Check the diagnostics that survive redaction of a rejected value. */
 import { expect, it } from 'vitest';
 import { logCauseSchema, REDACTED_VALUE } from '../src/index.ts';
 import { recordingLogger } from './recording-logger.ts';

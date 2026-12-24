@@ -1,3 +1,4 @@
+/** @file Send the service logger to memory for assertions on its real output. */
 import { createLogger } from '../src/logger.ts';
 import type { CreateLoggerOptions } from '../src/logger.types.ts';
 import { memorySink } from './memory-sink.ts';

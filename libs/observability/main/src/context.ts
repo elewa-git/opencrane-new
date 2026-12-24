@@ -1,7 +1,4 @@
-// Copied from OpenCrane 1 (10abd0ef6).
-// Carry request and handler details through async work with AsyncLocalStorage.
-// Log lines inside the call tree receive these details without passing a logger
-// or id through every function.
+/** @file Carry request and trace identifiers across asynchronous service calls. */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { isSpanContextValid, trace } from '@opentelemetry/api';
 
