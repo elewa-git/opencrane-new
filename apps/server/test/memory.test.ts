@@ -3,7 +3,7 @@ import { mkdtemp, rm, readFile, writeFile, copyFile, access, rename } from 'node
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { Pool } from 'pg';
-import { afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { assert, afterAll, beforeAll, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -26,12 +26,16 @@ import { reconcileCommands } from '@opencrane/memory-changes/commands';
 import * as memoryAdmission from '@opencrane/memory-changes';
 import { buildServer } from '../src/server.ts';
 import { checkInvoicePages, readBoundedFactPage } from './support/memory-search.ts';
+import { holdMaintenanceRead, trackMaintenanceQueries } from './memory/maintenance-queries.ts';
 import { interruptMessageReads } from './memory/source-outage.ts';
 import { memoryKeyFiles } from './support/memory-key-files.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 vi.mock('node:fs', { spy: true });
 
+// Keep this example independent of the conversation mode accepted by the reader.
+const directConversationMode = 'direct';
+const readerRole = 'member';
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
 let fga: Awaited<ReturnType<typeof openfga>>;
@@ -965,7 +969,7 @@ it('omits preview text when a supporting key is destroyed after candidate select
   dependencyLostBeforeRelease);
 
 async function uniformConversationRefusals() {
-  const directConversation = { conversationId: 'preview-direct', mode: 'direct',
+  const directConversation = { conversationId: 'preview-direct', mode: directConversationMode,
     createdBy: 'preview', participantIds: ['preview', 'bob'] };
   await append('conversation-preview-direct', 'conversation.created', directConversation);
   const foreignConversation = { conversationId: 'preview-foreign', mode: 'agent_session',
@@ -1718,7 +1722,7 @@ it('returns authorised fact detail within 16 KiB and uses uniform refusals', asy
 function createSourceConversation(conversationId: string)
 {
   return append(`conversation-${conversationId}`, 'conversation.created', {
-    conversationId, createdBy: 'bob', mode: 'direct', participantIds: ['bob', 'owner'],
+    conversationId, createdBy: 'bob', mode: directConversationMode, participantIds: ['bob', 'owner'],
   });
 }
 
@@ -2394,7 +2398,7 @@ it('accepts accessible personal chat messages and refuses missing or private mes
       ['memory-source', ['bob', 'owner']], ['memory-private', ['owner', 'admin']],
     ] as const) {
       await append(`conversation-${conversationId}`, 'conversation.created',
-        { conversationId, mode: 'direct', participantIds, createdBy: participantIds[0] });
+        { conversationId, mode: directConversationMode, participantIds, createdBy: participantIds[0] });
     }
     const posted = await append('conversation-memory-source', 'message.posted', {
       conversationId: 'memory-source', authorId: 'bob', authorKind: 'human',
@@ -3769,15 +3773,24 @@ async function nightlyHistory() {
   expect(denied.statusCode).toBe(404);
 }
 
+/** Give each maintenance case its own reader so a removal cannot affect another case. */
+async function createMaintenanceTeam(memberId: string, teamId: string)
+{
+  const membership = {
+    memberId, role: readerRole, email: `${memberId}@example.test`, displayName: 'Pager',
+  };
+  await append(`member-${memberId}`, 'member.joined', membership);
+  const team = { teamId, name: teamId, createdBy: 'owner' };
+  const subject = `team-${teamId}`;
+  await append(subject, 'team.created', team);
+  const join = { teamId, memberId, addedBy: 'owner' };
+  await append(subject, 'team.member_added', join);
+}
+
 async function pagedMaintenanceHistory() {
   const scopeId = memoryScopeId('acme', 'person', 'pager');
   const maintenancePath = `${path('pager')}/maintenance`;
-  await append('member-pager', 'member.joined', { memberId: 'pager', role: 'member',
-    email: 'pager@example.test', displayName: 'Pager' });
-  await append('team-pager-sales', 'team.created',
-    { teamId: 'pager-sales', name: 'Pager Sales', createdBy: 'owner' });
-  await append('team-pager-sales', 'team.member_added',
-    { teamId: 'pager-sales', memberId: 'pager', addedBy: 'owner' });
+  await createMaintenanceTeam('pager', 'pager-sales');
   await append('assistant-pager-personal', 'assistant.created',
     { assistantId: 'pager-personal', kind: 'personal', ownerId: 'pager' });
   for (const target of [groups, computers]) {
@@ -3909,14 +3922,19 @@ async function pagedMaintenanceHistory() {
     .statusCode).toBe(409);
 }
 
-async function maintenanceReadAccess() {
-  const groupScopeId = memoryScopeId('acme', 'group', 'pager-sales');
+async function maintenanceReadAccess()
+{
+  const readerId = 'maintenance-reader';
+  const teamId = 'maintenance-team';
+  await createMaintenanceTeam(readerId, teamId);
+  await runner.run(groups);
+  const groupScopeId = memoryScopeId('acme', 'group', teamId);
   const notesScopeId = memoryScopeId('acme', 'assistant_notes', 'pager-shared');
   await append('assistant-pager-shared', 'assistant.created',
-    { assistantId: 'pager-shared', kind: 'team', ownerId: 'pager-sales' });
+    { assistantId: 'pager-shared', kind: 'team', ownerId: teamId });
   await append(grantStream('memory_read', notesScopeId), 'grant.given', {
     resourceType: 'memory_read', resourceId: notesScopeId,
-    granteeKind: 'member', granteeId: 'pager', grantedBy: 'owner',
+    granteeKind: 'member', granteeId: readerId, grantedBy: 'owner',
   });
   await runner.run(computers);
   for (const [scopeId, scopeKind] of [
@@ -3925,37 +3943,25 @@ async function maintenanceReadAccess() {
     await append(`scope-${scopeId}`, 'memory.maintenance_recorded', {
       scopeId, scopeKind, nightId: 'a'.repeat(64), batchKey: 'b'.repeat(64),
       inputRevision: 'c'.repeat(64), date: '2026-10-20', bindingRevision: 1,
-      memberId: 'pager', acceptedCapCents: 100,
+      memberId: readerId, acceptedCapCents: 100,
       intendedAt: '2026-10-20T02:00:00.000Z',
       selectedAt: '2026-10-20T02:01:00.000Z',
       action: 'missed', reason: 'window_missed', inputRefs: [],
     });
   }
   await runner.run(projection);
-  const groupPath = `${path('pager-sales', 'group')}/maintenance`;
+  const groupPath = `${path(teamId, 'group')}/maintenance`;
   const notesPath = `${path('pager-shared', 'assistant_notes')}/maintenance`;
-  const scopeQueries: string[] = [];
-  const unboundedScopeQueries: string[] = [];
-  const originalScopeQuery = memory.db.query.bind(memory.db);
-  async function recordScopeQuery<Row extends Record<string, unknown>>(
-    sql: string, values?: unknown[], options?: { deadline: number }) {
-    scopeQueries.push(sql);
-    if (options?.deadline === undefined) {
-      unboundedScopeQueries.push(sql);
-    }
-    return originalScopeQuery<Row>(sql, values, options);
+  const queries = trackMaintenanceQueries(memory.db);
+  try {
+    const groupStatus = await get(groupPath, readerId);
+    expect(groupStatus.statusCode).toBe(200);
+    queries.checkDeadlines();
+  } finally {
+    queries.restore();
   }
-  const scopeQuerySpy = vi.spyOn(memory.db, 'query').mockImplementation(recordScopeQuery);
-  const groupStatus = await get(groupPath, 'pager');
-  scopeQuerySpy.mockRestore();
-  expect(groupStatus.statusCode).toBe(200);
-  expect(unboundedScopeQueries).toEqual([]);
-  for (const table of ['projection_checkpoints', 'groups', 'computers']) {
-    expect(scopeQueries.some(function queryUsesTable(sql) {
-      return sql.includes(table);
-    })).toBe(true);
-  }
-  expect((await get(notesPath, 'pager')).statusCode).toBe(200);
+  const permittedNotes = await get(notesPath, readerId);
+  assert.strictEqual(permittedNotes.statusCode, 200);
   expect((await get(groupPath, 'admin')).statusCode).toBe(404);
   expect((await get(notesPath, 'admin')).statusCode).toBe(404);
   const unknownGroup = `${path('missing-group', 'group')}/maintenance`;
@@ -3974,50 +3980,42 @@ async function maintenanceReadAccess() {
     expect(privateDetail.body).toBe(unknownDetail.body);
   }
   await append('conversation-pager-chat', 'conversation.created', {
-    conversationId: 'pager-chat', createdBy: 'pager', mode: 'direct',
-    participantIds: ['pager', 'owner'],
+    conversationId: 'pager-chat', createdBy: readerId, mode: directConversationMode,
+    participantIds: [readerId, 'owner'],
   });
   await append('conversation-pager-chat', 'message.posted', {
-    conversationId: 'pager-chat', authorId: 'pager', authorKind: 'human',
+    conversationId: 'pager-chat', authorId: readerId, authorKind: 'human',
     utterance: 'Saved conversation prose', contentType: 'text',
   });
-  expect((await get(groupPath, 'pager')).statusCode).toBe(200);
+  const afterChat = await get(groupPath, readerId);
+  assert.strictEqual(afterChat.statusCode, 200);
 
-  const original = memory.db.query.bind(memory.db);
-  let signalStart!: () => void;
-  let releaseLoad!: () => void;
-  const started = new Promise<void>(function wait(resolve) { signalStart = resolve; });
-  const held = new Promise<void>(function wait(resolve) { releaseLoad = resolve; });
-  async function slow<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
-    if (sql.includes('SELECT run.event_id')) {
-      signalStart();
-      await held;
-    }
-    return original<Row>(sql, values);
-  }
-  const spy = vi.spyOn(memory.db, 'query').mockImplementation(slow);
+  const load = holdMaintenanceRead(memory.db);
   try {
-    const pending = get(groupPath, 'pager');
-    await started;
-    await append('team-pager-sales', 'team.member_removed',
-      { teamId: 'pager-sales', memberId: 'pager', removedBy: 'owner' });
-    releaseLoad();
+    const pending = get(groupPath, readerId);
+    await load.started;
+    await append(`team-${teamId}`, 'team.member_removed',
+      { teamId, memberId: readerId, removedBy: 'owner' });
+    load.release();
     expect((await pending).statusCode).toBe(404);
   } finally {
-    releaseLoad();
-    spy.mockRestore();
+    load.release();
+    load.restore();
   }
-  expect((await get(notesPath, 'pager')).statusCode).toBe(404);
-  const personal = `${path('pager')}/maintenance`;
-  const pendingRun = { scopeId: memoryScopeId('acme', 'person', 'pager'),
+  const revokedNotes = await get(notesPath, readerId);
+  assert.strictEqual(revokedNotes.statusCode, 404);
+  const personal = `${path(readerId)}/maintenance`;
+  const pendingRun = { scopeId: memoryScopeId('acme', 'person', readerId),
     nightId: 'd'.repeat(64), batchKey: 'e'.repeat(64), inputRevision: 'f'.repeat(64),
-    date: '2026-10-21', bindingRevision: 1, memberId: 'pager', acceptedCapCents: 100,
+    date: '2026-10-21', bindingRevision: 1, memberId: readerId, acceptedCapCents: 100,
     intendedAt: '2026-10-21T02:00:00.000Z', selectedAt: '2026-10-21T02:01:00.000Z',
     action: 'missed', reason: 'window_missed', inputRefs: [] };
   await append(`scope-${pendingRun.scopeId}`, 'memory.maintenance_recorded', pendingRun);
-  expect((await get(personal, 'pager')).statusCode).toBe(503);
+  const beforeReplay = await get(personal, readerId);
+  assert.strictEqual(beforeReplay.statusCode, 503);
   await runner.run(projection);
-  expect((await get(personal, 'pager')).statusCode).toBe(200);
+  const afterReplay = await get(personal, readerId);
+  assert.strictEqual(afterReplay.statusCode, 200);
   const query = memory.db.query.bind(memory.db);
   async function timeout<Row extends Record<string, unknown>>(sql: string, values?: unknown[]) {
     if (sql.includes('SELECT run.event_id')) {
@@ -4027,7 +4025,7 @@ async function maintenanceReadAccess() {
   }
   const outage = vi.spyOn(memory.db, 'query').mockImplementation(timeout);
   try {
-    const unavailable = await get(personal, 'pager');
+    const unavailable = await get(personal, readerId);
     expect(unavailable.statusCode).toBe(503);
     expect(unavailable.body).not.toContain('Private database timeout');
   } finally {
@@ -4043,7 +4041,7 @@ async function maintenanceReadAccess() {
   const blocked = vi.spyOn(memory.db, 'query').mockImplementation(blockedRead);
   try {
     const startedAt = performance.now();
-    const unavailable = await get(personal, 'pager');
+    const unavailable = await get(personal, readerId);
     const elapsedMs = performance.now() - startedAt;
     expect(unavailable.statusCode).toBe(503);
     expect(unavailable.body).not.toContain('pg_sleep');
