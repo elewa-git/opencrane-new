@@ -10,9 +10,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { renameSync, writeFileSync } from 'node:fs';
 import { rm, writeFile } from 'node:fs/promises';
 import { connectNats } from '@opencrane/event-store/nats-connection';
-import { connectEventStore, createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
+import { connectEventStore, createEventStore } from '@opencrane/event-store/jetstream';
 import { connectProjectionDb } from '@opencrane/projections/postgres';
-import { ProjectionRunner, type Projection } from '@opencrane/projections/runner';
+import { ProjectionRunner, type EventSource, type Projection } from '@opencrane/projections/runner';
 import type { Db } from '@opencrane/projections/db';
 import { auditTrail, groups, providers, members,
   mcpCatalogue, connectionProfiles, addonRequests, personalToolPermissions, computers,
@@ -138,7 +138,7 @@ let commands: Awaited<ReturnType<typeof connectEventStore>> | undefined;
 let watcher: Promise<void> | undefined;
 let connectionScan: Promise<void> | undefined;
 /** Initialise this worker's tables and poll for new events until shutdown or drain failure. */
-async function runProjectionWorker(projection: Projection, store: EventStore) {
+async function runProjectionWorker(projection: Projection, store: EventSource) {
   const run = createLiveProjectionRunner(db.db, store, logger, stop.signal);
   // Hold the database lock while creating shared tables. Other workers may start together.
   async function initialiseProjection(locked: Db) {
