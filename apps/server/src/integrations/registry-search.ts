@@ -1,10 +1,8 @@
+/** @file Ask the public MCP Registry for listings after checking the search term. */
 import { pageSize, matchingRows, readPage } from '@opencrane/tools-catalogue/registry-search';
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
+import { query } from '@opencrane/protocol-tools-installation/registry-query';
 
-const query = z.strictObject({
-  search: z.string().regex(/^[^\p{Cc}\p{Cf}]+$/u).trim().min(2).max(80),
-});
 /** Look up the latest public MCP listings without registering or approving any server. */
 export async function searchRegistry(request: FastifyRequest, reply: FastifyReply) {
   const { search } = query.parse(request.query);

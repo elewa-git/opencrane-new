@@ -10,13 +10,15 @@ the decision to publish a tool or allow a call.
 
 ## Main files
 
-[Installation](installation/README.md) checks registry search results,
+[Installation](installation/README.md) checks registry searches, results,
 registration receipts and the first list of tools.
 [Definitions](definitions/README.md) checks the saved name, input fields
 and extra information a tool supplied.
 
 ## How it connects
 
+[Server](../../../apps/server/src/integrations/registry-search.ts) checks
+each search before asking the public registry.
 [Web](../../../apps/web/state/tools/README.md) compares two saved lists.
 [Tool policy](../main/src/integrations.ts) describes the lists and their revisions.
 Neither the comparison nor the checks call a tool.

@@ -2,13 +2,15 @@
 
 ## What this is
 
-Check replies while an admin searches for and registers a tool server.
+Check registry searches and replies while an admin registers a tool server.
 A registration may have reached Server even when the browser lost the
 reply. The admin needs the correct reference to check the original request.
 
 ## Where it fits
 
-This [Tools](../README.md) package runs in the browser. The
+[Server](../../../../apps/server/src/integrations/registry-search.ts) checks a
+search with this [Tools](../README.md) package before sharing the name
+with the public registry. The
 [Web stores](../../../../apps/web/state/tools/installation/README.md) send HTTP requests
 to [Server](../../../../apps/server/README.md) and check each reply before
 the [installation page](../../../../apps/web/src/app/features/tools/installation/README.md)
@@ -18,13 +20,15 @@ displays it. The checks run in memory without contacting a registry or starting 
 flowchart LR
   page["Installation<br/>admin page"] -->|requests a search or change| stores["Web<br/>installation stores"]
   stores -->|reads or registers| server["Server<br/>tool settings"]
-  stores -.-> checks["Protocol<br/>installation replies"]
+  server -.-> checks["Protocol<br/>queries and replies"]
+  stores -.-> checks
   checks -.-> zod["Zod<br/>field checks"]
 ```
 
 ## What it is responsible for
 
-- Check names, versions and HTTPS addresses in a registry search.
+- Check one search term before it leaves the organisation.
+- Check names, versions and HTTPS addresses in search results.
 - Distinguish a remote registration reference from a hosted server registration.
 - Check the progress of discovery and mark missing definitions for another check.
 - Recognise when the result of a hosted change remains uncertain.
@@ -43,7 +47,7 @@ Run from the repository root.
 
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/protocol-tools-installation
-nice -n 10 npx vitest run libs/protocol/tools/installation/test
+nice -n 10 npx vitest run libs/protocol/tools/installation/test apps/server/test/registry-search.test.ts
 ```
 
 A remote registration can return just a reference.

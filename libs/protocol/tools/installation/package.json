@@ -3,10 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Check replies while an admin searches for and registers a tool server.",
+  "description": "Check registry searches and replies while an admin registers a tool server.",
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/tool-installation.ts",
+    "./registry-query": "./src/registry-query.ts",
     "./types": "./src/tool-installation.types.ts"
   },
   "scripts": {

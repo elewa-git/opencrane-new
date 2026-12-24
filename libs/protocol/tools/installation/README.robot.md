@@ -7,6 +7,12 @@ from `@opencrane/protocol-tools-installation`. Import the checked
 
 ## Registry search and registration
 
+[Server](../../../../apps/server/src/integrations/registry-search.ts)
+uses the [query check](src/registry-query.ts) from
+`@opencrane/protocol-tools-installation/registry-query`. Accept only one `search`
+string. Reject control and format characters before trimming the term to
+check its length of 2 to 80 characters. Only Server contacts the registry.
+
 [Registration checks](src/tool-installation.ts) run in the browser. A
 `registrySearchReplySchema` result contains up to 20 entries. Each has
 a name and version of 1 to 200 characters, a description of up to 500
