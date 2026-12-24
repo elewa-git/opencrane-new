@@ -1,10 +1,12 @@
 /** @file Measure how much memory the Server keeps when summarising long conversations. */
-import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock, type Clock } from '@opencrane/event-store';
 import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
+
+import type { EventPayload } from '@opencrane/events-definitions/types';
+import { systemClock, type Clock } from '@opencrane/event-store';
 import type { StoredEvent } from '@opencrane/event-store';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
+
 import {
   MessageField, SessionContext, SharedEvent,
 } from '../examples.ts';
@@ -23,7 +25,8 @@ let peakHeapBytes = 0;
 let lastReadFrom = 0;
 
 function row(subject: string, sequence: number, type: string,
-  data: EventPayload): StoredEvent {
+  data: EventPayload): StoredEvent
+{
   const id = randomUUID();
   const correlation = { request: randomUUID(), conversation: randomUUID(), turn: randomUUID() };
   const event = { id, commandId: id, subject, type, silo, source: 'computer-bridge',
@@ -31,13 +34,15 @@ function row(subject: string, sequence: number, type: string,
     correlation, data };
   return structuredClone({ sequence, event });
 }
-async function* readStream(subject: string, from = 1) {
+async function* readStream(subject: string, from = 1)
+{
   await setImmediate();
   lastReadFrom = from;
   let sequence = 1;
   const created = { conversationId: subject, assistantId, createdBy: authorId,
     mode: SessionContext.Agent };
-  if (from <= sequence) yield row(subject, sequence, 'conversation.created', created);
+  if (from <= sequence)
+    yield row(subject, sequence, 'conversation.created', created);
   let reportSequence = 0;
   for (let turn = 0; turn < turns; turn++) {
     const turnId = randomUUID();
@@ -45,13 +50,16 @@ async function* readStream(subject: string, from = 1) {
     const message = { conversationId: subject, authorId,
       authorKind: MessageField.Human, contentType: MessageField.Text, utterance: 'Saved conversation prose' };
     sequence++;
-    if (sequence >= from) yield row(subject, sequence, SharedEvent.MessagePosted, message);
+    if (sequence >= from)
+      yield row(subject, sequence, SharedEvent.MessagePosted, message);
     for (let chunk = 0; chunk < chunks + 1; chunk++) {
       sequence++;
       reportSequence++;
-      if (sequence < from) continue;
+      if (sequence < from)
+        continue;
       let type: ReplyEvent = SharedEvent.MessageDelta;
-      if (chunk === chunks) type = SharedEvent.TurnCompleted;
+      if (chunk === chunks)
+        type = SharedEvent.TurnCompleted;
       let data: EventPayload = { conversationId: subject, turnId };
       if (chunk < chunks) {
         data = { ...data, messageId: turnId, contentType: MessageField.Text,
@@ -68,16 +76,20 @@ async function* readStream(subject: string, from = 1) {
   }
   peakHeapBytes = Math.max(peakHeapBytes, process.memoryUsage().heapUsed);
 }
-async function heap() {
+async function heap()
+{
   await setImmediate();
-  if (!globalThis.gc) throw new Error('Run Node with --expose-gc');
+  if (!globalThis.gc)
+    throw new Error('Run Node with --expose-gc');
   globalThis.gc();
   globalThis.gc();
   return process.memoryUsage().heapUsed;
 }
 let store: { readStream: typeof readStream; clock: Clock } | undefined = { readStream, clock: systemClock };
-function read(chat: string, computerId?: string, reportSequence?: number) {
-  if (!store) throw new Error('Measurement store was released');
+function read(chat: string, computerId?: string, reportSequence?: number)
+{
+  if (!store)
+    throw new Error('Measurement store was released');
   return readChatFacts(store, silo, chat, 'unused', computerId, reportSequence);
 }
 const chats: string[] = [];
@@ -89,7 +101,8 @@ for (let index = 0; index < streams; index++) {
   await read(chat);
 }
 const lastChat = chats.at(-1);
-if (!lastChat) throw new Error('Supply at least one chat');
+if (!lastChat)
+  throw new Error('Supply at least one chat');
 const peakDuringBuildBytes = peakHeapBytes;
 const facts = await read(lastChat, assistantId, 1);
 const finalReadFrom = lastReadFrom;
