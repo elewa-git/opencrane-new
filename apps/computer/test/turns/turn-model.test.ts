@@ -1,16 +1,40 @@
 /** @file Exercise Computer model selection at initial admission, renewal and recovery. */
-import { deepStrictEqual, ok } from 'node:assert/strict';
+import { deepStrictEqual, ok, rejects, strictEqual, throws } from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
+import { BridgeExample, memoryFreeExecution, restrictedExecution } from '../support/bridge-examples.ts';
 import type { JsonObject } from '../../src/json/message.types.ts';
 import { reportJournal, wireReport, type BridgeReport } from '../../src/reports/report-journal.ts';
 import { turnRunner } from '../../src/turns/turn-runner.ts';
 import { nativeTurnTermination } from '../../src/turns/turn-outcome.ts';
+import type { Turn } from '../../src/turns/input/turn-frame.types.ts';
 import type { TurnDriver } from '../../src/turns/driver/turn-driver.types.ts';
 import { readAcknowledgedGrant } from '../../src/turns/active/grant.ts';
 import { GrantRequests } from '../../src/turns/active/grant-requests.ts';
 import type { SettleGrant, TurnRunnerState } from '../../src/turns/active/runner.types.ts';
+
+// Pin the wire examples independently of the production request and report types.
+const OutcomeExample = {
+  Completed: 'completed',
+  Failed: 'failed',
+  Interrupted: 'interrupted',
+  OutputLost: 'agent.output_lost',
+} as const;
+
+const startTurn = 'turn/start';
+const interruptTurn = 'turn/interrupt';
+const chatTask = 'chat_turn';
+const commandItem = 'commandExecution';
+const nativeId = 'codex-turn';
+const outputLimit = 'model_output_limit';
+const stopped = 'stop_interrupted';
+const modelError = 'model_error';
+const refusedTool = 'restricted_tool_refused';
+const accessRefused = 'model_access_refused';
+const completionMethod = 'turn/completed';
+const itemStartedMethod = 'item/started';
+const terminationProof = 'turn_completed';
 
 function pendingGrant()
 {
@@ -51,8 +75,8 @@ async function waitsForMatchingGrant()
     ok(state.waiting.has(second.sequence));
     requests.acknowledge(second.sequence, valid);
     const approved = await grant;
-    expect(approved.token).toBe(token);
-    expect(state.waiting.size).toBe(0);
+    strictEqual(approved.token, token);
+    strictEqual(state.waiting.size, 0);
   }
   finally
   {
@@ -69,10 +93,10 @@ async function refusesOrExpiresGrant()
     const renewal = requests.waitForGrant(second.sequence);
     const refusal = { refused: 'blocked', token: 'ignored', expiresAt: Date.now() + 30_000 };
     requests.acknowledge(first.sequence, refusal);
-    await expect(grant).rejects.toThrow('blocked');
+    await rejects(grant, /blocked/);
     requests.expireRenewal(second.sequence);
-    await expect(renewal).rejects.toThrow('No new turn pass');
-    expect(state.waiting.size).toBe(0);
+    await rejects(renewal, /No new turn pass/);
+    strictEqual(state.waiting.size, 0);
   }
   finally
   {
@@ -88,7 +112,7 @@ function rejectsInvalidSequences()
     for (const sequence of [0, 3, '1', Number.NaN, 1.5])
     {
       const acknowledge = requests.acknowledge.bind(requests, sequence);
-      expect(acknowledge).toThrow('Invalid ack');
+      throws(acknowledge, /Invalid ack/);
     }
   }
   finally
@@ -130,43 +154,53 @@ it('rejects an invalid model, context or initial input in a grant', refusesInval
 /** Invalid wire values exercise rejection before the Computer can grant access. */
 type ModelExample = string | number | null | Record<string, never> | undefined;
 
-function modelFixture(initialModel: ModelExample, executionMode: 'restricted' | 'memory_free'
-  = 'memory_free') {
+type ExampleMode = typeof restrictedExecution | typeof memoryFreeExecution;
+
+function modelFixture(initialModel: ModelExample, executionMode: ExampleMode = memoryFreeExecution)
+{
   const directory = mkdtempSync(`${tmpdir()}/turn-model-`);
   const calls: JsonObject[] = [];
   const grants: string[] = [];
   const reports: BridgeReport[] = [];
   let model = initialModel;
-  function rpc(method: string, params: JsonObject) {
-    if (method === 'turn/start') {
+  function rpc(method: string, params: JsonObject)
+  {
+    if (method === startTurn) {
       calls.push(params);
     }
     return Promise.resolve({ thread: { id: 'thread', ephemeral: true, path: null },
-      turn: { id: 'codex-turn' } });
+      turn: { id: nativeId } });
   }
-  function grant(_thread: string, _conversation: string, token: string) {
+  function grant(_thread: string, _conversation: string, token: string)
+  {
     if (token) {
       grants.push(token);
     }
     return Promise.resolve();
   }
-  function credential() {
+  function credential()
+  {
     return { value: 'computer', expiresAt: Date.now() + 60_000 };
   }
-  function close() {}
-  function send(report: BridgeReport) {
+  function close()
+  {}
+  function send(report: BridgeReport)
+  {
     reports.push(report);
-    function acknowledge() {
+    function acknowledge()
+    {
       const reply = { token: 'fresh', expiresAt: Date.now() + 60_000, model };
       runner.acknowledge(report.sequence, reply);
     }
-    if (report.type === 'agent.turn_started') {
+    if (report.type === BridgeExample.Started) {
       queueMicrotask(acknowledge);
     }
   }
-  function keepSessionOpen() {}
+  function keepSessionOpen()
+  {}
   const closed = new Promise<void>(keepSessionOpen);
-  function privateSession() {
+  function privateSession()
+  {
     return Promise.resolve({ rpc, close, closed });
   }
   const driver: TurnDriver = { rpc, grant, credential, privateSession,
@@ -176,27 +210,30 @@ function modelFixture(initialModel: ModelExample, executionMode: 'restricted' | 
   const input = {
     id: 'turn', conversationId: 'chat', assistantId: 'assistant',
     executionMode, text: 'Hello', token: 'initial',
-    expiresAt: Date.now() + 60_000, taskKind: 'chat_turn', omittedAttachments: 0,
+    expiresAt: Date.now() + 60_000, taskKind: chatTask, omittedAttachments: 0,
   };
-  function setModel(next: string | undefined) {
+  function setModel(next: string | undefined)
+  {
     model = next;
   }
-  function finish() {
-    runner.complete({ method: 'turn/completed', params: {
-      threadId: 'thread', turn: { status: 'completed' },
+  function finish()
+  {
+    runner.complete({ method: completionMethod, params: {
+      threadId: 'thread', turn: { status: OutcomeExample.Completed },
     } });
     rmSync(directory, { recursive: true, force: true });
   }
-  return { runner, input, calls, grants, reports, setModel, finish, driver };
+  return { runner, input, calls, grants, reports, setModel, finish, driver, rpc };
 }
 
-async function refusesInvalidModel(model: ModelExample) {
+async function refusesInvalidModel(model: ModelExample)
+{
   const test = modelFixture(model);
   try {
     await test.runner.start(test.input);
-    expect(test.calls).toHaveLength(0);
-    expect(test.grants).toHaveLength(0);
-    expect(test.reports.at(-1)?.type).toBe('agent.turn_failed');
+    strictEqual(test.calls.length, 0);
+    strictEqual(test.grants.length, 0);
+    strictEqual(test.reports.at(-1)?.type, BridgeExample.Failed);
   } finally {
     test.finish();
   }
@@ -204,19 +241,21 @@ async function refusesInvalidModel(model: ModelExample) {
 it.each(['', null, 42, {}, 'x'.repeat(201), 'model\nother'])(
   'refuses an invalid acknowledged model %j before granting or executing', refusesInvalidModel);
 
-async function refusesChangedRenewal(model: string | undefined) {
+async function refusesChangedRenewal(model: string | undefined)
+{
   const test = modelFixture('gpt-6-luna');
   try {
     await test.runner.start(test.input);
-    expect(test.calls[0]).toMatchObject({ model: 'gpt-6-luna' });
+    const firstCall = expect(test.calls[0]);
+    firstCall.toMatchObject({ model: 'gpt-6-luna' });
     test.setModel(model);
-    await expect(test.runner.renew('thread')).rejects.toThrow('Turn model changed');
-    expect(test.grants).toHaveLength(1);
-    expect(test.calls).toHaveLength(1);
+    await rejects(test.runner.renew('thread'), /Turn model changed/);
+    strictEqual(test.grants.length, 1);
+    strictEqual(test.calls.length, 1);
     test.setModel('gpt-6-luna');
     await test.runner.renew('thread');
-    expect(test.grants).toHaveLength(2);
-    expect(test.calls).toHaveLength(1);
+    strictEqual(test.grants.length, 2);
+    strictEqual(test.calls.length, 1);
   } finally {
     test.finish();
   }
@@ -224,14 +263,16 @@ async function refusesChangedRenewal(model: string | undefined) {
 it.each(['gpt-6.1-sol', undefined])(
   'refuses a renewed model %j that differs from the running turn', refusesChangedRenewal);
 
-async function keepsLegacyTaskModel() {
+async function keepsLegacyTaskModel()
+{
   const test = modelFixture(undefined);
   try {
     await test.runner.start(test.input);
-    expect(test.calls[0]).toMatchObject({ model: 'gpt-6.1-sol' });
+    const firstCall = expect(test.calls[0]);
+    firstCall.toMatchObject({ model: 'gpt-6.1-sol' });
     await test.runner.renew('thread');
-    expect(test.grants).toHaveLength(2);
-    expect(test.calls).toHaveLength(1);
+    strictEqual(test.grants.length, 2);
+    strictEqual(test.calls.length, 1);
   } finally {
     test.finish();
   }
@@ -239,59 +280,67 @@ async function keepsLegacyTaskModel() {
 it('keeps task-table selection and renewal when an older server omits the model',
   keepsLegacyTaskModel);
 
-async function doesNotRepeatAnAdmittedSharedTurnAfterRestart() {
+async function doesNotRepeatAnAdmittedSharedTurnAfterRestart()
+{
   const directory = mkdtempSync(`${tmpdir()}/shared-turn-restart-`);
   const journalPath = `${directory}/reports`;
   const firstJournal = reportJournal({ journal: journalPath });
   firstJournal.append({ id: 'turn', conversationId: 'child', assistantId: 'assistant',
-    executionMode: 'restricted', sharingClass: 'shared_only' }, 'agent.turn_started', {
+    executionMode: restrictedExecution, sharingClass: 'shared_only' }, BridgeExample.Started, {
     threadId: 'thread',
   });
   const reopenedJournal = reportJournal({ journal: journalPath });
   reopenedJournal.load();
   const calls: string[] = [];
   const reports: BridgeReport[] = [];
-  function rpc(method: string) {
+  function rpc(method: string)
+  {
     calls.push(method);
     return Promise.resolve({});
   }
-  function grant() {
+  function grant()
+  {
     return Promise.resolve();
   }
-  function credential() {
+  function credential()
+  {
     return { value: 'computer', expiresAt: Date.now() + 60_000 };
   }
-  function closeSocket() {}
+  function closeSocket()
+  {}
   const driver: TurnDriver = {
     rpc,
     grant,
     credential,
     journal: journalPath,
   };
-  function send(report: BridgeReport) {
+  function send(report: BridgeReport)
+  {
     reports.push(report);
   }
   const runner = turnRunner(driver, reopenedJournal, send, closeSocket);
-  const input = {
+  const input: Turn = {
     id: 'turn', conversationId: 'child', assistantId: 'assistant', requesterId: 'bob',
-    executionMode: 'restricted' as const, sharingClass: 'shared_only' as const,
+    executionMode: restrictedExecution, sharingClass: 'shared_only',
     text: 'new child turn', token: 'token', expiresAt: Date.now() + 60_000,
-    taskKind: 'chat_turn', omittedAttachments: 0,
+    taskKind: chatTask, omittedAttachments: 0,
   };
 
   try {
-    expect(reopenedJournal.reports[0]?.sharingClass).toBe('shared_only');
-    expect(reopenedJournal.reports).toMatchObject([
-      { type: 'agent.turn_started', turnId: 'turn' },
-      { type: 'agent.turn_failed', turnId: 'turn' },
+    strictEqual(reopenedJournal.reports[0]?.sharingClass, 'shared_only');
+    const savedReports = expect(reopenedJournal.reports);
+    savedReports.toMatchObject([
+      { type: BridgeExample.Started, turnId: 'turn' },
+      { type: BridgeExample.Failed, turnId: 'turn' },
     ]);
     reopenedJournal.replay(0, new Map<number, SettleGrant>(), send);
-    expect(reports).toMatchObject([
-      { type: 'agent.turn_started', sharingClass: 'shared_only' },
-      { type: 'agent.turn_failed' },
+    const replayedReports = expect(reports);
+    replayedReports.toMatchObject([
+      { type: BridgeExample.Started, sharingClass: 'shared_only' },
+      { type: BridgeExample.Failed },
     ]);
     await runner.start(input);
-    expect(calls).toEqual([]);
+    deepStrictEqual(calls, []);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -299,21 +348,25 @@ async function doesNotRepeatAnAdmittedSharedTurnAfterRestart() {
 it('fails an admitted shared turn on restart without dispatching it again',
   doesNotRepeatAnAdmittedSharedTurnAfterRestart);
 
-function keepsSharedOutputThread() {
+function keepsSharedOutputThread()
+{
   const directory = mkdtempSync(`${tmpdir()}/shared-output-thread-`);
   try {
     const journal = reportJournal({ journal: `${directory}/reports` });
-    const input = { id: 'turn', conversationId: 'child', assistantId: 'assistant',
-      executionMode: 'restricted' as const, sharingClass: 'shared_only' as const };
-    journal.append(input, 'agent.turn_started', { threadId: 'shared-thread' });
-    const output = journal.append(input, 'agent.message_completed',
+    const input = {
+      id: 'turn', conversationId: 'child', assistantId: 'assistant',
+      executionMode: restrictedExecution, sharingClass: 'shared_only',
+    } satisfies Pick<Turn, 'id' | 'conversationId' | 'assistantId' | 'executionMode' | 'sharingClass'>;
+    journal.append(input, BridgeExample.Started, { threadId: 'shared-thread' });
+    const output = journal.append(input, BridgeExample.Message,
       { messageId: 'reply', text: 'Shared answer' });
-    expect(output.threadId).toBe('shared-thread');
+    strictEqual(output.threadId, 'shared-thread');
     const reopened = reportJournal({ journal: `${directory}/reports` });
     reopened.load();
-    expect(reopened.reports[1]?.threadId).toBe('shared-thread');
-    expect(wireReport(reopened.reports[1]!)).toMatchObject({
-      type: 'agent.output_lost', threadId: 'shared-thread',
+    strictEqual(reopened.reports[1]?.threadId, 'shared-thread');
+    const lostOutput = expect(wireReport(reopened.reports[1]));
+    lostOutput.toMatchObject({
+      type: OutcomeExample.OutputLost, threadId: 'shared-thread',
     });
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -333,23 +386,25 @@ const outputLimitError = 'stream disconnected before completion: '
   + 'Incomplete response returned, reason: max_output_tokens';
 
 const terminalReasonCases: TerminalReasonCase[] = [
-  { stop: false, status: 'failed', refusedTool: false, reason: 'model_output_limit',
+  { stop: false, status: OutcomeExample.Failed, refusedTool: false, reason: outputLimit,
     nativeError: outputLimitError },
-  { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted',
+  { stop: true, status: OutcomeExample.Failed, refusedTool: false, reason: stopped,
     nativeError: outputLimitError },
-  { stop: false, status: 'failed', refusedTool: false, reason: 'model_error',
+  { stop: false, status: OutcomeExample.Failed, refusedTool: false, reason: modelError,
     nativeError: 'Private provider text must not be saved' },
-  { stop: true, status: 'interrupted', refusedTool: false, reason: 'stop_interrupted' },
-  { stop: true, status: 'failed', refusedTool: false, reason: 'stop_interrupted' },
-  { stop: true, status: 'completed', refusedTool: false, reason: 'stop_interrupted' },
-  { stop: false, status: 'failed', refusedTool: false, reason: 'model_error' },
-  { stop: false, status: 'interrupted', refusedTool: false, reason: 'model_error' },
-  { stop: true, status: 'interrupted', refusedTool: true, reason: 'restricted_tool_refused' },
+  { stop: true, status: OutcomeExample.Interrupted, refusedTool: false, reason: stopped },
+  { stop: true, status: OutcomeExample.Failed, refusedTool: false, reason: stopped },
+  { stop: true, status: OutcomeExample.Completed, refusedTool: false, reason: stopped },
+  { stop: false, status: OutcomeExample.Failed, refusedTool: false, reason: modelError },
+  { stop: false, status: OutcomeExample.Interrupted, refusedTool: false, reason: modelError },
+  { stop: true, status: OutcomeExample.Interrupted, refusedTool: true, reason: refusedTool },
 ];
 
-async function recordsTerminalReason(testCase: TerminalReasonCase) {
-  let executionMode: 'restricted' | 'memory_free' = 'memory_free';
-  if (testCase.refusedTool) executionMode = 'restricted';
+async function recordsTerminalReason(testCase: TerminalReasonCase)
+{
+  let executionMode: ExampleMode = memoryFreeExecution;
+  if (testCase.refusedTool)
+    executionMode = restrictedExecution;
   const test = modelFixture('gpt-6-luna', executionMode);
   try {
     await test.runner.start(test.input);
@@ -357,30 +412,33 @@ async function recordsTerminalReason(testCase: TerminalReasonCase) {
       await test.runner.interrupt({ turnId: 'turn', conversationId: 'chat' });
     }
     if (testCase.refusedTool) {
-      test.runner.complete({ method: 'item/started', params: {
-        threadId: 'thread', item: { type: 'commandExecution' },
+      test.runner.complete({ method: itemStartedMethod, params: {
+        threadId: 'thread', item: { type: commandItem },
       } });
     }
-    const turn = { id: 'codex-turn', status: testCase.status };
+    const turn = { id: nativeId, status: testCase.status };
     const error = testCase.nativeError;
     const outcome = error === undefined ? turn : { ...turn, error: { message: error } };
     const params = { threadId: 'thread', turn: outcome };
-    const notification = { method: 'turn/completed', params };
+    const notification = { method: completionMethod, params };
     test.runner.complete(notification);
     const terminal = test.reports.at(-1)!;
-    expect(terminal).toMatchObject({ type: 'agent.turn_failed', reason: testCase.reason,
-      nativeTermination: 'turn_completed' });
+    const failure = expect(terminal);
+    failure.toMatchObject({ type: BridgeExample.Failed, reason: testCase.reason,
+      nativeTermination: terminationProof });
     if (testCase.nativeError) {
-      expect(JSON.stringify(terminal)).not.toContain(testCase.nativeError);
+      const encoded = JSON.stringify(terminal);
+      ok(!encoded.includes(testCase.nativeError));
     }
     const reopened = reportJournal(test.driver);
     reopened.load();
     const replayed: BridgeReport[] = [];
-    function send(report: BridgeReport) {
+    function send(report: BridgeReport)
+    {
       replayed.push(report);
     }
     reopened.replay(0, new Map<number, SettleGrant>(), send);
-    expect(replayed.at(-1)).toEqual(terminal);
+    deepStrictEqual(replayed.at(-1), terminal);
   } finally {
     test.finish();
   }
@@ -391,20 +449,24 @@ it.each(terminalReasonCases)(
   recordsTerminalReason,
 );
 
-async function explainsExecutionModeMismatch() {
+async function explainsExecutionModeMismatch()
+{
   const test = modelFixture('gpt-6-luna');
   try {
     const journal = reportJournal(test.driver);
-    journal.append(test.input, 'agent.turn_started', { threadId: 'thread' });
-    const input = { ...test.input, executionMode: 'restricted' as const };
-    function closeSocket() {}
-    function send(report: BridgeReport) {
+    journal.append(test.input, BridgeExample.Started, { threadId: 'thread' });
+    const input: Turn = { ...test.input, executionMode: restrictedExecution };
+    function closeSocket()
+    {}
+    function send(report: BridgeReport)
+    {
       test.reports.push(report);
     }
     const runner = turnRunner(test.driver, journal, send, closeSocket);
     await runner.start(input);
-    expect(test.calls).toEqual([]);
-    expect(test.reports.at(-1)).toMatchObject({ type: 'agent.turn_failed', reason: 'model_error' });
+    deepStrictEqual(test.calls, []);
+    const lastReport = expect(test.reports.at(-1));
+    lastReport.toMatchObject({ type: BridgeExample.Failed, reason: modelError });
   } finally {
     test.finish();
   }
@@ -413,14 +475,17 @@ async function explainsExecutionModeMismatch() {
 it('gives an execution-mode mismatch an explicit failure reason before running',
   explainsExecutionModeMismatch);
 
-async function retriesFailedInterrupt() {
+async function retriesFailedInterrupt()
+{
   const test = modelFixture('gpt-6-luna');
-  const originalRpc = test.driver.rpc.bind(test.driver);
+  const originalRpc = test.rpc;
   let attempts = 0;
-  async function rpc(method: string, params: JsonObject) {
-    if (method === 'turn/interrupt') {
+  async function rpc(method: string, params: JsonObject)
+  {
+    if (method === interruptTurn) {
       attempts++;
-      if (attempts === 1) throw new Error('Interrupt unavailable');
+      if (attempts === 1)
+        throw new Error('Interrupt unavailable');
     }
     return originalRpc(method, params);
   }
@@ -428,11 +493,11 @@ async function retriesFailedInterrupt() {
   const stop = { turnId: 'turn', conversationId: 'chat', threadId: 'thread' };
   try {
     await test.runner.start(test.input);
-    await expect(test.runner.interrupt(stop)).rejects.toThrow('Interrupt unavailable');
+    await rejects(test.runner.interrupt(stop), /Interrupt unavailable/);
     await test.runner.interrupt(stop);
     await test.runner.interrupt(stop);
-    expect(attempts).toBe(2);
-    await expect(test.runner.renew('thread')).rejects.toThrow('Turn ended');
+    strictEqual(attempts, 2);
+    await rejects(test.runner.renew('thread'), /Turn ended/);
   } finally {
     test.finish();
   }
@@ -442,19 +507,22 @@ it('retries a failed interrupt and shares the successful retry with later Stops'
 
 function refusesListAsTerminalStatus()
 {
-  const turn = { id: 'codex-turn', status: ['completed'] };
+  const turn = { id: nativeId, status: [OutcomeExample.Completed] };
   const evidence = nativeTurnTermination(turn, turn.id);
   deepStrictEqual(evidence, undefined);
 }
 it('requires a status string before recording proof of termination', refusesListAsTerminalStatus);
 
-async function nativeCompletionEvidence(nativeTurnId: string, withArtifacts: boolean) {
+async function nativeCompletionEvidence(nativeTurnId: string, withArtifacts: boolean)
+{
   const test = modelFixture('gpt-6-luna');
   if (withArtifacts) {
-    function snapshot() {
+    function snapshot()
+    {
       return Promise.resolve({});
     }
-    function artifacts() {
+    function artifacts()
+    {
       return Promise.resolve([]);
     }
     test.driver.artifactSnapshot = snapshot;
@@ -462,57 +530,63 @@ async function nativeCompletionEvidence(nativeTurnId: string, withArtifacts: boo
   }
   try {
     await test.runner.start(test.input);
-    const terminal = { method: 'turn/completed', params: {
-      threadId: 'thread', turn: { id: nativeTurnId, status: 'completed' } } };
+    const terminal = { method: completionMethod, params: {
+      threadId: 'thread', turn: { id: nativeTurnId, status: OutcomeExample.Completed } } };
     test.runner.complete(terminal);
-    function completed() {
-      expect(test.reports.at(-1)?.type).toBe('agent.turn_completed');
+    function completed()
+    {
+      strictEqual(test.reports.at(-1)?.type, BridgeExample.Completed);
     }
     await vi.waitFor(completed);
-    if (nativeTurnId === 'codex-turn') {
-      expect(test.reports.at(-1)?.nativeTermination).toBe('turn_completed');
+    if (nativeTurnId === nativeId) {
+      strictEqual(test.reports.at(-1)?.nativeTermination, terminationProof);
     } else {
-      expect(test.reports.at(-1)?.nativeTermination).toBeUndefined();
+      strictEqual(test.reports.at(-1)?.nativeTermination, undefined);
     }
     const restored = reportJournal(test.driver);
     restored.load();
-    expect(restored.reports.at(-1)?.nativeTermination)
-      .toBe(test.reports.at(-1)?.nativeTermination);
+    const stored = restored.reports.at(-1);
+    const reported = test.reports.at(-1);
+    strictEqual(stored?.nativeTermination, reported?.nativeTermination);
   } finally {
     test.finish();
   }
 }
 it.each([
-  ['codex-turn', false], ['codex-turn', true], ['other-turn', false], ['other-turn', true],
+  [nativeId, false], [nativeId, true], ['other-turn', false], ['other-turn', true],
 ] as const)('retains only matched native completion evidence for %s, artifacts=%s',
   nativeCompletionEvidence);
 
-async function preservesModelAccessRefusal(status: string) {
+async function preservesModelAccessRefusal(status: string)
+{
   const test = modelFixture('gpt-6-luna');
-  function modelRefusal(turnId: string) {
-    expect(turnId).toBe('turn');
-    return 'model_access_refused' as const;
+  function modelRefusal(turnId: string): typeof accessRefused
+  {
+    strictEqual(turnId, 'turn');
+    return accessRefused;
   }
   Object.assign(test.driver, { modelRefusal });
   try {
     await test.runner.start(test.input);
-    test.runner.complete({ method: 'turn/completed', params: {
-      threadId: 'thread', turn: { id: 'codex-turn', status,
+    test.runner.complete({ method: completionMethod, params: {
+      threadId: 'thread', turn: { id: nativeId, status,
         error: { message: 'Private native error' } },
     } });
-    expect(test.reports.at(-1)).toMatchObject({
-      type: 'agent.turn_failed', reason: 'model_access_refused',
+    const lastReport = expect(test.reports.at(-1));
+    lastReport.toMatchObject({
+      type: BridgeExample.Failed, reason: accessRefused,
     });
-    expect(test.calls).toHaveLength(1);
-    expect(test.grants).toHaveLength(1);
+    strictEqual(test.calls.length, 1);
+    strictEqual(test.grants.length, 1);
     const restored = reportJournal(test.driver);
     restored.load();
-    expect(restored.reports.at(-1)?.reason).toBe('model_access_refused');
-    expect(JSON.stringify(restored.reports)).not.toContain('Private native error');
+    strictEqual(restored.reports.at(-1)?.reason, accessRefused);
+    const encoded = JSON.stringify(restored.reports);
+    ok(!encoded.includes('Private native error'));
   } finally {
     test.finish();
   }
 }
-it.each(['failed', 'completed'])(
+it.each([OutcomeExample.Failed, OutcomeExample.Completed])(
   'keeps a gateway model access refusal after native %s without another call',
   preservesModelAccessRefusal);
