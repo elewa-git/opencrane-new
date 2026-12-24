@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { fixtureElement } from '../../../test/support/fixture-element';
+import type { WorkspacePost } from '../../../test/support/workspace-capture.types';
 import { type ApprovalCard, type ChatRow } from '@opencrane/protocol';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
@@ -97,8 +98,7 @@ it('uses Enter in the message field to submit its text', () => {
   fixture.detectChanges();
   const submitted: string[] = [];
   fixture.componentInstance.submitted.subscribe(text => submitted.push(text));
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Message composer is missing');
+  const root = fixtureElement(fixture);
   const field = root.querySelector<HTMLTextAreaElement>('#message');
   if (!field) throw new Error('Message field is missing');
   field.focus();
@@ -220,13 +220,20 @@ it('shows the checked paying group name in a private team session', async () => 
 
 it('does not call an unfinished workspace list empty', async () => {
   history.replaceState({}, '', '/workspace');
-  function unfinished(input: RequestInfo | URL): Promise<Response> {
+  function initialReply(path: string)
+  {
+    if (path === '/api/chat')
+      return { memberId: 'me', assistantId: 'assistant' };
+    if (path === '/auth/me')
+      return { authenticated: true, user: { name: 'Alex' } };
+    if (path === '/api/conversations')
+      return { rows: [], nextCursor: 'next' };
+    return {};
+  }
+  function unfinished(input: RequestInfo | URL): Promise<Response>
+  {
     const path = input instanceof Request ? input.url : String(input);
-    let body: object = {};
-    if (path === '/api/chat') body = { memberId: 'me', assistantId: 'assistant' };
-    if (path === '/auth/me') body = { authenticated: true, user: { name: 'Alex' } };
-    if (path === '/api/conversations') body = { rows: [], nextCursor: 'next' };
-    return Promise.resolve(new Response(JSON.stringify(body)));
+    return Promise.resolve(new Response(JSON.stringify(initialReply(path))));
   }
   vi.spyOn(globalThis, 'fetch').mockImplementation(unfinished);
   const socket: SocketLike = { readyState: 1, onopen: null, onclose: null, onerror: null,
@@ -235,8 +242,7 @@ it('does not call an unfinished workspace list empty', async () => {
     useValue: () => socket }] });
   const fixture = TestBed.createComponent(Workspace);
   await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No workspace root');
+  const root = fixtureElement(fixture);
   expect(root.textContent).not.toContain('No conversations yet');
   fixture.destroy();
 });
@@ -529,7 +535,7 @@ it('sends team turns privately by default and resets memory-free after a 200 rec
     chat.rows.set([]);
     expect(await chat.send('Private again')).toBe(true);
     expect(capture.postBodies.at(-1)).not.toHaveProperty('executionMode');
-    expect(capture.postBodies.at(-1)).not.toMatchObject({ id: z.object({ id: z.string() }).parse(capture.postBodies.at(-2)).id });
+    expect(capture.postBodies.at(-1)).not.toMatchObject({ id: requirePostedCommand(capture.postBodies.at(-2)).id });
   } finally {
     capture.fixture.destroy();
   }
@@ -607,7 +613,7 @@ it('keeps typed text and a single pending command after a lost send reply', asyn
     capture.fixture.detectChanges();
     expect(capture.postBodies).toHaveLength(1);
     expect(field.value).toBe('Keep my words');
-    const command = z.object({ id: z.string() }).parse(capture.postBodies[0]);
+    const command = requirePostedCommand(capture.postBodies[0]);
     const statusRead = `GET /api/conversations/chat/changes/${command.id}`;
     expect(capture.calls.filter(call => call === statusRead)).toHaveLength(5);
     expect(capture.root.textContent).toContain(command.id);
@@ -649,7 +655,7 @@ it('checks a lost send reply with a 200 receipt and clears its pending command',
     const chat = capture.fixture.componentInstance['chat'];
     capture.setMessageStatus(0);
     expect(await chat.send('Already received')).toBe(false);
-    const command = z.object({ id: z.string() }).parse(capture.postBodies[0]);
+    const command = requirePostedCommand(capture.postBodies[0]);
     capture.confirmPendingMessage();
     expect(await chat.send('Already received')).toBe(true);
     expect(capture.postBodies).toHaveLength(1);
@@ -664,9 +670,16 @@ it('checks a lost send reply with a 200 receipt and clears its pending command',
   }
 });
 
-function isConversationCreation(body: unknown): body is { id: string; conversationId: string } {
-  const schema = z.object({ id: z.string(), conversationId: z.string() });
-  return schema.safeParse(body).success;
+function isConversationCreation(body: WorkspacePost)
+{
+  return 'conversationId' in body;
+}
+
+function requirePostedCommand(body: WorkspacePost | undefined): WorkspacePost
+{
+  if (!body)
+    throw new Error('No command was sent');
+  return body;
 }
 
 it('creates two fresh conversations in one visit with separate commands', async () => {
@@ -712,7 +725,7 @@ it('confirms a first send after its reply is lost and its status briefly returns
     expect(capture.root.textContent).not.toContain("couldn't tell whether");
     expect(field.value).toBe('');
     expect(capture.postBodies).toHaveLength(2);
-    const command = z.object({ id: z.string() }).parse(capture.postBodies[1]);
+    const command = requirePostedCommand(capture.postBodies[1]);
     const statusPath = `/api/conversations/${chat.selected()}/changes/${command.id}`;
     expect(statusReads).toEqual([{ path: statusPath, status: 404 }, { path: statusPath, status: 200 }]);
   } finally {

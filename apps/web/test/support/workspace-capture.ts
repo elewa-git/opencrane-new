@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, expect, vi, type Mock } from 'vitest';
+import { fixtureElement } from './fixture-element';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import type { ApprovalCard, ChatRow } from '@opencrane/protocol';
-import { z } from 'zod';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { readWorkspacePost } from './workspace-command.validator';
+import type { CaptureWorkspace, WorkspacePost } from './workspace-capture.types';
+import { TestBed } from '@angular/core/testing';
 import { Workspace } from '../../src/app/chat/workspace';
 import { dialogFixture } from './dialog-fixture';
 import {
@@ -30,21 +32,6 @@ function installWorkspaceBrowser()
   });
 }
 
-interface CaptureWorkspace {
-  fixture: ComponentFixture<Workspace>;
-  root: HTMLElement;
-  calls: string[];
-  postBodies: unknown[];
-  socket: SocketLike;
-  socketFactory: Mock<() => SocketLike>;
-  setReply(status: number): void;
-  denyFeedRead(): void;
-  setMessageStatus(status: number): void;
-  setStopResponse(response: Promise<Response>): void;
-  confirmPendingMessage(): void;
-  rows: ChatRow[];
-}
-
 async function createCaptureWorkspace(
   initialRows: ChatRow[] = [],
   approvalCards: ApprovalCard[] | ((path: string) => ApprovalCard[]) = [],
@@ -60,7 +47,7 @@ async function createCaptureWorkspace(
   history.replaceState({}, '', `/workspace?conversation=${requestedId}`);
   const rows = [...initialRows];
   const calls: string[] = [];
-  const postBodies: unknown[] = [];
+  const postBodies: WorkspacePost[] = [];
   let replyStatus = 201;
   let denyMessages = false;
   let messageStatus = 200;
@@ -77,8 +64,12 @@ async function createCaptureWorkspace(
     const path = input instanceof Request ? input.url : String(input);
     const pathname = new URL(path, location.origin).pathname;
     calls.push(`${init?.method ?? 'GET'} ${path}`);
-    if (init?.method === 'POST' && typeof init.body === 'string') {
-      postBodies.push(JSON.parse(init.body));
+    let posted: WorkspacePost | undefined;
+    // Screenshot requests send their command id as a header and no JSON body.
+    if (init?.method === 'POST' && typeof init.body === 'string')
+    {
+      posted = readWorkspacePost(pathname, init.body);
+      postBodies.push(posted);
     }
     if (pathname === '/auth/me') {
       return Promise.resolve(new Response('{"authenticated":true,"user":{"name":"Alex"}}'));
@@ -122,10 +113,9 @@ async function createCaptureWorkspace(
       }
       return Promise.resolve(new Response(JSON.stringify({ rows: conversations })));
     }
-    if (pathname === '/api/conversations' && init?.method === 'POST'
-      && typeof init.body === 'string') {
-      const command = z.object({ conversationId: z.string() }).parse(JSON.parse(init.body));
-      const conversation = { ...initialConversation, conversationId: command.conversationId };
+    if (posted && 'conversationId' in posted)
+    {
+      const conversation = { ...initialConversation, conversationId: posted.conversationId };
       conversations.push(conversation);
       return Promise.resolve(appendedChatResponse(1));
     }
@@ -152,7 +142,8 @@ async function createCaptureWorkspace(
     }
     if (pathname.endsWith('/messages')) {
       if (denyMessages) return Promise.resolve(new Response('{}', { status: 403 }));
-      if (init?.method === 'POST' && isStopRequestBody(init.body) && stopResponse) {
+      if (posted && 'stopTurnId' in posted && stopResponse)
+      {
         return stopResponse;
       }
       if (messageStatus === 0) {
@@ -202,8 +193,7 @@ async function createCaptureWorkspace(
     .toBe(expectedSelection));
   await vi.waitFor(() => expect(fixture.componentInstance['chat'].loading()).toBe(false));
   fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('Missing workspace root');
+  const root = fixtureElement(fixture);
   return {
     fixture, root, calls, postBodies, rows, socket, socketFactory,
     setReply(status) { replyStatus = status; },
@@ -225,13 +215,6 @@ function newestPostedTurns(rows: ChatRow[], limit: number): ChatRow[] {
   }
   newest.reverse();
   return newest;
-}
-
-function isStopRequestBody(body: BodyInit | null | undefined): boolean {
-  if (typeof body !== 'string') return false;
-  const parsed: unknown = JSON.parse(body);
-  const request = z.record(z.string(), z.unknown()).safeParse(parsed);
-  return request.success && typeof request.data['stopTurnId'] === 'string';
 }
 
 function screenshotRow(position: number): ChatRow {

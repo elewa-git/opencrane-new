@@ -191,6 +191,20 @@ function postedRow(position: number): ChatRow {
     time: '2026-10-14T10:00:00Z', data: { text: `Saved message ${position}`, authorId: 'me' } };
 }
 
+function expectedPositions(first: number, last: number): number[]
+{
+  const positions: number[] = [];
+  for (let position = first; position <= last; position++)
+    positions.push(position);
+  return positions;
+}
+
+function postedHistory(): ChatRow[]
+{
+  const positions = expectedPositions(1, 60);
+  return positions.map(postedRow);
+}
+
 function savedPosition(row: ChatRow): number {
   return row.position;
 }
@@ -212,14 +226,13 @@ it('shows the active reply and Stop when a turn has more than 50 reports', async
 it.each([390, 1280])('opens the newest messages and preserves scroll on older pages at %ipx',
   async viewportWidth => {
     vi.stubGlobal('innerWidth', viewportWidth);
-    const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+    const rows = postedHistory();
     const capture = await createCaptureWorkspace(rows);
     const chat = capture.fixture.componentInstance['chat'];
     const transcript = capture.root.querySelector<HTMLElement>('.transcript');
     if (!transcript) throw new Error('Transcript is missing');
     expect(capture.calls).toContain('GET /api/conversations/chat/messages?tail=50');
-    expect(chat.rows().map(savedPosition)).toEqual(Array.from(
-      { length: 50 }, (_, index) => index + 11));
+    expect(chat.rows().map(savedPosition)).toEqual(expectedPositions(11, 60));
     let height = 3000;
     Object.defineProperty(transcript, 'scrollHeight', { get: () => height });
     transcript.scrollTop = 100;
@@ -230,8 +243,7 @@ it.each([390, 1280])('opens the newest messages and preserves scroll on older pa
     await vi.waitFor(() => expect(chat.rows()).toHaveLength(60));
     capture.fixture.detectChanges();
     await vi.waitFor(() => expect(transcript.scrollTop).toBe(400));
-    expect(chat.rows().map(savedPosition)).toEqual(Array.from(
-      { length: 60 }, (_, index) => index + 1));
+    expect(chat.rows().map(savedPosition)).toEqual(expectedPositions(1, 60));
     expect(capture.calls).toContain('GET /api/conversations/chat/messages?before=11&limit=50');
     capture.fixture.destroy();
   });
@@ -239,7 +251,7 @@ it.each([390, 1280])('opens the newest messages and preserves scroll on older pa
 it.each(['select', 'new'] as const)(
   'clears an older-page loader when a %s conversation replaces the pending one',
   async change => {
-    const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+    const rows = postedHistory();
     const capture = await createCaptureWorkspace(rows);
     const chat = capture.fixture.componentInstance['chat'];
     const originalFetch = vi.mocked(fetch).getMockImplementation();
@@ -265,7 +277,7 @@ it.each(['select', 'new'] as const)(
   });
 
 it('keeps the scroll snapshot through a live row until the older page arrives', async () => {
-  const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+  const rows = postedHistory();
   const capture = await createCaptureWorkspace(rows);
   const chat = capture.fixture.componentInstance['chat'];
   const workspace = capture.fixture.componentInstance;
@@ -304,7 +316,7 @@ it('keeps the scroll snapshot through a live row until the older page arrives', 
 });
 
 it('keeps the new chat scroll snapshot when an old chat page finishes first', async () => {
-  const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+  const rows = postedHistory();
   const capture = await createCaptureWorkspace(rows);
   const chat = capture.fixture.componentInstance['chat'];
   const workspace = capture.fixture.componentInstance;
@@ -352,7 +364,7 @@ it('keeps the new chat scroll snapshot when an old chat page finishes first', as
 });
 
 it('discards the scroll snapshot when an older page adds no rendered turn', async () => {
-  const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+  const rows = postedHistory();
   const capture = await createCaptureWorkspace(rows);
   const chat = capture.fixture.componentInstance['chat'];
   const workspace = capture.fixture.componentInstance;
@@ -381,7 +393,7 @@ it('discards the scroll snapshot when an older page adds no rendered turn', asyn
 });
 
 it('clears a checked conversation when an older-page read loses access', async () => {
-  const rows = Array.from({ length: 60 }, (_, index) => postedRow(index + 1));
+  const rows = postedHistory();
   const capture = await createCaptureWorkspace(rows);
   const chat = capture.fixture.componentInstance['chat'];
   capture.denyFeedRead();

@@ -13,6 +13,8 @@ Individual Angular components keep their specs alongside the component.
 
 - [Transcript checks](chat-state.test.ts) replay text and stop requests.
   Server recovery tests use the same [transcript](chat-state.ts).
+- [Workspace command checks](workspace-command.test.ts) reject malformed sends,
+  stops, session creation and read receipts in browser fixtures.
 - [chat-browser.test.ts](chat-browser.test.ts) follows a chat in a browser.
 - [private-reply-browser.test.ts](private-reply-browser.test.ts) exercises a private reply.
 - [favicon.test.ts](favicon.test.ts) and [theme.test.ts](theme.test.ts) check shared visual assets.

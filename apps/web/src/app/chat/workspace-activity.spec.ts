@@ -1,5 +1,5 @@
 import type { ApprovalCard } from '@opencrane/protocol';
-import { z } from 'zod';
+import type { WorkspacePost } from '../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../test/support/workspace-message';
 import {
@@ -717,20 +717,21 @@ it('does not announce tool rows replayed before the socket is ready', async () =
   capture.fixture.destroy();
 });
 
-function isStopBody(value: unknown): boolean {
-  const body = z.record(z.string(), z.unknown()).safeParse(value);
-  return body.success && typeof body.data['stopTurnId'] === 'string';
+function isStopBody(value: WorkspacePost)
+{
+  return 'stopTurnId' in value;
 }
 
-function stopCommandId(value: unknown): string {
-  const body = z.object({ id: z.string() }).parse(value);
-  return body.id;
+function stopCommandId(value: WorkspacePost | undefined): string
+{
+  if (!value || !isStopBody(value))
+    throw new Error('No stop request was sent');
+  return value.id;
 }
 
-function isMessageBody(value: unknown): value is { id: string; text: string } {
-  const body = z.record(z.string(), z.unknown()).safeParse(value);
-  return body.success && typeof body.data['id'] === 'string'
-    && typeof body.data['text'] === 'string';
+function isMessageBody(value: WorkspacePost)
+{
+  return 'text' in value;
 }
 
 it('announces one recovery after the socket reconnects and its conversation is ready', async () => {

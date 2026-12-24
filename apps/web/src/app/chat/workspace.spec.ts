@@ -1,5 +1,7 @@
+import { fixtureElement } from '../../../test/support/fixture-element';
 import type { ChatRow } from '@opencrane/protocol';
-import { z } from 'zod';
+import { readPostedMessage, readSessionCreation } from '../../../test/support/workspace-command.validator';
+import type { DownloadScenario } from '../../../test/support/workspace-capture.types';
 import { TestBed } from '@angular/core/testing';
 import { Workspace } from './workspace';
 import { closePanelDialog, openPanelDialog } from '../../../test/support/dialog-fixture';
@@ -11,12 +13,6 @@ import {
 } from '../../../test/support/workspace-capture';
 
 installWorkspaceBrowser();
-
-interface DownloadScenario {
-  name: string;
-  expectedVisible: boolean;
-  rows: ChatRow[];
-}
 
 async function checkDownloadVisibility(scenario: DownloadScenario): Promise<void> {
   const { fixture, root } = await createCaptureWorkspace(scenario.rows);
@@ -328,6 +324,20 @@ it('resets the capture state when the conversation changes', async () => {
   context.fixture.destroy();
 });
 
+function sessionReply(path: string)
+{
+  if (path === '/auth/me')
+    return { authenticated: true, user: { name: 'Alex' } };
+  if (path === '/api/chat')
+    return { memberId: 'me', assistantId: 'assistant' };
+  if (path.endsWith('/approvals'))
+    return { cards: [], csrf: 'fixture' };
+  if (path === '/api/conversations')
+    return { rows: [{ conversationId: 'chat', createdBy: 'me', assistantId: 'assistant',
+      createdAt: '2026-10-02T10:00:00Z', mode: 'agent_session' }] };
+  return { rows: [] };
+}
+
 it.each([500, 503, 401, 403])(
   'does not show empty states after a %s conversation read', async status => {
   history.replaceState({}, '', '/workspace?conversation=chat');
@@ -336,19 +346,7 @@ it.each([500, 503, 401, 403])(
     if (path.startsWith('/api/conversations/chat/messages')) {
       return Promise.resolve(new Response('{}', { status }));
     }
-    let body: object;
-    if (path === '/auth/me') {
-      body = { authenticated: true, user: { name: 'Alex' } };
-    } else if (path === '/api/chat') {
-      body = { memberId: 'me', assistantId: 'assistant' };
-    } else if (path.endsWith('/approvals')) {
-      body = { cards: [], csrf: 'fixture' };
-    } else if (path === '/api/conversations') {
-      body = { rows: [{ conversationId: 'chat', createdBy: 'me', assistantId: 'assistant',
-        createdAt: '2026-10-02T10:00:00Z', mode: 'agent_session' }] };
-    } else {
-      body = { rows: [] };
-    }
+    const body = sessionReply(path);
     return Promise.resolve(new Response(JSON.stringify(body)));
   });
   const socket: SocketLike = {
@@ -359,8 +357,7 @@ it.each([500, 503, 401, 403])(
   const fixture = TestBed.createComponent(Workspace);
   await fixture.whenStable();
 
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No workspace root');
+  const root = fixtureElement(fixture);
   const expectedMessage = status === 401 || status === 403 ? 'You no longer have access'
     : "Couldn't load newer messages";
   await vi.waitFor(() => expect(root.textContent).toContain(expectedMessage));
@@ -390,9 +387,7 @@ it('renders streamed replies and shows a stopped partial when the server ends th
   const socket: SocketLike = { readyState: 1, onopen: null, onclose: null, onerror: null, onmessage: null, send: vi.fn(), close: vi.fn() };
   TestBed.configureTestingModule({ providers: [{ provide: SOCKET_FACTORY, useValue: () => socket }] });
   const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
-  const value: unknown = fixture.nativeElement;
-  if (!(value instanceof HTMLElement)) throw new Error('No root');
-  const root = value;
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.textContent).toContain('Starting your computer'));
   socket.onopen?.(new Event('open')); await fixture.whenStable();
   const message = (type: string, position: number, data: ChatRow['data'],
@@ -440,8 +435,7 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
     const path = input instanceof Request ? input.url : String(input);
     if (init?.method === 'POST' && path.endsWith('/messages') && typeof init.body === 'string')
     {
-      const message = z.object({ text: z.string() });
-      const body = message.parse(JSON.parse(init.body));
+      const body = readPostedMessage(init.body);
       postedText = body.text;
       return Promise.resolve(appendedChatResponse(2));
     }
@@ -459,8 +453,7 @@ it('uploads with progress, retries the same bytes and key, and replays attached 
   vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader').mockImplementation((name, value) => { if (name === 'Idempotency-Key') keys.push(value); });
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(function (this: XMLHttpRequest) { requests.push(this); });
   const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No root');
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull());
   const input = root.querySelector<HTMLInputElement>('input[type=file]');
   expect(input).not.toBeNull();
@@ -520,8 +513,7 @@ it('clears a failed upload chip after sending another message in the same draft 
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const path = input instanceof Request ? input.url : String(input);
     if (path === '/api/conversations' && init?.method === 'POST' && typeof init.body === 'string') {
-      const creation = z.object({ conversationId: z.string() });
-      const body = creation.parse(JSON.parse(init.body));
+      const body = readSessionCreation(init.body);
       created.push(body.conversationId);
       return Promise.resolve(appendedChatResponse(1));
     }
@@ -542,7 +534,7 @@ it('clears a failed upload chip after sending another message in the same draft 
   vi.spyOn(XMLHttpRequest.prototype, 'setRequestHeader').mockImplementation(() => {});
   vi.spyOn(XMLHttpRequest.prototype, 'send').mockImplementation(() => {});
   const fixture = TestBed.createComponent(Workspace); await fixture.whenStable();
-  const root: unknown = fixture.nativeElement; if (!(root instanceof HTMLElement)) throw new Error('No root');
+  const root = fixtureElement(fixture);
   await vi.waitFor(() => expect(root.querySelector('[aria-label="Attach"]')).not.toBeNull());
   const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
   Object.defineProperty(input, 'files', { value: [new File(['notes'], 'notes.txt')] }); input.dispatchEvent(new Event('change'));

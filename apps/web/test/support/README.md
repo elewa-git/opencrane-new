@@ -14,6 +14,9 @@ arrives.
 - [fixture-element.ts](fixture-element.ts) checks the host element and renders pending changes.
 - [workspace-capture.ts](workspace-capture.ts) records requests and feeds saved rows
   to workspace tests. Each suite installs its own dialog and browser cleanup.
+- [workspace-command.validator.ts](workspace-command.validator.ts) checks each command
+  against its route before a test sends back a receipt. The [fixture types](workspace-capture.types.ts)
+  keep those checked commands available for later assertions.
 - [workspace-fixture.ts](workspace-fixture.ts) opens a workspace with test HTTP and socket connections.
 - [welcome-workspace.ts](welcome-workspace.ts) simulates welcome, plan tests, refusals and changes to chat access.
 - [conversation-change.ts](conversation-change.ts) checks archive and read commands and their status.
