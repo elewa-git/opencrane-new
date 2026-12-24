@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { assert, expect, it } from 'vitest';
 import {
   sessionAssistantListSchema,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
@@ -55,3 +55,16 @@ function distinguishStatus() {
 it('checks shared assistant and model lists without dropping extra row fields', readAssistantChoices);
 it('requires content and permission progress only for a status reply', distinguishStatus);
 it('checks the session fields and drops private administration data', _readSessionChoices);
+
+/** Show a saved grant even when its identifier cannot be used to grant access today. */
+function readsEarlierGrantIds()
+{
+  const toolServer = 'mcp_server';
+  const olderGrant = { resourceType: toolServer, resourceId: 'legacy.server' } as const;
+  const assistant = { ...row, grants: [olderGrant] };
+  const list = sharedAssistantListSchema.parse({ rows: [assistant] });
+  const saved = list.rows[0]?.grants;
+  assert.deepEqual(saved, [olderGrant]);
+}
+
+it('keeps an earlier tool server identifier in the admin list', readsEarlierGrantIds);
