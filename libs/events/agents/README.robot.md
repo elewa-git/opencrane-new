@@ -22,6 +22,14 @@ A creation record can omit `payingGroupId`, `name` and `grants`. Trim a
 supplied name before checking its length of 1 to 200 and reject a NUL.
 Reject extra fields.
 
+## Session identity
+
+Import `sessionAssistantSchema` from `@opencrane/events-agents` when a reader
+needs the assistant kind, owner and optional paying group. Ignore other fields.
+Require a string for each supplied identifier, including empty strings in
+earlier records. Never use this partial check to validate a new creation event.
+[Session examples](../main/test/group-mode.test.ts) cover both checks.
+
 ## Initial grants
 
 A supplied list contains 1 to 32 entries. Import `assistantGrantSchema`

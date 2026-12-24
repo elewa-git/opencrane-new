@@ -1,4 +1,4 @@
-import { sessionAssistantSchema } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import {

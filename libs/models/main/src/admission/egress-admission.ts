@@ -4,14 +4,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { JSONWebKeySet } from 'jose';
 import { tokenVerifier, verifyEgressCapability, type EgressCapability } from '@opencrane/auth';
 import { memberAuthorisation, type Binding } from '@opencrane/authz';
-import { assistantSettingsChangedDataSchema } from '@opencrane/events-agents';
 import {
-  egressPolicySubject,
-  egressObservationId,
-  legacyMemberRole,
-  sessionAssistantSchema,
-  type SessionAssistant,
-} from '@opencrane/events';
+  assistantSettingsChangedDataSchema, sessionAssistantSchema, type SessionAssistant,
+} from '@opencrane/events-agents';
+import { egressPolicySubject, egressObservationId, legacyMemberRole } from '@opencrane/events';
 import { budgetCallDispatchAdmittedDataSchema } from '@opencrane/events/budget-reservations';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import { readEgressDomains } from '@opencrane/isolation';

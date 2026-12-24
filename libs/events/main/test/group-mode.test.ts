@@ -1,9 +1,8 @@
 import { assert, it } from 'vitest';
-import { assistantCreatedDataSchema } from '@opencrane/events-agents';
+import { assistantCreatedDataSchema, sessionAssistantSchema } from '@opencrane/events-agents';
 import { groupConversationCommandSchema } from '@opencrane/events-conversations/groups';
 
 import { conversationCreatedDataSchema } from '../src/data.ts';
-import { sessionAssistantSchema } from '../src/session-assistant.ts';
 
 const groupChat = 'group' as const;
 const assistantSession = 'agent_session' as const;

@@ -77,7 +77,6 @@ export { childActivatedDataSchema, childActivatedEventSchema } from './child-act
 
 export { artifactListSchema } from './file-events.ts';
 
-export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
 
 export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
 

@@ -60,3 +60,17 @@ export const assistantSettingsChangedDataSchema = z.strictObject({
   active: active.optional(),
   changedFields: changedSettings.min(1),
 });
+
+/** Read just the assistant identity and payer needed to admit a session. */
+const selectedFields = assistantCreatedDataSchema.pick({
+  kind: true, ownerId: true, payingGroupId: true,
+});
+const assistantFields = selectedFields.strip();
+/** Read an earlier session even if the owner or payer text was empty in that record. */
+export const sessionAssistantSchema = assistantFields.extend({
+  ownerId: z.string(),
+  payingGroupId: z.string().optional(),
+});
+
+/** Describe the assistant identity a session reader needs from a saved creation record. */
+export type SessionAssistant = z.infer<typeof sessionAssistantSchema>;

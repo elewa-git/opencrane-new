@@ -10,7 +10,6 @@ import { authorityFence } from '@opencrane/authz';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { chatIdSchema } from '@opencrane/events-conversations/ids';
 import {
-  sessionAssistantSchema,
   childRequestedDataSchema,
   childRequestedEventSchema,
   childRetryRequestedEventSchema,
@@ -19,6 +18,7 @@ import {
   messagePostedDataSchema,
   type ChildRequest,
 } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { chatHistory, ChatConflict } from '../messages/commands.ts';
 import { chatAccess, conversationParticipation } from '../../participation/access.ts';

@@ -6,7 +6,8 @@ import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerCredentials, computerSummary, tokenVerifier, type ComputerSummary,
   type tokenIssuer } from '@opencrane/auth';
-import { egressDestinationSchema, sessionAssistantSchema } from '@opencrane/events';
+import { egressDestinationSchema } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { readFirstEvent, readStreamSummary, type EventStore } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';

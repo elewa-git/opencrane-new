@@ -47,6 +47,7 @@ producers and readers.
 - [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
 - [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
 - [Command labels](command-activity-label.ts) list the activities a Computer can report.
+- [Assistant records](../../agents/README.md) provide the session owner and optional paying group.
 - [Session configuration](session-configuration.ts) chooses the process and tools for each turn.
   Its [input and result types](session-configuration.types.ts) follow the saved chat settings.
 - [examples.ts](examples.ts) and [data.ts](data.ts) check the plan reference on a message and its turn.

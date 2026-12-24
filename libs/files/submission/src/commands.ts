@@ -3,11 +3,11 @@ import { serverEvent } from '@opencrane/event-store';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import {
-  sessionAssistantSchema,
   conversationCreatedDataSchema,
   fileDeliveredDataSchema,
   fileUploadedDataSchema,
 } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import { creationEvent } from '@opencrane/conversations/private-session';

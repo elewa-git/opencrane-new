@@ -14,7 +14,8 @@ uses these checks to read creation and settings changes. The
 initial grants before a change is saved. [Budget choices](../../budgets/choices/README.md)
 reads the same records when deciding which assistants can receive a limit.
 The [conversation response checks](../../protocol/conversations/main/README.md)
-use the same two assistant kinds. All checks run in memory.
+use the same two assistant kinds. A [session reader](../../conversations/main/src/turns/admission.ts)
+uses just the kind, owner and paying group. All checks run in memory.
 
 ```mermaid
 flowchart LR
@@ -24,12 +25,14 @@ flowchart LR
   assistant -.-> fields["Event fields"]
   assistant -.-> model["Model identifiers"]
   protocol["Conversation responses"] -.-> assistant
+  sessions["Sessions<br/>owner and payer"] -.-> assistant
 ```
 
 ## What it is responsible for
 
 - Check who owns the assistant and which group pays for it, if specified.
 - Check the name and each initial grant in a creation record.
+- Read an older session without requiring fields that only a new record must supply.
 - Check who changed the settings, which fields changed and any new active flag.
 
 ## Processes it handles

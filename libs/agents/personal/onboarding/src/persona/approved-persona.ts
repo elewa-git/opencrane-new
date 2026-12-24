@@ -3,7 +3,7 @@ import { creationEvent } from '@opencrane/conversations/private-session';
 import { requireTurnMember } from '@opencrane/conversations';
 import { decryptPersona, personaEvent, surveyHistory } from '../survey/history.ts';
 import { checkedPersona } from './persona.ts';
-import { sessionAssistantSchema } from '@opencrane/events';
+import { sessionAssistantSchema } from '@opencrane/events-agents';
 
 export type PersonaOptions = Pick<OnboardingOptions, 'store' | 'silo' | 'keys'>;
 

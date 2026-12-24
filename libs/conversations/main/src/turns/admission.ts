@@ -2,7 +2,7 @@
 import { type TurnSummary } from '@opencrane/auth';
 import { authorityFence } from '@opencrane/authz';
 import { type EventStore, type StoredEvent } from '@opencrane/event-store';
-import { sessionAssistantSchema, type SessionAssistant } from '@opencrane/events';
+import { sessionAssistantSchema, type SessionAssistant } from '@opencrane/events-agents';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { personalMemoryReadiness } from '@opencrane/isolation';
