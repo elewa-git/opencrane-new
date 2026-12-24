@@ -9,6 +9,13 @@ export interface DecisionIssuer
   issuer: string;
 }
 
+/** Keep a private listener's trusted issuer with the silo it serves. */
+export interface DecisionRouteContext
+{
+  silo: string;
+  identity: DecisionIssuer;
+}
+
 /** Match the saved chat turn, excluding native work delegated to a tool. */
 type ChatStart = Extract<z.output<typeof computerTurnStartedDataSchema>, { task: 'chat_turn' }>;
 

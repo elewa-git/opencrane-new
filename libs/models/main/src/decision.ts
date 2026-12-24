@@ -484,8 +484,8 @@ async function internalRoutes(
     const d = z.object({ permitId: id, eventId: z.string().max(300) }).strict().parse(JSON.parse(await readBody(req)));
     await actor.settleRecorded(d.permitId, d.eventId); res.end('{}'); return true;
   }
-  return maintenanceOrChildRoute(req, res, actor.silo, identity,
-    childStart, maintenancePrepare);
+  const context = { silo: actor.silo, identity };
+  return maintenanceOrChildRoute(req, res, context, childStart, maintenancePrepare);
 }
 
 /** Match both provider checks by their path, including a request with a query string. */

@@ -20,10 +20,12 @@ it('sends a due night through the worker and decision HTTP route', async functio
     query() { throw new Error('Unexpected database query'); },
   };
   const identity = { jwks: { keys: [] }, issuer: 'test' };
+  const listener = { silo: 'acme', identity };
+  /** Serve the same installation settings used by the private listener. */
   function receive(request: Parameters<typeof maintenanceOrChildRoute>[0],
-    response: Parameters<typeof maintenanceOrChildRoute>[1]) {
-    void maintenanceOrChildRoute(request, response, 'acme', identity,
-      undefined, preparation);
+    response: Parameters<typeof maintenanceOrChildRoute>[1])
+  {
+    void maintenanceOrChildRoute(request, response, listener, undefined, preparation);
   }
   const server = createServer(receive);
   server.listen(0, '127.0.0.1');

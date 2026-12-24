@@ -450,9 +450,12 @@ it('admits one eligible night with one exact root and allowance', async function
       eligibleTime, admission);
   }
   const httpIdentity = { jwks: { keys: [] }, issuer: 'test' };
+  const listener = { silo: 'acme', identity: httpIdentity };
+  /** Serve the same installation settings used by the private listener. */
   function receive(request: Parameters<typeof maintenanceOrChildRoute>[0],
-    response: Parameters<typeof maintenanceOrChildRoute>[1]) {
-    void maintenanceOrChildRoute(request, response, 'acme', httpIdentity, undefined, prepare);
+    response: Parameters<typeof maintenanceOrChildRoute>[1])
+  {
+    void maintenanceOrChildRoute(request, response, listener, undefined, prepare);
   }
   const server = createServer(receive);
   server.listen(0, '127.0.0.1');

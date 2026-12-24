@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { childStartRoute } from './decision-child-start.ts';
-import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
+import type { ChildStartHandler, DecisionRouteContext, MaintenancePrepare }
   from './decision-operations.types.ts';
 import { readBody } from './decision-request-body.ts';
 
@@ -10,10 +10,11 @@ const preparation = z.strictObject({ scopeId: recordIdSchema, nightId: recordIdS
 
 /** Ask the worker to retry when the outcome of a saved night is uncertain. */
 export async function maintenanceOrChildRoute(req: IncomingMessage, res: ServerResponse,
-  silo: string, identity: DecisionIssuer,
-  childStart?: ChildStartHandler, maintenancePrepare?: MaintenancePrepare) {
+  context: DecisionRouteContext, childStart?: ChildStartHandler,
+  maintenancePrepare?: MaintenancePrepare)
+{
   if (req.url !== '/maintenance/prepare' || req.method !== 'POST') {
-    return childStartRoute(req, res, silo, identity, childStart);
+    return childStartRoute(req, res, context, childStart);
   }
   try {
     if (!maintenancePrepare) throw new Error('Preparation unavailable');

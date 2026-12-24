@@ -3,7 +3,7 @@ import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { readBody } from './decision-request-body.ts';
-import type { ChildStartHandler, DecisionIssuer } from './decision-operations.types.ts';
+import type { ChildStartHandler, DecisionRouteContext } from './decision-operations.types.ts';
 
 const requestSchema = z.strictObject({
   conversationId: recordIdSchema, turnId: recordIdSchema, threadId: recordIdSchema,
@@ -18,17 +18,19 @@ const computerSchema = z.object({
 
 /** Trust the signed computer pass for the identity and generation of a child start. */
 export async function childStartRoute(req: IncomingMessage, res: ServerResponse,
-  silo: string, identity: DecisionIssuer,
-  childStart?: ChildStartHandler) {
+  context: DecisionRouteContext, childStart?: ChildStartHandler)
+{
   if (req.url !== '/child-start' || req.method !== 'POST') return false;
   try {
     if (!childStart) throw new Error('Child start unavailable');
     const bearer = z.string().parse(req.headers.authorization);
     if (!bearer.startsWith('Bearer ')) throw new Error('Child start unavailable');
+    const { identity, silo } = context;
     const verifier = tokenVerifier(identity.jwks, identity.issuer);
     const claims = await verifier.verify(bearer.slice(7), computerTokenAudience);
     const computer = computerSchema.parse(claims);
-    if (computer.silo !== silo) throw new Error('Child start unavailable');
+    if (computer.silo !== silo)
+      throw new Error('Child start unavailable');
     const request = requestSchema.parse(JSON.parse(await readBody(req)));
     const selected = { ...request, assistantId: computer.assistant,
       computerId: computer.computer, generation: computer.generation };

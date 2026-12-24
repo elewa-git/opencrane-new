@@ -1372,6 +1372,8 @@ The internal [child start route](decision-child-start.ts) accepts a signed compu
 and three ids on `POST /child-start`. These identify the conversation, turn and thread.
 It takes the assistant, computer and generation from the pass.
 Use `ChildStartRequest` from `@opencrane/models` for the callback in Server.
+The [private route settings](decision-operations.types.ts) pair the silo from the
+budget actor with the configured issuer. The request cannot override either.
 The models process runs `startRecordedChild` with its single budget actor. That
 command verifies the saved computer report and original child intent before allocating or
 recovering the root. It checks current model and access records, the exact prepared thread,
