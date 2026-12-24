@@ -8,7 +8,9 @@ import {
 
 /** Keep HTTP failures distinct from checked lists even if a reply contains both fields. */
 export const readFailure = z.object({ httpStatus: z.number() });
-const listOnly = { httpStatus: z.never().optional() };
+/** Reject an HTTP failure even if the same body also contains a list. */
+const forbiddenStatus = z.never();
+const listOnly = { httpStatus: forbiddenStatus.optional() };
 /** Accept only an assistant list without an HTTP failure. */
 export const assistantReply = sharedAssistantListSchema.extend(listOnly);
 /** Accept only a model list without an HTTP failure. */

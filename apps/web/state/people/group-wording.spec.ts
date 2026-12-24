@@ -17,7 +17,10 @@ const row: GroupRow = {
 
 function makesValidGroupId() {
   for (const name of ['', '👋', 'X'.repeat(200)]) {
-    expect(isRecordId(newGroupId(name))).toBe(true);
+    const id = newGroupId(name);
+    const valid = isRecordId(id);
+    const result = expect(valid);
+    result.toBe(true);
   }
 }
 it('makes a readable, valid id for any group name', makesValidGroupId);

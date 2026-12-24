@@ -70,9 +70,36 @@ export type RoleResult<T> = ReadResult<T> | {
 export type RemovalResult = ReadResult<MemberRemovalReceipt> | Conflict;
 
 /** Track a member or group read, including missing records and lost access. */
-export type ScreenState = 'loading' | 'ready' | 'failed' | 'missing' | 'access';
+export const ScreenState = {
+  /** Wait for the first read before showing private details. */
+  Loading: 'loading',
+  /** The service supplied a checked record. */
+  Ready: 'ready',
+  /** Offer another read after a temporary failure. */
+  Failed: 'failed',
+  /** Clear details when the selected record is missing. */
+  Missing: 'missing',
+  /** Remove protected results when the session or permission changes. */
+  Access: 'access',
+} as const;
+
+/** Select the current outcome for a directory detail page. */
+export type ScreenState = typeof ScreenState[keyof typeof ScreenState];
+
 /** Load the access list only after the full member details have arrived. */
-export type AccessState = 'idle' | 'loading' | 'ready' | 'failed';
+export const AccessState = {
+  /** Wait for the member details before requesting private grants. */
+  Idle: 'idle',
+  /** Wait for a separate read of this member's grants. */
+  Loading: ScreenState.Loading,
+  /** Report the access data the service has checked. */
+  Ready: ScreenState.Ready,
+  /** Retry access independently of the member detail read. */
+  Failed: ScreenState.Failed,
+} as const;
+
+/** Describe progress while a member's grants are being checked. */
+export type AccessState = typeof AccessState[keyof typeof AccessState];
 
 /** Every member operation can withdraw the caller’s permission to view this person. */
 export type MemberReply = ReadResult<Access | Departure | Detail | Header>
