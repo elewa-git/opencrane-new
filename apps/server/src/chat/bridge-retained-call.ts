@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status';
+import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/waiting';
 import type { RetainedCall } from '@opencrane/tools-approvals/types';
 
 const maximumPendingReads = 64;
@@ -61,7 +62,7 @@ export function bridgeRetainedCalls(socket: WebSocket,
       const waiting = { approvalId, resolve, timer };
       pending.set(readId, waiting);
       try {
-        const frame = { type: 'retained_call_read', readId, approvalId };
+        const frame = { type: ApprovalFrame.Read, readId, approvalId };
         const encoded = JSON.stringify(frame);
         socket.send(encoded);
       } catch {
@@ -76,7 +77,7 @@ export function bridgeRetainedCalls(socket: WebSocket,
   /** Consume a status reply once and reject any mismatched or private fields. */
   function receive(frame: ComputerFrame): boolean
   {
-    if (!frame || frame.type !== 'retained_call_status')
+    if (!frame || frame.type !== ApprovalFrame.Reply)
       return false;
     if (!('readId' in frame) || typeof frame.readId !== 'string')
       return true;

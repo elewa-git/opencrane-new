@@ -5,7 +5,10 @@ import type { ComputerFrame } from '@opencrane/conversations/computer-frame/type
 import { history } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { pendingBudgetStops, readApproval } from '@opencrane/models';
-import { waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
+import {
+  approvalCardsSchema, approvalDecisionSchema, type ApprovalCard,
+} from '@opencrane/protocol/approvals';
+import { ApprovalFrame, waitingSchema } from '@opencrane/protocol-tools-call-status/waiting';
 import type {
   ApprovalHistory, CheckedApprovalPositions, Waiting,
 } from '@opencrane/tools-approvals/types';
@@ -24,7 +27,17 @@ const approvalReadTimeoutMs = 10_000;
 const firstRetryDelayMs = 1_000;
 const maximumRetryDelayMs = 30_000;
 
-type ApprovalSocket = Pick<WebSocket, 'readyState' | 'send'>;
+const states = approvalCardsSchema.element.shape.state.enum;
+const decisions = approvalDecisionSchema.shape.decision.enum;
+
+/** Send only an outcome or a checked retry to the waiting computer. */
+type Settlement = Exclude<ApprovalCard['state'], typeof states.requested> | typeof decisions.retry;
+
+/** Require only the connection state and the method used to send the reply. */
+type ApprovalSocket = {
+  readonly readyState: WebSocket['readyState'];
+  send: WebSocket['send'];
+};
 type CheckApproval = (entry: Waiting) => Promise<void>;
 
 /** Send saved decisions to this computer only while its connection and turn remain current. */
@@ -60,7 +73,7 @@ export function bridgeApprovals(
     const rows = await history(store, subject, silo, deadline);
     if (rows.length === 0) {
       waiting.delete(entry.approvalId);
-      sendSettlement(entry.approvalId, 'outcome_unknown');
+      sendSettlement(entry.approvalId, states.outcome_unknown);
       return;
     }
     const request = toolApprovalRequestedDataSchema.parse(rows[0]?.event.data);
@@ -81,16 +94,16 @@ export function bridgeApprovals(
         waiting.delete(entry.approvalId);
         return;
       }
-      await sendCheckedSettlement(entry, 'retry', computerHead, deadline);
+      await sendCheckedSettlement(entry, decisions.retry, computerHead, deadline);
       return;
     }
     const positions = { approvalHead, computerHead, conversationHead,
       participationHead, policyHead: checkedPolicyHead };
-    if (result.state === 'outcome_unknown') {
+    if (result.state === states.outcome_unknown) {
       await keepUncertain(entry, deadline, positions, request.expiresAt);
       return;
     }
-    if (result.state !== 'requested') {
+    if (result.state !== states.requested) {
       await sendCheckedSettlement(entry, result.state, computerHead, deadline);
       return;
     }
@@ -114,11 +127,11 @@ function approvalDelivery(
   const waiting = new Map<string, Waiting>();
 
   /** Send only the saved approval id and outcome on an open connection. */
-  function sendSettlement(approvalId: string, state: string)
+  function sendSettlement(approvalId: string, state: Settlement)
   {
     if (socket.readyState !== WebSocket.OPEN)
       return;
-    const signal = { type: 'approval_settled', approvalId, state };
+    const signal = { type: ApprovalFrame.Settled, approvalId, state };
     const encoded = JSON.stringify(signal);
     socket.send(encoded);
   }
@@ -130,7 +143,7 @@ function approvalDelivery(
   {
     if (!entry.outcomeSent) {
       await sendSavedStop(entry, deadline);
-      sendSettlement(entry.approvalId, 'outcome_unknown');
+      sendSettlement(entry.approvalId, states.outcome_unknown);
       entry.outcomeSent = true;
     }
     // Release the watch at its original deadline. Unknown dispatch stays saved.
@@ -142,7 +155,7 @@ function approvalDelivery(
   }
 
   /** Deliver a pending stop and recheck control before waking the computer. */
-  async function sendCheckedSettlement(entry: Waiting, state: string,
+  async function sendCheckedSettlement(entry: Waiting, state: Settlement,
     computerHead: number, deadline: number)
   {
     await sendSavedStop(entry, deadline);
@@ -196,7 +209,7 @@ function watchApprovals(
     if (!parsed.success || waiting.has(parsed.data.approvalId))
       return true;
     if (waiting.size >= maximumWaitingCalls) {
-      sendSettlement(parsed.data.approvalId, 'outcome_unknown');
+      sendSettlement(parsed.data.approvalId, states.outcome_unknown);
       return true;
     }
     waiting.set(parsed.data.approvalId, parsed.data);
