@@ -33,7 +33,7 @@ then checks the original events before using the results.
 People identifies the participants listed when the chat began.
 [Memory](../../memory/main/README.md) rebuilds the list of facts an assistant
 received during a turn. The chat summary keeps their revisions without the text.
-[Models](../../models/README.md) checks spending limits before a model call.
+[Models](../../models/README.md) checks spending limits when an assistant asks to use a model.
 
 When a member opens chat, [the context reader](src/sessions/context.ts)
 looks up their personal assistant in PostgreSQL and checks access in OpenFGA.
@@ -48,7 +48,7 @@ chat with that group assistant, Conversations checks who started it.
 
 ```mermaid
 flowchart LR
-  server["apps/server<br/>chat requests and turn delivery"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
+  server["apps/server<br/>chat requests, turn delivery and passes"] -.-> chat["libs/conversations<br/>participants, messages and personal choices"]
   chat -.-> store["libs/event-store<br/>turns, reports and reviewed answers"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> models["Memory and Models<br/>turn history, model choices and spending limits"]
@@ -92,6 +92,7 @@ flowchart LR
 2. **A member asks an assistant a follow-up question.** Server selects the type of
    session. In a private session, Conversations selects that member's earlier
    messages and excludes assistant replies from turns that used Memory.
+   If the [turn input](src/turns/history/initial-reply.ts) is too large, Server withholds the pass.
 3. **The member presses Stop while a reply is arriving.** The current write finishes.
    Stop goes ahead of waiting reports in that conversation. Other chats can carry on.
 4. **A computer reconnects after a budget refusal.** Server checks the saved turn ending.

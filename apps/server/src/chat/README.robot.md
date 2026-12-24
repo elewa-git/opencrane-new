@@ -237,6 +237,9 @@ The [server contract](../../README.robot.md) describes the existing chat command
 The [qualified start contract](../../../../docs/process/p4-15-pr5g/README.robot.md)
 describes personal execution-mode selection, initial input delivery and its checks.
 Qualified personal starts use the existing one-use memory consumer after loaded evidence.
+After signing and checking access again, [Server](turn-credentials.ts) calls
+[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+in the same process to prepare the initial input and check the encoded sizes.
 The private bridge acknowledgement carries the rendered input with its short-lived pass.
 Memory-free and shared work cannot receive this field. Generated memory output is still
 refused by the ordinary report writer. The backend fixture below checks recall delivery.

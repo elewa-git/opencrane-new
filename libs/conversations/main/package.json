@@ -20,6 +20,7 @@
     "./commands": "./src/turns/messages/commands.ts",
     "./context": "./src/sessions/context.ts",
     "./history-rows": "./src/turns/history/rows.ts",
+    "./initial-reply": "./src/turns/history/initial-reply.ts",
     "./list-summary": "./src/turns/history/list-summary.ts",
     "./reads": "./src/turns/history/reads.ts",
     "./state": "./src/turns/history/state.ts",

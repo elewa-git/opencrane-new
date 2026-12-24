@@ -140,6 +140,15 @@ history and again after Recall preparation. Keep history outside the short
 access check. A conflict between the saved session and sharing mode raises
 `TurnContextUnavailable`. The bridge records the failed turn.
 
+Only [Server](../../../apps/server/src/chat/turn-credentials.ts) calls
+[`@opencrane/conversations/initial-reply`](src/turns/history/initial-reply.ts).
+Keep the selected history and remembered facts separate from the new message.
+Prepare the reply inside the one-use Memory callback, after signing and
+checking access again. Check both the complete turn and the reply after JSON
+escaping. A size above 120 KiB raises `LoadedMemoryRefused` before delivery.
+Keep the signed pass in process until Server checks Recall and sends the reply.
+The helper neither saves nor logs the pass.
+
 Match the first start in the conversation. For a numbered start, renew only
 when initial loading was recorded and the saved number is no later than the
 new one. A legacy start without a number can renew when the incoming report

@@ -14,6 +14,8 @@ uses the same list and search.
 ## Main files
 
 - [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
+- [initial-reply.ts](initial-reply.ts) keeps facts separate from instructions.
+  It checks that both the reply and the turn fit before a pass can leave Server.
 - [Initial reply types](initial-reply.types.ts) describe the selected history,
   thread and model for a turn.
 - [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
@@ -57,10 +59,13 @@ nice -n 10 npx vitest run apps/server/test/chat-summary.test.ts
 ```
 
 With the Server test services, run the [access tests](../../../../../../apps/server/test/chat-access-regression.test.ts)
-to check removal while loading history.
+to check removal while loading history. The
+[initial delivery tests](../../../../../../apps/server/test/memory-initial-delivery.test.ts)
+check that a reply too large to send releases no pass.
 
 ```sh
 nice -n 10 npx vitest run apps/server/test/chat-access-regression.test.ts
+nice -n 10 npx vitest run apps/server/test/memory-initial-delivery.test.ts
 ```
 
 Check lost replies, rejoining and changes to the

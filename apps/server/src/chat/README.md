@@ -7,6 +7,8 @@ Correct replaces one and Forget hides one. Every call checks the signed pass, cu
 grants, the member’s own assistant and any facts already loaded by the turn.
 Other reviewed tools can share the same bounded list.
 
+[Conversations](../../../../libs/conversations/main/src/turns/history/initial-reply.ts)
+checks the size of the initial message and the reply that gives the computer its pass.
 The [chat contracts](README.robot.md) explain initial personal loading and pass renewal.
 Renewal checks access and loaded facts again without resending initial input. Correct,
 Forget, removal and Stop can refuse renewal. The older isolated-thread Recall helper
@@ -177,7 +179,7 @@ If the native turn completes before Stop reaches it, the routine still finishes 
 | [routes.ts](routes.ts), [commands.ts](../../../../libs/conversations/main/src/turns/messages/commands.ts), [groups.ts](../../../../libs/conversations/main/src/participation/groups.ts), [reads.ts](../../../../libs/conversations/main/src/turns/history/reads.ts) | Handle conversation creation, messages, group choices and saved results. Account uses the same saved facts for the member's projected groups. |
 | [options.ts](options.ts), [access.ts](../../../../libs/conversations/main/src/participation/access.ts), [participation.ts](../../../../libs/conversations/main/src/participation/participation.ts), [participants.ts](../../../../libs/conversations/main/src/participation/participants.ts), [private-session.ts](../../../../libs/conversations/main/src/sessions/private-session.ts) | Check current access, latest joins and participant changes. |
 | [History route](history.ts), [visible rows](../../../../libs/conversations/main/src/turns/history/rows.ts), [public-history.ts](../../../../libs/conversations/main/src/turns/history/public-history.ts), [display.ts](../../../../libs/conversations/main/src/turns/messages/display.ts), [public-id.ts](../../../../libs/conversations/main/src/sessions/public-id.ts), [realtime.ts](realtime.ts), [list-summary.ts](../../../../libs/conversations/main/src/turns/history/list-summary.ts), [list-cursor.ts](../../../../libs/conversations/main/src/turns/history/list-cursor.ts), [state.ts](../../../../libs/conversations/main/src/turns/history/state.ts) | Return visible messages, live updates, lists and personal choices. |
-| [turn-credentials.types.ts](turn-credentials.types.ts) | Describe the history a turn can receive and the reply to its computer. |
+| [turn-credentials.types.ts](turn-credentials.types.ts) | Describe the pass and reply to the computer. |
 | [bridge.ts](bridge.ts), [bridge-poll.ts](bridge-poll.ts), [bridge-conversation.ts](bridge-conversation.ts), [turn input](../../../../libs/conversations/main/src/turns/messages/bridge-input.ts), [start.ts](start.ts) | Connect computers and deliver pending work with the message's files. |
 | [reports.ts](reports.ts), [connection details](reports.types.ts), [chat-summary.ts](../../../../libs/conversations/main/src/turns/history/chat-summary.ts), [turns.ts](../../../../libs/computers/lifecycle/src/turns.ts), [admission.ts](../../../../libs/conversations/main/src/turns/admission.ts), [turn-threads.ts](../../../../libs/conversations/main/src/turns/turn-threads.ts), [write-priority.ts](../../../../libs/conversations/main/src/turns/messages/write-priority.ts) | Check and save reports and turns, with priority for stop requests. Keep the payer selected for a private message in offline tests. |
 | [tool offers](../../../../libs/tools/catalogue/src/turns/README.md), [turn-credentials.ts](turn-credentials.ts), [private-context.ts](../../../../libs/conversations/main/src/sessions/private-context.ts), [shared-context.ts](../../../../libs/conversations/main/src/sessions/shared-context.ts), [memory-admission.ts](../../../../libs/conversations/main/src/sessions/memory-admission.ts) | Prepare tools, passes, permitted earlier messages. |
@@ -193,7 +195,7 @@ The [server](../../README.md) registers chat requests and live connections for t
 ```mermaid
 flowchart LR
   reader[Signed-in member] -->|sends messages with files, closes groups and reads| chat[Chat]
-  chat -.->|participants, messages and saved turn facts| conversations[libs/conversations]
+  chat -.->|participants, messages and turn input| conversations[libs/conversations]
   chat -.->|shared session settings| events[libs/events]
   chat -->|checks welcome completion and saves events| store[Event store]
   chat -->|records turn endings and ends closed work| computer[Assistant computer]
