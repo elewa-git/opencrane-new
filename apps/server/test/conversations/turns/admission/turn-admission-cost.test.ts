@@ -1,17 +1,20 @@
 /** @file Measure how many events Server reads before admitting a turn on a long conversation. */
+import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+
 import { expect, it } from 'vitest';
+
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
 import { envelope } from '@opencrane/event-store';
+import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 import { recordReport } from '../../../../src/chat/reports.ts';
-import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import {
   AccessCase, AccessRole, AssistantKind, Execution, MessageField, SessionContext, SharedEvent,
   SigningFormat, WorkStatus,
@@ -23,7 +26,8 @@ const Measurement = {
   New: 'new chat',
 } as const;
 
-async function admissionGrowth(longChat: boolean) {
+async function admissionGrowth(longChat: boolean)
+{
   const nats = await natsFixture();
   try {
     const store = nats.store;
@@ -40,13 +44,15 @@ async function admissionGrowth(longChat: boolean) {
     const credentials = computerCredentials(store, tokens, 'test');
 
     const positions = new Map<string, number>();
-    async function append(subject: string, type: string, data: EventPayload, id: string) {
+    async function append(subject: string, type: string, data: EventPayload, id: string)
+    {
       const event = envelope('test', subject, type, data, id);
       const command = { event, expectedSequence: positions.get(subject) ?? 0,
         historyChecked: true as const };
       const result = await store.append(command);
-      expect(result.status).toBe('appended');
-      if (result.status !== WorkStatus.Appended) throw new Error('Fixture append refused');
+      assert.equal(result.status, 'appended');
+      if (result.status !== WorkStatus.Appended)
+        throw new Error('Fixture append refused');
       positions.set(subject, result.sequence);
     }
     await append('member-alice', SharedEvent.MemberJoined, {
@@ -64,13 +70,15 @@ async function admissionGrowth(longChat: boolean) {
     await append('budget-test', 'budget.ceiling_set', { scope: AccessCase.Global,
       dailyCeilingCents: 100_000_000, ceilingCents: 100_000_000, setBy: 'installation',
       defaultPayingGroupId: 'personal' }, 'budget');
-    async function createChat(conversationId: string) {
+    async function createChat(conversationId: string)
+    {
 
       await append(`conversation-${conversationId}`, SharedEvent.ConversationCreated, {
         conversationId, assistantId: 'assistant', createdBy: 'alice', mode: SessionContext.Agent,
       }, `create-${conversationId}`);
     }
-    async function post(conversationId: string, turnId: string) {
+    async function post(conversationId: string, turnId: string)
+    {
       const text = ({ utterance: 'Hello' });
       await append(`conversation-${conversationId}`, SharedEvent.MessagePosted, {
         conversationId, authorId: 'alice', authorKind: MessageField.Human, contentType: MessageField.Text, ...text,
@@ -92,7 +100,8 @@ async function admissionGrowth(longChat: boolean) {
     const reads = countReads(store);
     const measuredReads: (typeof reads.calls)[] = [];
     const measurements: { turns: number; rows: number; milliseconds: number }[] = [];
-    async function seedTurn() {
+    async function seedTurn()
+    {
       const turnId = `seed-${earlierTurns}`;
       let conversationId = 'long';
       if (!longChat) {
@@ -107,14 +116,18 @@ async function admissionGrowth(longChat: boolean) {
       await append('computer-assistant', SharedEvent.ComputerClosed, {
         ...started, status: WorkStatus.Completed,
       }, `close-${turnId}`);
+      const timestamp = new Date().toISOString();
+      const month = timestamp.slice(0, 7);
       await append('budget-test', 'budget.period_started', {
-        periodStart: `${new Date().toISOString().slice(0, 7)}-01T00:00:00.000Z`,
+        periodStart: `${month}-01T00:00:00.000Z`,
       }, `period-${turnId}`);
       earlierTurns++;
     }
-    async function oneAdmission(name: string, actor: BudgetActor, measured: boolean) {
+    async function oneAdmission(name: string, actor: BudgetActor, measured: boolean)
+    {
       const conversationId = longChat ? longConversation : name;
-      if (!longChat) await createChat(conversationId);
+      if (!longChat)
+        await createChat(conversationId);
       const turnId = `message-${name}`;
       await post(conversationId, turnId);
       const start = { sequence: ++reportSequence, previousSequence: longChat ? previousLongReport : 0,
@@ -122,20 +135,24 @@ async function admissionGrowth(longChat: boolean) {
         threadId: `thread-${conversationId}`, requesterId: 'alice' };
       reads.clear();
       const began = performance.now();
-      expect(await recordReport(store, context, start)).toBe('recorded');
+      assert.equal(await recordReport(store, context, start), 'recorded');
       const admitted = await turnCommand(store, context, { ...start, status: WorkStatus.Started });
-      expect(admitted).toMatchObject({ payingGroupId: 'personal', executionMode: Execution.MemoryFree });
+      const admittedCheck = expect(admitted);
+      admittedCheck.toMatchObject({ payingGroupId: 'personal', executionMode: Execution.MemoryFree });
       const credentialReadStart = reads.calls.length;
       const grant = await credentials.turn({ ...start, task: 'chat_turn', model: 'gpt-6-luna' });
-      expect(grant.value).toBeTruthy();
+      const grantValueCheck = expect(grant.value);
+      grantValueCheck.toBeTruthy();
       const credentialReads = reads.calls.slice(credentialReadStart);
       let credentialRows = 0;
       for (const read of credentialReads) credentialRows += read.rows;
-      expect(credentialRows).toBeLessThanOrEqual(2);
+      const credentialRowsCheck = expect(credentialRows);
+      credentialRowsCheck.toBeLessThanOrEqual(2);
       const call = { model: 'gpt-6-luna', priceTableId, computerId: 'computer',
         assistantId: 'assistant', requesterId: 'alice', conversationId, turnId,
         threadId: start.threadId, payingGroupId: 'personal', contextDigest: '0'.repeat(64) };
-      expect(await actor.beginCall(call)).toBeTruthy();
+      const reservationCheck = expect(await actor.beginCall(call));
+      reservationCheck.toBeTruthy();
       if (measured) {
         const milliseconds = Math.round(performance.now() - began);
         let rows = 0;
@@ -143,7 +160,8 @@ async function admissionGrowth(longChat: boolean) {
         measurements.push({ turns: earlierTurns, rows, milliseconds });
         measuredReads.push([...reads.calls]);
       }
-      if (longChat) previousLongReport = start.sequence;
+      if (longChat)
+        previousLongReport = start.sequence;
       await turnCommand(store, context, { ...start, status: WorkStatus.Completed });
       positions.set('computer-assistant', await store.head('computer-assistant'));
       positions.set('budget-test', await store.head('budget-test'));
@@ -159,11 +177,13 @@ async function admissionGrowth(longChat: boolean) {
       await oneAdmission(`measured-${target}`, actor, true);
     }
     console.info(JSON.stringify({ shape: longChat ? Measurement.Long : Measurement.New, measurements }));
-    expect(measurements[2]?.rows).toBeLessThanOrEqual((measurements[0]?.rows ?? 0) + 2);
+    const readsAfterFiveHundredTurns = expect(measurements[2]?.rows);
+    readsAfterFiveHundredTurns.toBeLessThanOrEqual((measurements[0]?.rows ?? 0) + 2);
     for (const calls of measuredReads) expectNoWholeReads(calls);
   } finally {
     await nats.close();
   }
 }
-it.each([false, true])('keeps admission reads flat at 10, 100 and 500 turns, long chat=%s',
+const chatLengths = it.each([false, true]);
+chatLengths('keeps admission reads flat at 10, 100 and 500 turns, long chat=%s',
   admissionGrowth, 120_000);
