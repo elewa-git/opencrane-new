@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Page, Response, WebSocket as BrowserWebSocket } from 'playwright';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { grantStream } from '@opencrane/authz';
 import { namespace, stackId } from './identity.ts';
 import type { EventStore } from '@opencrane/event-store';
@@ -13,7 +14,7 @@ import {
 } from './desktop-journey-ui.ts';
 
 type Desktop = { assistant_id: string; computer_id: string; generation: number };
-type Append = (type: string, subject: string, data: Record<string, unknown>) => Promise<void>;
+type Append = (type: string, subject: string, data: EventPayload) => Promise<void>;
 type StateChange = { state: string; at: number };
 
 export interface BrowserViewJourney {

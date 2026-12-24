@@ -7,6 +7,7 @@ import { loadavg } from 'node:os';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { APIResponse, Page } from 'playwright';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { loadAuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
 import { connectEventStore } from '@opencrane/event-store';
@@ -43,7 +44,7 @@ async function until(check: () => Promise<boolean> | boolean, label: string) {
   const deadline = Date.now() + 120_000;
   while (!await check()) { assert(Date.now() < deadline, label); await delay(50); }
 }
-async function append(type: string, subject: string, data: Record<string, unknown>) {
+async function append(type: string, subject: string, data: EventPayload) {
   const event = envelope(silo, subject, type, data);
   const result = await events.store.append({ event, expectedSequence: (await history(events.store, subject, silo)).at(-1)?.sequence ?? 0 });
   assert.equal(result.status, 'appended');
