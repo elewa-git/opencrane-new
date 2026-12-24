@@ -109,6 +109,15 @@ export type DirectoryNotice = Exclude<
   typeof PeopleNotice[keyof typeof PeopleNotice], typeof PeopleNotice.Waiting
 >;
 
+/** Tell viewers why their previously visible details were removed. */
+export const accessChangedMessage = 'Your access changed';
+
+/** Preserve an unresolved command when no result is on record yet. */
+export const noGroupRecord = 'No record of this change yet. It may still arrive.';
+
+/** Show the list read in progress before the directory can offer commands. */
+export const loadingGroups = 'Loading groups…';
+
 /** Use the same retry message for a failed group list and a failed detail read. */
 export const groupsUnavailable = 'Groups are unavailable right now';
 

@@ -14,7 +14,8 @@ import {
 } from './group-change-messages';
 import type { MemberDirectory } from '../members/search/member-search.types';
 import {
-  groupsUnavailable, MembershipSource, PeopleNotice, ScreenState,
+  accessChangedMessage, groupsUnavailable, MembershipSource, noGroupRecord, PeopleNotice,
+  ScreenState,
 } from '../people.types';
 import { checkTimeLabel } from '../group-wording';
 
@@ -313,8 +314,7 @@ export class GroupDetailStore
     if (result.kind === GroupReply.NotFound)
     {
       this.retryAfterNotFoundValue.set(true);
-      const message = 'No record of this change yet. It may still arrive.';
-      this.showAction(ActionState.Unconfirmed, message);
+      this.showAction(ActionState.Unconfirmed, noGroupRecord);
       this.detailValue.set('');
       return;
     }
@@ -550,7 +550,7 @@ export class GroupDetailStore
     this.stateValue.set(ScreenState.Access);
     this.actionStateValue.set(ActionState.Idle);
     this.statusKindValue.set(PeopleNotice.AccessChanged);
-    this.statusMessageValue.set('Your access changed');
+    this.statusMessageValue.set(accessChangedMessage);
     this.detailValue.set(accessChangedDetail(status));
   }
 

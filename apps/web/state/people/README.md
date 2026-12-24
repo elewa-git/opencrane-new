@@ -30,7 +30,7 @@ Closing search cancels delayed queries without losing the group command.
 
 | Folder or file | Purpose |
 | --- | --- |
-| [Directory store](people.store.ts) | Select a tab, filter groups and follow a new group request. |
+| [Directory store](people.store.ts) | Select a tab, check a proposed name against the [group limit](../../../../libs/protocol/people/groups/README.md) and follow a new group request. |
 | [Dialog focus](dialogs/README.md) | Remember which button opened a review separately from its command. |
 | [Directory choices](people.types.ts) | Share read progress, tabs and notices across member, group and ownership pages. |
 | [Group labels](group-wording.ts) | Check names and explain grants across the directory and detail pages. |
