@@ -19,7 +19,14 @@ import { maintenanceAuditData, maintenanceAnchor, maintenanceMetadata,
 import { maintenanceOutcome, observedOutcome, reportedSettlement } from './audit-outcomes.ts';
 import { routineAuditData, routineIsAnchor, routineMetadata, routineOutcome,
   routineReference } from './audit-routines.ts';
-import { familyCondition, isAuditEventType, prefixCondition } from './audit-filters.ts';
+import {
+  checkedAuditLimit,
+  evidenceCondition,
+  familyCondition,
+  isAuditEventType,
+  isDestinationRule,
+  prefixCondition,
+} from './audit-filters.ts';
 export { readAuditOwnershipConfirmation } from './audit-outcomes.ts';
 
 function auditData(event: EventEnvelope): Record<string, unknown> | undefined {
@@ -155,10 +162,6 @@ function membershipMetadata(event: EventEnvelope, data: Record<string, unknown>)
     default:
       return {};
   }
-}
-function isDestinationRule(event: EventEnvelope) {
-  return ['egress.destination_allowed', 'egress.destination_revoked',
-    'egress.domains_set'].includes(event.type);
 }
 function auditSource(event: EventEnvelope): AuditRecord['source'] {
   if (event.type === 'decision.recorded') return 'decision';
@@ -343,12 +346,6 @@ function isAnchor(event: EventEnvelope, request: string | undefined, permit: str
 }
 
 /** Read indexed anchors, then a fixed number of related records for each row. */
-function checkedAuditLimit(value: number | undefined): number {
-  const limit = value ?? 20;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw new Error('Invalid audit limit');
-  return limit;
-}
-
 export async function readAudit(db: Query, silo: string,
   filter: AuditFilter & { conversationId?: string; requesterId?: string } = {}) {
   const where = ['silo = $1', 'anchor = TRUE'];
@@ -405,13 +402,6 @@ export async function readAudit(db: Query, silo: string,
   }
   const nextBefore = anchors.length > limit ? Number(page.at(-1)!.position) : undefined;
   return auditResponseSchema.parse({ rows, ...(nextBefore ? { nextBefore } : {}) });
-}
-
-function evidenceCondition(alias: string): string {
-  return `(${alias}.request_id = $3 OR ${alias}.permit_id = $4 OR
-    (${alias}.conversation_id = $5 AND ${alias}.turn_id = $6 AND
-      ${alias}.request_id IS NULL AND ${alias}.permit_id IS NULL AND
-      (${alias}.requester_id IS NULL OR ${alias}.requester_id = $7)))`;
 }
 
 async function readEvidence(db: Query, silo: string, anchor: Entry,
