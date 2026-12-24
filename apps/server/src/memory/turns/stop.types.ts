@@ -5,7 +5,10 @@ import type { Binding } from '@opencrane/memory-recall/stop';
 import type { WebSocket } from 'ws';
 
 /** Several event kinds share the connection. Validate the whole candidate before sending Stop. */
-export type StopCandidate<Payload> = Pick<EventEnvelope, 'type'> & { data: Payload };
+export type StopCandidate<Payload> = Pick<EventEnvelope, 'type'> & {
+  /** Validate the event data before matching a withdrawal to this connection. */
+  data: Payload;
+};
 
 /** Identify the live computer reply that still holds private information. */
 export type ActiveTurn = {
