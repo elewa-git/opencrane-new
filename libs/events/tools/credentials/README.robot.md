@@ -33,6 +33,13 @@ authorise a call. The [broker](../../../models/main/src/credential-broker.ts)
 still checks current access. Only references, revisions and digests belong
 in the release record.
 
+## Caller types
+
+Use type-only imports from `@opencrane/events-tools-credentials/types`.
+[The declarations](src/credentials.types.ts) derive the personal, company and combined
+release types from the three checked schemas. `StartupCredentialContract` describes
+the short-lived contract accepted for further review.
+
 ## Verification
 
 The [registry tests](../../main/test/credential-release.test.ts) omit each required

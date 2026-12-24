@@ -48,5 +48,3 @@ export const startupCredentialContractSchema = z.discriminatedUnion('materialKin
     maxLifetimeSeconds: z.int().positive().max(600),
     renewal: z.enum(['memory_provider', 'controlled_restart']) }).strict(),
 ]);
-/** Describe a short-lived startup capability or OAuth token without its secret value. */
-export type StartupCredentialContract = z.infer<typeof startupCredentialContractSchema>;

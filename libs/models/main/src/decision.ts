@@ -30,7 +30,6 @@ import { legacyTurnSchema, requireManagedTurnClaims, decisionRoute }
 import { personalToolPolicy } from './tool-permissions.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { preparePersonalCall, type PersonalToolContext } from './personal-tool-context.ts';
-import type { z as Zod } from 'zod';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { randomUUID } from 'node:crypto';
 import type { RequestListener, ServerResponse } from 'node:http';
@@ -44,7 +43,7 @@ import { BudgetActor, BudgetRefused } from './budgets/actor.ts';
 import { envelope, type StoredEvent } from '@opencrane/event-store';
 import { priceTableId } from './selection/pricing.ts';
 import { computerTurnStartedDataSchema, readEventFields } from '@opencrane/events';
-import type { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 
 const memoryPayer = z.object({
   payingGroupId: computerTurnStartedDataSchema.options[0].shape.payingGroupId.unwrap(),
@@ -106,7 +105,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
     /** Save the decision before releasing a permit. Refuse the call if the write fails. */
     const audit = async (outcome: 'allow' | 'ask' | 'deny', reason: string,
       permitId?: string, approvalId?: string,
-      release?: Zod.infer<typeof toolCredentialReleaseSchema>) => {
+      release?: PersonalCredentialRelease) => {
       auditAttempted = true;
       const event = envelope(actor.silo, `decision-${requestId}`, 'decision.recorded', {
         requestId, route, outcome, reason, contextDigest, ...correlation, ...toolFacts,
@@ -283,7 +282,7 @@ export function decisionHandler(actor: BudgetActor, identity: DecisionServiceIde
         const { outcome, reason, approvalId } = await approvalDecision(actor.store, actor.silo,
           approvalBinding, policy, actor.now, fresh, requestId, conversation);
         linkApprovalAttempt(toolFacts, approvalId);
-        let release: Zod.infer<typeof toolCredentialReleaseSchema> | undefined;
+        let release: PersonalCredentialRelease | undefined;
         if (outcome === 'allow' && policy.personal) {
           const selected = policy.personal;
           const issuedAt = Date.now();

@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
-import type { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';
 import type { ModelCall } from './budgets/state.ts';
 import type { mcpPolicy } from './mcp.ts';
@@ -47,6 +47,6 @@ export interface Permit {
   expiresAt: number;
   accessDeadline: number;
   confirmAccess: McpAccessCheck;
-  release?: z.infer<typeof toolCredentialReleaseSchema>;
+  release?: PersonalCredentialRelease;
   prepareCredential?: () => Promise<void>;
 }

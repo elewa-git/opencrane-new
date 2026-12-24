@@ -1,9 +1,9 @@
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { isDeepStrictEqual } from 'node:util';
-import type { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { decisionRecordedDataSchema, type EventEnvelope } from '@opencrane/events';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { CredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { foldConnection } from './bearer-connections.ts';
@@ -19,7 +19,6 @@ import { routineCompanyAskFacts, routineCompanyReleaseFacts }
 import type { CompanyProfileReader } from './company-selection.ts';
 import { requireTrackedPosition } from '@opencrane/authz';
 
-type Release = z.infer<typeof credentialReleaseSchema>;
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Activation = NonNullable<ReturnType<typeof foldConnection>['data']>['activation'];
 

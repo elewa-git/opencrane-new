@@ -3,6 +3,7 @@ import type { EventStore } from '@opencrane/event-store';
 import type { Db } from '@opencrane/projections';
 import { decisionRecordedDataSchema } from '@opencrane/events';
 import { toolCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import { history } from '@opencrane/event-store';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { withConnectionStage } from '@opencrane/secrets';
@@ -22,7 +23,7 @@ export function credentialBrokerContext(release: unknown) {
 }
 
 type PersonalPreparedRelease = PreparedCredentialRelease & {
-  release: ReturnType<typeof toolCredentialReleaseSchema.parse>;
+  release: PersonalCredentialRelease;
 };
 type Access = { deadline: number; checkAccess: () => Promise<void> };
 type Custody = Pick<ReturnType<typeof connectionCustody>, 'readAccessMaterial'>;
@@ -144,7 +145,7 @@ export function credentialBroker(store: EventStore, db: Pick<Db, 'lock'>, custod
 export interface CredentialSendRequest {
   silo: string;
   decisionId: string;
-  release: ReturnType<typeof toolCredentialReleaseSchema.parse>;
+  release: PersonalCredentialRelease;
   loadConfiguration: OAuthConfigurationLoader;
   prepareAccess: () => Promise<Access>;
   sendAccess: (material: string) => Promise<void>;

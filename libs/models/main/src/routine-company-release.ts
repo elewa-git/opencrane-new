@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { RoutineState } from '@opencrane/events';
-import type { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import { approvalDecidedDataSchema, approvalUsedDataSchema,
   toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { z } from 'zod';
@@ -15,7 +15,6 @@ import { connectionServer } from './connection-server.ts';
 import type { OAuthConfigurationLoader } from './oauth-selection.ts';
 import { toolPolicyFromRows } from './tool-policy.ts';
 
-type Release = z.infer<typeof companyCredentialReleaseSchema>;
 type Ask = z.infer<typeof toolApprovalRequestedDataSchema>;
 
 function refuse(): never {

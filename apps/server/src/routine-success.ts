@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyCredentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
+import type { CompanyCredentialRelease as Release } from '@opencrane/events-tools-credentials/types';
 import { agentToolCallFinishedDataSchema,
   decisionRecordedDataSchema, parseEventByType, toolDispatchRecordedDataSchema } from '@opencrane/events';
 import { history } from '@opencrane/event-store';
@@ -16,7 +17,6 @@ type Root = { rootId: string; requesterId: string; assistantId: string;
 type Definition = { connectionId: string; profileId: string; profileRevision: number;
   connectionRevision: number; companyAccountId: string; ownerId: string };
 type Decision = z.infer<typeof decisionRecordedDataSchema>;
-type Release = z.infer<typeof companyCredentialReleaseSchema>;
 
 async function read(store: EventStore, subject: string, silo: string, deadline: number) {
   const rows = await history(store, subject, silo, deadline);
