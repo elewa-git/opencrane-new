@@ -14,6 +14,7 @@ outstanding activity on cancellation.
 - [turn-outcome.ts](turn-outcome.ts) classifies completed work.
 - [turn-stop.ts](turn-stop.ts) withdraws access when a turn ends.
 - [approval-holds.ts](approval-holds.ts) keeps tool calls paused while an answer is pending.
+- [Active turns](active/README.md) tracks pending grants and work that can still be stopped.
 - [Turn input](input/README.md) describes the related code.
 - [Codex threads](threads/README.md) describes the related code.
 

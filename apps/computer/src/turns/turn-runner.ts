@@ -10,6 +10,7 @@ import type { approvalHolds } from './approval-holds.ts';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from '../codex/http.ts';
 import { reportJournal, type BridgeReport } from '../reports/report-journal.ts';
+import type { Grant, TurnRunnerState } from './active/runner.types.ts';
 import { requiredString, type Turn } from './input/turn-frame.ts';
 import { itemReport } from '../reports/item-reports.ts';
 import { redactCommand } from '../reports/command-redaction.ts';
@@ -22,18 +23,6 @@ import { notifyTerminal, type TurnDriver } from './turn-driver.ts';
 
 const MAX_PRIVATE_TURNS = 2;
 const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
-type Grant = { token: string; expiresAt: number; model?: string | undefined; context?: unknown; initialInput?: unknown };
-
-
-interface TurnRunnerState {
-  preparing: Map<string, Turn>;
-  running: Map<string, Turn>;
-  cancelled: Set<string>;
-  codexTurns: Map<string, string>;
-  waiting: Map<number, (grant: Grant | Error) => void>;
-  sessions: Map<string, PrivateSession>;
-  refusedTools: Set<string>;
-}
 
 /** Check whether this turn carries a Memory tool server. */
 function carriesMemoryTools(input: Turn) {

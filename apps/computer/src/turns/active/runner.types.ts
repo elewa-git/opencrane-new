@@ -1,0 +1,26 @@
+/** @file Describe how a Computer tracks active turns and their Server grants. */
+
+import type { Turn } from '../input/turn-frame.ts';
+import type { PrivateSession } from '../threads/routine-threads.ts';
+
+/** Server authorisation for one request, including its expiry and optional initial input. */
+export type Grant = { token: string; expiresAt: number; model?: string | undefined; context?: unknown; initialInput?: unknown };
+
+
+/** Work still owned by this bridge, indexed by the identifiers on incoming messages. */
+export interface TurnRunnerState {
+  /** Find a turn by conversation before a Codex thread is available. */
+  preparing: Map<string, Turn>;
+  /** Look up running work by thread when Codex sends a notification. */
+  running: Map<string, Turn>;
+  /** Remember stopped turn ids while asynchronous work finishes. */
+  cancelled: Set<string>;
+  /** Find the native turn id needed to interrupt a thread. */
+  codexTurns: Map<string, string>;
+  /** Resolve the pending grant for an acknowledged report sequence. */
+  waiting: Map<number, (grant: Grant | Error) => void>;
+  /** Keep each private process with the turn that owns it. */
+  sessions: Map<string, PrivateSession>;
+  /** Remember tool refusals until the turn has ended. */
+  refusedTools: Set<string>;
+}
