@@ -1,15 +1,13 @@
 import { memoryRevisionIdentitySchema, memoryWrittenDataSchema } from '@opencrane/events';
-import { checkMemoryReferences, type MemoryReferenceFact } from '@opencrane/models';
+import { checkMemoryReferences } from '@opencrane/models';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { z } from 'zod';
-import type { MemoryOptions, Scope } from '@opencrane/memory';
+import type { Scope } from '@opencrane/memory';
+import type {
+  Options, Batch, Fact, Selected, Snapshot, FactRow, LinkRow, LinkParameter,
+} from './recall-references.types.ts';
 import { memorySnapshot } from '@opencrane/memory-history';
 
-type Options = Pick<MemoryOptions, 'db' | 'silo' | 'store' | 'keyDirectory'>;
-type Snapshot = Awaited<ReturnType<typeof memorySnapshot>>;
-type Selected = { memoryId: string; revision: number; reason?: string };
-type Batch = { options: Options; scope: Scope; snapshot: Snapshot; deadline: number };
-type Fact = MemoryReferenceFact & { count: number; erased: boolean; forgotten: boolean };
 const revision = z.coerce.number().int().positive();
 const identifier = memoryRevisionIdentitySchema.shape.memoryId;
 const metadata = z.object({
@@ -27,7 +25,7 @@ const linksPerPage = 256;
 /** Load metadata only, including for older facts whose text was quarantined. */
 async function readFacts(batch: Batch, ids: string[]) {
   const { options, scope, snapshot, deadline } = batch;
-  const result = await options.db.query(`SELECT memory_id, revision, scope_kind, owner_id,
+  const result = await options.db.query<FactRow>(`SELECT memory_id, revision, scope_kind, owner_id,
     expires_at, content_status, dependency_count, forgotten, position FROM memory_facts
     WHERE silo=$1 AND scope_id=$2 AND memory_id=ANY($3::text[])`,
   [options.silo, scope.scopeId, ids], { deadline });
@@ -52,13 +50,13 @@ async function readLinks(batch: Batch, ids: string[], facts: Map<string, Fact>) 
   const { options, scope, deadline } = batch;
   let after: z.infer<typeof link> | undefined;
   while (true) {
-    const values: unknown[] = [options.silo, scope.scopeId, ids, linksPerPage];
+    const values: LinkParameter[] = [options.silo, scope.scopeId, ids, linksPerPage];
     let cursor = '';
     if (after) {
       values.push(after.memory_id, after.revision, after.dependency_id, after.dependency_revision);
       cursor = 'AND (memory_id, revision, dependency_id, dependency_revision) > ($5,$6,$7,$8)';
     }
-    const result = await options.db.query(`SELECT memory_id, revision, dependency_id,
+    const result = await options.db.query<LinkRow>(`SELECT memory_id, revision, dependency_id,
       dependency_revision FROM memory_dependencies WHERE silo=$1 AND scope_id=$2
       AND memory_id=ANY($3::text[]) ${cursor}
       ORDER BY memory_id, revision, dependency_id, dependency_revision LIMIT $4`,

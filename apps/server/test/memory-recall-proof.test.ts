@@ -64,7 +64,7 @@ const bindings = [
   { generation: 2 }, { conversation: 'other' }, { turn: 'other' }, { thread: 'other' },
   { contentAccess: 'shared_only' }, { scopes: ['c'.repeat(64)] },
 ];
-function refusesBinding(changed: object) {
+function refusesBinding(changed: typeof bindings[number]) {
   const selected = Object.assign({}, context, changed);
   expect(check(proof, selected)).toThrow('Recall proof thread mismatch');
 }
@@ -103,7 +103,10 @@ function signText(payload: string) {
   hash.update(`memory-recall:${encoded}`);
   return `${encoded}.${hash.digest('base64url')}`;
 }
-function signPayload(payload: unknown) {
+type ReturnedRevision = [string, number];
+type InvalidPayload = [string, ReturnedRevision[], string?];
+
+function signPayload(payload: InvalidPayload) {
   return signText(JSON.stringify(payload));
 }
 function invalidJson() {
@@ -114,20 +117,20 @@ it('refuses signed invalid JSON', invalidJson);
 const binding = JSON.stringify([context.silo, context.requester, context.assistant,
   context.computer, context.generation, context.conversation, context.turn,
   context.thread, context.contentAccess, context.scopes]);
-const invalidPayloads = [
-  [binding, Array(21).fill(['fact', 1])],
+const invalidPayloads: InvalidPayload[] = [
+  [binding, Array<ReturnedRevision>(21).fill(['fact', 1])],
   [binding, [['fact', 1], ['x'.repeat(201), 1]]],
   [binding, [['fact', 1], ['other', 0]]],
   [binding, [['fact', 1], ['other', 1.5]]],
   [binding, [['fact', 1]], 'extra'],
 ];
-function refusesPayload(payload: unknown) {
+function refusesPayload(payload: InvalidPayload) {
   expect(check(signPayload(payload))).toThrow('Recall proof payload invalid');
 }
 const payloadCases = invalidPayloads.map(wrapPayload);
 it.each(payloadCases)('refuses a signed payload outside its bounds: %j',
   refusesPayload);
-function wrapPayload(payload: unknown) {
+function wrapPayload(payload: InvalidPayload): [InvalidPayload] {
   return [payload];
 }
 

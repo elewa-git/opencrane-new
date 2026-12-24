@@ -11,6 +11,7 @@ the assistant received without putting the text in the proof.
 
 - [recall-references.ts](recall-references.ts) loads the supporting records
   and checks the page position again after the last query.
+- [recall-references.types.ts](recall-references.types.ts) lists the fields read from each table.
 - [recall-proof.ts](recall-proof.ts) signs and verifies revisions for one turn.
 
 ## How it connects
