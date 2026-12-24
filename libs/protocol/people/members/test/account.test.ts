@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { accountResponseSchema } from '../src/index.ts';
+import { accountResponseSchema } from '../src/members.ts';
 
 const group = { name: 'Workshop', membershipSource: 'local' };
 const account = {

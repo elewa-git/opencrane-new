@@ -17,8 +17,8 @@ the short period for which Web may keep showing the picture.
 
 [Web](../../../apps/web/README.md) and [Server](../../../apps/server/README.md)
 use this [Protocol](../README.md) package in memory. [Conversation checks](../conversations/main/README.md)
-read chat rows. [Onboarding](../agents/onboarding/README.md) checks the page
-named in the account reply. Web uses [assistant messages](../agents/README.md)
+read chat rows. [Members](../people/members/README.md) supplies the role check
+used by chat and the organisation menu. Web uses [assistant messages](../agents/README.md)
 directly. Server controls access to the records.
 
 ```mermaid
@@ -27,7 +27,7 @@ flowchart LR
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
-  protocol -.-> answers["libs/protocol/agents/onboarding<br/>welcome checks"]
+  protocol -.-> members["Protocol People<br/>member roles"]
   protocol -.-> json["JSON fields<br/>preserve extra details"]
   protocol -.-> events["libs/events<br/>record IDs, fields and cancellation reasons"]
 ```
@@ -36,10 +36,6 @@ flowchart LR
 
 - Define shared reply shapes. Browser callers check
   [record identifiers](../record/ids/README.md) directly before making a request.
-- Check invitation replies after [Identity](../identity/sessions/README.md)
-  confirms the format of the sign-in reply.
-- Check the receipt for a [removal command](../people/removal/README.md)
-  after a [departure review](../people/inventory/README.md).
 - Use [saved receipts](../record/receipts/src/append-receipt.ts) to check a message or permission change.
   Uploads and screenshots must also identify the saved file.
 - Check the [provider command](../models/chat-default/README.md) for the reviewed revision
@@ -69,24 +65,6 @@ without retaining them in their recent-message cache.
 A separate clearance carries only the matching chat, turn, thread and input identities.
 An effect detail can include an original resolution receipt, with integer euro cents.
 Older replies without that field still work. Parsing a receipt grants no access.
-
-### Account
-
-The browser checks the signed-in person's name, verified email, sign-in service,
-role and groups. It can show the other account details while groups are updating.
-An assistant assignment does not promise that a chat can start.
-The reply can direct the person to the welcome survey or to their saved persona.
-When the person reopens the survey, the browser can reuse a saved name. If
-the answer has the wrong step number, the browser leaves that name out.
-
-### Member changes
-
-The directory can wait for a new member's access to take effect. The
-[member page](../../../apps/web/src/app/features/people/members/README.md)
-checks whether a role change or a removal conflicts with a newer decision.
-A recorded removal confirms when access ended. The browser can show that
-result while it waits to learn whether the other records are up to date.
-[Ownership](../people/ownership/README.md) checks changes to the list of owners.
 
 ### Chat and tools
 

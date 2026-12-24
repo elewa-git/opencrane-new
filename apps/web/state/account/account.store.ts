@@ -1,7 +1,7 @@
 /** @file Check membership before showing private account data on each visit. */
 
 import { afterNextRender, computed, inject, signal } from '@angular/core';
-import { accountResponseSchema } from '@opencrane/protocol';
+import { accountResponseSchema } from '@opencrane/protocol-people-members';
 import { BrowserSession } from '../identity/browser-session';
 import { AccountRead, AccountStage, type AccountState } from './account.types';
 

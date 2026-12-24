@@ -1,7 +1,9 @@
 /** @file Check sign-in and follow one acceptance through to the next page. */
 
 import { signal, type Signal } from '@angular/core';
-import { InvitationJoinStatus, invitationJoinReplySchema } from '@opencrane/protocol';
+import {
+  InvitationJoinStatus, invitationJoinReplySchema,
+} from '@opencrane/protocol-people-members';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import type { Navigate } from '../../../../src/app/core/navigate';
 import { onboardingEntry, reportEntryFailure } from '../../../onboarding/entry';

@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import type { invitationJoinReplySchema } from '@opencrane/protocol';
+import type { invitationJoinReplySchema } from '@opencrane/protocol-people-members';
 import type { onboardingEntrySchema } from '@opencrane/protocol-agents-onboarding/entry';
 import type { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
 import { z } from 'zod';

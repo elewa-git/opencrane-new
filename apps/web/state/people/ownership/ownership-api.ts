@@ -1,6 +1,6 @@
 /** @file Read owners and check appointments and step-down requests against saved receipts. */
 
-import { memberChangeConflictSchema } from '@opencrane/protocol';
+import { memberChangeConflictSchema } from '@opencrane/protocol-people-members';
 import {
   OwnershipAction, ownershipChangeSchema, ownershipCommandSchema, ownershipResponseSchema,
 } from '@opencrane/protocol-people-ownership';

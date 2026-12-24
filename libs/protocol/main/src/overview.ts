@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { memberHeaderSchema } from './members.ts';
+import { memberHeaderSchema } from '@opencrane/protocol-people-members';
 import {
   OverviewAction, OverviewPriority, OverviewSourceName, OverviewSourceStatus,
 } from './overview-values.types.ts';

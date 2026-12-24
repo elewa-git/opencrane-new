@@ -1,7 +1,9 @@
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { MemberAccessRefused } from '@opencrane/people';
-import { invitationCommandSchema, invitationStatusParamsSchema } from '@opencrane/protocol';
+import {
+  invitationCommandSchema, invitationStatusParamsSchema,
+} from '@opencrane/protocol-people-members';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 import { invitationActor, InvitationAccessUnavailable,
   type InvitationAccount } from '@opencrane/people/invitation-access';

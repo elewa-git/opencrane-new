@@ -19,7 +19,6 @@ optional fields appear.
   file id before the browser can confirm a save.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
-- [`account.test.ts`](account.test.ts) checks the details Account can show.
 - [`overview.test.ts`](overview.test.ts) checks accepted actions and rejects incomplete or
   unsupported organisation task replies.
 - [`tool-policy-reply.test.ts`](tool-policy-reply.test.ts) checks saved tool modes.
@@ -31,8 +30,6 @@ optional fields appear.
 - [Provider refusals](../../models/providers/test/README.md) distinguish missing prices from denied choices.
 - [`tool-access.test.ts`](tool-access.test.ts) checks audience limits, permission receipts
   and the recipient and grant states shared with the model editor.
-- [`members.test.ts`](members.test.ts) checks pending access, conflicts and removal receipts.
-- [`invitation-join.test.ts`](invitation-join.test.ts) checks session and acceptance replies.
 - [Shared assistant tests](../../agents/shared/test/README.md) check choices and results.
 - [`chatgpt-usage.test.ts`](chatgpt-usage.test.ts) checks when plan limits and reset counts expire.
 - [Budget limits and saved stops](../../models/budgets/test/README.md) check which payers need a name,

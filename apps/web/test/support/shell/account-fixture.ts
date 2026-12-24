@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { AccountResponse } from '@opencrane/protocol';
+import type { AccountResponse } from '@opencrane/protocol-people-members';
 import type { SocketLike } from '../../../state/connection/socket-factory';
 
 export const exampleAccount: AccountResponse = {

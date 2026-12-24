@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { welcomeStartedDataSchema } from '@opencrane/events';
+import { welcomeStartedDataSchema } from '@opencrane/events/survey';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {
   MemberRole,

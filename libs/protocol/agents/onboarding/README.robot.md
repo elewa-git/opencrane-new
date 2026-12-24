@@ -7,7 +7,7 @@ Use the [progress check](src/progress.ts) to read the reply from
 ## Entry
 
 Import `onboardingEntrySchema` directly from
-`@opencrane/protocol-agents-onboarding/entry`. The [account response](../../main/src/members.ts)
+`@opencrane/protocol-agents-onboarding/entry`. The [account response](../../people/members/src/members.ts)
 can name a pending survey or persona review from the same list of steps.
 
 `onboardingEntrySchema` checks the `next` field in `GET /api/onboarding/entry`.

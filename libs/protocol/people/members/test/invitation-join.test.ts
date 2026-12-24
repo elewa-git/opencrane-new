@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { sessionStatusSchema } from '@opencrane/protocol-identity-sessions';
-import { invitationJoinReceiptSchema, invitationJoinReplySchema } from '../src/index.ts';
+import { invitationJoinReceiptSchema, invitationJoinReplySchema } from '../src/members.ts';
 
 function checkSession() {
   const identity = { authenticated: true, name: 'Private' };

@@ -23,7 +23,8 @@ and [receipt checks](memory/receipts/README.md) to confirm a change. These
 packages run in the caller’s memory. They need no separate service or database.
 [Server](../../apps/server/src/onboarding/account.ts) checks its Account reply
 before sending it. The [website](../../apps/web/state/account/account.store.ts)
-checks what arrived before it displays the result.
+checks what arrived before it displays the result. Both use
+[Members](people/members/README.md) for the same fields as the directory.
 
 [Identity sessions](identity/sessions/README.md) checks the sign-in flag,
 a suggested display name and the reply to a first-owner claim.
@@ -97,19 +98,19 @@ flowchart LR
 
 ## How to run or test it
 
-Run from the repository root. The [Account tests](main/test/account.test.ts)
+Run from the repository root. The [Account tests](people/members/test/account.test.ts)
 exercise accepted and refused replies without a browser or server.
 
 ```sh
-nice -n 10 npm run typecheck -w @opencrane/protocol
-nice -n 10 npx vitest run libs/protocol/main/test/account.test.ts libs/protocol/agents/onboarding/test/survey.test.ts
+nice -n 10 npm run typecheck -w @opencrane/protocol-people-members
+nice -n 10 npx vitest run libs/protocol/people/members/test/account.test.ts libs/protocol/agents/onboarding/test/survey.test.ts
 ```
 
 Check a reply while the member's assistant is being prepared and their groups
 are still updating. The result has `success` set to `true`.
 
 ```ts
-import { accountResponseSchema } from '@opencrane/protocol';
+import { accountResponseSchema } from '@opencrane/protocol-people-members';
 
 const account = accountResponseSchema.safeParse({
   name: null, email: null, provider: 'Single sign-on',
@@ -124,5 +125,5 @@ const account = accountResponseSchema.safeParse({
 - [Welcome chat](agents/welcome/README.md) checks requests and saved welcome replies.
 - [Welcome setup](agents/onboarding/README.md) explains how Web restores answers.
 - [Persona review](agents/persona/README.md) checks revisions and approvals.
-- [Account definitions](main/src/members.ts) specify the details a browser may receive.
+- [Account definitions](people/members/src/members.ts) specify the details a browser may receive.
 - [The website settings guide](../../apps/web/src/app/features/account/README.md) explains how members use Account.

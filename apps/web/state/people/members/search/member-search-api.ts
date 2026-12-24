@@ -1,6 +1,8 @@
 /** @file Read one member page and wait for a new account's directory access when requested. */
 
-import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/protocol';
+import {
+  memberAccessApplyingSchema, memberDirectorySchema,
+} from '@opencrane/protocol-people-members';
 import { retryRead } from '../../../connection/reads/read-retry';
 import { classifyStatus } from '../../groups/requests/groups-api';
 import { GroupReply } from '../../groups/requests/groups.types';

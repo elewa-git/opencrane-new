@@ -7,8 +7,10 @@ import { memberAuthorisation } from '@opencrane/authz';
 import { readActiveMember,
   MemberAccessRefused } from '@opencrane/people';
 import { currentMembership } from '@opencrane/people';
-import { memberHeaderSchema, memberPageQuerySchema, memberDetailSchema,
-  memberDirectorySchema, memberGroupLimit } from '@opencrane/protocol';
+import {
+  memberHeaderSchema, memberPageQuerySchema, memberDetailSchema, memberDirectorySchema,
+  memberGroupLimit,
+} from '@opencrane/protocol-people-members';
 import { registerToolExplanation } from '../integrations/explanation-routes.ts';
 import { readActiveIdentity, type MemberAccount } from '@opencrane/people';
 import { registerMemberInventory } from './inventory-routes.ts';

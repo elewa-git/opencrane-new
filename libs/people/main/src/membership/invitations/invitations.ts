@@ -8,7 +8,9 @@ import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { type Binding, isAuthorityChanged, authorityFence } from '@opencrane/authz';
 import { activeMember, readActiveMember } from '../../effective-access/member-authority.ts';
 import { currentMembership } from '../ownership/ownership.ts';
-import { invitationCommandSchema, invitationChangeSchema } from '@opencrane/protocol';
+import {
+  invitationCommandSchema, invitationChangeSchema,
+} from '@opencrane/protocol-people-members';
 import { refusalDigest, refusalHistory } from '../refusals.ts';
 import type { Query } from '@opencrane/projections';
 

@@ -6,7 +6,7 @@ import type { ZodType } from 'zod';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { modelForTask } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
-import { memberAccessApplyingSchema } from '@opencrane/protocol';
+import { memberAccessApplyingSchema } from '@opencrane/protocol-people-members';
 import {
   ProviderBindingKind,
   providerDrainPositionsSchema,

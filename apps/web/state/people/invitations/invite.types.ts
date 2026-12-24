@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 import type {
   invitationChangeSchema, invitationCommandSchema, invitationEmailInputSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol-people-members';
 
 /** Keep the invitation drawer and the command status in step. */
 export const InviteStage = {

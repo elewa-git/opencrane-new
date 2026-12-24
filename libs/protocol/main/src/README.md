@@ -39,9 +39,6 @@ reader may do now.
   for the member's request, the admin's decision and the public reply.
 - [Personal tool choices](../../tools/permissions/README.md) use the same check in Server and Tools.
 - [`tool-access.ts`](tool-access.ts) checks tool audiences, changes and explanation links.
-- [`members.ts`](members.ts) describes Account, the directory, invitations and their acceptance,
-  role changes and the receipt for a [removal](../../people/removal/README.md).
-  [People](../../people/inventory/README.md) checks the access reviewed before removal.
 - [`chat.ts`](chat.ts) checks plan offers and reports of refused or unconfirmed private replies.
 - [Budget data](../../models/budgets/src/README.md) checks limits, saved charges and spending choices.
 - [Budget scope](../../../events/fields/src/budget.types.ts) identifies the payer.

@@ -1,7 +1,9 @@
 /** @file Distinguish a member page from an access delay or a failed search. */
 
 import type { z } from 'zod';
-import { memberAccessApplyingSchema, memberDirectorySchema } from '@opencrane/protocol';
+import {
+  memberAccessApplyingSchema, memberDirectorySchema,
+} from '@opencrane/protocol-people-members';
 import { ScreenState } from '../members.types';
 import { GroupReply, type FailureKind } from '../../groups/requests/groups.types';
 

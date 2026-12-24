@@ -40,6 +40,7 @@
     "@opencrane/protocol-models-spending": "0.1.0",
     "@opencrane/protocol-people-groups": "0.1.0",
     "@opencrane/protocol-people-inventory": "0.1.0",
+    "@opencrane/protocol-people-members": "0.1.0",
     "@opencrane/protocol-people-ownership": "0.1.0",
     "@opencrane/protocol-people-removal": "0.1.0",
     "@opencrane/protocol-record-history": "0.1.0",

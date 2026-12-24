@@ -12,7 +12,7 @@ import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing'
 import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { groups, members, pgDb, ProjectionRunner, rebuildMemberProjection, type EventSource } from '@opencrane/projections';
-import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol';
+import { memberDirectorySchema, memberDetailSchema } from '@opencrane/protocol-people-members';
 import { realtimeMessageSchema } from '@opencrane/protocol-people-updates';
 import type { RealtimeMessage } from '@opencrane/protocol-people-updates/types';
 import { startServer, TEST_OIDC_ENV, type RunningServer } from './support/process.ts';

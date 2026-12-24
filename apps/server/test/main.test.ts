@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { encodeSession, loadAuthConfig } from '@opencrane/auth';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { invitationJoinReceiptSchema } from '@opencrane/protocol';
+import { invitationJoinReceiptSchema } from '@opencrane/protocol-people-members';
 
 const joinedReceipt = z.strictObject({
   ...invitationJoinReceiptSchema.shape, sequence: z.int().positive(),

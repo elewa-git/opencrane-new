@@ -475,7 +475,7 @@ The offline Chromium fixtures in `journey-first-reply.test.ts` also check that t
 catch premature welcome, transcript or upload controls, an automatic or duplicate send,
 a changed conversation and missing or repeated messages.
 
-The driver checks the invitation receipt with [Protocol](../../libs/protocol/main/src/members.ts)
+The driver checks the invitation receipt with [Protocol](../../libs/protocol/people/members/src/members.ts)
 after inspecting the original body for disclosure. Require a new membership for
 the invited member. Reject an invalid member ID before recording the receipt.
 

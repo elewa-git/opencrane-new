@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import {
   memberAccessApplyingSchema, memberChangeConflictSchema, memberRemovalReceiptSchema,
-} from '../src/index.ts';
+} from '../src/members.ts';
 
 const removal = {
   status: 'recorded', removedAt: '2026-10-18T10:00:00Z', access: 'revoked',

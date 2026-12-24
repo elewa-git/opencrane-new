@@ -9,7 +9,7 @@ import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { connectMemberFeed, groups, members, pgDb, ProjectionRunner } from '@opencrane/projections';
-import { memberDirectorySchema } from '@opencrane/protocol';
+import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 import { buildServer } from '../src/server.ts';
 import type { JoinResult, JoinStore } from '@opencrane/people/join';
 import { testAuthConfig, tamperCookie } from './support/test-auth-config.ts';

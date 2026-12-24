@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { messageJsonSchema } from '@opencrane/protocol-json';
-import { memberHeaderSchema } from './members.ts';
+import { memberHeaderSchema } from '@opencrane/protocol-people-members';
 import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema,

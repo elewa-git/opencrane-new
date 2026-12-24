@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { createLogger } from '@opencrane/observability';
 import type { Query } from '@opencrane/projections';
 import { groups, members, pgDb, ProjectionRunner, auditTrail, rebuildAuditProjection } from '@opencrane/projections';
-import { memberDirectorySchema } from '@opencrane/protocol';
+import { memberDirectorySchema } from '@opencrane/protocol-people-members';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import { refusalDigest } from '@opencrane/people';
