@@ -5,13 +5,14 @@ import type { EventStore } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { history } from '@opencrane/event-store';
+import type { UnverifiedCommand } from '../admission/decision-operations.types.ts';
 import { readBudgetResource } from './budget-resource.ts';
 import { MemberAccessRefused } from '@opencrane/people';
 
 export class BudgetChoiceRefused extends Error {}
 
 /** Distinguish a stale spending choice from a command that has lost access. */
-function budgetRefusal(error: unknown) {
+function budgetRefusal(error: Error) {
   if (error instanceof BudgetChoiceRefused) {
     return { statusCode: 422,
       body: { status: 'refused', reason: 'spending_choice_unavailable' } };
@@ -26,19 +27,19 @@ function budgetRefusal(error: unknown) {
 }
 
 /** Send a refusal without exposing signed claims or internal validation errors. */
-export function respondBudgetRefusal(response: ServerResponse, error: unknown) {
+export function respondBudgetRefusal(response: ServerResponse, error: Error) {
   const refusal = budgetRefusal(error);
   response.writeHead(refusal.statusCode);
   response.end(JSON.stringify(refusal.body));
 }
 
 /** Collect the resource revisions that must remain current until the budget is saved. */
-export async function budgetScope(store: EventStore, silo: string, raw: unknown) {
+export async function budgetScope(store: EventStore, silo: string, raw: UnverifiedCommand) {
   const command = budgetCommandSchema.parse(raw);
   const deadline = performance.now() + 10_000;
   const positions = new Map<string, number>();
   /** Require the selected assistant or group to exist in the same silo. */
-  async function checkResource(kind: 'paying_group' | 'assistant', id: string) {
+  async function checkResource(kind: Parameters<typeof readBudgetResource>[2], id: string) {
     const choice = await readBudgetResource(store, silo, kind, id, deadline, positions);
     if (!choice) throw new MemberAccessRefused('Spending choice unavailable');
   }
