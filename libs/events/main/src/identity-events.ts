@@ -1,11 +1,22 @@
-import { recordIdSchema } from './ids.ts';
-// Organisation membership events; the main registry preserves their catalogue order.
+/** @file Register changes to the organisation, its members and its teams in catalogue order. */
 import { z } from 'zod';
-import type { EventEnvelope } from './envelope.ts';
-import { event } from './definition.ts';
-import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
-import * as data from '@opencrane/events-people-membership';
 
+import {
+  memberInvitedDataSchema,
+  memberJoinedDataSchema,
+  memberRemovedDataSchema,
+  memberRoleChangedDataSchema,
+  orgCreatedDataSchema,
+  teamCreatedDataSchema,
+  teamMemberAddedDataSchema,
+  teamMemberRemovedDataSchema,
+} from '@opencrane/events-people-membership';
+
+import { event } from './definition.ts';
+import type { EventEnvelope } from './envelope.ts';
+import { recordIdSchema } from './ids.ts';
+
+/** Require a verified identity for the first owner without accepting an invitation. */
 export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
   invitationId: true, personalAssistant: true,
 }).extend({
@@ -14,6 +25,7 @@ export const siloOwnerBootstrappedDataSchema = memberJoinedDataSchema.omit({
 }).strict();
 
 const safeReference = recordIdSchema;
+/** Check a refused invitation or join request without saving the original input. */
 export const memberCommandRefusedSchema = z.object({
   memberId: safeReference,
   originalCommandDigest: z.string().regex(/^[a-f0-9]{64}$/u),
@@ -26,6 +38,7 @@ export const memberCommandRefusedSchema = z.object({
     'ownership_stream_required', 'sign_in_again', 'unsupported_email']),
 }).strict();
 
+/** Record which changes finished after a reviewed member removal. */
 export const departureCleanupCompletedSchema = z.object({
   memberId: safeReference,
   removalId: safeReference,
@@ -37,6 +50,7 @@ export const departureCleanupCompletedSchema = z.object({
   }).strict(),
 }).strict();
 
+/** Keep the saved membership records and their examples in catalogue order. */
 export const identityEvents = [
   event('member.departure_cleanup_completed', 'memberaudit',
     'A reviewed departure finished its supported cleanup.', departureCleanupCompletedSchema,
@@ -54,14 +68,14 @@ export const identityEvents = [
     'org.created',
     'org',
     'A new silo (customer organisation) was installed.',
-    data.orgCreatedDataSchema,
+    orgCreatedDataSchema,
     { orgName: 'Acme Ltd' },
   ),
   event(
     'member.invited',
     'member',
     'An admin invited someone to join.',
-    data.memberInvitedDataSchema,
+    memberInvitedDataSchema,
     { memberId: 'mem_2', email: 'bob@example.com', role: 'member', invitedBy: 'mem_1', invitationId: 'inv_1',
       invitedIdentity: { issuer: 'https://idp.example.com', sub: 'bob' }, expiresAt: '2026-11-01T00:00:00Z' },
   ),
@@ -76,17 +90,17 @@ export const identityEvents = [
     'member.role_changed',
     'member',
     "An admin changed a member's role.",
-    data.memberRoleChangedDataSchema,
+    memberRoleChangedDataSchema,
     { memberId: 'mem_1', previousRole: 'member', newRole: 'admin', changedBy: 'mem_2' },
   ),
   event(
     'member.removed',
     'member',
     'An admin removed a member from the silo.',
-    data.memberRemovedDataSchema,
+    memberRemovedDataSchema,
     { memberId: 'mem_1', removedBy: 'mem_2' },
   ),
-  event('team.created', 'team', 'An admin created a team.', data.teamCreatedDataSchema, {
+  event('team.created', 'team', 'An admin created a team.', teamCreatedDataSchema, {
     teamId: 'team_1',
     name: 'Sales',
     createdBy: 'mem_1',
@@ -95,14 +109,14 @@ export const identityEvents = [
     'team.member_added',
     'team',
     'An admin added a member to a team.',
-    data.teamMemberAddedDataSchema,
+    teamMemberAddedDataSchema,
     { teamId: 'team_1', memberId: 'mem_1', addedBy: 'mem_2' },
   ),
   event(
     'team.member_removed',
     'team',
     'An admin removed a member from a team.',
-    data.teamMemberRemovedDataSchema,
+    teamMemberRemovedDataSchema,
     { teamId: 'team_1', memberId: 'mem_1', removedBy: 'mem_2' },
   ),
 
