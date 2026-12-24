@@ -4,7 +4,7 @@ import type {
   ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
 } from '@opencrane/protocol';
 import type { z } from 'zod';
-import { ConversationReadFailure } from '../../conversation-list.types';
+import { ConversationMode, ConversationReadFailure } from '../../conversation-list.types';
 import type { HistoryPage } from '../../chat-history.types';
 import type { PendingChatMessage } from '../../pending-message.types';
 
@@ -31,16 +31,8 @@ export const DirectResult = {
   NotFound: 'not_found',
 } as const;
 
-/** Choose the audience when creating or reopening a human conversation. */
-export const DirectMode = {
-  /** Address a single colleague. */
-  Colleague: 'direct',
-  /** Address the reviewed set of participants. */
-  Group: 'group',
-} as const;
-
 /** Limit the sender to a human conversation. */
-export type DirectMode = typeof DirectMode[keyof typeof DirectMode];
+export type DirectMode = typeof ConversationMode.Colleague | typeof ConversationMode.Group;
 
 /** Confirm the saved event matches the change being checked. */
 export const DirectEvent = {
@@ -97,7 +89,7 @@ export type CreateConversation =
       /** Keep the first message tied to the new chat. */
       conversationId: string;
       /** Start a conversation with one colleague. */
-      mode: typeof DirectMode.Colleague;
+      mode: typeof ConversationMode.Colleague;
       /** Identify the other member. */
       colleagueId: string;
     }
@@ -107,7 +99,7 @@ export type CreateConversation =
       /** Keep the first message tied to the new chat. */
       conversationId: string;
       /** Create a conversation with the reviewed group. */
-      mode: typeof DirectMode.Group;
+      mode: typeof ConversationMode.Group;
       /** Send the ids of the people the member reviewed. */
       participantIds: string[];
       /** Name the organisation group when it supplied the recipients. */

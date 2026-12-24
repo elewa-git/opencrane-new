@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeEach, expect, it, vi } from 'vitest';
 import { dialogFixture } from '../../../../../test/support/dialog-fixture';
 import { ChildReviewStore } from '../../../../../state/conversations/direct/review/child-review.store';
 import { reply } from '../../../../../test/support/direct-chat-http';
@@ -36,8 +36,8 @@ const reviewAssistant = { assistantId: 'team-sales', ownerId: 'sales', kind: 'te
 function usesNeutralNames()
 {
   const review = new ChildReviewStore(vi.fn<() => void>(), vi.fn<() => void>());
-  expect(review.assistantName('opaque-assistant')).toBe('Shared assistant');
-  expect(review.audienceNames(['opaque-member'], 'alice', [])).toBe('Participant');
+  assert.strictEqual(review.assistantName('opaque-assistant'), 'Shared assistant');
+  assert.strictEqual(review.audienceNames(['opaque-member'], 'alice', []), 'Participant');
 }
 it('never uses assistant or participant identifiers as display names', usesNeutralNames);
 

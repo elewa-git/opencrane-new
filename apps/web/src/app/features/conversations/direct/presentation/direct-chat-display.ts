@@ -3,7 +3,8 @@
 import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
-import { DirectMode, DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
+import { ConversationMode } from '../../../../../../state/conversations/conversation-list.types';
+import { DirectEvent } from '../../../../../../state/conversations/direct/requests/chat-api.types';
 import {
   directColleagueById, otherParticipant,
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
@@ -58,7 +59,7 @@ export function directReceivedMessageNotice(
 {
   if (row.type !== DirectEvent.Posted || directIsOwnMessage(row, memberId))
     return undefined;
-  const authorName = conversation?.mode === DirectMode.Group
+  const authorName = conversation?.mode === ConversationMode.Group
     ? groupAuthorName(row, memberId, colleagues)
     : directRecipientName(colleague);
   return `New message from ${authorName}`;
@@ -105,7 +106,7 @@ export function directConversationHeaderTitle(
 {
   if (!conversation)
     return directRecipientName(recipient);
-  if (conversation.mode === DirectMode.Group && conversation.title?.trim()) {
+  if (conversation.mode === ConversationMode.Group && conversation.title?.trim()) {
     return conversation.title.trim();
   }
   return directConversationTitle(conversation, memberId, colleagues);
@@ -205,7 +206,7 @@ export function directConversationTitle(
   colleagues: { memberId: string; displayName: string | null }[],
 ): string
 {
-  if (conversation.mode === DirectMode.Group) {
+  if (conversation.mode === ConversationMode.Group) {
     const names: string[] = [];
     for (const participantId of conversation.participantIds) {
       if (participantId === memberId)
@@ -215,7 +216,7 @@ export function directConversationTitle(
     }
     return names.join(', ') || groupTitle;
   }
-  if (conversation.mode !== DirectMode.Colleague)
+  if (conversation.mode !== ConversationMode.Colleague)
     return '';
   const otherId = otherParticipant(conversation.participantIds, memberId);
   if (!otherId)

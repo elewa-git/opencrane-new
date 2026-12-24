@@ -23,8 +23,9 @@ import {
   directAuthorName, directIsOwnMessage, directRecipientName, groupAuthorName,
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
+import { ConversationMode } from '../../../../../state/conversations/conversation-list.types';
 import {
-  ChangeState, DirectEvent, DirectMode,
+  ChangeState, DirectEvent,
 } from '../../../../../state/conversations/direct/requests/chat-api.types';
 import { ParticipantState } from '../../../../../state/conversations/direct/participants/participants.types';
 import { SendPhase, SendState } from '../../../../../state/conversations/direct/sending/sending.types';
@@ -73,7 +74,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   protected readonly exceedsDirectRecipientLimit = exceedsDirectRecipientLimit;
   /** Keep the page and its access notice on the same set of states. */
   protected readonly visitState = PageState;
-  protected readonly mode = DirectMode;
+  protected readonly mode = ConversationMode;
   protected readonly events = DirectEvent;
   protected readonly participantState = ParticipantState;
   protected readonly sendPhase = SendPhase;
@@ -160,7 +161,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Move focus into the participant panel once the group membership is available. */
   protected async openParticipants(): Promise<void>
   {
-    if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== DirectMode.Group)
+    if (!this.page.selectedConversationId() || this.page.list.selectedConversation()?.mode !== ConversationMode.Group)
       return;
     this.view.enterParticipants();
     await this.page.participantManager.open();

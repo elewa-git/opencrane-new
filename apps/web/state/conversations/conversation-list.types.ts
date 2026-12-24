@@ -1,4 +1,16 @@
+/** @file Identify saved conversations, list sections and access failures for the browser. */
+
 import { chatListChangedSchema, type ChatConversation, type WelcomeListRow } from '@opencrane/protocol';
+
+/** Identify who takes part before showing a saved conversation or sending to it. */
+export const ConversationMode = {
+  /** Address a single colleague. */
+  Colleague: 'direct',
+  /** Address the reviewed set of participants. */
+  Group: 'group',
+  /** Speak to the selected assistant. */
+  Assistant: 'agent_session',
+} as const;
 
 /** A page can include an earlier welcome alongside ordinary conversations. */
 export type ConversationListRow = ChatConversation | WelcomeListRow;

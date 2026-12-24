@@ -2,7 +2,7 @@
 
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { DirectMode } from '../requests/chat-api.types';
+import { ConversationMode } from '../../conversation-list.types';
 import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../../recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';
 import { DirectChatSendingStore } from './sending.store';
@@ -87,7 +87,7 @@ export class DirectDraftStore
   /** Preserve unsent text only for a known colleague or saved group conversation. */
   remember(conversationId: string, conversation: ChatConversation | undefined): void
   {
-    if (!this.colleague() && conversation?.mode !== DirectMode.Group)
+    if (!this.colleague() && conversation?.mode !== ConversationMode.Group)
       return;
     this.texts.set(this.key(conversationId), this.draft());
   }
@@ -139,7 +139,7 @@ export class DirectDraftStore
     ready: boolean,
   ): Promise<void>
   {
-    const conversationId = selectedId || newDirectCommandId(DirectMode.Colleague);
+    const conversationId = selectedId || newDirectCommandId(ConversationMode.Colleague);
     const existingMode = directConversationMode(conversation);
     const recipientSend: RecipientSend = {
       busy: this.sending.busy(), ready,

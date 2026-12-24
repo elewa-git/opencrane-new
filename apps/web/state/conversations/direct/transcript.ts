@@ -1,8 +1,8 @@
 /** @file Find saved human messages and stitch history and live updates together. */
 
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
-import { assistantSessionMode } from '../chat-session-http.types';
-import { DirectMode, type DirectHistory } from './requests/chat-api.types';
+import { ConversationMode } from '../conversation-list.types';
+import type { DirectMode, DirectHistory } from './requests/chat-api.types';
 import {
   ParticipantEvent, type ParticipantChange,
 } from '../direct-update.types';
@@ -27,7 +27,7 @@ export function directConversations(rows: ChatConversation[]): ChatConversation[
 {
   const direct: ChatConversation[] = [];
   for (const row of rows) {
-    if (row.mode === DirectMode.Colleague || row.mode === DirectMode.Group)
+    if (row.mode === ConversationMode.Colleague || row.mode === ConversationMode.Group)
       direct.push(row);
   }
   return direct;
@@ -48,7 +48,7 @@ export function directConversationsAfterParticipantEvent(
   function updateConversation(conversation: ChatConversation): ChatConversation
   {
     if (conversation.conversationId !== conversationId
-      || (conversation.mode !== DirectMode.Group && conversation.mode !== DirectMode.Colleague))
+      || (conversation.mode !== ConversationMode.Group && conversation.mode !== ConversationMode.Colleague))
       return conversation;
     const keepParticipant = isDifferentParticipant.bind(null, change.participantId);
     const participantIds = conversation.participantIds.filter(keepParticipant);
@@ -65,7 +65,7 @@ export function directConversationById(
 ): ChatConversation | undefined
 {
   for (const row of rows) {
-    if ((row.mode === DirectMode.Colleague || row.mode === DirectMode.Group)
+    if ((row.mode === ConversationMode.Colleague || row.mode === ConversationMode.Group)
       && row.conversationId === conversationId)
       return row;
   }
@@ -76,7 +76,7 @@ export function directConversationById(
 export function directConversationMode(conversation: ChatConversation | undefined)
   : DirectMode | undefined
 {
-  if (!conversation || conversation.mode === assistantSessionMode)
+  if (!conversation || conversation.mode === ConversationMode.Assistant)
     return undefined;
   return conversation.mode;
 }

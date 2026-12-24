@@ -2,7 +2,8 @@
 
 import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
-import { DirectMode, DirectResult } from '../requests/chat-api.types';
+import { ConversationMode } from '../../conversation-list.types';
+import { DirectResult } from '../requests/chat-api.types';
 import { ReadState } from '../../read-state.types';
 import type { Colleague } from '../../recipient-picker.types';
 import { searchColleagues } from '../requests/chat-api';
@@ -63,7 +64,7 @@ export class DirectChatColleaguesStore
   /** Recover a direct recipient by ID even when the display name is missing. */
   forConversation(conversation: ChatConversation, memberId: string): Colleague | undefined
   {
-    if (conversation.mode !== DirectMode.Colleague)
+    if (conversation.mode !== ConversationMode.Colleague)
       return undefined;
     const otherId = otherParticipant(conversation.participantIds, memberId);
     if (!otherId)

@@ -1,5 +1,6 @@
 /** @file Describe the checked requests and replies for chats with an assistant. */
 
+import { ConversationMode } from './conversation-list.types';
 import type { PendingChatMessage } from './pending-message.types';
 
 /** Keep the command id and turn together when a member stops an answer. */
@@ -11,16 +12,13 @@ export interface StopChatCommand
   stopTurnId: string;
 }
 
-/** Distinguish conversations with an assistant from those between colleagues. */
-export const assistantSessionMode = 'agent_session';
-
 /** Start a chat for the selected assistant or the member's default. */
 interface StartChatCommand
 {
   id: string;
   conversationId: string;
   assistantId: string | null;
-  mode: typeof assistantSessionMode;
+  mode: typeof ConversationMode.Assistant;
 }
 
 /** The conversation id for a message belongs in the request path. */

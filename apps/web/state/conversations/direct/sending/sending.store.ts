@@ -9,7 +9,8 @@ import { newDirectCommandId } from '../requests/command-id';
 import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
-import { ChangeState, DirectEvent, DirectMode, DirectResult, type DirectFailure } from '../requests/chat-api.types';
+import { ConversationMode } from '../../conversation-list.types';
+import { ChangeState, DirectEvent, DirectResult, type DirectFailure } from '../requests/chat-api.types';
 
 const checkingMessage = 'Checking the original change status…';
 const unconfirmedMessage = 'We still cannot confirm this change. Check its status again.';
@@ -229,7 +230,7 @@ export class DirectChatSendingStore
       await this.postMessage(input.conversationId, input.text, input.recipient.memberId);
       return;
     }
-    if (input.existingMode === DirectMode.Group) {
+    if (input.existingMode === ConversationMode.Group) {
       await this.postMessage(input.conversationId, input.text, '');
     }
   }
@@ -297,7 +298,7 @@ export class DirectChatSendingStore
       return {
         id: pending.commandId,
         conversationId: pending.conversationId,
-        mode: DirectMode.Group,
+        mode: ConversationMode.Group,
         participantIds: pending.participantIds,
         ...(pending.groupId ? { groupId: pending.groupId } : {}),
         ...(pending.groupSnapshotPosition === undefined ? {}
@@ -306,7 +307,7 @@ export class DirectChatSendingStore
     }
     return {
       id: pending.commandId, conversationId: pending.conversationId,
-      mode: DirectMode.Colleague, colleagueId: pending.colleagueId,
+      mode: ConversationMode.Colleague, colleagueId: pending.colleagueId,
     };
   }
 

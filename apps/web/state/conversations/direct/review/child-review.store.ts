@@ -7,7 +7,8 @@ import {
   sessionAssistantListSchema, staleChildReviewSchema,
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
-import { DirectMode, DirectEvent } from '../requests/chat-api.types';
+import { ConversationMode } from '../../conversation-list.types';
+import { DirectEvent } from '../requests/chat-api.types';
 import { ParticipantEvent } from '../../direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
 import type { Colleague } from '../../recipient-picker.types';
@@ -138,7 +139,7 @@ export class ChildReviewStore
   /** Offer shared assistants only in a group conversation. */
   async loadForConversation(conversation: ChatConversation): Promise<void>
   {
-    if (conversation.mode === DirectMode.Group)
+    if (conversation.mode === ConversationMode.Group)
       await this.loadAssistants(conversation.conversationId);
   }
 
@@ -214,7 +215,7 @@ export class ChildReviewStore
   /** Offer review only for the member’s own group message with an assistant available. */
   canOpen(row: ChatRow, conversation: ChatConversation | undefined, memberId: string): boolean
   {
-    if (conversation?.mode !== DirectMode.Group || row.type !== DirectEvent.Posted)
+    if (conversation?.mode !== ConversationMode.Group || row.type !== DirectEvent.Posted)
       return false;
     if (row.data['authorId'] !== memberId || this.assistants().length === 0)
       return false;
@@ -225,7 +226,7 @@ export class ChildReviewStore
   async open(row: ChatRow, conversation: ChatConversation, history: ChatRow[],
     rememberOpener: () => void): Promise<void>
   {
-    if (this.busy() || conversation.mode !== DirectMode.Group)
+    if (this.busy() || conversation.mode !== ConversationMode.Group)
       return;
     rememberOpener();
     this.sourceValue.set(row);
@@ -261,7 +262,7 @@ export class ChildReviewStore
   async chooseAudience(conversation: ChatConversation, memberId: string, onlyMe: boolean):
     Promise<void>
   {
-    if (conversation.mode !== DirectMode.Group)
+    if (conversation.mode !== ConversationMode.Group)
       return;
     this.audienceValue.set(onlyMe ? [memberId] : [...this.sourceAudience]);
     this.reviewValue.set(undefined);
@@ -352,7 +353,7 @@ export class ChildReviewStore
   /** Save the request id before submitting so a lost reply never requires another start. */
   async start(conversation: ChatConversation, memberId: string): Promise<void>
   {
-    if (conversation.mode !== DirectMode.Group)
+    if (conversation.mode !== ConversationMode.Group)
       return;
     const conversationId = conversation.conversationId;
     const review = this.review();
@@ -501,7 +502,7 @@ export class ChildReviewStore
 function audienceAtSource(source: ChatRow, conversation: ChatConversation,
   history: ChatRow[]): string[]
 {
-  if (conversation.mode !== DirectMode.Group)
+  if (conversation.mode !== ConversationMode.Group)
     return [];
   const joinedLater = new Set<string>();
   for (const row of history)
