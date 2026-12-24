@@ -1,43 +1,104 @@
 /** @file Check the review shown for a tool call and the decision returned by a member. */
 
 import { z } from 'zod';
+
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { approvalCancelReasonSchema } from '@opencrane/events-tools-approvals';
+import { ApprovalChoice } from '@opencrane/events-tools-approvals/decision';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 
-/** Limit each review field so a saved card can be displayed in full. */
-const text = z.string().min(1).max(8000);
-/** Check what the member will send, where it will go and which account the tool will use. */
-export const approvalReviewSchema = z.object({ action: text, tool: text, target: z.string().max(8000), data: text, destination: text, account: text, consequence: text }).strict();
+/** Keep a retry distinct from a new decision on an unanswered request. */
+const ApprovalAction = {
+  ...ApprovalChoice,
+  /** Ask to repeat the same call after the gateway proved it was never sent. */
+  Retry: 'retry',
+} as const;
+
+/** Describe the latest saved evidence independently of the actions a reader may take. */
+const ApprovalState = {
+  /** The requester can review the call before it proceeds. */
+  Requested: 'requested',
+  /** The requester consented and the call still needs a valid permit. */
+  Approved: ApprovalChoice.Approved,
+  /** The requester refused this call. */
+  Denied: 'denied',
+  /** The time allowed for a decision has passed. */
+  Expired: 'expired',
+  /** A change to the turn or access ended this request. */
+  Cancelled: 'cancelled',
+  /** A permit was used but the final result cannot be established from this card. */
+  OutcomeUnknown: 'outcome_unknown',
+} as const;
+
+const maximumReviewCharacters = 8_000;
+const text = z.string();
+const requiredText = text.min(1);
+const reviewText = requiredText.max(maximumReviewCharacters);
+const target = text.max(maximumReviewCharacters);
+
+/** Keep an empty target visible so a member can refuse a request with missing details. */
+export const approvalReviewSchema = z.strictObject({
+  action: reviewText,
+  tool: reviewText,
+  target,
+  data: reviewText,
+  destination: reviewText,
+  account: reviewText,
+  consequence: reviewText,
+});
+
+const instant = z.iso.datetime();
+const optionalInstant = instant.optional();
+const flag = z.boolean();
+const optionalFlag = flag.optional();
+const sequence = z.int();
+const personalChoice = z.strictObject({
+  serverId: text,
+  sequence: sequence.nonnegative(),
+  canAllowAlways: flag,
+});
+const permitUse = z.strictObject({ permitId: text, usedAt: instant });
+const uses = z.array(permitUse);
+const missingFields = z.array(reviewText);
+
 /** Keep action permissions separate from the saved outcome of a call. */
-const approvalCardSchema = z.object({
-  approvalId: z.string(), conversationId: z.string(), turnId: z.string().optional(),
-  requesterId: z.string(), expiresAt: z.string(),
-  requestedAt: z.iso.datetime().optional(), decidedAt: z.iso.datetime().optional(),
-  usedAt: z.iso.datetime().optional(), endedAt: z.iso.datetime().optional(),
+const approvalCardSchema = z.strictObject({
+  approvalId: text,
+  conversationId: text,
+  turnId: text.optional(),
+  requesterId: text,
+  expiresAt: text,
+  requestedAt: optionalInstant,
+  decidedAt: optionalInstant,
+  usedAt: optionalInstant,
+  endedAt: optionalInstant,
   cancelReason: approvalCancelReasonSchema.optional(),
-  uses: z.array(z.strictObject({ permitId: z.string(), usedAt: z.iso.datetime() })).optional(),
-  state: z.enum(['requested', 'approved', 'denied', 'expired', 'cancelled', 'outcome_unknown']),
-  toolReplied: z.boolean().optional(),
-  personalChoice: z.strictObject({ serverId: z.string(), sequence: z.int().nonnegative(),
-    canAllowAlways: z.boolean() }).optional(),
-  missingFields: z.array(text).optional(),
-  canRetry: z.boolean().optional(), canApprove: z.boolean().optional(), canDeny: z.boolean().optional(),
-  stepUp: z.boolean(), canDecide: z.boolean(), review: approvalReviewSchema,
-}).strict();
+  uses: uses.optional(),
+  state: z.enum(Object.values(ApprovalState)),
+  toolReplied: optionalFlag,
+  personalChoice: personalChoice.optional(),
+  missingFields: missingFields.optional(),
+  canRetry: optionalFlag,
+  canApprove: optionalFlag,
+  canDeny: optionalFlag,
+  stepUp: flag,
+  canDecide: flag,
+  review: approvalReviewSchema,
+});
+
 /** Check every card before Web replaces the reviews for this conversation. */
 export const approvalCardsSchema = z.array(approvalCardSchema);
 
 /** Keep the cards and the token issued for their conversation together. */
 export const approvalPageSchema = z.object({
   cards: approvalCardsSchema,
-  csrf: z.string(),
+  csrf: text,
 });
 
 /** Use the same digest as the reviewed tool request. Server checks who can decide. */
 export const approvalDecisionSchema = z.strictObject({
   approvalId: toolApprovalRequestedDataSchema.shape.reviewDigest,
-  decision: z.enum(['approved', 'rejected', 'retry']),
+  decision: z.enum(Object.values(ApprovalAction)),
 });
 
 /** Server returns only the append status for a decision on a single tool call. */

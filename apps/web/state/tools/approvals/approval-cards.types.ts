@@ -10,8 +10,10 @@ import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 /** Identify the saved card state separately from local submission progress. */
 export const CardState = approvalCardsSchema.element.shape.state.enum;
 
+const choices = approvalDecisionSchema.shape.decision;
+
 /** The card offers a single decision. A retry requires the separate recovery flow. */
-export const Decision = approvalDecisionSchema.shape.decision.exclude(['retry']).enum;
+export const Decision = choices.exclude([choices.enum.retry]).enum;
 /** Describe a single decision made on the card. */
 export type Decision = typeof Decision[keyof typeof Decision];
 
