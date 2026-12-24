@@ -6,9 +6,9 @@ import { createServer } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { privateCallers } from '@opencrane/models/private-callers';
 import { memoryScopeId } from '@opencrane/projections';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { mcpProxy } from '../src/gateway/mcp-proxy.ts';
-import { threadLoads } from '../src/thread-loads.ts';
+import { threadLoads } from '../src/turns/threads/thread-loads.ts';
 import { recallSession, readJson, scriptedRecall } from './private-recall-call-session.mjs';
 
 const canary = randomBytes(24).toString('hex');

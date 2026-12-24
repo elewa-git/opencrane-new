@@ -1,6 +1,6 @@
 [
   {
-    "file": "apps/computer/src/turn-runner.ts",
+    "file": "apps/computer/src/turns/turn-runner.ts",
     "rule": "max-lines",
     "max": 1001
   },

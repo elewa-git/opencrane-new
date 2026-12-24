@@ -1,4 +1,4 @@
-import type { BridgeReport } from './reports/report-journal.ts';
+import type { BridgeReport } from '../../reports/report-journal.ts';
 
 export function nativeRefusal(method: string): Pick<BridgeReport, 'requestKind' | 'outcome'> {
   switch (method) {

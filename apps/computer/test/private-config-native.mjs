@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
 import { codexConnection } from '../src/codex/codex-connection.ts';
 import { mcpProxy } from '../src/gateway/mcp-proxy.ts';

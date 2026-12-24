@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { parseTurn } from '../src/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
 
 const frame = { id: 'turn', conversationId: 'chat', assistantId: 'assistant',
   text: 'Use a tool', token: 'token', expiresAt: Date.now() + 60_000 };

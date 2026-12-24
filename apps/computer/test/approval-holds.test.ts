@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 
 const approvalId = 'a'.repeat(64);
 function fixture(limit = 1000) {

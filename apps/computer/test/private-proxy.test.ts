@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { proxy } from '../src/gateway/proxy.ts';
 import { proxyControl } from '../src/gateway/proxy-control.ts';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { mcpProxy, type ProxyGrant } from '../src/gateway/mcp-proxy.ts';
 
 const tools = [{ key: 'oc_0123456789', serverId: 'fixture', connectionId: 'fixture',

@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 import { fixture } from './bridge-gate-fixture.ts';
 import { privateToolOffer } from '../../server/test/support/private-catalogue.ts';
 import { privateRecall } from '../src/private/private-recall.ts';
-import { parseTurn } from '../src/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
 import { preflightFixture } from './private-recall-preflight-fixture.ts';
 
 vi.mock('node:net', { spy: true });

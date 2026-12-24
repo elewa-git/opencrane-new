@@ -1,9 +1,9 @@
-import { computerSessionConfiguration } from './codex/codex-config.ts';
+import { computerSessionConfiguration } from '../../codex/codex-config.ts';
 import type { ThreadIdentity as MemoryIdentity } from '@opencrane/memory/tool-context';
 import { parseTools, type Turn } from './turn-frame.ts';
-import { workspaceProcess } from './files/files.ts';
-import { isSafeFileName, isSafeId } from './files/file-rules.ts';
-import { record } from './codex/http.ts';
+import { workspaceProcess } from '../../files/files.ts';
+import { isSafeFileName, isSafeId } from '../../files/file-rules.ts';
+import { record } from '../../codex/http.ts';
 
 const MAX_ATTACHMENTS = 100;
 const INLINE_TEXT_BUDGET_BYTES = 32 * 1024;
@@ -16,7 +16,7 @@ const ATTACHMENT_PREAMBLE = '\n\nAttachments: use the text below to answer when 
 async function readAttachment(path: string, limit: number) {
   const result = await workspaceProcess([
     '/opt/python/bin/python',
-    '/app/src/read-attachment.py',
+    '/app/src/turns/input/read-attachment.py',
     path,
     String(limit),
   ], Buffer.alloc(0));

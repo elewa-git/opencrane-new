@@ -2,7 +2,7 @@ import { terminalOutputFilter, maskTerminalOutput } from '../src/terminal/output
 import { expect, it, vi } from 'vitest';
 import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
 import { executorOutput } from '../src/terminal/output/executor-output.ts';
-import { parseTurn } from '../src/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
 
 const emptyEnvironment = {};
 const sessionSecret = 'dummy-session-value-with-no-key-shape';

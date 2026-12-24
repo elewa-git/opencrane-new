@@ -1,5 +1,5 @@
 {
-  "apps/computer/src/approval-holds.ts": {
+  "apps/computer/src/turns/approval-holds.ts": {
     "max-lines-per-function": {
       "count": 1
     }
@@ -40,17 +40,17 @@
       "count": 1
     }
   },
-  "apps/computer/src/routine-threads.ts": {
+  "apps/computer/src/turns/threads/routine-threads.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "apps/computer/src/thread-loads.ts": {
+  "apps/computer/src/turns/threads/thread-loads.ts": {
     "max-lines-per-function": {
       "count": 1
     }
   },
-  "apps/computer/src/turn-runner.ts": {
+  "apps/computer/src/turns/turn-runner.ts": {
     "max-params": {
       "count": 2
     }

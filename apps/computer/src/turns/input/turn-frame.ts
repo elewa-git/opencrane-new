@@ -1,6 +1,6 @@
 import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { modelForTask } from '@opencrane/models/routing';
-import { record } from './codex/http.ts';
+import { record } from '../../codex/http.ts';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 
 export interface ToolServer {

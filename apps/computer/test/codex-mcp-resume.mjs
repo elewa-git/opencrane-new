@@ -1,4 +1,4 @@
-import { nativeRequests } from '../src/native-requests.ts';
+import { nativeRequests } from '../src/turns/threads/native-requests.ts';
 import { existsSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -621,7 +621,7 @@ try {
   const modelPort = await listen(model);
   if (wireMode) {
     const { memoryFreeConfig } = await import('../src/codex/codex-config.ts');
-    const { threadLoads } = await import('../src/thread-loads.ts');
+    const { threadLoads } = await import('../src/turns/threads/thread-loads.ts');
     const proxyModule = await import('../src/gateway/proxy.ts');
     const controlModule = await import('../src/gateway/proxy-control.ts');
     productionConfig = memoryFreeConfig;
@@ -939,7 +939,7 @@ async function checkHeldCalls(threadA, threadB, config) {
   capture.approvalHold = { heldMs: Date.now() - approved.beganAt,
     approvedSends: approved.sends, deniedSends: denied.sends };
   plans.set('STOP_A', { kind: 'tool', callId: 'call_S', itemId: 'fc_S' });
-  const { turnRunner } = await import('../src/turn-runner.ts');
+  const { turnRunner } = await import('../src/turns/turn-runner.ts');
   const { reportJournal } = await import('../src/reports/report-journal.ts');
   async function rpc(method, params) {
     if (method === 'thread/start') {

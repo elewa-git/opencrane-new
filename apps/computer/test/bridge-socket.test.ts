@@ -4,9 +4,9 @@ import { createServer } from 'node:http';
 import { WebSocket } from 'ws';
 import { expect, it, vi } from 'vitest';
 import { bridgeSocket, type BridgeSocketState } from '../src/bridge/bridge-socket.ts';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 import type { BridgeReport } from '../src/reports/report-journal.ts';
-import type { TurnDriver } from '../src/turn-runner.ts';
+import type { TurnDriver } from '../src/turns/turn-runner.ts';
 import { record } from '../src/codex/http.ts';
 
 function report(sequence: number, text = 'partial'): BridgeReport {

@@ -1,0 +1,31 @@
+# Assistant turns
+
+Coordinate a single reply from accepted input to the final report.
+
+## What it is responsible for
+
+Apply turn permissions when starting a session, keep track of work in progress and stop
+outstanding activity on cancellation.
+
+## Main files
+
+- [turn-runner.ts](turn-runner.ts) coordinates the run and its pending requests.
+- [turn-driver.ts](turn-driver.ts) describes the operations the bridge must provide.
+- [turn-outcome.ts](turn-outcome.ts) classifies completed work.
+- [turn-stop.ts](turn-stop.ts) withdraws access when a turn ends.
+- [approval-holds.ts](approval-holds.ts) keeps tool calls paused while an answer is pending.
+- [Turn input](input/README.md) describes the related code.
+- [Codex threads](threads/README.md) describes the related code.
+
+## How it connects
+
+The [bridge](../bridge/README.md) supplies requests. [Turn input](input/README.md) describes
+admitted work and [threads](threads/README.md) connect it to a Codex session.
+
+## How to run or test it
+
+From the repository root, run
+
+```sh
+nice -n 10 npx vitest run apps/computer/test/turn-stop.test.ts
+```

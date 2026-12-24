@@ -2,7 +2,7 @@ import capture from './fixtures/codex-0.159.2-on-request.json' with { type: 'jso
 import saved from './fixtures/codex-0.159.2-saved-thread.json' with { type: 'json' };
 import { expect, it, vi } from 'vitest';
 import { fixture } from './bridge-gate-fixture.ts';
-import { nativeRequests } from '../src/native-requests.ts';
+import { nativeRequests } from '../src/turns/threads/native-requests.ts';
 
 function answersCapturedRequests() {
   expect(capture.nativeRequests.length).toBeGreaterThan(0);

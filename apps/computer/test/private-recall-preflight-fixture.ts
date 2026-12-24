@@ -11,11 +11,11 @@ import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
 import { acceptPrivateLaunch } from '../src/private/private-launch.ts';
 import { privateLaunchContext } from '../src/private/private-launch-context.ts';
 import { openPrivateSession } from '../src/private/private-session.ts';
-import { approvalHolds } from '../src/approval-holds.ts';
+import { approvalHolds } from '../src/turns/approval-holds.ts';
 import { randomUUID } from 'node:crypto';
 import { mcpProxy, type ProxyGrant } from '../src/gateway/mcp-proxy.ts';
-import { threadLoads } from '../src/thread-loads.ts';
-import { parseTurn, type ToolServer } from '../src/turn-frame.ts';
+import { threadLoads } from '../src/turns/threads/thread-loads.ts';
+import { parseTurn, type ToolServer } from '../src/turns/input/turn-frame.ts';
 import { record } from '../src/codex/http.ts';
 
 function createProxyFixture(gateway: string) {

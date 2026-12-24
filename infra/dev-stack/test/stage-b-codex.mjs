@@ -7,10 +7,10 @@ import { createServer, request } from 'node:http';
 import { createServer as socketServer } from 'node:net';
 import { memoryFreeConfig, memoryFreeEnvironments } from '../../../apps/computer/src/codex/codex-config.ts';
 import { codexConnection } from '../../../apps/computer/src/codex/codex-connection.ts';
-import { threadLoads } from '../../../apps/computer/src/thread-loads.ts';
+import { threadLoads } from '../../../apps/computer/src/turns/threads/thread-loads.ts';
 import { proxy } from '../../../apps/computer/src/gateway/proxy.ts';
 import { proxyControl } from '../../../apps/computer/src/gateway/proxy-control.ts';
-import { nativeRequests } from '../../../apps/computer/src/native-requests.ts';
+import { nativeRequests } from '../../../apps/computer/src/turns/threads/native-requests.ts';
 
 const directory = await mkdtemp('/tmp/read-turn-');
 if (process.env.CAPTURE_MISSING_HOME === '1') {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { computerSessionConfiguration } from '../src/codex/codex-config.ts';
-import { parseTurn } from '../src/turn-frame.ts';
-import { grantedTurnInput } from '../src/turn-input.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
+import { grantedTurnInput } from '../src/turns/input/turn-input.ts';
 
 function derivesSharedRestrictions() {
   const turn = parseTurn({ id: 'turn', conversationId: 'chat', assistantId: 'assistant',

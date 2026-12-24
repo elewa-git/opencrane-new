@@ -6,7 +6,7 @@ import { privateCatalogue, privateToolOffer, checkPrivateTurnTools }
   from '../../server/test/support/private-catalogue.ts';
 import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
 import { codexConnection } from '../src/codex/codex-connection.ts';
-import { parseTurn } from '../src/turn-frame.ts';
+import { parseTurn } from '../src/turns/input/turn-frame.ts';
 
 export async function recallSession(name, authority, loads, canary) {
   const home = await mkdtemp('/tmp/recall-call-');

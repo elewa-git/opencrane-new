@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { reportJournal, wireReport, type BridgeReport } from '../src/reports/report-journal.ts';
 import { itemReport } from '../src/reports/item-reports.ts';
-import { nativeRequests } from '../src/native-requests.ts';
-import { parseTurn, turnRunner, type TurnDriver } from '../src/turn-runner.ts';
-import type { Turn } from '../src/turn-frame.ts';
+import { nativeRequests } from '../src/turns/threads/native-requests.ts';
+import { parseTurn, turnRunner, type TurnDriver } from '../src/turns/turn-runner.ts';
+import type { Turn } from '../src/turns/input/turn-frame.ts';
 import { terminalMirror, type TerminalSnapshot } from '../src/terminal/output/terminal-mirror.ts';
 
 function terminalFixture() {

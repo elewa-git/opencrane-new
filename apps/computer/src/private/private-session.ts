@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { privateLaunchContext } from './private-launch-context.ts';
 import { requestPrivateLaunch } from './private-launch.ts';
 import { codexConnection } from '../codex/codex-connection.ts';
-import { nativeRequests } from '../native-requests.ts';
+import { nativeRequests } from '../turns/threads/native-requests.ts';
 import { record } from '../codex/http.ts';
 import type { proxy } from '../gateway/proxy.ts';
 

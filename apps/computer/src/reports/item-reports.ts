@@ -1,11 +1,11 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
-import { nativeRefusal } from '../native-requests.ts';
+import { nativeRefusal } from '../turns/threads/native-requests.ts';
 import { isToolCallText } from '@opencrane/events/tool-call';
 import { record } from '../codex/http.ts';
 import { commandActivityLabel } from './command-label.ts';
 import type { BridgeReport } from './report-journal.ts';
-import type { Turn } from '../turn-frame.ts';
+import type { Turn } from '../turns/input/turn-frame.ts';
 
 function commandReport(command: string, exitCode: number, preview?: string) {
   const commandDigest = sha256Hex(command);

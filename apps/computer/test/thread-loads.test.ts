@@ -2,10 +2,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
 import { reportJournal, type BridgeReport } from '../src/reports/report-journal.ts';
-import { parseTurn, turnRunner, type TurnDriver } from '../src/turn-runner.ts';
-import type { ToolServer } from '../src/turn-frame.ts';
+import { parseTurn, turnRunner, type TurnDriver } from '../src/turns/turn-runner.ts';
+import type { ToolServer } from '../src/turns/input/turn-frame.ts';
 import { record } from '../src/codex/http.ts';
-import { threadLoads } from '../src/thread-loads.ts';
+import { threadLoads } from '../src/turns/threads/thread-loads.ts';
 
 const tools: ToolServer[] = [{ key: 'oc_0123456789', serverId: 'server', connectionId: 'installed',
   modes: { read: 'allow' as const },

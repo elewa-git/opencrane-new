@@ -5,7 +5,7 @@ import { terminalPipe } from './terminal/output/terminal-pipe.ts';
 import { openPrivateSession } from './private/private-session.ts';
 import { launchLine } from './private/private-launch.ts';
 import { artifactSnapshot, artifactList, readArtifact } from './files/artifacts.ts';
-import { nativeRequests } from './native-requests.ts';
+import { nativeRequests } from './turns/threads/native-requests.ts';
 import { receiveFile } from './files/files.ts';
 // Codex process supervision and the authenticated server event channel.
 import { spawn } from 'node:child_process';
@@ -17,7 +17,7 @@ import { computerSessionInstructions, memoryFreeConfig, memoryFreeEnvironments }
   from './codex/codex-config.ts';
 import { writeSessionSoul } from './codex/assistant-brief.ts';
 import { sha256Hex } from '@opencrane/events/digest';
-import type { Turn } from './turn-frame.ts';
+import type { Turn } from './turns/input/turn-frame.ts';
 import { bridgeChannel } from './bridge/channel.ts';
 import { proxy } from './gateway/proxy.ts';
 import { proxyControl, proxyGrants } from './gateway/proxy-control.ts';
