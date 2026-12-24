@@ -8,8 +8,8 @@ import { changePersonalConnection, foldConnection }
   from '../../../libs/models/main/src/bearer-connections.ts';
 import { connectionCreatedDataSchema } from '@opencrane/events/connections';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import * as models from '@opencrane/tools';
 import * as custody from '@opencrane/secrets';
 import { pgDb } from '@opencrane/projections';

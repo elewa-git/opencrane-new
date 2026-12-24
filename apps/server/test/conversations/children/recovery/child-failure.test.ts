@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childStartState } from '@opencrane/conversations/children/failure';
 
 function failure(patch: object = {}): StoredEvent {

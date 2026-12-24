@@ -7,7 +7,7 @@ import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { prepareGatewayConfiguration, readToolPolicy }
   from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { connectMcpCatalogue, groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, onTestFinished } from 'vitest';

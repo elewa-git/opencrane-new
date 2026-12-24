@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock, type Clock } from '@opencrane/event-store';
-import type { StoredEvent } from '@opencrane/event-store';
+import { systemClock, type Clock } from '@opencrane/event-store/clock';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 import {

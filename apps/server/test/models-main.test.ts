@@ -14,8 +14,8 @@ import { z } from 'zod';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { databases } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { chatCommand } from '@opencrane/conversations/commands';
 
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

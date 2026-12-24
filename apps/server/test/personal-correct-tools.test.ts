@@ -5,11 +5,11 @@ import * as decisions from '@opencrane/models/decision';
 import * as commands from '@opencrane/memory-changes/correct';
 import * as reads from '@opencrane/memory-history';
 import * as delivery from '@opencrane/memory-recall/delivery';
-import { EventStore } from '@opencrane/event-store';
+import { EventStore } from '@opencrane/event-store/jetstream';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import type { TurnSummary } from '@opencrane/auth';
 import { privateCallers } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnCorrectTools, buildPrivateTurnRecallTools, buildTurnTools,

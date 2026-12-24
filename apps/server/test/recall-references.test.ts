@@ -7,7 +7,7 @@ import type {
 import { databases } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/memory/references';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
   from '@opencrane/projections';

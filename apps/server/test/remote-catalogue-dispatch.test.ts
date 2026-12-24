@@ -1,13 +1,13 @@
 import { freePort } from '@opencrane/event-store/testing';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as pause } from 'node:timers/promises';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { grantStream } from '@opencrane/authz';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayDelivery } from '@opencrane/tools-catalogue/gateway/delivery';
 import { decideApproval, prepareGatewayConfiguration,
   publishToolPolicy, readApproval, readToolPolicy, reviewToolPolicy } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue } from '@opencrane/projections';

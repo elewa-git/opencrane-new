@@ -12,8 +12,8 @@ import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { pgDb } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';

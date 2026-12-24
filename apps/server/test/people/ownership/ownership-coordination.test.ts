@@ -11,7 +11,7 @@ import { OwnershipEventType } from '@opencrane/events-people-ownership';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { currentMembership, currentOwnershipMembership,
   seedOwnership } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner, readEvents } from '@opencrane/projections';
 import { messageJsonSchema } from '@opencrane/protocol-json';

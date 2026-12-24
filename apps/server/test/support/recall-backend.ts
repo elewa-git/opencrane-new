@@ -8,7 +8,7 @@ import { grantStream } from '@opencrane/authz';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { decodeJwt } from 'jose';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { fixture as bridgeFixture } from '../../../computer/test/bridge-gate-fixture.ts';

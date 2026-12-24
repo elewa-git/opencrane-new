@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { memberCommandRefusedSchema } from '@opencrane/events-people-membership/records';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { refusalDigest, refusalHistory, recordMemberRefusal } from '@opencrane/people';
 

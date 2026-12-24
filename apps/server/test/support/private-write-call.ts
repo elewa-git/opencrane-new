@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { TurnSummary } from '@opencrane/auth';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { memoryScopeId } from '@opencrane/projections';
 import { buildPrivateTurnRememberTools, buildPrivateTurnCorrectTools,

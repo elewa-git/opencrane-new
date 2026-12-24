@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { setTimeout as delay } from 'node:timers/promises';
 import { takeoverClock, waitForControl, trackPauseObservations }
   from './support/takeover-clock.ts';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { savePausing } from '@opencrane/computers-viewing/pausing';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 import { readComputerControl } from '@opencrane/auth';
@@ -17,7 +17,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { fileUploadedDataSchema } from '@opencrane/events/file-events';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { assistantProcessor } from '../src/chat/bridge-poll.ts';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recordReport } from '../src/chat/reports.ts';

@@ -13,7 +13,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { computerTokenAudience, readComputerControl, computerSummary } from '@opencrane/auth';
 import { databases, until } from '@opencrane/authz/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { conversations, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { fixture as computerFixture } from '../../computer/test/bridge-gate-fixture.ts';

@@ -1,5 +1,6 @@
 import { BudgetActor } from '@opencrane/models';
-import { envelope, type StoredEvent } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';

@@ -5,7 +5,7 @@ import type { FastifyInstance } from 'fastify';
 import { assert, expect } from 'vitest';
 import { encodeSession, type AuthConfig } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';
 import {

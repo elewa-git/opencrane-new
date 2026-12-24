@@ -13,12 +13,12 @@ import { attachWebSocketServer } from '../src/websocket.ts';
 import { writeFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';
 import { rebuildMembers, deleteStoreById } from '@opencrane/authz';
-import { wireSubject, type StoredEvent } from '@opencrane/event-store';
+import { wireSubject, type StoredEvent } from '@opencrane/event-store/contract';
 import {
   groups, conversations,
 } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { chatListSchema, chatFeedSchema, chatColleaguesSchema, chatChangeSchema,
   chatGroupsSchema, chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import { buildServer } from '../src/server.ts';

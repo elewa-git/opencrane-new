@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { until } from '@opencrane/authz/testing';
 import { parseEventByType } from '@opencrane/events/parse';
 import { viewFixture } from './support/viewing/view-fixture.ts';

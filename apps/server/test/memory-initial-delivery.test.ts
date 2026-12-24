@@ -10,11 +10,11 @@ import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { grantStream, memberAuthorisation, authorityFence } from '@opencrane/authz';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { memoryRights, parseMemoryRequest,
   prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueEvidence, fixture, reviewCatalogue, toolEvidence } from '@opencrane/models/testing';
 import { computers, groups, memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

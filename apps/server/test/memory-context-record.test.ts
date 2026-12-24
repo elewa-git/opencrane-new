@@ -1,12 +1,12 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { systemClock } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
 import { expect, it } from 'vitest';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 
 const type = 'agent.memory_context_recorded';

@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { ConversationEventType } from '@opencrane/events/chat-event-type';
 import { principalSchema } from '@opencrane/events-envelope';
 import { FileEventType, fileUploadedDataSchema } from '@opencrane/events/file-events';
@@ -101,7 +101,8 @@ async function rebuildScannedUploads()
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { pgDb, ProjectionRunner, members, conversations, files, connectMemberFeed } = await import('@opencrane/projections');
   const { BudgetActor } = await import('@opencrane/models');
-  const { envelope, history } = await import('@opencrane/event-store');
+  const { envelope } = await import('@opencrane/event-store/model-event');
+  const { history } = await import('@opencrane/event-store/event-history');
   const { createLogger } = await import('@opencrane/observability');
   const { encodeSession } = await import('@opencrane/auth');
   const { buildServer } = await import('../src/server.ts');
@@ -619,7 +620,7 @@ async function checkWorkspaceAfterReconnect()
   const { connectBridge } = await import('../src/chat/bridge.ts');
   const { chatCommand, chatHistory } = await import('@opencrane/conversations/commands');
   const { fileCommand } = await import('@opencrane/files-submission/commands');
-  const { envelope } = await import('@opencrane/event-store');
+  const { envelope } = await import('@opencrane/event-store/model-event');
   const directory = await mkdtemp(`${tmpdir()}/file-bridge-`);
   const server = createServer();
   const nats = await natsFixture();

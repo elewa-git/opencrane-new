@@ -10,7 +10,7 @@ import {
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { prepareLoadedMemory, readToolPolicy } from '@opencrane/models';
 import { authorityFence } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import Fastify from 'fastify';
 import { encodeSession } from '@opencrane/auth';

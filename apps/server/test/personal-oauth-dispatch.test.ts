@@ -4,7 +4,7 @@ import { fixture } from '@opencrane/models/testing';
 import type { Db } from '@opencrane/projections';
 import { foldConnection, readConnectionSelection } from '@opencrane/models';
 import { personalOAuthRefresh } from '@opencrane/tools';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { personalOAuthFixture } from './support/personal-oauth.ts';
 import { startConsent, providerDecision } from './support/oauth-consent.ts';
 

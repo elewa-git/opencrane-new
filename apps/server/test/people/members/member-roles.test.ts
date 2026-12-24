@@ -4,7 +4,7 @@ import { createStore, memberAuthorisation, rebuildMembers } from '@opencrane/aut
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { seedOwnership } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';

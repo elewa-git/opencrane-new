@@ -9,7 +9,7 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,

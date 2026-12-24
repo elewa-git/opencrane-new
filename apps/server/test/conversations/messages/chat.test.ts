@@ -290,7 +290,8 @@ async function bindPayingGroup()
 {
   const { turnCommand } = await import('@opencrane/computers-lifecycle/turns');
   const { BudgetActor } = await import('@opencrane/models');
-  const { envelope, history } = await import('@opencrane/event-store');
+  const { envelope } = await import('@opencrane/event-store/model-event');
+  const { history } = await import('@opencrane/event-store/event-history');
   const { createStore, memberAuthorisation } = await import('@opencrane/authz');
   const { openfga, databases } = await import('@opencrane/authz/testing');
   const { pgDb, readEvents } = await import('@opencrane/projections');

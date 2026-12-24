@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { parseEventByType } from '@opencrane/events/parse';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { memoryScopeId } from '@opencrane/projections';
 import { fixture } from '../../computer/test/bridge-gate-fixture.ts';
 import { proxy, proxyControl, reportJournal } from '../../computer/test/server.ts';

@@ -1,4 +1,5 @@
-import type { AppendCommand, EventStore } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { appendEvent } from '@opencrane/event-store/testing';
 import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { memberAuthorisation } from '@opencrane/authz';

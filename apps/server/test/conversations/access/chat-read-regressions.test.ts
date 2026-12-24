@@ -17,8 +17,8 @@ import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures'
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { appendEvent, natsFixture, type AppendEventOptions } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import {
   computers, conversations, members, connectMemberFeed, pgDb,
   ProjectionRunner,

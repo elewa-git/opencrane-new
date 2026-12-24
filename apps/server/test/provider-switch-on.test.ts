@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { writeFile } from 'node:fs/promises';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { encodeSession } from '@opencrane/auth';
 import { parseEventByType } from '@opencrane/events/parse';
 import { event } from '@opencrane/event-store/testing';
@@ -11,7 +11,7 @@ import {
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
 import { priceTableId } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture } from '../../../libs/models/main/test/fixture.ts';
 import { buildServer } from '../src/server.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

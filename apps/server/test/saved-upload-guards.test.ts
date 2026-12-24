@@ -1,4 +1,4 @@
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { Readable } from 'node:stream';
 import { WebSocket } from 'ws';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';

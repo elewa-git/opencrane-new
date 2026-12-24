@@ -1,4 +1,5 @@
-import { connectNats, createEventStore } from '@opencrane/event-store';
+import { connectNats } from '@opencrane/event-store/nats-connection';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { lostReplyStore } from '@opencrane/event-store/testing';
 import { pgDb } from '@opencrane/projections';
 import { Pool } from 'pg';

@@ -1,7 +1,7 @@
 /** @file Describe the store, invitation reader and receipt checks supplied by People tests. */
 
 import type { memberAuthorisation } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { InvitationEmailOptions } from '@opencrane/people/invitation-access';
 
 /** Supply the claim history and the signed-in account for the first invitation. */

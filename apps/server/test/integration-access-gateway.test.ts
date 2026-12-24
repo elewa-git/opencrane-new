@@ -2,14 +2,14 @@ import { randomUUID } from 'node:crypto';
 import * as observability from '@opencrane/observability';
 import { encodeSession } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
-import type { AppendCommand, StoredEvent } from '@opencrane/event-store';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { freePort } from '@opencrane/event-store/testing';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { gatewayConfigurationWorker } from '@opencrane/tools-catalogue/gateway/worker';
 import { discoverInventory } from '@opencrane/tools-discovery/inventory';
 import { prepareGatewayConfiguration, publishToolPolicy, readToolPolicy, reviewToolPolicy,
   readApproval, decideApproval } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { fixture, fga } from '@opencrane/models/testing';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { groups, members, mcpCatalogue } from '@opencrane/projections';

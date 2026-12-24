@@ -1,10 +1,12 @@
 import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
-import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { seedMemoryHistory } from '../../../support/memory-history-seed.ts';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { readToolPolicy } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { turnToolReaders } from '@opencrane/tools-catalogue/turn-readers';
 
 function selectionMocks() {

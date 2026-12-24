@@ -4,7 +4,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { rememberTool } from '@opencrane/events/memory-recall';
 import { readAgentChange } from '@opencrane/memory-changes/forget';
 import { memoryWrittenEventSchema } from '@opencrane/events/memory';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';

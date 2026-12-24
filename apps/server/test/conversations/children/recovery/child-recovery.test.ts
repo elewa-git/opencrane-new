@@ -8,7 +8,7 @@ import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversat
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
 import { retryChildRequest } from '@opencrane/conversations/children/requests';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { createEventStore } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { failingPublishStore } from '@opencrane/event-store/testing';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';

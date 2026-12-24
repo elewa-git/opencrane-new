@@ -11,7 +11,7 @@ import { computerCredentials, tokenIssuer } from '@opencrane/auth';
 import { countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { BudgetActor } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
 
 import { recordReport } from '../../../../src/chat/reports.ts';

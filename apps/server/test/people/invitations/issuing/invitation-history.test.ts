@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import { encodeSession } from '@opencrane/auth';
 import { memberAuthorisation } from '@opencrane/authz';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { event } from '@opencrane/event-store/testing';
 import { PrincipalKind } from '@opencrane/events-envelope';
 import { MemberRole } from '@opencrane/events-people-membership';

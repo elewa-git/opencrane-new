@@ -9,12 +9,14 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { z } from 'zod';
 import { connectBridge } from '../src/chat/bridge.ts';
 import { afterEach, expect, it, vi } from 'vitest';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { processConversation, assistantSnapshot,
   type WatchOptions } from '../src/chat/bridge-conversation.ts';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
-import { systemClock, type EventStore, type StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { agentSessionData } from '@opencrane/conversations-turns/agent-session';
 

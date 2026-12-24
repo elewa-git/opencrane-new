@@ -1,4 +1,4 @@
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { Page, Response, Route } from 'playwright';
 import { expect } from 'vitest';
 

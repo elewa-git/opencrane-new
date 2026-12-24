@@ -15,7 +15,7 @@ import {
   budgets, initialiseBudgetProjection, rebuildBudgetProjection, BudgetActor, resolveEffect,
 } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { auditDetailSchema, auditResponseSchema } from '@opencrane/protocol-record-history';
 import type { AuditRecord } from '@opencrane/protocol-record-history/types';

@@ -6,7 +6,7 @@ import { OpenFgaClient } from '@openfga/sdk';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { sharedChildConversationSchema } from '@opencrane/events-conversations/children';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { conversations, members } from '@opencrane/projections';

@@ -33,7 +33,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { z } from 'zod';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
-import { createEventStore, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { foldRoutine } from '@opencrane/events/routine-fold';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
@@ -65,7 +66,7 @@ import { allocateRoutineRoot } from '../src/routine-root.ts';
 import { BudgetActor, budgets, rootTotals } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { priceTableId } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
 
 let nats: Awaited<ReturnType<typeof shortDuplicateWindowFixture>>;

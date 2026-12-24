@@ -1,5 +1,5 @@
 import { encodeSession } from '@opencrane/auth';
-import { readEventAt } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
 import { chatContextSchema } from '@opencrane/protocol/chat';

@@ -7,7 +7,7 @@ import type { ChildBudget } from '@opencrane/conversations/children/requests/typ
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { addChildFirstInput, createRequestedChild, requestChild, retryChildRequest }
   from '@opencrane/conversations/children/requests';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import {
   childRequestedDataSchema,
   childStartFailedEventSchema,

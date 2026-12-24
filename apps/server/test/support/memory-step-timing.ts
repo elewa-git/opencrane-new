@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import * as memoryOperations from '@opencrane/memory/operations';
 import * as loadedMemory from '../../../../libs/models/main/src/loaded-memory.ts';
 import * as mcp from '../../../../libs/models/main/src/mcp.ts';

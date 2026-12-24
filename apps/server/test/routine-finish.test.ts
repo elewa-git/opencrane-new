@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { event, lostReplyStore } from '@opencrane/event-store/testing';
 import { foldRoutineHistory } from '@opencrane/authz';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -10,7 +10,7 @@ import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, budgets, rebuildBudgetProjection } from '@opencrane/models';
 import { readBudget } from '@opencrane/budgets-pages';
 import { totals } from '@opencrane/budgets-replay/totals';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { createLogger } from '@opencrane/observability';
 import { ProjectionRunner, rebuildRoutineProjection, routines } from '@opencrane/projections';
 import { database } from '../../../libs/projections/main/test/database.ts';

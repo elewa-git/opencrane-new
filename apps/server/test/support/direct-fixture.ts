@@ -11,8 +11,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import { members, groups, computers, conversations, pgDb, ProjectionRunner,
   connectMemberFeed } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 

@@ -11,7 +11,7 @@ import { modelGrantHandler } from '@opencrane/models';
 import { personalAssistantId } from '@opencrane/people/personal-assistant-id';
 import { ownershipConfirmationHandler } from '@opencrane/people';
 import { currentMembership, currentOwnershipMembership, seedOwnership } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { computers, conversations, members, routines, pgDb, ProjectionRunner,
   readEvents, memoryScopeId } from '@opencrane/projections';
 import { memberDepartureSchema } from '@opencrane/protocol-people-inventory';

@@ -17,8 +17,8 @@ import { originalCallStatusSchema } from '@opencrane/protocol-tools-call-status'
 import { auditTrail, readAudit, conversations, readConversation } from '@opencrane/projections';
 import { readApproval, readToolPolicy, decideApproval,
   ingestUsage } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 import { expect, it, vi } from 'vitest';
 import { grantStream } from '@opencrane/authz';

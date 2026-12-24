@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { SessionData } from '@opencrane/auth';
 import { loadAuthConfig } from '@opencrane/auth';
 import type { Binding } from '@opencrane/authz';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { WebSocket } from 'ws';
 import type { RealtimeOptions } from '../src/realtime.ts';
 import { memberSubscription } from '../src/realtime.ts';

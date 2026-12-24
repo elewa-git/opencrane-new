@@ -7,7 +7,7 @@ import {
   childStartFailedEventSchema,
 } from '@opencrane/events/child-request';
 import { BudgetActor } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import type {
   ChildBudget,

@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 import type { TurnStatus } from '@opencrane/events-conversations-turns/fields';
 import { agentTurnFailedDataSchema } from '@opencrane/events-conversations-turns/lifecycle';
-import { serverEvent, type AppendCommand, type AppendResult } from '@opencrane/event-store';
+import { serverEvent } from '@opencrane/event-store/server-event';
+import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { natsFixture } from '@opencrane/event-store/testing';
 
 import { cleanClosedConversation } from '../../../src/chat/close-cleanup.ts';

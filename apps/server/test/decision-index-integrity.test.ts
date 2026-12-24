@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { approvalFixture } from './support/approvals/approval-fixture.ts';
 
 const terminalFacts = [

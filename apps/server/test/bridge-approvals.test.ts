@@ -8,9 +8,9 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { readApproval, decideApproval } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
-import { createEventStore } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
+import { createEventStore } from '@opencrane/event-store/jetstream';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { bridgeApprovals } from '../src/chat/bridge-approvals.ts';

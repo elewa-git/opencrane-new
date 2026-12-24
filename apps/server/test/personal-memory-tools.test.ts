@@ -11,7 +11,7 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { privateCallers, readToolPolicy }
   from '@opencrane/models';
 import { MemberAccessRefused } from '@opencrane/people';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { memoryScopeId } from '@opencrane/projections';
 import { memoryJourney } from '../../../scripts/private-memory-qualification/memory-journey.ts';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

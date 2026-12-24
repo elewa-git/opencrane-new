@@ -5,7 +5,7 @@ import { createStore, memberAuthorisation, deleteStoreById } from '@opencrane/au
 import * as authorisation from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
-import type { AppendCommand, AppendResult } from '@opencrane/event-store';
+import type { AppendCommand, AppendResult } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { applyProvider, pgDb, providers, routines, ProjectionRunner,

@@ -11,8 +11,8 @@ import { createStore, memberAuthorisation, grantStream } from '@opencrane/authz'
 import { openfga } from '@opencrane/authz/testing';
 import { BudgetActor } from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { proxy } from '../../computer/test/server.ts';
 
 it('aborts the client when the model upstream cuts an SSE response short', async () => {

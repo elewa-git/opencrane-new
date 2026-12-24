@@ -8,7 +8,7 @@ import { createLogger } from '@opencrane/observability';
 import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAccessReceiptSchema } from '@opencrane/protocol-models-access';
 import { modelGrantHandler } from '@opencrane/models';
 import { models } from '@opencrane/models-pricing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { groups, members, modelAccess, pgDb, ProjectionRunner,
   rebuildModelAccessProjection, readGroups } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';

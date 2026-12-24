@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
 import { natsFixture, event } from '@opencrane/event-store/testing';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { readComputerControl } from '@opencrane/auth';
 import { endWriter, grantWriter, renewWriter, returnWriter, WriterSlot,
   writerProxyInstanceId } from '@opencrane/computers';

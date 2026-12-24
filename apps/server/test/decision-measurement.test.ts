@@ -1,5 +1,5 @@
 import { conversations } from '@opencrane/projections';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { countConversationReads } from './support/conversation-reads.ts';
 import { appendFile } from 'node:fs/promises';
 import { expect, it, vi } from 'vitest';

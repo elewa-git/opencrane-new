@@ -6,7 +6,7 @@ import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { expect, it, onTestFinished } from 'vitest';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { managedFixture, credential } from '../../../libs/models/main/test/managed-fixture.ts';
 

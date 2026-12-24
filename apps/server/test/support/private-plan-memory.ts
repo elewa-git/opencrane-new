@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import { turnTokenAudience } from '@opencrane/auth';
 import { grantStream } from '@opencrane/authz';
 import { installMemoryPolicy } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { memoryKeys, memoryScopeId } from '@opencrane/projections';
 import { expect, vi } from 'vitest';
 import { z } from 'zod';

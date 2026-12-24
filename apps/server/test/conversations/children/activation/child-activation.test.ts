@@ -9,7 +9,8 @@ import { addChildFirstInput, createRequestedChild, requestChild, retryChildReque
   from '@opencrane/conversations/children/requests';
 import { recordChildStartFailure } from '@opencrane/conversations/children/failure';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { createEventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { conversations } from '@opencrane/projections';

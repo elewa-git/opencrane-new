@@ -15,7 +15,7 @@ import { memoryPrepareHandler } from '@opencrane/handlers';
 import { providerSecrets } from '@opencrane/secrets';
 import { BudgetActor, providerSecretRef, readToolPolicy,
   losslessJson } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { catalogueDigest, toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { maintenanceOrChildRoute } from '../../../libs/models/main/src/admission/decision-maintenance.ts';
 import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner,

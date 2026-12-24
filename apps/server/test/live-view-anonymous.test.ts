@@ -1,13 +1,13 @@
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';
 import { PassThrough, type Duplex } from 'node:stream';
-import type { AppendCommand } from '@opencrane/event-store';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { parseEventByType } from '@opencrane/events/parse';
 import { WebSocket } from 'ws';
 import { request as httpRequest } from 'node:http';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 
 import { viewFixture } from './support/viewing/view-fixture.ts';

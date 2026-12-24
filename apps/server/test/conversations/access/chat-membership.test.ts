@@ -1,5 +1,6 @@
-import { systemClock } from '@opencrane/event-store';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { systemClock } from '@opencrane/event-store/clock';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import { expect, it } from 'vitest';
 import { chatMembership, ParticipationRefused } from '@opencrane/conversations/participation';

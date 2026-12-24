@@ -1,6 +1,7 @@
 import { readToolPolicy } from '@opencrane/models';
-import { envelope } from '@opencrane/event-store';
-import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import type { EventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 
 export async function seedMemoryHistory(store: EventStore,
   seed: (events: StoredEvent['event'][]) => Promise<unknown>, count: number) {

@@ -3,7 +3,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { grantStream } from '@opencrane/authz';
 import { memoryHistory } from '@opencrane/memory/access-history';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import type { fixture } from '@opencrane/models/testing';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, vi } from 'vitest';

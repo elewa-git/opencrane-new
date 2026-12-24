@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { freePort } from '@opencrane/event-store/testing';
 import { helloEchoSchema, helloMessageSchema } from '@opencrane/protocol-connection-checks';
 import { liveViewAdmissionSchema } from '@opencrane/protocol-computers-viewing';

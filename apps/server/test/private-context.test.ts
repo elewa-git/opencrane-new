@@ -1,6 +1,6 @@
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import type { StoredEvent } from '@opencrane/event-store';
-import { envelope } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
+import { envelope } from '@opencrane/event-store/model-event';
 import { expect, it } from 'vitest';
 import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '@opencrane/conversations/private-context';
 

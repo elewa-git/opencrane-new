@@ -3,7 +3,7 @@ import { personalToolChoiceSchema, personalToolPermissionsSchema } from '@opencr
 import { randomUUID } from 'node:crypto';
 import { changeConnectionSelection } from '@opencrane/models';
 import { savePersonalKey } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { createLogger } from '@opencrane/observability';
 import { connectMcpCatalogue, connectionProfiles, personalToolPermissions, ProjectionRunner } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';

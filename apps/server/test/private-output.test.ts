@@ -9,8 +9,8 @@ import { testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { fixture } from '@opencrane/models/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { grantStream } from '@opencrane/authz';
 import { connectMemberFeed, conversations, computers, memoryKeys, memoryScopeId, readConversation }
   from '@opencrane/projections';

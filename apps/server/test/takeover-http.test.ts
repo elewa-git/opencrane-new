@@ -8,7 +8,8 @@ import { nextBinaryMessage, recordLeaseNotices } from './support/viewing/viewer-
 import * as crypto from 'node:crypto';
 import * as access from '@opencrane/conversations/access';
 import { computerSummary, encodeSession } from '@opencrane/auth';
-import { createEventStore, type AppendCommand } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { AppendCommand } from '@opencrane/event-store/contract';
 import { auditTrail, readAudit } from '@opencrane/projections';
 import { viewAccess } from '@opencrane/computers-viewing/access';
 import { parseEventByType } from '@opencrane/events/parse';

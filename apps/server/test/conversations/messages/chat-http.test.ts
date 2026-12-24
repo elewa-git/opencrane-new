@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { WebSocket } from 'ws';
 import { once } from 'node:events';
 import { chatMessageSchema, chatFeedSchema } from '@opencrane/protocol/chat';
@@ -16,8 +16,8 @@ import { natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { members, computers, conversations, pgDb, ProjectionRunner, connectMemberFeed } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { buildServer } from '../../../src/server.ts';
 
 import { appendWelcomeExample, completeChatWelcome } from '../../support/onboarding/completed-welcome.ts';

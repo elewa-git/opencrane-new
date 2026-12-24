@@ -21,7 +21,8 @@ import { sessionCookie } from '@opencrane/auth/testing/fixtures';
 import { rebuildMembers } from '@opencrane/authz';
 import { until } from '@opencrane/authz/testing';
 import { modelGrantHandler } from '@opencrane/models';
-import { envelope, history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import {
   computers, conversations, groups, connectMemberFeed, pgDb, ProjectionRunner, readEvents, readGroups,
 } from '@opencrane/projections';

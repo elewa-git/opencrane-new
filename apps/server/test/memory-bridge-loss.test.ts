@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { WebSocketServer, type RawData } from 'ws';
 import { assert, afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createEventStore, type EventStore } from '@opencrane/event-store';
+import { createEventStore, type EventStore } from '@opencrane/event-store/jetstream';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { databases, until } from '@opencrane/authz/testing';

@@ -1,5 +1,5 @@
 import { encodeSession } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { MemberAccessRefused } from '@opencrane/people';
 import { AuthorityApplying } from '@opencrane/people';

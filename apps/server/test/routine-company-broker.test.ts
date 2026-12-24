@@ -12,8 +12,8 @@ import { confirmCredentialRelease } from '../../../libs/models/main/src/credenti
 import { connectionOperationId } from '../../../libs/models/main/src/bearer-connections.ts';
 import { oauthConfigurationDigest } from '@opencrane/models';
 import { toolPolicyFromRows } from '../../../libs/models/main/src/tool-policy.ts';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { oauthSelectionFixture } from '../../../libs/models/main/test/support/oauth-selection.ts';
 import { event } from '@opencrane/event-store/testing';
 import { routineCompanyAskFacts } from '../../../libs/models/main/src/routine-company-release.ts';

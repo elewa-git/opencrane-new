@@ -5,7 +5,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Duplex, PassThrough } from 'node:stream';
 import { encodeSession } from '@opencrane/auth';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { until } from '@opencrane/authz/testing';
 import { expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';

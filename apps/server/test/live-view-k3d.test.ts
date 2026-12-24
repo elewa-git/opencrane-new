@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
 import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { desktopPod } from './support/desktop-pod.ts';
 import { viewFixture } from './support/viewing/view-fixture.ts';
 import { desktopConnection } from '@opencrane/computers-viewing/desktop';

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sha256HexOfJson } from '@opencrane/events/digest';
 import { oauthConfigurationFromFile } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { connectionCustody } from '@opencrane/secrets';
 import { emptyToolPolicy } from '@opencrane/projections';
 import {

@@ -5,10 +5,10 @@ import { grantStream } from '@opencrane/authz';
 import { BudgetActor, budgets, rootTotals, type ChildStartRequest }
   from '@opencrane/models';
 import { startTestDecision } from '@opencrane/models/testing/decision';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { conversations } from '@opencrane/projections';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { activateRequestedChild } from '@opencrane/conversations/children/activation';
 import { allocateChildRoot } from '@opencrane/conversations/children/root';
 import { addChildFirstInput, createRequestedChild, requestChild }

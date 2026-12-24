@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import type { Query } from '@opencrane/projections';
 import { seedApprovalHistory } from '../../../infra/dev-stack/approval-history.ts';

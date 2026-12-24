@@ -3,7 +3,7 @@ import { createStore, memberAuthorisation, authorityFence } from '@opencrane/aut
 import { databases, openfga } from '@opencrane/authz/testing';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { activeMember, AuthorityApplying, MemberAccessRefused, readActiveMember } from '@opencrane/people';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { pgDb, readEvents } from '@opencrane/projections';
 import { roleCommand } from '@opencrane/people/roles';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

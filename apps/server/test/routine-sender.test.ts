@@ -39,7 +39,8 @@ import { routineActivationSchema } from '@opencrane/events/routines';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { BudgetActor, rootTotals } from '@opencrane/models';
 import { priceTableId } from '@opencrane/models-pricing';
-import { envelope, history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 
 import { openfga } from '../../../libs/authz/main/test/services.ts';
 import { joinedMember, routine } from '../../../libs/authz/main/test/routine-fixture.ts';

@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
-import { createEventStore, type StoredEvent } from '@opencrane/event-store';
+import { createEventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { encodeSession } from '@opencrane/auth';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
@@ -8,8 +9,8 @@ import { databases, openfga } from '@opencrane/authz/testing';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { saveBearerConnection } from '@opencrane/models';
 import { readOwnSelectionChange } from '@opencrane/tools';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { changeConnectionSelection, readConnectionSelection }
   from '../../../libs/models/main/src/connection-selection.ts';
 import { changePersonalConnection } from '../../../libs/models/main/src/bearer-connections.ts';

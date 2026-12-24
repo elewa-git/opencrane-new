@@ -1,7 +1,8 @@
 import { personalMemoryKeysFixture } from './support/personal-memory-keys.ts';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import { readEventAt, type AppendCommand, type StoredEvent } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import type { AppendCommand, StoredEvent } from '@opencrane/event-store/contract';
 import { event as fixtureEvent, countReads, expectNoWholeReads, natsFixture } from '@opencrane/event-store/testing';
 import { requiredExecutionMode } from '@opencrane/conversations/admission';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

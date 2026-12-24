@@ -13,9 +13,9 @@ import { WebSocket } from 'ws';
 import { encodeSession } from '@opencrane/auth';
 import { until } from '@opencrane/authz/testing';
 import { conversations } from '@opencrane/projections';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { parseEventByType } from '@opencrane/events/parse';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import * as access from '@opencrane/computers-viewing/access';
 
 it('admits chat participants without a desktop grant and closes on removal', async () => {

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
 import { readConnectionSelection, changeConnectionSelection } from '@opencrane/models';
 import { savePersonalKey } from '@opencrane/tools';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { personalKeyFixture } from './support/personal-key.ts';
 
 async function verifiedKeyIsAvailable() {

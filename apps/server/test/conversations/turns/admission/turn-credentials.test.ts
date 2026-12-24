@@ -2,7 +2,7 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import { fixture } from '../../../../../computer/test/bridge-gate-fixture.ts';
 
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

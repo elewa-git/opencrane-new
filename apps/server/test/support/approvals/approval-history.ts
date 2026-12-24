@@ -1,7 +1,8 @@
 /** @file Seed the saved chat and its projection for long approval and decision checks. */
 
 import { expect } from 'vitest';
-import { envelope, history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { messagePostedDataSchema } from '@opencrane/events-conversations-turns/messages';
 import type { MessagePostedData } from '@opencrane/events-conversations-turns/messages.types';
 import { MessageContentType } from '@opencrane/events-conversations-turns/fields';

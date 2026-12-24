@@ -8,7 +8,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { agentCommandRanDataSchema } from '@opencrane/events/command-activity';
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
-import { readEventAt, wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store';
+import { readEventAt } from '@opencrane/event-store/read-event-at';
+import { wireSubject, type StoredEvent, type AppendCommand } from '@opencrane/event-store/contract';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { countReads, event as fixtureEvent, expectNoWholeReads,
   natsFixture } from '@opencrane/event-store/testing';

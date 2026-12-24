@@ -8,7 +8,7 @@ import { addChildFirstInput, createRequestedChild, requestChild }
   from '@opencrane/conversations/children/requests';
 import { chatHistory, ChatConflict } from '@opencrane/conversations/commands';
 import { ParticipationApplying } from '@opencrane/conversations/participation';
-import type { StoredEvent } from '@opencrane/event-store';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { childRequestedDataSchema } from '@opencrane/events/child-request';
 import { conversationCreatedDataSchema } from '@opencrane/events/data';

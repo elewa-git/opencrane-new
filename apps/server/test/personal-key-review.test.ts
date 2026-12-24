@@ -2,7 +2,7 @@ import { reviewedToolChoices } from '@opencrane/projections';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { readToolPolicy, toolPolicyFromRows } from '@opencrane/models';
-import { history } from '@opencrane/event-store';
+import { history } from '@opencrane/event-store/event-history';
 import { gatewayServices } from '../../../infra/dev-stack/private-gateway.ts';
 import { personalKeyFixture } from './support/personal-key.ts';
 

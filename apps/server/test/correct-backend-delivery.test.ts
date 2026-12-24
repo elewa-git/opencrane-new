@@ -5,8 +5,8 @@ import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-conte
 import { prepareLoadedMemory, readToolPolicy }
   from '@opencrane/models';
 import { authorityFence } from '@opencrane/authz';
-import { envelope } from '@opencrane/event-store';
-import { history } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
+import { history } from '@opencrane/event-store/event-history';
 import { expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { Client } from 'pg';

@@ -17,12 +17,16 @@ import { encodeSession } from '@opencrane/auth';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga, until } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { wireSubject, type AppendCommand, type AppendResult } from '@opencrane/event-store';
+import {
+  wireSubject,
+  type AppendCommand,
+  type AppendResult,
+} from '@opencrane/event-store/contract';
 import {
   auditTrail, members, computers, conversations, files, pgDb, ProjectionRunner, connectMemberFeed,
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { envelope } from '@opencrane/event-store';
+import { envelope } from '@opencrane/event-store/model-event';
 import {
   chatMessageSchema,
   chatParticipantsSchema,

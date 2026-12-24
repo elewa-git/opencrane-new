@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { objectId, TupleClient } from '@opencrane/authz/client';
 import { WebSocket } from 'ws';
 import type { AuthConfig } from '@opencrane/auth';
-import type { EventStore } from '@opencrane/event-store';
+import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { ChatOptions } from '../../src/chat/options.ts';
 import { sessionCookie, testAuthConfig } from '@opencrane/auth/testing/fixtures';
 import { createStore, memberAuthorisation } from '@opencrane/authz';

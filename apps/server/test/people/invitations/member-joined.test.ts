@@ -4,7 +4,8 @@ import { Pool } from 'pg';
 import { expect, it, vi } from 'vitest';
 
 import { encodeSession } from '@opencrane/auth';
-import { connectEventStore, type StoredEvent } from '@opencrane/event-store';
+import { connectEventStore } from '@opencrane/event-store/jetstream';
+import type { StoredEvent } from '@opencrane/event-store/contract';
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { PrincipalKind } from '@opencrane/events-envelope';
