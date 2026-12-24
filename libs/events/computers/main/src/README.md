@@ -16,8 +16,8 @@ Check saved lifecycle changes, tool profiles and the records of desktop access.
 
 ## How it connects
 
-The [registry](../../main/src/registry.ts) and [Computer events](../../main/src/bridge-events.ts)
-use these checks. Identifiers and digests come from [Fields](../../fields/README.md).
+The [registry](../../../main/src/registry.ts) and [Computer events](../../../main/src/bridge-events.ts)
+use these checks. Identifiers and digests come from [Fields](../../../fields/README.md).
 
 ## How to run or test it
 

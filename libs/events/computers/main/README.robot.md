@@ -27,8 +27,8 @@ A session has an expiry with a time zone. A refusal
 identifies the attempt and can omit the conversation.
 
 Import `@opencrane/events-computers/takeover` to read earlier start and end
-records. [Computer events](../main/src/bridge-events.ts) accept those records
-alongside the current [lease and proof formats](../main/src/takeover.ts).
+records. [Computer events](../../main/src/bridge-events.ts) accept those records
+alongside the current [lease and proof formats](../../main/src/takeover.ts).
 Successful parsing does not grant a right to control a Computer.
 
 ## Profiles
@@ -36,5 +36,5 @@ Successful parsing does not grant a right to control a Computer.
 Import `@opencrane/events-computers/toolset`. A profile identifies the
 Computer image with a SHA-256 digest, gives the Codex version and records
 the inventory digest. The list contains at least one built-in tool.
-Each tool can occur only once. [Profile tests](../main/test/toolset.test.ts)
+Each tool can occur only once. [Profile tests](../../main/test/toolset.test.ts)
 check the registered format against malformed records.

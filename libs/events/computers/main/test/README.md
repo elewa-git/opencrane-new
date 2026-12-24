@@ -22,5 +22,5 @@ need no database or running Computer.
 From the repository root, run the checks with Vitest.
 
 ```sh
-nice -n 10 npx vitest run libs/events/computers/test
+nice -n 10 npx vitest run --maxWorkers=1 libs/events/computers/main/test
 ```
