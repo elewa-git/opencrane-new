@@ -4,7 +4,7 @@ import { readConversationProse } from '@opencrane/events';
 import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-import { childRetryInputSchema } from '@opencrane/protocol';
+import { childRetryInputSchema, childReviewInputSchema } from '@opencrane/protocol';
 import { groupMembership } from '@opencrane/people';
 import { authorityFence } from '@opencrane/authz';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
@@ -28,11 +28,15 @@ export class ChildRequestChanged extends ChatConflict {}
 export class ChildRequestRace extends ChildRequestChanged {}
 export class ChildRequestFailed extends ChatConflict {}
 
+const reviewFields = childReviewInputSchema.shape;
 const inputSchema = z.strictObject({
-  conversationId: chatIdSchema, sourceMessageId: chatIdSchema, requestId: chatIdSchema,
-  assistantId: chatIdSchema, payingGroupId: chatIdSchema,
-  participantIds: z.array(chatIdSchema).min(1).max(97),
-  allowanceBoundCents: childRequestedDataSchema.shape.allowanceBoundCents.default(1000),
+  conversationId: chatIdSchema,
+  sourceMessageId: reviewFields.sourceMessageId,
+  requestId: reviewFields.requestId,
+  assistantId: reviewFields.assistantId,
+  payingGroupId: chatIdSchema,
+  participantIds: reviewFields.participantIds,
+  allowanceBoundCents: reviewFields.allowanceBoundCents,
 });
 type Input = z.infer<typeof inputSchema>;
 const assistantPayer = sessionAssistantSchema.pick({ kind: true, payingGroupId: true });

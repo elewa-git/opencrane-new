@@ -24,6 +24,7 @@ function signature(secret: string, encoded: string) {
   hmac.update(`child-review:${encoded}`);
   return hmac.digest();
 }
+/** Authenticate the original bytes before reading the signed choices and expiry. */
 function verify(secret: string, review: string) {
   try {
     const [encoded, supplied, extra] = review.split('.');
@@ -33,8 +34,8 @@ function verify(secret: string, review: string) {
     if (bytes.length !== expected.length || !timingSafeEqual(bytes, expected)) {
       throw new ChildRequestRefused();
     }
-    const value: unknown = JSON.parse(Buffer.from(encoded, 'base64url').toString());
-    return bindingSchema.parse(value);
+    const signedText = Buffer.from(encoded, 'base64url').toString();
+    return bindingSchema.parse(JSON.parse(signedText));
   } catch {
     throw new ChildRequestRefused();
   }

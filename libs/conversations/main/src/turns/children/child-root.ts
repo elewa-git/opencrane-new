@@ -94,21 +94,18 @@ export async function allocateChildRoot(options: Options, actor: ChildBudget, me
     throw new ChildRequestChanged('Child allocation unavailable');
   }
   const selected = { ...selection };
-  let prepared: Awaited<ReturnType<typeof loadRootPreparation>> | undefined;
-  let preparationError: unknown;
+  let prepared: Awaited<ReturnType<typeof loadRootPreparation>> | ChildRequestChanged;
   try {
     prepared = await loadRootPreparation(options, value, selected);
-  } catch (error) {
-    preparationError = error;
+  } catch (cause) {
+    prepared = new ChildRequestChanged('Child preparation unavailable', { cause });
   }
   // Check current access before reporting failed preparation as well as after successful reads.
   const checked = await checkedChildActivation(options, memberId, value, attempt);
   if (!checked.activated) {
     throw new ChildRequestChanged('Child activation unavailable');
   }
-  if (!prepared) {
-    throw new ChildRequestChanged('Child preparation unavailable', { cause: preparationError });
-  }
+  if (prepared instanceof ChildRequestChanged) throw prepared;
   const { intent, fresh, rows, confirmAccess } = checked;
   const saved = intent.data;
   requireRootComputer(prepared, saved, selected);
