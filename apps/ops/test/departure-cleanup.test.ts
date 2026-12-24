@@ -372,7 +372,7 @@ it('rebuilds without effects and previews the added subscription without running
   replayAndUpgrade);
 
 async function computerEvent(assistantId: string, type: string) {
-  const data: Record<string, unknown> = { assistantId, computerId: `desk-${assistantId}` };
+  const data: { assistantId: string; computerId: string; tokenId?: string } = { assistantId, computerId: `desk-${assistantId}` };
   if (type === 'computer.resumed') data['tokenId'] = 'token:fixture';
   return (await appendEvent(nats.store, {
     id: `departure-${++counter}`, silo: 'test',

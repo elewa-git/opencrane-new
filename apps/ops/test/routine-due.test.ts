@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { parseEventByType } from '@opencrane/events/parse';
 import { foldRoutine, routineControlSchema, type RoutineState } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
@@ -204,7 +205,7 @@ it('accepts exactly sixty seconds of lateness and never extends startBy', allows
 async function refusesHistory(kind: string) {
   const original = creation();
   const definition = original.data;
-  let data: unknown = { ...definition, status: 'paused' };
+  let data: EventPayload = { ...definition, status: 'paused' };
   let event = { ...original, id: kind, commandId: kind, type: 'routine.updated', data };
   if (kind === 'legacy') {
     data = { routineId: 'orders', schedule: '* * * * *', updatedBy: 'alice' };
@@ -238,7 +239,7 @@ async function racesControl(type: string) {
   const append = nats.store.append.bind(nats.store);
   async function changeBeforeAppend(change: AppendCommand) {
     const example = routineControlSchema.parse(getEventDefinition('routine.paused')!.example);
-    let data: object = { ...example, controlRevision: 2 };
+    let data: EventPayload = { ...example, controlRevision: 2 };
     if (type === 'routine.reassigned') {
       const saved = creation().data;
       data = { ...data, source: 'admin', definition: { ...saved.definition, ownerId: 'bob' } };

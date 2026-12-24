@@ -1,5 +1,6 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 import { memoryReferences } from '@opencrane/memory/references';
 import { HandlerRuntime, type Handler } from '@opencrane/handlers';
@@ -52,7 +53,7 @@ function memoryRecord(memoryId: string, revision = 1,
     memoryId, revision, kind: 'fact', pinned: false, expiresAt: null,
     sources: [{ memberId: 'alice', commandId: 'statement' }], dependsOn, ...encrypted };
   let type = 'memory.written';
-  let payload: unknown = data;
+  let payload: EventPayload = data;
   if (revision > 1) {
     type = 'memory.corrected';
     payload = { ...data, expectedRevision: revision - 1,

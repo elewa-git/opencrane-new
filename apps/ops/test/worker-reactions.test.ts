@@ -1,4 +1,5 @@
 import { withConnectionStage } from '@opencrane/secrets';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { event as fixtureEvent } from '@opencrane/event-store/testing';
 import { createHash } from 'node:crypto';
 import { expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ import { history } from '@opencrane/event-store';
 import { until } from '@opencrane/authz/testing';
 import { reactionWorker } from './support/reaction-worker.ts';
 
-function memoryEvent(subject: string, type: string, data: unknown, id: string, time: Date) {
+function memoryEvent(subject: string, type: string, data: EventPayload, id: string, time: Date) {
   const base = fixtureEvent(id, subject, type);
   return { ...base, silo: 'test', source: 'opencrane-server', time: time.toISOString(),
     data, commandId: id, principal: { kind: 'human' as const, id: 'alice' } };
