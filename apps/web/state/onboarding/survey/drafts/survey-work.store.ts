@@ -61,7 +61,8 @@ export class SurveyWorkStore
   }
 
   /** Leave the description blank when there is no valid second answer. */
-  restore(progress: Progress): void {
+  restore(progress: Progress): void
+  {
     const secondStep = savedWork.safeParse(progress.survey.steps[1]?.answers);
     if (!secondStep.success) {
       this.descriptionValue.set('');
@@ -80,13 +81,15 @@ export class SurveyWorkStore
     this.hasMoreGroupsValue.set(false);
     this.confirmationValue.set(false);
     const result = await readCurrentGroups(request);
-    if (request.signal.aborted) return;
+    if (request.signal.aborted)
+      return;
     // A refused protected read clears answers even after the person leaves this step.
     if (result.kind === 'refused') {
       refused(result.status);
       return;
     }
-    if (read !== this.groupRead) return;
+    if (read !== this.groupRead)
+      return;
     if (result.kind === 'failed') {
       this.groupsStateValue.set('failed');
       return;
@@ -97,17 +100,21 @@ export class SurveyWorkStore
   }
 
   /** Discard any earlier confirmation when the work description changes. */
-  changeDescription(value: string): void {
+  changeDescription(value: string): void
+  {
     this.descriptionValue.set(value);
     this.errorValue.set('');
     this.confirmationValue.set(false);
   }
 
   /** Compare group membership once both current and saved groups are known. */
-  private compareGroups(): boolean {
-    if (this.groupsState() !== 'ready') return false;
+  private compareGroups(): boolean
+  {
+    if (this.groupsState() !== 'ready')
+      return false;
     const saved = savedWork.safeParse(this.progress()?.survey.steps[1]?.answers);
-    if (!saved.success) return false;
+    if (!saved.success)
+      return false;
     const rows = this.groups();
     const currentIds = rows.map(groupIdFromRow);
     return !sameGroupIds(saved.data.groupIds, currentIds);
@@ -116,7 +123,8 @@ export class SurveyWorkStore
   /** Confirm changes that replace saved groups or clear later answers. */
   checkedAnswers(): WorkCheck
   {
-    if (this.groupsState() !== 'ready') return { state: WorkDecision.Wait };
+    if (this.groupsState() !== 'ready')
+      return { state: WorkDecision.Wait };
     const description = checkedWorkDescription(this.description());
     if (description === null) {
       this.errorValue.set('Enter 1–4,096 UTF-8 bytes of text. Emoji and some letters count '

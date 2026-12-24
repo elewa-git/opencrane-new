@@ -3,16 +3,19 @@ import { signal } from '@angular/core';
 import { savedName, type NameAnswers, type Progress } from '@opencrane/protocol';
 
 /** Reject ASCII control characters in either single-line answer. */
-function hasForbiddenControl(value: string): boolean {
+function hasForbiddenControl(value: string): boolean
+{
   for (const character of value) {
     const code = character.charCodeAt(0);
-    if (code < 32 || code === 127) return true;
+    if (code < 32 || code === 127)
+      return true;
   }
   return false;
 }
 
 /** Track the first survey answer and check it before submission. */
-export class SurveyNameStore {
+export class SurveyNameStore
+{
   private readonly nameValue = signal('');
   private readonly pronounsValue = signal('');
   private readonly nameErrorValue = signal('');
@@ -40,12 +43,15 @@ export class SurveyNameStore {
   }
 
   /** Keep typed edits when the account name arrives late. */
-  prefill(value: string): void {
-    if (!this.edited) this.nameValue.set(value.trim());
+  prefill(value: string): void
+  {
+    if (!this.edited)
+      this.nameValue.set(value.trim());
   }
 
   /** Forget the name, pronouns and edits when access changes. */
-  clear(): void {
+  clear(): void
+  {
     this.nameValue.set('');
     this.pronounsValue.set('');
     this.nameErrorValue.set('');
@@ -54,34 +60,41 @@ export class SurveyNameStore {
   }
 
   /** Clear validation messages while retaining the draft. */
-  resetErrors(): void {
+  resetErrors(): void
+  {
     this.nameErrorValue.set('');
     this.pronounsErrorValue.set('');
   }
 
   /** Remember a manual edit so a delayed account lookup cannot overwrite it. */
-  changeName(value: string): void {
+  changeName(value: string): void
+  {
     this.edited = true;
     this.nameValue.set(value);
     this.nameErrorValue.set('');
   }
 
   /** Keep the edited pronouns and clear their previous error. */
-  changePronouns(value: string): void {
+  changePronouns(value: string): void
+  {
     this.pronounsValue.set(value);
     this.pronounsErrorValue.set('');
   }
 
   /** Remove the optional answer and its validation message. */
-  skipPronouns(): void {
+  skipPronouns(): void
+  {
     this.pronounsValue.set('');
     this.pronounsErrorValue.set('');
   }
 
   /** Validate both fields and represent omitted pronouns as a missing value. */
-  checkedAnswers(): NameAnswers | null {
-    const preferredName = this.name().trim();
-    const pronouns = this.pronouns().trim();
+  checkedAnswers(): NameAnswers | null
+  {
+    const typedName = this.name();
+    const typedPronouns = this.pronouns();
+    const preferredName = typedName.trim();
+    const pronouns = typedPronouns.trim();
     this.resetErrors();
     if (!preferredName || preferredName.length > 200 || hasForbiddenControl(preferredName)) {
       this.nameErrorValue.set('Enter a name of up to 200 characters without control characters.');
@@ -89,7 +102,8 @@ export class SurveyNameStore {
     if (pronouns.length > 100 || hasForbiddenControl(pronouns)) {
       this.pronounsErrorValue.set('Use up to 100 characters without control characters.');
     }
-    if (this.nameError() || this.pronounsError()) return null;
+    if (this.nameError() || this.pronounsError())
+      return null;
     return { step: 1, preferredName, pronouns: pronouns || null };
   }
 }

@@ -4,22 +4,27 @@ import { savedStyle, savedTasks, type Progress, type StyleAnswers, type TaskAnsw
 import { checkedWorkDescription } from '../survey-work';
 
 /** Compare all writing preferences before deciding whether to save again. */
-export function sameStyleAnswers(saved: StyleAnswers, current: StyleAnswers): boolean {
+export function sameStyleAnswers(saved: StyleAnswers, current: StyleAnswers): boolean
+{
   return saved.tone === current.tone && saved.length === current.length &&
     saved.citations === current.citations;
 }
 
 /** Compare the custom task and selected tasks regardless of selection order. */
-export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boolean {
-  if (saved.ownTask !== current.ownTask || saved.tasks.length !== current.tasks.length) return false;
+export function sameTaskAnswers(saved: TaskAnswers, current: TaskAnswers): boolean
+{
+  if (saved.ownTask !== current.ownTask || saved.tasks.length !== current.tasks.length)
+    return false;
   for (const task of current.tasks) {
-    if (!saved.tasks.includes(task)) return false;
+    if (!saved.tasks.includes(task))
+      return false;
   }
   return true;
 }
 
 /** Keep style and task drafts separate from the last confirmed answers. */
-export class SurveyChoicesStore {
+export class SurveyChoicesStore
+{
   private readonly laterAnswersConfirmationValue = signal(false);
   private readonly toneValue = signal<StyleAnswers['tone']>('direct');
   private readonly lengthValue = signal<StyleAnswers['length']>('brief');
@@ -60,51 +65,60 @@ export class SurveyChoicesStore {
   }
 
   /** Remove private choices and any pending confirmation after access changes. */
-  clear(): void {
+  clear(): void
+  {
     this.restore([]);
     this.resetStep();
   }
 
   /** Discard the previous confirmation and task error when changing steps. */
-  resetStep(): void {
+  resetStep(): void
+  {
     this.laterAnswersConfirmationValue.set(false);
     this.ownTaskErrorValue.set('');
   }
 
   /** Require fresh confirmation if a different tone would clear saved tasks. */
-  chooseTone(tone: StyleAnswers['tone']): void {
+  chooseTone(tone: StyleAnswers['tone']): void
+  {
     this.toneValue.set(tone);
     this.laterAnswersConfirmationValue.set(false);
   }
 
   /** Require fresh confirmation if the reply length changes again. */
-  chooseLength(length: StyleAnswers['length']): void {
+  chooseLength(length: StyleAnswers['length']): void
+  {
     this.lengthValue.set(length);
     this.laterAnswersConfirmationValue.set(false);
   }
 
   /** Wait for confirmation before changing a style that has a saved task answer. */
-  askToReplaceLaterAnswers(): void {
+  askToReplaceLaterAnswers(): void
+  {
     this.laterAnswersConfirmationValue.set(true);
   }
 
   /** Show the saved task choices so the person can revise them. */
-  editTasks(): void {
+  editTasks(): void
+  {
     this.editingCompletedTasksValue.set(true);
   }
 
   /** Return to the completed survey when the task answer is unchanged. */
-  finishEditingTasks(): void {
+  finishEditingTasks(): void
+  {
     this.editingCompletedTasksValue.set(false);
   }
 
   /** Change the draft citation preference without submitting the style step. */
-  toggleCitations(): void {
+  toggleCitations(): void
+  {
     this.citationsValue.set(!this.citations());
   }
 
   /** Allow deselection even when all sixteen task slots are in use. */
-  toggleTask(task: TaskAnswers['tasks'][number]): void {
+  toggleTask(task: TaskAnswers['tasks'][number]): void
+  {
     const selected = this.tasks();
     if (selected.includes(task)) {
       const remaining = new Set(selected);
@@ -112,24 +126,29 @@ export class SurveyChoicesStore {
       this.tasksValue.set(Array.from(remaining));
       return;
     }
-    if (selected.length >= 16) return;
+    if (selected.length >= 16)
+      return;
     this.tasksValue.set([...selected, task]);
   }
 
   /** Keep the edited task and retire its earlier validation message. */
-  changeOwnTask(value: string): void {
+  changeOwnTask(value: string): void
+  {
     this.ownTaskValue.set(value);
     this.ownTaskErrorValue.set('');
   }
 
   /** Collect the current writing preferences for the third survey answer. */
-  styleAnswers(): StyleAnswers {
+  styleAnswers(): StyleAnswers
+  {
     return { step: 3, tone: this.tone(), length: this.length(), citations: this.citations() };
   }
 
   /** Apply the work text limits to an optional custom task before saving. */
-  checkedTaskAnswers(): TaskAnswers | null {
-    const rawTask = this.ownTask().trim();
+  checkedTaskAnswers(): TaskAnswers | null
+  {
+    const draft = this.ownTask();
+    const rawTask = draft.trim();
     const ownTask = rawTask ? checkedWorkDescription(rawTask) : null;
     if (rawTask && ownTask === null) {
       this.ownTaskErrorValue.set('Use up to 4,096 UTF-8 bytes. Tabs and new lines are allowed.');

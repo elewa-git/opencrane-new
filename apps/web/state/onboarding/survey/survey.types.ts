@@ -10,7 +10,7 @@ export type GroupRow = {
   /** Send this id with the work answer. */
   groupId: string;
   /** Show this group name on the form. */
-  name: string
+  name: string;
 };
 
 /** Distinguish a checked group list from a refusal or a temporary failure. */
@@ -21,17 +21,17 @@ export type GroupsResult =
     /** List the groups on this page. */
     rows: GroupRow[];
     /** Indicate that another page exists. */
-    hasMore: boolean
+    hasMore: boolean;
   }
   | {
     /** Clear private drafts when access ends. */
     kind: 'refused';
     /** Distinguish an expired session from refused access. */
-    status: 401 | 403
+    status: 401 | 403;
   }
   | {
     /** Allow a retry without changing the work draft. */
-    kind: 'failed'
+    kind: 'failed';
   };
 
 /** Guide the next step after checking a work answer against the saved groups. */
