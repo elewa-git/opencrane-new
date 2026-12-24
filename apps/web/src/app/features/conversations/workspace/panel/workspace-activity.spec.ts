@@ -4,6 +4,7 @@ import { chatRowSchema } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { ChatSessionStore } from '../../../../../../state/conversations/session/chat-session.store';
+import { useWorkspaceClock } from '../../../../../../test/support/conversations/workspace/workspace-clock';
 import type { WorkspacePost } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../../test/support/conversations/workspace-message';
@@ -481,7 +482,7 @@ async function checksMaintenanceNotice(sessionKind: typeof wire.personal | typeo
   const message = { id: 'message', position: 1, type: wire.posted,
     time: '2026-10-04T10:00:00Z', data: { text: 'Hello', authorId: 'me' } };
   const assistantKind = sessionKind === wire.team ? wire.team : undefined;
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  useWorkspaceClock();
   const capture = await createCaptureWorkspace(
     [message], [], assistantKind, wire.starting, undefined, false);
   try {

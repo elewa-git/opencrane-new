@@ -1,5 +1,6 @@
 import { assert } from 'vitest';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
+import { useWorkspaceClock } from '../../../../../../test/support/conversations/workspace/workspace-clock';
 import type { WorkspaceReadReply } from '../../../../../../test/support/conversations/workspace/workspace-capture.types';
 import { emptyApprovalPage } from '../../../../../../test/support/conversations/workspace/workspace-fixture';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
@@ -384,7 +385,7 @@ async function keepsSavedLinkUntilFirstSuccessfulList(): Promise<void>
     return saved ? Promise.resolve(saved) : fetchFixture(input);
   }
 
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+  useWorkspaceClock();
   const fetchMock = vi.spyOn(globalThis, 'fetch');
   fetchMock.mockImplementation(read);
   const loads = vi.spyOn(ChatSessionStore.prototype, 'load');

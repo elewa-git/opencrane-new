@@ -13,6 +13,8 @@ test decide when a message, approval or connection update arrives.
   pending approvals.
 - [Request capture](workspace-capture.ts) records requests and delivers simulated
   socket events using the [test reply types](workspace-capture.types.ts).
+- [Workspace clock](workspace-clock.ts) advances countdowns and the animation frames
+  that jsdom schedules on the same timer.
 - [Command checks](workspace-command.validator.ts) read the fields expected by each route.
 
 ## How it connects
