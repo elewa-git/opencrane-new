@@ -3271,7 +3271,7 @@ positions from that read, then checks current permissions. Role changes also
 watch the target member; team turns watch their assistant and actual groups.
 Neither operation reads or watches former successors’ member streams.
 
-`test/ownership-access.test.ts` changes a former successor’s ordinary role during
+`test/people/ownership/ownership-access.test.ts` changes a former successor’s ordinary role during
 each operation’s write check. It also makes ownership-history reads take longer
 than two seconds and checks that each operation still saves its event.
 `libs/models/main/test/ownership-confirmation.test.ts` records removal after the final

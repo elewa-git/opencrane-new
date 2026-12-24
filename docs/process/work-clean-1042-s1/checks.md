@@ -90,7 +90,7 @@ See the [journey receipt and screenshots](journey.md). Slot 1 is released.
 - `apps/server/test/memory-stop.test.ts`
 - `apps/server/test/memory.test.ts`
 - `apps/server/test/model-access.test.ts`
-- `apps/server/test/ownership.test.ts`
+- `apps/server/test/people/ownership/ownership.test.ts`
 - `apps/server/test/provider-binding-guards.test.ts`
 - `apps/server/test/provider-bindings.test.ts`
 - `apps/server/test/provider-drain.test.ts`

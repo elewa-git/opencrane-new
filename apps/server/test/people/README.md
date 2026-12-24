@@ -23,6 +23,9 @@ a reply is lost and check that access still applies.
 - [Groups](groups/README.md) cover membership, changes to a group and
   access during a long read.
 
+- [Ownership](ownership/README.md) checks appointments, stepping down and
+  changes that arrive in a different order.
+
 ## How it connects
 
 [Member routes](../../src/members/README.md) receive requests for the

@@ -27,5 +27,5 @@ and run from the repository root.
 
 ```sh
 nice -n 10 npx vitest run libs/models/main/test/ownership-migration.test.ts
-nice -n 10 npx vitest run apps/server/test/ownership.test.ts apps/server/test/ownership-coordination.test.ts
+nice -n 10 npx vitest run apps/server/test/people/ownership/ownership.test.ts apps/server/test/people/ownership/ownership-coordination.test.ts
 ```

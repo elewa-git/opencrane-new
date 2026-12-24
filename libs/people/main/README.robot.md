@@ -41,7 +41,7 @@ Keep the original `MemberAccessRefused` class when a role or permission is missi
 If the permission is present, check that every saved change has been applied.
 A missing receipt raises `AuthorityApplying`. A service outage remains an error.
 
-The [ownership access tests](../../../apps/server/test/ownership-access.test.ts)
+The [ownership access tests](../../../apps/server/test/people/ownership/ownership-access.test.ts)
 check both relations while a promotion is waiting for OpenFGA.
 
 ## Personal assistant ID

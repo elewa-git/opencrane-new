@@ -9,8 +9,8 @@ import { currentMembership, seedOwnership } from '@opencrane/people';
 import { createLogger } from '@opencrane/observability';
 import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   readEvents, rebuildMemberProjection } from '@opencrane/projections';
-import { buildServer } from '../src/server.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { buildServer } from '../../../src/server.ts';
+import { testAuthConfig } from '../../support/test-auth-config.ts';
 import { refusalDigest } from '@opencrane/people';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
