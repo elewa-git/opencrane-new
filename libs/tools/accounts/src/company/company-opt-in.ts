@@ -4,7 +4,7 @@ import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema as id } from '@opencrane/events/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

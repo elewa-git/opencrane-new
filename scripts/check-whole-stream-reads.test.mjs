@@ -819,14 +819,14 @@ const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/
 import { recordIdSchema } from '@opencrane/events/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
 import { recordIdSchema as id } from '@opencrane/events/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { companyOptInSetDataSchema } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
@@ -923,6 +923,8 @@ const optInErrors = [
   ['access check', { command: nextCommand.replace('await authorityFence(store);', '') }],
   ['read argument', { command: nextCommand.replace("'receipt'", "'other'") }],
   ['type binding', { fold: nextFold.replace('import type { EventEnvelope', 'import { EventEnvelope') }],
+  ['fold connection schema', { fold: nextFold.replace('events/connections', 'events') }],
+  ['command connection schema', { command: nextCommand.replace('events/connections', 'events') }],
   ['envelope source', { fold: nextFold.replace('events/envelope', 'events/other') }],
   ['command envelope', { command: nextCommand.replace('events/envelope', 'events/other') }],
   ['export', { fold: nextFold.replace(optInExport, '') }],
