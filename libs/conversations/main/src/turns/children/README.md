@@ -28,7 +28,8 @@ the spending limit and records the allowance for this run. Setting this limit
 does not reserve or spend money.
 
 [Turn admission](child-turn.ts) checks the requester, computer and thread before
-accepting the payer. [The public entry point](index.ts) lists the operations Server uses.
+accepting the payer. [The start details](child-turn.types.ts) also carry the deadline
+for rechecking access. [The public entry point](index.ts) lists the operations Server uses.
 
 [child-hold.ts](child-hold.ts) reads the saved request and activation through
 Event Store. [Child access](../child-access.ts) separately checks whether the

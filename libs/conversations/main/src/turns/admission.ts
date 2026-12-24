@@ -1,5 +1,5 @@
-import { type ComputerSummary, type TurnSummary, type ThreadSummary } from '@opencrane/auth';
-import { type Binding, authorityFence } from '@opencrane/authz';
+import { type TurnSummary } from '@opencrane/auth';
+import { authorityFence } from '@opencrane/authz';
 import { type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { messagePostedDataSchema, optionalProviderTurnBindingSchema, sessionAssistantSchema,
   sessionConfiguration, type SessionAssistant } from '@opencrane/events';
@@ -11,8 +11,10 @@ import { currentMembership } from '@opencrane/people';
 import { z } from 'zod';
 import { creationEvent } from '../sessions/private-session.ts';
 import { agentSessionData } from './agent-session.ts';
-import { admitChildTurn, type ChildStartAdmission } from './children/child-turn.ts';
-import type { ParticipationOptions } from '../participation/options.ts';
+import { admitChildTurn } from './children/child-turn.ts';
+import type {
+  ComputerFacts, ExecutionMode, RequestedMode, TurnBinding, TurnContext, TurnInput,
+} from './admission.types.ts';
 import type { ChatFacts } from './history/chat-summary.ts';
 import { ReportRejected } from './report-rejected.ts';
 import { BudgetAdmissionRejected, requireTurnMember, TurnAdmissionRejected }
@@ -34,29 +36,8 @@ const sessionDetails = z.object({
   contextKind: z.literal('shared_child').optional(),
 });
 
-type TurnBinding = z.infer<typeof binding>;
-
-export type ExecutionMode = 'restricted' | 'memory_free';
-
-export type TurnHistoryOptions = Pick<ParticipationOptions, 'store' | 'silo'>;
-
-/** Read the saved exchange without access to the computer's credentials. */
-export type TurnHistoryBinding = Pick<TurnBinding,
-  'messageId' | 'rootId' | 'requesterId' | 'sharingClass'> & {
-    executionMode: ExecutionMode;
-  };
-
-/** Use the original report number to distinguish renewed starts from first delivery. */
-export type TurnStartReport = {
-  conversationId: string;
-  turnId: string;
-  threadId?: string | undefined;
-  replay?: boolean;
-  sequence?: number;
-};
-
 /** Keep personal work in the restricted mode only while its private key directory is ready. */
-export async function requiredExecutionMode(assistantKind: string, requested: unknown,
+export async function requiredExecutionMode(assistantKind: string, requested: RequestedMode,
   _silo: string): Promise<ExecutionMode> {
   const input = { conversation: {}, assistantKind, requestedMode: requested, memoryEnabled: false };
   if (requested === 'memory_free' || assistantKind === 'team') {
@@ -72,30 +53,9 @@ export async function requiredExecutionMode(assistantKind: string, requested: un
   return sessionConfiguration(input).executionMode;
 }
 
-type TurnInput = {
-  nativeTermination?: 'turn_completed' | undefined;
-  executionMode?: ExecutionMode | undefined;
-  messageId?: string | undefined; rootId?: string | undefined;
-  senderAttemptId?: string | undefined;
-  conversationId: string; turnId: string; threadId?: string | undefined;
-  status: 'started' | 'completed' | 'failed'; replay?: boolean;
-};
-
-type TurnContext = {
-  silo: string; computerId: string; assistantId: string; binding?: Binding;
-  childStart?: (() => Promise<ChildStartAdmission>) | undefined;
-  onChildStartSaved?: ((saved: StoredEvent | undefined,
-    status: TurnInput['status']) => Promise<void>) | undefined;
-  routineStart?: ((input: TurnInput) => Promise<{ payer: string; fresh: WriteAuthority;
-    deadline: number; confirmStarted: (saved: StoredEvent | undefined) => Promise<void>;
-    provider: Awaited<ReturnType<typeof providerTurnAdmission>> }>) | undefined;
-};
-
-type WriteAuthority = () => Promise<void>;
-
 /** Read the original allowance before checking current access on a repeated turn. */
 async function startAuthority(store: EventStore, context: TurnContext, conversation: ChatFacts,
-  facts: ComputerFacts, data: TurnBinding, requested: unknown, mode: ExecutionMode,
+  facts: ComputerFacts, data: TurnBinding, requested: RequestedMode, mode: ExecutionMode,
   input: TurnInput) {
   const configuration = sessionConfiguration({
     conversation: agentSessionData(conversation.created), memoryEnabled: false,
@@ -147,14 +107,6 @@ async function admitRoutineTurn(context: TurnContext, facts: ComputerFacts,
 function requireNoBudgetStop(stop: string | undefined) {
   if (stop !== undefined) throw new BudgetAdmissionRejected(stop);
 }
-
-type ComputerFacts = {
-  control: ComputerSummary['control'];
-  lifecycle: StoredEvent | undefined;
-  turn: TurnSummary | undefined;
-  threads: Map<string, ThreadSummary>;
-  sequence: number;
-};
 
 /** Match the assistant to the saved request before using its author as the requester. */
 function requestedTurn(conversation: ChatFacts, assistantId: string) {
@@ -318,7 +270,7 @@ function sessionPayer(conversation: ChatFacts, requesterId: string,
 }
 
 /** Distinguish a definitive refusal from a change that needs another access check. */
-function isFinalAdmissionRefusal(error: unknown): error is Error {
+function isFinalAdmissionRefusal<Failure>(error: Failure): error is Failure & Error {
   if (error instanceof TurnAdmissionRejected) return true;
   if (error instanceof MemberAccessRefused) return true;
   return error instanceof PayingGroupRefused &&
@@ -327,7 +279,7 @@ function isFinalAdmissionRefusal(error: unknown): error is Error {
 
 /** Check the saved payer and execution mode, then provide fresh access checks for the turn. */
 async function admitTurn(store: EventStore, context: TurnContext, conversation: ChatFacts,
-  facts: ComputerFacts, data: TurnBinding, requested: unknown, mode: ExecutionMode) {
+  facts: ComputerFacts, data: TurnBinding, requested: RequestedMode, mode: ExecutionMode) {
   const details = await assistantDetailsFor(store, context);
   const required = await requiredExecutionMode(details.kind, requested, context.silo);
   if (mode !== required) throw new TurnAdmissionRejected('Execution mode mismatch');
@@ -395,4 +347,7 @@ function applyProviderChoice(data: TurnBinding,
 }
 
 export { binding, decideTurn, isFinalAdmissionRefusal, requestedTurn, startAuthority };
-export type { ComputerFacts, TurnBinding, TurnContext, TurnInput, WriteAuthority };
+export type {
+  ComputerFacts, ExecutionMode, TurnBinding, TurnContext, TurnHistoryBinding, TurnHistoryOptions,
+  TurnInput, TurnStartReport, WriteAuthority,
+} from './admission.types.ts';

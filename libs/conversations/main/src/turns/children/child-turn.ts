@@ -1,26 +1,11 @@
 import { sessionConfiguration } from '@opencrane/events';
+import type { ExecutionMode, RequestedMode } from '../admission.types.ts';
+import type { ChildTurnContext, ChildTurnData, ChildTurnInput } from './child-turn.types.ts';
 import { ReportRejected } from '../report-rejected.ts';
 
-export type ChildStartAdmission = {
-  rootId: string; requesterId: string; conversationId: string; turnId: string;
-  threadId: string; computerId: string; assistantId: string; payingGroupId: string;
-  model?: string | undefined; providerId?: string | undefined;
-  bindingSequence?: number | undefined;
-  deadline: number; fresh: () => Promise<void>;
-};
-type Context = { computerId: string; assistantId: string;
-  childStart: () => Promise<ChildStartAdmission> };
-type Data = { requesterId: string; conversationId: string; turnId: string;
-  threadId?: string | undefined; rootId?: string | undefined;
-  payingGroupId?: string | undefined; model?: string | undefined;
-  providerId?: string | undefined; bindingSequence?: number | undefined;
-  sharingClass?: 'shared_only' | undefined };
-type Input = { messageId?: string | undefined; rootId?: string | undefined;
-  senderAttemptId?: string | undefined };
-
 /** Match the saved start to the requester, thread and computer before assigning a payer. */
-export async function admitChildTurn(context: Context, data: Data,
-  mode: 'restricted' | 'memory_free', requested: unknown, input: Input) {
+export async function admitChildTurn(context: ChildTurnContext, data: ChildTurnData,
+  mode: ExecutionMode, requested: RequestedMode, input: ChildTurnInput) {
   const configuration = sessionConfiguration({
     conversation: { contextKind: 'shared_child' }, memoryEnabled: false,
   });
@@ -45,3 +30,5 @@ export async function admitChildTurn(context: Context, data: Data,
   return { payer: child.payingGroupId, fresh: child.fresh,
     confirmBudget: child.fresh, deadline: child.deadline };
 }
+
+export type { ChildStartAdmission } from './child-turn.types.ts';

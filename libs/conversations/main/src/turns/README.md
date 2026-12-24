@@ -27,6 +27,7 @@ conversation waiting until its saved start conditions match.
 - [turn-threads.ts](turn-threads.ts) keeps a thread with its original requester and conversation.
 - [turn-authority.ts](turn-authority.ts) checks that the person requesting a turn is still a member.
 - [admission.ts](admission.ts) checks the payer, requester and spending limit for a turn.
+  The [admission types](admission.types.ts) distinguish a message request from the chosen mode.
 - [agent-session.ts](agent-session.ts) verifies that an assistant belongs in the conversation.
 - [report-rejected.ts](report-rejected.ts) identifies a refusal that reconnecting cannot fix.
 - [budget-refusal.ts](budget-refusal.ts) records that a spending limit prevented a turn.
