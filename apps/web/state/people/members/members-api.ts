@@ -3,8 +3,8 @@
 import {
   memberDetailSchema, memberHeaderSchema, memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema, memberRemovalReceiptSchema, memberChangeConflictSchema,
-  type MemberRemovalCommand,
 } from '@opencrane/protocol';
+import type { MemberRemovalCommand } from '@opencrane/protocol-people-removal/types';
 import { memberAccessSchema, memberDepartureSchema } from '@opencrane/protocol-people-inventory';
 import type { z } from 'zod';
 import { fetchMemberRead } from './search/member-search-api';

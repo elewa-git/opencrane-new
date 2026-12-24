@@ -17,8 +17,6 @@ optional fields appear.
   a human correction from an assistant correction.
 - [File receipts](../../record/receipts/test/file-upload-receipt.test.ts) check the saved position and
   file id before the browser can confirm a save.
-- [Member removal](member-removal.test.ts) checks the reviewed fields and the
-  public command type.
 - [Child review](child-review.test.ts) checks that the reply includes the
   approved amount and distinguishes changed access from another conflict.
 - [`account.test.ts`](account.test.ts) checks the details Account can show.

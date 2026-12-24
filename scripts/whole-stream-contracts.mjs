@@ -28,17 +28,13 @@ const removal = {
   names: ['removalBody'],
   original: "import { recordIdSchema } from '@opencrane/events';",
   replacement: [
-    "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';",
+    "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';",
   ],
-  folder: 'libs/protocol/main/src',
-  packageName: '@opencrane/protocol',
-  file: 'members.ts',
-  ids: [
-    "import { welcomeStartedDataSchema } from '@opencrane/events';",
-    "import { recordIdSchema } from '@opencrane/events-fields/ids';",
-  ],
+  folder: 'libs/protocol/people/removal/src',
+  packageName: '@opencrane/protocol-people-removal',
+  file: 'member-removal.ts',
+  ids: ["import { recordIdSchema } from '@opencrane/events-fields/ids';"],
   publish: 'export { removalBody as memberRemovalCommandSchema };',
-  exports: ['memberRemovalCommandSchema'],
 };
 
 /** Require real top-level statements. A comment or string must never stand in for code. */
@@ -95,28 +91,11 @@ function commandBlock(source, names, allowDescriptions = false)
   return { start, end, text: lines.join('\n') };
 }
 
-/** Follow each runtime export to the module containing the copied declarations. */
-function publishesCommands(index, contract)
-{
-  const required = new Set(contract.exports);
-  for (const statement of index.statements) {
-    if (!ts.isExportDeclaration(statement) || statement.isTypeOnly)
-      continue;
-    if (statement.moduleSpecifier?.text !== './' + contract.file)
-      continue;
-    const names = statement.exportClause;
-    if (!names || !ts.isNamedExports(names))
-      continue;
-    for (const entry of names.elements) {
-      if (!entry.isTypeOnly && !entry.propertyName)
-        required.delete(entry.name.text);
-    }
-  }
-  return required.size === 0;
-}
-
-/** Check the direct Welcome module or follow the public Members export to its source. */
-function publishesContract(program, contract)
+/**
+ * Require the caller's public import to resolve directly to the checked module.
+ * A barrel could substitute a different validator for the reviewed command.
+ */
+function publishesContract(contract)
 {
   const file = contract.folder + '/../package.json';
   if (!existsSync(file))
@@ -124,22 +103,18 @@ function publishesContract(program, contract)
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
   if (manifest.name !== contract.packageName)
     return false;
-  if (contract === welcome)
-    return manifest.exports?.['./commands'] === './src/' + welcome.file;
-  if (manifest.exports?.['.'] !== './src/index.ts')
-    return false;
-  const index = program.getSourceFile(contract.folder + '/index.ts');
-  return index && !index.parseDiagnostics.length && publishesCommands(index, contract);
+  const path = contract === welcome ? './commands' : '.';
+  return manifest.exports?.[path] === './src/' + contract.file;
 }
 
 /** Compare the original schemas byte for byte and check their dependencies in Protocol. */
 function sameContract(program, contract, block)
 {
   const source = program.getSourceFile(contract.folder + '/' + contract.file);
-  if (!source || source.parseDiagnostics.length || !publishesContract(program, contract))
+  if (!source || source.parseDiagnostics.length || !publishesContract(contract))
     return false;
-  // Only Welcome has a dedicated file. Members also contains the existing reply schemas.
-  if (contract === welcome && source.statements.length !== welcome.names.length + 3)
+  // Each file has the reviewed declarations, two imports and one export.
+  if (source.statements.length !== contract.names.length + 3)
     return false;
   const required = [...contract.ids, contract.publish, "import { z } from 'zod';"];
   for (const statement of required)

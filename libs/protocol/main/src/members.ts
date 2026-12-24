@@ -180,14 +180,6 @@ export const memberAccessApplyingSchema = z.strictObject({ status: z.literal(pen
 /** Read the reason for a conflicting update when the caller is allowed to see it. */
 export const memberChangeConflictSchema = z.object({ reason: text.optional() });
 
-/** Accept only the command, membership position and revision from the reviewed departure. */
-const removalBody = z.object({
-  commandId: recordIdSchema,
-  expectedSequence: z.int().nonnegative().safe(),
-  reviewRevision: z.string().regex(/^[a-f0-9]{64}$/u),
-}).strict();
-export { removalBody as memberRemovalCommandSchema };
-
 const revoked = 'revoked';
 const removalProgress = z.object({ iam: updateProgress, content: updateProgress });
 

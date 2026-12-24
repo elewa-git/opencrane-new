@@ -1,5 +1,6 @@
 import { expect, expectTypeOf, it } from 'vitest';
-import { memberRemovalCommandSchema, type MemberRemovalCommand } from '../src/index.ts';
+import { memberRemovalCommandSchema } from '../src/member-removal.ts';
+import type { MemberRemovalCommand } from '../src/member-removal.types.ts';
 
 const command = {
   commandId: 'remove-alex', expectedSequence: 0, reviewRevision: 'a1'.repeat(32),

@@ -6,15 +6,15 @@ export const removalTransfer = {
   reader: 'libs/people/main/src/membership/removal.ts',
   count: 4,
   previousImport: "import { recordIdSchema } from '@opencrane/events';",
-  commandImport: "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';",
-  folder: 'libs/protocol/main/src',
-  packageName: '@opencrane/protocol',
-  file: 'members.ts',
-  ids: "import { welcomeStartedDataSchema } from '@opencrane/events';\n" +
-    "import { recordIdSchema } from '@opencrane/events-fields/ids';",
+  commandImport:
+    "import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';",
+  folder: 'libs/protocol/people/removal/src',
+  packageName: '@opencrane/protocol-people-removal',
+  file: 'member-removal.ts',
+  ids: "import { recordIdSchema } from '@opencrane/events-fields/ids';",
   schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
   publish: 'export { removalBody as memberRemovalCommandSchema };',
-  barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
+  barrel: "export { memberRemovalCommandSchema } from './member-removal.ts';",
 };
 
 /** Pin the single read used to start or answer a welcome. */

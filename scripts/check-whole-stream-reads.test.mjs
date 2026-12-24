@@ -1562,17 +1562,15 @@ function transferCommand(contract, edit = {})
     edit.publish ?? contract.publish];
   if (edit.append)
     moved.push(edit.append);
-  const direct = contract === welcomeTransfer;
-  const commands = { './commands': edit.entry ?? './src/welcome-commands.ts' };
-  const index = { '.': edit.entry ?? './src/index.ts' };
+  const path = contract === welcomeTransfer ? './commands' : '.';
   const manifest = {
     name: edit.packageName ?? contract.packageName,
-    exports: direct ? commands : index,
+    exports: { [path]: edit.entry ?? './src/' + contract.file },
   };
   writeFile(join(dirname(contract.folder), 'package.json'), JSON.stringify(manifest));
   writeFile(join(contract.folder, contract.file), moved.join('\n'));
-  if (!direct || edit.barrel)
-    writeFile(join(contract.folder, 'index.ts'), edit.barrel ?? contract.barrel);
+  if (edit.barrel)
+    writeFile(join(contract.folder, 'index.ts'), edit.barrel);
   writeBaseline({ [target]: contract.count });
   return runCheck(base);
 }
@@ -1656,6 +1654,17 @@ function refusesCommandTransfer(_case, edit)
 test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
 
 const changedRemovalCommands = [
+  ['the old Protocol import', {
+    commandImport: removalTransfer.commandImport.replace('protocol-people-removal', 'protocol'),
+  }],
+  ['a barrel in place of the removal command', {
+    entry: './src/index.ts', barrel: removalTransfer.barrel,
+  }],
+  ['the old package name', { packageName: '@opencrane/protocol' }],
+  ['a redirected package entry', { entry: './src/other.ts' }],
+  ['a type-only export', { publish: removalTransfer.publish.replace('export', 'export type') }],
+  ['a missing export', { publish: '' }],
+  ['an extra statement', { append: 'send();' }],
   ['a redirected ID check', { ids: removalTransfer.ids.replace('events-fields/ids', 'other') }],
   ['the former ID path', { ids: removalTransfer.ids.replace('events-fields', 'events') }],
   ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
@@ -1664,7 +1673,7 @@ const changedRemovalCommands = [
   ['a different package', {
     commandImport: removalTransfer.commandImport.replace('protocol', 'other'),
   }],
-  ['invalid syntax beside existing member schemas', { append: 'const = ;' }],
+  ['invalid syntax beside the removal command', { append: 'const = ;' }],
 ];
 
 /** Match all four member reads even when the total stays the same. */

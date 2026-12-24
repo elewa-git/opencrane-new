@@ -1,6 +1,7 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { afterEach, expect, it, vi } from 'vitest';
-import { memberRemovalCommandSchema, type MemberRemovalCommand } from '@opencrane/protocol';
+import { memberRemovalCommandSchema } from '@opencrane/protocol-people-removal';
+import type { MemberRemovalCommand } from '@opencrane/protocol-people-removal/types';
 import { openPanelDialog, closePanelDialog } from '../../../../../../test/support/dialog-fixture';
 import { fixtureElement, renderedFixture } from '../../../../../../test/support/fixture-element';
 import { MemberDetailScreenComponent } from '../member-detail-screen.component';

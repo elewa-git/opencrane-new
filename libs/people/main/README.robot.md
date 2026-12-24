@@ -204,7 +204,7 @@ appointment positions to check the members projection. Check the permission
 receipts for both events when an appointment applies.
 
 [`@opencrane/people/removal`](src/membership/removal.ts) first checks the
-[removal command](../../protocol/main/src/members.ts) with
+[removal command](../../protocol/people/removal/README.robot.md) with
 `memberRemovalCommandSchema`. It then checks the saved request and target
 before loading the inventory. Require a complete review
 with the same revision. After loading membership history, check the saved

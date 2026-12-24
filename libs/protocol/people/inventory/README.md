@@ -38,7 +38,7 @@ flowchart LR
 
 An administrator opens a member's record. Web checks the list of resources
 and any missing checks before showing what would change on departure. The
-[removal command](../../main/src/member-removal.types.ts) carries the reviewed
+[removal command](../removal/README.md) carries the reviewed
 positions so Server can check them again before removing the member.
 
 ## How to run or test it

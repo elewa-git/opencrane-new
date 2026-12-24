@@ -20,7 +20,7 @@ of refused requests separate from the events that change membership.
 - [Inventory](inventory/README.md) checks access, retained history and directory totals.
 - [roles.ts](roles.ts) checks changes between member and administrator.
 - [Departure](departure/README.md) checks a saved removal and records cleanup changes.
-- [removal.ts](removal.ts) uses [Protocol](../../../../protocol/main/src/members.ts)
+- [removal.ts](removal.ts) uses [Protocol](../../../../protocol/people/removal/README.md)
   to check the command, verifies the review before removal and checks cleanup progress.
 - [guard.ts](guard.ts) defines the error returned when a member cannot use a route.
 - [refusals.ts](refusals.ts) records refused invitations and joins.

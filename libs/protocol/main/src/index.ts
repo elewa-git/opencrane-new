@@ -75,9 +75,8 @@ export { memberRoleCommandSchema, memberRoleReceiptSchema,
   memberRoleStatusSchema } from './members.ts';
 export {
   memberAccessApplyingSchema, memberChangeConflictSchema, memberRemovalReceiptSchema,
-  memberRemovalCommandSchema, type MemberRemovalReceipt,
+  type MemberRemovalReceipt,
 } from './members.ts';
-export type { MemberRemovalCommand } from './member-removal.types.ts';
 
 export {
   toolExplanationNamePattern, initialReviewAudienceSchema, type InitialReviewAudience,

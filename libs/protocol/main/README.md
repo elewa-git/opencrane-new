@@ -38,8 +38,8 @@ flowchart LR
   [record identifiers](../record/ids/README.md) directly before making a request.
 - Check invitation replies after [Identity](../identity/sessions/README.md)
   confirms the format of the sign-in reply.
-- Check the [removal command](src/member-removal.types.ts) against the fields
-  from a [departure review](../people/inventory/README.md).
+- Check the receipt for a [removal command](../people/removal/README.md)
+  after a [departure review](../people/inventory/README.md).
 - Use [saved receipts](../record/receipts/src/append-receipt.ts) to check a message or permission change.
   Uploads and screenshots must also identify the saved file.
 - Check the [provider command](../models/chat-default/README.md) for the reviewed revision

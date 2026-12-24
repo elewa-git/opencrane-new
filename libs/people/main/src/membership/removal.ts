@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol';
+import { memberRemovalCommandSchema as removalBody } from '@opencrane/protocol-people-removal';
 import { z } from 'zod';
 import { departureCleanupCompletedSchema } from '@opencrane/events';
 import { memberRemovedDataSchema } from '@opencrane/events-people-membership';
