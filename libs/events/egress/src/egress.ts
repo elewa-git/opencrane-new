@@ -55,8 +55,6 @@ export const egressDestinationDataSchema = egressRuleSchema.extend({
   host: storedHost, port: z.int().min(1).max(65535),
   expectedSequence: z.int().nonnegative(), changedBy: id,
 });
-/** Describe one destination and the subject it applies to after validation. */
-export type EgressRule = z.infer<typeof egressRuleSchema>;
 const example = { scope: 'person' as const, subjectId: 'alice', host: 'registry.npmjs.org',
   port: 443, expectedSequence: 0, changedBy: 'owner' };
 /** Register the two changes to an exact destination rule. */

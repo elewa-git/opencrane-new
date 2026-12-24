@@ -10,6 +10,7 @@ receipts readable during replay.
 ## Main files
 
 - [Destination rules](egress.ts) check public hosts and exact ports.
+- [Rule types](egress.types.ts) describe the checked destination used by Projections.
 - [Website lists](egress-domains.ts) identify the organisation's policy stream.
 - [Observations](egress-observation.ts) check the permit and connection times.
 
