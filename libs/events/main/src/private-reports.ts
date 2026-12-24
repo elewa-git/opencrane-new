@@ -1,16 +1,17 @@
+import { ComputerReportType } from './computer-report-type.ts';
 import { agentOutputLostDataSchema, agentPrivateExitedDataSchema } from './data.ts';
 import { event } from './definition.ts';
 
 export const privateReportEvents = [
   event(
-    'agent.output_lost',
+    ComputerReportType.OutputLost,
     'conversation',
     'Part of a private reply was lost when the computer restarted before the server stored it',
     agentOutputLostDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1' },
   ),
   event(
-    'agent.private_exited',
+    ComputerReportType.PrivateExited,
     'conversation',
     'The computer confirmed that the private process for a turn exited.',
     agentPrivateExitedDataSchema,

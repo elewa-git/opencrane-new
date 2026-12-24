@@ -1,3 +1,4 @@
+import { ComputerReportType } from './computer-report-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
@@ -236,21 +237,21 @@ export const eventRegistry: readonly EventDefinition[] = [
     },
   ),
   event(
-    'agent.turn_started',
+    ComputerReportType.TurnStarted,
     'conversation',
     'The bridge reported that the assistant started a turn.',
     data.agentTurnStartedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', assistantId: 'asst_1' },
   ),
   event(
-    'agent.turn_completed',
+    ComputerReportType.TurnCompleted,
     'conversation',
     'The bridge reported that a turn finished.',
     data.agentTurnCompletedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1' },
   ),
   event(
-    'agent.turn_failed',
+    ComputerReportType.TurnFailed,
     'conversation',
     'The bridge reported a failed turn, or close cleanup ended waiting work.',
     data.agentTurnFailedDataSchema,
@@ -258,21 +259,21 @@ export const eventRegistry: readonly EventDefinition[] = [
   ),
   ...privateReportEvents,
   event(
-    'agent.reasoning_summarised',
+    ComputerReportType.ReasoningSummarised,
     'conversation',
     'The bridge reported a reasoning summary for a turn.',
     data.agentReasoningSummarisedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', utterance: 'Hello' },
   ),
   event(
-    'agent.command_ran',
+    ComputerReportType.CommandRan,
     'conversation',
     'The bridge reported a command the agent ran, with its exit status.',
     agentCommandRanDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', commandDigest: DIGEST_EXAMPLE, exitCode: 0 },
   ),
   event(
-    'agent.tool_call_started',
+    ComputerReportType.ToolCallStarted,
     'conversation',
     'The bridge reported that a tool call started, without its arguments.',
     data.agentToolCallStartedDataSchema,
@@ -280,7 +281,7 @@ export const eventRegistry: readonly EventDefinition[] = [
       serverId: 'mcp_1', toolName: 'write' },
   ),
   event(
-    'agent.tool_call_finished',
+    ComputerReportType.ToolCallFinished,
     'conversation',
     'The bridge reported that a tool call finished, without its result or error text.',
     data.agentToolCallFinishedDataSchema,
@@ -302,14 +303,14 @@ export const eventRegistry: readonly EventDefinition[] = [
     { conversationId: 'conv_1', closedBy: 'mem_1' },
   ),
 
-  event('agent.native_consent_refused', 'conversation',
+  event(ComputerReportType.NativeConsentRefused, 'conversation',
     'The bridge refused an unsupported native consent request without granting permission.',
     data.agentNativeConsentRefusedDataSchema, {
       conversationId: 'conv_1', turnId: 'turn_1', nativeRequestId: '17',
       serverName: 'oc_0123456789', serverId: 'mcp_1', reason: 'unsupported_native_consent',
     }),
 
-  event('agent.native_request_refused', 'conversation',
+  event(ComputerReportType.NativeRequestRefused, 'conversation',
     'The bridge refused a native request without saving its command or prompt.',
     agentNativeRequestRefusedDataSchema, {
       conversationId: 'conv_1', turnId: 'turn_1', nativeRequestId: '19',

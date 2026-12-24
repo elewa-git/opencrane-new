@@ -396,6 +396,9 @@ Run `nice -n 10 npx vitest run apps/server/test/turn-tools.test.ts` to
 check repeated delivery and which sessions can receive an offer.
 
 Import `reportSchema` and `reportData` from `@opencrane/conversations/computer-report`.
+Use `ComputerReportType` from Events for the names and `maxReportTextLength`
+for the limit of 128,000 UTF-16 code units across one report or a batch.
+Preserve the parsed field order because replay checks digests saved before an upgrade.
 Use the exported `ComputerReport` type for the result of `reportSchema.parse`.
 Check the complete Computer report before reading its payload. Each report
 kind has a fixed set of fields for the saved event. Server checks the

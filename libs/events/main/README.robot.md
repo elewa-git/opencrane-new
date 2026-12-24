@@ -12,6 +12,13 @@ record. On a valid record, check `result.success` before using `result.data`.
 Only the supplied schema decides the output fields and any conversions.
 See [the event data tests](test/event-data.test.ts).
 
+## Computer reports
+
+Use [ComputerReportType](src/computer-report-type.ts) to select a saved conversation
+event from a Computer report. The [contract tests](../../../apps/server/test/report-events.test.ts)
+pin all thirteen names and compare the saved data with the event registry.
+Only Server can write `computer.turn_started`.
+
 ## File uploads
 
 A member's `file.uploaded` event may have `scanWarning: "outdated"`. It means

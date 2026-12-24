@@ -1,3 +1,4 @@
+import { ComputerReportType } from './computer-report-type.ts';
 import { event } from './definition.ts';
 import * as data from './data.ts';
 
@@ -21,10 +22,10 @@ export const bridgeEvents = [
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn' }),
   event('computer.turn_closed', 'computer', 'The server permanently closed a turn and released its suspend fence.', data.computerTurnClosedDataSchema,
     { assistantId: 'asst_1', computerId: 'computer_1', conversationId: 'conv_1', turnId: 'turn_1', threadId: 'thread_1', requesterId: 'mem_1', task: 'chat_turn', status: 'completed' }),
-  event('agent.message_delta', 'conversation', 'The bridge reported streamed assistant text.', data.agentMessageCompletedDataSchema,
+  event(ComputerReportType.MessageDelta, 'conversation', 'The bridge reported streamed assistant text.', data.agentMessageCompletedDataSchema,
     { conversationId: 'conv_1', turnId: 'turn_1', messageId: 'msg_1', utterance: 'Hello', contentType: 'text' }),
   event(
-    'agent.message_completed',
+    ComputerReportType.MessageCompleted,
     'conversation',
     'The bridge reported a completed assistant message.',
     data.agentMessageCompletedDataSchema,

@@ -1,3 +1,4 @@
+import { ComputerReportType } from './computer-report-type.ts';
 import { validAddonEvent } from './addon-requests.ts';
 import { egressDomainsDataSchema, egressPolicySubject } from './egress-domains.ts';
 import { childActivatedEventSchema } from './child-activation.ts';
@@ -111,8 +112,9 @@ function schemaFor(definition: NonNullable<ReturnType<typeof getEventDefinition>
   return schema;
 }
 
+/** Only consecutive pieces of one assistant message may share a saved receipt. */
 function validReportBatch(event: EventEnvelope) {
-  return event.report?.preceding === undefined || event.type === 'agent.message_delta';
+  return event.report?.preceding === undefined || event.type === ComputerReportType.MessageDelta;
 }
 
 function memoryEventSchema(type: string): z.ZodType<EventEnvelope> | undefined {

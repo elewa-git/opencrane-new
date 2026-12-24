@@ -7,12 +7,12 @@ import {
 } from '@opencrane/conversations';
 import { readChatFacts, type ChatFacts } from '@opencrane/conversations/chat-summary';
 import {
-  reportData, reportSchema, type ComputerReport as Report,
+  maxReportTextLength, reportData, reportSchema, type ComputerReport as Report,
 } from '@opencrane/conversations/computer-report';
 import {
   readEventAt, readStreamSummary, type AppendCommand, type EventStore, type StoredEvent,
 } from '@opencrane/event-store';
-import { computerTurnClosedDataSchema, readEventFields } from '@opencrane/events';
+import { ComputerReportType, computerTurnClosedDataSchema, readEventFields } from '@opencrane/events';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
 import { FileRefusal } from '@opencrane/files';
 import { mustRefuseMemoryReport } from '@opencrane/memory-recall/reports';
@@ -26,7 +26,7 @@ class MemoryReportRejected extends ReportRejected {}
 /** Allow a command preview only when the Computer reports a command. */
 function requireCommandPreviewShape(report: Report): void {
   if ('preview' in report && report.preview !== undefined
-    && report.type !== 'agent.command_ran') {
+    && report.type !== ComputerReportType.CommandRan) {
     throw new ReportRejected('Command preview report mismatch');
   }
 }
@@ -50,13 +50,13 @@ export function canCombineReports(
 {
   const left = reportSchema.parse(first);
   const right = reportSchema.parse(next);
-  if (left.type !== 'agent.message_delta' || right.type !== left.type)
+  if (left.type !== ComputerReportType.MessageDelta || right.type !== left.type)
     return false;
   if (left.previousSequence === undefined || right.previousSequence !== left.sequence)
     return false;
   if (right.sequence <= left.sequence || left.text === undefined || right.text === undefined)
     return false;
-  if (textLength + right.text.length > 128_000)
+  if (textLength + right.text.length > maxReportTextLength)
     return false;
 
   // Include new fields by default so reports with different details cannot silently merge.
@@ -86,6 +86,14 @@ export async function recordReports<Frame extends ComputerFrame>(store: EventSto
   return recordReport(store, context, combined, reports);
 }
 
+/** Identify the three forms of assistant text that can be discarded after a Memory change. */
+function isAssistantText(type: string): boolean
+{
+  return type === ComputerReportType.MessageDelta ||
+    type === ComputerReportType.MessageCompleted ||
+    type === ComputerReportType.ReasoningSummarised;
+}
+
 /** Acknowledge withdrawn Memory output without keeping its text or digest. */
 export async function recordBridgeReports<Frame extends ComputerFrame>(store: EventStore,
   context: ReportContext, values: readonly Frame[]) {
@@ -100,11 +108,10 @@ export async function recordBridgeReports<Frame extends ComputerFrame>(store: Ev
     const losses: Report[] = [];
     for (const value of values) {
       const report = reportSchema.parse(value);
-      if (!['agent.message_delta', 'agent.message_completed', 'agent.reasoning_summarised']
-        .includes(report.type) || ('commandDigest' in report && report.commandDigest !== undefined)) {
+      const hasCommandDigest = 'commandDigest' in report && report.commandDigest !== undefined;
+      if (!isAssistantText(report.type) || hasCommandDigest)
         throw error;
-      }
-      const loss: Report = { type: 'agent.output_lost', sequence: report.sequence,
+      const loss: Report = { type: ComputerReportType.OutputLost, sequence: report.sequence,
         previousSequence: report.previousSequence, conversationId: report.conversationId,
         turnId: report.turnId, assistantId: context.assistantId };
       losses.push(loss);
@@ -188,7 +195,7 @@ export async function recordReport<Frame extends ComputerFrame>(store: EventStor
 async function publishReportArtifacts(store: EventStore, report: Report, context: ReportContext,
   facts: ChatFacts, authorId: string, deadline: number) {
   if (!('artifacts' in report) || !report.artifacts?.length) return { facts, deadline };
-  if (report.type !== 'agent.turn_completed'
+  if (report.type !== ComputerReportType.TurnCompleted
     || await mustRefuseMemoryReport(store, context.silo, facts)
     || facts.turnEnded) {
     throw new ReportRejected('Artifact report refused');
@@ -223,7 +230,7 @@ async function requireAllowedMemoryContent(store: EventStore, context: ReportCon
 
 /** Refuse any output hidden in a private process exit. */
 function requirePrivateExitShape(report: Report) {
-  if (report.type !== 'agent.private_exited') return;
+  if (report.type !== ComputerReportType.PrivateExited) return;
   const allowed = new Set(['type', 'sequence', 'previousSequence', 'conversationId',
     'turnId', 'assistantId', 'requesterId', 'threadId', 'executionMode']);
   for (const name of Object.keys(report)) {
@@ -309,7 +316,7 @@ async function requireSharedReportTurn(store: EventStore,
   context: { silo: string; assistantId: string; computerId: string },
   report: Report, created: ReturnType<typeof agentSessionData>,
   requesterId: string) {
-  if (report.type === 'agent.turn_started' || report.type === 'agent.private_exited') return;
+  if (report.type === ComputerReportType.TurnStarted || report.type === ComputerReportType.PrivateExited) return;
   if (!('contextKind' in created) || created.contextKind !== 'shared_child') return;
   /** Copy the turn details while the summary still describes the checked position. */
   function take(summary: ComputerSummary) {
@@ -333,7 +340,7 @@ async function requireSharedReportTurn(store: EventStore,
 
 /** Match the exit to the same Computer even if the start arrives later. */
 async function requirePrivateExitTurn(store: EventStore, context: ReportContext, report: Report) {
-  if (report.type !== 'agent.private_exited') return;
+  if (report.type !== ComputerReportType.PrivateExited) return;
   const subject = `computer-${context.assistantId}`;
   /** Copy the turn details while the summary still describes the checked position. */
   function take(summary: ComputerSummary) {
@@ -403,7 +410,7 @@ function verifySharedReportBinding(
 /** Find the saved refusal that permits a final failure report. */
 async function refusedSharedTurn(store: EventStore, subject: string,
   turn: TurnSummary | undefined, reportType: string) {
-  if (reportType !== 'agent.turn_failed' || !turn || turn.hasStart
+  if (reportType !== ComputerReportType.TurnFailed || !turn || turn.hasStart
     || turn.firstClose?.status !== 'failed') return undefined;
   // Accept only the terminal reply to a saved refusal; it grants no execution or output access.
   const closed = await readEventAt(store, subject, turn.firstClose.sequence,
@@ -417,7 +424,7 @@ function validateReportContextClass(report: Report,
   created: ReturnType<typeof agentSessionData>) {
   const sharedChild = 'contextKind' in created && created.contextKind === 'shared_child';
   const sharingClass = 'sharingClass' in report ? report.sharingClass : undefined;
-  if (report.type !== 'agent.turn_started') {
+  if (report.type !== ComputerReportType.TurnStarted) {
     if (sharingClass !== undefined) throw new ReportRejected('Context class is only valid on a turn start');
     return;
   }
@@ -428,10 +435,11 @@ function validateReportContextClass(report: Report,
 }
 /** Recognise a repeat of output discarded after a Memory change. */
 function isLostOutputReplay(previous: StoredEvent, report: Report) {
-  if (report.type !== 'agent.output_lost') return false;
+  if (report.type !== ComputerReportType.OutputLost) return false;
   const data = z.object({ turnId: z.string().optional() }).parse(previous.event.data);
-  return data.turnId === report.turnId && ['agent.message_delta', 'agent.message_completed',
-    'agent.reasoning_summarised', 'agent.output_lost'].includes(previous.event.type);
+  const previousType = previous.event.type;
+  const discarded = isAssistantText(previousType) || previousType === ComputerReportType.OutputLost;
+  return data.turnId === report.turnId && discarded;
 }
 
 /** Reject a receipt that belongs to a different report. */
@@ -473,10 +481,10 @@ function receiptFor(report: Report) {
 
 /** Translate a report into the corresponding turn status. */
 export function turnStatus(type: string) {
-  if (type === 'agent.turn_started') {
+  if (type === ComputerReportType.TurnStarted) {
     return 'started';
   }
-  if (type === 'agent.turn_completed') {
+  if (type === ComputerReportType.TurnCompleted) {
     return 'completed';
   }
   return 'failed';
