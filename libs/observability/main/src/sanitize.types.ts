@@ -6,5 +6,6 @@ export type LogValue = string | number | boolean | null | undefined | LogFields 
 /** Structured data to copy and redact, including nested fields with arbitrary names. */
 export interface LogFields
 {
+  /** Keep each named field available to the redaction rules before writing the log. */
   [name: string]: LogValue;
 }
