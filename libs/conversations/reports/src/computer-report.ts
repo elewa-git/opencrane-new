@@ -6,16 +6,26 @@ import { MessageContentType } from '@opencrane/events-conversations-turns/fields
 import { legacyBridgeInterruption, type existingReportSchema } from './computer-report.schema.ts';
 import type { ComputerReport, TurnStartDetails } from './computer-report.types.ts';
 
+const requiredText = z.string();
+const requiredNumber = z.number();
+
 /** Expose a command preview only when the computer supplied one. */
 function commandReportData(report: z.infer<typeof existingReportSchema>)
 {
   const common = { conversationId: report.conversationId, turnId: report.turnId };
-  const data = { ...common, commandDigest: z.string().parse(report.commandDigest),
-    exitCode: z.number().parse(report.exitCode), activityLabel: report.activityLabel };
-  if (!report.preview) return data;
+  const data = {
+    ...common,
+    commandDigest: requiredText.parse(report.commandDigest),
+    exitCode: requiredNumber.parse(report.exitCode),
+    activityLabel: report.activityLabel,
+  };
+  if (!report.preview)
+    return data;
+
   const view = { preview: report.preview };
   return { ...data, view };
 }
+
 /** Keep only the fields allowed in the saved event for this kind of report. */
 export function reportData(report: ComputerReport, assistantId: string)
 {
@@ -35,24 +45,34 @@ export function reportData(report: ComputerReport, assistantId: string)
   } else if (report.type === ComputerReportType.CommandRan) {
     return commandReportData(report);
   } else if (report.type === ComputerReportType.ReasoningSummarised) {
-    return { ...common, utterance: z.string().parse(report.text) };
+    return { ...common, utterance: requiredText.parse(report.text) };
   } else if (report.type === ComputerReportType.TurnStarted) {
     const data: typeof common & TurnStartDetails = {
       ...common, assistantId,
     };
-    if (report.threadId) data.threadId = report.threadId;
-    if (report.executionMode) data.executionMode = report.executionMode;
-    if (report.sharingClass) data.sharingClass = report.sharingClass;
+    if (report.threadId)
+      data.threadId = report.threadId;
+    if (report.executionMode)
+      data.executionMode = report.executionMode;
+    if (report.sharingClass)
+      data.sharingClass = report.sharingClass;
     return data;
   } else if (report.type === ComputerReportType.TurnFailed) {
     return failedTurnData(report);
-  } else if (report.type === ComputerReportType.TurnCompleted || report.type === ComputerReportType.OutputLost
-    || report.type === ComputerReportType.PrivateExited) {
-    return common;
-  } else {
-    return { ...common, messageId: z.string().parse(report.messageId), contentType: MessageContentType.Text,
-      utterance: z.string().parse(report.text) };
   }
+
+  if (report.type === ComputerReportType.TurnCompleted ||
+      report.type === ComputerReportType.OutputLost ||
+      report.type === ComputerReportType.PrivateExited) {
+    return common;
+  }
+
+  return {
+    ...common,
+    messageId: requiredText.parse(report.messageId),
+    contentType: MessageContentType.Text,
+    utterance: requiredText.parse(report.text),
+  };
 }
 
 /** Keep the previous interruption reason when an older computer omits the cause. */
