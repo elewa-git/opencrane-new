@@ -53,6 +53,11 @@ spelling. Only the empty string may skip the JSON check when the caller allows
 an empty body. Personal responses use the same byte limit. Check the client
 connection before placing a hold so that a disconnected caller cannot start work.
 
+Use the [same value check](signed-value.validator.ts) for a provider command
+and a budget change. Apply it only to the result of `JSON.parse`. It keeps arrays
+and objects unchanged, including their key order. Verify the signature before
+interpreting fields or dropping unexpected ones.
+
 ## Recorded turns
 
 Models supplies the saved facts to [Authz](../../../../authz/main/src/checks/turn-binding-check.ts).

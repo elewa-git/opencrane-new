@@ -8,6 +8,7 @@ import type { mcpDispatch } from '../mcp-dispatch.ts';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from './decision-request-body.ts';
+import { signedValue } from './signed-value.validator.ts';
 import { legacyTurnSchema } from './decision-turn-token.ts';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
 
@@ -35,11 +36,18 @@ export async function internalRoutes(
 {
   const { identity, binding, providers, childStart, maintenancePrepare } = routes;
   if (req.url === '/jwks.json' && req.method === 'GET') { res.end(JSON.stringify(identity.jwks)); return true; }
-  if (req.url === '/budgets' && req.method === 'POST') {
-    try {
-      const result = await configureBudget(actor, binding, identity, JSON.parse(await readBody(req)), req.headers.authorization);
-      res.writeHead(result.status === 'appended' ? 200 : 409); res.end(JSON.stringify(result));
-    } catch (error) {
+  if (req.url === '/budgets' && req.method === 'POST')
+  {
+    try
+    {
+      const body = await readBody(req);
+      const raw = signedValue.parse(JSON.parse(body));
+      const result = await configureBudget(actor, binding, identity, raw, req.headers.authorization);
+      res.writeHead(result.status === 'appended' ? 200 : 409);
+      res.end(JSON.stringify(result));
+    }
+    catch (error)
+    {
       respondBudgetRefusal(res, error);
     }
     return true;

@@ -643,6 +643,13 @@ changed callers/payloads and unchanged event positions on retries.
 
 ## Spending choices at save (P4-26 PR 3, first part; Part of #108)
 
+For `POST /budgets` the [listener](../admission/decision-internal.ts) preserves the
+[original JSON value](../admission/signed-value.validator.ts). Check the command
+signature and silo before applying the budget schema. Changing the order or adding
+an ordinary field after signing returns `403`. A correctly signed command with an
+unexpected field returns `400`. The request reader rejects reserved JSON keys before
+these checks and the listener returns `503`.
+
 [`configureBudget`](budget-config.ts) calls [budget-scope.ts](budget-scope.ts)
 for each new command. It loads the chosen
 team or shared assistant, its owning team and computer, or the newly chosen default
