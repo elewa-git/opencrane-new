@@ -4,8 +4,8 @@ from pathlib import Path
 for source in Path('/expected/src').rglob('*'):
     if source.is_file():
         relative = source.relative_to('/expected/src')
-        if relative == Path('README.md'):
-            assert not Path('/app/src/README.md').exists(), 'The source guide belongs outside the runtime'
+        if relative.name == 'README.md' and relative != Path('prompts/README.md'):
+            assert not Path('/app/src', relative).exists(), f'Developer guide in image: {relative}'
             continue
         assert Path('/app/src', relative).read_bytes() == source.read_bytes(), relative
 assert Path('/app/src/prompts').stat().st_mode & 0o111 == 0o111

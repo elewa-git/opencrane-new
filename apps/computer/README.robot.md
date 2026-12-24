@@ -672,6 +672,12 @@ uses the reviewed MIT `ws` package.
 
 ## Build and check
 
+The image excludes developer guides named `README.md` at every level under `src`.
+The original [prompt guide](src/prompts/README.md) is the only exception.
+`test/contents.py` checks the installed files against the checkout byte for byte,
+including both prompt guides and the Codex notices. The package licence check
+records the same list of installed files.
+
 Both Kubernetes probes default to the local `k3d-ocn` context. For a disposable
 [Computer test cluster](test/qualification/cluster/README.md), set `KUBECONFIG` to its
 private configuration and set `COMPUTER_TEST_CONTEXT` to the matching context.

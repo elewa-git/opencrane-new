@@ -702,6 +702,8 @@ source change needs a rebuilt image, its licence review and updated pins before 
 packaged journey can exercise it. The image record lists SHA-256 checksums of the
 installed computer source. The package check compares the complete source list
 and every checksum with the checkout, so two matching old pins cannot pass.
+It excludes only developer guides named `README.md` under `apps/computer/src`.
+The prompt guide ships with the assistant instructions and remains in the check.
 
 The deployment build also carries Codex 0.159.2 for the private-memory native
 check. `native-runtime-inventory.json` records the two Apache-2.0 npm packages,

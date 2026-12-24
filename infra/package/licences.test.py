@@ -1751,24 +1751,35 @@ else:
             with self.assertRaisesRegex(ValueError, "Computer package pin differs"):
                 checker.check_computer_review(inventory["images"]["computer"])
 
-    def test_only_the_uninstalled_computer_guide_is_excluded(self):
+    def test_only_the_uninstalled_computer_guides_are_excluded(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             computer = root / "apps/computer"
             prompts = computer / "src/prompts"
             prompts.mkdir(parents=True)
+            terminal = computer / "src/terminal/output"
+            terminal.mkdir(parents=True)
             (computer / "src/README.md").write_text("Developer guide")
+            (terminal / "README.md").write_text("Nested developer guide")
+            (terminal / "terminal-output.ts").write_text("Print output")
             (prompts / "README.md").write_text("Prompt guide")
+            (prompts / "README.robot.md").write_text("Prompt checks")
             (prompts / "persona.md").write_text("Runtime prompt")
             rules = computer / ".dockerignore"
-            rules.write_text("src/README.md\n")
+            shipped = "src/**/README.md\n!src/prompts/README.md\n"
+            rules.write_text(shipped)
             with patch.object(checker, "PACKAGE", root / "infra/package"):
                 self.assertEqual(set(checker.computer_source_hashes()), {
-                    "apps/computer/src/prompts/README.md", "apps/computer/src/prompts/persona.md",
+                    "apps/computer/src/prompts/README.md",
+                    "apps/computer/src/prompts/README.robot.md",
+                    "apps/computer/src/prompts/persona.md",
+                    "apps/computer/src/terminal/output/terminal-output.ts",
                 })
-                rules.write_text("src/README.md\n!src/README.md\n")
-                with self.assertRaisesRegex(ValueError, "source guide"):
-                    checker.computer_source_hashes()
+                for changed in ["src/README.md\n", "src/**/README.md\n",
+                                shipped + "!src/README.md\n", shipped + "src/terminal/\n"]:
+                    rules.write_text(changed)
+                    with self.assertRaisesRegex(ValueError, "source guide"):
+                        checker.computer_source_hashes()
 
     def test_computer_package_requires_the_checked_source(self):
         inventory = checker.read_json(source.with_name("licence-inventory.json"))
