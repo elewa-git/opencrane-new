@@ -11,7 +11,8 @@ case it releases waiting operations. The order applies inside one process.
 Event Store still checks the expected stream position on each write.
 
 [Priority tests](test/write-priority.test.ts) check failed writes in both
-directions and simultaneous Stop requests in independent conversations.
+directions, ordering during an active report and independent progress in
+other conversations and stores.
 
 ## Calling the check
 

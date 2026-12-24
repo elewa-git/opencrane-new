@@ -1,56 +1,132 @@
-import { expect, it } from 'vitest';
+/** @file Pin the order of Stop and report writes when a save waits or fails. */
+import { assert, expect, it } from 'vitest';
+
 import { chatWrite } from '../src/write-priority.ts';
 
-async function releasesWaitersAfterFailure(kind: 'report' | 'stop') {
+const WriteExample = {
+  Report: 'report',
+  Stop: 'stop',
+} as const;
+const firstSubject = 'conversation-one';
+const secondSubject = 'conversation-two';
+const failure = 'Append failed';
+const savedReceipt = 'saved';
+const deadlineMs = 2000;
+type Attempt = typeof WriteExample[keyof typeof WriteExample];
+
+async function releasesWaitersAfterFailure(kind: Attempt)
+{
   const store = {};
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  async function failAppend() {
+
+  async function failAppend()
+  {
     entered.resolve();
     await release.promise;
-    throw new Error('Append failed');
+    throw new Error(failure);
   }
+
   let saved = false;
-  function saveWaitingAppend() {
+  function saveWaitingAppend()
+  {
     saved = true;
-    return Promise.resolve('saved');
+    return Promise.resolve(savedReceipt);
   }
-  const failing = chatWrite(store, 'conversation-one', kind, failAppend);
-  const rejected = expect(failing).rejects.toThrow('Append failed');
+
+  const failing = chatWrite(store, firstSubject, kind, failAppend);
+  const assertion = expect(failing);
+  const rejected = assertion.rejects.toThrow(failure);
   await entered.promise;
-  const waitingKind = kind === 'report' ? 'stop' : 'report';
-  const waiting = chatWrite(store, 'conversation-one', waitingKind, saveWaitingAppend);
+  const waitingKind = kind === WriteExample.Report ? WriteExample.Stop : WriteExample.Report;
+  const waiting = chatWrite(store, firstSubject, waitingKind, saveWaitingAppend);
   await Promise.resolve();
-  expect(saved).toBe(false);
+  assert.isFalse(saved);
   release.resolve();
   await rejected;
-  expect(await waiting).toBe('saved');
+  assert.strictEqual(await waiting, savedReceipt);
 }
-it.each(['report', 'stop'] as const)('releases waiters after a failed %s append',
-  releasesWaitersAfterFailure, 2000);
 
-async function keepsStopsInDifferentChatsIndependent() {
+async function keepsStopsInDifferentChatsIndependent()
+{
   const store = {};
   const entered = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  async function holdReport() {
+
+  async function holdReport()
+  {
     entered.resolve();
     await release.promise;
   }
-  function saveStop() {
-    return Promise.resolve('saved');
+
+  function saveStop()
+  {
+    return Promise.resolve(savedReceipt);
   }
-  const report = chatWrite(store, 'conversation-one', 'report', holdReport);
+
+  const report = chatWrite(store, firstSubject, WriteExample.Report, holdReport);
   await entered.promise;
-  const firstStop = chatWrite(store, 'conversation-one', 'stop', saveStop);
+  const firstStop = chatWrite(store, firstSubject, WriteExample.Stop, saveStop);
   try {
-    const secondStop = chatWrite(store, 'conversation-two', 'stop', saveStop);
-    expect(await secondStop).toBe('saved');
+    const secondStop = chatWrite(store, secondSubject, WriteExample.Stop, saveStop);
+    assert.strictEqual(await secondStop, savedReceipt);
+    const separateStore = {};
+    const independent = chatWrite(separateStore, firstSubject, WriteExample.Stop, saveStop);
+    assert.strictEqual(await independent, savedReceipt);
   } finally {
     release.resolve();
     await report;
-    expect(await firstStop).toBe('saved');
+    assert.strictEqual(await firstStop, savedReceipt);
   }
 }
-it('saves simultaneous Stops in different chats without waiting on each other',
-  keepsStopsInDifferentChatsIndependent, 2000);
+
+async function givesStopTheNextWrite()
+{
+  const store = {};
+  const releaseReport = Promise.withResolvers<void>();
+  const releaseStop = Promise.withResolvers<void>();
+  const startedStop = Promise.withResolvers<void>();
+  const order: Attempt[] = [];
+
+  async function firstReport()
+  {
+    order.push(WriteExample.Report);
+    await releaseReport.promise;
+  }
+
+  async function stopTurn()
+  {
+    order.push(WriteExample.Stop);
+    startedStop.resolve();
+    await releaseStop.promise;
+  }
+
+  function laterReport()
+  {
+    order.push(WriteExample.Report);
+    return Promise.resolve();
+  }
+
+  const first = chatWrite(store, firstSubject, WriteExample.Report, firstReport);
+  const stop = chatWrite(store, firstSubject, WriteExample.Stop, stopTurn);
+  const later = chatWrite(store, firstSubject, WriteExample.Report, laterReport);
+  try {
+    assert.deepEqual(order, [WriteExample.Report]);
+    releaseReport.resolve();
+    await startedStop.promise;
+    assert.deepEqual(order, [WriteExample.Report, WriteExample.Stop]);
+  } finally {
+    releaseReport.resolve();
+    releaseStop.resolve();
+    await Promise.all([first, stop, later]);
+  }
+  assert.deepEqual(order, [WriteExample.Report, WriteExample.Stop, WriteExample.Report]);
+}
+
+const choices = [WriteExample.Report, WriteExample.Stop] as const;
+const failureCase = it.each(choices);
+failureCase('releases waiters after a failed %s append', releasesWaitersAfterFailure, deadlineMs);
+it('lets other chats and stores save Stop independently',
+  keepsStopsInDifferentChatsIndependent, deadlineMs);
+it('saves an active report before Stop and holds later reports until Stop finishes',
+  givesStopTheNextWrite, deadlineMs);

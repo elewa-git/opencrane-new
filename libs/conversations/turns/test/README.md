@@ -5,7 +5,8 @@ A member may press Stop while a Computer is saving a report.
 ## What it is responsible for
 
 Check that a failed save cannot leave another writer waiting forever.
-Stop in a different chat must remain independent.
+Check that Stop takes the next place after a report already being saved.
+Stop in a different chat or store must remain independent.
 
 ## Main files
 
