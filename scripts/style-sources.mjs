@@ -69,7 +69,10 @@ function workspacePaths(files)
 function inRepository(file)
 {
   const name = relative(process.cwd(), file);
-  return !name.includes('/node_modules/') && /^(?:apps|libs|tests|infra|tools|scripts)\//u.test(name);
+  if (name.includes('/node_modules/'))
+    return false;
+  return name === 'vitest.config.ts' ||
+    /^(?:apps|libs|tests|infra|tools|scripts|spikes)\//u.test(name);
 }
 
 /** Let the compiler resolve relative imports even when a former directory is gone. */
@@ -153,16 +156,17 @@ function projectOptions(files)
       configurationError(error);
   }
   const paths = { ...settings.options.paths, ...workspacePaths(files) };
-  return { ...settings.options, paths, noEmit: true };
+  // Vitest imports its JavaScript sequencer. Read that module from the same Git revision.
+  return { ...settings.options, paths, noEmit: true, allowJs: true };
 }
 
-/** Web uses its own pinned compiler and four strict projects. Bind syntax here for Zod aliases. */
-export function styleProgram(files, names, web)
+/** Bind syntax for projects with separate compilers and fully check root project types. */
+export function styleProgram(files, names, syntaxOnly)
 {
-  const options = web ? { noLib: true, noResolve: true, types: [] } : projectOptions(files);
+  const options = syntaxOnly ? { noLib: true, noResolve: true, types: [] } : projectOptions(files);
   const host = compilerHost(files, options);
   const program = ts.createProgram(names, options, host);
-  if (!web)
+  if (!syntaxOnly)
   {
     const errors = ts.getPreEmitDiagnostics(program);
     if (errors.length)

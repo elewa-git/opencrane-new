@@ -397,8 +397,11 @@ helpers. The ordinary `lint:jsdoc` step still checks every reviewed module in fu
 
 `lint:style-contracts` reads the proposed tree and the Git comparison tree.
 It uses each tree's source, package exports and compiler settings. The scan
-covers app, library and shared fixture TypeScript, including tests. Web has
-separate checks for inferred types in its application and test projects.
+covers TypeScript in apps, libraries, tests, infrastructure and scripts.
+The root Vitest configuration uses the JavaScript sequencer from the same
+revision. Web has separate checks for inferred types in its application and
+three test projects. The separate spike projects and upstream ClamAV sources
+only receive syntax checks here. They have their own dependency installations.
 Inspect a flagged promise, collection or callback at the point that accepted
 unvalidated data. Parse it there with the domain validator. A cast cannot
 replace that check.

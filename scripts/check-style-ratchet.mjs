@@ -12,13 +12,17 @@ import { sameImplementation } from './whole-stream-moves.mjs';
 
 const roots = [
   'apps', 'libs', 'tests', 'infra', 'tools', 'scripts',
-  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json',
+  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json', 'spikes', 'vitest.config.ts',
 ];
-const typescript = /^(?:apps|libs|tests\/fixtures)\/.*\.(?:[cm]?ts|tsx)$/u;
+const typescript = /\.(?:[cm]?ts|tsx)$/u;
+// Web has its own compiler projects. Separate experiments and upstream code have separate installs.
+const syntaxOnly = /^(?:apps\/web|spikes|infra\/clamav\/upstream)\//u;
 
 /** Include templates, package exports and project settings used to resolve local types. */
 function selected(file)
 {
+  if (file.startsWith('spikes/'))
+    return typescript.test(file);
   return /\.(?:[cm]?ts|tsx|html|json|[cm]?js)$/u.test(file);
 }
 
@@ -70,33 +74,33 @@ function inspect(path, source, checker, web, findings)
   }
 
   inspectStyle(source, checker, true, syntax);
-  if (!web && !source.isDeclarationFile)
+  if (!syntaxOnly.test(path) && !source.isDeclarationFile)
     inspectInferred(source, checker, inference);
 }
 
-/** Cover every TypeScript file under apps and libs, including tests and declarations. */
+/** Include the installation, operator scripts and test fixtures in the same review as the apps. */
 function scan(files)
 {
   const findings = [];
   const declarations = new Map();
   const backend = [];
-  const web = [];
+  const syntax = [];
   for (const path of files.keys())
   {
     if (path.startsWith('apps/web/src/') && path.endsWith('.html'))
       inspectTemplate(path, files.get(path), 1, findings);
     if (!typescript.test(path))
       continue;
-    if (path.startsWith('apps/web/'))
-      web.push(path);
+    if (syntaxOnly.test(path))
+      syntax.push(path);
     else
       backend.push(path);
   }
-  for (const names of [backend, web])
+  for (const names of [backend, syntax])
   {
     if (!names.length)
       continue;
-    const program = styleProgram(files, names, names === web);
+    const program = styleProgram(files, names, names === syntax);
     const checker = program.getTypeChecker();
     for (const name of names)
     {
@@ -104,10 +108,10 @@ function scan(files)
       if (!source)
         throw new Error('Missing TypeScript source ' + name);
       recordDeclarations(source, name, declarations);
-      inspect(name, source, checker, names === web, findings);
+      inspect(name, source, checker, name.startsWith('apps/web/'), findings);
     }
   }
-  return { findings, declarations, files: backend.length + web.length };
+  return { findings, declarations, files: backend.length + syntax.length };
 }
 
 /** An unchanged file can move once. An existing path cannot give its findings to a copy. */
