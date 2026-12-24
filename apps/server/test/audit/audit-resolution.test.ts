@@ -22,7 +22,7 @@ import { auditTrail, connectMemberFeed, members, pgDb, ProjectionRunner,
   rebuildAuditProjection } from '@opencrane/projections';
 import { buildServer } from '../../src/server.ts';
 import { testAuthConfig } from '../support/test-auth-config.ts';
-import { auditFields } from '../support/events/saved-fields.ts';
+import { savedEventFields } from '../support/events/saved-fields.ts';
 import { event } from './example.ts';
 
 const config = { ...testAuthConfig(), expectedOrgId: 'org-acme' };
@@ -309,7 +309,7 @@ const invalidCases = ['resolver', 'source', 'subject', 'permit', 'reservation', 
 async function invalidResolution(invalid: typeof invalidCases[number])
 {
   const saved = resolution();
-  const data = auditFields.parse(saved.data);
+  const data = savedEventFields.parse(saved.data);
   switch (invalid) {
     case 'resolver':
       data['resolvedBy'] = 'operator';
