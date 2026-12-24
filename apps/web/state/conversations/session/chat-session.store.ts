@@ -11,7 +11,8 @@ import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import { TranscriptStore } from '../history/transcript.store';
 import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
-import { sessionDefaults, chatListSchema, type ChatConversation }
+import { sessionDefaults } from '@opencrane/protocol/session-defaults';
+import { chatListSchema, type ChatConversation }
   from '@opencrane/protocol';
 import { WebSocketService } from '../../connection/websocket.service';
 import { waitForRead } from '../../connection/reads/read-retry';

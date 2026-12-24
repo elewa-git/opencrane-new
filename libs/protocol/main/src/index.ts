@@ -131,8 +131,6 @@ export {
 } from './overview-values.types.ts';
 export type { OverviewReply, OverviewRow, OverviewSource } from './overview.types.ts';
 
-export { sessionDefaults } from './session-defaults.ts';
-
 export { chatContextSubscribeSchema } from './chat-context.ts';
 
 export {

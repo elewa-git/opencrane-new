@@ -1,6 +1,6 @@
 /** @file Describe the messages, assistant replies and tool reports shown in chat. */
 
-import type { sessionDefaults } from '@opencrane/protocol';
+import type { sessionDefaults } from '@opencrane/protocol/session-defaults';
 
 /** Distinguish the progress of a reply from the status of an individual tool. */
 export const TurnState = {
