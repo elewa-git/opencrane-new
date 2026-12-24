@@ -1,4 +1,4 @@
-import { approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
+import { ApprovalChoice, approvalDecidedDataSchema } from '@opencrane/events-tools-approvals/decision';
 import { approvalUsedDataSchema } from '@opencrane/events';
 import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import type { StoredEvent } from '@opencrane/event-store';
@@ -28,7 +28,7 @@ export function approvalRecord(rows: StoredEvent[]) {
       const { decision } = approvalDecidedDataSchema.parse(event.data);
       record.decidedAt ??= time;
       record.state = 'approved';
-      if (decision === 'rejected') {
+      if (decision === ApprovalChoice.Rejected) {
         record.state = 'denied';
         record.endedAt = time;
       }

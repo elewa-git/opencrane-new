@@ -4,7 +4,7 @@
 
 Use [`@opencrane/events-tools-approvals/decision`](src/approval-decision.ts) for
 `approval.decided`. The strict payload requires non-empty strings `approvalId`
-and `decidedBy`. The `decision` is `approved` or `rejected`. If supplied, `reason`
+and `decidedBy`. `ApprovalChoice` limits `decision` to `approved` or `rejected`. If supplied, `reason`
 must be a non-empty string. This record describes a person’s choice. It grants
 no permission to dispatch a tool by itself. Import `ApprovalDecidedData` from
 [`@opencrane/events-tools-approvals/decision-types`](src/approval-decision.types.ts)
