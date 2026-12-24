@@ -14,4 +14,4 @@ export { payingGroupAuthority, groupMembership, PayingGroupRefused, AuthorityApp
 export { MemberAccessRefused } from './effective-access/member-authority.ts';
 export { ownershipConfirmationHandler } from './membership/ownership/ownership-confirmation.ts';
 export { activeMember, readActiveMember, groupCommand, GroupConflict, GroupRefused } from './membership/groups/groups.ts';
-export type { GroupOptions } from './membership/groups/options.ts';
+export type { GroupOptions, ParticipationOptions } from './membership/groups/options.ts';

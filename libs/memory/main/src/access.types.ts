@@ -1,6 +1,5 @@
-import type { ParticipationOptions } from '@opencrane/conversations';
 import type { MemoryIdentity } from '@opencrane/events';
-import type { GroupOptions } from '@opencrane/people';
+import type { GroupOptions, ParticipationOptions } from '@opencrane/people';
 import type { Db } from '@opencrane/projections';
 import type { JSONWebKeySet } from 'jose';
 

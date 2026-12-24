@@ -9,7 +9,8 @@ Reuse an earlier result only for the same request and actor. Recheck access befo
 ## Main files
 
 - [groups.ts](groups.ts) validates requests and checks the saved group history.
-- [options.ts](options.ts) lists the shared services for member and group operations.
+- [options.ts](options.ts) lists the services used to check participation in chats
+  and access to their saved messages. Group commands also need the member feed.
 
 ## How it connects
 

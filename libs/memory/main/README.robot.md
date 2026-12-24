@@ -35,8 +35,8 @@ grants depend on both saved events and applied OpenFGA updates.
 
 The caller supplies the silo, Event Store, database, membership lookup and
 OpenFGA binding. An optional scope database supplies projection checkpoints.
-The optional chat settings use the four fields in Conversations'
-`ParticipationOptions`. A source check needs no chat provider settings.
+The optional chat settings use [People's participation settings](../../people/main/src/membership/groups/options.ts).
+Conversations uses the same four fields. A source check needs no chat provider settings.
 No new environment variables, credentials, storage or replay steps are required.
 
 ## Operation logs

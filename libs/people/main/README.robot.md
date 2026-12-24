@@ -95,8 +95,10 @@ within the [original time limits](../../models/main/src/admission/README.robot.m
 
 ## Group changes
 
-`GroupOptions` carries the silo, event store, database query interface,
-permission binding and member lookup. [Server](../../../apps/server/src/members/group-routes.ts)
+`ParticipationOptions` carries the silo, event store, database query interface
+and permission binding. Conversations and Memory use these four fields to check
+access to a source message. `GroupOptions` adds the member lookup.
+[Server](../../../apps/server/src/members/group-routes.ts)
 uses these settings for group, ownership and role requests.
 [Member reads](../../../apps/server/src/members/read-routes.ts) pass the wider
 [Tools settings](../../tools/accounts/src/options.ts) to
