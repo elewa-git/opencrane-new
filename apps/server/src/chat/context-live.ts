@@ -6,7 +6,7 @@ import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import type { WebSocket } from 'ws';
 import type { FastifyBaseLogger } from 'fastify';
 import type { AuthConfig, SessionData } from '@opencrane/auth';
-import { validChatSession } from '@opencrane/conversations';
+import { validChatSession } from '@opencrane/conversations/session-auth';
 import { activeChatMember, isChatRefused } from '@opencrane/conversations/access';
 import type { ChatOptions } from './options.ts';
 import { personalContext } from '@opencrane/conversations/context';

@@ -27,7 +27,7 @@ import {
 } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
 import { lifecycleHandlers } from '@opencrane/computers';
-import * as privateHistory from '@opencrane/conversations';
+import * as privateHistory from '@opencrane/conversations/private-context';
 import { turnMessage } from '@opencrane/conversations/bridge-input';
 import type { AgentSession } from '@opencrane/conversations/bridge-input/types';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';

@@ -3,10 +3,6 @@ export {
   hasSavedGroupMember,
 } from './participation/groups.ts';
 export type { ParticipationOptions, ChatOptions } from './participation/options.ts';
-export {
-  type PrivateContext, PRIVATE_CONTEXT_LIMIT_BYTES, privateContext,
-} from './sessions/private-context.ts';
-export { sharedContext } from './sessions/shared-context.ts';
 export { recoverBudgetRefusals, recordBudgetRefusal } from './turns/budget-refusal.ts';
 export { inheritedChildSubjects, requireInheritedChildAccess } from './turns/child-access.ts';
 export { childRequestStage, childRequestHeld } from './turns/children/child-hold.ts';
@@ -16,7 +12,6 @@ export {
 export { participantList, participantCommand } from './participation/participants.ts';
 export { closeCommand, savedCloseMatches } from './participation/close.ts';
 export { canAdminCloseGroup } from './turns/group-close-access.ts';
-export { validChatSession } from './turns/session-auth.ts';
 export type { AdmittedTurnInput } from './turns/history/initial-reply.types.ts';
 export type { HistoryOptions } from './turns/history/rows.types.ts';
 export type {
@@ -25,4 +20,3 @@ export type {
 } from './sessions/personal-chat.types.ts';
 export { childOrigin } from './turns/children/origin.ts';
 export { requireThreadOwner, requireFreshPrivateThread } from './turns/turn-threads.ts';
-export { isRoutineStartReport, needsPrivateExit } from './turns/bridge-report-kind.ts';

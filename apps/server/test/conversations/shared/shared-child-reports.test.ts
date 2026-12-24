@@ -6,7 +6,7 @@ import { afterEach, expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
 
 import { recordReport } from '../../../src/chat/reports.ts';
-import { sharedContext } from '@opencrane/conversations';
+import { sharedContext } from '@opencrane/conversations/shared-context';
 import { chatHistory } from '@opencrane/conversations/commands';
 
 /** Keep the recorded values independent of the code that validates a shared reply. */

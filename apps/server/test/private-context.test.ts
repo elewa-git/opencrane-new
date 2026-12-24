@@ -2,7 +2,7 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import type { StoredEvent } from '@opencrane/event-store';
 import { envelope } from '@opencrane/event-store';
 import { expect, it } from 'vitest';
-import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '@opencrane/conversations';
+import { privateContext, PRIVATE_CONTEXT_LIMIT_BYTES } from '@opencrane/conversations/private-context';
 
 function row(sequence: number, type: string, data: EventPayload, id = `row-${sequence}`) {
   const event = envelope('test', 'conversation-private', 'agent.turn_completed',

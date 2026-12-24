@@ -39,7 +39,7 @@ import { ReportRejected } from '@opencrane/conversations-turns/report-rejected';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { bridgeApprovals } from './bridge-approvals.ts';
 import { bridgeRetainedCalls } from './bridge-retained-call.ts';
-import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations';
+import { isRoutineStartReport, needsPrivateExit } from '@opencrane/conversations/bridge-report-kind';
 import { resumeBridgeReports } from './bridge-resume.ts';
 import type { ChatOptions } from './options.ts';
 

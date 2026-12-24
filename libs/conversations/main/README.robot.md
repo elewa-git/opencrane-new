@@ -119,6 +119,12 @@ save from a conflict, rejection or unavailable result.
 
 ## Sessions and history
 
+Import the history function for the session from
+[`@opencrane/conversations/private-context`](src/sessions/private-context.ts)
+or [`@opencrane/conversations/shared-context`](src/sessions/shared-context.ts).
+Live connections check the current session with
+[`@opencrane/conversations/session-auth`](src/turns/session-auth.ts).
+
 Use [`@opencrane/conversations/public-id`](src/sessions/public-id.ts) to keep
 ids beginning with `routine-session-` out of public chat requests. List and
 message readers use separate checks before showing a member's history.
@@ -556,7 +562,7 @@ to publish files and whether a replay needs a new event. The [tool tests](../../
 cover forged reports and [shared chat tests](../../../apps/server/test/conversations/shared/shared-child-reports.test.ts)
 check the admitted turn.
 
-[Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations`
+[Report checks](src/turns/bridge-report-kind.ts) in `@opencrane/conversations/bridge-report-kind`
 tell [Server](../../../apps/server/src/chat/bridge.ts) when a restricted turn
 must wait for its isolated process to exit. Routine starts have a sender attempt
 and follow the routine's own rules.

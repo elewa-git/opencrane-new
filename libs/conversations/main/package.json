@@ -45,7 +45,11 @@
     "./tool-delivery": "./src/turns/tool-delivery.ts",
     "./turn-context": "./src/turns/history/turn-context.ts",
     "./list-cursor": "./src/turns/history/list-cursor.ts",
-    "./display": "./src/turns/messages/display.ts"
+    "./display": "./src/turns/messages/display.ts",
+    "./private-context": "./src/sessions/private-context.ts",
+    "./shared-context": "./src/sessions/shared-context.ts",
+    "./session-auth": "./src/turns/session-auth.ts",
+    "./bridge-report-kind": "./src/turns/bridge-report-kind.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

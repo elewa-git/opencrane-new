@@ -371,7 +371,7 @@ The initial-memory consumer still saves loaded evidence and checks access before
 Its synchronous release also requires the original live connection and pending attempt.
 An established membership refusal remains decisive. No new event or wire field is added.
 
-`needsPrivateExit` in `@opencrane/conversations` reads the saved assistant kind and shared session settings.
+`needsPrivateExit` in `@opencrane/conversations/bridge-report-kind` reads the saved assistant kind and shared session settings.
 Completed or failed personal Memory turns close their computer turn immediately.
 Isolated shared and team turns still require `agent.private_exited` before that closure.
 Routine turns keep their separate ending rules. Missing assistant evidence refuses.
