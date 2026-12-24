@@ -126,6 +126,11 @@ local `const`. It does not follow re-exports or wrapper functions.
 `lint:style` checks explicit types across the repository. `lint:style-contracts`
 also checks inferred types in backend code and fixtures. It looks for unchecked
 data, loose schemas and hard-coded decisions in TypeScript and Angular templates.
+When a workspace moves a private dependency, the comparison reads both npm
+lockfiles. It uses the [installed copy](style-dependencies.mjs) for the former
+path only if the package name, version and integrity match one installation.
+Other workspaces keep their normal module lookup.
+
 The compiler checks that each key in a TypeScript `Pick` names a field on the
 selected type. It still reports strings used as choices and keys it cannot
 verify, including keys of an open dictionary or a locally defined `Pick`.

@@ -12,7 +12,8 @@ import { movedSources } from './ci/module-moves.mjs';
 
 const roots = [
   'apps', 'libs', 'tests', 'infra', 'tools', 'scripts',
-  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json', 'spikes', 'vitest.config.ts',
+  'tsconfig.base.json', 'tsconfig.lint.json', 'package.json', 'package-lock.json',
+  'spikes', 'vitest.config.ts',
 ];
 const typescript = /\.(?:[cm]?ts|tsx)$/u;
 // Web has its own compiler projects. Separate experiments and upstream code have separate installs.
@@ -79,7 +80,7 @@ function inspect(path, source, checker, web, findings)
 }
 
 /** Include the installation, operator scripts and test fixtures in the same review as the apps. */
-function scan(files)
+function scan(files, installed = files)
 {
   const findings = [];
   const declarations = new Map();
@@ -100,7 +101,7 @@ function scan(files)
   {
     if (!names.length)
       continue;
-    const program = styleProgram(files, names, names === syntax);
+    const program = styleProgram(files, names, names === syntax, installed);
     const checker = program.getTypeChecker();
     for (const name of names)
     {
@@ -133,7 +134,7 @@ function compare(current, proposed)
   const saved = priorTree(qualityBase(), selected, roots);
   if (unchanged(saved, proposed))
     return [];
-  const prior = scan(saved);
+  const prior = scan(saved, proposed);
   const moves = movedSources(saved, proposed);
   const declarations = transferredDeclarations(prior.declarations, current.declarations);
   for (const finding of prior.findings)
