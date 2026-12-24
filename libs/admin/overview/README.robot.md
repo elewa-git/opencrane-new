@@ -28,5 +28,6 @@ then the ordered row keys. A later check time alone leaves the cursor valid.
 An invalid cursor or a changed result produces `Invalid overview cursor`.
 Server maps that error to HTTP 400. A cursor never gives access to a page.
 
+[Cursor examples](test/rows.test.ts) pin an existing encoded page and a changed checkpoint.
 [Server examples](../../../apps/server/test/org-overview.test.ts) check partial
 results, ordering, limits and changes between reads.
