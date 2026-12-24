@@ -1,6 +1,6 @@
 /** @file Choose an assistant session and prepare its messages for the current member. */
 
-import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol';
+import { sessionSlug, type ChatConversation, type ChatRow } from '@opencrane/protocol/chat';
 import { SessionExecutionMode } from './session-mode.types';
 import { ConversationEvent } from './conversation-event.types';
 import {

@@ -2,7 +2,7 @@
 
 import { computed, signal } from '@angular/core';
 
-import { chatChangeSchema } from '@opencrane/protocol';
+import { chatChangeSchema } from '@opencrane/protocol/chat';
 import { sessionAssistantListSchema } from '@opencrane/protocol-agents-shared';
 import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';

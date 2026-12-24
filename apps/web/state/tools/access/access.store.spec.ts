@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { InitialReviewConfirmationStore } from '../publication/initial-review-confirmation.store';

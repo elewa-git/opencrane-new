@@ -1,7 +1,7 @@
 /** @file Distinguish a previous publication from the policy changes under review. */
 
 import { z } from 'zod';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 
 /** A superseded publication can be ignored only after receiving an object from the server. */
 export const publicationRecordSchema = z.custom<object>(z.util.isObject);

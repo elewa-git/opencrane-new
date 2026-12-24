@@ -1,5 +1,5 @@
 import { welcomeArchiveCommandSchema } from '@opencrane/protocol-agents-welcome';
-import type { WelcomeListRow } from '@opencrane/protocol';
+import type { WelcomeListRow } from '@opencrane/protocol/chat';
 import type { WelcomeArchiveCommand } from '@opencrane/protocol-agents-welcome/types';
 import { WelcomeArchiveStore } from './welcome-archive.store';
 

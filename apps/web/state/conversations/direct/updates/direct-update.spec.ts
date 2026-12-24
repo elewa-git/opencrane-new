@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { chatSubscribeSchema, serverMessageSchema } from '@opencrane/protocol';
+import { chatSubscribeSchema } from '@opencrane/protocol/chat';
+import { serverMessageSchema } from '@opencrane/protocol/messages';
 import { conversationSubscription, readDirectUpdate } from './direct-update';
 
 const frame = {

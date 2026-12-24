@@ -1,7 +1,7 @@
 /** @file Keep checked recipients together while the member starts a direct or group chat. */
 
 import { computed, signal } from '@angular/core';
-import { chatGroupSnapshotSchema, chatGroupsSchema } from '@opencrane/protocol';
+import { chatGroupSnapshotSchema, chatGroupsSchema } from '@opencrane/protocol/chat';
 import type {
   Colleague, OwnGroup, RecipientSelection, ReviewedSnapshot,
 } from './recipient-picker.types';

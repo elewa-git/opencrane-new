@@ -2,8 +2,12 @@
 
 import { signal } from '@angular/core';
 import {
-  chatFeedSchema, chatSubscribeSchema, chatUpdateKind, type ChatRow, type ServerMessage,
-} from '@opencrane/protocol';
+  chatFeedSchema,
+  chatSubscribeSchema,
+  chatUpdateKind,
+  type ChatRow,
+} from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 
 import { isPrivateFrame } from '../../connection/private-frame';
 import { type WebSocketStore } from '../../connection/websocket.store';

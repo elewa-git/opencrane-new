@@ -7,7 +7,7 @@ import {
   pendingPersonalKeySchema, savedPersonalKeySchema, personalKeyChangeSchema,
   personalKeySelectionSchema, type PendingPersonalKey, type PersonalConnectionSettings,
   type PersonalProfileMetadata, type connectionSelectionBodySchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/personal-connections';
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 
 /** Give the store access to the form only when submitting a key or reporting a result. */

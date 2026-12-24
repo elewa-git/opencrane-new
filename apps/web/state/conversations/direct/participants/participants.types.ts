@@ -1,7 +1,7 @@
 /** @file Describe the member details required by a group participant check. */
 
 import type { z } from 'zod';
-import type { chatParticipantCommandSchema } from '@opencrane/protocol';
+import type { chatParticipantCommandSchema } from '@opencrane/protocol/chat';
 import { ReadState } from '../../read-state.types';
 import { ChangeState } from '../requests/chat-api.types';
 

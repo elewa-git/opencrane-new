@@ -1,7 +1,7 @@
 /** @file Prepare the final checks before publishing an integration for the first time. */
 
 import { signal, type Signal } from '@angular/core';
-import type { ToolPolicy } from '@opencrane/protocol';
+import type { ToolPolicy } from '@opencrane/protocol/integrations';
 import {
   initialReviewAudienceSchema,
 } from '@opencrane/protocol-tools-access';

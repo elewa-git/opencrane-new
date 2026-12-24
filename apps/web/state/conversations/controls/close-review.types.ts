@@ -1,6 +1,6 @@
 /** @file Record exactly which conversation close to check after a lost reply. */
 
-import type { ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
 import type { CloseConversation } from '../direct/requests/chat-api.types';
 
 /** Check the original close after a reload without asking the server to repeat it. */

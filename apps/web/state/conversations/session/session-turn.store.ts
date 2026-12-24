@@ -1,7 +1,7 @@
 /** @file Derive the visible assistant turns and files from the current conversation’s rows. */
 
 import { computed, type Signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 
 import { uploadedFile } from '../../files/records/saved-upload';
 import type { UploadBatchStore } from '../../files/uploads/upload-batch.store';

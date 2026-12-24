@@ -1,5 +1,5 @@
 /** @file Describe access, welcome progress and archive choices for a single conversation. */
-import type { ChatContext } from '@opencrane/protocol';
+import type { ChatContext } from '@opencrane/protocol/chat';
 import type { WelcomeCommand } from '@opencrane/protocol-agents-welcome/types';
 import { RequestState, SetupState } from '../onboarding.types';
 

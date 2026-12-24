@@ -2,7 +2,7 @@
 
 import type {
   ChatConversation, chatListSchema, chatParticipantCommandSchema, chatStateCommandSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import type { z } from 'zod';
 import { ConversationMode, ConversationReadFailure } from '../../list/conversation-list.types';
 import type { HistoryPage } from '../../requests/history-page.types';

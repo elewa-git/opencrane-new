@@ -1,7 +1,8 @@
 /** @file Track computer recovery, reconnect times and spoken progress for one assistant visit. */
 
 import { computed, signal } from '@angular/core';
-import { computerStateSchema, type ComputerState, type ServerMessage } from '@opencrane/protocol';
+import { computerStateSchema, type ComputerState } from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 
 import type { HistoryPage } from '../requests/history-page.types';
 import { applyComputerMessage, updateComputerStatus } from '../progress/chat-session-status';

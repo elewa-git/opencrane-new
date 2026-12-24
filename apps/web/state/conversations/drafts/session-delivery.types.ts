@@ -1,7 +1,7 @@
 /** @file Limit draft delivery to the session details needed for this message and its files. */
 
 import type { Signal } from '@angular/core';
-import type { ChatContext, ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatContext, ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 
 import type { UploadBatchStore } from '../../files/uploads/upload-batch.store';
 import type { TranscriptStore } from '../history/transcript.store';

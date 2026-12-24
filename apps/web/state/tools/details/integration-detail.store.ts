@@ -3,10 +3,11 @@
 import { computed, signal, type Signal } from '@angular/core';
 import type { z } from 'zod';
 import {
-  toolPublicationStatusSchema, type toolPublicationCommandSchema,
-  isReadyPublication, toolPolicySchema,
-  type ToolPolicy,
-} from '@opencrane/protocol';
+  toolPublicationStatusSchema,
+  type toolPublicationCommandSchema,
+  isReadyPublication,
+} from '@opencrane/protocol/tool-publication';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { IntegrationRow } from '@opencrane/protocol-tools-register/types';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { policyToolsUrl } from '../policy/tool-policy-http';

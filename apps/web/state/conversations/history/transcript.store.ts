@@ -1,7 +1,7 @@
 /** @file Combine pending and saved rows for the active assistant conversation. */
 
 import { signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 
 import { ConversationEvent } from '../conversation-event.types';
 import type { PendingChatMessage } from '../requests/pending-message.types';

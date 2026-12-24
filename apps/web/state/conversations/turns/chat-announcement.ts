@@ -1,6 +1,6 @@
 /** @file Announce new tool activity without repeating past actions on a history refresh. */
 
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { isActiveTurn, isAgentTurn } from './chat-state';
 import { ConversationEvent } from '../conversation-event.types';
 import { ToolStatus, TurnAuthor, unnamedTool, type Turn } from './chat-state.types';

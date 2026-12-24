@@ -2,11 +2,15 @@
 
 import { signal, type Signal } from '@angular/core';
 import { z } from 'zod';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import {
-  chatContextSchema, personalConnectionSettingsSchema, type PersonalConnectionSettings,
-  keyAssistantListSchema, keyAssistantReceiptSchema, pendingKeyAssistantSchema,
+  personalConnectionSettingsSchema,
+  type PersonalConnectionSettings,
+  keyAssistantListSchema,
+  keyAssistantReceiptSchema,
+  pendingKeyAssistantSchema,
   connectionSelectionBodySchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/personal-connections';
 
 import { RequestProblem } from '../../../connection/reads/request-problem.types';
 import { ToolRequest } from '../../tool-request.types';

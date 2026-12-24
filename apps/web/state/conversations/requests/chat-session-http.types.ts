@@ -1,6 +1,6 @@
 /** @file Describe the checked requests and replies for chats with an assistant. */
 
-import { chatMessageRefusalSchema, type ChatContext } from '@opencrane/protocol';
+import { chatMessageRefusalSchema, type ChatContext } from '@opencrane/protocol/chat';
 import { ConversationMode } from '../list/conversation-list.types';
 import type { PendingChatMessage } from './pending-message.types';
 

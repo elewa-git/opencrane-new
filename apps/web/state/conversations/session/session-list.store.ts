@@ -1,7 +1,7 @@
 /** @file Keep saved assistant sessions and the result of opening a linked conversation together. */
 
 import { computed, signal, type Signal } from '@angular/core';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 
 import {
   displayAgentSessions, includeRequestedConversation, isTeamConversation,

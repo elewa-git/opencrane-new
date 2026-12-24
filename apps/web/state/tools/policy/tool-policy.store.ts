@@ -3,7 +3,7 @@
 import { computed, signal, type Signal } from '@angular/core';
 import {
   toolPolicySchema, type ToolPolicy, type ToolModeCommand,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/integrations';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 import { readStoredPublication } from '../publication/publication-reference';
 import {

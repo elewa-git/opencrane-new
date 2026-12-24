@@ -2,9 +2,12 @@
 
 import { computed, effect, signal } from '@angular/core';
 import {
-  chatContextSchema, currentChatGptUsage,
-  type ChatContext, type MemoryAdmission, type ServerMessage,
-} from '@opencrane/protocol';
+  chatContextSchema,
+  type ChatContext,
+  type MemoryAdmission,
+} from '@opencrane/protocol/chat';
+import { currentChatGptUsage } from '@opencrane/protocol/chatgpt';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 import { issues as setupIssue } from '../../../src/app/core/chat/chat-setup.types';
 import { currentMemberName } from '../../presentation';
 import type { ChatIdentity } from '../requests/chat-session-http.types';

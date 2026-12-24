@@ -3,7 +3,7 @@
 import {
   chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import type { z } from 'zod';
 import { retryRead } from '../../../connection/reads/read-retry';

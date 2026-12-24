@@ -2,9 +2,16 @@
 
 import { signal, type Signal } from '@angular/core';
 import {
-  addonRequestInputSchema, addonDecisionInputSchema, addonRequestsSchema,
-  type AddonDecisionInput, type AddonRequestInput, type AddonRequestRow, type AddonRequests,
-} from '@opencrane/protocol';
+  addonRequestInputSchema,
+  addonDecisionInputSchema,
+  addonRequestsSchema,
+} from '@opencrane/protocol/addon-requests';
+import type {
+  AddonDecisionInput,
+  AddonRequestInput,
+  AddonRequestRow,
+  AddonRequests,
+} from '@opencrane/protocol/addon-requests/types';
 import { AddonOutcome } from './addon-decision.types';
 
 const queueUrl = '/api/org/addon-requests';

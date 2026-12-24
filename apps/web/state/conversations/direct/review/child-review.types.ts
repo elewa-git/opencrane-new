@@ -1,8 +1,7 @@
 /** @file Describe the selected source message and the assistant request awaiting confirmation. */
 
-import type {
-  ChatConversation, ChatRow, childReviewResponseSchema,
-} from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
+import type { childReviewResponseSchema } from '@opencrane/protocol/child-requests';
 import type { z } from 'zod';
 import type { Colleague } from '../recipients/recipient-picker.types';
 

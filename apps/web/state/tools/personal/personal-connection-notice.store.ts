@@ -2,9 +2,8 @@
 
 import { signal } from '@angular/core';
 
-import {
-  personalConnectionNeedsSchema, type PersonalConnectionNeed,
-} from '@opencrane/protocol';
+import { personalConnectionNeedsSchema } from '@opencrane/protocol/personal-connections';
+import type { PersonalConnectionNeed } from '@opencrane/protocol/personal-connections/types';
 import { isRecordId } from '@opencrane/protocol-record-ids';
 
 import { RequestProblem } from '../../connection/reads/request-problem.types';

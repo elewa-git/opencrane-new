@@ -1,7 +1,7 @@
 /** @file Show a group name only while the member can read that payer. */
 
 import { signal } from '@angular/core';
-import { chatGroupSnapshotSchema } from '@opencrane/protocol';
+import { chatGroupSnapshotSchema } from '@opencrane/protocol/chat';
 import { ReadFailure, requestChat } from '../requests/chat-session-http';
 
 /** Discard results from an earlier session when the payer changes. */

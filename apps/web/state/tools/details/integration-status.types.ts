@@ -1,6 +1,6 @@
 /** @file Distinguish progress on a review from the result of publishing it. */
 
-import { toolPublicationStatusSchema } from '@opencrane/protocol';
+import { toolPublicationStatusSchema } from '@opencrane/protocol/tool-publication';
 import { PresentationState } from '../../../src/app/core/presentation.types';
 
 const [ready, pending, disabled] = toolPublicationStatusSchema.options;

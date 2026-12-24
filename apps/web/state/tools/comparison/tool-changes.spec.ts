@@ -1,4 +1,4 @@
-import { toolPolicySchema } from '@opencrane/protocol';
+import { toolPolicySchema } from '@opencrane/protocol/integrations';
 import type {
   ToolReviewDefinition, ToolReviewField,
 } from '@opencrane/protocol-tools-definitions/types';

@@ -1,7 +1,7 @@
 /** @file Describe the computer and reply states that can make a member wait. */
 
 import type { Signal, WritableSignal } from '@angular/core';
-import type { ComputerState } from '@opencrane/protocol';
+import type { ComputerState } from '@opencrane/protocol/chat';
 
 /** Capture the current composer, computer and connection before choosing what to show. */
 export interface SessionWaitState

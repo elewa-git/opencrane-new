@@ -1,7 +1,7 @@
 /** @file Remember unsent text and the reviewed recipients while a member changes chats. */
 
 import { signal } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
 import { ConversationMode } from '../../list/conversation-list.types';
 import type { Colleague, RecipientSelection, ReviewedSnapshot } from '../recipients/recipient-picker.types';
 import { newDirectCommandId } from '../requests/command-id';

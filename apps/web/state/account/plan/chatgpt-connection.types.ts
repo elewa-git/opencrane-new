@@ -1,6 +1,6 @@
 /** @file Describe the actions and replies the personal ChatGPT card can display. */
 
-import type { ChatGptCommand, ChatGptResult } from '@opencrane/protocol';
+import type { ChatGptCommand, ChatGptResult } from '@opencrane/protocol/chatgpt';
 
 /** Use only the states supported by the personal connection contract. */
 export const PlanStatus = {

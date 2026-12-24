@@ -1,7 +1,7 @@
 /** @file Keep selected uploads in order and wait for delivery before a message can include them. */
 
 import { computed, signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { UploadStage, type PendingUpload, type UploadChip, type UploadFailure }
   from './upload-batch.types';
 import { sendUpload } from './upload';

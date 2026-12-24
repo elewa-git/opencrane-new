@@ -1,6 +1,6 @@
 /** @file Find saved human messages and stitch history and live updates together. */
 
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 import { ConversationMode } from '../list/conversation-list.types';
 import type { DirectMode, DirectHistory } from './requests/chat-api.types';
 import {

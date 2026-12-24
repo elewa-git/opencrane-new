@@ -1,5 +1,5 @@
 /** @file Share the installation form choices and progress labels between stores and templates. */
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import { sharedStateKindSchema } from '@opencrane/protocol-status';
 import { mcpDiscoveryStatusSchema } from '@opencrane/protocol-tools-installation';
 

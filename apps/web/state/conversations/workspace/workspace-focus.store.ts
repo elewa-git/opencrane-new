@@ -1,7 +1,7 @@
 /** @file Keep focus requests until the workspace can safely apply them to a visible control. */
 
 import { signal } from '@angular/core';
-import { computerStateSchema, type ComputerState } from '@opencrane/protocol';
+import { computerStateSchema, type ComputerState } from '@opencrane/protocol/chat';
 
 /** Remember the focus target for the current visit without moving focus in the browser. */
 export class WorkspaceFocusStore

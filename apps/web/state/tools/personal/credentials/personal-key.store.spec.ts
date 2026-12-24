@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { PersonalProfileMetadata } from '@opencrane/protocol';
+import type { PersonalProfileMetadata } from '@opencrane/protocol/personal-connections';
 import { PersonalKeyStore, type PersonalKeyControls } from './personal-key.store';
 import { PersonalOAuthStore } from '../oauth/personal-oauth.store';
 

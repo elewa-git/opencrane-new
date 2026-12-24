@@ -1,4 +1,4 @@
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { rejectedScreenshotIds, uploadedFile } from '../../files/records/saved-upload';
 import { isBudgetStop, shouldShowMaintenance, toolKind, transcript, turnOutcome } from './chat-state';
 

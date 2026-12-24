@@ -1,6 +1,6 @@
 /** @file Match access choices to the tool revisions an administrator actually reviewed. */
 
-import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol';
+import { toolPolicySchema, type ToolPolicy } from '@opencrane/protocol/integrations';
 import type { PolicyTool, ToolChoice, ToolPolicyMode } from './tool-policy.types';
 
 /** Keep choices that still match the current tool definitions. */

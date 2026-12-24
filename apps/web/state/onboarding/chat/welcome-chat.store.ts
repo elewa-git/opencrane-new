@@ -1,6 +1,6 @@
 /** @file Resume the saved welcome and check access before offering an assistant chat. */
 import { signal } from '@angular/core';
-import { chatContextSchema } from '@opencrane/protocol';
+import { chatContextSchema } from '@opencrane/protocol/chat';
 import {
   savedWelcomeSchema, welcomeProgressSchema, welcomeReceiptSchema,
 } from '@opencrane/protocol-agents-welcome';

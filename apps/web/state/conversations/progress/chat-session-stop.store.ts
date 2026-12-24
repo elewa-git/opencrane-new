@@ -1,7 +1,7 @@
 /** @file Check the Stop command against the active assistant turn. */
 
 import { signal } from '@angular/core';
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 import { ConversationEvent } from '../conversation-event.types';
 import { TurnState } from '../turns/chat-state.types';
 import { chatError } from '../requests/chat-session-http';

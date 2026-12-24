@@ -1,6 +1,6 @@
 /** @file Keep the selected assistant, payer and creation command together through a retry. */
 
-import { chatChangeSchema } from '@opencrane/protocol';
+import { chatChangeSchema } from '@opencrane/protocol/chat';
 import { sharedStateKindSchema } from '@opencrane/protocol-status';
 
 /** Keep the last confirmed step of one attempt to start a session. */

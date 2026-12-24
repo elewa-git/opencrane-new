@@ -1,7 +1,7 @@
 /** @file Describe which parts of a chat the Files panel needs to check a screenshot. */
 
 import type { Signal } from '@angular/core';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 
 import type { ChatAttachment } from '../records/attachment.types.ts';
 import type { Turn } from '../../conversations/turns/chat-state.types';

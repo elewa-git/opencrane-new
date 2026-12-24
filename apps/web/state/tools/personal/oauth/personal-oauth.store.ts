@@ -5,7 +5,7 @@ import { z } from 'zod';
 import {
   personalOAuthConsentSchema, personalOAuthCompletionSchema, savedPersonalOAuthAttemptSchema,
   type PersonalOAuthChat, type personalOAuthConsentCommandSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/personal-connections';
 import { toolsConversation, workspaceLink } from '../../../navigation/personal-pages';
 import { consentReview } from './oauth-scopes';
 

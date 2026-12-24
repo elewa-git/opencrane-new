@@ -1,5 +1,5 @@
 import { assert } from 'vitest';
-import type { WelcomeListRow } from '@opencrane/protocol';
+import type { WelcomeListRow } from '@opencrane/protocol/chat';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { ConversationListStore, findConversation } from './conversation-list.store';
 

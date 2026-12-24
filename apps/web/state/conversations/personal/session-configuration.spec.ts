@@ -1,6 +1,6 @@
 import { assert } from 'vitest';
 import { TestBed } from '@angular/core/testing';
-import { chatListSchema } from '@opencrane/protocol';
+import { chatListSchema } from '@opencrane/protocol/chat';
 import { ChatSessionStore } from '../session/chat-session.store';
 import { SOCKET_FACTORY } from '../../connection/socket-factory';
 import type { SocketLike } from '../../connection/websocket.types';

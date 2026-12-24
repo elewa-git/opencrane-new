@@ -1,7 +1,18 @@
 /** @file Track saved accounts and confirm a revocation against the profile the member saw. */
 
 import { signal, type Signal } from '@angular/core';
-import { pendingPersonalRevokeSchema, personalProfileDetailSchema, personalProfileListSchema, personalRevokeChangeSchema, personalRevokeReceiptSchema, type PersonalProfileDetail, type PersonalProfileMetadata, type PersonalProfileRow } from '@opencrane/protocol';
+import {
+  pendingPersonalRevokeSchema,
+  personalProfileDetailSchema,
+  personalProfileListSchema,
+  personalRevokeChangeSchema,
+  personalRevokeReceiptSchema,
+  type PersonalProfileMetadata,
+} from '@opencrane/protocol/personal-connections';
+import type {
+  PersonalProfileDetail,
+  PersonalProfileRow,
+} from '@opencrane/protocol/personal-connections/types';
 import { ToolListState } from '../my-tools.types';
 
 /** Keep the selected profile and one revocation reference together during this visit. */

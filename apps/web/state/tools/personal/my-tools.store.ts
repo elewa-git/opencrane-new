@@ -1,7 +1,7 @@
 /** @file Load the member’s apps, filter the list and open a connection requested from chat. */
 
 import { computed, signal, type Signal } from '@angular/core';
-import { myToolsSchema, type MyTool } from '@opencrane/protocol';
+import { myToolsSchema, type MyTool } from '@opencrane/protocol/personal-connections';
 import { appMatches, featuredApps } from '../register/featured-apps';
 import { ToolListState } from './my-tools.types';
 

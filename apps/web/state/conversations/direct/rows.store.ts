@@ -1,7 +1,7 @@
 /** @file Retain the selected conversation when a new list page omits it. */
 
 import { signal, type Signal } from '@angular/core';
-import type { ChatConversation } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
 
 import type { ParticipantChange } from './updates/direct-update.types';
 import { fetchDirectConversations, fetchDirectPageAndRequested } from './requests/chat-api';

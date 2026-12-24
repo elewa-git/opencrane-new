@@ -2,7 +2,7 @@
 
 import {
   readSavedToolPolicy, toolPolicyReplySchema, type ToolModeCommand, type ToolPolicy,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/integrations';
 import { integrationServerUrl } from '../register-address';
 import type { PolicyTool, ToolPolicyMode } from './tool-policy.types';
 

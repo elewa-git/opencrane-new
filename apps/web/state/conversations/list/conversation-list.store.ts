@@ -3,7 +3,7 @@
 import { computed, signal } from '@angular/core';
 import {
   chatListChangedSchema, chatListWithWelcomeSchema, type ChatConversation,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import { ConversationSection } from './conversation-section.types';
 import {
   ConversationReadFailure, type ConversationListRow, type Fetcher,

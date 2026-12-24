@@ -3,7 +3,7 @@
 import { computed, DestroyRef, effect, inject, signal, type Signal } from '@angular/core';
 import {
   CHATGPT_USAGE_MAX_AGE_SECONDS, currentChatGptUsage, type ChatGptUsage,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chatgpt';
 
 /** Wake as soon as any part of the displayed usage needs to be checked again. */
 function nextUsageExpiry(usage: ChatGptUsage): number

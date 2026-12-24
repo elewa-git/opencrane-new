@@ -2,7 +2,8 @@
 
 import { signal } from '@angular/core';
 import type { Subscription } from 'rxjs';
-import type { ChatConversation, ServerMessage } from '@opencrane/protocol';
+import type { ChatConversation } from '@opencrane/protocol/chat';
+import type { ServerMessage } from '@opencrane/protocol/messages';
 
 import { type WebSocketStore } from '../../connection/websocket.store';
 import { ConnectionState } from '../../connection/websocket.types';

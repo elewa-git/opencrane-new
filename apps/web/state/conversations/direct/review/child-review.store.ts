@@ -3,9 +3,16 @@
 import { signal } from '@angular/core';
 import { z } from 'zod';
 import {
-  chatGroupSnapshotSchema, ChildRequestState, childRequestStatusSchema, childReviewResponseSchema,
-  staleChildReviewSchema, type ChatConversation, type ChatRow,
-} from '@opencrane/protocol';
+  chatGroupSnapshotSchema,
+  type ChatConversation,
+  type ChatRow,
+} from '@opencrane/protocol/chat';
+import {
+  ChildRequestState,
+  childRequestStatusSchema,
+  childReviewResponseSchema,
+  staleChildReviewSchema,
+} from '@opencrane/protocol/child-requests';
 import { sessionAssistantListSchema } from '@opencrane/protocol-agents-shared';
 import type { SessionAssistant } from '@opencrane/protocol-agents-shared/types';
 import { currentMemberName } from '../../../presentation';

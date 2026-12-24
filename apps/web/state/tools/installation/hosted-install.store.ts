@@ -2,7 +2,7 @@
 import { signal } from '@angular/core';
 import { decode, encode } from 'punycode/';
 import type { z } from 'zod';
-import { hostedAdmissionSchema } from '@opencrane/protocol';
+import { hostedAdmissionSchema } from '@opencrane/protocol/integrations';
 import {
   hostedChangeReplySchema, hostedRegistrationReplySchema,
 } from '@opencrane/protocol-tools-installation';

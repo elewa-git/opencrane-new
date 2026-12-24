@@ -1,6 +1,6 @@
 /** @file Tell the chat display when to append a checked row, refresh or clear private data. */
 
-import type { ChatRow } from '@opencrane/protocol';
+import type { ChatRow } from '@opencrane/protocol/chat';
 
 /** Changes to the people who can read a direct or group conversation. */
 export const ParticipantEvent = {

@@ -1,5 +1,5 @@
 import { assert, it, vi } from 'vitest';
-import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol/chat';
 import { deferredReply } from '../../../test/support/deferred-reply';
 import { ReadMarkerStore } from './read-marker.store';
 import {

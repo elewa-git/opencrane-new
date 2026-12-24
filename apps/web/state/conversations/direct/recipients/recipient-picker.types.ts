@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 import type {
   chatColleaguesSchema, chatGroupSnapshotSchema, chatGroupsSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 
 /** Identify one colleague even when a display name is missing or shared. */
 export type Colleague = z.output<typeof chatColleaguesSchema>['rows'][number];

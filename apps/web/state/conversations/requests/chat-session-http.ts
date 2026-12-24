@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   chatContextSchema, chatFeedSchema, chatMessageRefusalSchema,
   savedChatMessageSchema,
-} from '@opencrane/protocol';
+} from '@opencrane/protocol/chat';
 import { appendReceiptSchema } from '@opencrane/protocol-record-receipts';
 import { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 
