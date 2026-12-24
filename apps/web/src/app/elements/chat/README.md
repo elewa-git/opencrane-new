@@ -23,7 +23,7 @@ the latest result and handle a request to check again.
 
 ## How to run or test it
 
-Run the [workspace checks](../../features/conversations/workspace/personal-chat-setup.spec.ts)
+Run the [workspace checks](../../features/conversations/workspace/welcome/personal-chat-setup.spec.ts)
 and [welcome checks](../../features/agents/welcome/chat/welcome-chat.component.spec.ts)
 from the repository root.
 

@@ -52,7 +52,7 @@ is doing. [Direct chat](../direct/README.md) handles messages between colleagues
 
 | File | What it does |
 | --- | --- |
-| [Workspace](workspace.component.ts), [template](workspace.component.html), [draft suggestions](draft-welcome.component.ts) and [message box](../elements/README.md) | Draw the assistant workspace, side panel and message box. |
+| [Workspace](workspace.component.ts), [template](workspace.component.html), [draft suggestions](welcome/draft-welcome.component.ts) and [message box](../elements/README.md) | Draw the assistant workspace, side panel and message box. |
 | [Chat requests](../../../../../state/conversations/chat-session-http.ts) and their [command types](../../../../../state/conversations/chat-session-http.types.ts) | Check each Server reply with [Protocol](../../../../../../../libs/protocol/main/README.md) before the workspace clears a draft. |
 | [Assistant session](../../../../../state/conversations/chat-session.ts), [transcript](../../../../../state/conversations/chat-state.ts), [announcements](../../../../../state/conversations/chat-announcement.ts) | Load history, send messages with files, derive reply status and announce new activity. |
 | [Assistant session state](../../../../../state/conversations/README.md) | Check upload availability and keep private replies and paying group names tied to the selected chat. |
