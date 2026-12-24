@@ -59,7 +59,7 @@ const imageMetadata = { manifestDigest: `sha256:${imageDigest}`, os: 'linux',
 const sbom = Buffer.from(JSON.stringify({ descriptor: { name: 'syft', version: '1.54.0' },
   artifacts: [artifact], source: { type: imageExample, metadata: imageMetadata } }));
 
-function report(severity = lowSeverity)
+function report(severity: string | string[] = lowSeverity)
 {
   return { matches: [{ artifact, vulnerability: { id: 'CVE-TEST', severity } }],
     source: { type: imageExample, target: imageMetadata }, distro: {},
@@ -290,3 +290,53 @@ it('does not reach the scanner when publisher verification fails', async functio
     clock);
   assert.deepEqual(result, { verdict: 'fail', reasonCode: 'signature_refused' });
 });
+
+async function checkFindingIdentity()
+{
+  const absentId = report();
+  absentId.matches[0]!.vulnerability.id = '';
+  const unrelated = report();
+  unrelated.matches[0]!.artifact = { ...artifact, id: 'unlisted' };
+  for (const example of [absentId, unrelated]) {
+    const checked = await fixture({ report: example });
+    assert.deepEqual(checked.result, {
+      verdict: 'unavailable',
+      reasonCode: 'vulnerability_scan_unavailable',
+    });
+  }
+}
+it('withholds receipts for missing vulnerability ids or foreign packages', checkFindingIdentity);
+
+async function checkBlockingFinding()
+{
+  const checked = await fixture({ report: report('High') });
+  assert.equal(checked.result.verdict, 'fail');
+  assert.equal(checked.result.reasonCode, 'vulnerability_refused');
+  assert.equal(checked.result.receipt?.verdict, 'fail');
+}
+it('distinguishes a verified high severity finding from an unreadable report', checkBlockingFinding);
+
+async function checkArraySeverity()
+{
+  const advisory = await fixture({ report: report(['Low']) });
+  const malformed = await fixture({ report: report(['High']) });
+  assert.equal(advisory.result.verdict, 'pass');
+  assert.deepEqual(malformed.result, {
+    verdict: 'unavailable',
+    reasonCode: 'vulnerability_scan_unavailable',
+  });
+}
+it('keeps the existing severity conversion for advisory findings only', checkArraySeverity);
+
+async function checkFreshnessBoundary()
+{
+  const built = '2026-11-06T12:00:00.000Z';
+  const expired = report();
+  expired.descriptor.db.built = built;
+  const checked = await fixture({ built, report: expired });
+  assert.deepEqual(checked.result, {
+    verdict: 'unavailable',
+    reasonCode: 'vulnerability_scan_unavailable',
+  });
+}
+it('withholds a receipt from a database exactly one day old', checkFreshnessBoundary);
