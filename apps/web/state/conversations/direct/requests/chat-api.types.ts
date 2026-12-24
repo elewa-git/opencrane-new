@@ -117,7 +117,12 @@ export type CreateConversation =
     };
 
 /** Put the conversation id in the request path and send only the saved text and message id. */
-export type SendMessage = Pick<PendingChatMessage, 'id' | 'text'>;
+export type SendMessage = {
+  /** Keep the same message id when posting a retry. */
+  id: PendingChatMessage['id'];
+  /** Send exactly the text reviewed by the member. */
+  text: PendingChatMessage['text'];
+};
 
 /** End a conversation with the original command id. */
 export type CloseConversation = Pick<PendingChatMessage, 'id'>;
