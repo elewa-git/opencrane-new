@@ -1,13 +1,14 @@
 import { execFile } from 'node:child_process';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, it } from 'vitest';
+import { assert, it } from 'vitest';
 
 import { defaultImage } from '../../../../tests/fixtures/computer/src/computer-container.ts';
 
 const execute = promisify(execFile);
 
-async function readsBridgeRepliesAsShellUser() {
+async function readsBridgeRepliesAsShellUser()
+{
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? defaultImage;
   const command = resolve('apps/computer/src/web/opencrane-web.py');
   const probe = resolve('apps/computer/test/support/web/web-command-users.py');
@@ -16,7 +17,7 @@ async function readsBridgeRepliesAsShellUser() {
     '--mount', `type=bind,source=${probe},target=/web-command-users.py,readonly`,
     '--entrypoint', 'nice', image, '-n', '10', '/usr/bin/python3', '/web-command-users.py'];
   const result = await execute('docker', argumentsList);
-  expect(result.stdout.trim()).toBe(
+  assert.strictEqual(result.stdout.trim(),
     'PASS: two pages and a plain refusal with separate bridge and shell users');
 }
 
