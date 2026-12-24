@@ -1,7 +1,10 @@
+/** @file Send a request for a fresh copy of a file through the current assistant chat. */
+
 import type { ChatSession } from '../chat-session';
 
 /** Require an empty composer so a share request cannot overwrite text or send unrelated files. */
-export function canShareFile(chat: ChatSession): boolean {
+export function canShareFile(chat: ChatSession): boolean
+{
   // Keep Share from replacing a draft or attaching files meant for another message.
   // Let a queued request finish or retry before starting a different one.
   return chat.canSend('Share') && !chat.queued() && !chat.drafts.text()
@@ -13,7 +16,8 @@ export function canShareFile(chat: ChatSession): boolean {
  */
 export async function requestFileShare(
   chat: ChatSession, path: string,
-): Promise<void> {
+): Promise<void>
+{
   if (!canShareFile(chat)) {
     return;
   }

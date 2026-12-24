@@ -50,8 +50,10 @@ function _unexpectedFailure(context: z.core.$ZodCatchCtx): Error
   return new Error('Chat request failed', { cause: context.error });
 }
 
+const browserError = z.instanceof(Error);
+
 /** Preserve recognised failures so access denials and uncertain writes stay distinct. */
-export const chatError = z.instanceof(Error).catch(_unexpectedFailure);
+export const chatError = browserError.catch(_unexpectedFailure);
 
 /** Keep the original id available while a missing receipt might still arrive. */
 class MessageUnconfirmed extends Error
