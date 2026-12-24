@@ -19,8 +19,9 @@ outstanding activity on cancellation.
 - [Model access](access/README.md) keeps permissions with their original turn.
 - [Stopping a turn](stop/README.md) handles cancellation and private clearance.
 - [Completion](completion/README.md) links native notifications to the final report.
-- [Turn input](input/README.md) describes the related code.
-- [Codex threads](threads/README.md) describes the related code.
+- [Turn input](input/README.md) checks the message, model and allowed attachments.
+- [Session selection](sessions/README.md) keeps private processes separate from ordinary work.
+- [Codex threads](threads/README.md) load tools and release thread access.
 
 ## How it connects
 
