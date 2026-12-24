@@ -47,7 +47,7 @@ these fields when it rebuilds the saved choices.
 ## How to run or test it
 
 From the repository root, run
-`nice -n 10 npx vitest run libs/events/main/test/security-rules.test.ts libs/events/main/test/generated-examples.test.ts`
+`nice -n 10 npx vitest run libs/events/models/providers/test libs/events/main/test/security-rules.test.ts`
 and `nice -n 10 npm run check:events`.
 
 For example, check the name of a provider key without looking it up.
@@ -66,5 +66,5 @@ const key = providerKeySchema.parse(saved);
 
 ## Where to read more
 
-See the [record formats](README.robot.md), [source guide](src/README.md)
-and [event catalogue](../../../../docs/architecture/events.md).
+See the [record formats](README.robot.md), [source guide](src/README.md),
+[examples](test/README.md) and [event catalogue](../../../../docs/architecture/events.md).
