@@ -17,6 +17,7 @@
     "@opencrane/events": "^0.1.0",
     "@opencrane/events-conversations-reports": "0.1.0",
     "@opencrane/events-decisions": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-computers-inventory": "0.1.0",

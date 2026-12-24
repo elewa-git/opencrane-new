@@ -1,5 +1,5 @@
-import { approvalDecidedDataSchema, approvalCancelledDataSchema,
-  approvalUsedDataSchema } from '@opencrane/events';
+import { approvalDecidedDataSchema, approvalUsedDataSchema } from '@opencrane/events';
+import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import type { StoredEvent } from '@opencrane/event-store';
 import type { ApprovalCard } from '@opencrane/protocol';
 

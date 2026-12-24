@@ -7,6 +7,8 @@ Import the checks from `@opencrane/protocol`. A schema describes what a
 message must contain. Callers can check a reply before using its contents.
 For example, [tool approvals](src/approvals.ts) describe the cards a person
 can see, the decision they send and the reply that confirms it was recorded.
+A cancelled card can show a [reason](../../events/tools/approvals/README.md)
+from the saved approval.
 [Memory commands](src/memory/README.md) check the scope, fact ids and text for Web and Server.
 [Memory reads](../memory/reads/README.md) cover the facts and links a member may see.
 [Memory receipts](../memory/receipts/README.md) check the result of each change.
@@ -30,7 +32,7 @@ flowchart LR
   projections["libs/projections<br/>read tables"] -.-> protocol
   protocol -.-> answers["libs/protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
-  protocol -.-> events["libs/events<br/>record IDs and fields"]
+  protocol -.-> events["libs/events<br/>record IDs, fields and cancellation reasons"]
 ```
 
 ## What it is responsible for

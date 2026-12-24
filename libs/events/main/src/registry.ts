@@ -5,7 +5,7 @@ import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
 import { agentCommandRanDataSchema } from './command-activity.ts';
-import { approvalCancelledDataSchema } from './approval-cancellation.ts';
+import { approvalCancelledDataSchema } from '@opencrane/events-tools-approvals';
 import { childPublicationEvent } from './child-publication.ts';
 import { childRequestEvents } from './child-request.ts';
 import {

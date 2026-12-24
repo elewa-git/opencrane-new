@@ -34,6 +34,8 @@ NATS JetStream holds the events that decide what was allowed and charged.
 PostgreSQL holds read tables that workers can rebuild. [People](../../people/README.md)
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
+[Tool approval records](../../events/tools/approvals/README.md) tell the card reader
+why an approval was cancelled when a reason was saved.
 [Tool credential records](../../events/tools/credentials/README.md) identify the request and account.
 [Memory](../../memory/main/README.md) checks whether facts already supplied
 to the assistant can still be used for this call. It also checks the signed
@@ -46,7 +48,7 @@ flowchart LR
   owner["apps/server<br/>current budget writer"] -.-> models
   conversations["libs/conversations<br/>turn preparation"] -.-> models
   models -.-> access["libs/authz and libs/people<br/>access and membership"]
-  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, history and views"]
+  models -.-> history["libs/events, libs/event-store and libs/projections<br/>usage, approvals and views"]
   models -.-> secrets["libs/secrets<br/>provider credentials"]
 ```
 

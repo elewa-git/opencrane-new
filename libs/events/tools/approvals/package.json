@@ -1,0 +1,17 @@
+{
+  "name": "@opencrane/events-tools-approvals",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check saved tool approval cancellations and the reasons shown on approval cards.",
+  "license": "AGPL-3.0-or-later",
+  "exports": {
+    ".": "./src/approval-cancellation.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

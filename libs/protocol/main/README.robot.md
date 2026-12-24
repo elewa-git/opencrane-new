@@ -680,8 +680,9 @@ The status read has its own route; the approval card shape is unchanged.
 
 The [approval API](../../../docs/api/approvals.md) defines the optional UTC fields,
 first-use retention and dated permit list. Dates come from approval event envelopes,
-not read tables or the read clock. `approval.cancelled` has its own strict schema
-with an optional `cancelReason`; old events still parse without one. Expiry uses
+not read tables or the read clock.
+[Tool approvals](../../events/tools/approvals/README.robot.md) checks `approval.cancelled`.
+Its optional `cancelReason` keeps older events readable without a reason. Expiry uses
 `approval.expired` and has no cancellation reason. Reads preserve unknown outcomes.
 
 `apps/server/test/approvals.test.ts` checks restart, audit rebuild, delayed reads,

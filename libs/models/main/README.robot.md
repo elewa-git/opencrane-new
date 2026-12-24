@@ -251,6 +251,8 @@ through the gateway. See the [offline read diagnosis](../../../docs/process/stag
 
 ## Takeover approval cancellation
 
+The [cancellation contract](../../events/tools/approvals/README.robot.md) checks the saved fields.
+
 `readApproval` reuses `readComputerControl`. Only a verified control with the exact
 assistant and affected turn can cancel. Computer identity before the approval request
 supplies its computer id and generation, including older resume records without a new

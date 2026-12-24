@@ -30,6 +30,7 @@
     "@opencrane/events-decisions": "0.1.0",
     "@opencrane/events-fields": "0.1.0",
     "@opencrane/events-models-usage": "0.1.0",
+    "@opencrane/events-tools-approvals": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
     "@opencrane/events-tools-credentials": "0.1.0",
     "zod": "4.6.6"
