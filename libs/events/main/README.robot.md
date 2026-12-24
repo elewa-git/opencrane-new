@@ -29,8 +29,9 @@ Only Server can write `computer.turn_started`.
 
 ## Chat events
 
-Use [ConversationEventType and DecisionEventType](src/chat-event-type.ts) when
-matching the start of a conversation, a decision or the result of a tool call.
+Use [ConversationEventType](src/chat-event-type.ts) for a conversation start.
+Import [DecisionEventType](../decisions/README.robot.md) from `@opencrane/events-decisions`
+for permission decisions and tool dispatch results.
 The event registry owns the complete saved fields.
 [Conversations](../../conversations/main/src/turns/messages/display.ts) selects
 the fields a member may see. [Protocol](../../protocol/main/src/chat.ts)

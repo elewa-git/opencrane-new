@@ -30,6 +30,8 @@ also checks the effect and separate content and IAM progress from the status GET
 
 [Chat replies](src/chat.ts) use `ComputerReportType` from
 `@opencrane/events-conversations-reports` to check command, consent and tool rows.
+Use `@opencrane/events/chat-event-type` for conversation creation and
+`@opencrane/events-decisions` for permission and dispatch records.
 `chatStateCommandSchema` strictly checks archive/read command ids and join ids.
 `chatListWithWelcomeSchema` accepts a strict welcome row beside ordinary
 conversation rows. The browser's Recent and Archived screen uses that full reply.

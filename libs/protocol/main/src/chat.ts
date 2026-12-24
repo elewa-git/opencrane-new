@@ -5,9 +5,11 @@ import { chatGptAccountSchema, chatGptUsageSchema } from './chatgpt.ts';
 import {
   agentNativeConsentRefusedDataSchema, agentToolCallFinishedDataSchema, chatIdSchema,
   commandActivityLabelSchema, conversationCreatedDataSchema,
-  ConversationEventType, decisionRecordedDataSchema, DecisionEventType, hasDirectParticipants,
+  decisionRecordedDataSchema, hasDirectParticipants,
   providerModelIdSchema, toolDispatchRecordedDataSchema,
 } from '@opencrane/events';
+import { ConversationEventType } from '@opencrane/events/chat-event-type';
+import { DecisionEventType } from '@opencrane/events-decisions';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 
 export const computerStateSchema = z.enum(['ready', 'starting', 'recovering', 'not_applicable']);

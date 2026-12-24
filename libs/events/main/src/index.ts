@@ -1,4 +1,3 @@
-export { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
 export { personalToolRequestSchema } from './decision-events.ts';
 // unknownEventEnvelopeSchema is deliberately not exported here: it is a
 // test-only building block (see envelope.ts), not part of this library's

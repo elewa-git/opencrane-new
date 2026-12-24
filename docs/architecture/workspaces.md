@@ -43,8 +43,9 @@ for the rules that apply when adding a dependency.
 | [`libs/conversations/main`](../../libs/conversations/main/README.md) | `conversations` | `auth`, `authz`, `event-store`, `events`, `events-conversations-reports`, `isolation`, `memory`, `models`, `observability`, `people`, `projections`, `protocol` |
 | [`libs/event-store/main`](../../libs/event-store/main/README.md) | `event-store` | `events`, `events-tools-catalogue` |
 | [`libs/events/conversations/reports`](../../libs/events/conversations/reports/README.md) | `events-conversations-reports` | None |
+| [`libs/events/decisions`](../../libs/events/decisions/README.md) | `events-decisions` | None |
 | [`libs/events/fields`](../../libs/events/fields/README.md) | `events-fields` | None |
-| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-conversations-reports`, `events-fields`, `events-models-usage`, `events-tools-catalogue`, `events-tools-credentials` |
+| [`libs/events/main`](../../libs/events/main/README.md) | `events` | `events-conversations-reports`, `events-decisions`, `events-fields`, `events-models-usage`, `events-tools-catalogue`, `events-tools-credentials` |
 | [`libs/events/models/usage`](../../libs/events/models/usage/README.md) | `events-models-usage` | None |
 | [`libs/events/tools/catalogue`](../../libs/events/tools/catalogue/README.md) | `events-tools-catalogue` | `events-fields` |
 | [`libs/events/tools/credentials`](../../libs/events/tools/credentials/README.md) | `events-tools-credentials` | None |
@@ -65,7 +66,7 @@ for the rules that apply when adding a dependency.
 | [`libs/protocol/computers/inventory`](../../libs/protocol/computers/inventory/README.md) | `protocol-computers-inventory` | None |
 | [`libs/protocol/computers/viewing`](../../libs/protocol/computers/viewing/README.md) | `protocol-computers-viewing` | None |
 | [`libs/protocol/identity/sessions`](../../libs/protocol/identity/sessions/README.md) | `protocol-identity-sessions` | None |
-| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations-reports`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-people-updates` |
+| [`libs/protocol/main`](../../libs/protocol/main/README.md) | `protocol` | `events`, `events-conversations-reports`, `events-decisions`, `events-tools-catalogue`, `protocol-agents-onboarding`, `protocol-computers-inventory`, `protocol-people-updates` |
 | [`libs/protocol/memory/reads`](../../libs/protocol/memory/reads/README.md) | `protocol-memory-reads` | None |
 | [`libs/protocol/memory/receipts`](../../libs/protocol/memory/receipts/README.md) | `protocol-memory-receipts` | None |
 | [`libs/protocol/people/ownership`](../../libs/protocol/people/ownership/README.md) | `protocol-people-ownership` | `events` |

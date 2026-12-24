@@ -1,5 +1,6 @@
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
-import { ConversationEventType, DecisionEventType } from './chat-event-type.ts';
+import { DecisionEventType } from '@opencrane/events-decisions';
+import { ConversationEventType } from './chat-event-type.ts';
 import { addonRequestEvents } from './addon-requests.ts';
 import { egressDomainsEvent } from './egress-domains.ts';
 import { agentNativeRequestRefusedDataSchema } from './native-request.ts';
