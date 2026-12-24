@@ -1,6 +1,5 @@
-import { computerTurnStartedDataSchema, decisionRecordedDataSchema,
-  toolDispatchRecordedDataSchema }
-  from '@opencrane/events';
+import { computerTurnStartedDataSchema, decisionRecordedDataSchema } from '@opencrane/events';
+import { toolDispatchRecordedDataSchema } from '@opencrane/events/tool-dispatch';
 import { z } from 'zod';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import type { OriginalCallStatus } from '@opencrane/protocol';
