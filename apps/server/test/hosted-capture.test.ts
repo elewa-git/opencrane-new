@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { toolPolicyFromRows } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
@@ -35,7 +36,7 @@ function transport(currentRun: Awaited<ReturnType<HostedCaptureTransport['observ
   return { observe, request };
 }
 
-async function save(type: string, data: unknown, sequence: number,
+async function save(type: string, data: EventPayload, sequence: number,
   targetServerId = serverId, silo = 'test') {
   const event = envelope(silo, `mcp-${targetServerId}`, type, data);
   if (type === 'mcp.server_registered') event.principal = { kind: 'human', id: 'admin' };

@@ -1,4 +1,5 @@
 import type { AppendCommand, EventStore } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { revisionContract, validateMcpCatalogue } from '@opencrane/events/mcp-catalogue';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { envelope } from '@opencrane/event-store';
@@ -182,7 +183,7 @@ export function mcpCatalogueWatch(store: EventStore, silo: string, options: Opti
     }
     const changed = catalogueChanged(catalogue, policy.catalogue);
     let type = 'mcp.catalogue_checked';
-    let data: unknown = { serverId, outcome: 'unchanged', schemaDigest: catalogue.schemaDigest,
+    let data: EventPayload = { serverId, outcome: 'unchanged', schemaDigest: catalogue.schemaDigest,
       checkedAt: catalogue.checkedAt, expiresAt: catalogue.expiresAt };
     if (changed) {
       // Close dispatch before trying the append. An unavailable event store must not reopen it.

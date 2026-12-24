@@ -1,5 +1,6 @@
 import { sha256Hex } from '@opencrane/events/digest';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { hostedImageCheckedSchema } from '@opencrane/events';
 import {
   mcpHostedRunSchema,
@@ -184,7 +185,7 @@ async function appendCatalogue(store: EventStore, silo: string, serverId: string
     throw new Error('Hosted start changed during capture');
   }
   let type = 'mcp.server_discovered';
-  let data: unknown = catalogue;
+  let data: EventPayload = catalogue;
   if (policy.catalogue && policy.catalogue.schemaDigest !== catalogue.schemaDigest) {
     type = 'mcp.tools_changed';
     data = { serverId, previousSchemaDigest: policy.catalogue.schemaDigest,

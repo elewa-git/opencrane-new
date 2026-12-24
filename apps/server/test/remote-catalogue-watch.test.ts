@@ -2,6 +2,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { databases } from '@opencrane/authz/testing';
 import { countReads, natsFixture } from '@opencrane/event-store/testing';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { installMemoryPolicy } from '@opencrane/tools';
 import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 import { readToolPolicy } from '@opencrane/models';
@@ -38,7 +39,7 @@ async function fixture(ttlMs = 600_000) {
     const resultJson = JSON.stringify(reply(method));
     return Promise.resolve(resultJson);
   }
-  async function append(serverId: string, type: string, data: unknown, silo = 'test') {
+  async function append(serverId: string, type: string, data: EventPayload, silo = 'test') {
     const event = envelope(silo, `mcp-${serverId}`, type, data);
     const expectedSequence = await nats.store.head(event.subject);
     const result = await nats.store.append({ event, expectedSequence });

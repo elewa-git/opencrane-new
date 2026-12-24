@@ -1,4 +1,5 @@
 import { readFirstEvent, type EventStore } from '@opencrane/event-store';
+import type { EventPayload } from '@opencrane/events-definitions/types';
 import { isMemoryPolicyInstallation, memoryPolicyLocator, memoryRecallCatalogue,
   personalMemoryCatalogue } from '@opencrane/events/memory-recall';
 import { mcpServerRegisteredDataSchema } from '@opencrane/events';
@@ -9,7 +10,7 @@ import { readToolPolicy } from '@opencrane/models';
 
 /** Save one installation step against the last known policy version. */
 async function appendMemoryPolicy(store: EventStore, silo: string, type: string,
-  data: unknown, position: number) {
+  data: EventPayload, position: number) {
   const digest = sha256HexOfJson([silo, type, position]);
   const event = { ...envelope(silo, 'mcp-memory', type, data, `memory-policy-${digest}`),
     source: 'opencrane-installation',
