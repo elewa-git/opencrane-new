@@ -6,6 +6,7 @@ import { requireMember, MemberRefusal } from '../members/guard.ts';
 import { sessionFor } from '../members/routes.ts';
 import { legacyParticipation, participation } from '@opencrane/conversations/participation';
 import { ChatRefused } from '@opencrane/conversations/access';
+import type { HistoryOptions } from '@opencrane/conversations';
 import type { ChatOptions } from './options.ts';
 import { chatDisplayData } from '@opencrane/conversations';
 import { requirePublicHistory } from '@opencrane/conversations';
@@ -39,7 +40,7 @@ export async function chatRows(options: ChatOptions, conversationId: string,
   return displayHistory(options, conversationId, mode, result);
 }
 
-async function displayHistory(options: ChatOptions, conversationId: string,
+async function displayHistory(options: HistoryOptions, conversationId: string,
   mode: 'agent_session' | 'direct' | 'group', result: History) {
   const computer = await conversationComputerState(options, conversationId, mode);
   const dispatcherReady = mode === 'agent_session'
@@ -52,7 +53,7 @@ async function displayHistory(options: ChatOptions, conversationId: string,
   return { ...result, ...computer, dispatcherReady, rows };
 }
 
-async function conversationComputerState(options: ChatOptions, conversationId: string,
+async function conversationComputerState(options: HistoryOptions, conversationId: string,
   mode: 'agent_session' | 'direct' | 'group') {
   const computer = await requirePublicHistory(options, conversationId);
   // Use the mode from the event log; the read table may still be catching up.
@@ -95,7 +96,7 @@ export async function chatHistoryReply(request: FastifyRequest, reply: FastifyRe
   return reply.send(result);
 }
 
-async function loadHistory(options: ChatOptions, conversationId: string,
+async function loadHistory(options: HistoryOptions, conversationId: string,
   memberId: string, paging: HistoryPaging) {
   const deadline = performance.now() + 10_000;
   // Load only the join facts here. They bound history but do not grant access.

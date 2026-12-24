@@ -19,6 +19,7 @@ uses the same list and search.
   that supplied a private reply.
 - [chat-summary.ts](chat-summary.ts) reads the saved facts needed to start, resume or stop a turn.
 - [Summary types](chat-summary.types.ts) describe the fields retained for each turn and report.
+- [History options](rows.types.ts) let Server supply the current dispatcher status.
 - [public-history.ts](public-history.ts) checks creation details even when a page starts later.
 - [reads.ts](reads.ts) checks active colleagues and looks up saved chat commands.
 - [state.ts](state.ts) saves each member's read position and archive choice for the current join.

@@ -27,6 +27,7 @@ export { canAdminCloseGroup } from './turns/group-close-access.ts';
 export { validChatSession } from './turns/session-auth.ts';
 export { chatDisplayData, hasDisplayText } from './turns/messages/display.ts';
 export { requirePublicHistory } from './turns/history/public-history.ts';
+export type { HistoryOptions } from './turns/history/rows.types.ts';
 export { childOrigin } from './turns/children/origin.ts';
 export { requireThreadOwner, requireFreshPrivateThread } from './turns/turn-threads.ts';
 export { isRoutineStartReport, needsPrivateExit } from './turns/bridge-report-kind.ts';
