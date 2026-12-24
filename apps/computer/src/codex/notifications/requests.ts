@@ -14,4 +14,8 @@ export const CodexRequest = {
   ThreadUnsubscribe: 'thread/unsubscribe',
   /** Check which threads are still loaded in this process. */
   ThreadLoadedList: 'thread/loaded/list',
+  /** Reload the catalogue once the private thread has been verified. */
+  ReloadToolServers: 'config/mcpServer/reload',
+  /** Request tool discovery for the approved private thread. */
+  ListToolServers: 'mcpServerStatus/list',
 } as const;

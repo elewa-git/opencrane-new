@@ -1,17 +1,27 @@
 /** @file Prepare one-use private threads for unattended routine turns. */
 
-import { modelForTask } from '@opencrane/models/routing';
-import { record } from '../../codex/http.ts';
+import { TurnExecutionMode } from '@opencrane/events-conversations-turns/fields';
+import { chatTask, modelForTask } from '@opencrane/models/routing';
+import { RoutineFrame } from '../../bridge/frames.ts';
+import { CodexRequest } from '../../codex/notifications/requests.ts';
+import { jsonObject } from '../../json/message.ts';
+import type { JsonObject } from '../../json/message.types.ts';
 import { requiredString } from '../input/turn-frame.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
 import type { PrivateSession } from './routine-threads.types.ts';
 
+const preparationUnavailable = 'Routine thread unavailable';
+const reservationLimit = 4096;
+const concurrentTurnLimit = 2;
+const preparationWindowMs = 60_000;
+
 /** Start a read-only thread and reject a session that persists work. */
-export async function startPrivateThread(session: PrivateSession, taskKind: string) {
+export async function startPrivateThread(session: PrivateSession, taskKind: string)
+{
   const params = { model: modelForTask(taskKind), approvalPolicy: 'never',
     sandbox: 'read-only', ephemeral: true, environments: [] };
-  const response = record(await session.rpc('thread/start', params));
-  const thread = record(response['thread']);
+  const response = jsonObject(await session.rpc(CodexRequest.ThreadStart, params));
+  const thread = jsonObject(response['thread']);
   const environments = thread['environments'];
   requiredString(thread, 'id');
   if (thread['ephemeral'] !== true || thread['path'] !== null
@@ -21,23 +31,37 @@ export async function startPrivateThread(session: PrivateSession, taskKind: stri
   return response;
 }
 
-type Identity = Pick<Turn, 'id' | 'conversationId' | 'assistantId' | 'requesterId'>;
+/** Require one turn, conversation, assistant and requester before reserving a process. */
+function preparationIdentity(value: JsonObject)
+{
+  return {
+    id: requiredString(value, 'id'),
+    conversationId: requiredString(value, 'conversationId'),
+    assistantId: requiredString(value, 'assistantId'),
+    requesterId: requiredString(value, 'requesterId'),
+  };
+}
+
+type Identity = ReturnType<typeof preparationIdentity>;
 type Prepared = { identity: Identity; expiresAt: number; timer: NodeJS.Timeout;
-  session?: PrivateSession; response?: Record<string, unknown> };
+  session?: PrivateSession; response?: JsonObject };
 
 /** Own prepared threads until a matching turn claims them or they expire. */
 export function routineThreads(open: (() => Promise<PrivateSession>) | undefined,
-  track: (work: Promise<void>) => Promise<void>) {
+  track: (work: Promise<void>) => Promise<void>)
+{
   const pending = new Map<string, Prepared>();
   const used = new Set<string>();
   /** Track session closure so a later stop can wait for it. */
-  function close(session: PrivateSession) {
+  function close(session: PrivateSession)
+  {
     session.close();
     // Include expiry and late startup cleanup in a later computer Stop receipt.
     void track(session.closed);
   }
   /** Withdraw an unused preparation for the selected turn. */
-  function cancel(turnId: string, conversationId?: string) {
+  function cancel(turnId: string, conversationId?: string)
+  {
     const prepared = pending.get(turnId);
     if (conversationId && prepared?.identity.conversationId !== conversationId) {
       return;
@@ -54,24 +78,26 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
     }
   }
   /** Discard outstanding preparations before shutdown. */
-  function stop() {
+  function stop()
+  {
     for (const turnId of pending.keys()) cancel(turnId);
   }
   /** Start a dedicated child for a checked routine request. */
-  async function prepare(value: Record<string, unknown>, activeCount: number) {
-    const identity = { id: requiredString(value, 'id'),
-      conversationId: requiredString(value, 'conversationId'),
-      assistantId: requiredString(value, 'assistantId'),
-      requesterId: requiredString(value, 'requesterId') };
+  async function prepare<Request>(request: Request, activeCount: number)
+  {
+    const value = jsonObject(request);
+    const identity = preparationIdentity(value);
     const expiresAt = value['expiresAt'];
-    if (!open || used.has(identity.id) || used.size >= 4096 || pending.size + activeCount >= 2
+    if (!open || used.has(identity.id) || used.size >= reservationLimit
+      || pending.size + activeCount >= concurrentTurnLimit
       || typeof expiresAt !== 'number' || !Number.isSafeInteger(expiresAt)
-      || expiresAt <= Date.now() || expiresAt > Date.now() + 60_000) {
-      throw new Error('Routine thread unavailable');
+      || expiresAt <= Date.now() || expiresAt > Date.now() + preparationWindowMs) {
+      throw new Error(preparationUnavailable);
     }
     used.add(identity.id);
     /** Release an unused preparation when its permission expires. */
-    function expire() {
+    function expire()
+    {
       // Keep delayed cleanup from a cancelled attempt away from its replacement.
       if (pending.get(identity.id) === prepared) {
         cancel(identity.id, identity.conversationId);
@@ -84,43 +110,49 @@ export function routineThreads(open: (() => Promise<PrivateSession>) | undefined
       const session = await open();
       if (pending.get(identity.id) !== prepared) {
         close(session);
-        throw new Error('Routine thread unavailable');
+        throw new Error(preparationUnavailable);
       }
       prepared.session = session;
       void session.closed.then(expire, expire);
-      const response = await startPrivateThread(session, 'chat_turn');
+      const response = await startPrivateThread(session, chatTask);
       if (pending.get(identity.id) !== prepared || expiresAt <= Date.now()) {
-        throw new Error('Routine thread unavailable');
+        throw new Error(preparationUnavailable);
       }
       prepared.response = response;
-      return { type: 'routine_prepared', ...identity,
-        threadId: requiredString(record(response['thread']), 'id') };
-    } catch {
+      return { type: RoutineFrame.Prepared, ...identity,
+        threadId: requiredString(jsonObject(response['thread']), 'id') };
+    } catch (cause) {
       expire();
-      throw new Error('Routine thread unavailable');
+      throw new Error(preparationUnavailable, { cause });
     }
   }
   /** Transfer a prepared session to the matching turn exactly once. */
-  function take(input: Turn) {
+  function take(input: Turn)
+  {
     const prepared = pending.get(input.id);
     // Consume before checking so a mismatched delivery cannot try another identity.
     pending.delete(input.id);
-    if (!prepared) throw new Error('Routine thread unavailable');
+    if (!prepared)
+      throw new Error(preparationUnavailable);
     clearTimeout(prepared.timer);
     const { identity, session, response } = prepared;
     if (!session || !response || prepared.expiresAt <= Date.now()
-      || input.executionMode !== 'restricted' || input.taskKind !== 'chat_turn'
+      || input.executionMode !== TurnExecutionMode.Restricted || input.taskKind !== chatTask
       || input.conversationId !== identity.conversationId
       || input.assistantId !== identity.assistantId || input.requesterId !== identity.requesterId
-      || input.threadId !== record(response['thread'])['id']) {
-      if (session) close(session);
-      throw new Error('Routine thread unavailable');
+      || input.threadId !== jsonObject(response['thread'])['id']) {
+      if (session)
+        close(session);
+      throw new Error(preparationUnavailable);
     }
     return { session, response };
   }
   return {
     prepare, take, cancel, stop,
     /** Count preparations that have not yet been claimed. */
-    get size() { return pending.size; }
+    get size()
+    {
+      return pending.size;
+    }
   };
 }
