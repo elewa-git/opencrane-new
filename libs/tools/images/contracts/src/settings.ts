@@ -55,7 +55,7 @@ export const maximumLayers = 64;
  */
 export const maximumScannerOutputBytes = 16 * 1024 * 1024;
 
-/** Stop any one Syft, Grype or policy process after a minute. */
+/** Limit each file request or scanner process to one minute. */
 export const scannerTimeoutMs = 60_000;
 
 /** Identify the Syft release whose inventory the licence receipt and Grype share. */

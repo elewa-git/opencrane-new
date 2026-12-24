@@ -25,7 +25,8 @@ checks that identity before consulting any field.
 ## Scanner processes
 
 Use `scannerTimeoutMs` for the one-minute deadline of each Syft, licence
-policy and Grype process. Keep each output within `maximumScannerOutputBytes`
+policy and Grype process. The malware client uses the same deadline for each file.
+Keep each output within `maximumScannerOutputBytes`
 (16 MiB), including the inventory passed to Grype. Both the inventory reader
 and the licence receipt use `syftVersion` to identify Syft 1.54.0.
 
