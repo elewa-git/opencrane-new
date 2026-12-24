@@ -17,6 +17,64 @@ import {
 import type { Db, Projection, Query } from '../src/index.ts';
 import { database } from './database.ts';
 
+/** Only these columns determine whether a fact can still appear in search. */
+type SearchFields = {
+  content_status: string;
+  search_text: string | null;
+  search_vector: string | null;
+};
+
+/** PostgreSQL returns stored positions and revisions as decimal text. */
+type FactRow = SearchFields & {
+  silo: string;
+  scope_id: string;
+  memory_id: string;
+  position: string;
+  revision: string | null;
+  dependency_count: number | null;
+};
+
+/** Keep both revisions when a fact depends on another saved fact. */
+type DependencyRow = {
+  silo: string;
+  scope_id: string;
+  memory_id: string;
+  revision: string;
+  dependency_id: string;
+  dependency_revision: string;
+};
+
+/** Compare the recorded outcome and its order across rebuilds. */
+type ChangeRow = {
+  memory_id: string;
+  revision: string | null;
+  outcome: string;
+  position: string;
+};
+
+/** Read the fields from a record that predates typed scopes. */
+type LegacyRow = SearchFields & {
+  scope_kind: string | null;
+  owner_id: string | null;
+  revision: string | null;
+  ciphertext: string;
+  key_id: string;
+};
+
+/** Keep source references in the database representation used by this fixture. */
+type MetadataRow = {
+  owner_id: string;
+  revision: string;
+  kind: string;
+  pinned: boolean;
+  expires_at: string | null;
+  sources: { memberId: string; commandId: string }[];
+  content_status: string;
+};
+
+type GenerationRow = { name: string; generation: string };
+type ProcessedRow = { projection: string; event_id: string };
+
 const execute = promisify(execFile);
 const logger = createLogger('memory-test');
 
@@ -91,7 +149,7 @@ function checkMemoryReplay()
 
   async function hiddenRows()
   {
-    const result = await storage.db.query(`SELECT memory_id, content_status,
+    const result = await storage.db.query<SearchFields & { memory_id: string }>(`SELECT memory_id, content_status,
       search_text, search_vector FROM memory_facts ORDER BY memory_id`);
     return result.rows;
   }
@@ -239,7 +297,7 @@ function checkMemoryReplay()
     await runner.run(projection);
     async function readExact()
     {
-      const result = await storage.db.query(`SELECT memory_id, search_text FROM memory_facts
+      const result = await storage.db.query<{ memory_id: string; search_text: string | null }>(`SELECT memory_id, search_text FROM memory_facts
         WHERE silo=$1 AND scope_id=$2 AND search_vector @@ $3::tsquery`,
       ['test', invoice.scopeId, "'inv-12'"]);
       return result.rows;
@@ -276,7 +334,7 @@ function checkMemoryReplay()
       await runner.run(projection);
       async function counts()
       {
-        const result = await storage.db.query(
+        const result = await storage.db.query<{ memory_id: string; dependency_count: number }>(
           'SELECT memory_id, dependency_count FROM memory_facts ORDER BY memory_id');
         return result.rows;
       }
@@ -320,7 +378,7 @@ function checkMemoryReplay()
     const earlier = memoryProjection({ decrypt });
     await runner.run(earlier);
     assert.equal(await runner.checkpoint(earlier), 1);
-    const rows = await storage.db.query(
+    const rows = await storage.db.query<SearchFields>(
       'SELECT content_status, search_text, search_vector FROM memory_facts');
     const returnedRows = expect(rows.rows);
     returnedRows.toEqual([
@@ -328,7 +386,7 @@ function checkMemoryReplay()
     ]);
     await runner.rebuild(earlier);
     assert.equal(await runner.checkpoint(earlier), 1);
-    const rebuilt = await storage.db.query(
+    const rebuilt = await storage.db.query<SearchFields>(
       'SELECT content_status, search_text, search_vector FROM memory_facts');
     const rebuiltRowsCheck = expect(rebuilt.rows);
     rebuiltRowsCheck.toEqual(rows.rows);
@@ -336,10 +394,10 @@ function checkMemoryReplay()
 
   async function state()
   {
-    const facts = await storage.db.query('SELECT * FROM memory_facts ORDER BY silo, scope_id, position');
-    const dependencies = await storage.db.query('SELECT * FROM memory_dependencies ORDER BY memory_id');
-    const changes = await storage.db.query('SELECT * FROM memory_changes ORDER BY position');
-    const indexes = await storage.db.query(
+    const facts = await storage.db.query<FactRow>('SELECT * FROM memory_facts ORDER BY silo, scope_id, position');
+    const dependencies = await storage.db.query<DependencyRow>('SELECT * FROM memory_dependencies ORDER BY memory_id');
+    const changes = await storage.db.query<ChangeRow>('SELECT * FROM memory_changes ORDER BY position');
+    const indexes = await storage.db.query<{ indexname: string; indexdef: string }>(
       "SELECT indexname, indexdef FROM pg_indexes WHERE tablename LIKE 'memory_%' ORDER BY indexname",
     );
     return { facts: facts.rows, dependencies: dependencies.rows, changes: changes.rows,
@@ -362,7 +420,7 @@ function checkMemoryReplay()
       const beforeDependenciesCheck = expect(before.dependencies);
       beforeDependenciesCheck.toEqual([{ silo: 'test', scope_id: first.scopeId,
         memory_id: 'last', revision: '1', dependency_id: 'first', dependency_revision: '1' }]);
-      const metadata = await storage.db.query(`SELECT owner_id, revision, kind, pinned,
+      const metadata = await storage.db.query<MetadataRow>(`SELECT owner_id, revision, kind, pinned,
         expires_at, sources, content_status FROM memory_facts WHERE memory_id = 'first'`);
       const metadataRowsCheck = expect(metadata.rows);
       metadataRowsCheck.toEqual([{ owner_id: 'alice', revision: '1', kind: 'fact',
@@ -375,7 +433,7 @@ function checkMemoryReplay()
       const ordered = await readMemoryFactIds(storage.db, first.silo, first.scopeId);
       const orderedCheck = expect(ordered);
       orderedCheck.toEqual([{ memory_id: 'first' }, { memory_id: 'last' }]);
-      const search = await storage.db.query(`SELECT memory_id FROM memory_facts
+      const search = await storage.db.query<{ memory_id: string }>(`SELECT memory_id FROM memory_facts
         WHERE silo = $1 AND scope_id = $2 AND search_vector @@ to_tsquery('simple', $3)
         ORDER BY position`, [...scopeParameters, 'deliver:* & café']);
       const searchRowsCheck = expect(search.rows);
@@ -401,7 +459,7 @@ function checkMemoryReplay()
       ]));
       const keyFiles = await readdir(directory);
       await storage.reopen();
-      const databaseName = await storage.db.query('SELECT current_database() AS name');
+      const databaseName = await storage.db.query<{ name: string }>('SELECT current_database() AS name');
       const url = new URL(process.env['PG_TEST_URL']!);
       url.pathname = `/${String(databaseName.rows[0]?.['name'])}`;
       const env = { ...process.env, ...nats.env('projection'), DATABASE_URL: url.href,
@@ -415,7 +473,7 @@ function checkMemoryReplay()
       outputStdoutCheck.toContain('PASS: memory rebuilt through event 3');
       const snapshotCheck = expect(await state());
       snapshotCheck.toEqual(before);
-      const rebuiltSearch = await storage.db.query(`SELECT memory_id FROM memory_facts
+      const rebuiltSearch = await storage.db.query<{ memory_id: string }>(`SELECT memory_id FROM memory_facts
         WHERE silo = $1 AND scope_id = $2 AND search_vector @@ to_tsquery('simple', $3)
         ORDER BY position`, [...scopeParameters, 'deliver:* & café']);
       const rebuiltSearchRowsCheck = expect(rebuiltSearch.rows);
@@ -450,7 +508,7 @@ function checkMemoryReplay()
       const snapshotCheck = expect(await state());
       snapshotCheck.toEqual(before);
       assert.equal(await runner.checkpoint(projection), 1);
-      const processed = await storage.db.query(
+      const processed = await storage.db.query<{ event_id: string }>(
         "SELECT event_id FROM projection_events WHERE projection = 'memory' ORDER BY event_id",
       );
       const processedRowsCheck = expect(processed.rows);
@@ -467,7 +525,7 @@ function checkMemoryReplay()
       const destroyed = await append('destroyed');
       keys.delete(destroyed);
       await runner.run(projection);
-      const unavailable = await storage.db.query(
+      const unavailable = await storage.db.query<SearchFields>(
         'SELECT content_status, search_text, search_vector FROM memory_facts',
       );
       const unavailableRowsCheck = expect(unavailable.rows);
@@ -500,7 +558,7 @@ function checkMemoryReplay()
       await runner.run(projection);
       await runner.rebuild(projection);
       assert.equal(await runner.checkpoint(projection), 2);
-      const rows = await storage.db.query(
+      const rows = await storage.db.query<{ memory_id: string; search_text: string | null }>(
         'SELECT memory_id, search_text FROM memory_facts ORDER BY position',
       );
       const returnedRows = expect(rows.rows);
@@ -518,7 +576,7 @@ function checkMemoryReplay()
       const envelope = { ...event('legacy'), type: 'memory.written', subject: 'scope-old', data };
       await nats.seed([envelope]);
       await runner.run(projection);
-      const rows = await storage.db.query(`SELECT scope_kind, owner_id, revision, ciphertext,
+      const rows = await storage.db.query<LegacyRow>(`SELECT scope_kind, owner_id, revision, ciphertext,
         key_id, content_status, search_text, search_vector FROM memory_facts`);
       const returnedRows = expect(rows.rows);
       returnedRows.toEqual([{ scope_kind: null, owner_id: null, revision: null,
@@ -687,16 +745,16 @@ damagedEntries(
     const path = `${directory}/${encrypted.keyId.slice(4)}`;
     const bytes = await readFile(path);
     await writeFile(path, Buffer.alloc(31));
-    const generation = await storage.db.query('SELECT * FROM projection_generations');
-    const processed = await storage.db.query('SELECT * FROM projection_events ORDER BY event_id');
+    const generation = await storage.db.query<GenerationRow>('SELECT * FROM projection_generations');
+    const processed = await storage.db.query<ProcessedRow>('SELECT * FROM projection_events ORDER BY event_id');
     const rebuildResult = expect(runner.rebuild(projection));
     await rebuildResult.rejects.toThrow('Memory key store damaged');
     const snapshotCheck = expect(await state());
     snapshotCheck.toEqual(before);
     assert.equal(await runner.checkpoint(projection), 2);
-    const generationsCheck = expect(await storage.db.query('SELECT * FROM projection_generations'));
+    const generationsCheck = expect(await storage.db.query<GenerationRow>('SELECT * FROM projection_generations'));
     generationsCheck.toEqual(generation);
-    const processedEventsCheck = expect(await storage.db.query('SELECT * FROM projection_events ORDER BY event_id'));
+    const processedEventsCheck = expect(await storage.db.query<ProcessedRow>('SELECT * FROM projection_events ORDER BY event_id'));
     processedEventsCheck
       .toEqual(processed);
     await writeFile(path, bytes);
