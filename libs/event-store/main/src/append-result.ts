@@ -88,7 +88,7 @@ export async function recoverAppend(rows: AsyncIterable<StoredEvent>, event: Eve
 }
 
 /** Keep evidence for local recovery out of the receipt sent to callers. */
-export function appendResult(result: AppendResult, outcome: AppendOutcome): AppendResult
+function appendResult(result: AppendResult, outcome: AppendOutcome): AppendResult
 {
   const descriptor = { value: outcome, enumerable: false };
   Object.defineProperty(result, 'outcome', descriptor);
