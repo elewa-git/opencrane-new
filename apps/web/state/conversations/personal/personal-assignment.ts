@@ -1,3 +1,5 @@
+/** @file Check the member’s assistant, personal setup and current plan offer. */
+
 import { computed, effect, signal, type Signal, type WritableSignal } from '@angular/core';
 import { chatError, isChatAccessFailure, readChatTail, requestChat } from '../requests/chat-session-http';
 import { chatContextSchema, currentChatGptUsage, type ChatContext, type ChatConversation,
@@ -24,13 +26,22 @@ export interface AssignmentState {
 
 type Offer = NonNullable<ChatContext['chatGptPlan']> & { trial: boolean };
 
-export class PersonalAssignment {
-  readonly issue = signal<ChatContext['personalChatIssue']>(undefined);
-  readonly checking = signal(false);
+/** Keep setup current while an assignment or plan response is outstanding. */
+export class PersonalAssignmentStore {
+  private readonly issueValue = signal<ChatContext['personalChatIssue']>(undefined);
+  /** Explain the current setup problem for a personal chat. */
+  readonly issue = this.issueValue.asReadonly();
+  private readonly checkingValue = signal(false);
+  /** Wait for confirmation before accepting a payment choice. */
+  readonly checking = this.checkingValue.asReadonly();
   private readonly offer = signal<Offer | undefined>(undefined);
+  /** Use a plan only while its offer still belongs to this conversation. */
   readonly plan = computed(this.privatePlan.bind(this));
+  /** Show the choice attached to the current draft. */
   readonly payment = computed(this.currentPayment.bind(this));
+  /** Expose a refusal only when it belongs to the selected offer. */
   readonly planRefusal = computed(this.matchingRefusal.bind(this));
+  /** Explain why the member must choose a plan before sending. */
   readonly paymentIssue = computed(this.paymentBlock.bind(this));
   private revision = 0;
   private readonly watching = signal(false);
@@ -173,8 +184,8 @@ export class PersonalAssignment {
   clear(): void {
     this.revision++;
     this.offer.set(undefined);
-    this.issue.set(undefined);
-    this.checking.set(false);
+    this.issueValue.set(undefined);
+    this.checkingValue.set(false);
     this.watching.set(false);
     this.state.memberId.set('');
     this.state.role.set(undefined);
@@ -189,9 +200,9 @@ export class PersonalAssignment {
     this.state.drafts.choosePayment({ payment: 'refused' });
     // A check started before the refusal cannot confirm access for this recovery.
     this.revision++;
-    this.checking.set(false);
+    this.checkingValue.set(false);
     this.offer.set(undefined);
-    this.issue.set('unavailable');
+    this.issueValue.set('unavailable');
     return this.recheck();
   }
 
@@ -200,7 +211,7 @@ export class PersonalAssignment {
     if (isChatAccessFailure(error)) {
       this.state.clearAfterAccessChange();
     } else if (session === this.state.currentRevision()) {
-      this.issue.set('unavailable');
+      this.issueValue.set('unavailable');
     }
   }
 
@@ -217,7 +228,7 @@ export class PersonalAssignment {
     const session = this.state.currentRevision();
     const conversation = this.state.selected();
     const refused = this.needsHistoryCheck();
-    this.checking.set(true);
+    this.checkingValue.set(true);
     try {
       const context = await requestChat('/api/chat', chatContextSchema);
       if (revision !== this.revision) return;
@@ -236,7 +247,7 @@ export class PersonalAssignment {
     } catch (error) {
       if (revision === this.revision) this.checkFailed(chatError.parse(error), session);
     } finally {
-      if (revision === this.revision) this.checking.set(false);
+      if (revision === this.revision) this.checkingValue.set(false);
     }
   }
 
@@ -257,8 +268,8 @@ export class PersonalAssignment {
   /** Apply one server response to the member’s assistant, access and memory settings together. */
   apply(context: ChatContext): void {
     this.revision++;
-    this.checking.set(false);
-    this.issue.set(context.personalChatIssue);
+    this.checkingValue.set(false);
+    this.issueValue.set(context.personalChatIssue);
     const { chatGptPlan, chatGptTrial } = context;
     if (chatGptTrial) {
       this.offer.set({ ...chatGptTrial, trial: true });

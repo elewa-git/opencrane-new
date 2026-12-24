@@ -38,7 +38,7 @@ import { UsageToggleComponent } from './usage/usage-toggle.component';
 import { ChatSession } from '../../../../../state/conversations/chat-session';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
-import { PayingGroupName } from '../../../../../state/conversations/usage/paying-group-name';
+import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name';
 import { ScreenshotCaptureStore } from '../../../../../state/files/screenshots/screenshot-capture.store';
 import { WorkspacePanelStore } from '../../../../../state/conversations/workspace/workspace-panel.store';
 import { WorkspaceTab } from '../../../../../state/conversations/workspace/workspace.types';
@@ -131,7 +131,7 @@ export class WorkspaceComponent implements OnInit
   protected readonly fileView = new WorkspaceFilesStore(
     this.chat, this.capture, this.isClosedConversation.bind(this), this.view.showFiles.bind(this.view));
   protected readonly title = computed(this.currentTitle.bind(this));
-  protected readonly payingGroup = new PayingGroupName(
+  protected readonly payingGroup = new PayingGroupNameStore(
     this.chat.clearAfterAccessChange.bind(this.chat));
   protected readonly teamConversations = computed(teamSessions.bind(null, this.chat.conversations));
   protected readonly personalConversations = computed(personalSessions.bind(null, this.chat.conversations));

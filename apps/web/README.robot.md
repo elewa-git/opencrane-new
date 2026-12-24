@@ -936,7 +936,7 @@ when the connection closes or access is refused. See the
 [settings contract](src/app/features/account/README.robot.md).
 
 After sign-in, choose **Open workspace** (`/workspace`). While the personal assistant
-id is absent, `PersonalAssignment` subscribes to `chat-context` on the authenticated
+id is absent, `PersonalAssignmentStore` subscribes to `chat-context` on the authenticated
 socket. It applies the signed-in member's assignment and closes that subscription
 when an assistant is available. The draft buttons and shortcuts wait for the member
 ID and the first successful session-list read. If that list read fails, retry keeps
@@ -2091,7 +2091,7 @@ A socket resync keeps the checked transcript through a failed replacement read. 
 successful tail read replaces those rows.
 
 A shared chat reader may be outside the group that pays for the work.
-`PayingGroupName` clears the previous name before reading `GET /api/chat/groups/:id`.
+`PayingGroupNameStore` clears the previous name before reading `GET /api/chat/groups/:id`.
 A 403 here hides the group details. The label says **Paying group: Not available.**
 The transcript and live viewer keep their own access checks. A 401 still clears the chat.
 The session never displays the group id. [navigation tests](src/app/features/conversations/workspace/panel/navigation.spec.ts) checks these cases

@@ -1,9 +1,14 @@
+/** @file Show a group name only while the member can read that payer. */
+
 import { signal } from '@angular/core';
 import { chatGroupSnapshotSchema } from '@opencrane/protocol';
 import { ReadFailure, requestChat } from '../requests/chat-session-http';
 
-export class PayingGroupName {
-  readonly name = signal('');
+/** Discard results from an earlier session when the payer changes. */
+export class PayingGroupNameStore {
+  private readonly nameValue = signal('');
+  /** Keep the label empty until the selected group is readable. */
+  readonly name = this.nameValue.asReadonly();
   private request = 0;
   private lastGroupId = '';
   private lastDenied = false;
@@ -22,7 +27,7 @@ export class PayingGroupName {
     this.lastGroupId = groupId;
     this.lastDenied = denied;
     const request = ++this.request;
-    this.name.set('');
+    this.nameValue.set('');
     if (!groupId || denied) {
       return;
     }
@@ -38,7 +43,7 @@ export class PayingGroupName {
       if (request !== this.request || group.groupId !== groupId) {
         return;
       }
-      this.name.set(group.name.trim());
+      this.nameValue.set(group.name.trim());
     } catch (error) {
       if (request !== this.request) {
         return;

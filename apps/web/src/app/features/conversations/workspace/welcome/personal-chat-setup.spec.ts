@@ -824,7 +824,10 @@ async function readOnlyTeam() {
     expect(chat.setupIssue()).toBe('read_only');
     expect(chat.canSend('Hello')).toBe(false);
     expect(screen.root.querySelector('#message')).toBeNull();
-    chat.assignment.issue.set('welcome');
+    const requiresWelcome = 'welcome';
+    chat.assignment.apply({
+      memberId: 'me', assistantId: 'assistant', personalChatIssue: requiresWelcome,
+    });
     screen.fixture.detectChanges();
     expect(chat.setupIssue()).toBeUndefined();
     expect(chat.canSend('Hello')).toBe(true);
