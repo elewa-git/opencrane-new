@@ -30,6 +30,7 @@ flowchart LR
 ## What it is responsible for
 
 - Write consistent, safe logs, with a shared test helper for inspecting the output.
+- Keep error details available to the logger while it removes private fields.
 - Hide member and conversation ids in selected web addresses, such as a
   conversation's history page.
 - Carry safe request ids into later work so related log lines can be found together.

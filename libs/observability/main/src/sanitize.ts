@@ -19,6 +19,10 @@ const nonFinite = z.literal([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]
 const field = z.union([
   z.string(), z.number(), z.boolean(), z.null(), z.undefined(), container, list, nonFinite, z.nan(),
 ]);
+
+/** Preserve errors for the logger's serialiser. Only the final log line has private fields removed. */
+export const logCauseSchema = field.catch(REDACTED_VALUE);
+
 const entries = z.array(z.tuple([z.string(), field]));
 const optionalText = z.string().optional().catch(undefined);
 

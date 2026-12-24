@@ -35,6 +35,12 @@ Conversation history paths mask the conversation id. Organisation history detail
 paths mask the audit id. Member change paths mask both the member id and command
 id, including role and removal changes. PostgreSQL errors retain their SQLSTATE code and a fixed safe message. Their
 message, stack, detail and context can quote private values, so none is emitted.
+Use [logCauseSchema](src/sanitize.ts) for a caught error or other rejected value
+before passing it to the shared logger as `err`. The check keeps the original
+Error instance for Pino to record its type, message and stack. It also preserves
+ordinary values and replaces unsupported causes, such as symbols, with the
+redaction marker. Only the final log line has sensitive fields and URL queries
+removed. Never send the intermediate value to a client or write it elsewhere.
 Redaction is not permission to log secrets.
 An invalid log line is replaced with a fixed error record instead of being emitted raw.
 
