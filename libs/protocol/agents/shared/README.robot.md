@@ -1,7 +1,10 @@
 # Shared assistant replies
 
 Import the list and change checks from `@opencrane/protocol-agents-shared`.
-They apply to the response to an administrator or the member choosing a session.
+Use `@opencrane/protocol-agents-shared/types` for `SessionAssistant`,
+`SharedAssistantRow`, `SharedAssistantGrant` and `SharedAssistantCreateCommand`.
+Read grants from a checked administration row. Only the member's session type
+excludes them.
 
 ## Lists and model availability
 

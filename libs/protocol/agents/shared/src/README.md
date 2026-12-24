@@ -10,7 +10,8 @@ starting a session.
 ## Main files
 
 - [Shared assistant checks](shared-assistants.ts) read lists, model choices and saved changes.
-- [Session type](shared-assistants.types.ts) describes a member’s choice without grants.
+- [Assistant types](shared-assistants.types.ts) describe the creation request,
+  administrator’s list and member’s choice without grants.
 
 ## How it connects
 

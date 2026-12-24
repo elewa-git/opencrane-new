@@ -3,8 +3,8 @@ import {
   sessionAssistantListSchema,
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
-  type SharedAssistantCreateCommand,
 } from '@opencrane/protocol-agents-shared';
+import type { SharedAssistantCreateCommand } from '@opencrane/protocol-agents-shared/types';
 
 const command: SharedAssistantCreateCommand = {
   commandId: 'test-command', assistantId: 'team-assistant', groupId: 'sales',

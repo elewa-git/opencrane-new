@@ -47,33 +47,8 @@ const sharedAssistantReceiptSchema = z.object({ status: z.literal('appended'), a
 const sharedAssistantChangeSchema = sharedAssistantReceiptSchema.extend({ projection: z.object({
   content: z.enum(['current', 'applying']), iam: z.enum(['current', 'applying']),
 }) });
-/** Describe one resource the assistant may use. */
-type SharedAssistantGrant = {
-  /** Identify whether the grant covers a model or a tool server. */
-  resourceType: 'model' | 'mcp_server';
-  /** Link the grant to the resource selected by the admin. */
-  resourceId: string
-};
-/** Describe one checked assistant with its current availability. */
-type SharedAssistantRow = z.infer<typeof assistantRowSchema>;
-/** Identify the new assistant, its owner and the group that will pay. */
-type SharedAssistantCreateCommand = {
-  /** Retain the original request identifier if its reply is lost. */
-  commandId: string;
-  /** Identify the proposed assistant on later status checks. */
-  assistantId: string;
-  /** Identify the group that will own the assistant. */
-  groupId: string;
-  /** Identify the group that will pay for its sessions. */
-  payingGroupId: string;
-  /** Show the member which assistant they can choose. */
-  name: string;
-  /** Request access only to the resources selected by the admin. */
-  grants: SharedAssistantGrant[]
-};
 
 export {
   sharedAssistantListSchema, sharedAssistantModelsSchema,
   sharedAssistantReceiptSchema, sharedAssistantChangeSchema,
-  type SharedAssistantRow, type SharedAssistantGrant, type SharedAssistantCreateCommand,
 };

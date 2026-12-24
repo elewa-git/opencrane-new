@@ -2,7 +2,9 @@
 
 import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild,
   type OnDestroy, type OnInit } from '@angular/core';
-import type { SharedAssistantGrant, SharedAssistantRow } from '@opencrane/protocol-agents-shared';
+import type {
+  SharedAssistantGrant, SharedAssistantRow,
+} from '@opencrane/protocol-agents-shared/types';
 import { SharedStateComponent } from '../../../elements/status/shared-state.component';
 import { OverlayPanelComponent } from '../../../elements/dialogs/overlay-panel.component';
 import { PendingStage, type SharedAssistantView }
