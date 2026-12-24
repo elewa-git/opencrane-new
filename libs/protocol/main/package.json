@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./budgets": "./src/budgets.ts",
     "./spending": "./src/spending.ts",
     "./spending-effects": "./src/spending-effects.ts",
     "./current-effects": "./src/current-effects.ts",

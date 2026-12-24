@@ -8,7 +8,8 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
   rebuildBudgetProjection } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import * as protocol from '@opencrane/protocol';
+import { spendingEffectsResponseSchema } from '@opencrane/protocol/spending-effects';
+import { currentEffectsResponseSchema } from '@opencrane/protocol/current-effects';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
@@ -144,7 +145,7 @@ async function page(query = '', sub = 'owner') {
   expect(response.statusCode).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
   expect(response.body).not.toContain('private-');
-  return protocol.currentEffectsResponseSchema.parse(response.json());
+  return currentEffectsResponseSchema.parse(response.json());
 }
 beforeAll(initialise, 120_000);
 afterAll(close);
@@ -175,7 +176,7 @@ it.each(['limit=0', 'limit=51', 'limit=1.5', 'limit=2&limit=3', 'permitId=anythi
 async function continuations() {
   const first = await page('limit=1');
   const saved = await request('limit=1', 'owner', 'org-acme', '/effects');
-  const savedPage = protocol.spendingEffectsResponseSchema.parse(saved.json());
+  const savedPage = spendingEffectsResponseSchema.parse(saved.json());
   const [encoded, signature] = first.next!.split('.');
   const changed = signature![0] === 'A' ? 'B' : 'A';
   const altered = `${encoded}.${changed}${signature!.slice(1)}`;
@@ -403,7 +404,7 @@ it('uses one bounded position and deadline; GET and replay leave holds and outsi
 
 async function strictReply() {
   const result = await page();
-  const schema = protocol.currentEffectsResponseSchema;
+  const schema = currentEffectsResponseSchema;
   for (const field of ['heldCents', 'settledCents']) {
     for (const amount of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
       const rows = [{ ...result.rows[0], [field]: amount }];

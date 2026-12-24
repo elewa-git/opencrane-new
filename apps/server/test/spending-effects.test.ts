@@ -8,7 +8,8 @@ import { getEventDefinition } from '@opencrane/events/event-lookup';
 import { BudgetActor, budgets, initialiseBudgetProjection, priceTableId,
   rebuildBudgetProjection } from '@opencrane/models';
 import { createLogger } from '@opencrane/observability';
-import * as protocol from '@opencrane/protocol';
+import { spendingCallsResponseSchema } from '@opencrane/protocol/spending';
+import { spendingEffectsResponseSchema } from '@opencrane/protocol/spending-effects';
 import { pgDb, ProjectionRunner } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import type { IntegrationOptions } from '../src/integrations/routes.ts';
@@ -134,7 +135,7 @@ async function page(query = '', sub = 'owner') {
   expect(response.statusCode).toBe(200);
   expect(response.headers['cache-control']).toBe('no-store');
   expect(response.body).not.toContain('private-');
-  return protocol.spendingEffectsResponseSchema.parse(response.json());
+  return spendingEffectsResponseSchema.parse(response.json());
 }
 beforeAll(initialise, 120_000);
 afterAll(close);
@@ -171,7 +172,7 @@ it.each(['limit=0', 'limit=51', 'limit=1.5', 'limit=2&limit=3', 'permitId=', 'pe
 async function continuations() {
   const first = await page(`limit=1&permitId=${permits[0]}`);
   const calls = await request('limit=1', 'owner', 'org-acme', '');
-  const callPage = protocol.spendingCallsResponseSchema.parse(calls.json());
+  const callPage = spendingCallsResponseSchema.parse(calls.json());
   const [encoded, signature] = first.next!.split('.');
   const changed = signature![0] === 'A' ? 'B' : 'A';
   const altered = `${encoded}.${changed}${signature!.slice(1)}`;
@@ -351,7 +352,7 @@ async function boundedReadOnly() {
     nats.store.head = head;
   }
   const callResponse = await request('', 'owner', 'org-acme', '');
-  const calls = protocol.spendingCallsResponseSchema.parse(callResponse.json());
+  const calls = spendingCallsResponseSchema.parse(callResponse.json());
   for (const call of calls.rows) expect(call).toMatchObject({ heldCents: 0, settledCents: null });
   await rebuildBudgetProjection(pgDb(dbs.queue), nats.reader, logger, { verify: true });
   expect((await page('limit=50')).rows).toEqual(expected.slice(0, 50));
@@ -364,7 +365,7 @@ it('uses one bounded position and deadline; GET and replay leave holds and outsi
 
 async function strictReply() {
   const result = await page();
-  const schema = protocol.spendingEffectsResponseSchema;
+  const schema = spendingEffectsResponseSchema;
   for (const field of ['costCents', 'settledCents']) {
     for (const amount of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1]) {
       const rows = [{ ...result.rows[0], [field]: amount }];

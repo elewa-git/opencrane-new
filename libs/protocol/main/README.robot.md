@@ -711,6 +711,7 @@ resolution or its receipt. `EffectEvidenceKind` selects the fields of each
 proof. `ObservationOutcome` records each attempt independently of its charge.
 `EffectReason` names the reasons a call needs review.
 
+Import the saved limits through `@opencrane/protocol/budgets`.
 `budgetResponseSchema` reads the `budget` field in a response to GET or POST
 `/api/org/models`. It ignores other top-level fields. Only a 422 reply matching
 `spendingChoiceRefusalSchema` exactly (`status` set to `refused` and `reason` set
