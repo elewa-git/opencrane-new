@@ -4,8 +4,8 @@ import { signal } from '@angular/core';
 import { z } from 'zod';
 import { egressDomainsStateSchema } from '@opencrane/protocol-computers-destinations';
 
-import { RequestProblem } from '../../connection/reads/request-problem.types';
-import { ToolRequest } from '../tool-request.types';
+import { RequestProblem } from '../../../connection/reads/request-problem.types';
+import { ToolRequest } from '../../tool-request.types';
 
 class WebSettingsFailure extends Error
 {

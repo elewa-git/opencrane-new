@@ -1,7 +1,7 @@
 /** @file Show the organisation’s saved web domains and edit them as a list. */
 
 import { ChangeDetectionStrategy, Component, type OnInit, type OnDestroy } from '@angular/core';
-import { WebDomainsStore } from '../../../../../../state/tools/access/web-domains.store';
+import { WebDomainsStore } from '../../../../../../state/tools/access/web/web-domains.store';
 
 /** Pass edits to the domain store and stop pending requests when the page closes. */
 @Component({

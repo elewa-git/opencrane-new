@@ -49,7 +49,7 @@ The [register store](../../../../../state/tools/register/integration-register.st
 keeps search text and filters with the current list. The
 [tab helper](../../../elements/tabs/README.md) keeps the selected filter and keyboard
 focus together. The
-[web access store](../../../../../state/tools/access/web-domains.store.ts) checks the
+[web access store](../../../../../state/tools/access/web/web-domains.store.ts) checks the
 saved revision before another edit. The
 [explanation store](../../../../../state/tools/access/tool-access-explanation.store.ts)
 checks the person, assistant and tool against the reply. The page uses

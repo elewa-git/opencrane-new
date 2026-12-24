@@ -22,7 +22,7 @@ looks for tools and checks who can use them.
 | [Remote installation](installation/mcp-install.store.ts) | Keeps an unresolved address in the current tab and checks discovery. |
 | [Package installation](installation/hosted-install.store.ts) | Follows the original command ID and shows when package checks expire. |
 | [Register](register/integration-register.store.ts) | [Filters](register/integration-filters.ts) the saved list and keeps dated results on a failed refresh. |
-| [Web access](access/web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
+| [Web access](access/web/web-domains.store.ts) | Saves the exact domain list against the revision the administrator read. |
 | [Add-on requests](register/requests/addon-requests.store.ts) | Keeps a member's draft and separates personal requests from the admin queue. |
 | [Audience](access/tool-audience.store.ts) | Checks membership and follows the original permission change. |
 | [First review](publication/initial-review-confirmation.store.ts) | Requires current permissions and an acknowledgement before publication. |

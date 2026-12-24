@@ -3,7 +3,7 @@
 For people, read [README.md](README.md) first.
 
 Organisation settings → Integrations includes Web access.
-The [domain list store](state/tools/access/web-domains.store.ts) uses the
+The [domain list store](state/tools/access/web/web-domains.store.ts) uses the
 shared protocol schemas and the [server’s domain setting contract](../server/README.robot.md#organisation-web-domains).
 The blank list allows every domain; entries name exact domains. An uncertain save
 requires reloading the saved list before another edit. Refused admin access clears

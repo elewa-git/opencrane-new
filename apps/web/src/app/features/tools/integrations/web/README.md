@@ -14,7 +14,7 @@ The [editor](web-domains.component.ts) opens the saved settings and the
 
 ## How it connects
 
-The [web domain store](../../../../../../state/tools/access/web-domains.store.ts) checks and
+The [web domain store](../../../../../../state/tools/access/web/web-domains.store.ts) checks and
 saves the revision. The gateway applies the resulting rule to requests and redirects.
 
 ## How to run or test it
