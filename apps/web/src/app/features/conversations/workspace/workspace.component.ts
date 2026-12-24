@@ -89,8 +89,7 @@ const sessionStatusLabels = {
   providers: [ChatSession, AiUsage, WebSocketService, ScreenshotCaptureStore],
   templateUrl: './workspace.component.html',
   styleUrls: [
-    './workspace.component.css', '../markdown/transcript.css', './panel/panel.css', './activity/tool-details.css',
-    './panel/approval-header.css',
+    './workspace.component.css', '../markdown/transcript.css', './panel.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

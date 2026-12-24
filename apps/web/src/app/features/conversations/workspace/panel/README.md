@@ -15,7 +15,8 @@ and approval status using the layout of the current workspace.
 
 ## How it connects
 
-The [workspace](../workspace.component.ts) handles browser events. The
+The [workspace](../workspace.component.ts) handles browser events. It loads
+[panel styles](../panel.css) in order for the panel, tool details and approvals. The
 [panel state](../../../../../../state/conversations/workspace/workspace-panel.store.ts)
 keeps the selected tab. A [tool activity line](../activity/README.md) can open its details.
 
