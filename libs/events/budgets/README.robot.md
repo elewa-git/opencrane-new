@@ -2,7 +2,8 @@
 
 ## Limits and periods
 
-Import `budgetCeilingSet` and `budgetCeilingSetDataSchema` from
+Import `BudgetEventType.CeilingSet` from `@opencrane/events-fields/budget`.
+Import `budgetCeilingSetDataSchema`, `BudgetPeriod` and `BudgetStopCause` from
 `@opencrane/events-budgets/limits`. Use the name to recognise a saved limit
 and the schema to check its data. A global ceiling omits `scopeId`.
 A paying group or assistant ceiling requires it. The period start includes

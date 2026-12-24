@@ -14,9 +14,6 @@ const ceilingFields = {
   setBy: id,
 };
 
-/** Record a saved limit or default payer in the silo's budget stream. */
-export const budgetCeilingSet = 'budget.ceiling_set';
-
 /** Require a payer ID only for a group or assistant limit. */
 export const budgetCeilingSetDataSchema = z.discriminatedUnion('scope', [
   z.strictObject({ scope: organisation, ...ceilingFields, defaultPayingGroupId: id.optional() }),
@@ -30,17 +27,24 @@ const localTime = z.iso.datetime({ offset: true });
 export const budgetPeriodStartedDataSchema = z.strictObject({ periodStart: localTime });
 
 /** Distinguish the organisation's daily limit from a monthly limit on any payer. */
-const BudgetPeriod = {
+export const BudgetPeriod = {
+  /** Apply the daily organisation limit. */
   Day: 'daily',
+  /** Apply a monthly limit to the organisation, a group or an assistant. */
   Month: 'monthly',
 } as const;
 
 /** Explain which spending rule stopped the work when the budget writer refused a charge. */
-const BudgetStopCause = {
+export const BudgetStopCause = {
+  /** Refuse the next paid call after measured spending reaches a limit. */
   LimitReached: 'limit_reached',
+  /** Recognise an older refusal based on the estimated cost of the call. */
   BoundRefused: 'bound_refused',
+  /** Block spending when an administrator sets the limit to zero. */
   ZeroCeiling: 'zero_ceiling',
+  /** Explain a stop caused by a reduction in the allowed amount. */
   CeilingLowered: 'ceiling_lowered',
+  /** Keep stops recorded before the writer saved a specific cause. */
   LegacyExhaustion: 'legacy_exhaustion',
 } as const;
 

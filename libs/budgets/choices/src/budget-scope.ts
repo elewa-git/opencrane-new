@@ -1,8 +1,8 @@
 /** @file Check the selected payer before the writer saves a signed budget change. */
 
 import { history, type EventStore } from '@opencrane/event-store';
-import { budgetCeilingSet, budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
-import { BudgetScope } from '@opencrane/events-fields/budget';
+import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
+import { BudgetEventType, BudgetScope } from '@opencrane/events-fields/budget';
 import { MemberAccessRefused } from '@opencrane/people';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import type { UnverifiedCommand } from '@opencrane/models-decision-request/types';
@@ -67,7 +67,7 @@ async function savedDefaultPayer(store: EventStore, silo: string, deadline: numb
     {
       throw new MemberAccessRefused(spendingChoiceUnavailable);
     }
-    if (event.type !== budgetCeilingSet)
+    if (event.type !== BudgetEventType.CeilingSet)
       continue;
     const ceiling = budgetCeilingSetDataSchema.parse(event.data);
     const isOrganisation = ceiling.scope === BudgetScope.Organisation;

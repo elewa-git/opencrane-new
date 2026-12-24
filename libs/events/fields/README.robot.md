@@ -5,6 +5,13 @@ Import shared amounts, identifiers, digests and reason codes from
 from [`@opencrane/events-fields/storage-safe-text`](src/storage-safe-text.ts).
 Both modules construct Zod schemas in memory without loading the event registry.
 
+## Budget records
+
+Import `BudgetEventType` from `@opencrane/events-fields/budget`. The writer,
+[registry](../../events/main/src/budget-events.ts) and [replay](../../budgets/replay/README.md)
+use the same event names. Use `budgetEventPrefix` when older saved types must still
+advance the replay position. A recognised prefix alone does not authorise a payment.
+
 ## Budget scope
 
 Import `BudgetScope` from `@opencrane/events-fields/budget`. A scope identifies
