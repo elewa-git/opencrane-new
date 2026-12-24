@@ -4,7 +4,7 @@ import { ApprovalFrame } from '@opencrane/protocol-tools-call-status/frames';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { SessionProcess } from '@opencrane/events/session-configuration/types';
 import { BridgeFailure, type BridgeFailureReason } from '@opencrane/events/bridge-failure-reason';
-import { nativeTurnFailure, nativeTurnTermination, logTurnFailure } from './turn-outcome.ts';
+import { logTurnFailure } from './turn-outcome.ts';
 /* eslint max-lines: ["error", { max: 1001, skipBlankLines: true, skipComments: true }] */
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { privateRecall } from '../private/private-recall.ts';
@@ -17,30 +17,24 @@ import { carriesMemoryTools, containsTurn, deleteTurn, findTurn } from './active
 import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
 import type { Grant, TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
+import { TurnNotifications } from './completion/turn-notifications.ts';
 import type { GrantInstallation } from './completion/completion.types.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
-import { itemReport } from '../reports/item-reports.ts';
-import { redactCommand } from '../reports/command-redaction.ts';
 import { grantedTurnInput } from './input/turn-input.ts';
 import { threadLoads, unload, ThreadLoadFailed } from './threads/thread-loads.ts';
 import { revokeTurnAccess } from './turn-stop.ts';
 import { routineThreads, startPrivateThread } from './threads/routine-threads.ts';
 import type { PrivateSession } from './threads/routine-threads.types.ts';
 
-import { notifyTerminal } from './turn-driver.ts';
 import type { TurnDriver } from './driver/turn-driver.types.ts';
 
 const renewalDeadlineMs = 10_000;
 const MAX_PRIVATE_TURNS = 2;
-const PRIVATE_ITEM_TYPES = new Set(['userMessage', 'agentMessage', 'reasoning', 'contextCompaction']);
-
 class TurnRunner {
   readonly gate = new BridgeGate();
   private readonly recalls = new Map<string, ReturnType<typeof privateRecall>>();
   private readonly artifactStarts = new Map<string, Record<string, string>>();
-  private readonly finishing = new Set<string>();
-  private readonly pendingCommandReports = new Map<string, Promise<void>>();
   private preparingCount = 0;
   private readonly stoppedTurns = new Set<string>();
   private readonly routineStopTimers = new Map<string, NodeJS.Timeout>();
@@ -55,6 +49,7 @@ class TurnRunner {
   private readonly loads: ReturnType<typeof threadLoads>;
   private readonly routines: ReturnType<typeof routineThreads>;
   private readonly reports: TurnReports;
+  private readonly notifications: TurnNotifications;
   private readonly journal: ReturnType<typeof reportJournal>;
   private readonly grantRequests: GrantRequests;
   private readonly closeCurrentSocket: (code: number, reason: string) => void;
@@ -87,6 +82,22 @@ class TurnRunner {
     this.grantRequests = new GrantRequests(journal, send, this.state);
     this.closeCurrentSocket = closeCurrentSocket;
     this.reports = new TurnReports(journal, send, driver);
+    const progress = {
+      state: this.state,
+      recalls: this.recalls,
+      artifactStarts: this.artifactStarts,
+      stoppedTurns: this.stoppedTurns,
+      grantInstalls: this.grantInstalls,
+    };
+    const outcomes = {
+      closeCurrentSocket: this.closeCurrentSocket.bind(this),
+      releaseClosedThread: this.releaseClosedThread.bind(this),
+      refuseTool: this.refuseTool.bind(this),
+      isActiveTurn: this.isActiveTurn.bind(this),
+      releaseTurn: this.releaseTurn.bind(this),
+      failTurn: this.failTurn.bind(this),
+    };
+    this.notifications = new TurnNotifications(driver, this.gate, this.reports, progress, outcomes);
     this.reports.recover();
   }
 
@@ -786,128 +797,16 @@ class TurnRunner {
     return undefined;
   }
 
+  /** Keep one ordered notification queue per bridge across socket changes. */
+  complete<Message extends object>(value: Message)
+  {
+    this.notifications.complete(value);
+  }
+
   /** Release a closed thread and its remaining grant. */
   private releaseClosedThread(threadId: string, input: Turn | undefined) {
     if (input) this.failTurn(input);
     else void this.gate.track(releaseLoad(this.loads, this.driver, threadId, '', ''));
-  }
-
-  /** Check a native item against the rules for the private session. */
-  private permitsPrivateItem(input: Turn, item: Record<string, unknown>) {
-    return PRIVATE_ITEM_TYPES.has(String(item['type']))
-      || this.recalls.get(input.id)?.permitsItem(item) === true;
-  }
-
-  /** Handle the final native notification for the active turn. */
-  complete(value: unknown) {
-    const event = record(value);
-    const params = record(event['params'] ?? {});
-    const threadId = params['threadId'];
-    if (typeof threadId !== 'string') {
-      return;
-    }
-    if (this.deferUntilCommandReport(threadId, value)) return;
-    const input = this.state.running.get(threadId);
-    if (event['method'] === 'thread/closed') {
-      this.releaseClosedThread(threadId, input);
-      return;
-    }
-    if (!this.isUnfinishedTurn(input)) {
-      return;
-    }
-
-    if (this.refuseUnpermittedItem(input, threadId, event, params)) return;
-    const stopped = this.finishStoppedPrivateTurn(input, threadId, event['method'], params);
-    if (stopped) return;
-    notifyTerminal(this.driver, input, event);
-    let itemId = input.id;
-    if (typeof params['itemId'] === 'string') {
-      itemId = params['itemId'];
-    }
-    if (event['method'] === 'item/agentMessage/delta' && typeof params['delta'] === 'string') {
-      this.reports.appendReport(input, ComputerReportType.MessageDelta, { messageId: itemId, text: params['delta'] });
-    }
-    if (event['method'] === 'item/reasoning/summaryTextDelta' && typeof params['delta'] === 'string') {
-      this.reports.appendReport(input, ComputerReportType.ReasoningSummarised, { text: params['delta'] });
-    }
-    this.reportItem(input, params, event);
-    if (event['method'] !== 'turn/completed') {
-      return;
-    }
-    this.completeTurn(input, threadId, params);
-  }
-
-  /** Preserve command report ordering before completing the turn. */
-  private deferUntilCommandReport(threadId: string, value: unknown): boolean {
-    const pending = this.pendingCommandReports.get(threadId);
-    if (!pending) return false;
-    // Keep later native events behind command masking so report positions stay ordered.
-    const resume = this.complete.bind(this, value);
-    const failed = this.closeCurrentSocket.bind(this, 1011, 'Command report unavailable');
-    void pending.then(resume, failed);
-    return true;
-  }
-
-  /** Refuse an item that the current session cannot execute. */
-  private refuseUnpermittedItem(input: Turn, threadId: string,
-    event: Record<string, unknown>, params: Record<string, unknown>): boolean {
-    if (computerSessionConfiguration(input).localTools
-      || !['item/started', 'item/completed'].includes(String(event['method']))) return false;
-    const item = record(params['item']);
-    if (this.permitsPrivateItem(input, item)) return false;
-    this.refuseTool(input, threadId);
-    return true;
-  }
-
-  /** Record completion of a stopped private turn after its final notification. */
-  private finishStoppedPrivateTurn(input: Turn, threadId: string, method: unknown,
-    params: Record<string, unknown>) {
-    const configuration = computerSessionConfiguration(input);
-    // Refuse late output after withdrawal for personal Memory as well as isolated work.
-    if (configuration.executionMode !== 'restricted' || !this.state.cancelled.has(input.id)) {
-      return false;
-    }
-    if (method === 'turn/completed') {
-      this.completeTurn(input, threadId, params);
-    }
-    return true;
-  }
-
-  /** Translate an allowed item into conversation activity. */
-  private reportItem(input: Turn, params: Record<string, unknown>,
-    event: Record<string, unknown>) {
-    if (this.gate.closed && event['id'] !== undefined) return;
-    const item = record(params['item'] ?? {});
-    const command = item['command'];
-    if (event['method'] === 'item/completed' && item['type'] === 'commandExecution'
-      && computerSessionConfiguration(input).localTools && typeof command === 'string'
-      && typeof item['exitCode'] === 'number') {
-      const threadId = String(params['threadId']);
-      const commandText = command;
-      /** Save the item report while its original turn is still current. */
-      async function saveReport(this: TurnRunner) {
-        const preview = await redactCommand(commandText);
-        if (!this.isUnfinishedTurn(input)) return;
-        const report = itemReport(input, params, event['method'], event['id'],
-          this.state.codexTurns.get(input.id), preview ?? undefined);
-        if (report)
-          this.reports.appendReport(input, report.type, report.data);
-      }
-      const clear = this.pendingCommandReports.delete.bind(this.pendingCommandReports, threadId);
-      const pending = saveReport.call(this).finally(clear);
-      this.pendingCommandReports.set(threadId, pending);
-      void this.gate.track(pending);
-      return;
-    }
-    const report = itemReport(input, params, event['method'], event['id'],
-      this.state.codexTurns.get(input.id));
-    if (report)
-      this.reports.appendReport(input, report.type, report.data);
-  }
-
-  /** Check that no final report has superseded this work. */
-  private isUnfinishedTurn(input: Turn | undefined): input is Turn {
-    return input !== undefined && this.grantInstalls.get(input.id)?.terminal !== true;
   }
 
   /** Refuse the disallowed tool and halt the affected turn. */
@@ -929,17 +828,6 @@ class TurnRunner {
     void this.rpcFor(input)('turn/interrupt', params).catch(interruptFailed);
   }
 
-  /** Require a terminal notification matching the original native turn. */
-  private confirmedTerminal(input: Turn, terminal: Record<string, unknown>) {
-    const expected = this.state.codexTurns.get(input.id);
-    const routineStopping = input.senderAttemptId && this.stoppedTurns.has(input.id);
-    if ((this.gate.closed || routineStopping) && !nativeTurnTermination(terminal, expected)) {
-      return false;
-    }
-    this.gate.awaitingTerminal.delete(input.id);
-    return true;
-  }
-
   /** Read an authorised artifact chunk for a bridge request. */
   async readArtifact(value: Record<string, unknown>) {
     const id = requiredString(value, 'id');
@@ -949,59 +837,6 @@ class TurnRunner {
     }
     const bytes = await this.driver.readArtifact(id, offset);
     return { type: 'artifact_chunk', id, offset, chunk: bytes.toString('base64') };
-  }
-
-  /** Collect new workspace files before reporting successful completion. */
-  private async finishArtifacts(input: Turn, nativeTermination: 'turn_completed' | undefined) {
-    try {
-      const before = this.artifactStarts.get(input.id);
-      let artifacts: NonNullable<BridgeReport['artifacts']> = [];
-      if (before !== undefined && this.driver.artifactList) {
-        artifacts = await this.driver.artifactList(before);
-      }
-      if (!this.isActiveTurn(input.id) || this.state.cancelled.has(input.id)) return;
-      const completion: Partial<BridgeReport> = { artifacts };
-      if (nativeTermination) {
-        completion.nativeTermination = nativeTermination;
-      }
-      this.reports.appendReport(input, ComputerReportType.TurnCompleted, completion);
-      this.releaseTurn(input.id);
-    } catch {
-      this.failTurn(input);
-    } finally {
-      this.finishing.delete(input.id);
-    }
-  }
-
-  /** Record the final turn result and release its resources. */
-  private completeTurn(input: Turn, _threadId: string, params: Record<string, unknown>) {
-    const turn = record(params['turn']);
-    if (!this.confirmedTerminal(input, turn)) return;
-    // Retain matched native evidence even when completion arrives before Stop.
-    const expected = this.state.codexTurns.get(input.id);
-    const nativeTermination = nativeTurnTermination(turn, expected);
-    if (this.driver.modelRefusal?.(input.id) || this.stoppedTurns.has(input.id)
-      || this.state.refusedTools.has(input.id) || turn['status'] !== 'completed') {
-      let reason = nativeTurnFailure(turn, this.driver.modelRefusal?.(input.id));
-      // Keep the existing interrupted outcome for a computer-wide stop as well.
-      if (turn['status'] === 'interrupted' && this.state.cancelled.has(input.id)) {
-        reason = BridgeFailure.Stopped;
-      }
-      this.failTurn(input, reason, nativeTermination);
-      return;
-    }
-    if (!this.artifactStarts.has(input.id)) {
-      const completion: Partial<BridgeReport> = {};
-      if (nativeTermination) {
-        completion.nativeTermination = nativeTermination;
-      }
-      this.reports.appendReport(input, ComputerReportType.TurnCompleted, completion);
-      this.releaseTurn(input.id);
-      return;
-    }
-    if (this.finishing.has(input.id)) return;
-    this.finishing.add(input.id);
-    void this.gate.track(this.finishArtifacts(input, nativeTermination));
   }
 }
 

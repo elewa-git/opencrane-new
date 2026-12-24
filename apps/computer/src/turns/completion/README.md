@@ -9,6 +9,8 @@ still take effect while the Computer is looking for files to return to the conve
 
 ## Main files
 
+[Turn notifications](turn-notifications.ts) hold later messages until command text has
+been checked. They report a completed turn only after reading its new workspace files.
 [Completion types](completion.types.ts) describe the active work a notification can see
 and the operations it can request from the runner.
 
