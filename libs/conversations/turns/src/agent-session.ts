@@ -1,5 +1,6 @@
 /** @file Check which saved chats may receive reports from a Computer. */
 import { conversationCreatedDataSchema } from '@opencrane/events';
+import { ConversationMode } from '@opencrane/events-conversations/modes';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { ReportRejected } from './report-rejected.ts';
 
@@ -7,6 +8,7 @@ import { ReportRejected } from './report-rejected.ts';
 export function agentSessionData(data: EventEnvelope['data'] | undefined)
 {
   const created = conversationCreatedDataSchema.parse(data);
-  if (created.mode !== 'agent_session') throw new ReportRejected('Human conversation');
+  if (created.mode !== ConversationMode.Assistant)
+    throw new ReportRejected('Human conversation');
   return created;
 }
