@@ -15,7 +15,7 @@ Its [template](recovery-notice.component.html) displays the matching status.
 ## How it connects
 
 The [workspace](../workspace.component.ts) reads recovery state from the
-[session](../../../../../../state/conversations/chat-session.ts). The notice
+[session](../../../../../../state/conversations/session/chat-session.store.ts). The notice
 receives the current times and flags and does not make requests.
 
 ## How to run or test it

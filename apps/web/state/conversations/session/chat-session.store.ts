@@ -1,32 +1,32 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
-import { SessionDraftsStore } from './drafts/session-drafts.store';
-import { PersonalAssignmentStore } from './personal/personal-assignment.store';
-import { PrivateReplyStore } from './personal/private-reply.store';
-import { canStartUpload, uploadWaitReason } from './files/chat-session-upload';
-import { UploadBatchStore } from '../files/uploads/upload-batch.store';
-import { ChatHistoryStore } from './history/chat-history.store';
+import { SessionDraftsStore } from '../drafts/session-drafts.store';
+import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
+import { PrivateReplyStore } from '../personal/private-reply.store';
+import { canStartUpload, uploadWaitReason } from '../files/chat-session-upload';
+import { UploadBatchStore } from '../../files/uploads/upload-batch.store';
+import { ChatHistoryStore } from '../history/chat-history.store';
 import { Injectable, computed, effect, inject, signal, type OnDestroy } from '@angular/core';
 import { sessionDefaults, chatListSchema, type ChatRow, type ChatConversation }
   from '@opencrane/protocol';
 import type { ChatContext, ComputerState, MemoryAdmission } from '@opencrane/protocol';
-import { WebSocketService } from '../connection/websocket.service';
-import { waitForRead } from '../connection/reads/read-retry';
+import { WebSocketService } from '../../connection/websocket.service';
+import { waitForRead } from '../../connection/reads/read-retry';
 import { isActiveTurn, lastConfirmedTurnAt, shouldShowMaintenance,
   recoveredLostTurn, transcript, uploadedFile, hasSavedClose }
-  from './turns/chat-state';
-import { ChatSendFailure, type SendFailure } from './requests/chat-session-http.types';
-import { ChatSessionStopStore } from './progress/chat-session-stop.store';
-import type { StopScreen } from './progress/chat-session-stop.types';
-import { sessionWaiting } from './progress/chat-session-status';
+  from '../turns/chat-state';
+import { ChatSendFailure, type SendFailure } from '../requests/chat-session-http.types';
+import { ChatSessionStopStore } from '../progress/chat-session-stop.store';
+import type { StopScreen } from '../progress/chat-session-stop.types';
+import { sessionWaiting } from '../progress/chat-session-status';
 import { chatError, isChatAccessFailure, readChatIdentity, MessageRefused,
-  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from './requests/chat-session-http';
-import { ReadMarkerStore } from './history/read-marker.store';
-import type { PendingChatMessage } from './requests/pending-message.types';
+  failedChatSend, chatFailureMessage, postChat, requestChat, savedChatChange, sendChatMessage } from '../requests/chat-session-http';
+import { ReadMarkerStore } from '../history/read-marker.store';
+import type { PendingChatMessage } from '../requests/pending-message.types';
 import { displayAgentSessions, includeRequestedConversation, isTeamConversation,
   resumeAgentSession, selectedSessionPayingGroupId,
   selectedSessionAssistant }
-  from './conversations-data';
+  from '../conversations-data';
 
 /** Coordinate the selected assistant session for the lifetime of its workspace. */
 @Injectable()

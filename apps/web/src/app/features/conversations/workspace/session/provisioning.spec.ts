@@ -4,7 +4,7 @@ import { emptyApprovalPage } from '../../../../../../test/support/workspace-fixt
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
 import { z } from 'zod';
-import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
 import { WorkspaceComponent } from '../workspace.component';
 import { WebSocketService } from '../../../../../../state/connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../../../../../state/connection/socket-factory';

@@ -15,7 +15,7 @@ message id and selected options with a retry and distinguish refusal from a lost
 
 ## How it connects
 
-The [session](../chat-session.ts) supplies the selected conversation. The
+The [session](../session/chat-session.store.ts) supplies the selected conversation. The
 [Protocol contract](../../../../../libs/protocol/main/src/chat.ts) checks the replies.
 Components ask their store to act and never send these requests directly.
 

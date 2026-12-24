@@ -1,6 +1,6 @@
 /** @file Send a request for a fresh copy of a file through the current assistant chat. */
 
-import type { ChatSession } from '../chat-session';
+import type { ChatSession } from '../session/chat-session.store';
 
 /** Require an empty composer so a share request cannot overwrite text or send unrelated files. */
 export function canShareFile(chat: ChatSession): boolean

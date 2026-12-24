@@ -36,7 +36,7 @@ personal assistant when starting a draft. [Session search](list/session-search.t
 filters the saved list, while [session details](conversations-data.ts)
 pick the assistant, payer and title.
 
-The [assistant session](chat-session.ts) loads the member and their chats.
+The [assistant session](session/README.md) loads the member and their chats.
 It owns the draft, access checks and socket for one workspace. On access loss it
 clears private content and ignores late replies. [AI usage](usage/ai-usage.ts) follows
 the chosen plan. [File sharing](files/file-sharing.ts) asks the assistant for a new

@@ -14,7 +14,7 @@ The [sharing request](file-sharing.ts) uses the selected file from the workspace
 
 ## How it connects
 
-The [session](../chat-session.ts) supplies the selected assistant and the
+The [session](../session/chat-session.store.ts) supplies the selected assistant and the
 current draft. The [upload state](../../files/uploads/README.md) handles delivery.
 
 ## How to run or test it

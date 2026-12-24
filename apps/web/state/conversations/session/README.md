@@ -1,0 +1,23 @@
+# One assistant chat
+
+Keep the selected conversation, reply and draft together while the member visits the workspace.
+
+## What it is responsible for
+
+Load the signed-in member before selecting a saved session. Check a missing receipt before
+resending. Clear private data when access ends, even if a previous read has yet to finish.
+
+## Main files
+
+The [session store](chat-session.store.ts) connects the current selection to its messages and files.
+
+## How it connects
+
+The [workspace](../../../src/app/features/conversations/workspace/README.md) provides one store
+per visit. [History](../history/README.md) follows saved messages. The [assignment](../personal/README.md)
+checks personal access. [Requests](../requests/README.md) check replies before they reach the store.
+
+## How to run or test it
+
+Run the [workspace session tests](../../../src/app/features/conversations/workspace/session/README.md).
+Include a delayed reply, a busy computer and a switch to another conversation.

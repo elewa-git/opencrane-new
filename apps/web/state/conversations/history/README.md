@@ -15,7 +15,7 @@ checks a lost reply before advancing again.
 
 ## How it connects
 
-The [assistant session](../chat-session.ts) and [Direct chat](../direct/README.md)
+The [assistant session](../session/chat-session.store.ts) and [Direct chat](../direct/README.md)
 supply their own access and selection checks. Server confirms the saved position.
 
 ## How to run or test it

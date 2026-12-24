@@ -4,7 +4,7 @@ import { readWorkspacePost } from '../../../test/support/workspace-command.valid
 import { appendedChatResponse, savedFileReceipt } from '../../../test/support/workspace-message';
 import { TestBed } from '@angular/core/testing';
 import type { ChatRow, ServerMessage } from '@opencrane/protocol';
-import { ChatSession } from '../chat-session';
+import { ChatSession } from '../session/chat-session.store';
 import type { PrivateFrame, PrivateReply } from '../../connection/websocket.types';
 import { WebSocketService } from '../../connection/websocket.service';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';

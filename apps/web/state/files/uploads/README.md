@@ -19,7 +19,7 @@ Only the store writes progress or decides when the next file can start.
 
 ## How it connects
 
-The [chat session](../../conversations/chat-session.ts) supplies conversation
+The [chat session](../../conversations/session/chat-session.store.ts) supplies conversation
 history and sends each file. The [composer](../../../src/app/features/conversations/elements/chat-composer.component.ts)
 offers removal, retry and Send according to the batch status.
 

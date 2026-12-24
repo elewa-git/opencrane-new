@@ -3,7 +3,7 @@ import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chatRowSchema } from '@opencrane/protocol';
 import type { ApprovalCard } from '@opencrane/protocol-tools-approvals/types';
 import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
-import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
 import type { WorkspacePost } from '../../../../../../test/support/workspace-capture.types';
 import { closePanelDialog, openPanelDialog } from '../../../../../../test/support/dialog-fixture';
 import { appendedChatResponse } from '../../../../../../test/support/workspace-message';

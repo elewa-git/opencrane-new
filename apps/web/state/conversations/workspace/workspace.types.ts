@@ -1,6 +1,6 @@
 /** @file Describe the chat information available to the workspace and its activity panel. */
 
-import type { ChatSession } from '../chat-session';
+import type { ChatSession } from '../session/chat-session.store';
 import type { ToolActivityRecord } from '../turns/chat-state.types';
 import type { ReadState } from '../read-state.types';
 

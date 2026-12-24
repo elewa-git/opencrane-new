@@ -5,7 +5,7 @@ import { chatContextSchema, chatGptPlanRefusalSchema } from '@opencrane/protocol
 import { DraftPayment, PlanProgress } from '../drafts/session-drafts.types';
 import { UsageMode } from './ai-usage.types';
 import { currentPlanUsage } from '../../account/plan/current-plan-usage';
-import { ChatSession } from '../chat-session';
+import { ChatSession } from '../session/chat-session.store';
 
 /** Let the workspace and its usage controls share one current account reading. */
 @Injectable()

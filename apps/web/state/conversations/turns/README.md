@@ -15,7 +15,7 @@ Explain an incomplete reply without treating an interrupted turn as finished.
 
 ## How it connects
 
-The [session](../chat-session.ts) supplies the authorised rows. The
+The [session](../session/chat-session.store.ts) supplies the authorised rows. The
 [workspace](../../../src/app/features/conversations/workspace/README.md) shows
 the resulting messages and announces live changes.
 

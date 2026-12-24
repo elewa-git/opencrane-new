@@ -16,7 +16,7 @@ keep the offer id with the choices that require one.
 
 ## How it connects
 
-The [session](../chat-session.ts) opens the chosen draft. The
+The [session](../session/chat-session.store.ts) opens the chosen draft. The
 [assignment](../personal/personal-assignment.store.ts) checks whether the
 member may still use the selected plan. A draft change never sends a message.
 

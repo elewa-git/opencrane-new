@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { chatListSchema } from '@opencrane/protocol';
-import { ChatSession } from '../chat-session';
+import { ChatSession } from '../session/chat-session.store';
 import { SOCKET_FACTORY, type SocketLike } from '../../connection/socket-factory';
 
 function createSocket(): SocketLike {

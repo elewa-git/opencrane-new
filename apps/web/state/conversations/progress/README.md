@@ -15,7 +15,7 @@ checks that the active turn is still the one the member selected.
 
 ## How it connects
 
-The [session](../chat-session.ts) supplies current computer and turn information.
+The [session](../session/chat-session.store.ts) supplies current computer and turn information.
 The [workspace](../../../src/app/features/conversations/workspace/README.md) shows
 the result and offers the Stop action.
 

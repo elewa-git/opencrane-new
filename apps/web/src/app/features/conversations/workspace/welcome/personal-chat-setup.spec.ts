@@ -4,7 +4,7 @@ import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { chooseModel, fixturePlanOfferId, fixtureTrialOfferId, mountWelcomeWorkspace,
   sendAfterDisconnect, sendPlanTrial } from '../../../../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
 
 const wire = {
   posted: 'message.posted',

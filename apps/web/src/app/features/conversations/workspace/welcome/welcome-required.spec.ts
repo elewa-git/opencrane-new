@@ -1,6 +1,6 @@
 import { mountWelcomeWorkspace } from '../../../../../../test/support/welcome-workspace';
 import { typeWorkspaceMessage } from '../../../../../../test/support/workspace-message';
-import { ChatSession } from '../../../../../../state/conversations/chat-session';
+import { ChatSession } from '../../../../../../state/conversations/session/chat-session.store';
 
 async function welcomeRefusal() {
   const capture = await mountWelcomeWorkspace();

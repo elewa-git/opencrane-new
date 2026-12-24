@@ -16,7 +16,7 @@ the [welcome checks](welcome-required.spec.ts) cover incomplete onboarding.
 ## How it connects
 
 The [workspace](../workspace.component.ts) supplies the assignment and receives
-the member’s choices. The [session](../../../../../../state/conversations/chat-session.ts)
+the member’s choices. The [session](../../../../../../state/conversations/session/chat-session.store.ts)
 keeps the draft while the account and allowance are checked.
 
 ## How to run or test it

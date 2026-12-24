@@ -39,7 +39,7 @@ import { isTeamConversation, workspaceTitle } from '../../../../../state/convers
 import { AiUsage } from '../../../../../state/conversations/usage/ai-usage';
 import { UsageRecoveryComponent } from './usage/usage-recovery.component';
 import { UsageToggleComponent } from './usage/usage-toggle.component';
-import { ChatSession } from '../../../../../state/conversations/chat-session';
+import { ChatSession } from '../../../../../state/conversations/session/chat-session.store';
 import { canShareFile, requestFileShare } from '../../../../../state/conversations/files/file-sharing';
 import { turnLabel } from '../../../../../state/conversations/turns/chat-announcement';
 import { PayingGroupNameStore } from '../../../../../state/conversations/usage/paying-group-name.store';
