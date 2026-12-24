@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import { getEventDefinition } from '../src/event-lookup.ts';
-import { toolDispatchRecordedDataSchema } from '../src/tool-dispatch.ts';
+import {
+  ToolDispatchEvidence,
+  ToolDispatchOutcome,
+  toolDispatchRecordedDataSchema,
+} from '../src/tool-dispatch.ts';
 
 const definition = getEventDefinition('tool.dispatch_recorded')!;
 const example = toolDispatchRecordedDataSchema.parse(definition.example);
@@ -43,3 +47,28 @@ function checksUnsentAdapterEvidence() {
   }
 }
 it('binds proved remote non-dispatch to the original start', checksUnsentAdapterEvidence);
+
+function checksWireValues()
+{
+  const outcomes = {
+    NotDispatched: 'not_dispatched',
+    Responded: 'responded',
+    OutcomeUnknown: 'outcome_unknown',
+  };
+  const evidence = {
+    ConnectionRefused: 'connection_refused',
+    DispatchRefused: 'dispatch_refused',
+    ResponseReceived: 'response_received',
+    TransportUncertain: 'transport_uncertain',
+    AdapterResponseReceived: 'adapter_response_received',
+    AdapterTransportUncertain: 'adapter_transport_uncertain',
+    AdapterDispatchRefused: 'adapter_dispatch_refused',
+  };
+  const fields = toolDispatchRecordedDataSchema.shape;
+  expect(ToolDispatchOutcome).toEqual(outcomes);
+  expect(ToolDispatchEvidence).toEqual(evidence);
+  expect(fields.outcome.options).toEqual(Object.values(outcomes));
+  expect(fields.evidence.options).toEqual(Object.values(evidence));
+}
+
+it('keeps the recorded outcomes and evidence readable on replay', checksWireValues);
