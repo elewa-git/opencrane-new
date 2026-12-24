@@ -1,3 +1,5 @@
+/** @file Keep model provider setup and recovery with the organisation’s checked registry. */
+
 import { signal } from '@angular/core';
 import { readProvider, readProviderChange, readProviders, readRegistry,
   type ApiResult, type ProviderRow, type TaskRouting } from './provider-api';
@@ -20,6 +22,7 @@ const accessLost = 'access_changed';
 /** Keep one visit’s connection list, drafts and pending requests together. */
 export abstract class ProviderPageStore
 {
+  /** Show the same step labels in navigation and the current form. */
   readonly stepNames = stepNames;
   protected readonly providersValue = signal<ProviderRow[]>([]);
   protected readonly registryValue = signal<string[]>([]);
@@ -55,37 +58,69 @@ export abstract class ProviderPageStore
   protected readonly replaceKeyDraftValue = signal('');
   protected readonly replaceKeyErrorValue = signal('');
 
+  /** List the provider connections visible to the current administrator. */
   readonly providers = this.providersValue.asReadonly();
+  /** Show the model identifiers available to this organisation. */
   readonly registry = this.registryValue.asReadonly();
+  /** Identify which tasks use each model before changing its access. */
   readonly routing = this.routingValue.asReadonly();
+  /** Distinguish a delayed registry read from a refusal of access. */
   readonly loadState = this.loadStateValue.asReadonly();
+  /** Tell the member when the displayed list was read. */
   readonly loadedAt = this.loadedAtValue.asReadonly();
+  /** Explain a failed refresh while showing the last usable list. */
   readonly refreshError = this.refreshErrorValue.asReadonly();
+  /** Announce changes to the provider list and setup controls. */
   readonly liveStatus = this.liveStatusValue.asReadonly();
+  /** Show setup controls only during a visit to the setup dialog. */
   readonly setupOpen = this.setupOpenValue.asReadonly();
+  /** Show the selected part of provider setup. */
   readonly step = this.stepValue.asReadonly();
+  /** Keep the chosen provider and connection name until creation succeeds. */
   readonly draft = this.draftValue.asReadonly();
+  /** List the models the administrator wants to make available. */
   readonly selectedModels = this.selectedModelsValue.asReadonly();
+  /** Keep the saved revision for each model whose setup is confirmed. */
   readonly confirmedModels = this.confirmedModelsValue.asReadonly();
+  /** Indicate which selected models still need an access decision. */
   readonly pendingAccessModels = this.pendingAccessModelsValue.asReadonly();
+  /** Identify the connection being configured before the next saved read. */
   readonly providerIdDraft = this.providerIdDraftValue.asReadonly();
+  /** Keep the initial key in the setup form only until it can be submitted. */
   readonly keyDraft = this.keyDraftValue.asReadonly();
+  /** Explain why the initial key needs attention without displaying it. */
   readonly keyError = this.keyErrorValue.asReadonly();
+  /** Block overlapping requests while a change is being submitted. */
   readonly busy = this.busyValue.asReadonly();
+  /** Associate the model test with the prices shown to the member. */
   readonly priceTableId = this.priceTableIdValue.asReadonly();
+  /** Check that the member agreed to this model, connection and price table. */
   readonly modelTestConsent = this.modelTestConsentValue.asReadonly();
+  /** Distinguish a repeat test from the first connection check. */
   readonly testingAgain = this.testingAgainValue.asReadonly();
+  /** Limit a key replacement to the connection being reviewed. */
   readonly replaceProviderId = this.replaceProviderIdValue.asReadonly();
+  /** Check for a saved connection before submitting another creation request. */
   readonly pendingCreates = this.pendingCreatesValue.asReadonly();
+  /** Retain the change references needed to check pending key updates. */
   readonly pendingKeys = this.pendingKeysValue.asReadonly();
+  /** Track unconfirmed model selections for each provider. */
   readonly pendingModels = this.pendingModelsValue.asReadonly();
+  /** Find the outcome of earlier verification requests. */
   readonly pendingChecks = this.pendingChecksValue.asReadonly();
+  /** Explain the last confirmed result or why another check is needed. */
   readonly resultText = this.resultTextValue.asReadonly();
+  /** Select the appropriate notice for the latest result. */
   readonly resultKind = this.resultKindValue.asReadonly();
+  /** Show which request the latest result belongs to. */
   readonly commandReference = this.commandReferenceValue.asReadonly();
+  /** Show the saved connection selected for review. */
   readonly selectedProvider = this.selectedProviderValue.asReadonly();
+  /** Display the replacement form separately from setup. */
   readonly replaceOpen = this.replaceOpenValue.asReadonly();
+  /** Keep the proposed replacement out of the initial key field. */
   readonly replaceKeyDraft = this.replaceKeyDraftValue.asReadonly();
+  /** Explain a replacement failure without disclosing the proposed key. */
   readonly replaceKeyError = this.replaceKeyErrorValue.asReadonly();
 
   protected readonly view: ProviderView;
