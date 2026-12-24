@@ -5,7 +5,7 @@ import { readEvents } from '@opencrane/projections';
 import { CallRetry } from '@opencrane/protocol-tools-call-status/types';
 
 import { readOriginalCallStatus } from './original-call-status.ts';
-import type { ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
+import type { ApprovalReadOptions, ApprovalRequestOptions, RetainedCall } from './requests.types.ts';
 
 /** Check that the computer still holds the call and that neither record has expired. */
 async function updateLiveStatus(result: Awaited<ReturnType<typeof readOriginalCallStatus>>,
@@ -106,7 +106,7 @@ function requireApprovalRequestEvent(event: StoredEvent, silo: string,
 /** Check the original requester and conversation before asking about a waiting call. */
 async function approvalRetryStatus(options: ApprovalRequestOptions, approvalId: string,
   memberId: string, conversationId: string,
-  readOptions: NonNullable<Parameters<typeof readOriginalCallStatus>[4]>) {
+  readOptions: ApprovalReadOptions) {
   const original = await readOriginalCallStatus(options.store, options.silo,
     approvalId, undefined, readOptions);
   if (original.conversationId !== conversationId ||

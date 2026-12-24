@@ -3,7 +3,8 @@ import { sendBudgetStops } from './bridge-budget-stops.ts';
 import type { EventStore } from '@opencrane/event-store';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { readApproval } from '@opencrane/models';
-import { waitingSchema, type Waiting, matchesRequest, isSavedRetry, shouldRead,
+import type { CheckedApprovalPositions, Waiting } from '@opencrane/tools-approvals/types';
+import { waitingSchema, matchesRequest, isSavedRetry, shouldRead,
   rememberPositions, hasSavedNonDispatch } from '@opencrane/tools-approvals/waiting';
 import { history } from '@opencrane/event-store';
 import { WebSocket } from 'ws';
@@ -33,10 +34,7 @@ export function bridgeApprovals(store: EventStore, silo: string, assistantId: st
     socket.send(JSON.stringify(signal));
   }
 
-  async function keepUncertain(entry: Waiting, deadline: number, positions: {
-    approvalHead: number; computerHead: number; conversationHead: number;
-    participationHead: number; policyHead: number;
-  }, expiresAt: string) {
+  async function keepUncertain(entry: Waiting, deadline: number, positions: CheckedApprovalPositions, expiresAt: string) {
     if (!entry.outcomeSent) {
       await sendSavedStop(entry, deadline);
       sendSettlement(entry.approvalId, 'outcome_unknown');

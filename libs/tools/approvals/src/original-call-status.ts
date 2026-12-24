@@ -15,13 +15,14 @@ import {
   invalidatesApproval,
   readApproval,
   utcInstant,
-  type ActivityReadOptions,
 } from '@opencrane/models';
 import { CallRetry, type OriginalCallStatus } from '@opencrane/protocol-tools-call-status/types';
 
-import type { RetainedCall } from './requests.types.ts';
+import type { ApprovalReadOptions, RetainedCall } from './requests.types.ts';
 
 const permitIdSchema = z.uuid();
+
+type Approval = Awaited<ReturnType<typeof readApproval>>;
 
 type RequestBinding = {
   approvalId: string;
@@ -64,7 +65,7 @@ function matchingObservation(row: StoredEvent, request: RequestBinding, permitId
 /** Keep the attempt visible even when its outcome cannot be verified. */
 async function savedAttempt(store: EventStore, silo: string,
   request: RequestBinding,
-  use: { permitId: string; usedAt: string }, deadline: number) {
+  use: Approval['uses'][number], deadline: number) {
   const attempt: OriginalCallStatus['attempts'][number] = {
     requestId: use.permitId, usedAt: use.usedAt,
   };
@@ -135,8 +136,8 @@ function liveOriginalCall(current: Awaited<ReturnType<typeof readApproval>>,
 
 /** Require a current reply from the same computer holding the exact call. */
 function matchingRetainedCall(retained: RetainedCall | undefined,
-  request: Awaited<ReturnType<typeof readApproval>>['request'],
-  callId: string | undefined, computer: { computerId: string; generation: number } | undefined,
+  request: Approval['request'],
+  callId: string | undefined, computer: ReturnType<typeof originalComputer>,
   now: Date) {
   if (!retained || !computer || !callId) return false;
   if (retained.approvalId !== request.approvalId || retained.turnId !== request.turnId ||
@@ -171,7 +172,7 @@ function retryResult(current: Awaited<ReturnType<typeof readApproval>>,
 /** Read saved attempts and turn activity before Server checks current access. */
 export async function readOriginalCallStatus(store: EventStore, silo: string,
   logicalRequestId: string, retained: RetainedCall | undefined,
-  value: number | ActivityReadOptions = performance.now() + 10_000, now?: Date) {
+  value: ApprovalReadOptions = performance.now() + 10_000, now?: Date) {
   const options = activityReadOptions(value);
   const deadline = options.deadline;
   // Read saved work before the caller's final access check. This read never writes.

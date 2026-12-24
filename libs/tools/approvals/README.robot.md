@@ -57,7 +57,9 @@ future and no more than five seconds away. Missing proof leaves retry `unknown`.
 ## Waiting calls
 
 The [bridge](../../../apps/server/src/chat/bridge-approvals.ts) uses
-`@opencrane/tools-approvals/waiting`. The [checks](src/waiting.ts) match
+`@opencrane/tools-approvals/waiting`. Import `Waiting`, `ApprovalPositions` and
+`CheckedApprovalPositions` from `@opencrane/tools-approvals/types`. A policy
+position is required once the service is known. The [checks](src/waiting.ts) match
 the approval, assistant, conversation and turn before the bridge reads
 the decision. A change in the approval, computer, conversation, participation
 or policy stream makes the bridge check again. Expiry also forces a check.

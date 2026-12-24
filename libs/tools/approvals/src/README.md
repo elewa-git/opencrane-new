@@ -9,7 +9,7 @@ reached the service and whether the same call can still be retried.
 
 ## Main files
 
-- [requests.types.ts](requests.types.ts) describes the settings and the live computer reply.
+- [requests.types.ts](requests.types.ts) describes read settings, saved positions and the live computer reply.
 - [requests.ts](requests.ts) checks the audit index against saved events, includes
   newer requests and asks about waiting calls through the
   [callback](requests.types.ts) that Server supplies.

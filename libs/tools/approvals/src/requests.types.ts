@@ -1,6 +1,11 @@
 /** @file Define the settings and live computer reply used to check saved approvals. */
+import type { z } from 'zod';
+
 import type { EventStore } from '@opencrane/event-store';
+import type { ActivityReadOptions } from '@opencrane/models';
 import type { Query } from '@opencrane/projections';
+
+import type { waitingSchema } from './waiting.ts';
 
 /** Describe a call the original computer confirms it still holds. */
 export interface RetainedCall {
@@ -40,4 +45,45 @@ export type ApprovalRequestOptions = {
   db: Query;
   /** Ask the computer for fresh evidence before offering a retry. */
   retainedCall?: ReadRetainedCall;
+};
+
+/** Allow a deadline alone or the chat reader that shares that deadline. */
+export type ApprovalReadOptions = number | ActivityReadOptions;
+
+/** Compare positions before reading a request, when the tool service may still be unknown. */
+export type ApprovalPositions = {
+  /** Remember which approval event the bridge has checked. */
+  approvalHead: number;
+  /** Detect a stop or a replacement of the original computer. */
+  computerHead: number;
+  /** Notice a later change in the turn or conversation. */
+  conversationHead: number;
+  /** Notice when the original participant loses access. */
+  participationHead: number;
+  /** Check the selected tool's policy once the service is known. */
+  policyHead: number | undefined;
+};
+
+/** Require a policy position once the request has identified the tool service. */
+export type CheckedApprovalPositions = ApprovalPositions & {
+  /** Keep the event position from before the policy check. */
+  policyHead: number;
+};
+
+/** Track saved event positions and pending checks for one waiting call. */
+export type Waiting = z.infer<typeof waitingSchema> & Partial<CheckedApprovalPositions> & {
+  /** Select the service whose policy the bridge should watch. */
+  serverId?: string;
+  /** Avoid reading individual streams until some event has arrived. */
+  overallHead?: number;
+  /** Wait until this time in milliseconds before another read. */
+  retryAt?: number;
+  /** Space failed reads apart by this many milliseconds. */
+  retryDelay?: number;
+  /** Check expiry at this time even if no event has arrived. */
+  expiresAt?: number;
+  /** Keep at most one active check for each waiting call. */
+  pending?: Promise<void> | undefined;
+  /** Avoid sending the same outcome twice on this connection. */
+  outcomeSent?: boolean;
 };
