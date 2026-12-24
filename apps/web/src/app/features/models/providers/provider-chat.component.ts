@@ -5,7 +5,7 @@ import type { ProviderRow } from '../../../../../state/models/providers/requests
 @Component({
   selector: 'oc-provider-chat',
   templateUrl: './provider-chat.component.html',
-  styleUrls: ['./model-registry.component.css', './provider-chat.component.css'],
+  styleUrl: './provider-chat.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderChatComponent implements OnDestroy

@@ -40,7 +40,7 @@ changes keep setup open so the person can still check their original requests.
 
 | File | What it does |
 | --- | --- |
-| `model-registry.component.*`, `provider-setup.css` | Draw provider setup, checks, model choices and key replacement. |
+| `model-registry.component.*`, [setup styles](elements/provider-setup.css) | Draw provider setup, checks, model choices and key replacement. |
 | `org-openai-connection.component.*` | Show the organisation’s OpenAI connection in Spending. |
 | [Provider controls](elements/provider-controls.ts) | Forward key and consent input, return keyboard focus and stop pending requests on exit. |
 | [Setup stores](../../../../../state/models/providers/README.md) | Check access, save keys and look up pending changes for Models and Spending. |

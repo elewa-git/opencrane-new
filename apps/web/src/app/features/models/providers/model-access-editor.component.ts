@@ -13,7 +13,7 @@ import {
 /** Connect the selected model and current access to the grant editor. */
 @Component({
   selector: 'oc-model-access-editor', imports: [OverlayPanelComponent, NgTemplateOutlet],
-  templateUrl: './model-access-editor.component.html', styleUrl: '../../../elements/access-editor.css',
+  templateUrl: './model-access-editor.component.html', styleUrl: './model-access-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelAccessEditorComponent implements OnDestroy

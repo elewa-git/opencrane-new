@@ -14,7 +14,7 @@ import { formatTime, providerFacts } from '../../../../../state/models/providers
   selector: 'oc-provider-setup-access',
   imports: [ModelAccessEditorComponent],
   templateUrl: './provider-setup-access.component.html',
-  styleUrl: './provider-setup.css',
+  styleUrl: './provider-setup-access.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderSetupAccessComponent

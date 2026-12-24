@@ -19,7 +19,7 @@ import { ProviderControls, inputValue } from './elements/provider-controls';
   imports: [SharedStateComponent, OverlayPanelComponent, IntegrationFactsComponent, ModelAccessEditorComponent, ModelTableComponent,
     ProviderSetupAccessComponent, ProviderChatComponent],
   templateUrl: './model-registry.component.html',
-  styleUrls: ['./model-registry.component.css', './provider-setup.css'],
+  styleUrl: './model-registry.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ModelRegistryComponent extends ProviderControls

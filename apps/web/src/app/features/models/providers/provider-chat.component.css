@@ -1,3 +1,5 @@
+@import './elements/registry-controls.css';
+
 :host { display: block; min-width: 0; }
 section { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px;
   border: 1px solid var(--oc-border-default); border-radius: var(--oc-radius-card); }

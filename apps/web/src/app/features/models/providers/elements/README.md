@@ -12,6 +12,9 @@ that opened a dialog and stop pending work when the page closes.
 The [shared controls](provider-controls.ts) connect form events to setup steps and focus
 targets.
 
+The [registry styles](registry-controls.css) are shared with the chat controls. The
+[setup styles](provider-setup.css) also apply to the access step during setup.
+
 ## How it connects
 
 The [Models page](../model-registry.component.ts) and [Spending
