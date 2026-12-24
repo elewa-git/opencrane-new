@@ -213,7 +213,8 @@ export class WorkspaceComponent implements OnInit
     if (session !== this.chat.selected() || this.chat.setupIssue() || this.chat.denied()) return;
     if (document.activeElement === document.body || document.activeElement?.closest('oc-chat-setup')) {
       this.focus.requestComposer();
-      if (document.getElementById(composerId)) this.focusPendingComposer();
+      if (document.getElementById(composerId))
+        this.focusPendingComposer();
     }
   }
   /** Close navigation and focus the new draft after the session list has loaded. */
@@ -222,7 +223,8 @@ export class WorkspaceComponent implements OnInit
     this.focus.beginDraft(this.view.navigation.open());
     this.chat.newSession();
     this.view.newDraft();
-    if (!this.focus.composerPending) this.focusComposer();
+    if (!this.focus.composerPending)
+      this.focusComposer();
   }
   /** Wait for navigation and open dialogs to finish before moving focus to the composer. */
   private focusPendingComposer(): void {
@@ -356,7 +358,8 @@ export class WorkspaceComponent implements OnInit
     if (!this.focus.takeRecovery(this.chat.computer()))
       return;
     const active = document.activeElement;
-    if (active === document.body || active?.id === composerId) this.focusComposer();
+    if (active === document.body || active?.id === composerId)
+      this.focusComposer();
   }
   /** Apply focus, scrolling and read updates once the new content is visible. */
   private afterRender(): void {
@@ -426,7 +429,8 @@ export class WorkspaceComponent implements OnInit
     this.markReadAfterRender();
     const element = this.transcriptElement()?.nativeElement;
     if (!element || element.scrollTop > earlierPageThresholdPixels || this.chat.loading()
-      || this.chat.olderLoading() || this.chat.olderFailure()) return;
+      || this.chat.olderLoading() || this.chat.olderFailure())
+      return;
     void this.loadOlder(element);
   }
   /** Remember the scroll position only for a page that adds visible messages. */
@@ -465,7 +469,11 @@ export class WorkspaceComponent implements OnInit
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); this.searchDialog()?.nativeElement.showModal(); }
   }
   /** Return the keyboard to the message box when it exists. */
-  protected focusComposer(): void { document.getElementById(composerId)?.focus(); }
+  protected focusComposer(): void
+  {
+    const composer = document.getElementById(composerId);
+    composer?.focus();
+  }
   /** Follow the active session and leave other sessions on their saved list status. */
   protected rowStatus(id: string, status = 'open'): string
   {
