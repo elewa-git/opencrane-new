@@ -8,7 +8,8 @@ import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
-import { readHostedAdmission, foldHostedAdmission } from '@opencrane/tools';
+import { readHostedAdmission, foldHostedAdmission }
+  from '@opencrane/tools-catalogue/hosted-image-reader';
 import { envelope } from '@opencrane/event-store/model-event';
 import { emptyToolPolicy, mcpCatalogue, pgDb, ProjectionRunner } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';

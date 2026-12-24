@@ -1,4 +1,4 @@
-import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue';
+import { readHostedAdmission, readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { claimHostedImageScan, writeHostedAdmission }
   from '@opencrane/tools-catalogue/image-admission-writer';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';

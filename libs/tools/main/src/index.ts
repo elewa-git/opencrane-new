@@ -40,5 +40,3 @@ export { connectionCleanupHandler, scanConnections } from '@opencrane/tools-acco
 export { changeCompanyOptIn, CompanyOptInConflict, CompanyOptInInputInvalid }
   from '@opencrane/tools-accounts';
 export { registerHosted, hostedRegistrationChange } from '@opencrane/tools-catalogue';
-export { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission, requestHostedCheck }
-  from '@opencrane/tools-catalogue';

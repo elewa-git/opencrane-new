@@ -145,17 +145,15 @@ const imageWriter = _restrictedEntry('hosted-image-writer-only-in-scanner',
 const hostedCommand = _restrictedEntry('hosted-command-only-in-registration-and-admission',
   'libs/models/main/src/hosted-tool-command.ts', [
     'libs/tools/catalogue/src/hosted/hosted-registration.ts',
-    'libs/tools/catalogue/src/hosted/hosted-admission.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
   ]);
 
-
-// The admission file also defines the two private writes. Limit direct imports within Catalogue.
+// Raw image history is private to the reader, the retry command and the verified scanner.
 const hostedAdmission = _restrictedEntry('hosted-admission-only-in-catalogue-callers',
   'libs/tools/catalogue/src/hosted/hosted-admission.ts', [
-    'libs/tools/catalogue/src/index.ts',
-    'libs/tools/catalogue/src/hosted/hosted-capture.ts',
+    'libs/tools/catalogue/src/hosted/hosted-image-reader.ts',
+    'libs/tools/catalogue/src/hosted/hosted-request.ts',
     'libs/tools/catalogue/src/hosted/image-admission-writer.ts',
-    'libs/tools/catalogue/test/hosted-admission.test.ts',
   ]);
 
 // Only the installation worker checks the original registration before recording a refusal.

@@ -452,7 +452,11 @@ start a new attempt for the same image. An exact registration retry must match
 the member and the saved payload.
 
 The [image worker](../../../infra/clamav/image-worker.mjs) reads the active
-[attempt](src/hosted/hosted-admission.ts) through `@opencrane/tools-catalogue`.
+[attempt](src/hosted/hosted-image-reader.ts) through `@opencrane/tools-catalogue/hosted-image-reader`.
+Server uses the same reader for status. Only the [retry command](src/hosted/hosted-request.ts)
+asks the policy writer for another check. The reader, retry command and
+[private worker](src/hosted/image-admission-writer.ts) share the
+[history and field checks](src/hosted/hosted-admission.ts).
 Only the scanner worker and its tests import
 `@opencrane/tools-catalogue/image-admission-writer`. Neither `@opencrane/tools`
 nor the catalogue’s main entry point exports the two writes. The

@@ -9,7 +9,7 @@ import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testi
 import { handlerSubscriptions } from '@opencrane/events/handlers';
 import { hostedImageCheckedSchema } from '@opencrane/events/hosted-image';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-admission';
+import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
 import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';

@@ -11,7 +11,7 @@ import { registerHandler, type Handler } from '@opencrane/handlers/registration'
 import type { Query } from '@opencrane/projections/db';
 import { readEvents, type EventSource } from '@opencrane/projections/runner';
 import type { Inputs, Scan } from '@opencrane/tools-images-contracts/scan';
-import { readHostedImageScanAttempt } from './hosted-admission.ts';
+import { readHostedImageScanAttempt } from './hosted-image-reader.ts';
 
 type ReadInputs = (event: EventEnvelope) => Promise<Inputs>;
 

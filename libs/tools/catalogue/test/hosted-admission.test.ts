@@ -9,9 +9,10 @@ import {
 } from '@opencrane/events/hosted-image';
 import { envelope } from '@opencrane/event-store/model-event';
 import { history } from '@opencrane/event-store/event-history';
-import { writeHostedAdmission as rawWriter, readHostedAdmission, readHostedImageScanAttempt,
-  foldHostedAdmission, claimHostedImageScan }
-  from '../src/hosted/hosted-admission.ts';
+import { readHostedAdmission, readHostedImageScanAttempt, foldHostedAdmission }
+  from '../src/hosted/hosted-image-reader.ts';
+import { writeHostedAdmission as rawWriter, claimHostedImageScan }
+  from '../src/hosted/image-admission-writer.ts';
 import { writeHostedAdmission as exportedWriter } from
   '@opencrane/tools-catalogue/image-admission-writer';
 

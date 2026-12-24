@@ -5,7 +5,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { EventStore } from '@opencrane/event-store/jetstream';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
-import { readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-admission';
+import { readHostedImageScanAttempt } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
 import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
 import { inspectHostedVulnerabilities } from '@opencrane/tools-catalogue/hosted-vulnerabilities';

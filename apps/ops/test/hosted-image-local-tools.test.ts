@@ -10,7 +10,7 @@ import { databases, until } from '@opencrane/authz/testing';
 import { event as fixtureEvent, natsFixture } from '@opencrane/event-store/testing';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
 import { HandlerRuntime } from '@opencrane/handlers/queue';
-import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-admission';
+import { readHostedAdmission } from '@opencrane/tools-catalogue/hosted-image-reader';
 import { inspectHostedLicences } from '@opencrane/tools-catalogue/hosted-licences';
 import { verifyHostedImage } from '@opencrane/tools-catalogue/hosted-verification';
 import { createLogger } from '@opencrane/observability';
