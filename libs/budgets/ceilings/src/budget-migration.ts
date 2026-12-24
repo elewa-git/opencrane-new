@@ -2,7 +2,8 @@
 
 import { envelope } from '@opencrane/event-store';
 import type { EventStore } from '@opencrane/event-store';
-import { applyBudget, emptyBudget } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import { history } from '@opencrane/event-store';
 import { z } from 'zod';
 

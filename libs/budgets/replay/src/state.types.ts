@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import type { modelUsageSchema } from '@opencrane/events-models-usage';
 
 import type { callSchema } from '@opencrane/budgets-reservations';
-import type { stateSchema } from './state.ts';
+import type { stateSchema } from './snapshot.ts';
 
 /** Preserve the counts reported for each kind of token on a saved receipt. */
 export type ReportedUsage = z.infer<typeof modelUsageSchema>;

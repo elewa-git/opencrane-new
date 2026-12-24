@@ -9,7 +9,8 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { closesDecisionTurn } from '@opencrane/conversations-turns';
 import { queuedPersonalPayer } from '../admission/providers/provider-turns.ts';
-import { applyBudget, budgetStopId, emptyBudget } from '@opencrane/budgets-replay';
+import { applyBudget, budgetStopId } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 import { data } from '@opencrane/events/envelope';
 

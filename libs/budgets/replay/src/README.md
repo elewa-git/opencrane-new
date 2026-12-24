@@ -9,6 +9,7 @@ identify spending stops. Leave storage and permission checks to the caller.
 
 ## Main files
 
+- [snapshot.ts](snapshot.ts) checks a saved budget or starts with zero authority.
 - [state.ts](state.ts) applies each event in order.
 - [totals.ts](totals.ts) prices each receipt and sums charges by UTC day, month and payer.
 - [state.types.ts](state.types.ts) relates each charge to the call and usage report behind it.

@@ -5,7 +5,8 @@ import type { z } from 'zod';
 import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections/db';
 
-import { applyBudget, stateSchema } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { stateSchema } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 const replayTimeoutMs = 10_000;

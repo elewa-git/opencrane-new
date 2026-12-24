@@ -7,6 +7,7 @@
   "license": "AGPL-3.0-or-later",
   "exports": {
     ".": "./src/state.ts",
+    "./snapshot": "./src/snapshot.ts",
     "./types": "./src/state.types.ts",
     "./totals": "./src/totals.ts"
   },

@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { budgetCeilingSetDataSchema } from '@opencrane/events-budgets/limits';
 import { history } from '@opencrane/event-store';
-import { applyBudget, emptyBudget } from '@opencrane/budgets-replay';
+import { applyBudget } from '@opencrane/budgets-replay';
+import { emptyBudget } from '@opencrane/budgets-replay/snapshot';
 import type { BudgetState } from '@opencrane/budgets-replay/types';
 
 /** Report a stop request only when it appears in the saved budget state. */
