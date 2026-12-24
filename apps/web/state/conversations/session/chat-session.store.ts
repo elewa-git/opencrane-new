@@ -1,5 +1,6 @@
 /** @file Keep one assistant chat in step with saved history, access and the live connection. */
 
+import { SessionDelayStore } from './session-delay.store';
 import { SessionDraftsStore } from '../drafts/session-drafts.store';
 import { PersonalAssignmentStore } from '../personal/personal-assignment.store';
 import { PrivateReplyStore } from '../personal/private-reply.store';
@@ -84,12 +85,13 @@ export class ChatSessionStore implements OnDestroy {
   readonly requestedUnavailable = signal(false);
   /** Offer another check if a linked conversation could not be read. */
   readonly requestedLookupFailed = signal(false);
-  /** Show the seconds left before the next attempt to load the session. */
-  readonly retryIn = signal(6);
-  /** Measure the current delay before suggesting a maintenance problem. */
-  readonly waitSeconds = signal(0);
   /** Explain why this assistant cannot yet accept the next message. */
   readonly waiting = sessionWaiting(this);
+  private readonly delay = new SessionDelayStore(this.railUnavailable, this.waiting, this.load.bind(this));
+  /** Show the seconds left before the next attempt to load the session. */
+  readonly retryIn = this.delay.retryIn;
+  /** Measure the current delay before suggesting a maintenance problem. */
+  readonly waitSeconds = this.delay.waitSeconds;
   /** Show a longer delay only when the current wait warrants it. */
   readonly waitingForMaintenance = computed(() => shouldShowMaintenance(
     this.waiting(), this.waitSeconds(), this.dispatcherReady()));
@@ -170,23 +172,9 @@ export class ChatSessionStore implements OnDestroy {
     this.history.socketClosed.bind(this.history));
 
   /** Track retry and maintenance waits and subscribe when the connection opens. */
-  constructor() {
-    effect(onCleanup => {
-      if (!this.railUnavailable()) return;
-      this.retryIn.set(6);
-      const timer = setInterval(() => {
-        this.retryIn.update(value => value - 1);
-        if (this.retryIn() === 0) void this.load();
-      }, 1000);
-      onCleanup(() => clearInterval(timer));
-    });
-    effect(onCleanup => {
-      const waiting = this.waiting();
-      this.waitSeconds.set(0);
-      if (!waiting) return;
-      const timer = setInterval(() => this.waitSeconds.update(value => value + 1), 1000);
-      onCleanup(() => clearInterval(timer));
-    });
+  constructor()
+  {
+    this.delay.start();
     effect(this.history.subscribeWhenConnected.bind(this.history));
   }
   /** Load identity before session history and ignore replies from an older workspace request. */

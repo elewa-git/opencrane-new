@@ -11,6 +11,9 @@ resending. Clear private data when access ends, even if a previous read has yet 
 
 The [session store](chat-session.store.ts) connects the current selection to its messages and files.
 
+The [delay store](session-delay.store.ts) counts down to a fresh read after a list failure.
+It measures how long the current assistant has been starting or reconnecting.
+
 ## How it connects
 
 The [workspace](../../../src/app/features/conversations/workspace/README.md) provides one store
@@ -21,3 +24,5 @@ checks personal access. [Requests](../requests/README.md) check replies before t
 
 Run the [workspace session tests](../../../src/app/features/conversations/workspace/session/README.md).
 Include a delayed reply, a busy computer and a switch to another conversation.
+The [activity checks](../../../src/app/features/conversations/workspace/panel/workspace-activity.spec.ts)
+advance the clock across the maintenance threshold.
