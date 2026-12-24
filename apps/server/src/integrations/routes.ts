@@ -13,7 +13,7 @@ import { AuthorityApplying } from '@opencrane/people';
 import { activeMember, readActiveMember, GroupRefused } from '@opencrane/people';
 import { searchRegistry } from './registry-search.ts';
 import { installWorker } from './install-worker.ts';
-import type { RemoteNetwork } from '@opencrane/tools';
+import type { RemoteNetwork } from '@opencrane/isolation';
 import { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools';
 import { budgetCommandSchema } from '@opencrane/protocol-models-budgets';
 import { z } from 'zod';

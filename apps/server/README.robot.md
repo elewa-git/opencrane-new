@@ -4874,7 +4874,7 @@ Screens, accounting indexes and fresh-install qualification remain outside this 
 
 ## Shared remote transport
 
-The server imports `remoteRequest` from `@opencrane/tools` for discovery and listing.
+The server imports `remoteRequest` from `@opencrane/tools-catalogue/remote` for discovery and listing.
 It uses [Isolation](../../libs/isolation/main/src/network/remote-https.ts) for DNS checks and
 TLS to the checked address, with the same
 4 MiB discovery reply bound. Published tool calls use the same exchange with the

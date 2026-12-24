@@ -5,7 +5,8 @@ import type { EventStore } from '@opencrane/event-store';
 import type { Query } from '@opencrane/projections';
 import { mcpCatalogueWatch } from './mcp-catalogue-watch.ts';
 import { discoverInventory } from './inventory.ts';
-import { remoteRequest, type RemoteNetwork } from './remote.ts';
+import type { RemoteNetwork } from '@opencrane/isolation';
+import { remoteRequest } from './remote.ts';
 import { readCatalogueState } from '@opencrane/models';
 import { z } from 'zod';
 

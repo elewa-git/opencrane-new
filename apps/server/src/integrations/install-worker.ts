@@ -7,7 +7,8 @@ import { isEventStoreUnavailable, type EventStore }
 import { losslessJson } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
-import { remoteRequest, type RemoteNetwork } from '@opencrane/tools';
+import type { RemoteNetwork } from '@opencrane/isolation';
+import { remoteRequest } from '@opencrane/tools-catalogue/remote';
 import { reviewHostedRegistration } from '@opencrane/tools-catalogue/hosted-registration-review';
 import { discoverInventory } from '@opencrane/tools-catalogue/inventory';
 

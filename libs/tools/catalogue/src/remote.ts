@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { prepareRemote, exchangeRemote, type RemoteNetwork } from '@opencrane/isolation';
 import { z } from 'zod';
-export type { RemoteNetwork } from '@opencrane/isolation';
 
 export const version = '2026-07-28';
 const rpcResult = z.object({ jsonrpc: z.literal('2.0'), id: z.string(), result: z.record(z.string(), z.unknown()) }).strict();

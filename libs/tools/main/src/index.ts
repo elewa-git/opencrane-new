@@ -3,7 +3,6 @@ export { gatewayDelivery } from '@opencrane/tools-catalogue';
 export { renderGatewayConfiguration, type GatewayRenderSettings }
   from '@opencrane/tools-catalogue';
 export { prepareGatewayConfigurationHandler } from '@opencrane/tools-catalogue';
-export { remoteRequest, version, type RemoteNetwork } from '@opencrane/tools-catalogue';
 export { prepareOAuthToolServers } from '@opencrane/tools-accounts';
 export { stopMcpInstanceHandler } from '@opencrane/tools-catalogue';
 export { registerRemote, discoveryStatus, remoteReference } from '@opencrane/tools-catalogue';
