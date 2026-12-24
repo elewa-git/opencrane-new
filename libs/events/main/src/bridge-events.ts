@@ -6,6 +6,7 @@ import {
   computerLostDataSchema,
   computerReadyDataSchema,
   computerResumedDataSchema,
+  computerRetired,
   computerRetiredDataSchema,
   computerSuspendedDataSchema,
 } from '@opencrane/events-computers/lifecycle';
@@ -65,7 +66,7 @@ export const computerEvents = [
     { assistantId: 'asst_1', computerId: 'computer_1' },
   ),
   event(
-    'computer.retired',
+    computerRetired,
     'computer',
     'The computer was retired and its snapshots are due for deletion.',
     computerRetiredDataSchema,

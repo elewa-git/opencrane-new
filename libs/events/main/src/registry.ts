@@ -94,6 +94,7 @@ import {
   agentTurnStartedDataSchema,
 } from '@opencrane/events-conversations-turns/lifecycle';
 import {
+  AssistantEventType,
   assistantCreatedDataSchema,
   assistantSettingsChangedDataSchema,
 } from '@opencrane/events-agents';
@@ -146,14 +147,14 @@ export const eventRegistry: readonly EventDefinition[] = [
   ...takeoverEvents,
   // Assistants and computers
   event(
-    'assistant.created',
+    AssistantEventType.Created,
     'assistant',
     'A personal or team assistant was created (usually reacting to member.joined).',
     assistantCreatedDataSchema,
     { assistantId: 'asst_1', ownerId: 'mem_1', kind: 'personal' },
   ),
   event(
-    'assistant.settings_changed',
+    AssistantEventType.SettingsChanged,
     'assistant',
     "An owner or admin changed an assistant's model, persona or tools.",
     assistantSettingsChangedDataSchema,

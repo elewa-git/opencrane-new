@@ -26,5 +26,8 @@ export const computerResumedDataSchema = z
 /** Identify the assistant and Computer whose Pod disappeared. */
 export const computerLostDataSchema = z.object({ assistantId: id, computerId: id }).strict();
 
+/** Mark the end of this Computer's service, even if an older update arrives later. */
+export const computerRetired = 'computer.retired';
+
 /** Identify the Computer taken out of service and its assistant. */
 export const computerRetiredDataSchema = z.object({ assistantId: id, computerId: id }).strict();

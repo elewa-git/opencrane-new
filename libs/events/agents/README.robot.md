@@ -7,6 +7,12 @@ Use `AssistantKind.Personal` and `AssistantKind.Team` from
 The [conversation response check](../../protocol/conversations/main/src/modes.ts)
 uses the same values to show members which kind of assistant they chose.
 
+## Event names
+
+Use `AssistantEventType.Created` and `AssistantEventType.SettingsChanged` from
+[`@opencrane/events-agents`](src/assistant.ts) to choose the matching validator.
+The first identifies the owner and the second can disable the assistant.
+
 ## Creation
 
 Use `assistantCreatedDataSchema` from `@opencrane/events-agents` for

@@ -7,7 +7,8 @@ Computer, positive generation and token reference. A reference starts with
 `token:` and contains only letters, digits, underscores and hyphens after it.
 Readiness and resumption can omit the generation on earlier records.
 Suspension and resumption can identify a snapshot. Loss and retirement require
-only the assistant and Computer identifiers.
+only the assistant and Computer identifiers. Use `computerRetired` to
+recognise `computer.retired` when checking a Computer's history.
 
 ## Desktop access
 

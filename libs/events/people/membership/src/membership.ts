@@ -94,6 +94,9 @@ export const memberRemovedDataSchema = z.strictObject({
   reviewRevision: reviewRevision.optional(),
 });
 
+/** Recognise the event that establishes a team and its original name. */
+export const teamCreated = 'team.created';
+
 /** Identify a new team and where its membership is managed. */
 export const teamCreatedDataSchema = z.strictObject({
   teamId: id,

@@ -7,6 +7,14 @@ import { hasNoNul, id } from '@opencrane/events-fields';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { AssistantKind } from './kinds.ts';
 
+/** Separate the original owner and identity from later changes to an assistant. */
+export const AssistantEventType = {
+  /** Record the owner, kind and initial grants. */
+  Created: 'assistant.created',
+  /** Record changes such as disabling or enabling an assistant. */
+  SettingsChanged: 'assistant.settings_changed',
+} as const;
+
 const maximumAssistantNameLength = 200;
 const maximumAssistantGrants = 32;
 const assistantText = z.string();

@@ -8,6 +8,7 @@ import {
   memberRoleChangedDataSchema,
   orgCreatedDataSchema,
   siloOwnerBootstrappedDataSchema,
+  teamCreated,
   teamCreatedDataSchema,
   teamMemberAddedDataSchema,
   teamMemberRemovedDataSchema,
@@ -94,7 +95,7 @@ export const identityEvents = [
     memberRemovedDataSchema,
     { memberId: 'mem_1', removedBy: 'mem_2' },
   ),
-  event('team.created', 'team', 'An admin created a team.', teamCreatedDataSchema, {
+  event(teamCreated, 'team', 'An admin created a team.', teamCreatedDataSchema, {
     teamId: 'team_1',
     name: 'Sales',
     createdBy: 'mem_1',

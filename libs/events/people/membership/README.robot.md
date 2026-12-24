@@ -30,7 +30,8 @@ of 64 lower-case hexadecimal characters.
 
 ## Teams
 
-`team.created` rejects a NUL character in its name. The creation and addition
+Import `teamCreated` from `@opencrane/events-people-membership` to identify
+`team.created`. The team name cannot contain a NUL character. The creation and addition
 records can identify the membership source as `local` or `identity_provider`.
 A removal requires the member who removed the person. All records reject extra fields.
 
