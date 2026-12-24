@@ -1,12 +1,17 @@
+/** @file Display a checked tool action and open its recorded details. */
+
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ChatIconComponent } from '../../../../elements/chat-icon.component';
 import {
   toolActivityResult, toolActivityResultLabel, toolKind,
 } from '../../../../../../state/conversations/turns/chat-state';
 import { DisclosureStore } from '../../../../../../state/conversations/controls/chat-controls.store';
-import type { ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
+import { ToolStatus, type ToolActivityRecord } from '../../../../../../state/conversations/turns/chat-state.types';
 import { utcDateTime } from '../../../../../../state/presentation';
 
+const noServerName = '';
+
+/** Keep each command preview closed until the member requests it. */
 @Component({
   selector: 'oc-tool-activity-line',
   imports: [ChatIconComponent],
@@ -16,7 +21,9 @@ import { utcDateTime } from '../../../../../../state/presentation';
 })
 export class ToolActivityLineComponent
 {
+  /** Describe one tool action as recorded in the current transcript. */
   readonly record = input.required<ToolActivityRecord>();
+  /** Give the workspace the button to focus when native details close. */
   readonly detailsOpened = output<HTMLElement>();
   protected readonly details = new DisclosureStore();
   protected readonly toolResult = toolActivityResult;
@@ -25,40 +32,56 @@ export class ToolActivityLineComponent
   protected readonly toolTime = utcDateTime;
 
   /** Keep running and unconfirmed activity distinct from a finished call. */
-  protected stateName(): string {
+  protected stateName(): string
+  {
     const record = this.record();
-    if (record.status === 'running') return 'running';
-    if (record.status === 'unconfirmed') return 'unconfirmed';
-    if (record.failed) return 'failed';
+    if (record.status === ToolStatus.Running)
+      return ToolStatus.Running;
+    if (record.status === ToolStatus.Unconfirmed)
+      return ToolStatus.Unconfirmed;
+    if (record.failed)
+      return ToolStatus.Failed;
     return 'done';
   }
 
   /** Choose the icon that represents the reported tool result. */
-  protected stateIcon(): string {
-    if (this.record().status === 'running') return 'working';
-    if (this.record().status === 'unconfirmed') return 'clock';
-    if (this.record().failed) return 'failed';
+  protected stateIcon(): string
+  {
+    if (this.record().status === ToolStatus.Running)
+      return 'working';
+    if (this.record().status === ToolStatus.Unconfirmed)
+      return 'clock';
+    if (this.record().failed)
+      return ToolStatus.Failed;
     return 'done';
   }
 
   /** Describe the reported action or name the unsupported consent request. */
-  protected lineLabel(): string {
+  protected lineLabel(): string
+  {
     const record = this.record();
     if (record.nativeRequestId) {
-      const server = record.serverName ? ` · ${record.serverName}` : '';
+      const server = record.serverName ? ` · ${record.serverName}` : noServerName;
       return `Unsupported native consent · Request ${record.nativeRequestId}${server}`;
     }
-    if (record.status === 'running') return `${record.label} · Running`;
-    if (record.status === 'unconfirmed') return `${record.label} · Unconfirmed`;
-    if (record.status === 'completed') return `${record.label} · Completed`;
-    if (record.status === 'failed') return `${record.label} · Failed`;
-    if (record.status === 'finished') return `${record.label} · Finished`;
-    if (record.command) return `${record.label} · ${record.detail}`;
+    if (record.status === ToolStatus.Running)
+      return `${record.label} · Running`;
+    if (record.status === ToolStatus.Unconfirmed)
+      return `${record.label} · Unconfirmed`;
+    if (record.status === ToolStatus.Completed)
+      return `${record.label} · Completed`;
+    if (record.status === ToolStatus.Failed)
+      return `${record.label} · Failed`;
+    if (record.status === ToolStatus.Finished)
+      return `${record.label} · Finished`;
+    if (record.command)
+      return `${record.label} · ${record.detail}`;
     return record.label;
   }
 
   /** Open a consent drawer from its button or toggle inline activity details. */
-  protected openDetails(event: MouseEvent): void {
+  protected openDetails(event: MouseEvent): void
+  {
     if (!(event.currentTarget instanceof HTMLElement)) {
       return;
     }
