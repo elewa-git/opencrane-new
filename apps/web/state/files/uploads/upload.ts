@@ -1,7 +1,7 @@
 /** @file Send one attachment and wait for its checked receipt and the updated Files list. */
 
 import { z } from 'zod';
-import { fileUploadReceiptSchema } from '@opencrane/protocol';
+import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { fileRefusalWords } from '../file-refusal-words.ts';
 import { fetchConversationRead } from '../../conversations/direct/chat-api';
 import type { UploadReceipt } from '../../conversations/chat-state';

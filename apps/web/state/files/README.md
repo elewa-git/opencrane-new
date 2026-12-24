@@ -38,7 +38,8 @@ transcript path. They also provide the file card and preview labels.
 
 The [upload request](uploads/upload.ts) and [screenshot capture](screenshots/README.md)
 check the [saved receipt](../../../../libs/protocol/main/src/append-receipt.ts)
-before reporting success. An upload then waits for the file list to catch up.
+before reporting success. Both use the same file id and warning checks as
+the transcript. An upload then waits for the file list to catch up.
 The [batch](uploads/README.md) tracks progress and lets a person send the
 attachment once its delivery appears in the conversation.
 [Screenshot state](screenshots/screenshot-capture.types.ts) keeps the original reference

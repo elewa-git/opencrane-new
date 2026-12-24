@@ -1,7 +1,8 @@
 import {
-  chatAppendReceiptSchema, chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
+  chatChangeSchema, chatColleaguesSchema, chatContextSchema, chatFeedSchema,
   chatListSchema, chatParticipantsSchema, type ChatConversation, type ChatRow,
 } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { z } from 'zod';
 import { retryRead } from '../../connection/read-retry';
 import type { HistoryPage } from '../chat-history.types';
@@ -265,7 +266,7 @@ function _append(
 )
 {
   const write = { body };
-  return _request(url, signal, chatAppendReceiptSchema, fetcher, write);
+  return _request(url, signal, appendReceiptSchema, fetcher, write);
 }
 
 /** Submit once and check the status before parsing the operation's expected response. */

@@ -1,6 +1,7 @@
 import {
-  personalToolChoiceReceiptSchema, personalToolChoiceSchema, type ApprovalCard,
+  personalToolChoiceSchema, type ApprovalCard,
 } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import { approvalTimeoutMs } from './approval-read-signal';
 import type { LastingChoice } from './approval-cards.types';
 
@@ -28,7 +29,7 @@ export async function saveApprovalToolChoice(card: ApprovalCard, mode: LastingCh
   const url = `/api/my/tools/${encodeURIComponent(choice.serverId)}/permissions`;
   const response = await fetch(url, request);
   if (response.ok) {
-    personalToolChoiceReceiptSchema.parse(await response.json());
+    appendReceiptSchema.parse(await response.json());
   }
   return response;
 }

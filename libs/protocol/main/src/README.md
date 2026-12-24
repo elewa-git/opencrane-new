@@ -18,7 +18,8 @@ reader may do now.
 - [Memory changes](memory/README.md) check commands for saving and changing facts.
 - [`index.ts`](index.ts) publishes the message definitions for callers, including
   the [welcome checks](../../agents/onboarding/src/README.md).
-- [`append-receipt.ts`](append-receipt.ts) checks saved positions for chat and tool changes.
+- [Saved receipts](append-receipt.ts) check chat and tool changes. Import
+  `@opencrane/protocol/append-receipt` directly for the position and file checks.
   It also checks the file id and optional scan warning for uploads and screenshots.
 - [`chat-context.ts`](chat-context.ts) defines the context sent to a chat.
 - [`shared-assistants.ts`](shared-assistants.ts) checks the group assistant list, model choices and changes.

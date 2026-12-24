@@ -1,6 +1,6 @@
 import { signal, type Signal } from '@angular/core';
-import { personalToolPermissionsSchema, personalToolChoiceReceiptSchema,
-  type PersonalToolPermission } from '@opencrane/protocol';
+import { personalToolPermissionsSchema, type PersonalToolPermission } from '@opencrane/protocol';
+import { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 export class ToolPermissionsStore
 {
@@ -62,7 +62,7 @@ export class ToolPermissionsStore
       if (!reply.ok) {
         throw new Error('Tool choice not confirmed');
       }
-      const receipt = personalToolChoiceReceiptSchema.parse(await reply.json());
+      const receipt = appendReceiptSchema.parse(await reply.json());
       /** Keep every other tool at its saved mode and revision. */
       function updateChoice(choice: PersonalToolPermission) {
         if (choice.toolName !== row.toolName) {

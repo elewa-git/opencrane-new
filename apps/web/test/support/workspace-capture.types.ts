@@ -1,8 +1,9 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import type {
-  ApprovalPage, chatAppendReceiptSchema, chatFeedSchema, chatGroupSnapshotSchema,
+  ApprovalPage, chatFeedSchema, chatGroupSnapshotSchema,
   chatListSchema, ChatContext, ChatRow,
 } from '@opencrane/protocol';
+import type { appendReceiptSchema } from '@opencrane/protocol/append-receipt';
 import type { sessionIdentitySchema } from '@opencrane/protocol-identity-sessions';
 import type { z } from 'zod';
 import type { Mock } from 'vitest';
@@ -48,10 +49,10 @@ export type WorkspaceReadReply =
 export type WelcomeWorkspaceReply =
   | WorkspaceReadReply
   | ApprovalPage
-  | z.output<typeof chatAppendReceiptSchema>
+  | z.output<typeof appendReceiptSchema>
   | Record<string, never>;
 
 /** Keep the original status-only reply distinct from a confirmed write. */
 export type PrivateReplyFixtureResponse =
   | WorkspaceReadReply
-  | Pick<z.output<typeof chatAppendReceiptSchema>, 'status'>;
+  | Pick<z.output<typeof appendReceiptSchema>, 'status'>;

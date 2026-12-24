@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { personalToolChoiceSchema } from '@opencrane/events';
 export { personalToolChoiceSchema };
-export { appendReceiptSchema as personalToolChoiceReceiptSchema } from './append-receipt.ts';
 
 const choiceFields = personalToolChoiceSchema.pick({ toolName: true, mode: true });
 const permissionSchema = choiceFields.extend({

@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { TurnAuthor, type Turn, type ToolActivityRecord } from './chat-state.types.ts';
 import { failedReply, failedTurnActivity, incompleteReply } from './turn-failure.ts';
 import { fileRefusalWords } from '../files/file-refusal-words.ts';
-import { fileUploadReceiptSchema, type ChatConversation, type ChatRow } from '@opencrane/protocol';
+import type { ChatConversation, ChatRow } from '@opencrane/protocol';
+import { fileUploadReceiptSchema } from '@opencrane/protocol/append-receipt';
 
 const normalColdStartSeconds = 15;
 
