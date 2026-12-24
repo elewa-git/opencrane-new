@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 
@@ -77,8 +77,8 @@ function exchangeFor(turn: Turn): Exchange {
   }
   const assistant: string[] = [];
   for (const reply of turn.replies) {
-    const text = readConversationProse(reply.event.data);
+    const text = conversationUtteranceSchema.parse(reply.event.data);
     assistant.push(text);
   }
-  return { at, member: readConversationProse(turn.message.event.data), assistant };
+  return { at, member: conversationUtteranceSchema.parse(turn.message.event.data), assistant };
 }

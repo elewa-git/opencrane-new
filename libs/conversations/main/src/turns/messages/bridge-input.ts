@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { agentTurnStopRequestedDataSchema } from '@opencrane/events-conversations-turns/stop';
 import {
   fileDeliveredDataSchema,
@@ -85,7 +85,7 @@ export function turnMessage(conversation: AgentSession, rows: ChatRows,
   const attachments = configuration.attachments
     ? attachmentsBefore(rows, uploads, message.sequence, posted.attachmentIds) : [];
   const requester = z.object({ authorId: z.string() }).parse(message.event.data);
-  const text = readConversationProse(message.event.data);
+  const text = conversationUtteranceSchema.parse(message.event.data);
   const turn = { type: 'turn', id: message.event.id, conversationId: conversation.conversationId,
     requesterId: requester.authorId, assistantId: conversation.assistantId, text, executionMode,
     attachments: attachments.slice(-100), omittedAttachments: Math.max(0, attachments.length - 100),

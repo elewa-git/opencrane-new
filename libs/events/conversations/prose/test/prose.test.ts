@@ -1,16 +1,16 @@
 import { assert, it } from 'vitest';
-import { readConversationProse } from '../src/prose.ts';
+import { conversationUtteranceSchema } from '../src/prose.ts';
 
 /** Leave the text unchanged and never return an adjacent private field. */
 function readsOnlyTheUtterance()
 {
   const utterance = '  First line\nNext line 🦢  ';
   const message = { utterance, recipient: 'member_1' };
-  const text = readConversationProse(message);
+  const text = conversationUtteranceSchema.parse(message);
   assert.equal(text, utterance);
 
   const blank = { utterance: '' };
-  const emptyText = readConversationProse(blank);
+  const emptyText = conversationUtteranceSchema.parse(blank);
   assert.equal(emptyText, '');
 }
 
@@ -19,7 +19,7 @@ function checksLength()
 {
   const utterance = '🦢'.repeat(1_048_576);
   const message = { utterance };
-  const text = readConversationProse(message);
+  const text = conversationUtteranceSchema.parse(message);
   assert.equal(text, utterance);
   const oversized = { utterance: utterance + 'a' };
   assertRefused(oversized);
@@ -41,7 +41,7 @@ function assertRefused(message: Record<string, string | boolean | number | null>
 {
   function readMessage()
   {
-    readConversationProse(message);
+    conversationUtteranceSchema.parse(message);
   }
   assert.throws(readMessage);
 }

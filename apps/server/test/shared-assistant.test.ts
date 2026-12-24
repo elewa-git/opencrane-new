@@ -1,5 +1,5 @@
 import { computerTurnStartedDataSchema } from '@opencrane/events';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { Pool } from 'pg';
 import { createServer } from 'node:http';
 import { generateKeyPairSync } from 'node:crypto';
@@ -1430,7 +1430,7 @@ async function sharesOnlyChildHistory() {
     const savedText: string[] = [];
     for (const row of rows) {
       if (['message.posted', 'agent.message_completed'].includes(row.event.type)) {
-        savedText.push(readConversationProse(row.event.data));
+        savedText.push(conversationUtteranceSchema.parse(row.event.data));
       }
     }
     const exposed = JSON.stringify([test.frames, frame, rows, savedText]);

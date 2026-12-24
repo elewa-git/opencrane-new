@@ -1,5 +1,5 @@
 import { agentCommandRanDataSchema } from '@opencrane/events';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { setTimeout as delay } from 'node:timers/promises';
 
 import { afterEach, expect, it, vi } from 'vitest';
@@ -349,7 +349,7 @@ async function checksRegroupedReplay(partlySaved: boolean) {
   let text = '';
   for (const row of rows) {
     if (row.event.type === 'agent.message_delta') {
-      text += readConversationProse(row.event.data);
+      text += conversationUtteranceSchema.parse(row.event.data);
     }
   }
   expect(text).toBe(partlySaved ? 'piece 1 piece 2 piece 3 ' : 'piece 1 piece 2 piece 3 piece 4 ');

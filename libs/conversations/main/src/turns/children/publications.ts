@@ -1,7 +1,7 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex as digest } from '@opencrane/events/digest';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { readEventAt, type StoredEvent } from '@opencrane/event-store';
 import { childResultPublishedDataSchema } from '@opencrane/events';
 import { readEventFields } from '@opencrane/events/envelope';
@@ -195,7 +195,7 @@ function verifySaved(row: StoredEvent, options: ParticipationOptions, binding: B
       parsed.data.conversationId !== binding.parentConversationId ||
       parsed.data.childConversationId !== binding.childConversationId ||
       parsed.data.reviewDigest !== digest(input.review) ||
-      readConversationProse(parsed.data) !== input.text)
+      conversationUtteranceSchema.parse(parsed.data) !== input.text)
   {
     throw new PublicationConflict(PublicationFailure.Stale);
   }

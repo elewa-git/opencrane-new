@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { sessionSlug } from '@opencrane/protocol';
 import type { ChatOptions } from '../../participation/options.ts';
@@ -63,7 +63,7 @@ export async function summary(options: ChatOptions, conversationId: string, mode
   const first = result.rows.find(isFirstMessage);
   const last = result.rows.findLast(changesStatus);
   let title = 'New session';
-  if (first) title = sessionSlug(readConversationProse(first.data));
+  if (first) title = sessionSlug(conversationUtteranceSchema.parse(first.data));
   let status = conversationStatus(result.rows, last, mode);
   if (saved.rows[0]?.closed) status = 'closed';
   return { title, status };

@@ -1,6 +1,6 @@
 import { serverEvent } from '@opencrane/event-store';
 import { sha256Hex, sha256HexOfJson } from '@opencrane/events/digest';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { childStartFailure, childStartState } from './child-failure.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
@@ -280,7 +280,7 @@ function verifyCreation(options: Options, memberId: string, loaded: Loaded,
 /** Keep a failure to read the original text separate from an access refusal. */
 function inputText(data: MessagePostedData) {
   try {
-    return readConversationProse(data);
+    return conversationUtteranceSchema.parse(data);
   } catch (cause) {
     // Keep malformed source data retryable; it is not a proven access refusal.
     throw new ChatConflict('Child input unavailable', { cause });

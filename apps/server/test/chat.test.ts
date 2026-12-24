@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -61,7 +61,7 @@ async function rejectConflictingPostRetries()
     savedMessageCheck.toMatchObject({ utterance: 'Hello computer' });
     const readableMessageCheck = expect(events[1]!.event.data);
     readableMessageCheck.not.toHaveProperty('ciphertext');
-    assert.strictEqual(readConversationProse(events[1]!.event.data), 'Hello computer');
+    assert.strictEqual(conversationUtteranceSchema.parse(events[1]!.event.data), 'Hello computer');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
 }
 
@@ -100,7 +100,7 @@ async function rebuildChatFromEvents()
     }
     const replayedEventsCheck = expect(before.rows.map(replayedType));
     replayedEventsCheck.toEqual(['conversation.created', 'message.posted', 'agent.turn_started', 'agent.message_delta', 'agent.message_completed', 'agent.turn_completed']);
-    assert.strictEqual(readConversationProse(before.rows[1]!.data), 'Hello computer');
+    assert.strictEqual(conversationUtteranceSchema.parse(before.rows[1]!.data), 'Hello computer');
     await runner.rebuild(conversations);
     const restoredConversationCheck = expect((await readConversation(db, 'test', conversationId)).rows);
     restoredConversationCheck.toEqual(before.rows);
@@ -167,7 +167,7 @@ async function acknowledgeCommittedReport()
     assert.lengthOf(results.filter(succeeded), 1);
     const winner = results.findIndex(succeeded);
     const rows = await chatHistory(nats.store, 'test', 'race');
-    assert.strictEqual(readConversationProse(rows.at(-1)!.event.data), ['first', 'second'][winner]);
+    assert.strictEqual(conversationUtteranceSchema.parse(rows.at(-1)!.event.data), ['first', 'second'][winner]);
     const rejectedReportCheck = expect(recordReport(nats.store, context, { ...report, text: ['second', 'first'][winner] }));
     await rejectedReportCheck.rejects.toThrow('Report sequence reused');
   } finally { await nats.close(); await rm(directory, { recursive: true, force: true }); }
@@ -322,7 +322,7 @@ async function checksConcurrentBatchOriginals(test: typeof batchRaces[number]) {
     let text = '';
     for (const row of rows) {
       if (row.event.type === 'agent.message_delta') {
-        text += readConversationProse(row.event.data);
+        text += conversationUtteranceSchema.parse(row.event.data);
       }
     }
     expect(text).toBe('first middle last');

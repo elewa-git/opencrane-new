@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -113,7 +113,7 @@ async function saveStreamingReports()
     let savedText = '';
     for await (const row of nats.store.readStream('conversation-long')) {
       if (row.event.type === 'agent.message_delta') {
-        savedText += readConversationProse(row.event.data);
+        savedText += conversationUtteranceSchema.parse(row.event.data);
       }
     }
     assert.strictEqual(savedText, 'word '.repeat(2700));

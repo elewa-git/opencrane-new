@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
   from './support/duplicate-window.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';
@@ -133,7 +133,7 @@ async function recoversWithContext(stage: string) {
   const rows = await chatHistory(context.nats.store, 'test', saved.childConversationId);
   expect(rows).toHaveLength(2);
   expect(rows.slice(0, existing.length)).toEqual(existing);
-  assert.strictEqual(readConversationProse(rows[1]!.event.data), '@Assistant source canary');
+  assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data), '@Assistant source canary');
   const beforeRetry = await context.nats.store.head();
   vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 600_001);
   expect((await context.request(input.conversationId, 'children', start)).json())

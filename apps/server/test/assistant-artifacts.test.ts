@@ -6,7 +6,7 @@ import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { event } from '@opencrane/event-store/testing';
 import { createEventStore } from '@opencrane/event-store';
 import { fileUploadedDataSchema } from '@opencrane/events';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import type { ComputerFrame } from '@opencrane/conversations/computer-frame/types';
 import { recordReports } from '../src/chat/reports.ts';
 import { recordReport } from '../src/chat/reports.ts';
@@ -182,7 +182,7 @@ async function savesPersonalMemoryReports() {
     function isFileCard(row: typeof rows[number]) {
       return row.event.type === 'agent.file_changed';
     }
-    assert.strictEqual(readConversationProse(rows.find(isReply)!.event.data), reply.text);
+    assert.strictEqual(conversationUtteranceSchema.parse(rows.find(isReply)!.event.data), reply.text);
     expect(rows.find(isCommand)!.event.data).toMatchObject({
       commandDigest: command.commandDigest, exitCode: 0 });
     expect(rows.filter(isFile)).toHaveLength(1);

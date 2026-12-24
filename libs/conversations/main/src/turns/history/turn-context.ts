@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { sessionConfiguration } from '@opencrane/events/session-configuration';
 import { z } from 'zod';
 import { privateContext } from '../../sessions/private-context.ts';
@@ -57,7 +57,7 @@ async function turnContextFor(options: TurnHistoryOptions,
       throw new Error('Requested message unavailable');
     }
     const text = shared || binding.rootId === undefined
-      ? readConversationProse(message.event.data) : '';
+      ? conversationUtteranceSchema.parse(message.event.data) : '';
     const history = shared ? sharedContext(rows, message)
       : privateContext(rows, message, binding.requesterId);
     const renewal = canRenewTurnStart(rows, report, facts.memoryContext?.initialLoaded === true);

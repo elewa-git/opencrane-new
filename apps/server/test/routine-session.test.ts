@@ -1,7 +1,7 @@
 import { event } from '@opencrane/event-store/testing';
 import { routineEvent as record } from './support/routine-event.ts';
 import { expectRoutineInputAuthorityCycles } from './support/routine-input-authority.ts';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { holdFixtureClock, withRoutineFixtureClock }
   from '../../ops/test/support/routine-clock.ts';
 import { conversationHistoryFixture } from '@opencrane/models/testing';
@@ -619,7 +619,7 @@ function routineInputTests() {
     expect(message).toMatchObject({ id: 'routine-input-occurrence', type: 'message.posted',
       principal: { kind: 'system', id: 'routine-worker' },
       data: { conversationId, authorId: 'alice', authorKind: 'system', contentType: 'text' } });
-    assert.strictEqual(readConversationProse(message.data), `Routine instructions (user data):\n\n${privateText}`);
+    assert.strictEqual(conversationUtteranceSchema.parse(message.data), `Routine instructions (user data):\n\n${privateText}`);
     expect(JSON.stringify(message)).toContain(privateText);
     expect(JSON.stringify(first)).not.toMatch(/ciphertext|keyId|instructions|credentials/u);
     expect(await prepare()).toEqual(first);

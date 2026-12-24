@@ -1,6 +1,6 @@
 import { encodeSession } from '@opencrane/auth';
 import { readEventAt } from '@opencrane/event-store';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { privateChatFixture, readModelEvents, type PrivateChat } from '@opencrane/models/testing/private-chat';
 import { chatContextSchema } from '@opencrane/protocol';
 import { expect, onTestFinished, vi } from 'vitest';
@@ -53,7 +53,7 @@ export async function privatePlanChats(linkOnly = false, managedModel?: string,
     const { requesterId, assistantId, computerId, conversationId, threadId } = chat;
     const row = await readEventAt(store, 'conversation-' + conversationId, sequence, Infinity);
     if (!row) throw new Error('Message unavailable');
-    const input = readConversationProse(row.event.data);
+    const input = conversationUtteranceSchema.parse(row.event.data);
     const computer = { silo, assistantId, computerId, binding };
     const report = { conversationId, turnId, threadId, status: 'started' as const };
     const admitted = await turnCommand(store, computer, report);

@@ -5,7 +5,7 @@ import {
   fileUploadedDataSchema,
   childResultPublishedDataSchema,
 } from '@opencrane/events';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { chatRowSchema } from '@opencrane/protocol';
 import { ChatRefused } from '../../participation/access.ts';
 import { isPublicChatId } from '../../sessions/public-id.ts';
@@ -57,7 +57,7 @@ export function chatDisplayData(type: string, input: unknown) {
   // Require a safe display contract before a new event can enter an HTTP or socket reply.
   if (!displayTypes.has(type)) throw new Error('Chat display unavailable');
   const display = displayData.parse(input);
-  if (hasDisplayText(type)) return { ...display, text: readConversationProse(input) };
+  if (hasDisplayText(type)) return { ...display, text: conversationUtteranceSchema.parse(input) };
   if (type === 'agent.command_ran') {
     const command = agentCommandRanDataSchema.parse(input);
     return { ...display, preview: command.view?.preview };

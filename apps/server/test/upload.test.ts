@@ -4,7 +4,7 @@ import { assert as check, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { FileUnavailable } from '@opencrane/files';
 import { inspectFile } from '../src/files/inspection/inspect-file.ts';
 import { uploadFile } from '../src/files/inspection/upload.ts';
@@ -509,7 +509,7 @@ async function rebuildScannedUploads()
 
       await until(completed, 60_000);
       const answer = await latestReply();
-      check.include(readConversationProse(answer.event.data), 'The project code is Willow-47.');
+      check.include(conversationUtteranceSchema.parse(answer.event.data), 'The project code is Willow-47.');
       const lines = await requestLines();
       const requests = lines.map(parseRequest);
       assert.strictEqual(requests[0]!.input.some(isToolList), true);
@@ -523,7 +523,7 @@ async function rebuildScannedUploads()
         text: question, attachments: [{ fileId: file.fileId, name: file.name, mime: file.mime }], token: 'preparing', expiresAt: Date.now()+120_000 }));
       await until(inlineCompleted, 60_000);
       const inlineAnswer = await latestReply();
-      check.include(readConversationProse(inlineAnswer.event.data), 'The project code is Willow-47.');
+      check.include(conversationUtteranceSchema.parse(inlineAnswer.event.data), 'The project code is Willow-47.');
       const inlineRequests = await requestLines();
       check.lengthOf(inlineRequests, requests.length + 1);
       const inlineRequest = parseRequest(inlineRequests.at(-1)!);

@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { z } from 'zod';
 import { recordReport } from '../src/chat/reports.ts';
 import { turnCommand } from '@opencrane/computers-lifecycle/turns';
@@ -41,7 +41,7 @@ async function retryDirectChat()
     });
     const postedMessagesCheck = expect(rows.map(eventType));
     postedMessagesCheck.toEqual(['conversation.created', 'message.posted']);
-    assert.strictEqual(readConversationProse(rows[1]!.event.data), 'Hello @agent');
+    assert.strictEqual(conversationUtteranceSchema.parse(rows[1]!.event.data), 'Hello @agent');
     const differentRecipientCheck = expect(chatCommand(nats.store, alice, { ...create, colleagueId: 'carol' }));
     await differentRecipientCheck.rejects.toThrow('Id reused');
     const differentTextCheck = expect(chatCommand(nats.store, bob, { ...send, text: 'Changed' }));

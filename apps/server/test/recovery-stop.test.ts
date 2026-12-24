@@ -1,4 +1,4 @@
-import { readConversationProse } from '@opencrane/events-conversations-prose';
+import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { expect, it, vi } from 'vitest';
@@ -67,7 +67,7 @@ async function keepsTerminalOutcome(testCase: StopOrderCase) {
     const displayData = chatDisplayData(event.type, event.data);
     let data = displayData;
     if (hasDisplayText(event.type)) {
-      data = { ...displayData, text: readConversationProse(event.data) };
+      data = { ...displayData, text: conversationUtteranceSchema.parse(event.data) };
     }
     const display = { id: event.id, position: row.sequence,
       type: event.type, time: event.time, data };
