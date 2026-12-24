@@ -80,11 +80,6 @@
       "count": 1
     }
   },
-  "apps/server/src/chat/bridge-approvals.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    }
-  },
   "apps/server/src/chat/bridge-control.ts": {
     "max-lines-per-function": {
       "count": 1
