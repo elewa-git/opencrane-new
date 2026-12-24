@@ -138,8 +138,9 @@ This checks the record format. Callers still need the current permissions.
 The installation policy and Memory server reuse them. The public discovery response
 still lists only Recall. The installer and catalogue watcher identify the server by
 `memoryPolicyServerId` and check its internal address against `memoryPolicyLocator`.
-Both values come from `@opencrane/events/memory-recall`. The same module owns the measured Remember limits:
-ten seconds for preparation, five seconds for the original write check and up to
+Computer, Gateway and the installer import the id from `@opencrane/events/memory-server-id`.
+Only the catalogue and the services that check it need the address.
+`@opencrane/events/memory-recall` defines the address and allows ten seconds for preparation, five seconds for the original write check and up to
 one second for database lock acquisition. Signing and access checks import these
 constants, so their limits agree. No event type or field changes.
 

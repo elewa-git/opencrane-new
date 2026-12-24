@@ -1,5 +1,6 @@
 /** @file Define the built-in Memory tools for discovery, policy review and access checks. */
 import type { z } from 'zod';
+import { memoryPolicyServerId } from './memory-server-id.ts';
 import { catalogueDigest } from './mcp-catalogue.ts';
 import { losslessJson } from './lossless-json.ts';
 import type { EventEnvelope } from '@opencrane/events-envelope/types';
@@ -14,9 +15,6 @@ export const memoryRecallTool = {
 };
 /** Identify the Memory service and its version in the personal catalogue. */
 export const memoryServerInfo = { name: 'OpenCrane memory', version: '1' };
-/** Identify the built-in Memory server in registrations, reviews and catalogue checks. */
-export const memoryPolicyServerId = 'memory';
-
 /** Pin the installation to the internal address of the Memory server. */
 export const memoryPolicyLocator = 'http://server:3000/mcp/memory/server';
 

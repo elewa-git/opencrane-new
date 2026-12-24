@@ -39,6 +39,7 @@ producers and readers.
 - [Chat event names](chat-event-type.ts) identify conversation creation, decisions
   and tool results in the registry and in the messages sent to a browser.
 - [Memory text](memory-text.ts) applies the same text limits to personas and saved facts.
+- [Memory server id](memory-server-id.ts) lets Computer recognise its built-in tool server.
 - [Memory](memory.ts) checks saved revisions, removals and maintenance runs.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
   It checks the writer and conversation before a reader can use those saved facts.

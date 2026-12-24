@@ -5,10 +5,10 @@ import type { EventPayload } from '@opencrane/events-definitions/types';
 import {
   isMemoryPolicyInstallation,
   memoryPolicyLocator,
-  memoryPolicyServerId,
   memoryRecallCatalogue,
   personalMemoryCatalogue,
 } from '@opencrane/events/memory-recall';
+import { memoryPolicyServerId } from '@opencrane/events/memory-server-id';
 import {
   mcpServerRegisteredDataSchema,
   ToolRegistrationEventType,

@@ -18,6 +18,7 @@
     "./memory": "./src/memory.ts",
     "./memory-context": "./src/memory-context.ts",
     "./memory-text": "./src/memory-text.ts",
+    "./memory-server-id": "./src/memory-server-id.ts",
     "./memory-recall": "./src/memory-recall.ts",
     "./decision-recorded": "./src/decision-recorded.ts",
     "./turn-binding": "./src/turn-binding.ts",
