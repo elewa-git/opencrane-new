@@ -1,5 +1,6 @@
 /** @file Check chat commands, guard retries and append the authorised change to the conversation. */
 import { createLogger } from '@opencrane/observability';
+import { logCauseSchema } from '@opencrane/observability/sanitize';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { chatGptPlanOfferIdSchema } from '@opencrane/protocol/chat';
 import { messageJsonSchema } from '@opencrane/protocol-json';
@@ -32,6 +33,7 @@ import { chatWrite } from './write-priority.ts';
 import { readChatCommandFacts } from '../history/chat-summary.ts';
 
 const logger = createLogger('chat');
+const appendOperation = 'chat.command_append';
 const id = chatIdSchema;
 
 /** Allow an attachment to carry the message when its text is empty. */
@@ -323,12 +325,13 @@ async function saveChatCommand(
 }
 
 /** Log the reason the store could not confirm a save. */
-function reportUnavailableAppend(result: AppendResult) {
-  if (result.status !== AppendStatus.Unavailable) {
+function reportUnavailableAppend(result: AppendResult)
+{
+  if (result.status !== AppendStatus.Unavailable)
     return;
-  }
-  logger.error({ err: result.cause, operation: 'chat.command_append' },
-    'Chat append unavailable');
+  const err = logCauseSchema.parse(result.cause);
+  const details = { err, operation: appendOperation };
+  logger.error(details, 'Chat append unavailable');
 }
 
 /** Build the event with the sender and any confirmed plan supplied by the server. */
