@@ -12,7 +12,7 @@ async function provesNativeRecallCalls() {
     '--security-opt=no-new-privileges', '--entrypoint=nice',
     '--tmpfs', '/tmp:rw,nosuid,nodev', '-v', `${source}:/repo:ro`,
     image, '-n', '10', 'node', '--experimental-strip-types',
-    '/repo/apps/computer/test/private-recall-call-native.mjs'];
+    '/repo/apps/computer/test/qualification/memory/private-recall-call-native.mjs'];
   let stdout: string;
   try {
     const result = await execute('docker', argumentsList, { timeout: 110_000 });

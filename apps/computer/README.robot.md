@@ -2196,7 +2196,7 @@ but does not prove process exit. No supervisor process-exit reporting is added.
 `test/private-recall-call.test.ts` runs pinned Codex 0.159.2 in the existing test
 image with external networking disabled. It reuses the private configuration,
 single-recall builder, loader, caller registry and real loopback MCP proxy.
-`private-recall-call-session.mjs` supplies a local scripted model using the response
+`test/qualification/memory/private-recall-call-session.mjs` supplies a local scripted model using the response
 pattern in `test/qualification/codex/codex-mcp-resume.mjs`. Codex creates every MCP call and consumes its
 reply on the same ephemeral thread. No fixture constructs a `tools/call` request.
 The test turn uses `on-request` native consent: the fixture accepts exactly one MCP

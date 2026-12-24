@@ -24,6 +24,8 @@ in a separate child with its own short-lived permission.
   for permission.
 - [Tool discovery in private sessions](discovery/README.md) checks what a fresh Codex thread can
   see before the first private request.
+- [Private Memory calls](memory/README.md) check actual Codex requests for a recall or a change to
+  Memory.
 
 ## How it connects
 

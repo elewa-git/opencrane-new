@@ -3,10 +3,10 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { prepareWrite, writeOffer, checkPrivateTurnTools }
-  from '../../server/test/support/private-write-call.ts';
-import { privateConfig, privateEnvironments } from '../src/codex/codex-config.ts';
-import { codexConnection } from '../src/codex/codex-connection.ts';
-import { parseTurn } from '../src/turns/input/turn-frame.ts';
+  from '../../../../server/test/support/private-write-call.ts';
+import { privateConfig, privateEnvironments } from '../../../src/codex/codex-config.ts';
+import { codexConnection } from '../../../src/codex/codex-connection.ts';
+import { parseTurn } from '../../../src/turns/input/turn-frame.ts';
 
 export async function writeSession(name, operation, authority, loads, receipt) {
   const home = await mkdtemp('/tmp/write-call-');

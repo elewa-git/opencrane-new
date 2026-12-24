@@ -1,0 +1,29 @@
+# Private Memory calls
+
+Check actual Codex requests for a recall or a change to Memory.
+
+## What it is responsible for
+
+Start private sessions against a scripted provider. Verify that grants apply to the
+right caller, thread and turn, and that a cancelled turn cannot continue.
+
+## Main files
+
+- [private-recall-call-native.mjs](private-recall-call-native.mjs) checks which private turns can
+  recall a saved item.
+- [private-recall-call-session.mjs](private-recall-call-session.mjs) supplies the scripted
+  provider and tool list for a recall.
+- [private-write-call-native.mjs](private-write-call-native.mjs) checks which private turns can
+  update a saved item.
+- [private-write-call-session.mjs](private-write-call-session.mjs) supplies the scripted provider
+  and tool list for a write.
+
+## How it connects
+
+The [read test](../../private-recall-call.test.ts) and [write test](../../private-write-call.test.ts)
+mount the repository in the Computer image. Each probe uses the production proxy.
+
+## How to run or test it
+
+With the Computer test image available, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/computer/test/private-{recall,write}-call.test.ts`.

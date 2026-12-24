@@ -8,12 +8,12 @@ async function provesNativeWriteCalls() {
   const execute = promisify(execFile);
   const image = process.env['COMPUTER_TEST_IMAGE'] ?? 'ocn-upload-computer:test';
   const source = resolve('.');
-  const fixture = new URL('./private-write-call-native.mjs', import.meta.url);
+  const fixture = new URL('./qualification/memory/private-write-call-native.mjs', import.meta.url);
   const argumentsList = ['run', '--rm', '--network=none', '--cap-drop=ALL',
     '--security-opt=no-new-privileges', '--entrypoint=nice',
     '--tmpfs', '/tmp:rw,nosuid,nodev', '-v', `${source}:/repo:ro`,
     image, '-n', '10', 'node', '--experimental-strip-types',
-    `/repo/apps/computer/test/${basename(fixture.pathname)}`];
+    `/repo/apps/computer/test/qualification/memory/${basename(fixture.pathname)}`];
   let stdout: string;
   try {
     const result = await execute('docker', argumentsList, { timeout: 110_000 });
