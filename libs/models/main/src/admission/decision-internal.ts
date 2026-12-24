@@ -1,10 +1,9 @@
+/** @file Route signed service requests without sending model or tool traffic. */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { z } from 'zod';
 import type { BudgetActor } from '../budgets/actor.ts';
 import { configureBudget } from '../budgets/budget-config.ts';
 import { respondBudgetRefusal } from '../budgets/budget-scope.ts';
-import { LoadedMemoryRefused } from '../loaded-memory.ts';
-import type { mcpDispatch } from '../mcp-dispatch.ts';
 import { maintenanceOrChildRoute } from './decision-maintenance.ts';
 import type { InternalRouteOptions } from './decision-listener.types.ts';
 import { readBody } from './decision-request-body.ts';
@@ -13,20 +12,6 @@ import { legacyTurnSchema } from './decision-turn-token.ts';
 import { providerRoutes, providerVerificationPath } from './providers/provider-routes.ts';
 
 const id = legacyTurnSchema.shape.assistant;
-
-/** Pass the exact tool request to the dispatcher and return only a safe refusal on failure. */
-export async function dispatchRequest(req: IncomingMessage, res: ServerResponse,
-  dispatch: ReturnType<typeof mcpDispatch>) {
-  try {
-    const body = await readBody(req);
-    await dispatch.handle(req, res, body);
-  } catch (error) {
-    res.setHeader('x-opencrane-decision', 'refused');
-    res.writeHead(403);
-    const refusal = error instanceof LoadedMemoryRefused ? { reason: error.message } : {};
-    res.end(JSON.stringify(refusal));
-  }
-}
 
 /** Handle trusted service requests separately from an assistant's model or tool call. */
 export async function internalRoutes(

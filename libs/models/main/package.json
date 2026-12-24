@@ -11,6 +11,8 @@
     "./egress-relay": "./src/admission/egress-relay.ts",
     "./decision": "./src/decision.ts",
     "./decision-types": "./src/admission/decision-listener.types.ts",
+    "./mcp-dispatch": "./src/mcp-dispatch.ts",
+    "./mcp-dispatch-request": "./src/mcp-dispatch-request.ts",
     "./pricing": "./src/selection/pricing.ts",
     "./gateway": "./src/admission/gateway.ts",
     "./gateway-types": "./src/admission/gateway.types.ts",

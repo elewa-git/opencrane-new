@@ -45,7 +45,7 @@ before starting the final access check. A failed reply uses the same
 [decision audit](../../../decision-audit/README.md) as the original request.
 
 The [request handler](../decision.ts) sends `/dispatch/mcp/` requests to the
-[tool dispatcher](decision-internal.ts) before starting a new decision. A failure
+[tool dispatcher](../mcp-dispatch-request.ts) before starting a new decision. A failure
 returns `403` with the refusal header. Only a refusal about previously loaded
 memory can also return its public reason.
 

@@ -20,7 +20,7 @@ import { sha256HexOfJson } from '@opencrane/events/digest';
 import { DecisionAudit } from '@opencrane/models-decision-audit';
 
 import type { ChatGptPlanConfirmation } from './admission/chatgpt/plan.ts';
-import { dispatchRequest, internalRoutes } from './admission/decision-internal.ts';
+import { internalRoutes } from './admission/decision-internal.ts';
 import type {
   DecisionHandlerOptions, DecisionServiceIdentity, InternalRouteOptions,
 } from './admission/decision-listener.types.ts';
@@ -44,6 +44,7 @@ import { decisionContext, decisionIdentity, modelAdmission, personalToolActivity
   from './decision-context.ts';
 import { LoadedMemoryRefused, prepareLoadedMemory } from './loaded-memory.ts';
 import { mcpDispatch } from './mcp-dispatch.ts';
+import { dispatchRequest } from './mcp-dispatch-request.ts';
 import { mcpPolicy, parseMcpCall, requireMcpThread } from './mcp.ts';
 import { prepareMemoryContext, prepareMemorySend } from './memory-context.ts';
 import { prepareMemoryDecision, memoryAccessStarted } from './memory-prepare-request.ts';

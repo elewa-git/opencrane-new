@@ -17,8 +17,8 @@ Check permission again before making the connection and while it stays open.
 
 - [The private listener](../../../../../apps/approver/src/main.ts) accepts requests on this machine
   and closes open connections on shutdown.
-- [Private routes](decision-internal.ts) send saved events to the budget actor
-  and pass tool calls to the dispatcher.
+- [Private routes](decision-internal.ts) send saved events to the budget actor.
+- [Tool requests](../mcp-dispatch-request.ts) consume the permit for one call.
 - [Refusals](decision-refusal.ts) choose which reasons are safe to send to the gateway.
 - [Child starts](decision-child-start.ts) take the computer identity from a signed pass.
   [The request and reply](decision-operations.types.ts) share the fields of a recorded chat turn.
