@@ -10,6 +10,8 @@ describes the behaviour.
 
 ## Main files
 
+- [Consent checks](consent-waits.ts) pair a paused request with the access change it must detect.
+
 - [Gateway process](test-gateway.ts) starts a disposable gateway for the tests.
   Models checks the binary and routes. The fixture owner must stop the child.
 - [Decision requests](test-decision.ts) exercise the policy handler on a temporary loopback port.
