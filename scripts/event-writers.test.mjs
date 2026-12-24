@@ -1,3 +1,5 @@
+/** @file Keep ownership checks tied to the code choosing each recorded event. */
+
 import { expect, test } from 'vitest';
 import { eventWriters } from './event-writers.mjs';
 
@@ -416,3 +418,38 @@ function otherImageNames()
 
 test('resolves hosted check requests, scan claims and receipts', hostedImageWriters);
 test('leaves unrelated or shadowed image names unresolved', otherImageNames);
+
+const reportImport =
+  "import { ComputerReportType as Report } from '@opencrane/events-conversations-reports';";
+
+/** Keep both outcomes visible when Server finishes an outstanding turn during chat closure. */
+function checkTerminalReports()
+{
+  const command = `
+    function appendTerminal(done) {
+      const type = done ? Report.TurnCompleted : Report.TurnFailed;
+      return serverEvent({ type, data });
+    }`;
+  const results = eventWriters('close-cleanup.ts', reportImport + command);
+  const recorded = expect(results);
+  recorded.toMatchObject([
+    { operation: 'appendTerminal', type: 'agent.turn_completed' },
+    { operation: 'appendTerminal', type: 'agent.turn_failed' },
+  ]);
+}
+
+/** A matching property name alone cannot assign a report to Conversations. */
+function rejectReportLookalikes()
+{
+  const writer = 'serverEvent({ type: Report.TurnFailed, data });';
+  const wrong = "import { ComputerReportType as Report } from '@opencrane/events';";
+  const shadow = reportImport + 'function append(Report) { ' + writer + ' }';
+  for (const example of [wrong + writer, shadow]) {
+    const result = recordedType(example);
+    const recorded = expect(result);
+    recorded.toBe('unresolved Report.TurnFailed');
+  }
+}
+
+test('tracks both terminal reports during chat closure', checkTerminalReports);
+test('refuses unrelated and shadowed Computer report names', rejectReportLookalikes);
