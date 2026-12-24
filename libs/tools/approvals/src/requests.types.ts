@@ -34,20 +34,21 @@ export interface RetainedCall {
 export type ReadRetainedCall = (approvalId: string, assistantId: string,
     computerId: string) => Promise<RetainedCall | undefined>;
 
-/** Read requests and check for a waiting call without taking the rest of the chat settings. */
-export type ApprovalRequestOptions = {
+/** Scope every history read to one installation and its event store. */
+export type ApprovalHistory = {
   /** Restrict approval records to this installation. */
   silo: string;
   /** Read the events that establish whether the approval is still valid. */
   store: EventStore;
+};
+
+/** Read requests and check for a waiting call without taking the rest of the chat settings. */
+export type ApprovalRequestOptions = ApprovalHistory & {
   /** Find the saved requests in the audit index. */
   db: Query;
   /** Ask the computer for fresh evidence before offering a retry. */
   retainedCall?: ReadRetainedCall;
 };
-
-/** Scope every history read to one installation and its event store. */
-export type ApprovalHistory = Pick<ApprovalRequestOptions, 'store' | 'silo'>;
 
 /** Allow a deadline alone or the chat reader that shares that deadline. */
 export type ApprovalReadOptions = number | ActivityReadOptions;
