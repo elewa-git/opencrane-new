@@ -1,3 +1,5 @@
+/** @file Check private Codex processes and tool refusals in the Computer image. */
+
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -21,6 +23,7 @@ const nativeToolItems = new Set([
   'collabAgentToolCall', 'webSearch',
 ]);
 
+/** Find the Computer helper in the installed image or the local checkout. */
 function runtimeModule(name: string): string {
   if (existsSync('/app/src/entrypoint.ts')) {
     return `/app/src/codex/${name}.ts`;
@@ -28,18 +31,22 @@ function runtimeModule(name: string): string {
   return `../../apps/computer/src/codex/${name}.ts`;
 }
 
+/** Check that the runtime exports a callable launcher before starting a private process. */
 function isPrivateLaunch(value: unknown): value is typeof import('../../apps/computer/src/codex/private-codex.ts').privateCodexLaunch {
   return typeof value === 'function';
 }
 
+/** Check for the connection factory before wiring a native process to its supervisor. */
 function isCodexConnection(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection {
   return typeof value === 'function';
 }
 
+/** Check for the private configuration builder before preparing a temporary Codex home. */
 function isPrivateConfig(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateConfig {
   return typeof value === 'function';
 }
 
+/** Check that the runtime can supply the environment list for a private turn. */
 function isPrivateEnvironments(value: unknown): value is typeof import('../../apps/computer/src/codex/codex-config.ts').privateEnvironments {
   return typeof value === 'function';
 }
@@ -142,6 +149,7 @@ function checkThread(value: unknown): string {
   return z.string().min(1).parse(thread['id']);
 }
 
+/** Require memory-backed storage and install the private settings for the local model. */
 function prepareHome(
   home: string,
   configuration: Pick<typeof import('../../apps/computer/src/codex/codex-config.ts'),
@@ -165,6 +173,7 @@ function prepareHome(
   chownSync(home, 1003, 1003);
 }
 
+/** Limit child output and track tool activity until cleanup can verify the process identity. */
 function superviseChild(
   child: ChildProcessByStdio<Writable, Readable, null>,
   codexConnection: typeof import('../../apps/computer/src/codex/codex-connection.ts').codexConnection,
@@ -305,6 +314,7 @@ function closeServer(server: Server): Promise<void> {
   return new Promise<void>(stop);
 }
 
+/** Hold a local model reply open while the caller inspects the private process. */
 export async function heldModel(port = 8080): Promise<{ bind(caller: string, thread: string): void;
   wait(): Promise<void>; assertHeld(): void; close(): Promise<void>;
   completeTool(item: Record<string, unknown>, callId: string): Promise<boolean> }> {
@@ -671,6 +681,7 @@ async function cleanup(children: SupervisedChild[], homes: string[],
   }
 }
 
+/** Verify two fresh native processes and their empty threads, then remove both private homes. */
 export async function checkNative(challengeId: string): Promise<void> {
   z.uuid().parse(challengeId);
   const binary = pinnedBinary();
@@ -768,6 +779,10 @@ function persistenceToolItem(tool: ToolClass, canary: Buffer): {
   return { item, callId };
 }
 
+/**
+ * Start a private turn for the persistence checks.
+ * Call stop to close the turn and remove its temporary home.
+ */
 export async function startPersistenceNative(challengeId: string) {
   z.uuid().parse(challengeId);
   const binary = pinnedBinary();
