@@ -113,6 +113,7 @@
                 "@opencrane/protocol-agents-onboarding",
                 "@opencrane/protocol-computers-inventory",
                 "@opencrane/protocol-computers-viewing",
+                "@opencrane/protocol-conversations",
                 "@opencrane/protocol-identity-sessions",
                 "@opencrane/protocol-memory-reads",
                 "@opencrane/protocol-memory-receipts",

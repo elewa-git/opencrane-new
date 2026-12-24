@@ -10,7 +10,9 @@ rows when access ends. Search only the conversations already loaded for this mem
 ## Main files
 
 The [list store](conversation-list.store.ts) reads and refreshes saved rows.
-The [list types](conversation-list.types.ts) describe modes and failures.
+The [list types](conversation-list.types.ts) read modes and assistant kinds
+from [the checked choices](../../../../../libs/protocol/conversations/main/src/modes.ts).
+They also describe list failures.
 The [session search](session-search.ts) filters the loaded titles and identifiers.
 
 ## How it connects

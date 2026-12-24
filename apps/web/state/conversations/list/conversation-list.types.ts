@@ -1,29 +1,22 @@
 /** @file Identify saved conversations, list sections and access failures for the browser. */
 
 import { chatListChangedSchema, type ChatConversation, type WelcomeListRow } from '@opencrane/protocol';
+import {
+  assistantKindSchema,
+  conversationModeSchema,
+  conversationStatusSchema,
+} from '@opencrane/protocol-conversations/modes';
 
 /** Distinguish a member’s own assistant from one paid for by a group. */
-export const AssistantKind = {
-  /** The current member’s personal assistant. */
-  Personal: 'personal',
-  /** A shared assistant selected for a group session. */
-  Team: 'team',
-} as const;
+export const AssistantKind = assistantKindSchema.enum;
 
 /** Identify who takes part before showing a saved conversation or sending to it. */
-export const ConversationMode = {
-  /** Address a single colleague. */
-  Colleague: 'direct',
-  /** Address the reviewed set of participants. */
-  Group: 'group',
-  /** Speak to the selected assistant. */
-  Assistant: 'agent_session',
-} as const;
+export const ConversationMode = conversationModeSchema.enum;
 
 /** Distinguish a closed conversation from one still accepting messages. */
 export const ConversationStatus = {
   /** Server has confirmed that this chat can no longer receive messages. */
-  Closed: 'closed',
+  Closed: conversationStatusSchema.enum.Closed,
 } as const satisfies Record<string, ChatConversation['status']>;
 
 /** A page can include an earlier welcome alongside ordinary conversations. */

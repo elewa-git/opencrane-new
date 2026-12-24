@@ -8,6 +8,7 @@ Check which fields may appear together on a row returned by Server.
 
 ## Main files
 
+[modes.ts](modes.ts) checks the participant, assistant and status choices.
 [rows.ts](rows.ts) checks each conversation, including older assistant sessions.
 
 ## How it connects

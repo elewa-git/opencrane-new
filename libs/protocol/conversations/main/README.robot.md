@@ -7,6 +7,13 @@ The [row schema](src/rows.ts) is one branch of the list returned by
 [chatListWithWelcomeSchema](../../main/src/chat.ts). The welcome entry and
 cursor are checked outside this package.
 
+## Choices
+
+Import `conversationModeSchema`, `assistantKindSchema` and `conversationStatusSchema`
+from `@opencrane/protocol-conversations/modes`. Web reads their `enum` values.
+[The choices](src/modes.ts) use the [saved modes](../../../events/conversations/main/src/modes.ts)
+for conversations and assistant kinds.
+
 ## Variants
 
 All rows require `conversationId` and `createdAt` strings. Direct chats and assistant

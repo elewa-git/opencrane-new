@@ -6,6 +6,7 @@
   "description": "Check the conversation rows that Server sends to the chat list.",
   "license": "AGPL-3.0-or-later",
   "exports": {
+    "./modes": "./src/modes.ts",
     "./rows": "./src/rows.ts"
   },
   "scripts": {

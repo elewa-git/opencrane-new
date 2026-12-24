@@ -1,5 +1,11 @@
 # Conversation field contracts
 
+## Modes
+
+Import `ConversationMode` and `AssistantKind` from `@opencrane/events-conversations/modes`.
+The [saved choices](src/modes.ts) cover direct chats, groups and assistant sessions.
+An assistant may be personal or shared by a team.
+
 ## Identifiers
 
 `@opencrane/events-conversations/ids` owns `chatIdSchema` and `conversationId`.

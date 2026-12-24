@@ -24,6 +24,7 @@ flowchart LR
 
 ## What it is responsible for
 
+- Give the browser the same list of choices that the row check accepts.
 - Check each row against its conversation mode.
 - Require two different people, including the creator, in a direct conversation.
 - Read earlier assistant sessions that did not record a mode.

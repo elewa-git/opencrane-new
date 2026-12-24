@@ -6,9 +6,10 @@
   "description": "Check who belongs to a conversation and what each member has read or archived.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    "./ids": "./src/ids.ts",
-    "./groups": "./src/groups.ts",
     "./children": "./src/children.ts",
+    "./groups": "./src/groups.ts",
+    "./ids": "./src/ids.ts",
+    "./modes": "./src/modes.ts",
     "./preferences": "./src/preferences.ts"
   },
   "scripts": {

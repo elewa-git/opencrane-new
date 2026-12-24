@@ -8,6 +8,7 @@ Check identifiers, membership and personal preferences without querying another 
 
 ## Main files
 
+- [Modes](modes.ts) names the kinds of conversation and assistant.
 - [IDs](ids.ts) checks the strings that appear in chat subjects.
 - [Groups](groups.ts) checks direct chat participants and distinguishes the
   current group command limit from the historical limit.
