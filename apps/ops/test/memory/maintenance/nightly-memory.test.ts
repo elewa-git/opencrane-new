@@ -9,39 +9,28 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { event } from '@opencrane/event-store/testing';
 import type { EventPayload } from '@opencrane/events-definitions/types';
-import {
-  memoryMaintenanceRecordedDataSchema,
-  memoryWrittenDataSchema,
-  memoryWrittenExample,
-} from '@opencrane/events/memory';
+import { memoryMaintenanceRecordedDataSchema } from '@opencrane/events/memory';
 import { scheduleNightly } from '@opencrane/handlers/queue';
 import { clockDatabase, fixture, logger, until } from '@opencrane/handlers/testing';
-import { memoryProjection, memoryScopeId, ProjectionRunner } from '@opencrane/projections';
+import { memoryProjection, ProjectionRunner } from '@opencrane/projections';
 
 import { scanNightlyMemory } from '../../../src/nightly-memory.ts';
 import { MemoryActor, MemoryRecord } from '../records.ts';
+import {
+  firstDate,
+  metadataLag,
+  oneSecond,
+  personalScope,
+  Review,
+  savedBeforeScan,
+  scopeId,
+  written,
+} from './inputs.ts';
 
-const personalScope = memoryWrittenDataSchema.shape.scopeKind.enum.person;
-const savedBeforeScan = '2026-10-12T01:00:00Z';
-const firstDate = '2026-10-12';
-const metadataLag = 'Nightly memory metadata is behind the event log';
 const failedJob = 'failed';
 const retryLimit = 5;
-const oneSecond = 1_000;
 const pollInterval = 25;
 const scanTimeout = 20_000;
-
-/** Keep the expected nightly actions independent of the worker that selects them. */
-const Review = {
-  /** The worker could not run a review for the selected records. */
-  Refused: 'refused',
-  /** The member has no changes to apply for these records. */
-  NoChanges: 'no_changes',
-  /** The scheduled review can no longer start. */
-  Missed: 'missed',
-  /** The worker recorded its input and is waiting for the result. */
-  Prepared: 'prepared',
-} as const;
 
 /** Explain why a scheduled review did not run. */
 const Reason = {
@@ -59,7 +48,6 @@ beforeEach(function enableMemory()
   vi.stubEnv('MEMORY_KEY_DIRECTORY', '/test-memory');
 });
 
-const scopeId = memoryScopeId('test', personalScope, 'alice');
 const custody = { decrypt };
 const projection = memoryProjection(custody);
 function decrypt()
@@ -126,16 +114,6 @@ async function appendNightlyEvent({ type, data,
   const result = await services.nats.store.append(command);
   const appendStatus = expect(result.status);
   appendStatus.toBe('appended');
-}
-
-function written(memoryId = memoryWrittenExample.memoryId)
-{
-  const fields = ['test', scopeId, personalScope, 'alice', memoryId, 1];
-  const hash = createHash('sha256');
-  const encoded = JSON.stringify(fields);
-  hash.update(encoded);
-  const keyDigest = hash.digest('hex');
-  return { ...memoryWrittenExample, scopeId, memoryId, keyId: `key:${keyDigest}` };
 }
 
 async function setup(dirty = true)

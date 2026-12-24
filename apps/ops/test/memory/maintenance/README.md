@@ -11,6 +11,8 @@ the member’s saved facts intact.
 
 ## Main files
 
+- [Saved inputs](inputs.ts) give the scanner and dispatcher the same scope,
+  revision key and expected actions.
 - [Nightly scans](nightly-memory.test.ts) check repeated delivery,
   delayed runs and recovery after the worker stops.
 - [Scan process](nightly-process.ts) pauses at the saved event position
