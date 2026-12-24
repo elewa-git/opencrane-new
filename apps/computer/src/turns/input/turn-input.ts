@@ -15,9 +15,11 @@ import type { JsonValue } from '../../json/message.types.ts';
 import { parseTools } from './turn-frame.ts';
 import type { Turn } from './turn-frame.types.ts';
 
+/** Bound both the initial private context and the complete input sent under a grant. */
+export const maximumInitialFrameBytes = 120 * 1024;
+
 const maximumMemoryRecords = 32;
 const maximumTranscriptBytes = 24 * 1024;
-const maximumInitialFrameBytes = 120 * 1024;
 const maximumMemoryBlockBytes = 16 * 1024;
 const MAX_ATTACHMENTS = 100;
 const INLINE_TEXT_BUDGET_BYTES = 32 * 1024;

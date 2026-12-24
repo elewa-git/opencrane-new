@@ -10,6 +10,7 @@ import { modelGatewayRequest, responsesPath } from '@opencrane/models/routing';
 import { body, json } from '../codex/http.ts';
 import { jsonObject } from '../json/message.ts';
 import type { JsonObject } from '../json/message.types.ts';
+import { turnEnded } from '../turns/access/messages.ts';
 import { approvalHolds } from '../turns/approval-holds.ts';
 import { webAccess } from '../web/web-access.ts';
 import { mcpProxy, type ProxyGrant } from './mcp-proxy.ts';
@@ -99,7 +100,7 @@ function proxyAccess(
   function privateCaller(binding: Parameters<typeof privateAuthority.register>[0])
   {
     if (cancelledTurns.has(binding.turnId))
-      throw new Error('Turn ended');
+      throw new Error(turnEnded);
     for (const grant of turns.values()) {
       if (grant.turnId === binding.turnId)
         throw new Error('Turn already granted');
@@ -144,7 +145,7 @@ async function handleControl(
     if (typeof turnId !== 'string')
       throw new Error('Bad request');
     if (cancelledTurns.has(turnId))
-      throw new Error('Turn ended');
+      throw new Error(turnEnded);
     const restricted = privateAuthority.check(input);
     mcp.catalogue(input, restricted);
     access.deadline = Date.now() + CALLER_CREDENTIAL_LIFETIME_MS;
@@ -171,7 +172,7 @@ async function handleControl(
     mcp.dropThread(input['thread'], input['turnId']);
   } else if (req.url === ProxyControlPath.Grant) {
     if (cancelledTurns.has(input['turnId']))
-      throw new Error('Turn ended');
+      throw new Error(turnEnded);
     privateAuthority.check(input);
     const grant = readGrant(input, input['turnId']);
     access.deadline = Date.now() + CALLER_CREDENTIAL_LIFETIME_MS;

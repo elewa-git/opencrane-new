@@ -7,7 +7,8 @@ import { carriesMemoryTools } from '../active/active-turns.ts';
 import type { Grant } from '../active/runner.types.ts';
 import type { GrantInstallation } from '../completion/completion.types.ts';
 import type { Turn } from '../input/turn-frame.types.ts';
-import { grantedTurnInput } from '../input/turn-input.ts';
+import { grantedTurnInput, maximumInitialFrameBytes } from '../input/turn-input.ts';
+import { privateRecallUnavailable, turnEnded } from './messages.ts';
 import type { TurnAccessControl } from './access.types.ts';
 
 const renewalDeadlineMs = 10_000;
@@ -61,14 +62,14 @@ export class TurnAccess
   private async renewGrant(thread: string) {
     const turn = this.state.running.get(thread);
     const started = turn && this.reports.lastStartedReport(turn.id);
-    if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error('Turn ended');
+    if (!turn || !started || this.state.cancelled.has(turn.id)) throw new Error(turnEnded);
     const pending = this.grantRequests.waitForGrant(started.sequence, started);
     const expire = this.grantRequests.expireRenewal.bind(this.grantRequests, started.sequence);
     const timer = setTimeout(expire, renewalDeadlineMs);
     try {
       const grant = await pending;
       if (this.state.running.get(thread) !== turn || this.state.cancelled.has(turn.id)) {
-        throw new Error('Turn ended');
+        throw new Error(turnEnded);
       }
       const model = grant.model ?? modelForTask(turn.taskKind);
       if (model !== this.turnModels.get(turn.id)) {
@@ -83,7 +84,7 @@ export class TurnAccess
   /** Install the approved grant for the prepared thread. */
   async installGrant(thread: string, turn: Turn, grant: Grant) {
     if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
-      throw new Error('Turn ended');
+      throw new Error(turnEnded);
     }
     const installation = this.grantInstalls.get(turn.id) ?? { pending: 0, terminal: false };
     installation.pending++;
@@ -94,7 +95,7 @@ export class TurnAccess
       if (this.state.cancelled.has(turn.id)) {
         // Keep the signed gate's outcome when the proxy refuses a cancelled installation.
         if (this.gate.closed) return;
-        throw new Error('Turn ended', { cause: error });
+        throw new Error(turnEnded, { cause: error });
       }
       throw error;
     } finally {
@@ -111,7 +112,7 @@ export class TurnAccess
     // Keep the signed gate's renewal outcome after its own revocation finishes.
     if (this.gate.closed) return;
     if (this.state.cancelled.has(turn.id) || !this.isActiveTurn(turn.id)) {
-      throw new Error('Turn ended');
+      throw new Error(turnEnded);
     }
   }
 
@@ -146,17 +147,17 @@ export class TurnAccess
     if (carriesMemoryTools(input)
       && computerSessionConfiguration(input).process === SessionProcess.Isolated
       && !this.recalls.get(input.id)?.ready)
-      throw new Error('Private recall unavailable');
+      throw new Error(privateRecallUnavailable);
     // Keep the server's admitted model for every call and renewal in this turn.
     const model = grant.model ?? modelForTask(input.taskKind);
     const inputText = await grantedTurnInput(input, grant.context, grant.initialInput);
     const frame = { ...input, text: inputText, token: grant.token,
       expiresAt: grant.expiresAt, model };
-    if (Buffer.byteLength(JSON.stringify(frame)) > 120 * 1024) {
+    if (Buffer.byteLength(JSON.stringify(frame)) > maximumInitialFrameBytes) {
       throw new Error('Turn input too large');
     }
     if (!this.isActiveTurn(input.id) || this.gate.closed
-      || this.state.cancelled.has(input.id)) throw new Error('Turn ended');
+      || this.state.cancelled.has(input.id)) throw new Error(turnEnded);
     this.turnModels.set(input.id, model);
     return { model, inputText };
   }

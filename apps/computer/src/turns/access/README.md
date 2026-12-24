@@ -14,6 +14,7 @@ remove that permission before the next turn can reuse its thread.
 on a thread and revokes grants that arrive after a stop.
 [Access controls](access.types.ts) describe which parts of the running session
 can check ownership and withdraw a grant.
+[Failure messages](messages.ts) keep private details out of access errors.
 
 ## How it connects
 

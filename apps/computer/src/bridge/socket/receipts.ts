@@ -8,6 +8,7 @@ import { recordIdPattern } from '@opencrane/events-fields/ids';
 import type { filePackets } from '../../files/files.ts';
 import type { JsonObject, JsonValue } from '../../json/message.types.ts';
 import { BridgeFrame, RoutineFrame, fileFramePrefix } from '../frames.ts';
+import { privateRecallUnavailable } from '../../turns/access/messages.ts';
 import type { approvalHolds } from '../../turns/approval-holds.ts';
 import type { TurnDriver } from '../../turns/driver/turn-driver.types.ts';
 import type { TurnRunnerPort } from './connection.types.ts';
@@ -87,7 +88,7 @@ async function loadRecall(input: JsonObject, runner: TurnRunnerPort,
   }
   try {
     if (!resumed || !runner.loadRecall)
-      throw new Error('Private recall unavailable');
+      throw new Error(privateRecallUnavailable);
     const reply = await runner.loadRecall(input);
     sendReceipt(next, reply);
   } catch {

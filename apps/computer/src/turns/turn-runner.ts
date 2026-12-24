@@ -18,6 +18,7 @@ import { TurnReports } from './active/turn-reports.ts';
 import { GrantRequests } from './active/grant-requests.ts';
 import type { TurnControls, TurnRunnerState, TurnSignal } from './active/runner.types.ts';
 import { TurnNotifications } from './completion/turn-notifications.ts';
+import { privateRecallUnavailable, turnEnded } from './access/messages.ts';
 import { TurnAccess } from './access/turn-access.ts';
 import { requiredString } from './input/turn-frame.ts';
 import type { Turn } from './input/turn-frame.types.ts';
@@ -217,7 +218,7 @@ class TurnRunner {
       const stop = { turnId: input.id, conversationId: input.conversationId };
       void this.gate.track(this.interrupt(stop));
     }
-    for (const settle of this.state.waiting.values()) settle(new Error('Turn ended'));
+    for (const settle of this.state.waiting.values()) settle(new Error(turnEnded));
     this.state.waiting.clear();
     return this.gate.receipt(this.bridgeQuiet.bind(this));
   }
@@ -291,7 +292,7 @@ class TurnRunner {
     for (const [sequence, settle] of this.state.waiting) {
       if (this.journal.reports[sequence - 1]?.turnId !== turnId) continue;
       this.state.waiting.delete(sequence);
-      settle(new Error('Turn ended'));
+      settle(new Error(turnEnded));
     }
     if (threadId && turn) {
       this.releaseTurnAccess(threadId, turn);
@@ -349,7 +350,7 @@ class TurnRunner {
     this.keepPrivateSession(input, session);
     if (carriesMemoryTools(input)) {
       const identity = this.driver.credential().gateIdentity;
-      if (!identity || !session.recallOwner) throw new Error('Private recall unavailable');
+      if (!identity || !session.recallOwner) throw new Error(privateRecallUnavailable);
       const recall = privateRecall(input, session.recallOwner, session, identity, this.loads);
       this.recalls.set(input.id, recall);
       const forget = this.recalls.delete.bind(this.recalls, input.id);
@@ -366,7 +367,7 @@ class TurnRunner {
     const turnId = requiredString(value, 'turnId');
     const recall = this.recalls.get(turnId);
     if (!recall || this.gate.closed || this.state.cancelled.has(turnId)) {
-      throw new Error('Private recall unavailable');
+      throw new Error(privateRecallUnavailable);
     }
     return recall.load(value);
   }
@@ -457,7 +458,7 @@ class TurnRunner {
 
     const grant = await this.grantRequests.waitForGrant(sequence, previousStart);
     if (!this.isActiveTurn(input.id) || this.gate.closed
-      || this.state.cancelled.has(input.id)) throw new Error('Turn ended');
+      || this.state.cancelled.has(input.id)) throw new Error(turnEnded);
     const { model, inputText } = await this.access.prepareGrantedInput(input, grant);
     await this.access.installGrant(threadId, input, grant);
     if (!this.isActiveTurn(input.id)) return;
