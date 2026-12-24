@@ -1,4 +1,4 @@
-import { gatewayConfigurationSchema } from '@opencrane/events';
+import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import { history } from '@opencrane/event-store';
 import { gatewayConfigurationCurrent } from '@opencrane/models';
 import { gatewayDelivery } from './gateway/gateway-delivery.ts';

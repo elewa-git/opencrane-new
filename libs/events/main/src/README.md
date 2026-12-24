@@ -45,6 +45,7 @@ producers and readers.
 - [Memory context](memory-context.ts) records which revisions the server sent for a turn.
 - [Connections](connections.ts) checks personal and company profiles and their selection.
 - [Recorded decisions](decision-recorded.ts) checks the outcome of a permission request.
+- [Gateway routes](../../tools/gateway/README.md) track which reviewed tools the process loaded.
 - [Tool dispatch](tool-dispatch.ts) names the outcomes and evidence a gateway may record.
 - [Command labels](command-activity-label.ts) list the activities a Computer can report.
 - [Assistant records](../../agents/README.md) provide the session owner and optional paying group.

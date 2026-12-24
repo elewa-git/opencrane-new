@@ -7,9 +7,9 @@ import { afterEach, beforeEach, expect, test } from 'vitest';
 import { commitBase } from './test/support/git-repository.mjs';
 import { removalTransfer, welcomeTransfer } from './test/support/command-handlers.mjs';
 import {
-  oldDelivery, modelsDelivery, toolsDelivery,
-  configurationTypes, configuration, acknowledgement,
-  acknowledgementImport,
+  oldDelivery, modelsDelivery, toolsDelivery, configurationTypes,
+  gatewayManifest, gatewayPackage, configuration, acknowledgement,
+  documentedAcknowledgement, acknowledgementImport, changedDeliveryContracts,
 } from './test/support/gateway-acknowledgement.mjs';
 import { accessExample, grantExample } from './test/support/permission-handlers.mjs';
 
@@ -521,9 +521,8 @@ function moveDelivery(destination) {
   writeBaseline({ [oldDelivery]: 2 });
   const base = commitBase(repository);
   rmSync(join(repository, oldDelivery));
-  writeFile(configurationTypes, configuration + '\n' + acknowledgement);
-  writeFile('libs/events/main/src/index.ts',
-    "export type { GatewayAcknowledgement } from './gateway-configuration.ts';");
+  writeFile(configurationTypes, configuration + '\n' + documentedAcknowledgement);
+  writeFile(gatewayManifest, JSON.stringify(gatewayPackage));
   writeFile(destination, [acknowledgementImport, configuration, reads].join('\n'));
   writeBaseline({ [destination]: 2 });
   return base;
@@ -546,13 +545,7 @@ function rejectsEditedDelivery(file, previous, next) {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain(toolsDelivery + ': new baseline entry');
 }
-test.each([
-  [toolsDelivery, "'conversation'", "'member'"],
-  [toolsDelivery, '@opencrane/events', './other.ts'],
-  [toolsDelivery, 'import type', 'import'],
-  [configurationTypes, 'position: number', 'position: string'],
-  ['libs/events/main/src/index.ts', './gateway-configuration.ts', './other.ts'],
-])('refuses an altered delivery transfer in %s at %s', rejectsEditedDelivery);
+test.each(changedDeliveryContracts)('refuses an altered delivery transfer in %s at %s', rejectsEditedDelivery);
 
 const builderImports = [
   "import { randomUUID } from 'node:crypto';",

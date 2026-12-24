@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import ts from 'typescript';
 import { importBindings, sameImplementation } from './ci/module-moves.mjs';
 import { readAtBase } from './ci/baseline.mjs';
+import { transferredAcknowledgement } from './gateway-acknowledgement-move.mjs';
 
 const originalMigration = 'libs/models/main/src/budget-migration.ts';
 const groupedMigration = 'libs/models/main/src/budgets/budget-migration.ts';
@@ -26,8 +27,8 @@ export function budgetMigrationFile() {
 const firstDelivery = 'libs/models/src/gateway-delivery.ts';
 const modelsDelivery = 'libs/models/main/src/gateway-delivery.ts';
 const toolsDelivery = 'libs/tools/catalogue/src/gateway/gateway-delivery.ts';
-const configurationTypes = 'libs/events/main/src/gateway-configuration.ts';
-const eventExports = 'libs/events/main/src/index.ts';
+const configurationTypes = 'libs/events/tools/gateway/src/gateway-configuration.ts';
+const gatewayManifest = 'libs/events/tools/gateway/package.json';
 
 /** Check the actual declaration so a comment or string cannot stand in for a type or export. */
 export function hasStatement(file, expected) {
@@ -39,23 +40,35 @@ export function hasStatement(file, expected) {
   return false;
 }
 
+const acknowledgementImport =
+  "import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';";
+
+/** Require delivery to read the acknowledgement from the package that checks saved routes. */
+function importsGatewayAcknowledgement(file)
+{
+  if (!existsSync(gatewayManifest))
+    return false;
+  const manifest = JSON.parse(readFileSync(gatewayManifest, 'utf8'));
+  if (manifest.name !== '@opencrane/events-tools-gateway' ||
+      manifest.exports?.['.'] !== './src/gateway-configuration.ts')
+    return false;
+  return hasStatement(file, acknowledgementImport);
+}
+
 /** Follow the separately reviewed type extraction from the original delivery module. */
-function sameGatewayDelivery(before, file, after) {
-  const imported = "import type { GatewayAcknowledgement } from '@opencrane/events';";
-  const exported = "export type { GatewayAcknowledgement } from './gateway-configuration.ts';";
-  if (!hasStatement(file, imported) || !hasStatement(eventExports, exported)) return false;
+function sameGatewayDelivery(before, file, after)
+{
+  if (!importsGatewayAcknowledgement(file))
+    return false;
+  if (!existsSync(configurationTypes))
+    return false;
   const source = ts.createSourceFile(firstDelivery, before, ts.ScriptTarget.Latest);
-  let acknowledgement;
-  let configuration;
-  for (const statement of source.statements) {
-    if (!ts.isTypeAliasDeclaration(statement)) continue;
-    if (statement.name.text === 'GatewayAcknowledgement') acknowledgement = statement;
-    if (statement.name.text === 'Configuration') configuration = statement;
-  }
-  if (!acknowledgement || !configuration) return false;
-  if (!hasStatement(configurationTypes, configuration.getText(source))) return false;
-  if (!hasStatement(configurationTypes, acknowledgement.getText(source))) return false;
-  const expected = imported + '\n' + before.slice(0, acknowledgement.getFullStart()) +
+  const contents = readFileSync(configurationTypes, 'utf8');
+  const target = ts.createSourceFile(configurationTypes, contents, ts.ScriptTarget.Latest);
+  const acknowledgement = transferredAcknowledgement(source, target);
+  if (!acknowledgement)
+    return false;
+  const expected = acknowledgementImport + '\n' + before.slice(0, acknowledgement.getFullStart()) +
     before.slice(acknowledgement.end);
   return sameImplementation(expected, after);
 }

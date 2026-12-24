@@ -1,5 +1,5 @@
 import { eventEnvelopeSchema } from '@opencrane/events/envelope';
-import { gatewayConfigurationSchema } from '@opencrane/events';
+import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import { once } from 'node:events';
 import { mock } from 'node:test';
 import * as lifecycle from '@opencrane/computers';

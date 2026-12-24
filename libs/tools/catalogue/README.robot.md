@@ -123,6 +123,9 @@ also check the effect of a change to the assistant list.
 
 ## Gateway preparation
 
+The [gateway event checks](../../events/tools/gateway/README.robot.md) validate the
+complete configuration and the separate acknowledgement for each published tool server.
+
 [prepareGatewayConfigurationHandler](src/gateway-configuration.ts)
 registers `prepare-gateway-configuration` for the dispatcher. It checks the event
 type, publication data, silo, subject and complete saved event. One existing

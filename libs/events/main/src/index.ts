@@ -52,9 +52,6 @@ export { foldRoutine, type RoutineState } from './routine-fold.ts';
 
 export { readRecordedContext } from './recorded-context.ts';
 
-export type { GatewayAcknowledgement } from './gateway-configuration.ts';
-export { gatewayEntrySchema, gatewayConfigurationSchema, gatewayObservationSchema,
-  mcpConfigurationObservationSchema } from './gateway-configuration.ts';
 export { hostedImageInstallationSchema, hostedImageCheckedSchema,
   hostedImageCheckRequestedSchema, hostedImageScanClaimedSchema } from './hosted-image.ts';
 export { departureCleanupCompletedSchema } from './identity-events.ts';

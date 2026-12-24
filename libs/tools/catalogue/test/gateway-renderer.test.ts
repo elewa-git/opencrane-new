@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { assert, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { gatewayConfigurationSchema } from '@opencrane/events';
+import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 import { renderGatewayConfiguration, type GatewayRenderSettings } from '../src/gateway/gateway-renderer.ts';
 import { publicationDigest } from '@opencrane/models/publication';
 import { gatewayConfig } from '@opencrane/models/gateway';

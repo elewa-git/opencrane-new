@@ -33,6 +33,7 @@ with the confirmation on the member stream.
 Use [Tool approvals](tools/approvals/README.md) for decisions and cancellation records.
 Use [Personal tool choices](tools/permissions/README.md) to apply the stricter rule.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
+Use [Gateway](tools/gateway/README.md) for publication requests and the running gateway’s replies.
 Use [Tool registration](tools/registration/README.md) for remote addresses and hosted images.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
 Use [Definitions](definitions/README.md) to pair an event with its data check and example.

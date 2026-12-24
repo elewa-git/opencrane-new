@@ -1011,15 +1011,8 @@ references and closed operations; it performs no custody, provider or release wo
 
 ## Gateway load observations
 
-[`GatewayAcknowledgement`](src/gateway-configuration.ts) carries the requested
-generation, digest and members together with the current stream position.
-The process keeps it in memory. A gateway restart clears that confirmation.
-The saved observation has a different shape and cannot authorise a call by itself.
-
-`gateway.configuration_observed` records generation, recordDigest, configDigest,
-processRef, outcome (`loaded`) and observedAt on `gateway-config-<silo>`.
-It is evidence from an exact live control response, not readiness or a file write.
-It grants no permission. The Ready read remains unbuilt.
+[Gateway records](../tools/gateway/README.robot.md) distinguish a saved request
+from the running process and the receipts on individual tool server streams.
 
 ## Hosted image admission receipts
 
@@ -1033,14 +1026,6 @@ Defines strict signature, licence, vulnerability and malware receipts in
 reasonCodes. Dated verdicts carry checkedAt, expiresAt and engineVersion; scanner
 verdicts also name their database digest and update date. A not_run verdict is
 allowed only alongside a failed check. No report bytes or credentials are saved.
-
-## Per-server gateway receipts
-
-`mcp.configuration_observed` uses a strict schema in `gateway-configuration.ts`.
-It records serverId, changeRef, reviewRevision, fragmentDigest, sourceSequence,
-generation, recordDigest, configDigest, processRef and observedAt. These are saved
-configuration references, with no request bodies or credentials. The event parser
-requires the matching MCP subject. This receipt grants no call permission.
 
 ## Reviewed child answers
 

@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http';
 
 import type { z } from 'zod';
 
-import type { GatewayAcknowledgement } from '@opencrane/events';
+import type { GatewayAcknowledgement } from '@opencrane/events-tools-gateway';
 import type { PersonalCredentialRelease } from '@opencrane/events-tools-credentials/types';
 import type { prepareRemote, RemoteNetwork } from '@opencrane/isolation';
 import type { MemoryDispatch } from '@opencrane/memory/tool-context';

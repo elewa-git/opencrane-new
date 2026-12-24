@@ -13,6 +13,7 @@ owns the decision to accept a change to a catalogue.
 [Catalogue](catalogue/README.md) checks tool descriptions and hosted runs.
 [Credentials](credentials/README.md) checks what a tool requests at startup and records for one call.
 [Permissions](permissions/README.md) checks saved personal choices and combines them with policy.
+[Gateway](gateway/README.md) checks the requested routes and delivery confirmations.
 [Registration](registration/README.md) distinguishes remote services from hosted images.
 
 ## How it connects

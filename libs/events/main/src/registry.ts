@@ -13,7 +13,7 @@ import {
   gatewayConfigurationEvent,
   gatewayObservationEvent,
   mcpConfigurationObservationEvent,
-} from './gateway-configuration.ts';
+} from '@opencrane/events-tools-gateway';
 import { memoryContextEvent } from './memory-context.ts';
 import { privateReportEvents } from '@opencrane/events-conversations-reports/private';
 import { surveyEvents } from './survey.ts';

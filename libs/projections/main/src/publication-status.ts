@@ -1,6 +1,6 @@
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
-import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events';
+import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events-tools-gateway';
 import { getEventDefinition } from '@opencrane/events/event-lookup';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { losslessJson } from '@opencrane/events/lossless-json';

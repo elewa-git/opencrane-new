@@ -15,7 +15,7 @@ import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';
 import { expect, it, onTestFinished } from 'vitest';
 import { gatewayFixture } from '../../../libs/models/main/test/gateway-delivery-fixture.ts';
-import { gatewayConfigurationSchema } from '@opencrane/events';
+import { gatewayConfigurationSchema } from '@opencrane/events-tools-gateway';
 
 type PausedConnection = 'pull' | 'watcher';
 

@@ -25,6 +25,7 @@
     "@opencrane/events-models-providers": "0.1.0",
     "@opencrane/events-people-membership": "0.1.0",
     "@opencrane/events-tools-catalogue": "0.1.0",
+    "@opencrane/events-tools-gateway": "0.1.0",
     "@opencrane/protocol-agents-onboarding": "0.1.0",
     "@opencrane/protocol-conversations": "0.1.0",
     "@opencrane/protocol-json": "0.1.0",

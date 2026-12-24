@@ -13,7 +13,7 @@ import {
 } from '@opencrane/events-tools-catalogue/modes';
 import { mcpServerReviewedDataSchema } from '@opencrane/events-tools-catalogue/review';
 import { mcpPublicationIntentDataSchema } from '@opencrane/events-tools-catalogue/publication';
-import { mcpConfigurationObservationSchema } from '@opencrane/events';
+import { mcpConfigurationObservationSchema } from '@opencrane/events-tools-gateway';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import {
   mcpServerDiscoveredDataSchema,

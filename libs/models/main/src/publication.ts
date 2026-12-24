@@ -1,4 +1,4 @@
-import { gatewayEntrySchema } from '@opencrane/events';
+import { gatewayEntrySchema } from '@opencrane/events-tools-gateway';
 import { toolReviewDigest } from '@opencrane/events/mcp-catalogue';
 import { losslessJson } from '@opencrane/events/lossless-json';
 import { isToolPolicyAvailable, isToolReviewCurrent } from '@opencrane/projections';

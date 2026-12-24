@@ -32,6 +32,8 @@ checks when moving a responsibility between packages.
 - [`check-dependency-baseline.mjs`](check-dependency-baseline.mjs) checks the recorded exceptions to dependency rules.
 - [`workspace-graph.mjs`](workspace-graph.mjs) draws the [workspace graph](../docs/architecture/workspaces.md).
   Run `npm run docs:workspaces` after changing a workspace name, path or dependency.
+- [Gateway delivery](gateway-acknowledgement-move.mjs) checks the two type declarations
+  needed to move the recorded reads. Only the acknowledgement may gain member documentation.
 - [Whole-stream reads](check-whole-stream-reads.mjs) and [event writers](check-event-writers.mjs)
   compare both [sides of a move](whole-stream-moves.mjs) with the original code.
   If a reader changes after a separate move, the [history check](whole-stream-history.mjs)
