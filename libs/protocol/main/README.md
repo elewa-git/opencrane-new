@@ -18,21 +18,19 @@ the short period for which Web may keep showing the picture.
 This is the public entry point for [Protocol](../README.md).
 The [website](../../../apps/web/README.md), [Server](../../../apps/server/README.md)
 and other libraries import these definitions into their own processes.
-The [main export list](src/index.ts) includes the checks for survey
-commands, saved answers, persona review and welcome chat from [Onboarding](../agents/onboarding/README.md). All checks run
-in memory. Server decides who may read the underlying records.
+The [public entry point](src/index.ts) also exposes the survey, persona and
+welcome checks from [Onboarding](../agents/onboarding/README.md). These
+checks run in memory. Server decides who may read the underlying records.
 
 ```mermaid
 flowchart LR
-  web["apps/web<br/>browser app"] -.-> protocol["protocol/main<br/>public message checks"]
+  web["apps/web<br/>browser app"] -.-> protocol["libs/protocol/main<br/>public message checks"]
   server["apps/server<br/>HTTP and live replies"] -.-> protocol
   changes["libs/memory/changes<br/>fact commands"] -.-> protocol
   projections["libs/projections<br/>read tables"] -.-> protocol
-  models["libs/models<br/>model access and spending"] -.-> protocol
-  people["libs/people<br/>member removal"] -.-> protocol
-  protocol -.-> answers["protocol/agents/onboarding<br/>welcome checks"]
+  protocol -.-> answers["libs/protocol/agents/onboarding<br/>welcome checks"]
   protocol -.-> zod["Zod<br/>field checks"]
-  protocol -.-> events["libs/events<br/>record IDs, event names and fields"]
+  protocol -.-> events["libs/events<br/>record IDs and fields"]
 ```
 
 ## What it is responsible for
@@ -129,13 +127,14 @@ pending while a hold remains, and a root allowance by itself records no charge.
 ## How to run or test it
 
 Run `nice -n 10 npm run typecheck -w libs/protocol/main` from the repository root.
-Run `nice -n 10 npx vitest run libs/protocol/main/test/survey.test.ts` for the
-[answer checks](test/survey.test.ts). A person can leave the custom task blank.
+Run `nice -n 10 npx vitest run libs/protocol/main/test/identity.test.ts` for the
+[session tests](test/identity.test.ts). A signed-out reply includes a null user.
+A missing user field would fail this check.
 
 ```ts
-import { savedTasks } from '@opencrane/protocol';
+import { sessionIdentitySchema } from '@opencrane/protocol';
 
-const answer = savedTasks.safeParse({ step: 4, tasks: ['draft_documents'], ownTask: null });
+const session = sessionIdentitySchema.parse({ authenticated: false, user: null });
 ```
 
 ## Where to read more

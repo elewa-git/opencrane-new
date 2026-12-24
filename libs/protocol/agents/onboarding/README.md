@@ -86,12 +86,13 @@ nice -n 10 npm run typecheck -w @opencrane/protocol-agents-onboarding
 nice -n 10 npx vitest run libs/protocol/main/test/{onboarding-entry,survey,persona,welcome}.test.ts
 ```
 
-This example gives a successful result with the original name and no pronouns.
+Use the [survey check](src/survey.ts) to read the first saved answer.
+This example keeps the name and accepts a blank pronoun choice.
 
 ```ts
-import { savedName } from '@opencrane/protocol';
+import { savedName } from '@opencrane/protocol-agents-onboarding';
 
-const answer = savedName.safeParse({ step: 1, preferredName: 'Jo', pronouns: null });
+const answer = savedName.parse({ step: 1, preferredName: 'Jo', pronouns: null });
 ```
 
 ## Where to read more
