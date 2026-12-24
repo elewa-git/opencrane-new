@@ -1,5 +1,5 @@
 import { createLogger } from '@opencrane/observability';
-import { storageSafeTextSchema } from '@opencrane/events';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { chatGptPlanOfferIdSchema } from '@opencrane/protocol';
 import { isDeepStrictEqual } from 'node:util';
 import { serverEvent } from '@opencrane/event-store';

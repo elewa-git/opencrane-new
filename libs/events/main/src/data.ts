@@ -1,9 +1,10 @@
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { centsSchema, digestSchema, id, reasonCodeSchema } from '@opencrane/events-fields';
+import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { modelUsageSchema } from '@opencrane/events-models-usage';
 import { assistantGrantSchema } from './assistant-grant.ts';
 import { recordIdSchema } from './ids.ts';
-import { conversationProseSchema, storageSafeTextSchema } from './conversation-prose.ts';
+import { conversationProseSchema } from './conversation-prose.ts';
 import { artifactRefusalSchema } from './file-events.ts';
 import { credentialReleaseSchema } from '@opencrane/events-tools-credentials/release';
 import { budgetCallRetrySchema } from './budget-root.ts';

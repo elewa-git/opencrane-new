@@ -1,8 +1,18 @@
 # Field contracts
 
-Import from `@opencrane/events-fields`. Its only entry is
-[fields.ts](src/fields.ts). Nothing starts at import time beyond constructing
-the four Zod schemas.
+Import shared amounts, identifiers, digests and reason codes from
+[`@opencrane/events-fields`](src/fields.ts). Import the text check directly
+from [`@opencrane/events-fields/storage-safe-text`](src/storage-safe-text.ts).
+Both modules construct Zod schemas in memory without loading the event registry.
+
+## Text stored in PostgreSQL
+
+`storageSafeTextSchema` rejects U+0000 and unpaired UTF-16 surrogates.
+A valid surrogate pair passes unchanged. The schema preserves whitespace
+and allows the empty string. Each caller sets its own length and content rules.
+The [field tests](test/storage-safe-text.test.ts) check those character boundaries.
+The [registry tests](../main/test/conversation-plaintext.test.ts) cover messages,
+command previews, approval reviews and routine instructions.
 
 ## Amounts and identifiers
 

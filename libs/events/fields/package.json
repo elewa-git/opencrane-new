@@ -6,7 +6,8 @@
   "description": "Check common event fields before saving or replaying a change.",
   "license": "AGPL-3.0-or-later",
   "exports": {
-    ".": "./src/fields.ts"
+    ".": "./src/fields.ts",
+    "./storage-safe-text": "./src/storage-safe-text.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

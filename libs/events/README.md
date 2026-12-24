@@ -15,7 +15,7 @@ Use [Decisions](decisions/README.md) to tell permission and dispatch records apa
 Use [Model usage](models/usage/README.md) to check token counts and the price table for a call.
 Use [Tool catalogue](tools/catalogue/README.md) for discovered tools and inspection dates.
 Use [Tool credentials](tools/credentials/README.md) for startup requirements and call records.
-Use [Fields](fields/README.md) for the shared money, identifier, digest and reason checks.
+Use [Fields](fields/README.md) for money, identifiers, digests, reason codes and text checks.
 Its [main package](main/README.md) defines the fields and checks a record in
 memory. Each business domain decides when a change is allowed.
 [Event Store](../event-store/README.md) checks the record with Events and

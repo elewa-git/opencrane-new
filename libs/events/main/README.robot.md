@@ -1,6 +1,6 @@
 # Events
 
-Import common money, digest, reason and identifier checks from
+Import common money, digest, reason, text and identifier checks from
 [Fields](../fields/README.robot.md). They can run before the registry loads.
 
 The `data(event)` reader checks that the payload is a record with string keys

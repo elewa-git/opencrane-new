@@ -155,7 +155,7 @@ export { artifactListSchema } from './file-events.ts';
 export { sessionAssistantSchema, type SessionAssistant } from './session-assistant.ts';
 
 export { legacyIdentifierTextSchema } from './legacy-identifier.ts';
-export { storageSafeTextSchema, conversationProseSchema, readConversationProse } from './conversation-prose.ts';
+export { conversationProseSchema, readConversationProse } from './conversation-prose.ts';
 
 export { addonRequestInputSchema, addonDecisionInputSchema,
   addonRequestedDataSchema, addonDecidedDataSchema } from './addon-requests.ts';
