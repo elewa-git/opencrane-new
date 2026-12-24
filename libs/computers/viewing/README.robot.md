@@ -110,6 +110,11 @@ failure. A timing callback receives an Error or, for other rejected values,
 only the duration with an undefined error. Server chooses the log
 level, fields and session ID for each operation.
 
+The same timing module defines `ViewStage` for each measured operation,
+`ViewOutcome` for the result and `ViewPhase` for each access check. Only the
+Pod lookup stage reaches the desktop adapter. Server also records when the
+first bytes arrive and when the browser receives its first picture.
+
 Use [`@opencrane/computers-viewing/lease`](src/view-lease.ts) to describe a
 check to the [Server logger](../../../apps/server/src/computers/viewing/view-timing.ts).
 `relativeLeaseExpiry` returns `validUntil` in milliseconds since the session

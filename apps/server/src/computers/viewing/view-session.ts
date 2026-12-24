@@ -1,12 +1,13 @@
 /** @file Stop the current desktop feed when permission changes or its lease ends. */
 import { ViewStop } from '@opencrane/events-computers-viewing/views';
+import { ViewOutcome, ViewPhase, ViewStage } from '@opencrane/computers-viewing/timing';
 import { ViewDelivery } from './view-delivery.ts';
 import { monotonicClock, ViewLease } from '@opencrane/computers-viewing/lease';
 import { relativeLeaseExpiry } from '@opencrane/computers-viewing/lease';
 import type { viewTiming } from './view-timing.ts';
 import type { ViewStopReason } from '@opencrane/events-computers-viewing/views.types';
 
-type CheckPhase = 'post_audit' | 'renewal';
+type CheckPhase = typeof ViewPhase.AfterAudit | typeof ViewPhase.Renewal;
 interface SessionSteps<Computer> {
   check(phase: CheckPhase, startedAt: number, validUntil: () => number | undefined): Promise<Computer>;
   openDesktop(): void;
@@ -70,7 +71,7 @@ export class LiveViewSession<Computer>
       return false;
     this.stopped = true;
     const expiry = relativeLeaseExpiry(this.lease.validUntilAt(), this.startedAt);
-    this.timing('stop', reason, 0, expiry);
+    this.timing(ViewStage.Stop, reason, 0, expiry);
     this.lease.stop();
     this.delivery.stop();
     clearTimeout(this.expiryTimer);
@@ -80,10 +81,10 @@ export class LiveViewSession<Computer>
   /** Distinguish the first check after audit from later lease renewals. */
   private check()
   {
-    let phase: CheckPhase = 'renewal';
+    let phase: CheckPhase = ViewPhase.Renewal;
     if (this.firstCheck) {
       this.firstCheck = false;
-      phase = 'post_audit';
+      phase = ViewPhase.AfterAudit;
     }
     const validUntil = this.lease.validUntilAt.bind(this.lease);
     return this.steps.check(phase, this.startedAt, validUntil);
@@ -92,7 +93,7 @@ export class LiveViewSession<Computer>
   /** Open the desktop once and resume delivery when access returns. */
   private resumed()
   {
-    this.timing('lease_resume', 'ok');
+    this.timing(ViewStage.Resume, ViewOutcome.Succeeded);
     if (!this.desktopOpening) {
       this.desktopOpening = true;
       this.steps.openDesktop();
@@ -109,7 +110,7 @@ export class LiveViewSession<Computer>
   /** Suspend desktop traffic but keep the connection for a fresh check. */
   private paused()
   {
-    this.timing('lease_pause', 'unavailable');
+    this.timing(ViewStage.Pause, ViewStop.Unavailable);
     // Keep transports open to save a reconnect; ViewDelivery still refuses bytes.
     this.delivery.leasePaused();
   }

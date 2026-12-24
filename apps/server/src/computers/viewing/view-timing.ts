@@ -3,13 +3,28 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { ViewStopReason } from '@opencrane/events-computers-viewing/views.types';
 import type { ViewCheckBoundary } from '@opencrane/computers-viewing/access';
 
-type Stage = 'ticket_issue' | 'websocket_upgrade' | 'start_audit' | 'upstream_open'
-  | 'pod_lookup' | 'first_upstream_bytes' | 'first_browser_frame'
-  | 'lease_check' | 'lease_pause' | 'lease_resume' | 'stop';
-type Outcome = 'started' | 'ok' | 'denied' | 'error' | ViewStopReason;
+import { ViewOutcome, ViewPhase, ViewStage } from '@opencrane/computers-viewing/timing';
+
+/** Separate access failures from ordinary delivery timings in structured logs. */
+export const ViewOperation = {
+  /** Identify a browser session that could not be read. */
+  Session: 'view.session',
+  /** Record a refusal before a desktop opens. */
+  Refusal: 'view.refused',
+  /** Identify a failed attempt to save the end of viewing. */
+  Stop: 'view.stop',
+  /** Record elapsed time without any ticket or screen content. */
+  Timing: 'view.timing',
+} as const;
+
+const timingMessage = 'Live view timing';
+const slowRenewalMs = 250;
+
+type Stage = typeof ViewStage[keyof typeof ViewStage];
+type Outcome = typeof ViewOutcome[keyof typeof ViewOutcome] | ViewStopReason;
 interface Details {
   boundary?: ViewCheckBoundary;
-  phase?: 'admission' | 'upgrade' | 'post_audit' | 'renewal';
+  phase?: typeof ViewPhase[keyof typeof ViewPhase];
   checkedAtMonotonic?: number;
   validUntil?: number;
 }
@@ -27,16 +42,16 @@ export function viewTiming(
   function record(stage: Stage, outcome: Outcome, durationMs = 0, details: Details = {})
   {
     const fields = {
-      operation: 'view.timing', sessionId, stage, outcome,
+      operation: ViewOperation.Timing, sessionId, stage, outcome,
       durationMs: Math.round(durationMs), elapsedMs: Math.round(performance.now() - began),
       ...details,
     };
-    if (stage === 'lease_check' && outcome === 'ok' && durationMs < 250 &&
-      details.phase === 'renewal') {
-      logger.debug(fields, 'Live view timing');
+    if (stage === ViewStage.Check && outcome === ViewOutcome.Succeeded &&
+      durationMs < slowRenewalMs && details.phase === ViewPhase.Renewal) {
+      logger.debug(fields, timingMessage);
       return;
     }
-    logger.info(fields, 'Live view timing');
+    logger.info(fields, timingMessage);
   }
   return record;
 }

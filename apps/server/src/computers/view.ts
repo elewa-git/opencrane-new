@@ -11,11 +11,11 @@ import { ViewSessions } from './viewing/view-sessions.ts';
 import type { ViewTicket as Ticket } from './viewing/view-sessions.types.ts';
 import { LiveViewSession } from './viewing/view-session.ts';
 import { hasRoom } from './viewing/view-delivery.ts';
-import { viewTiming } from './viewing/view-timing.ts';
+import { ViewOperation, viewTiming } from './viewing/view-timing.ts';
 import {
   checkFailureDetails, checkOutcome, leaseCheckDetails,
 } from '@opencrane/computers-viewing/lease';
-import { timeStage } from '@opencrane/computers-viewing/timing';
+import { timeStage, ViewOutcome, ViewPhase, ViewStage } from '@opencrane/computers-viewing/timing';
 import { viewerStream, desktopStream } from '@opencrane/computers';
 import { confirmAccess, deadline, monotonicClock, ViewAccessUnconfirmed } from '@opencrane/computers-viewing/lease';
 import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
@@ -74,6 +74,7 @@ function closeCode(reason: StopReason): number
 }
 
 // Check sign-in separately so an Origin refusal still records a signed-in attempt.
+/** Read the browser session and treat an invalid cookie as anonymous. */
 function readViewSession(app: FastifyInstance, config: AuthConfig, headers: IncomingHttpHeaders) {
   try {
     const selected = readSessionCookie(config, headers.cookie);
@@ -82,19 +83,21 @@ function readViewSession(app: FastifyInstance, config: AuthConfig, headers: Inco
     }
     return selected;
   } catch (error) {
-    app.log.debug({ operation: 'view.session', err: error }, 'Invalid view session');
+    app.log.debug({ operation: ViewOperation.Session, err: error }, 'Invalid view session');
     return undefined;
   }
 }
 
+/** Handle refusals before the browser has a desktop connection. */
 function createViewRefusal(app: FastifyInstance, options?: LiveViewOptions) {
+  /** Log anonymous attempts privately and audit refusals for signed-in members. */
   async function refusal(
     authenticated: boolean, reason: ViewRefusalReason,
     conversationId?: string, memberId?: string,
   ) {
     const attemptId = randomUUID();
     if (!authenticated) {
-      app.log.info({ operation: 'view.refused', attemptId, reason }, 'Anonymous view refusal');
+      app.log.info({ operation: ViewOperation.Refusal, attemptId, reason }, 'Anonymous view refusal');
       return attemptId;
     }
     try {
@@ -108,7 +111,7 @@ function createViewRefusal(app: FastifyInstance, options?: LiveViewOptions) {
       const result = await options.store.append({ event, expectedSequence: 0 });
       if (result.status !== 'appended') throw new Error('Audit unavailable');
     } catch (error) {
-      app.log.error({ operation: 'view.refused', attemptId, reason, err: error },
+      app.log.error({ operation: ViewOperation.Refusal, attemptId, reason, err: error },
         'View refusal audit unavailable');
     }
     return attemptId;
@@ -125,7 +128,6 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
   const refusal = createViewRefusal(app, options);
   const ticketBodyLimitBytes = 1_024;
   const millisecondsPerSecond = 1_000;
-  const ticketUnavailable = 'unavailable';
   const ticketRefused = 'refused';
 
   /** Issue one short-lived ticket after checking the session, origin and conversation access. */
@@ -134,7 +136,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     reply.header('cache-control', 'no-store');
     if (!options) {
       const response = reply.code(503);
-      return response.send({ status: ticketUnavailable });
+      return response.send({ status: ViewRefusal.Unavailable });
     }
     let memberId: string | undefined;
     const sessionIdentity = readViewSession(app, config, request.headers);
@@ -143,7 +145,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     const sessionId = randomUUID();
     const timing = viewTiming(app.log, sessionId);
     const admissionAt = performance.now();
-    timing('ticket_issue', 'started');
+    timing(ViewStage.Ticket, ViewOutcome.Started);
     try {
       if (!sessionIdentity)
         throw new Error('No session');
@@ -160,21 +162,21 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       /** Recheck the same member and conversation if the first lookup is unavailable. */
       function checkMemberAccess()
       {
-        return checkAccess(admittedMemberId, admittedConversationId, timing, 'admission');
+        return checkAccess(admittedMemberId, admittedConversationId, timing, ViewPhase.Admission);
       }
       await confirmAccess(checkMemberAccess);
       const identity = { cookie, memberId, conversationId, sessionId };
       const ticket = sessions.issueTicket(identity, session.exp * millisecondsPerSecond);
-      timing('ticket_issue', 'ok', performance.now() - admissionAt);
+      timing(ViewStage.Ticket, ViewOutcome.Succeeded, performance.now() - admissionAt);
       return { ticket, sessionId };
     } catch (error) {
       if (error instanceof ViewAccessUnconfirmed || error instanceof ViewCheckUnavailable) {
-        timing('ticket_issue', 'unavailable', performance.now() - admissionAt);
+        timing(ViewStage.Ticket, ViewStop.Unavailable, performance.now() - admissionAt);
         const attemptId = await refusal(authenticated, ViewRefusal.Unavailable, conversationId, memberId);
         const response = reply.code(503);
-        return response.send({ status: ticketUnavailable, attemptId });
+        return response.send({ status: ViewRefusal.Unavailable, attemptId });
       }
-      timing('ticket_issue', 'denied', performance.now() - admissionAt);
+      timing(ViewStage.Ticket, ViewOutcome.Denied, performance.now() - admissionAt);
       const attemptId = await refusal(authenticated, ViewRefusal.Admission, conversationId, memberId);
       const response = reply.code(403);
       return response.send({ status: ticketRefused, attemptId });
@@ -185,11 +187,12 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
   app.post('/api/conversations/:conversationId/view', ticketOptions, issueViewTicket);
   if (!options) { wss.close(); return; }
   const accessOptions = options;
+  /** Time each access check before admission or lease renewal. */
   async function checkAccess(
     memberId: string,
     conversationId: string,
     timing: ReturnType<typeof viewTiming>,
-    phase: 'admission' | 'upgrade' | 'post_audit' | 'renewal',
+    phase: typeof ViewPhase[keyof typeof ViewPhase],
     sessionStartedAt?: number,
     leaseValidUntil?: () => number | undefined,
   ) {
@@ -197,12 +200,14 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     async function runCheck() {
       return deadline(viewAccess(accessOptions, memberId, conversationId));
     }
+    /** Record how long the check took and when access expires. */
     function reportCheckSucceeded(durationMs: number) {
       const details = leaseCheckDetails(
         phase, checkedAtMonotonic, leaseValidUntil?.(), sessionStartedAt,
       );
-      timing('lease_check', 'ok', durationMs, details);
+      timing(ViewStage.Check, ViewOutcome.Succeeded, durationMs, details);
     }
+    /** Record the failed stage without exposing the underlying error. */
     function reportCheckFailed(error: Error | undefined, durationMs: number)
     {
       const outcome = checkOutcome(error);
@@ -210,7 +215,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       const failure = checkFailureDetails(
         phase, checkedAtMonotonic, validUntilAt, sessionStartedAt, error,
       );
-      timing('lease_check', outcome, durationMs, failure);
+      timing(ViewStage.Check, outcome, durationMs, failure);
     }
     return timeStage(runCheck, undefined, reportCheckSucceeded, reportCheckFailed);
   }
@@ -224,6 +229,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     }
     return ticket;
   }
+  /** Save the start of the session before sending desktop data. */
   async function appendStartAudit(ticket: Ticket, computer: Computer, timing: Timing) {
     const { podUid: _podUid, ...identity } = computer;
     const auditData = {
@@ -241,15 +247,18 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       if (result.status !== 'appended') throw new Error('Audit unavailable');
       return result;
     }
+    /** Mark the start of the audit write. */
     function reportStarted() {
-      timing('start_audit', 'started');
+      timing(ViewStage.Audit, ViewOutcome.Started);
     }
+    /** Report the time taken to save the start record. */
     function reportSucceeded(durationMs: number) {
-      timing('start_audit', 'ok', durationMs);
+      timing(ViewStage.Audit, ViewOutcome.Succeeded, durationMs);
     }
+    /** Report the failed write before refusing the connection. */
     function reportFailed(_error: Error | undefined, durationMs: number)
     {
-      timing('start_audit', 'error', durationMs);
+      timing(ViewStage.Audit, ViewOutcome.Failed, durationMs);
     }
     const result = await timeStage(append, reportStarted, reportSucceeded, reportFailed);
     return { started, auditData, sequence: result.sequence };
@@ -262,8 +271,9 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
   /** Reserve a viewing slot after the start audit and watch for the browser disconnecting. */
   function startViewerSession(options: StartViewerSessionOptions) {
     const { request, socket, head, ticket, computer, audit, expiresAt, timing, upgradeAt } = options;
+    /** Recheck access for the same browser and computer after the audit write. */
     function check(
-      phase: 'post_audit' | 'renewal', startedAt: number,
+      phase: typeof ViewPhase.AfterAudit | typeof ViewPhase.Renewal, startedAt: number,
       validUntil: () => number | undefined,
     ) {
       return checkAccess(ticket.memberId, ticket.conversationId, timing, phase,
@@ -302,15 +312,18 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     function open() {
       return accessOptions.open(session.computer, timing);
     }
+    /** Mark the start of the connection to the desktop. */
     function reportStarted() {
-      timing('upstream_open', 'started');
+      timing(ViewStage.Open, ViewOutcome.Started);
     }
+    /** Report how long the desktop took to accept the connection. */
     function reportSucceeded(durationMs: number) {
-      timing('upstream_open', 'ok', durationMs);
+      timing(ViewStage.Open, ViewOutcome.Succeeded, durationMs);
     }
+    /** Record the failed connection before closing the viewer. */
     function reportFailed(_error: Error | undefined, durationMs: number)
     {
-      timing('upstream_open', 'error', durationMs);
+      timing(ViewStage.Open, ViewOutcome.Failed, durationMs);
     }
     try {
       const upstream = await timeStage(open, reportStarted, reportSucceeded, reportFailed);
@@ -347,7 +360,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     const upstream = session.upstream;
     if (!upstream) throw new Error('Desktop missing');
     session.lifetime.delivery.attach(viewer, upstream);
-    timing('websocket_upgrade', 'ok', performance.now() - session.upgradeAt);
+    timing(ViewStage.Upgrade, ViewOutcome.Succeeded, performance.now() - session.upgradeAt);
     let pingWindow = Date.now();
     let pings = 0;
     /** Answer pings while the viewer keeps up and stays within the ping limit. */
@@ -389,18 +402,20 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     }
     let receivedBytes = false;
     let forwardedFrame = false;
+    /** Time the first display frame delivered after browser setup. */
     function forwardDisplay(bytes: Buffer, setup: boolean) {
       const delivered = session.lifetime.delivery.toBrowser(bytes, setup);
       if (delivered && !setup && !forwardedFrame) {
         forwardedFrame = true;
-        timing('first_browser_frame', 'ok', performance.now() - session.upstreamAt!);
+        timing(ViewStage.BrowserFrame, ViewOutcome.Succeeded, performance.now() - session.upstreamAt!);
       }
     }
     const display = desktopStream(forwardDisplay, protocolFault);
+    /** Measure the wait for the first bytes and pass each block to the decoder. */
     function receiveDesktop(bytes: Buffer) {
       if (!receivedBytes) {
         receivedBytes = true;
-        timing('first_upstream_bytes', 'ok', performance.now() - session.upstreamAt!);
+        timing(ViewStage.UpstreamBytes, ViewOutcome.Succeeded, performance.now() - session.upstreamAt!);
       }
       display(bytes);
     }
@@ -414,6 +429,7 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
     upstream.on('data', receiveDesktop);
   }
 
+  /** Stop delivery once and release both ends of the desktop connection. */
   function stopSession(session: ViewerSession, reason: StopReason) {
     if (!session.lifetime.stop(reason)) return;
     session.release();
@@ -431,25 +447,27 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       }
       viewer.once('close', clearReap);
     } else {
-      session.timing('websocket_upgrade', reason, performance.now() - session.upgradeAt);
+      session.timing(ViewStage.Upgrade, reason, performance.now() - session.upgradeAt);
       session.socket.destroy();
     }
     void appendStopAudit(session, reason);
   }
 
+  /** Track the outstanding stop record so shutdown can wait for it. */
   function appendStopAudit(session: ViewerSession, reason: StopReason) {
     const { started, auditData, sequence } = session.audit;
     const event = {
       ...started, id: randomUUID(), commandId: randomUUID(), type: 'computer.view_stopped',
       time: new Date().toISOString(), data: { ...auditData, reason },
     };
+    /** Save the reason for stopping after the start record is available. */
     async function append() {
       try {
         const command = { event, expectedSequence: sequence };
         const result = await accessOptions.store.append(command);
         if (result.status !== 'appended') throw new Error('View stop audit unavailable');
       } catch {
-        const details = { operation: 'view.stop', sessionId: session.ticket.sessionId };
+        const details = { operation: ViewOperation.Stop, sessionId: session.ticket.sessionId };
         app.log.error(details, 'View stop audit unavailable');
       }
     }
@@ -474,17 +492,18 @@ export function registerLiveView(app: FastifyInstance, config: AuthConfig, optio
       ticket = redeem(request.headers, conversationId, sessionIdentity.cookie);
       const expiresAt = monotonicClock.now() + (ticket.expires - Date.now());
       timing = viewTiming(app.log, ticket.sessionId);
-      timing('websocket_upgrade', 'started');
+      timing(ViewStage.Upgrade, ViewOutcome.Started);
       const admitted = ticket;
+      /** Check that the ticket holder still has access at the socket upgrade. */
       function check() {
-        return checkAccess(admitted.memberId, conversationId, timing, 'upgrade');
+        return checkAccess(admitted.memberId, conversationId, timing, ViewPhase.Upgrade);
       }
       const computer = await confirmAccess(check);
       const audit = await appendStartAudit(ticket, computer, timing);
       startViewerSession({ request, socket, head, ticket, computer, audit,
         expiresAt, timing, upgradeAt });
     } catch (error) {
-      timing('websocket_upgrade', 'error', performance.now() - upgradeAt);
+      timing(ViewStage.Upgrade, ViewOutcome.Failed, performance.now() - upgradeAt);
       if (error instanceof ViewAccessUnconfirmed) {
         await refusal(authenticated, ViewRefusal.Unavailable, conversationId, ticket?.memberId);
         socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');

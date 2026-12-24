@@ -18,7 +18,9 @@ needs to be checked again. Stop sending pictures when the session ends.
 ## How it connects
 
 The [desktop route](../view.ts) owns the WebSocket and records viewing events.
-[Computers](../../../../../libs/computers/viewing/README.md) checks access.
+[Computers](../../../../../libs/computers/viewing/README.md) checks access and
+defines the [stages and outcomes](../../../../../libs/computers/viewing/src/view-timing.ts)
+that Server may record.
 [Protocol](../../../../../libs/protocol/computers/viewing/README.md) defines
 the notices Web uses to hide an expired picture.
 
