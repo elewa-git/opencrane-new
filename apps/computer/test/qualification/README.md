@@ -5,18 +5,24 @@ Exercise the installed bridge with a temporary Computer identity on the local te
 ## What it is responsible for
 
 Issue a signed pass and its public verifier. Keep the private signing key on the
-test host and discard it before starting a connection.
+test host and discard it before starting a connection. Verify the grant for
+each thread and check that a closed thread loses access. Run private compaction
+in a separate child with its own short-lived permission.
 
 ## Main files
 
 - [credential.ts](credential.ts) uses the same issuer as the workers.
 - [credential.test.ts](credential.test.ts) checks the signed generation against the Pod identity.
+- [isolation.mjs](isolation.mjs) sends grants through the running bridge.
+- [compaction.mjs](compaction.mjs) gives a private child its own proxy and temporary home.
 
 ## How it connects
 
 [Auth](../../../../libs/auth/main/README.md) issues the pass. The
 [private turn check](../private-turns.mjs) sends it to the installed bridge.
-The test provider runs inside a temporary namespace.
+The [image runner](../run.mjs) starts a real Agent Gateway and a test provider in
+a temporary namespace. The provider asks the Computer to run a command. The test
+then checks the user's permissions inside that command.
 
 ## How to run or test it
 
@@ -25,3 +31,6 @@ Run this check from the repository root without a running cluster.
 ```sh
 nice -n 10 npx vitest run apps/computer/test/qualification
 ```
+
+For the full checks, follow the [image build instructions](../../README.robot.md#build-and-check).
+The local cluster must have gVisor and the pinned fixture image.

@@ -710,10 +710,17 @@ The separate [local qualification builder](../../scripts/private-memory-qualific
 uses this Dockerfile and labels the runtime with the committed revision. It writes
 only to the claimed spare slot, without this script's publication steps.
 
-The image probe sends a turn id with each proxy grant and removal, and checks
-their replies before continuing. Its expiry and cross-thread checks use separate
-turn ids. A previous removal therefore cannot make those refusal checks pass
-for the wrong reason.
+The [grant check](test/qualification/isolation.mjs) waits for a thread id from
+the installed bridge. It supplies a grant in the acknowledgement and checks
+that the proxy refuses the thread after completion. Two new turns check the
+refusals. An overlong grant must never reach Agent Gateway. A token for a
+different thread must reach it and receive a thread mismatch decision.
+
+The [compaction check](test/qualification/compaction.mjs) starts a separate
+native child and proxy in the test Pod. They use a fresh control key and a home
+in RAM. This tests native compaction against the scripted provider. The bridge
+handles the other private turns. Ten start samples measure the time from sending
+a turn to its start report, including private launch and thread creation.
 
 The image gate also requires `stop_interrupted` after a personal reply streams and
 receives Stop. It checks the image named in the tracked template without mounting
