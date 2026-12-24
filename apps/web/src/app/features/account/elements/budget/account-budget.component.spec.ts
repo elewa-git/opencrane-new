@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
 import type { MemberBudget } from '@opencrane/protocol-models-budgets/types';
 import type { MockInstance } from 'vitest';
-import { exampleAccount } from '../../../../../../test/support/account-fixture';
+import { exampleAccount } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { AccountBudgetComponent } from './account-budget.component';
 import { AccountScreenComponent } from '../../profile/account-screen.component';

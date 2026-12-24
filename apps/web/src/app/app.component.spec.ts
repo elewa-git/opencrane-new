@@ -7,8 +7,8 @@ import {
 } from '@opencrane/protocol';
 import { groupsResponseSchema } from '@opencrane/protocol-people-groups';
 import type { ToolAccessExplanation } from '@opencrane/protocol-people-inventory/types';
-import type { AppReply } from '../../test/support/app-reply.types';
-import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
+import type { AppReply } from '../../test/support/shell/app-reply.types';
+import { exampleAccount, idleAccountSocket } from '../../test/support/shell/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
 import { fixtureElement as root } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';

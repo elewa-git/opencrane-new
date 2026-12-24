@@ -11,7 +11,7 @@ arrives.
 
 ## Main files
 
-- [Page replies](app-reply.types.ts) describe account and organisation data, refusals
+- [Page replies](shell/app-reply.types.ts) describe account and organisation data, refusals
   and the incomplete success used to check an access warning. The [page tests](../../src/app/app.component.spec.ts)
   give the web settings, pending add-ons and tools their own replies.
 - [fixture-element.ts](fixture-element.ts) checks the host element and renders pending changes.

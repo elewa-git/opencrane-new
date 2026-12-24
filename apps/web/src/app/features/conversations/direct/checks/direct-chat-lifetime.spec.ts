@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { SOCKET_FACTORY } from '../../../../../../state/connection/socket-factory';
 import { BrowserSession } from '../../../../../../state/identity/browser-session';
-import { idleAccountSocket } from '../../../../../../test/support/account-fixture';
+import { idleAccountSocket } from '../../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../../test/support/deferred-reply';
 import { root, settle, waitForText } from '../../../../../../test/support/direct-chat-controls';
 import { DirectChatComponent } from '../direct-chat.component';

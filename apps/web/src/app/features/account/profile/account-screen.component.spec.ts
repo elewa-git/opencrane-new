@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
-import { exampleAccount as account, idleAccountSocket } from '../../../../../test/support/account-fixture';
+import { exampleAccount as account, idleAccountSocket } from '../../../../../test/support/shell/account-fixture';
 import { deferredReply } from '../../../../../test/support/deferred-reply';
 import { AccountScreenComponent } from './account-screen.component';
 import { BrowserSession } from '../../../../../state/identity/browser-session';
