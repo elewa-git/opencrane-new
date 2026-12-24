@@ -25,4 +25,4 @@ checks and allowed domains.
 ## How to run or test it
 
 Run the [access tests](access.store.spec.ts) for an incomplete list or expired access. The
-[register tests](../register/register.store.spec.ts) also cover web domain changes.
+[domain tests](web/web-domains.store.spec.ts) check the revision needed for a change.

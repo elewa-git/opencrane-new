@@ -21,5 +21,5 @@ form values and focus controls. Protocol checks the decision and the selected ap
 
 ## How to run or test it
 
-Run the [register tests](../register.store.spec.ts) with the [tool store
+Run the [draft tests](addon-requests.store.spec.ts) with the [tool store
 suite](../../README.md#how-to-run-or-test-it).

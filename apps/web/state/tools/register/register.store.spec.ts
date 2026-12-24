@@ -1,9 +1,8 @@
-import { signal } from '@angular/core';
+/** @file Keep the last checked register while refreshing and clear it when access ends. */
+
 import { afterEach, expect, it, vi } from 'vitest';
 import { deferredReply } from '../../../test/support/deferred-reply';
-import { AddonRequestsStore } from './requests/addon-requests.store';
 import { IntegrationRegisterStore } from './integration-register.store';
-import { WebDomainsStore } from '../access/web/web-domains.store';
 
 function restore() {
   vi.unstubAllGlobals();
@@ -60,66 +59,5 @@ async function ignoresClosedRegister() {
   expect(store.loadedAt()).toBeUndefined();
 }
 
-async function uncertainDomainChange() {
-  const request = vi.fn<typeof fetch>();
-  request.mockResolvedValueOnce(Response.json({ domains: ['example.com'], sequence: 12 }));
-  request.mockResolvedValueOnce(new Response(null, { status: 503 }));
-  vi.stubGlobal('fetch', request);
-  vi.spyOn(console, 'warn').mockReturnValue(undefined);
-  const store = new WebDomainsStore();
-  await store.load();
-  store.edit('calendar.example.com');
-  await store.save();
-  expect(store.loaded()).toBe(false);
-  expect(store.text).not.toHaveProperty('set');
-  expect(store.message()).toContain('Save outcome unknown');
-  expect(console.warn).toHaveBeenCalledWith('Web access settings failed', { operation: 'save', cause: 503 });
-  await store.save();
-  expect(request).toHaveBeenCalledTimes(2);
-}
-
-async function protectsDraft() {
-  const request = vi.fn<typeof fetch>();
-  request.mockResolvedValueOnce(new Response(null, { status: 401 }));
-  vi.stubGlobal('fetch', request);
-  const focus = vi.fn();
-  const store = new AddonRequestsStore(signal(false), focus);
-  store.prepareRequest('Calendar');
-  store.markEdited();
-  store.prepareRequest('Travel');
-  expect(store.suggestion()).toBe('Calendar');
-  expect(store.suggestion).not.toHaveProperty('set');
-  expect(focus).toHaveBeenCalledTimes(2);
-  await store.load();
-  expect(store.showForm()).toBe(false);
-  expect(store.suggestion()).toBe('');
-  expect(store.canRequest()).toBe(false);
-  store.prepareRequest('Travel');
-  expect(focus).toHaveBeenCalledTimes(2);
-}
-
 it('keeps dated register rows on failure and clears them on refusal', losesAccessAfterLoad);
 it('discards late register reads when a visit ends', ignoresClosedRegister);
-it('blocks another domain save until the outcome is checked', uncertainDomainChange);
-it('keeps a draft through another suggestion and drops it on refusal', protectsDraft);
-
-
-async function invalidRevision()
-{
-  const request = vi.fn<typeof fetch>();
-  request.mockResolvedValueOnce(Response.json({ domains: ['example.com'], sequence: '12' }));
-  vi.stubGlobal('fetch', request);
-  vi.spyOn(console, 'warn').mockReturnValue(undefined);
-  const store = new WebDomainsStore();
-  await store.load();
-  expect(store.loaded()).toBe(false);
-  expect(store.text()).toBe('');
-  expect(console.warn).toHaveBeenCalledWith('Web access settings failed', {
-    operation: 'load', cause: 'validation',
-  });
-  await store.save();
-  expect(request).toHaveBeenCalledOnce();
-  store.close();
-}
-
-it('refuses to save from a malformed web domain revision', invalidRevision);

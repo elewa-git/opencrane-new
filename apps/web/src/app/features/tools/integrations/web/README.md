@@ -20,5 +20,5 @@ saves the revision. The gateway applies the resulting rule to requests and redir
 ## How to run or test it
 
 Run the [editor tests](web-domains.component.spec.ts) and [save
-checks](../../../../../../state/tools/register/register.store.spec.ts) for an invalid domain
+checks](../../../../../../state/tools/access/web/web-domains.store.spec.ts) for an invalid domain
 and a changed revision.

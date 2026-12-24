@@ -21,5 +21,6 @@ checks the server reply before an edit can be saved.
 
 ## How to run or test it
 
-Run the [editor tests](../../../../src/app/features/tools/integrations/web/web-domains.component.spec.ts)
+Run the [revision tests](web-domains.store.spec.ts) and
+[editor tests](../../../../src/app/features/tools/integrations/web/web-domains.component.spec.ts)
 with the [tool tests](../../README.md#how-to-run-or-test-it).

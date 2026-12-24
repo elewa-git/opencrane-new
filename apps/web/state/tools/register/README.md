@@ -23,5 +23,6 @@ panel](../../../src/app/features/tools/elements/requests/README.md) is shared wi
 
 ## How to run or test it
 
-Run the [register tests](register.store.spec.ts). Include a late search result, a refused
-change and a retry after a failed read.
+Run the [register tests](register.store.spec.ts) for a failed refresh, a late
+read and loss of access. The [draft tests](requests/addon-requests.store.spec.ts)
+check that a suggestion cannot overwrite a request in progress.
