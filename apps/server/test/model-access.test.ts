@@ -3,7 +3,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { sessionCookie } from '@opencrane/auth/testing';
 import { createStore, grantStream, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
-import { appendEvent, event, natsFixture, type AppendEventOptions } from '@opencrane/event-store/testing';
+import { appendEvent, event, natsFixture } from '@opencrane/event-store/testing';
 import { createLogger } from '@opencrane/observability';
 import { modelAccessCandidatesResponseSchema, modelAccessResponseSchema, modelAccessReceiptSchema } from '@opencrane/protocol';
 import { modelGrantHandler, models } from '@opencrane/models';
@@ -12,6 +12,7 @@ import { groups, members, modelAccess, pgDb, ProjectionRunner,
   rebuildModelAccessProjection, readGroups } from '@opencrane/projections';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
+import type { ModelAccessEventOptions } from './model-access.types.ts';
 
 const config = testAuthConfig({ expectedOrgId: 'org-acme' });
 let nats: Awaited<ReturnType<typeof natsFixture>>;
@@ -25,8 +26,6 @@ let binding: Awaited<ReturnType<typeof createStore>>;
 let directGrantId = '';
 let historicalRevokeId = '';
 let sequence = 0;
-
-export type ModelAccessEventOptions = Pick<AppendEventOptions, 'silo' | 'subject' | 'type' | 'data'>;
 
 async function appendAndAuthorise(options: ModelAccessEventOptions) {
   const saved = await appendEvent(nats.store, {
