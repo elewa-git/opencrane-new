@@ -27,10 +27,10 @@ arrives.
   before simulating plan changes, a refused offer or a lost connection.
 - [conversation-change.ts](conversations/conversation-change.ts) checks archive and read commands and their status.
 - [workspace-message.ts](conversations/workspace-message.ts) checks outgoing messages and supplies saved message and file receipts.
-- [Tool registration replies](tool-installation.types.ts) cover both remote addresses and packages.
-  [Publication replies](tool-publication.types.ts) let tests delay a status or omit evidence.
-- [Personal tool commands](personal-tool-commands.ts) check assistant choices and revocations
-  against the [replies](personal-tool-replies.types.ts) used by the account screens.
+- [Tool registration replies](tools/tool-installation.types.ts) cover both remote addresses and packages.
+  [Publication replies](tools/tool-publication.types.ts) let tests delay a status or omit evidence.
+- [Personal tool commands](tools/personal-tool-commands.ts) check assistant choices and revocations
+  against the [replies](tools/personal-tool-replies.types.ts) used by the account screens.
 - [provider-paid-check.ts](models/provider-paid-check.ts) checks cancellation during a priced test.
 - [provider-command.types.ts](models/provider-command.types.ts) checks provider requests in browser tests.
 - [model-controls.ts](models/model-controls.ts) finds provider and model actions by their visible labels.

@@ -6,7 +6,7 @@ import {
 } from '@opencrane/protocol';
 import { reviewCommand } from '../../../../../../../state/tools/publication/review-command';
 import { fixtureElement as content } from '../../../../../../../test/support/fixture-element';
-import type { ReviewReply } from '../../../../../../../test/support/tool-publication.types';
+import type { ReviewReply } from '../../../../../../../test/support/tools/tool-publication.types';
 import { IntegrationDetailComponent } from '../../details/integration-detail.component';
 
 const policyFields = toolPolicySchema.shape;

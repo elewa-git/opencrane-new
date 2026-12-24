@@ -5,7 +5,7 @@ import {
 import { bindInitialToolModes } from '../../../../../../../state/tools/publication/review-command';
 import { deferredReply } from '../../../../../../../test/support/deferred-reply';
 import { fixtureElement } from '../../../../../../../test/support/fixture-element';
-import type { PublicationRead } from '../../../../../../../test/support/tool-publication.types';
+import type { PublicationRead } from '../../../../../../../test/support/tools/tool-publication.types';
 import { IntegrationDetailComponent } from '../../details/integration-detail.component';
 
 function readyStatus() {

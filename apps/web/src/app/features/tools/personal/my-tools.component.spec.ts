@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import {
   addonRequestInputSchema, connectionSelectionBodySchema, personalKeyCommandSchema, type MyTool,
 } from '@opencrane/protocol';
-import type { MyToolsReply } from '../../../../../test/support/personal-tool-replies.types';
+import type { MyToolsReply } from '../../../../../test/support/tools/personal-tool-replies.types';
 import { fixtureElement } from '../../../../../test/support/fixture-element';
 import { MyToolsComponent } from './my-tools.component';
 

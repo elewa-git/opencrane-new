@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { fixtureElement } from '../../../../../../test/support/fixture-element';
-import { assistantChoice } from '../../../../../../test/support/personal-tool-commands';
+import { assistantChoice } from '../../../../../../test/support/tools/personal-tool-commands';
 import type { AssistantChoicesRead, AssistantChoicesSave }
-  from '../../../../../../test/support/personal-tool-replies.types';
+  from '../../../../../../test/support/tools/personal-tool-replies.types';
 import { KeyAssistantsComponent } from './key-assistants.component';
 
 async function managesConsent() {
