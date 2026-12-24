@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { expect, it } from 'vitest';
 import type { MemoryContext } from '@opencrane/models';
 import { MemoryRefused } from '@opencrane/memory';
-import { checkRecallProof, recallProof, recallProofBytes } from '../src/memory/recall-proof.ts';
+import { checkRecallProof, recallProof, recallProofBytes } from '@opencrane/memory-recall/proof';
 
 const secret = 'test-only-recall-proof-secret';
 const context: MemoryContext = { silo: 'test', requester: 'alice', assistant: 'assistant',

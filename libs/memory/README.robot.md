@@ -10,7 +10,9 @@ after that check. It also checks the messages referenced by a fact.
 [`@opencrane/memory-changes`](changes/README.robot.md) checks write admission,
 sources and membership. It saves changes to facts and nightly settings, then
 checks saved events to recover interrupted commands. Server authenticates
-the request. The domain folder has no entry point of its own.
+the request. [`@opencrane/memory-recall`](recall/README.robot.md) checks
+the references on a page and signs the returned revisions for this turn.
+The domain folder has no entry point of its own.
 
 ## Data ownership
 

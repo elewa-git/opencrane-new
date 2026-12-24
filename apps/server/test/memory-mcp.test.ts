@@ -23,7 +23,7 @@ import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projecti
 import { readChatFacts } from '@opencrane/conversations/chat-summary';
 import { limits, listFacts } from '@opencrane/memory-history';
 import { memoryContextRecordedEventSchema, memoryCleanupRecordedEventSchema } from '@opencrane/events';
-import { checkRecallProof } from '../src/memory/recall-proof.ts';
+import { checkRecallProof } from '@opencrane/memory-recall/proof';
 import { buildServer } from '../src/server.ts';
 import { testAuthConfig } from './support/test-auth-config.ts';
 import * as memoryPreparation from '../../../libs/models/main/src/memory-prepare-request.ts';
@@ -1995,7 +1995,7 @@ async function preparationTurn(body: Awaited<ReturnType<typeof recalledRemember>
     assistantId: 'assistant', computerId: 'computer', conversationId: 'conversation',
     turnId: turn, threadId: thread, requesterId: 'alice', task: 'chat_turn',
     payingGroupId: 'personal-default', executionMode: 'restricted' });
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   const changedMetadata = { ...metadata, threadId: thread };
   const changedBody = { ...body, params: { ...body.params, _meta: changedMetadata } };
   const overrides = { turn, thread };
@@ -2334,7 +2334,7 @@ async function firstProofGeneration() {
   const context = await verifyMemoryContext(token, setup.identity, parsed);
   checkRecallProof(testAuthConfig().cookieSecret, context, body.params.arguments.recallProof,
     body.params.arguments.dependsOn, data.inputGeneration);
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   body.params.arguments.recallProof = recallProof(testAuthConfig().cookieSecret, context,
     body.params.arguments.dependsOn, 'another-input');
   await refusesWithoutFact(body);
@@ -2499,7 +2499,7 @@ async function loadChangeFacts(revision: number, recordLoaded = true) {
   const token = await preparationToken(setup, claims);
   const parsed = parseMemoryRequest(JSON.stringify(call), headers);
   const context = await verifyMemoryContext(token, setup.identity, parsed);
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   return recallProof(testAuthConfig().cookieSecret, context, [additions[0]!], data.inputGeneration);
 }
 async function changeRequest(operation: 'correct' | 'forget', checkControl = true, revision = 1,
@@ -2862,7 +2862,7 @@ async function changedTargetProof(change: string) {
     memoryId = 'fact_20';
     input['memoryId'] = memoryId;
   }
-  const { recallProof } = await import('../src/memory/recall-proof.ts');
+  const { recallProof } = await import('@opencrane/memory-recall/proof');
   input['recallProof'] = recallProof(testAuthConfig().cookieSecret, context,
     [{ memoryId, revision }], generation);
   await refusedChange(request);

@@ -1,0 +1,25 @@
+{
+  "name": "@opencrane/memory-recall",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Check the facts behind a Recall reply and prove which revisions an assistant received.",
+  "license": "AGPL-3.0-or-later",
+  "main": "./src/recall-references.ts",
+  "types": "./src/recall-references.ts",
+  "exports": {
+    ".": "./src/recall-references.ts",
+    "./proof": "./src/recall-proof.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@opencrane/events": "0.1.0",
+    "@opencrane/memory": "0.1.0",
+    "@opencrane/memory-history": "0.1.0",
+    "@opencrane/models": "0.1.0",
+    "@opencrane/projections": "0.1.0",
+    "zod": "4.6.6"
+  }
+}

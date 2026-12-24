@@ -9,7 +9,7 @@ import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from '@opencrane/memory-changes/correct';
 import { forget } from '@opencrane/memory-changes/forget';
-import { recallProof } from './recall-proof.ts';
+import { recallProof } from '@opencrane/memory-recall/proof';
 import { memoryPreparations } from './preparation.ts';
 import { checkAgentChange } from './agent-lineage.ts';
 import { readRecallContext, recordRecall } from './recall-delivery.ts';

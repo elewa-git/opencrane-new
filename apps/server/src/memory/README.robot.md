@@ -118,7 +118,8 @@ browser once and keep tracking until the computer confirms clearance.
 ## Recall delivery checks
 
 `listFacts` returns the page and its original scope position and generation.
-The panel returns only the page. During Recall preparation, `recall-references.ts`
+The panel returns only the page. During Recall preparation,
+[the reference reader](../../../../libs/memory/recall/src/recall-references.ts)
 starts with the whole facts that fit on that page. It reads metadata for up to 64
 identifiers at once, then up to 256 links per query in primary key order, including
 links from older revisions. The reads use the original ten-second deadline.

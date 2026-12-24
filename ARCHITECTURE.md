@@ -115,13 +115,18 @@ Once access is confirmed, [Memory history](libs/memory/history/README.md) reads
 the facts and checks each source conversation separately before returning a link.
 [Memory changes](libs/memory/changes/README.md) saves changes and finds the
 original command after a lost reply. Its local recovery file holds no fact text.
-All three packages run inside Server.
+[Recall](libs/memory/recall/README.md) checks supporting facts and signs the
+revisions sent to an assistant. All four packages run inside Server.
 
 ```mermaid
 flowchart LR
   web["Web Memory store"] -->|request| server["Server"]
   server -->|scope and requester| memory["Memory access"]
   server -->|page or fact| history["Memory history"]
+  server -->|prepares an assistant reply| recall["Memory Recall"]
+  recall -->|checks the page position| history
+  recall -->|reads facts and links| database
+  recall -->|checks the supporting facts| models
   server -->|write or retry| changes["Memory changes"]
   changes -->|nightly settings and saved choices| database
   changes -->|source checks| history

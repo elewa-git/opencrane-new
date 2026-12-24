@@ -1,5 +1,5 @@
 import { rememberPreparationMs } from '@opencrane/events/memory-recall';
-import { recallReferences } from './recall-references.ts';
+import { recallReferences } from '@opencrane/memory-recall';
 import { randomUUID } from 'node:crypto';
 import { memoryHistory, memoryRights, prepareMemoryReads, prepareLoadedMemory,
   type MemoryContext, type parseMemoryRequest }
@@ -8,7 +8,7 @@ import type { MemoryOptions } from '@opencrane/memory';
 
 import { listFacts } from '@opencrane/memory-history';
 import { readRecallContext } from './recall-delivery.ts';
-import { recallProofBytes } from './recall-proof.ts';
+import { recallProofBytes } from '@opencrane/memory-recall/proof';
 import { measureMemoryOperation } from '@opencrane/memory/operations';
 
 function binding(context: MemoryContext) {

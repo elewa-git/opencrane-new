@@ -1,0 +1,45 @@
+# Recall references and proofs
+
+## Page preparation
+
+Call `recallReferences` from `@opencrane/memory-recall` with the same scope,
+snapshot and deadline used by [Server](../../../apps/server/src/memory/preparation.ts).
+The caller provides its database connection, stream reader and key directory.
+The function checks the derived scope id against the silo, kind and owner.
+
+Read metadata for up to 64 fact ids and fetch at most 256 dependency links
+per query, in primary key order. Include links from older revisions. Check
+the saved number of links before following them. An incomplete batch, a wrong
+owner or a position beyond the snapshot invalidates preparation. Check both
+the position and generation again after the last read.
+
+[Models](../../models/main/README.md) checks references against the loaded
+facts and the current keys. A revision cannot stand in for another revision
+of the same fact. No supporting text or ciphertext is fetched by these queries.
+
+## Proof of the returned revisions
+
+Use `@opencrane/memory-recall/proof` for `recallProofBytes`, `recallProof` and
+`checkRecallProof`. Reserve space for the proof before filling the page.
+Only facts without a refusal reason contribute an id and revision.
+
+The signature covers the encoded binding and up to 20 revision pairs.
+The binding includes the silo, requester, assistant, computer and generation,
+conversation, turn, thread, content access, scopes and input generation.
+Check the signature before decoding the payload. Refuse more than 7,500
+decoded bytes before parsing JSON. Keep the existing signing key in Server.
+
+A supplied target must occur in the proof. Require every returned revision
+among the dependencies, all in the selected scope. An empty dependency list
+is allowed only for Remember with an empty proof of returned revisions.
+[Server](../../../apps/server/src/memory/agent-lineage.ts) also checks the
+facts supplied when the turn began. The proof alone never grants access.
+
+## Tests
+
+The [reference tests](../../../apps/server/test/recall-references.test.ts)
+compare the result with saved history. The
+[proof tests](../../../apps/server/test/memory-recall-proof.test.ts)
+check the binding, payload and references. The
+[private tool tests](../../../apps/server/test/memory-mcp.test.ts) exercise
+the callers and their permission checks.

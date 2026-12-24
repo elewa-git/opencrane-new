@@ -8,7 +8,7 @@ import { memoryKeys, memoryProjection, memoryScopeId, pgDb, ProjectionRunner }
   from '@opencrane/projections';
 import { expect, it, onTestFinished } from 'vitest';
 import { listFacts, memorySnapshot } from '@opencrane/memory-history';
-import { recallReferences } from '../src/memory/recall-references.ts';
+import { recallReferences } from '@opencrane/memory-recall';
 
 const silo = 'test';
 const scopeId = memoryScopeId(silo, 'person', 'alice');

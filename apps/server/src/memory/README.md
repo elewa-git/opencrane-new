@@ -99,7 +99,7 @@ Refused tool calls log a fixed reason without facts, credentials or raw errors.
 | [Memory access](../../../../libs/memory/main/README.md), [Memory changes](../../../../libs/memory/changes/README.md) | Check scope permissions, share write places and validate supporting facts. |
 | [commands-routes.ts](commands-routes.ts) | Check the session, pass writes to [Memory changes](../../../../libs/memory/changes/src/README.md) and return the result. |
 | [Command recovery](../../../../libs/memory/changes/src/README.md) | Track unfinished writes so recovery keeps the right keys. |
-| [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [recall-proof.ts](recall-proof.ts), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
+| [mcp.ts](mcp.ts), [mcp.types.ts](mcp.types.ts), [remember-tool.ts](remember-tool.ts), [recall-delivery.ts](recall-delivery.ts), [Recall](../../../../libs/memory/recall/README.md), [agent-lineage.ts](agent-lineage.ts) | Serve assistant recall, remember and personal correction tools with proof of loaded facts. |
 | [invalidation.ts](invalidation.ts), [access-loss.ts](access-loss.ts), [stop.ts](stop.ts) | Record withdrawn memory context and stop its matching connected turn. |
 | [initial-delivery.ts](initial-delivery.ts), [initial-access.ts](initial-access.ts) | Check deployment results and saved membership before recording initial personal references. |
 | [turn-preview.ts](turn-preview.ts), [Maintenance settings](../../../../libs/memory/changes/src/maintenance/README.md), [maintenance-preparation.ts](maintenance-preparation.ts), [maintenance-root.ts](maintenance-root.ts) | Preview private-turn memories and check one nightly allowance. |
@@ -117,6 +117,7 @@ flowchart LR
   memory -->|clears withdrawn or stopped private replies| chat
   memory -->|checks access, facts, nightly records and allowance| models["Models library"]
   memory -->|saves changes and checks retries| changes["Memory changes"]
+  memory -->|checks facts and signs returned revisions| recall["Memory Recall"]
   memory -->|requests one authorised page| history["Memory history"]
   history -->|reads saved facts| database["PostgreSQL"]
   memory -->|supplies initial input once| computer["Computer input renderer"]

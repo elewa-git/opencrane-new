@@ -1,0 +1,24 @@
+# Preparing Recall evidence
+
+[Memory Recall](../README.md) checks the facts behind a page for an assistant.
+
+## What it is responsible for
+
+Reject incomplete or stale references. Let a later command show which facts
+the assistant received without putting the text in the proof.
+
+## Main files
+
+- [recall-references.ts](recall-references.ts) loads the supporting records
+  and checks the page position again after the last query.
+- [recall-proof.ts](recall-proof.ts) signs and verifies revisions for one turn.
+
+## How it connects
+
+[Server](../../../../apps/server/src/memory/README.md) supplies the page and
+turn. [History](../../history/README.md) confirms the saved position.
+[Models](../../../models/main/README.md) checks the links and available keys.
+
+## How to run or test it
+
+Use the [package checks](../README.md#how-to-run-or-test-it) for both paths.

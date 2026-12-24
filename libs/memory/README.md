@@ -14,7 +14,8 @@ the session and asks [Memory access](main/README.md) who can use each scope.
 [Memory history](history/README.md) reads the permitted page and checks
 the links back to chat. [Memory changes](changes/README.md) saves, corrects
 and hides facts. It can find the original receipt if a reply goes missing.
-All three packages run inside Server. They use its connections to NATS
+[Recall](recall/README.md) checks the facts behind the page an assistant receives.
+All four packages run inside Server. They use its connections to NATS
 JetStream, PostgreSQL and OpenFGA.
 
 ```mermaid
@@ -23,6 +24,9 @@ flowchart LR
   server -->|checks the scope| access["Memory access"]
   server -->|requests a page or fact| history["Memory history"]
   server -->|checks a write or retry| changes["Memory changes"]
+  server -->|prepares a page for an assistant| recall["Recall"]
+  recall -->|checks the page position| history
+  recall -->|reads links between revisions| tables
   changes -->|reads maintenance settings| tables
   changes -->|checks source messages| history
   changes -->|saves changes and checks retries| log
@@ -39,6 +43,7 @@ flowchart LR
 
 - Identify whose facts a request concerns before returning private content.
 - Check current ownership, membership and grants for the operation.
+- Check which revisions an assistant received before it can refer to them later.
 - Keep separate checks for a fact and the conversation it came from.
 
 ## Processes it handles
@@ -69,6 +74,7 @@ nice -n 10 npm test -- apps/server/test/memory.test.ts
 
 - [Main package](main/README.md) explains permissions and safe operation logs.
 - [History](history/README.md) explains search, paging and links to messages.
+- [Recall](recall/README.md) explains which facts may support a later change.
 - [Changes](changes/README.md) explains write limits, recovery and maintenance settings.
 - [Memory contracts](../protocol/main/src/memory/README.md) describe the replies Web checks.
 - [Domain map](../../docs/architecture/areas.md) shows where history, changes and Recall fit.
