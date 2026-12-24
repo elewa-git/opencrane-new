@@ -3,6 +3,9 @@
 See [Shared status messages](README.md) for the screens that use these statuses.
 Import [sharedStateKindSchema](src/shared-state.ts) from `@opencrane/protocol-status`.
 
+Read the checked [SharedStateKind](src/shared-state.types.ts) from
+`@opencrane/protocol-status/types`.
+
 ## Accepted names
 
 The schema accepts exactly `not_configured`, `draft`, `checking`, `needs_input`,

@@ -9,6 +9,7 @@ Reject unrecognised service names while allowing an explicitly unconfirmed resul
 ## Main files
 
 The [status validator](shared-state.ts) lists the permitted names.
+Its [result type](shared-state.types.ts) describes a status after this check.
 
 ## How it connects
 
