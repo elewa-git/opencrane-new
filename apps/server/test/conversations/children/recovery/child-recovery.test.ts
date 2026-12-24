@@ -14,7 +14,7 @@ import { childRequestStatusSchema, childReviewResponseSchema } from '@opencrane/
 import { childRequests, conversations, members } from '@opencrane/projections';
 import type { Db } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { objectId, TupleClient } from '../../../../../../libs/authz/main/src/client.ts';
+import { objectId, TupleClient } from '@opencrane/authz/client';
 import { chatHistory } from '@opencrane/conversations/commands';
 import { recoverChildRequest, type ChildRecoveryRow } from '@opencrane/conversations/child-recovery';
 import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';

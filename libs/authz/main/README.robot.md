@@ -44,12 +44,18 @@ access. Check the current policy through the original deadline on renewal.
 
 For people, read [README.md](README.md) first.
 
-`@opencrane/authz` projects member events into OpenFGA. The public entrypoint is
-`src/index.ts`; hosts register its `update-openfga` handler with
+`@opencrane/authz` projects member events into OpenFGA. Hosts register the
+`update-openfga` handler from [the package entry point](src/index.ts) with
 [`HandlerRuntime`](../../handlers/README.md). Commands only append events.
 The [catalogue](../../../docs/architecture/events.md) owns the subscriptions and
 [plan](../../../plan.md) owns the architecture. The server and models process use its
-access checks; the ops host runs its reaction.
+access checks. Ops runs its reaction.
+
+The [Server recovery test](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
+uses `objectId` and `TupleClient` from
+[`@opencrane/authz/client`](src/client.ts) against the fixture's OpenFGA store.
+It removes and then restores the receipt for a saved conversation. A request
+must stay queued while the receipt is missing.
 
 ```ts
 import { createStore, memberAuthorisation } from '@opencrane/authz';

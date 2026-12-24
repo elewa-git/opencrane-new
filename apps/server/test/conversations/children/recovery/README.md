@@ -22,6 +22,10 @@ still holds when the next attempt begins.
 
 ## How it connects
 
+The [OpenFGA client](../../../../../../libs/authz/main/src/client.ts) lets
+the restart test withhold a receipt and then restore it. Server must wait
+until the permission update is visible.
+
 [Server chat handlers](../../../../src/chat/README.md) read pending work
 from PostgreSQL and the saved conversation history from NATS. The
 [side conversation rules](../../../../../../libs/conversations/main/src/turns/children/README.md)

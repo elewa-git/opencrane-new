@@ -20,6 +20,9 @@ use the event history and the record of changes already applied to
 [permission update](src/members.ts) as a background job. It copies changes
 from the event log into OpenFGA. Operators can rebuild the permission
 records from that history.
+[Server recovery tests](../../../apps/server/test/conversations/children/recovery/child-recovery.test.ts)
+use the [OpenFGA client](src/client.ts) to check what happens while a saved
+change is still waiting for permission updates.
 
 ```mermaid
 flowchart LR
