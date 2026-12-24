@@ -49,7 +49,6 @@ chat with that group assistant, Conversations checks who started it.
 ```mermaid
 flowchart LR
   server["apps/server<br/>chat requests"] -.-> chat["libs/conversations/main<br/>participants and messages"]
-  chat -.-> fields["libs/events/fields<br/>text checks"]
   chat -.-> store["libs/event-store<br/>saved chat history"]
   chat -->|reads messages, changes and open requests| db["PostgreSQL<br/>conversation read tables"]
   chat -.-> memory["libs/memory<br/>facts used during turns"]
