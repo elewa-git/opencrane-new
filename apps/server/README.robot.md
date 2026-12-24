@@ -663,7 +663,7 @@ The source uses `readEventAt`; it must match the saved id, type, silo and parent
 Child and parent participation checks follow, without an `authorityFence`.
 Only a visible source allows the
 [list reader](../../libs/conversations/main/src/turns/history/list-summary.ts) to read a title.
-Errors carry no parent details. `test/child-origin.test.ts` uses real NATS, PostgreSQL
+Errors carry no parent details. `test/conversations/children/requests/child-origin.test.ts` uses real NATS, PostgreSQL
 and OpenFGA, including permission outages, delayed reads, removal and unchanged state.
 Fresh-install qualification is NOT RUN.
 
@@ -4348,7 +4348,7 @@ The [child invitation contract](../../docs/api/group-chats.md#child-only-invitat
 defines acknowledgement, saved retries and removals. The command reuses group
 participant handling and the existing explicit-child event, projection and IAM shapes.
 Its final write check includes `inheritedChildSubjects` alongside caller, target
-and child participation streams. `test/child-participants.test.ts` uses real NATS,
+and child participation streams. `test/conversations/children/requests/child-participants.test.ts` uses real NATS,
 PostgreSQL and OpenFGA to check invitations, refusals, replay, saved retries and
 socket removal. The fixture follows `childSession` in the access regression tests.
 The tests declare the existing OpenFGA SDK 0.9.7, licensed Apache-2.0, as a development dependency.
@@ -4586,7 +4586,7 @@ reviewed choices and completes intent, creation and first input through separate
 Retried POSTs and the background worker recover missing creation and first input.
 Saved failure events remain unbuilt. The bridge point-reads the parent intent before delivery or admission.
 A saved intent holds all child work; an unavailable read also releases no work.
-`test/child-summon.test.ts` checks real NATS/PostgreSQL/OpenFGA recovery, expiry,
+`test/conversations/children/requests/child-summon.test.ts` checks real NATS/PostgreSQL/OpenFGA recovery, expiry,
 refused reviews, private status, replay and the delivery/admission hold. Live qualification: NOT RUN.
 
 ## Bounded saved integration facts (Part of #623)
@@ -4696,7 +4696,7 @@ Ops runs the durable handlers. Server calls `recoverPage` in
 It does not set a spending limit or send work to a computer.
 `test/child-recovery.test.ts` covers crashes, competing workers, changed index records,
 replay and access refusals with disposable NATS, PostgreSQL and OpenFGA.
-`test/child-summon.test.ts` checks the bridge hold after background recovery.
+`test/conversations/children/requests/child-summon.test.ts` checks the bridge hold after background recovery.
 Fresh-install qualification: NOT RUN.
 
 ## Shared memory reference fold

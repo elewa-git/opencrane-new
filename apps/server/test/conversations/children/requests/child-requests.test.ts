@@ -1,13 +1,13 @@
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from '../../../support/duplicate-window.ts';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { once } from 'node:events';
 import { WebSocket } from 'ws';
 import type { EventPayload } from '@opencrane/events-definitions/types';
 import { encodeSession } from '@opencrane/auth';
-import { buildServer } from '../src/server.ts';
-import { attachWebSocketServer } from '../src/websocket.ts';
-import { testAuthConfig } from './support/test-auth-config.ts';
+import { buildServer } from '../../../../src/server.ts';
+import { attachWebSocketServer } from '../../../../src/websocket.ts';
+import { testAuthConfig } from '../../../support/test-auth-config.ts';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { natsFixture, event } from '@opencrane/event-store/testing';

@@ -311,7 +311,7 @@ history and position before failing a request that appears never to have
 started. The conditional append still uses the latest conversation position,
 excluding membership rows. See [closure and recovery tests](../../../apps/server/test/bridge-control.test.ts).
 
-See [changes to a side chat](../../../apps/server/test/child-participants.test.ts)
+See [changes to a side chat](../../../apps/server/test/conversations/children/requests/child-participants.test.ts)
 and [closure after departure](../../../apps/server/test/orphan-close.test.ts).
 
 ## Message commands
@@ -382,7 +382,7 @@ supplies the title. A saved close takes precedence over later activity.
 loads the creation record and source message before checking participation.
 Both reads share a ten-second deadline. A reader who may see the child but
 not the source gets a restricted reply without the parent's title or ID.
-See [source visibility tests](../../../apps/server/test/child-origin.test.ts).
+See [source visibility tests](../../../apps/server/test/conversations/children/requests/child-origin.test.ts).
 
 ## Starting a side conversation
 
@@ -548,7 +548,7 @@ server where the fixtures can create and remove disposable databases.
 - [Saved command test](../../../apps/server/test/chat-summary.test.ts) checks repeated requests and reports.
 - [Stop](../../../apps/server/test/write-priority.test.ts) checks independent conversations.
 - [Group assistant test](../../../apps/server/test/shared-assistant.test.ts) checks private access and payer removal.
-- [Side conversation test](../../../apps/server/test/child-summon.test.ts) covers recovery and activation.
+- [Side conversation test](../../../apps/server/test/conversations/children/requests/child-summon.test.ts) covers recovery and activation.
 - [Budget refusal test](../../../apps/server/test/budget-refusal-restart.test.ts) covers a lost decision.
 
 See the [chat contracts](../../../apps/server/src/chat/README.robot.md) for delivery.

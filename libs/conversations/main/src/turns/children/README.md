@@ -65,10 +65,10 @@ before asking for permission to spend. A mismatched activation leaves the work w
 
 ## How to run or test it
 
-Run [the child summon test](../../../../../../apps/server/test/child-summon.test.ts)
+Run [the child summon test](../../../../../../apps/server/test/conversations/children/requests/child-summon.test.ts)
 from the repository root with the [test services](../../../README.robot.md#tests).
 
 ```sh
-nice -n 10 npx vitest run apps/server/test/child-summon.test.ts
+nice -n 10 npx vitest run apps/server/test/conversations/children/requests/child-summon.test.ts
 nice -n 10 npx vitest run apps/server/test/child-publication.test.ts
 ```

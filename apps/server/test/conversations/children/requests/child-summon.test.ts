@@ -1,12 +1,12 @@
 import { conversationUtteranceSchema } from '@opencrane/events-conversations-prose';
 import { shortDuplicateWindowFixture, waitForDuplicateWindow }
-  from './support/duplicate-window.ts';
+  from '../../../support/duplicate-window.ts';
 import { activateRequestedChild } from '@opencrane/conversations/children';
 import { allocateChildRoot } from '@opencrane/conversations/children';
 import { BudgetActor } from '@opencrane/models';
 import { recordChildStartFailure } from '@opencrane/conversations/children';
 import { createLogger } from '@opencrane/observability';
-import { watchChildRequests } from '../src/chat/child-recovery.ts';
+import { watchChildRequests } from '../../../../src/chat/child-recovery.ts';
 import * as authz from '@opencrane/authz';
 import { savedEventFields } from '@opencrane/events-envelope/testing';
 import { eventEnvelopeSchema } from '@opencrane/events-envelope';
@@ -15,12 +15,12 @@ import { once } from 'node:events';
 import { WebSocket, WebSocketServer } from 'ws';
 import { until } from '@opencrane/authz/testing';
 import { childRequests, listConversations } from '@opencrane/projections';
-import { connectBridge } from '../src/chat/bridge.ts';
-import { processConversation, assistantSnapshot } from '../src/chat/bridge-conversation.ts';
+import { connectBridge } from '../../../../src/chat/bridge.ts';
+import { processConversation, assistantSnapshot } from '../../../../src/chat/bridge-conversation.ts';
 import { assert, afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { conversations } from '@opencrane/projections';
 import { chatHistory } from '@opencrane/conversations/commands';
-import { summonFixture } from './support/child-summon.ts';
+import { summonFixture } from '../../../support/child-summon.ts';
 
 const eventSchema = eventEnvelopeSchema(savedEventFields);
 let context: Awaited<ReturnType<typeof summonFixture>>;

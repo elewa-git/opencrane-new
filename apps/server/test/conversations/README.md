@@ -1,0 +1,25 @@
+# Conversation tests
+
+Check what Server saves when a person sends a message, who can read it
+and what reaches an assistant.
+
+## What it is responsible for
+
+Follow requests from the original conversation through the saved events
+and the reply that another participant receives.
+
+## Main files
+
+[Side conversations](children/README.md) exercise a request to continue a
+message in a separate chat, from choosing participants to sharing an answer.
+
+## How it connects
+
+[Server chat handlers](../../src/chat/README.md) apply the
+[conversation rules](../../../../libs/conversations/main/README.md).
+The tests control what has already been saved when a request arrives.
+
+## How to run or test it
+
+With the [Server test services](../README.md) available, run
+`nice -n 10 npx vitest run --maxWorkers=1 apps/server/test/conversations/`.

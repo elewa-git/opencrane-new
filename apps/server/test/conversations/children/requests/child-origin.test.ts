@@ -10,7 +10,7 @@ import { envelope } from '@opencrane/event-store';
 import { z } from 'zod';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { childFixture, childSession } from './support/child-fixture.ts';
+import { childFixture, childSession } from '../../../support/child-fixture.ts';
 
 type Fixture = Awaited<ReturnType<typeof childFixture>>;
 let context: Fixture;
