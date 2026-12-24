@@ -19,8 +19,9 @@ requests descriptions from remote tool servers and uses the
 The [Ops worker](../../../apps/ops/src/worker.ts)
 prepares gateway settings after an admin publishes a reviewed list. It also runs
 [cleanup](../accounts/src/connection-cleanup.ts) when a member replaces or removes a key.
-The [models process](../../../apps/server/src/models-main.ts) uses Tools to keep
-that list current and deliver the latest gateway settings.
+The [models process](../../../apps/server/src/models-main.ts) uses the
+[remote monitor](../catalogue/src/remote-catalogue-watch.ts) to keep
+that list current. Tools delivers the latest gateway settings.
 The [AI gateway](../../../GLOSSARY.md#agentgateway-ai-gateway) routes the assistant's calls.
 
 The publication and requested gateway settings are events in NATS JetStream.
@@ -44,7 +45,6 @@ flowchart LR
 
 - Ask Secrets to remove an old personal key only when the saved profile proves it is safe.
 - Record a remote service once per silo and show its discovery result.
-- Refresh the current silo’s remote tool lists while the models process holds leadership.
 - Register a hosted tool and show the decision for its current image.
 - Check hosted images against the operator’s trust and package review.
 - Stop only the saved run that matches the stop request.

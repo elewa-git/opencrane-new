@@ -24,8 +24,9 @@ To check the returned tool list, import `discoverInventory` directly from
 `captureHostedStart` requires a trusted `HostedCaptureTransport`. Ops supplies the
 workload client to `stopMcpInstanceHandler`.
 
+Import `remoteCatalogueWatch` from `@opencrane/tools-catalogue/remote-watch`.
 The [catalogue guide](../catalogue/README.robot.md) also covers `mcpCatalogueWatch`,
-`remoteCatalogueWatch`, `gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
+`gatewayConfigurationWorker`, `gatewayDelivery`, `renderGatewayConfiguration`,
 `GatewayRenderSettings`, instance commands and observations, add-on requests
 and installation of the Memory tool policy.
 

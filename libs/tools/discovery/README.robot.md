@@ -5,6 +5,8 @@
 Import `remoteRequest` from `@opencrane/tools-discovery/remote` and
 `RemoteNetwork` from `@opencrane/isolation`. Issue only `server/discover`
 and `tools/list`. Pass an undefined cursor for the first page.
+Use `InventoryMethod` and `InventoryFailure` from `@opencrane/tools-discovery/types`
+for the method and the failures the reader can return.
 Use the [request versions](../../protocol/tools/requests/src/request.ts)
 for the metadata, headers and reply.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests)

@@ -11,7 +11,7 @@ import { history } from '@opencrane/event-store';
 import { remoteFixture } from '@opencrane/models/testing/remote-mcp';
 import { mcpCatalogue, pgDb } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { remoteCatalogueWatch } from '@opencrane/tools';
+import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
 
 async function fixture(ttlMs = 600_000) {
   const nats = await natsFixture();

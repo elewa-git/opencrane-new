@@ -56,6 +56,7 @@ request id. The caller receives `resultJson`.
 [Isolation](../../isolation/main/README.robot.md#remote-https-requests) provides
 `prepareRemote` and `exchangeRemote`. Tools validates the inventory.
 The [monitor](src/remote-catalogue-watch.ts) runs inside Server’s models process.
+Import `remoteCatalogueWatch` from `@opencrane/tools-catalogue/remote-watch`.
 See the [inventory tests](../../../apps/server/test/inventory.test.ts)
 and [local discovery tests](../../../infra/dev-stack/stage-b-local.test.ts).
 

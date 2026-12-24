@@ -16,7 +16,7 @@ import { groups, members, mcpCatalogue } from '@opencrane/projections';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import { buildServer } from '../src/server.ts';
-import { remoteCatalogueWatch } from '@opencrane/tools';
+import { remoteCatalogueWatch } from '@opencrane/tools-catalogue/remote-watch';
 import { testAuthConfig } from './support/test-auth-config.ts';
 
 type Setup = Awaited<ReturnType<typeof fixture>>;
