@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { connectionSelectionCommandSchema as inputSchema } from '@opencrane/protocol';
 import { grantStream, memberAuthorisation, type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
-import { connectionSelectedDataSchema } from '@opencrane/events';
+import { connectionSelectedDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

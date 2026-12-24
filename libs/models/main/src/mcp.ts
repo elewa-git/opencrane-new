@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { isToolCallText } from '@opencrane/events/tool-call';
-import { memoryWrittenDataSchema } from '@opencrane/events';
+import { memoryWrittenDataSchema } from '@opencrane/events/memory';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { mcpServerDiscoveredDataSchema } from '@opencrane/events-tools-catalogue';
 import { history } from '@opencrane/event-store';

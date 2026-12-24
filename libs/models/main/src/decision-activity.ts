@@ -1,4 +1,4 @@
-import { memoryContextRecordedDataSchema } from '@opencrane/events';
+import { memoryContextRecordedDataSchema } from '@opencrane/events/memory-context';
 import { readEventFields, type EventEnvelope } from '@opencrane/events/envelope';
 import { readStreamSummary, type EventStore, type StoredEvent } from '@opencrane/event-store';
 import { computerSummary, type ComputerSummary } from '@opencrane/auth';

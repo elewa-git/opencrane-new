@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { createStore, memberAuthorisation } from '@opencrane/authz';
 import { databases, openfga } from '@opencrane/authz/testing';
 import { natsFixture } from '@opencrane/event-store/testing';
-import { companyOptInSetDataSchema } from '@opencrane/events';
+import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
 import { pgDb } from '@opencrane/projections';
 import { MemberAccessRefused } from '@opencrane/people';

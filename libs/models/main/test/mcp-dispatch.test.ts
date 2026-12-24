@@ -11,8 +11,8 @@ import { losslessJson } from '@opencrane/events/lossless-json';
 import { applyToolPolicy, mcpCatalogue, readPublication,
   rebuildMcpCatalogueProjection, memoryScopeId } from '@opencrane/projections';
 import { createLogger } from '@opencrane/observability';
-import { gatewayObservationSchema, mcpConfigurationObservationSchema,
-  memoryContextRecordedEventSchema } from '@opencrane/events';
+import { gatewayObservationSchema, mcpConfigurationObservationSchema } from '@opencrane/events';
+import { memoryContextRecordedEventSchema } from '@opencrane/events/memory-context';
 import { publicationDigest } from '../src/publication.ts';
 import { startTestDecision } from './support/test-decision.ts';
 import { envelope } from '@opencrane/event-store';

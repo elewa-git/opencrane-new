@@ -14,7 +14,7 @@ import {
   connectionRevokedDataSchema,
   companyConnectionRefreshedDataSchema,
   connectionRefreshedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/connections';
 import { parseEventByType } from '@opencrane/events/parse';
 import { HandlerRuntime } from '@opencrane/handlers';
 import { createLogger } from '@opencrane/observability';

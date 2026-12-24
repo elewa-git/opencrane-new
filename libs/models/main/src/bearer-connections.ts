@@ -18,7 +18,7 @@ import {
   connectionOAuthStartedDataSchema,
   connectionOAuthExchangeClaimedDataSchema,
   connectionRefreshStartedDataSchema,
-} from '@opencrane/events';
+} from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';
 import type { connectionCustody, ConnectionStage } from '@opencrane/secrets';
 import { envelope } from '@opencrane/event-store';
