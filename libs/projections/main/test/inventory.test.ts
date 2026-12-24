@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { event, natsFixture } from '@opencrane/event-store/testing';
-import { getEventDefinition, parseEventByType } from '@opencrane/events';
+import { getEventDefinition } from '@opencrane/events/event-lookup';
+import { parseEventByType } from '@opencrane/events/parse';
 import { createLogger } from '@opencrane/observability';
 import { members, ProjectionRunner } from '../src/index.ts';
 import { database } from './database.ts';
