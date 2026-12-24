@@ -1,3 +1,5 @@
+/** @file Serve chat lists, histories and commands for the signed-in member. */
+
 import { canAdminCloseGroup } from '@opencrane/conversations/group-close-access';
 import {
   requirePersonalWelcome,
@@ -225,6 +227,7 @@ type ListQuery = z.infer<typeof conversationListQuery>;
 type ListCandidate = Awaited<ReturnType<typeof conversationListCandidates>>[number];
 type ListAccess = Awaited<ReturnType<ReturnType<typeof conversationParticipationReader>>>;
 
+/** Decide whether the member can see the close action for this conversation. */
 async function listCanClose(options: ChatOptions, memberId: string,
   candidate: ListCandidate, access: ListAccess, status: string): Promise<boolean> {
   const row = candidate.conversation;
@@ -244,11 +247,13 @@ async function listCanClose(options: ChatOptions, memberId: string,
   return permission.status !== 'unavailable' && permission.allowed;
 }
 
+/** Check access in batches and keep the original activity order for the list revision. */
 async function visibleListMatches(options: ChatOptions, memberId: string,
   query: ListQuery, candidates: ListCandidate[]) {
   const visibleCandidates: typeof candidates = [];
   const readPrivate = privateSessionReader(options, memberId);
   const readParticipation = conversationParticipationReader(options, memberId);
+  /** Skip inaccessible chats and limit each summary to the history the member may read. */
   async function authorisedSummary(candidate: (typeof candidates)[number]) {
     const row = candidate.conversation;
     try {
@@ -309,6 +314,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
   // Restore activity order after concurrent access checks finish in a different order.
   const visibleIds = new Set<string>();
   for (const candidate of visibleCandidates) visibleIds.add(candidate.conversation.conversationId);
+  /** Keep only chats that passed the access checks when comparing list revisions. */
   function isVisible(candidate: (typeof candidates)[number]) {
     return visibleIds.has(candidate.conversation.conversationId);
   }
@@ -316,6 +322,7 @@ async function visibleListMatches(options: ChatOptions, memberId: string,
   return { matches, authorised, isVisible };
 }
 
+/** Return one page only if the visible chats and welcome entry stayed current. */
 async function conversationList(options: ChatOptions, memberId: string,
   input: unknown, secret: string) {
   const query = conversationListQuery.parse(input);
@@ -348,6 +355,7 @@ async function conversationList(options: ChatOptions, memberId: string,
       position: welcome.position });
   }
   allMatches.sort(newestListMatch);
+  /** Continue after the last displayed chat, using join order to break activity ties. */
   function beforeCursor(match: (typeof allMatches)[number]) {
     const [activity, joined] = match.position;
     const [beforeActivity, beforeJoined] = cursor.before;
@@ -355,6 +363,7 @@ async function conversationList(options: ChatOptions, memberId: string,
   }
   const remaining = allMatches.filter(beforeCursor);
   const page = remaining.slice(0, query.limit);
+  /** Return the chat summary without exposing the positions used for pagination. */
   function summaryRow(match: (typeof allMatches)[number]) {
     return match.row;
   }
@@ -439,6 +448,7 @@ async function groupCreationAuthority(options: ChatOptions,
   snapshot: Awaited<ReturnType<typeof reviewedGroup>>) {
   if (operation === ChatWriteAction.Retry || !('participantIds' in input))
     return;
+  /** Check each proposed member under the same deadline as the group write. */
   function activeParticipant(participantId: string) {
     return activeChatMember(options, participantId, fresh);
   }
@@ -452,6 +462,7 @@ async function groupCreationAuthority(options: ChatOptions,
   }
 }
 
+/** Ask for a new group review if access changed before the write. */
 async function confirmChatAccess(fresh: Fresh, reviewedSnapshot: boolean) {
   try {
     await fresh();
