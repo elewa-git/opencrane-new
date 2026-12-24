@@ -85,6 +85,20 @@ export const chatInput = z.union([
   messageWithContent,
   stopRequest,
 ]);
+/** Check a proposed session mode before accepting an assistant choice. */
+type AssistantSubmission = Omit<z.input<typeof assistantRequest>, 'mode'> & {
+  mode?: string | undefined;
+};
+
+/** Check the requested execution mode before the message can reach a Computer. */
+type MessageSubmission = Omit<z.input<typeof messageRequest>, 'executionMode'> & {
+  executionMode?: string | undefined;
+};
+
+/** Accept a proposed mode from a caller before checking the whole command. */
+type Submission = z.input<typeof chatInput> | AssistantSubmission | MessageSubmission;
+
+/** Keep the exact validated choices for access checks, retries and writes. */
 type Input = z.infer<typeof chatInput>;
 type Context = { silo: string; memberId: string; chatGptPlanRef?: string | undefined };
 export class ChatConflict extends Error {}
@@ -229,7 +243,7 @@ function comparePosition(first: StoredEvent, second: StoredEvent) {
 /** Load command facts before the short access check, then append one event. */
 export async function chatCommand(
   store: Store, context: Context,
-  value: unknown, fresh?: (operation: 'retry' | 'append') => Promise<number>,
+  value: Submission, fresh?: (operation: 'retry' | 'append') => Promise<number>,
 ) {
   const input = chatInput.parse(value);
   const save = saveChatCommand.bind(null, store, context, input, fresh);
