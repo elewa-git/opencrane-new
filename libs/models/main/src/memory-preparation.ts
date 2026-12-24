@@ -7,7 +7,8 @@ import { memoryHistory } from '@opencrane/memory/access-history';
 import { z } from 'zod';
 import { grantRevokedDataSchema, legacyIdentifierTextSchema, readEventFields,
   sessionAssistantSchema } from '@opencrane/events';
-import { prepareMemoryActivity, type ThreadIdentity } from './memory-context.ts';
+import type { ThreadIdentity } from '@opencrane/memory/tool-context';
+import { prepareMemoryActivity } from './memory-context.ts';
 
 /** Collect history and matching access receipts before the turn's final permission check. */
 export async function prepareMemoryReads(store: EventStore, binding: Binding,

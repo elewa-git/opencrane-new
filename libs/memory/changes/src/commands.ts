@@ -11,7 +11,7 @@ import { rmSync } from 'node:fs';
 import { opendir } from 'node:fs/promises';
 import { setImmediate } from 'node:timers/promises';
 import { z } from 'zod';
-import { MemoryToolRefused } from '@opencrane/models';
+import { MemoryToolRefused } from '@opencrane/memory/tool-context';
 import { memoryReferences } from '@opencrane/memory/references';
 import { readActiveMember } from '@opencrane/people';
 import { isAuthorityChanged, authorityFence } from '@opencrane/authz';

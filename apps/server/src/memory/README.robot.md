@@ -190,6 +190,10 @@ that incremental read. No refused append is sent again.
 
 [Memory operations](../../../../libs/memory/main/README.robot.md#operation-logs)
 reports the same fixed reasons for reads and writes.
+The [MCP handler](mcp.ts) parses the request in Models and checks the gateway's
+signature with [shared Memory](../../../../libs/memory/main/README.robot.md#signed-tool-requests).
+Keep request consumption in Server and current access checks in Models.
+
 The MCP preparation and execution handlers log `memory.tool_refused` with a fixed stage
 and reason. They share the initial-load reason list. A conflicting evidence append has
 the reason `evidence_conflict`; an unavailable append has `evidence_unavailable`.

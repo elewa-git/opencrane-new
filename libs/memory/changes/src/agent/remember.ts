@@ -1,5 +1,5 @@
 import type { RememberReply } from '../tool-receipts.types.ts';
-import type { MemoryContext } from '@opencrane/models';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { MemoryOptions } from '@opencrane/memory';
 import type { RememberAdmission, RememberInput } from './admission.types.ts';
 import { confirmRememberLineage } from './lineage.ts';

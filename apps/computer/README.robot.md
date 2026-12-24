@@ -2199,6 +2199,10 @@ native calls and production admission remain NOT RUN or disabled.
 
 ## Initial personal memory input
 
+Computer imports only the turn identity fields from the [signed Memory contract](../../libs/memory/main/README.robot.md#signed-tool-requests).
+The TypeScript compiler removes this import. The image does not need Memory's
+verifier or a connection to the event store.
+
 The [delivery contract](../../docs/process/p4-15-pr5f/README.robot.md) owns
 `initialMemoryInput`, its identity checks and byte limits. It renders only a live internal
 block from `prepareInitialMemory().consume`; it neither journals input nor starts Codex.

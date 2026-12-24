@@ -14,6 +14,7 @@
     "./access-history": "./src/memory-history.ts",
     "./timing": "./src/memory-timing.ts",
     "./references": "./src/memory-lineage.ts",
+    "./tool-context": "./src/tool-context.ts",
     "./turn-context": "./src/memory-context-fold.ts"
   },
   "scripts": {

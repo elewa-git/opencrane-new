@@ -7,7 +7,7 @@ import { prepareMemoryReads } from './memory-preparation.ts';
 import { z } from 'zod';
 import type { IncomingHttpHeaders } from 'node:http';
 import { parseMemoryRequest } from './mcp.ts';
-import type { ThreadIdentity } from './memory-context.ts';
+import type { ThreadIdentity } from '@opencrane/memory/tool-context';
 import type { McpDispatchOptions } from './mcp-dispatch.ts';
 import type { MemoryPreparationClaims, MemoryPreparationSigner }
   from './memory-prepare-request.types.ts';

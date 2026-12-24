@@ -4,7 +4,7 @@ import type { AuthorityPermissions } from '@opencrane/authz';
 import type { memoryContextRecordedEventSchema } from '@opencrane/events';
 import type { Scope } from '@opencrane/memory';
 import type { memorySnapshot } from '@opencrane/memory-history';
-import type { MemoryContext } from '@opencrane/models';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 
 /** Cache only reads. Including a stream and confirming access must always run. */
 type PermissionRead = AuthorityPermissions['check' | 'actsFor' | 'conversation' | 'use'];

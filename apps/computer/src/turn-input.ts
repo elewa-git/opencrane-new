@@ -1,5 +1,5 @@
 import { computerSessionConfiguration } from './codex-config.ts';
-import type { MemoryContext } from '@opencrane/models';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 import { parseTools, type Turn } from './turn-frame.ts';
 import { workspaceProcess } from './files.ts';
 import { isSafeFileName, isSafeId } from './file-rules.ts';

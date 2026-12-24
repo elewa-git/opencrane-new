@@ -1,4 +1,4 @@
-import type { MemoryContext } from '@opencrane/models';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { Evidence } from './admission.types.ts';
 
 /** Match the claims in the signed request to the turn saved by Recall. */

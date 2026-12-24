@@ -58,7 +58,7 @@ export { providerBindingCommand, providerDependencies, providerDefaultHandler }
 export { providerRetirementPreview } from './selection/providers/provider-retirement-preview.ts';
 
 export { parseMemoryRequest } from './mcp.ts';
-export { MemoryToolRefused, memoryRights, loadedMemoryRights, verifyMemoryContext, type MemoryContext } from './memory-context.ts';
+export { memoryRights, loadedMemoryRights } from './memory-context.ts';
 
 export { providerTurnAdmission, personalBudgetStatus, managedProviderCallsEnabled } from './admission/providers/provider-turns.ts';
 export { decisionProvider, providerModelAvailable, chatModelPolicy } from './admission/providers/decision-provider.ts';

@@ -3,8 +3,9 @@ export { memoryRecallTool as recallTool } from '@opencrane/events/memory-recall'
 export { rememberTool, correctTool, forgetTool } from '@opencrane/events/memory-recall';
 import { personalMemoryReadiness } from '@opencrane/isolation';
 import type { FastifyInstance, FastifyReply, FastifyRequest, RegisterOptions } from 'fastify';
-import { MemoryToolRefused, type MemoryContext, memoryRights,
-  parseMemoryRequest, verifyMemoryContext } from '@opencrane/models';
+import { MemoryToolRefused, type MemoryContext, verifyMemoryContext }
+  from '@opencrane/memory/tool-context';
+import { memoryRights, parseMemoryRequest } from '@opencrane/models';
 import type { AuthConfig } from '@opencrane/auth';
 import { MemoryRefused, type MemoryOptions } from '@opencrane/memory';
 import { correct } from '@opencrane/memory-changes/correct';

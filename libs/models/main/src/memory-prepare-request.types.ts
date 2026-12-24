@@ -1,4 +1,4 @@
-import type { MemoryContext } from './memory-context.ts';
+import type { MemoryContext } from '@opencrane/memory/tool-context';
 import type { parseMemoryRequest } from './mcp.ts';
 
 /** Prepare only tool calls with an input. Discovery and execution use different credentials. */

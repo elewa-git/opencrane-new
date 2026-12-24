@@ -16,8 +16,8 @@ import { z } from 'zod';
 import { grantStream } from '@opencrane/authz';
 import { catalogueEvidence, fixture, reviewCatalogue,
   toolEvidence } from '@opencrane/models/testing';
-import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision,
-  verifyMemoryContext } from '@opencrane/models';
+import { memoryRights, parseMemoryRequest, readToolPolicy, startDecision } from '@opencrane/models';
+import { verifyMemoryContext } from '@opencrane/memory/tool-context';
 import { readActiveMember, MemberAccessRefused } from '@opencrane/people';
 import { memoryKeys, memoryProjection, memoryScopeId } from '@opencrane/projections';
 import { readChatFacts } from '@opencrane/conversations/chat-summary';

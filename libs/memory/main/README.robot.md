@@ -32,6 +32,24 @@ check on assistant notes does not grant permission to read text.
 Use [Memory History](../history/README.robot.md) to read a page of facts
 or check a source message. It depends on Conversations for message access.
 
+## Signed tool requests
+
+[The verifier](src/tool-context.ts) exports `verifyMemoryContext` through
+`@opencrane/memory/tool-context`. The [Server handler](../../../apps/server/src/memory/mcp.ts)
+passes the token, configured issuer and public keys, and the parsed request.
+Use the local key set, ES256 and audience `memory-mcp`. Require both issue
+and expiry times. Apply the [operation lifetime](../../events/main/src/memory-recall.ts)
+and check the expiry again in milliseconds.
+
+Compare the body digest, method or operation, scope, thread and call id before
+using the returned `MemoryContext`. Models still checks the live turn and rights.
+Keep the same `MemoryToolRefused` class in Server, Models and Changes so callers
+recognise a refusal without reading the underlying error text.
+
+The [contract tests](../../models/main/test/memory-context.test.ts) exercise
+the Models parser and this verifier together. The [gateway tests](../../../apps/server/test/memory-mcp.test.ts)
+also check that a signed pass cannot be reused.
+
 ## Private tool replies
 
 Import the type `MemoryToolReply<Result>` from `@opencrane/memory/tool-reply`.

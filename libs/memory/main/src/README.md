@@ -9,6 +9,7 @@ Resolve the owner and check rights before Server returns text or prepares a chan
 ## Main files
 
 - [access.ts](access.ts) checks current ownership, membership and grants.
+- [tool-context.ts](tool-context.ts) checks which turn and request the gateway signed.
 - [access.types.ts](access.types.ts) describes each scope and the connections a caller supplies.
 - [memory-history.ts](memory-history.ts) reuses events up to a given position.
 - [memory-lineage.ts](memory-lineage.ts) checks a fact and the revisions it relies on.

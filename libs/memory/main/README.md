@@ -11,6 +11,8 @@ The same person can have permission to read a fact and still be unable to forget
 This is the shared package for [Memory](../README.md).
 [Server](../../../apps/server/src/memory/README.md) calls the
 [access functions](src/access.ts) after identifying the requester.
+For an agent's tool request, Server first asks this package to check
+the gateway's signature and match the request to the signed turn.
 Before a model call, [Models](../../models/main/README.md) checks the facts
 supplied to the assistant. [Conversations](../../conversations/main/README.md)
 rebuilds the list from the events saved for that turn. The nightly worker
@@ -19,7 +21,7 @@ Each caller supplies its own connections. The package runs no service or job.
 
 ```mermaid
 flowchart LR
-  server["Server"] -->|requester and scope| memory["Shared Memory"]
+  server["Server"] -->|requester, scope or signed tool request| memory["Shared Memory"]
   models["Models and nightly worker"] -->|check revisions| memory
   conversations["Conversations"] -->|rebuild facts for a turn| memory
   memory -->|check membership and grants| people["People and Permission"]
@@ -33,6 +35,7 @@ flowchart LR
 - Report failures and elapsed time for Memory reads and writes without logging
   the contents of a fact or the requester's identity.
 - Match a scope id to its owner within the current silo.
+- Refuse a signed tool request if the body, thread, call or scope has changed.
 - Check personal ownership, group membership and the active assistant's settings.
 - Check saved grants and whether OpenFGA has applied them.
 - Tell a caller which changes to watch while it prepares a write.
@@ -62,6 +65,7 @@ available.
 ```sh
 nice -n 10 npm run typecheck -w @opencrane/memory
 nice -n 10 npm test -- libs/memory/main/test/memory-history.test.ts
+nice -n 10 npm test -- libs/models/main/test/memory-context.test.ts
 nice -n 10 npm test -- apps/server/test/onboarding-memory-access.test.ts apps/server/test/memory.test.ts
 ```
 

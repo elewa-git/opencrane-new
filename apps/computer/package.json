@@ -8,6 +8,9 @@
     "build:image": "sh build.sh",
     "test:image": "node test/run.mjs"
   },
+  "devDependencies": {
+    "@opencrane/memory": "0.1.0"
+  },
   "dependencies": {
     "@opencrane/events": "0.1.0",
     "@opencrane/isolation": "0.1.0",

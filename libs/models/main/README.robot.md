@@ -315,6 +315,8 @@ The final check reads no complete catalogue or conversation history. Only review
 process; permits and caller credentials do not. A substituted backend or generation fails.
 Built-in memory uses the same pass, route binding and conditional admission as other MCPs.
 The dispatcher signs `x-memory-context` for that pass and sends it only to the backend.
+Server uses the [shared verifier](../../memory/main/README.robot.md#signed-tool-requests)
+to match it to the parsed request. Models keeps the live permission and turn checks.
 The gateway strips caller credentials and forwards only the one-use pass to dispatch.
 Discovery and listing use the recall policy and preserve their original protocol method.
 Other hosted images still require image admission and remain refused.

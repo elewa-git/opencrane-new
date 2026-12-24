@@ -9,6 +9,8 @@ This folder lets people review, save, correct and forget information the assista
   available sources.
 - Saves human facts, corrections and forget requests, with checks for lost replies.
 - Checks current access before reading private text or saving a change.
+- Matches each agent request to the [signed turn](../../../../libs/memory/main/README.robot.md#signed-tool-requests)
+  before checking current permissions.
 - Uses [Memory operations](../../../../libs/memory/main/src/operations.ts) to
   report refusal reasons without logging private facts or tokens.
 - Checks the facts behind each Recall result, including links saved before a correction.

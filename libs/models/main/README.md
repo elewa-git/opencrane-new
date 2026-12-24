@@ -28,7 +28,8 @@ PostgreSQL holds read tables that workers can rebuild. [People](../../people/REA
 checks membership and access to shared side chats.
 [Secrets](../../secrets/README.md) keeps provider keys out of the event history.
 [Memory](../../memory/main/README.md) checks whether facts already supplied
-to the assistant can still be used for this call.
+to the assistant can still be used for this call. It also checks the signed
+request when Server receives a Memory tool call. Models checks current access.
 
 ```mermaid
 flowchart LR
@@ -39,7 +40,7 @@ flowchart LR
   models -.-> isolation["libs/isolation<br/>network checks and HTTPS requests"]
   models -.-> access["libs/auth, libs/authz, libs/people and libs/secrets<br/>identity, permissions and credentials"]
   models -.-> records["libs/event-store and libs/projections<br/>events and read tables"]
-  models -.-> memory["libs/memory/main<br/>saved facts and revisions"]
+  models -.-> memory["libs/memory/main<br/>turn identity and saved revisions"]
 ```
 
 ## What it is responsible for

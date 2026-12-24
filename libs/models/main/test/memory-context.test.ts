@@ -1,7 +1,7 @@
 import { beforeAll, expect, it, vi } from 'vitest';
 import { exportJWK, generateKeyPair, SignJWT, type JWTPayload } from 'jose';
 import { parseMemoryRequest } from '../src/mcp.ts';
-import { MemoryToolRefused, verifyMemoryContext } from '../src/memory-context.ts';
+import { MemoryToolRefused, verifyMemoryContext } from '@opencrane/memory/tool-context';
 
 const scopeId = 'a'.repeat(64);
 const metadata = { threadId: 'thread', callId: 'call',
