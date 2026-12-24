@@ -4,10 +4,12 @@ import { computed, signal } from '@angular/core';
 import { createPendingMessage } from '../conversations-data';
 import { DraftPayment, PlanProgress, type PaymentChoice, type PlanTurn } from './session-drafts.types';
 
+const emptyDraft = '';
+
 /** Keep a pending send separate from edits made while waiting for a reply. */
 export class SessionDraftsStore
 {
-  private readonly textValue = signal('');
+  private readonly textValue = signal(emptyDraft);
   /** Show the current editable draft without exposing a writable signal. */
   readonly text = this.textValue.asReadonly();
   private readonly submittedValue = signal('');
@@ -41,7 +43,7 @@ export class SessionDraftsStore
       this.saved.set(previous, { text, choice });
     }
     const draft = this.saved.get(next);
-    this.textValue.set(draft?.text ?? '');
+    this.textValue.set(draft?.text ?? emptyDraft);
     this.choice.set(draft?.choice ?? { payment: DraftPayment.Organisation });
     this.saved.delete(next);
     this.planTurnValue.set(undefined);
@@ -121,14 +123,14 @@ export class SessionDraftsStore
     }
     // Keep edits typed while the original request or a retry was in flight.
     if (this.text() === this.submitted())
-      this.textValue.set('');
+      this.textValue.set(emptyDraft);
     this.submittedValue.set('');
   }
 
   /** Forget saved drafts and submission references when the workspace loses its private state. */
   clear(): void
   {
-    this.textValue.set('');
+    this.textValue.set(emptyDraft);
     this.planTurnValue.set(undefined);
     this.choosePayment({ payment: DraftPayment.Organisation });
     this.saved.clear();

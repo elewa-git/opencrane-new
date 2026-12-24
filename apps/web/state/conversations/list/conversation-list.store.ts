@@ -11,6 +11,7 @@ import {
 const welcomeEntry = 'welcome';
 const firstPageNotice = 'Loading conversations…';
 const morePagesNotice = 'Loading more conversations…';
+const unreadableResponse = 'Unreadable response';
 const searchLimit = 100;
 const listPageSize = 20;
 const lookupPageSize = 50;
@@ -35,7 +36,7 @@ async function confirmsListChange(response: Response): Promise<boolean>
     const result = chatListChangedSchema.safeParse(await response.json());
     return result.success;
   } catch (error) {
-    const cause = error instanceof Error ? error.name : 'Unreadable response';
+    const cause = error instanceof Error ? error.name : unreadableResponse;
     console.warn('Could not read the conversation list status', { cause });
     return false;
   }
