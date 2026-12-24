@@ -16,6 +16,8 @@ import { history, field, lifecycleHandlers, suspendComputer, watchComputers } fr
 import { chatCommand, chatHistory } from '@opencrane/conversations/commands';
 import { watchBridges } from '../../apps/server/src/chat/bridge.ts';
 import { catalogueDigest } from '@opencrane/events/mcp-catalogue';
+import { computerTemplate, fixtureImage, podImage } from '../../tests/fixtures/computer/pod-template.ts';
+import { instrumentWake } from './wake-bridge.ts';
 import { approvalJourneyTool } from './journey-tool-policy.ts';
 import { modelStubHelperFiles } from './model-stub-files.ts';
 
@@ -92,25 +94,25 @@ try {
   console.log(`Namespace ${namespace}; source ${(await run('git', ['rev-parse', 'HEAD'])).stdout.trim()}`);
   await k('create', 'namespace', namespace);
   created = true;
-  const template = JSON.parse(await readFile('apps/computer/sandbox-template.json', 'utf8')) as { spec: { podTemplate: { spec: { containers: Array<{ image: string }> } } } };
-  const base = template.spec.podTemplate.spec.containers[0]!.image;
-  const image = `127.0.0.1:5001/opencrane/wake-latency:${namespace}`;
-  // Add timestamp-only markers to the real bridge, without changing its decisions.
-  let bridge = await readFile('apps/computer/src/bridge.ts', 'utf8');
-  const marker = (stage: string) => `process.stdout.write(JSON.stringify({ latency: '${stage}', at: Date.now() }) + '\\n');`;
-  bridge = bridge.replace('initialised = true;', `initialised = true; ${marker('codex_ready')}`)
-    .replace("}).listen(8081, '0.0.0.0');", `}).listen(8081, '0.0.0.0', () => { ${marker('process_ready')} });`)
-    .replace('reported = true;', `reported = true; ${marker('health_ready')}`)
-    .replace('const id = `bridge-${++nextRpc}`;', `if (method === 'turn/start') { ${marker('turn_start')} }\n      const id = \`bridge-\${++nextRpc}\`;`)
-    .replace('channel.notification(message);', `if (message['method'] === 'item/agentMessage/delta') { ${marker('first_token')} }\n    channel.notification(message);`);
-  let channel = await readFile('apps/computer/src/bridge/channel.ts', 'utf8');
-  channel = channel.replace("wss.on('connection', next => {", `wss.on('connection', next => { ${marker('bridge_connected')}`);
-  await writeFile(`${directory}/bridge.ts`, bridge); await writeFile(`${directory}/channel.ts`, channel);
-  await writeFile(`${directory}/Dockerfile`, `FROM ${base.replace('k3d-ocn-registry:5000', '127.0.0.1:5001')}\nCOPY bridge.ts channel.ts /app/src/\nRUN chmod 0444 /app/src/*.ts\n`);
+  const { template, computer, hostImage } = await computerTemplate();
+  const base = computer.image;
+  const image = fixtureImage('wake-latency', namespace);
+  const bridge = await readFile('apps/computer/src/bridge.ts', 'utf8');
+  const connection = await readFile('apps/computer/src/codex/codex-connection.ts', 'utf8');
+  const socket = await readFile('apps/computer/src/bridge/bridge-socket.ts', 'utf8');
+  const marked = instrumentWake(bridge, connection, socket);
+  await writeFile(`${directory}/bridge.ts`, marked.bridge);
+  await writeFile(`${directory}/codex-connection.ts`, marked.connection);
+  await writeFile(`${directory}/bridge-socket.ts`, marked.socket);
+  await writeFile(`${directory}/Dockerfile`, `FROM ${hostImage}
+COPY --chmod=0444 bridge.ts /app/src/bridge.ts
+COPY --chmod=0444 codex-connection.ts /app/src/codex/codex-connection.ts
+COPY --chmod=0444 bridge-socket.ts /app/src/bridge/bridge-socket.ts
+`);
   await run('docker', ['build', '-t', image, directory], { timeout: 120_000 });
   await run('docker', ['push', image], { timeout: 120_000 });
   const digest = (await run('docker', ['inspect', '--format={{index .RepoDigests 0}}', image])).stdout.trim();
-  template.spec.podTemplate.spec.containers[0]!.image = digest.replace('127.0.0.1:5001', 'k3d-ocn-registry:5000');
+  computer.image = podImage(digest);
   await writeFile(`${output}/image.json`, JSON.stringify({ base, digest, namespace, label }));
   // A separate labelled Pod is the entire model boundary; it has no provider keys or forwarding code.
   const stub = (await readFile('infra/dev-stack/model-stub.ts', 'utf8')).replace("Number(process.env['MODEL_STUB_PORT'] ?? process.env['STUB_PORT'] ?? 43003), '127.0.0.1'", "3000, '0.0.0.0'");

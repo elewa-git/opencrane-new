@@ -140,6 +140,14 @@ stack when finished, including after a failure.
 restart behaviour and focused tests. Type checks run with
 `nice -n 10 npm run typecheck:dev-stack`.
 
+[Wake timing](wake-latency.ts) adds [timestamps](wake-bridge.ts) to copies of the
+Computer bridge, Codex connection and socket for a disposable test image.
+Check that every timestamp still matches one action without starting a cluster.
+
+```sh
+nice -n 10 node --experimental-strip-types --test infra/dev-stack/wake-bridge.test.ts
+```
+
 ## Where to read more
 
 - [Schedules](systemd/README.md), [journey helpers](test/README.md) and [sample files](fixtures/README.md).
