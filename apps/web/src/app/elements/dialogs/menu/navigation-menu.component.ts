@@ -4,16 +4,7 @@ import {
   ChangeDetectionStrategy, Component, ElementRef, inject, input, output,
 } from '@angular/core';
 import { Overlay } from '../overlay/overlay';
-
-/** Match browser key names to the directions offered by this menu. */
-const MenuKey = {
-  Down: 'ArrowDown',
-  Right: 'ArrowRight',
-  Up: 'ArrowUp',
-  Left: 'ArrowLeft',
-  First: 'Home',
-  Last: 'End',
-} as const;
+import { DialogKey } from '../overlay/dialog-key';
 
 /** Show the page links in a modal menu and let the host handle navigation. */
 @Component({
@@ -51,18 +42,18 @@ export class NavigationMenuComponent
     const current = links.indexOf(active);
     let next: number;
     switch (event.key) {
-      case MenuKey.Down:
-      case MenuKey.Right:
+      case DialogKey.Down:
+      case DialogKey.Right:
         next = (current + 1) % links.length;
         break;
-      case MenuKey.Up:
-      case MenuKey.Left:
+      case DialogKey.Up:
+      case DialogKey.Left:
         next = (current - 1 + links.length) % links.length;
         break;
-      case MenuKey.First:
+      case DialogKey.First:
         next = 0;
         break;
-      case MenuKey.Last:
+      case DialogKey.Last:
         next = links.length - 1;
         break;
       default:

@@ -3,6 +3,7 @@
 import {
   Directive, ElementRef, afterRenderEffect, inject, input, output, type OnDestroy,
 } from '@angular/core';
+import { DialogKey } from './dialog-key';
 
 let nextOverlayId = 0;
 const overlays = new WeakMap<HTMLDialogElement, Overlay>();
@@ -158,7 +159,7 @@ export class Overlay implements OnDestroy
   /** Wrap Tab within this dialog while leaving a nested dialog to manage its own focus. */
   protected trapFocus(event: KeyboardEvent): void
   {
-    if (event.key !== 'Tab')
+    if (event.key !== DialogKey.Tab)
       return;
     const dialog = this.element.nativeElement;
     const target = event.target;

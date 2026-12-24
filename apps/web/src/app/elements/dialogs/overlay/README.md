@@ -11,7 +11,8 @@ return focus to the opening control, a parent title or the page heading.
 ## Main files
 
 The [overlay directive](overlay.ts) connects the browser’s dialog events
-to the panel. The [shared styles](overlay.css) size the header, actions
+to the panel. [Keyboard actions](dialog-key.ts) keep dialog and menu
+navigation consistent. The [shared styles](overlay.css) size the header, actions
 and touch targets.
 
 ## How it connects
