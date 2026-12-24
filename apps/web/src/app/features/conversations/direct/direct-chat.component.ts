@@ -24,7 +24,7 @@ import {
   focusParticipantControl, phoneParticipantPicker, trapDirectDialogFocus,
 } from './presentation/direct-chat-display';
 import { ConversationMode } from '../../../../../state/conversations/list/conversation-list.types';
-import { DirectEvent } from '../../../../../state/conversations/conversation-event.types';
+import { ConversationEvent } from '../../../../../state/conversations/conversation-event.types';
 import {
   ChangeState,
 } from '../../../../../state/conversations/direct/requests/chat-api.types';
@@ -76,7 +76,7 @@ export class DirectChatComponent implements OnInit, OnDestroy
   /** Keep the page and its access notice on the same set of states. */
   protected readonly visitState = PageState;
   protected readonly mode = ConversationMode;
-  protected readonly events = DirectEvent;
+  protected readonly events = ConversationEvent;
   protected readonly participantState = ParticipantState;
   protected readonly sendPhase = SendPhase;
   protected readonly sendState = SendState;

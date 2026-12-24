@@ -8,7 +8,7 @@ import {
   type ChatConversation, type ChatRow, type SessionAssistant,
 } from '@opencrane/protocol';
 import { ConversationMode } from '../../list/conversation-list.types';
-import { DirectEvent } from '../../conversation-event.types';
+import { ConversationEvent } from '../../conversation-event.types';
 import { ParticipantEvent } from '../updates/direct-update.types';
 import { directColleagueById } from '../participants/colleague-lookup';
 import type { Colleague } from '../recipients/recipient-picker.types';
@@ -215,7 +215,7 @@ export class ChildReviewStore
   /** Offer review only for the member’s own group message with an assistant available. */
   canOpen(row: ChatRow, conversation: ChatConversation | undefined, memberId: string): boolean
   {
-    if (conversation?.mode !== ConversationMode.Group || row.type !== DirectEvent.Posted)
+    if (conversation?.mode !== ConversationMode.Group || row.type !== ConversationEvent.Posted)
       return false;
     if (row.data['authorId'] !== memberId || this.assistants().length === 0)
       return false;

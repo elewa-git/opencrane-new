@@ -10,7 +10,7 @@ import {
   checkDirectChange, createDirectChat, fetchDirectHistory, sendDirectMessage,
 } from '../requests/chat-api';
 import { ConversationMode } from '../../list/conversation-list.types';
-import { DirectEvent } from '../../conversation-event.types';
+import { ConversationEvent } from '../../conversation-event.types';
 import { ChangeState, DirectResult, type DirectFailure } from '../requests/chat-api.types';
 
 const checkingMessage = 'Checking the original change status…';
@@ -104,7 +104,7 @@ export class DirectChatSendingStore
       this.screen.status.set(unconfirmedMessage);
       return;
     }
-    const expectedType = pending.phase === SendPhase.Creating ? DirectEvent.Created : DirectEvent.Posted;
+    const expectedType = pending.phase === SendPhase.Creating ? ConversationEvent.Created : ConversationEvent.Posted;
     if (result.value.type !== expectedType) {
       this.screen.status.set(unconfirmedMessage);
       return;

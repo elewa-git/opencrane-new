@@ -4,7 +4,7 @@ import type { ElementRef } from '@angular/core';
 import type { ChatConversation, ChatRow } from '@opencrane/protocol';
 import { DialogKey } from '../../../../elements/dialogs/overlay/dialog-key';
 import { ConversationMode } from '../../../../../../state/conversations/list/conversation-list.types';
-import { DirectEvent } from '../../../../../../state/conversations/conversation-event.types';
+import { ConversationEvent } from '../../../../../../state/conversations/conversation-event.types';
 import {
   directColleagueById, otherParticipant,
 } from '../../../../../../state/conversations/direct/participants/colleague-lookup';
@@ -57,7 +57,7 @@ export function directReceivedMessageNotice(
   colleague: Colleague | undefined, colleagues: Colleague[],
 ): string | undefined
 {
-  if (row.type !== DirectEvent.Posted || directIsOwnMessage(row, memberId))
+  if (row.type !== ConversationEvent.Posted || directIsOwnMessage(row, memberId))
     return undefined;
   const authorName = conversation?.mode === ConversationMode.Group
     ? groupAuthorName(row, memberId, colleagues)
@@ -68,7 +68,7 @@ export function directReceivedMessageNotice(
 /** Display text only from saved human messages with readable text. */
 export function directMessageText(row: ChatRow): string
 {
-  if (row.type !== DirectEvent.Posted)
+  if (row.type !== ConversationEvent.Posted)
     return '';
   return typeof row.data['text'] === 'string' ? row.data['text'] : emptyMessage;
 }
@@ -76,7 +76,7 @@ export function directMessageText(row: ChatRow): string
 /** Compare the stored author with the member signed in to this visit. */
 export function directIsOwnMessage(row: ChatRow, memberId: string): boolean
 {
-  return row.type === DirectEvent.Posted && row.data['authorId'] === memberId;
+  return row.type === ConversationEvent.Posted && row.data['authorId'] === memberId;
 }
 
 /** Label the current member separately from their colleague. */
@@ -163,7 +163,7 @@ export function groupAuthorName(
   colleagues: { memberId: string; displayName: string | null }[],
 ): string
 {
-  if (row.type !== DirectEvent.Posted)
+  if (row.type !== ConversationEvent.Posted)
     return '';
   if (row.data['authorId'] === memberId)
     return 'You';

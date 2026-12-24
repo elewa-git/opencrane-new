@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import type { ChatConversation } from '@opencrane/protocol';
 import { changeArchive, checkDirectChange } from '../requests/chat-api';
 import { newDirectCommandId } from '../requests/command-id';
-import { DirectEvent } from '../../conversation-event.types';
+import { ConversationEvent } from '../../conversation-event.types';
 import {
   ChangeState, DirectAction, DirectResult, type ArchiveCommand as ArchiveBody,
 } from '../requests/chat-api.types';
@@ -196,7 +196,7 @@ export class DirectChatArchiveStore
       this.noticeValue.set('The result is still unknown. Check status again.');
       return;
     }
-    if (result.value.type !== DirectEvent.Archived) {
+    if (result.value.type !== ConversationEvent.Archived) {
       pending.state = ChangeState.Unconfirmed;
       this.noticeValue.set('The result is still unknown. Check status again.');
       return;
