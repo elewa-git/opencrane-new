@@ -1,3 +1,7 @@
+/**
+ * @file Serve the admitted tool catalogue to Codex and pass authorised calls through the gateway.
+ */
+
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as pause } from 'node:timers/promises';
 import { approvalHolds } from '../turns/approval-holds.ts';
@@ -59,6 +63,7 @@ const UNCONFIRMED = 'The tool did not confirm a result. It may have received the
   + 'OpenCrane will not send it again.';
 const UNAVAILABLE = 'This tool is not available in this conversation. Nothing was sent.';
 
+/** Own tool discovery, catalogue lifetimes and requests awaiting approval. */
 export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
   approvals: ReturnType<typeof approvalHolds>) {
   const catalogues = new Map<string, Catalogue>();
@@ -68,21 +73,25 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
   let retainedBytes = 0;
   let heldPrivateCalls = 0;
 
+  /** Keep a private response alive until the connection releases it. */
   function trackPrivateResponse(load: Catalogue, response: ServerResponse): void {
     if (!load.restricted) return;
     heldPrivateCalls += 1;
+    /** Release the private response exactly once. */
     function released(): void {
       heldPrivateCalls -= 1;
     }
     response.once('close', released);
   }
 
+  /** Remove a retained request only if its original caller still owns it. */
   function deleteRetained(approvalId: string, owner: RetainedRequest) {
     if (retained.get(approvalId) !== owner) return;
     retained.delete(approvalId);
     retainedBytes -= owner.raw.length;
   }
 
+  /** Describe a held request without exposing the arguments. */
   function retainedCall(approvalId: string): RetainedCallSignal | undefined {
     const request = retained.get(approvalId);
     if (!request || !approvals.isRetained(approvalId, request.thread)) return undefined;
@@ -96,6 +105,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
       toolName: request.toolName, expiresAt };
   }
 
+  /** Register the admitted servers for one bounded tool discovery. */
   function catalogue(input: Record<string, unknown>, restricted = false) {
     const { key, conversation, thread, turnId } = catalogueBinding(input);
     const owner = JSON.stringify([restricted, restricted ? turnId : conversation]);
@@ -121,6 +131,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     if (oldKey) drop({ loadKey: oldKey });
     // Refuse more work rather than keep abandoned lists without a memory limit.
     if (catalogues.size >= MAX_CATALOGUES) throw new Error('Too many tool lists');
+    /** Remove a catalogue that was abandoned during setup. */
     function expired() { drop({ loadKey: key }); }
     // Remove abandoned registrations even if the bridge cannot reach its control socket.
     const expiry = setTimeout(expired, 120_000);
@@ -132,6 +143,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     current.set(owner, key);
   }
 
+  /** Release a catalogue and its expiry timer. */
   function drop(input: Record<string, unknown>) {
     if (typeof input['loadKey'] !== 'string') throw new Error('Missing tool list address');
     const loadKey = input['loadKey'];
@@ -145,10 +157,12 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     if (load && current.get(load.owner) === loadKey) current.delete(load.owner);
   }
 
+  /** Extend expiry for the catalogues still attached to a thread. */
   function extendThread(thread: string, expires: number) {
     for (const [loadKey, load] of catalogues) {
       if (load.thread !== thread) continue;
       clearTimeout(load.expiry);
+      /** Release the extended catalogue when the new deadline passes. */
       function expired() { drop({ loadKey }); }
       const deadline = Math.max(expires, approvals.until(thread));
       load.expiry = setTimeout(expired, Math.max(0, deadline - Date.now()));
@@ -156,6 +170,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     }
   }
 
+  /** Wait for Codex to discover the tools required for this load. */
   async function discovered(input: Record<string, unknown>) {
     const key = input['loadKey'];
     if (typeof key !== 'string') throw new Error('Missing tool list address');
@@ -169,11 +184,13 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     throw new Error('Tools were not discovered');
   }
 
+  /** Close pending approvals for this thread and turn. */
   function endTurnHolds(thread: string, turnId: string) {
     const grant = grants.get(thread);
     if (!grant || grant.turnId === turnId) approvals.endThread(thread);
   }
 
+  /** Remove the thread binding and end its pending calls. */
   function dropThread(thread: string, turnId: string) {
     endTurnHolds(thread, turnId);
     requests.drop(turnId);
@@ -182,6 +199,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     }
   }
 
+  /** Forget tool access for every thread on this turn. */
   function dropTurn(turnId: string) {
     for (const [loadKey, load] of catalogues) {
       if (load.turnId === turnId) drop({ loadKey });
@@ -189,6 +207,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     requests.drop(turnId);
   }
 
+  /** Check the active private thread before continuing its tool request. */
   function checkPrivateThread(thread: string, turnId: string) {
     for (const load of catalogues.values()) {
       if (load.thread === thread && (!load.restricted || load.turnId !== turnId)) {
@@ -197,6 +216,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     }
   }
 
+  /** Answer discovery locally and forward authorised tool calls. */
   async function handle(incoming: IncomingMessage, response: ServerResponse,
     permits: (turnId: string, thread?: string) => boolean = allowTurn) {
     const { call, raw } = await readRequest(incoming);
@@ -237,9 +257,12 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
     const boundGrant = grant;
     const boundLoad = load;
     const boundServer = server;
+    /** Keep the original request available while its user decides. */
     function hold(approvalId: string) {
       let ownedRequest: RetainedRequest | undefined;
+      /** Complete the held response with a tool error. */
       function answer(text: string) { toolError(response, id, text); }
+      /** Submit the held call only while this response still owns it. */
       async function send(expected?: RetainedRequest) {
         const renewed = liveCallGrant(boundLoad, boundServer, metadata, params['name'],
           grants, permits);
@@ -254,6 +277,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
           answer(UNAVAILABLE);
           return;
         }
+        /** Retain the original request when a failed attempt may be retried. */
         function keepFailedAttempt() {
           if (!liveGrant.computerId || !liveGrant.generation ||
               !Number.isSafeInteger(liveGrant.generation)) return false;
@@ -279,6 +303,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
         return forward(incoming, response, gateway, boundServer, liveGrant, String(thread),
           id, body, requests, undefined, approvalId, keepFailedAttempt);
       }
+      /** Retry the approved request using the retained bytes. */
       function retry() {
         // Send only while the original response still owns its retained bytes.
         if (!ownedRequest || retained.get(approvalId) !== ownedRequest ||
@@ -288,6 +313,7 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
         }
         return send(ownedRequest);
       }
+      /** Discard retained input when its original caller disconnects. */
       function disconnected() {
         if (ownedRequest) deleteRetained(approvalId, ownedRequest);
         if (!response.writableEnded) approvals.endThread(String(thread));
@@ -305,13 +331,18 @@ export function mcpProxy(gateway: string, grants: Map<string, ProxyGrant>,
   return { catalogue, drop, dropTurn, dropThread, extendThread, discovered, handle,
     retainedCall,
     checkPrivateThread,
+    /** Report whether private calls still need the proxy. */
     get hasHeldPrivateCall() { return heldPrivateCalls > 0; },
+    /** Count all registered catalogues. */
     get size() { return catalogues.size; },
+    /** Count active catalogue bindings. */
     get currentSize() { return current.size; } };
 }
 
+/** Allow ordinary calls that require no extra private turn check. */
 function allowTurn() { return true; }
 
+/** Read the identity needed to associate a catalogue with its load. */
 function catalogueBinding(input: Record<string, unknown>) {
   const key = input['loadKey'];
   if (typeof key !== 'string' || !/^[a-f0-9]{32}$/u.test(key)) {
@@ -328,6 +359,7 @@ function catalogueBinding(input: Record<string, unknown>) {
   return { key, conversation, thread, turnId };
 }
 
+/** Reject stateful requests on the stateless tool connection. */
 function requireStateless(incoming: IncomingMessage, method: unknown,
   metadata: Record<string, unknown>) {
   if (incoming.method !== 'POST' || incoming.headers['mcp-session-id'] !== undefined
@@ -339,6 +371,7 @@ function requireStateless(incoming: IncomingMessage, method: unknown,
   }
 }
 
+/** Require a live grant for this tool call. */
 function liveCallGrant(load: Catalogue, server: ToolServer, metadata: Record<string, unknown>,
   name: unknown, grants: Map<string, ProxyGrant>,
   permits: (turnId: string, thread?: string) => boolean) {
@@ -353,6 +386,7 @@ function liveCallGrant(load: Catalogue, server: ToolServer, metadata: Record<str
   return grant;
 }
 
+/** Find an admitted definition by the tool name. */
 function toolDefinition(text: string) {
   const parsed: unknown = JSON.parse(text);
   const definition = record(parsed);
@@ -363,6 +397,7 @@ function toolDefinition(text: string) {
   return definition;
 }
 
+/** Check whether the server lists the requested tool. */
 function listsTool(server: ToolServer, name: unknown) {
   for (const text of server.definitions) {
     if (toolDefinition(text)['name'] === name && typeof name === 'string'
@@ -371,6 +406,7 @@ function listsTool(server: ToolServer, name: unknown) {
   return false;
 }
 
+/** Read the bounded request and validate its message shape. */
 async function readRequest(incoming: IncomingMessage) {
   const chunks: Buffer[] = [];
   let length = 0;
@@ -388,12 +424,14 @@ async function readRequest(incoming: IncomingMessage) {
   return { call, raw };
 }
 
+/** Reply to the original tool invocation with an error. */
 function toolError(response: ServerResponse, id: unknown, text: string) {
   if (response.destroyed || response.writableEnded || response.headersSent) return;
   const result = { content: [{ type: 'text', text }], isError: true };
   json(response, { jsonrpc: '2.0', id, result });
 }
 
+/** Choose a safe refusal message for Codex. */
 function refusalText(raw: Buffer) {
   try {
     const parsed: unknown = JSON.parse(raw.toString('utf8'));
@@ -408,22 +446,27 @@ function refusalText(raw: Buffer) {
   return 'OpenCrane refused this tool call. Nothing was sent to the tool.';
 }
 
+/** Forward one tool request using the current turn credentials. */
 function forward(incoming: IncomingMessage, response: ServerResponse, gateway: string,
   server: ToolServer, grant: ProxyGrant, thread: string, id: unknown, raw: Buffer,
   requests: ReturnType<typeof proxyRequests>,
   hold?: (approvalId: string) => void, approvalId?: string,
   keepFailedAttempt?: () => boolean) {
+  /** Open the request to the gateway. */
   function send(resolve: (outcome?: 'retained') => void) {
     let settled = false;
+    /** Close the request on a forwarding failure. */
     function failed() {
       if (settled) return;
       settled = true;
       toolError(response, id, UNCONFIRMED);
       resolve();
     }
+    /** Read the gateway reply and handle any pending approval. */
     function receive(upstream: IncomingMessage) {
       const chunks: Buffer[] = [];
       let length = 0;
+      /** Collect the bounded response bytes. */
       function collect(chunk: Buffer) {
         length += chunk.length;
         if (length > MAX_REQUEST_BYTES) {
@@ -433,6 +476,7 @@ function forward(incoming: IncomingMessage, response: ServerResponse, gateway: s
         }
         chunks.push(chunk);
       }
+      /** Complete the original request or retain it for approval. */
       function end() {
         if (settled) return;
         settled = true;
@@ -470,6 +514,7 @@ function forward(incoming: IncomingMessage, response: ServerResponse, gateway: s
       'x-opencrane-tool-mode': server.modes[String(incoming.headers['mcp-name'])] };
     const path = `/mcp/${server.serverId}/${server.connectionId}`;
     const outgoing = request(`${gateway}${path}`, { method: 'POST', headers }, receive);
+    /** Cancel an overdue gateway call. */
     function timedOut() { outgoing.destroy(); }
     requests.track(grant.turnId, outgoing, response);
     outgoing.setTimeout(120_000, timedOut);
@@ -480,6 +525,7 @@ function forward(incoming: IncomingMessage, response: ServerResponse, gateway: s
   return new Promise<void | 'retained'>(send);
 }
 
+/** Read the approval identity from a request for confirmation. */
 function requestedApproval(status: number | undefined, bytes: Buffer) {
   if (status !== 403) return undefined;
   try {
@@ -494,10 +540,12 @@ function requestedApproval(status: number | undefined, bytes: Buffer) {
   return undefined;
 }
 
+/** Describe the server that supplied a discovered catalogue. */
 function discoveryInfo(server: ToolServer) {
   return server.serverInfo ?? { name: 'OpenCrane reviewed tools', version: '1' };
 }
 
+/** Attach the discovered catalogue to the authorised thread. */
 function bindCatalogue(previous: Catalogue, turnId: string, conversation: string,
   servers: Map<string, ToolServer>, thread: string | undefined, restricted: boolean) {
   if (previous.turnId !== turnId || previous.conversation !== conversation

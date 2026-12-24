@@ -1,3 +1,5 @@
+/** @file Route Codex model and tool calls through the gateway under a live turn grant. */
+
 import { webAccess } from '../web/web-access.ts';
 // Give Codex one credential for this computer and a separate grant for each thread.
 import { createServer, request } from 'node:http';
@@ -23,15 +25,19 @@ interface ProxyOptions {
 const DEFAULT_PROXY_OPTIONS: ProxyOptions = {
   callerPath: '/home/codex/caller', controlSocket: '/run/codex/control.sock', port: 8080,
 };
+/** Report that approvals cannot wait without a notification handler. */
 function unavailableWaiting() { return false; }
+/** Refuse to renew access without a renewal service. */
 function unavailableRenewal() { return Promise.reject(new Error('Approval unavailable')); }
 const UNAVAILABLE_APPROVALS = { waiting: unavailableWaiting, renew: unavailableRenewal };
 
+/** Connect the Web request exchange to the current turn grants. */
 function startWebAccess(directory: string | undefined, gateway: string,
   turns: Map<string, ProxyGrant>, callers: ReturnType<typeof privateCallers>) {
   if (!directory) {
     return undefined;
   }
+  /** Decide whether the given turn may use Web access. */
   function permitsWeb(turnId: string) {
     // Keep private grants out of the shell web exchange, including renewed grants.
     return callers.permits(undefined, turnId);
@@ -49,6 +55,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   const requests = proxyRequests();
   const approvals = approvalHolds(approvalDriver);
   const mcp = mcpProxy(gateway, turns, approvals);
+  /** Drop pending requests and permissions when a turn ends. */
   function dropTurnAccess(turnId: string, thread?: string) {
     cancelledTurns.add(turnId);
     if (thread && turns.get(thread)?.turnId === turnId) turns.delete(thread);
@@ -58,6 +65,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   }
   const privateAuthority = privateCallers(dropTurnAccess);
   const web = startWebAccess(options.webDirectory, gateway, turns, privateAuthority);
+  /** Check whether the caller belongs to a private session. */
   function privateCaller(binding: Parameters<typeof privateAuthority.register>[0]) {
     if (cancelledTurns.has(binding.turnId)) throw new Error('Turn ended');
     for (const grant of turns.values()) {
@@ -65,6 +73,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
     }
     const registration = privateAuthority.register(binding);
     const turnId = binding.turnId;
+    /** Bind the proxy to the current private caller. */
     function bind(thread: string) {
       // Refuse existing ordinary work before recording ownership of this thread.
       const grant = turns.get(thread);
@@ -133,6 +142,7 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
         json(res, { error: 'caller' }, 401); return;
       }
       if (req.url?.startsWith('/mcp/')) {
+        /** Check that the caller may act on the selected turn. */
         function permits(turnId: string, thread?: string) {
           return privateAuthority.permits(privateTurn, turnId, thread);
         }
@@ -175,15 +185,23 @@ export async function proxy(gateway: string, options = DEFAULT_PROXY_OPTIONS,
   if (!address || typeof address === 'string') throw new Error('Proxy listen failed');
   return { caller, approvals, modelRefusal: requests.modelRefusal,
     retainedCall: mcp.retainedCall, privateCaller, privateAuthority,
+    /** Report whether a private call still needs the proxy. */
     hasHeldPrivateCall: () => mcp.hasHeldPrivateCall,
-    url: `http://127.0.0.1:${address.port}`, close: async () => {
-    web?.close();
-    privateAuthority.close();
-    server.closeAllConnections(); control.closeAllConnections();
-    await Promise.all([server, control].map(listener => new Promise<void>((resolve, reject) => listener.close(error => error ? reject(error) : resolve()))));
-  } };
+    url: `http://127.0.0.1:${address.port}`,
+    /** Close the proxy and release its connections. */
+    close: async () =>
+    {
+      web?.close();
+      privateAuthority.close();
+      server.closeAllConnections();
+      control.closeAllConnections();
+      await Promise.all([server, control].map(listener => new Promise<void>((resolve, reject) =>
+        listener.close(error => error ? reject(error) : resolve()))));
+    }
+  };
 }
 
+/** Read the grant fields needed to route an authorised request. */
 function readGrant(input: Record<string, unknown>, turnId: string): ProxyGrant {
   if (typeof input['computer'] !== 'string' || typeof input['token'] !== 'string'
     || typeof input['expires'] !== 'number' || !Number.isSafeInteger(input['expires'])
@@ -199,6 +217,7 @@ function readGrant(input: Record<string, unknown>, turnId: string): ProxyGrant {
   return grant;
 }
 
+/** Check the ordinary caller credential and its deadline. */
 function ordinaryCaller(authorization: string | undefined, caller: string, deadline: number) {
   const supplied = Buffer.from(authorization ?? '');
   const expected = Buffer.from(`Bearer ${caller}`);

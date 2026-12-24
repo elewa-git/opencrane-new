@@ -1,3 +1,5 @@
+/** @file Collect complete Web requests and send one response for each accepted file. */
+
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
@@ -15,6 +17,7 @@ interface FailureDetails {
   cause?: FailureDetails;
 }
 
+/** Read safe failure details without exposing private error text. */
 function failureDetails(error: unknown, depth = 0): FailureDetails {
   if (!(error instanceof Error)) {
     return { name: 'UnknownError' };
@@ -30,6 +33,7 @@ function failureDetails(error: unknown, depth = 0): FailureDetails {
   return details;
 }
 
+/** Report the failed operation to the structured log. */
 function logFailure(error: unknown, operation: string) {
   const entry = { level: 'warn', operation, err: failureDetails(error) };
   process.stderr.write(`${JSON.stringify(entry)}\n`);
@@ -40,6 +44,7 @@ export type WebRequest = z.infer<typeof inputSchema>;
 export type WebRequestHandler = (input: WebRequest) => Promise<WebFetchResult>;
 export type { WebRefusalReason } from './web-responses.ts';
 
+/** Read and validate the file before processing a request. */
 async function readRequest(path: string) {
   let handle;
   try {
@@ -71,6 +76,7 @@ async function readRequest(path: string) {
   }
 }
 
+/** Produce the page reply or a safe failure for the caller. */
 async function requestReply(path: string, handleRequest: WebRequestHandler)
   : Promise<WebReply | undefined> {
   let input: WebRequest | undefined;
@@ -92,13 +98,16 @@ async function requestReply(path: string, handleRequest: WebRequestHandler)
   }
 }
 
+/** Watch the exchange directory and limit concurrent work. */
 export function webRequests(directory: string, handleRequest: WebRequestHandler) {
   const pending = new Set<string>();
   let closed = false;
+  /** Record a failure while processing the exchange. */
   function failed(error: unknown) {
     logFailure(error, 'computer.web.files');
   }
   const responses = webResponses(`${directory}/responses`, failed);
+  /** Process a pending request file and publish its reply. */
   async function serve(name: string) {
     const requestPath = `${directory}/requests/${name}`;
     const reply = await requestReply(requestPath, handleRequest);
@@ -112,6 +121,7 @@ export function webRequests(directory: string, handleRequest: WebRequestHandler)
       await unlink(requestPath);
     }
   }
+  /** Find waiting requests when a slot becomes free. */
   async function pickUpWaiting() {
     if (closed) {
       return;
@@ -122,8 +132,10 @@ export function webRequests(directory: string, handleRequest: WebRequestHandler)
       changed('rename', name);
     }
   }
+  /** Reserve a slot for the next accepted request. */
   function start(name: string) {
     pending.add(name);
+    /** Release the slot and check for queued work after completion. */
     async function work() {
       try {
         await serve(name);
@@ -137,6 +149,7 @@ export function webRequests(directory: string, handleRequest: WebRequestHandler)
     const active = work();
     void active.catch(failed);
   }
+  /** Check the directory when a request file changes. */
   function changed(_event: string, filename: string | null) {
     if (closed || !filename || !requestName.test(filename) || pending.has(filename)
       || pending.size >= 4) {
@@ -146,6 +159,7 @@ export function webRequests(directory: string, handleRequest: WebRequestHandler)
   }
   const listener = watch(`${directory}/requests`, changed);
   listener.on('error', failed);
+  /** Stop accepting work and release the directory watcher. */
   function close() {
     closed = true;
     listener.close();

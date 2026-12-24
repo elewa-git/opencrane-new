@@ -1,3 +1,5 @@
+/** @file Publish Web replies without exceeding the shared exchange volume. */
+
 import { statSync } from 'node:fs';
 import { open, readdir, rename, rm } from 'node:fs/promises';
 import type { WebFetchResult } from './web-fetch.ts';
@@ -22,6 +24,7 @@ interface StoredResponse {
   size: number;
   modified: number;
 }
+/** List complete responses already stored in the exchange. */
 async function storedResponses(directory: string) {
   const names = await readdir(directory);
   const responses: StoredResponse[] = [];
@@ -38,13 +41,16 @@ async function storedResponses(directory: string) {
   }
   return responses;
 }
+/** Order existing files for removal by age. */
 function oldestFirst(left: StoredResponse, right: StoredResponse) {
   return left.modified - right.modified;
 }
+/** Measure space used by a response on disk. */
 function allocatedBytes(text: string) {
   const bytes = Buffer.byteLength(text);
   return Math.ceil(bytes / 4096) * 4096;
 }
+/** Fit the reply within the available storage budget. */
 async function boundedReply(directory: string, reply: WebReply) {
   const responses = await storedResponses(directory);
   let total = 0;
@@ -70,6 +76,7 @@ async function boundedReply(directory: string, reply: WebReply) {
   }
   return text;
 }
+/** Publish the completed reply with a single rename. */
 async function writeResponse(path: string, text: string) {
   const temporaryPath = `${path}.tmp`;
   try {
@@ -86,10 +93,12 @@ async function writeResponse(path: string, text: string) {
     await rm(temporaryPath, { force: true });
   }
 }
+/** Coordinate writes so concurrent replies share the same storage limit. */
 export function webResponses(directory: string, failed: (error: unknown) => void) {
   const removals = new Set<NodeJS.Timeout>();
   let previous = Promise.resolve();
   let closed = false;
+  /** Allow room for a reply before saving it. */
   async function save(name: string, reply: WebReply) {
     if (closed) {
       return;
@@ -108,6 +117,7 @@ export function webResponses(directory: string, failed: (error: unknown) => void
     if (closed) {
       return;
     }
+    /** Discard a reply after its collection period expires. */
     function removeResponse() {
       removals.delete(timer);
       const removal = rm(path, { force: true });
@@ -116,7 +126,9 @@ export function webResponses(directory: string, failed: (error: unknown) => void
     const timer = setTimeout(removeResponse, 60_000);
     removals.add(timer);
   }
+  /** Queue one reply for the next available write. */
   function write(name: string, reply: WebReply) {
+    /** Save the next queued reply without losing later writes. */
     async function saveNext() {
       await save(name, reply);
     }
@@ -125,6 +137,7 @@ export function webResponses(directory: string, failed: (error: unknown) => void
     previous = work.catch(failed);
     return work;
   }
+  /** Prevent further writes and cancel outstanding removal timers. */
   function close() {
     closed = true;
     for (const timer of removals) {

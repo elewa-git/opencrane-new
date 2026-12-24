@@ -1,3 +1,5 @@
+/** @file Fetch an approved page through the organisation's gateway. */
+
 import { Socket } from 'node:net';
 import { once } from 'node:events';
 import { request as tunnelRequest, IncomingMessage } from 'node:http';

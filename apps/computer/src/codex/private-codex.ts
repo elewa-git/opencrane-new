@@ -1,3 +1,6 @@
+/** @file Describe how to launch a Codex child in a private session. */
+
+/** Prepare the command, pipes and restricted environment for a supplied private home and caller. */
 export function privateCodexLaunch(home: string, caller: string) {
   // Run the JavaScript wrapper with Node; the vendor executable is a native binary.
   const wrapper = '/usr/local/bin/codex';

@@ -1,3 +1,5 @@
+/** @file Connect a private Codex child to one authorised thread and its Memory requests. */
+
 import { connect } from 'node:net';
 import { once } from 'node:events';
 import { privateLaunchContext } from './private-launch-context.ts';
@@ -16,6 +18,7 @@ type SessionOptions = {
   notification(this: void, message: Record<string, unknown>): void;
 };
 
+/** Match a private message to the owning thread. */
 function matchesPrivateThread(method: string, params: Record<string, unknown>, thread?: string) {
   if (!thread) return true;
   if (method === 'thread/start') return false;
@@ -26,6 +29,7 @@ function matchesPrivateThread(method: string, params: Record<string, unknown>, t
   return params['threadId'] === thread;
 }
 
+/** Open the local channel for private requests and watch the supervisor. */
 function privateSocket(signal: AbortSignal, expires: number, revoke: () => void) {
   const socket = connect({ path: '/run/executor/private.sock', allowHalfOpen: true });
   const connecting = new AbortController();
@@ -33,6 +37,7 @@ function privateSocket(signal: AbortSignal, expires: number, revoke: () => void)
   // Only the supervisor ends its writing side after the child exits and its home is removed.
   const exited = Promise.withResolvers<void>();
   const expiry = setTimeout(close, expires - Date.now());
+  /** Close the connection and release the session resources. */
   function close() {
     if (ended) return;
     ended = true;
@@ -43,6 +48,7 @@ function privateSocket(signal: AbortSignal, expires: number, revoke: () => void)
     connecting.abort();
     socket.end();
   }
+  /** End the session if the supervisor exits. */
   function supervisorExited() {
     exited.resolve();
     close();
@@ -50,6 +56,7 @@ function privateSocket(signal: AbortSignal, expires: number, revoke: () => void)
   signal.addEventListener('abort', close, { once: true });
   socket.once('end', supervisorExited);
   socket.once('close', close);
+  /** Let callers await the end of the private session. */
   function closedPromise(resolve: () => void) { socket.once('close', resolve); }
   const closed = new Promise<void>(closedPromise);
   const connectOptions = { signal: connecting.signal };
@@ -58,6 +65,7 @@ function privateSocket(signal: AbortSignal, expires: number, revoke: () => void)
   return { socket, close, closed, exited: exited.promise, connected };
 }
 
+/** Open a dedicated connection and restrict native requests to this session. */
 export async function openPrivateSession(options: SessionOptions) {
   const { runtimeProxy, generation, launchKey, initialiseParams, notification } = options;
   const pendingLaunch = privateLaunchContext.getStore();
@@ -71,9 +79,11 @@ export async function openPrivateSession(options: SessionOptions) {
   let threadId: string | undefined;
   let nativeTurnId: string | undefined;
   let memoryServerKey: string | undefined;
+  /** Record the Memory consent that may be used for this operation. */
   function allowMemoryConsent(serverKey: string) {
     memoryServerKey = serverKey;
   }
+  /** Match an incoming consent request to the saved permission. */
   function permitPrivateConsent(message: Record<string, unknown>) {
     const params = record(message['params']);
     const metadata = record(params['_meta']);
@@ -82,6 +92,7 @@ export async function openPrivateSession(options: SessionOptions) {
       && params['serverName'] === memoryServerKey && params['mode'] === 'form'
       && metadata['codex_approval_kind'] === 'mcp_tool_call');
   }
+  /** Route a private message only to the handler that owns it. */
   function dispatchPrivateMessage(message: Record<string, unknown>) {
     if (answerPrivateRequest(message)) return;
     const params = message['params'];
@@ -95,12 +106,14 @@ export async function openPrivateSession(options: SessionOptions) {
     if (message['method'] === 'turn/completed') nativeTurnId = undefined;
     notification(message);
   }
+  /** Read and dispatch a message from the private connection. */
   function privateMessage(message: Record<string, unknown>) {
     try { dispatchPrivateMessage(message); }
     catch { close(); }
   }
   let connection: ReturnType<typeof codexConnection>;
   let answerPrivateRequest: ReturnType<typeof nativeRequests>;
+  /** Record a refused private request without exposing its contents. */
   function reportPrivateRequest(message: Record<string, unknown>) {
     if (message['method'] === 'mcpServer/elicitation/request' &&
         record(message['params'])['threadId'] === threadId) notification(message);
@@ -120,6 +133,7 @@ export async function openPrivateSession(options: SessionOptions) {
     close();
     throw new Error('Private Codex unavailable');
   }
+  /** Send a private call through the live session. */
   async function rpc(method: string, params: Record<string, unknown>) {
     try {
       if (socket.destroyed || !matchesPrivateThread(method, params, threadId)) {

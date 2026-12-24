@@ -1,3 +1,5 @@
+/** @file Prepare a private Recall session for the admitted assistant and its current generation. */
+
 import { computerSessionConfiguration } from '../codex/codex-config.ts';
 import { randomUUID } from 'node:crypto';
 import type { GateIdentity } from '../bridge/bridge-gate-authority.ts';
@@ -8,6 +10,7 @@ import type { PrivateThreadBinding, threadLoads } from '../turns/threads/thread-
 /** Identify the owner of the private thread before attaching a session. */
 export type RecallOwner = Omit<PrivateThreadBinding, 'session' | 'tools' | 'grant' | 'checkTools'>;
 
+/** Select the admitted Memory tools and reject an incompatible session. */
 function recallTools(input: Turn) {
   const tools = parseTools(input.tools);
   const server = tools[0];
@@ -22,6 +25,7 @@ function recallTools(input: Turn) {
   return { tools, serverKey: server.key, modes: server.modes };
 }
 
+/** Require only the permitted definitions in the expected order. */
 function requireRecallDefinitions(server: ReturnType<typeof parseTools>[number]) {
   if (server.definitions.length < 1 || server.definitions.length > 4
     || Object.keys(server.modes).length !== server.definitions.length) {
@@ -43,6 +47,7 @@ function requireRecallDefinitions(server: ReturnType<typeof parseTools>[number])
   }
 }
 
+/** Bind the private Recall thread to the checked session and assistant. */
 export function privateRecall(input: Turn, owner: RecallOwner,
   session: PrivateThreadBinding['session'], identity: GateIdentity,
   loads: ReturnType<typeof threadLoads>) {
@@ -55,6 +60,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
   let receipt: Record<string, unknown> | undefined;
   let used = false;
   let ready = false;
+  /** Start work only for the authorised Recall request. */
   async function start() {
     const response = await loads.startPrivate(input, local);
     const thread = record(response['thread'])['id'];
@@ -65,6 +71,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
       expiresAt: input.expiresAt };
     return { response, receipt };
   }
+  /** Load the private thread with the checked tool settings. */
   async function load(value: Record<string, unknown>) {
     try {
       if (!receipt || used || value['type'] !== 'recall_load'
@@ -85,6 +92,7 @@ export function privateRecall(input: Turn, owner: RecallOwner,
         thread: String(receipt['threadId']), generation: owner.generation,
         inputGeneration: owner.inputGeneration, expires: input.expiresAt };
       // Check the local caller again after every loader wait. No registry crosses the wire.
+      /** Verify that the loaded tools still match the authorised set. */
       function checkTools(candidate: object, binding: { caller: string; grant: typeof grant }) {
         return candidate === approved && JSON.stringify(candidate) === encoded
           && binding.caller === owner.caller && binding.grant === grant
@@ -101,10 +109,15 @@ export function privateRecall(input: Turn, owner: RecallOwner,
       throw new Error('Private recall refused');
     }
   }
+  /** Check whether an item belongs to the permitted Recall operation. */
   function permitsItem(item: Record<string, unknown>) {
     const name = item['tool'];
     return ready && typeof name === 'string' && modes[name] === 'allow' && item['type'] === 'mcpToolCall'
       && item['server'] === serverKey;
   }
-  return { start, load, permitsItem, get ready() { return ready; } };
+  return {
+    start, load, permitsItem,
+    /** Confirm that the session can accept its first request. */
+    get ready() { return ready; }
+  };
 }
