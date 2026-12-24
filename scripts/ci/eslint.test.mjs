@@ -7,7 +7,7 @@ import { ESLint } from 'eslint';
 const eslint = new ESLint();
 const errorSeverity = 2;
 const eventSources = [
-  'libs/events/main/src/ids.ts',
+  'libs/events/fields/src/ids.ts',
   'libs/events/fields/src/fields.ts',
   'libs/events/tools/catalogue/src/discovery.ts',
 ];

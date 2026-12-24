@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';

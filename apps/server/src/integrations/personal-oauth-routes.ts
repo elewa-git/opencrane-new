@@ -1,6 +1,6 @@
 import { personalOAuthConsentCommandSchema as startSchema } from '@opencrane/protocol';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readConnectionSelection, requirePersonalConnectionAccess }
   from '@opencrane/models';
 import { MemberAccessRefused, readActiveMember } from '@opencrane/people';

@@ -29,7 +29,7 @@ row describes membership only and cannot authorise a private read.
 The trimmed name must contain 1 to 200 characters and no NUL character.
 `addMemberCommandSchema` and `removeMemberCommandSchema` accept only
 `commandId`, `memberId` and the matching `add` or `remove` action.
-Identifiers use the [record check](../../../events/main/src/ids.ts) from Events.
+Identifiers use the [record check](../../../events/fields/src/ids.ts) from Events.
 
 `groupRequestSchema(groupId)` checks the path and returns a validator for the raw body.
 For creation, the path identifier

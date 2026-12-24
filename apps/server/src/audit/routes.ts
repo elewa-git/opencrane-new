@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';

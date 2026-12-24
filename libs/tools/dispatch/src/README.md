@@ -16,7 +16,7 @@ decision to send to the [dispatcher](../../../models/main/src/mcp-dispatch.ts).
 ## How it connects
 
 [Memory settings](../../../../apps/server/src/models-memory.ts) use the same
-[identifiers](../../../events/main/src/ids.ts) as saved tool records.
+[identifiers](../../../events/fields/src/ids.ts) as saved tool records.
 
 ## How to run or test it
 

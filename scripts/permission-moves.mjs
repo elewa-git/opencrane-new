@@ -13,7 +13,7 @@ const publishErrors = "export { ChangeUnknown, TargetConflict } from './admissio
 const errorNames = new Set(['ChangeUnknown', 'TargetReason', 'TargetConflict']);
 const importErrors = "import { ChangeUnknown, TargetConflict } from '@opencrane/models';";
 const modelImports = `import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';

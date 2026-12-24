@@ -31,7 +31,11 @@ command previews, approval reviews and routine instructions.
 
 `centsSchema` accepts safe, non-negative integers. It neither rounds values
 nor converts euros. `id` accepts a non-empty string. For a record identifier
-with a restricted alphabet use the [record ID schema](../main/src/ids.ts).
+with a restricted alphabet import the [record ID checks](src/ids.ts) from
+`@opencrane/events-fields/ids`. The Computer uses `recordIdPattern` to check
+upload references. `recordIdSchema` checks a string against the same pattern
+when the API accepts a request. Both allow 1 to 200 ASCII letters, digits,
+underscores or hyphens. Model IDs and chat route IDs have their own rules.
 
 ## Restricted text
 

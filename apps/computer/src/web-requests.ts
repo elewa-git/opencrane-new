@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { constants, watch } from 'node:fs';
 import { open, readdir, unlink } from 'node:fs/promises';
 import { z } from 'zod';

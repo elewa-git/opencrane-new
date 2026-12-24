@@ -317,12 +317,12 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';`;
-const optInId = "import { recordIdSchema as id } from '@opencrane/events/ids';";
+const optInId = "import { recordIdSchema as id } from '@opencrane/events-fields/ids';";
 const optInLink = "import { type Choice, subjectFor, validIdentity } from '@opencrane/models/company-opt-in';";
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
@@ -412,7 +412,7 @@ import { modelAccessCandidatesQuerySchema, modelAccessCandidatesResponseSchema }
 import type { GroupOptions } from '@opencrane/people';`,
   link: `import { parameters, registered, progress, loadToolAccess }
   from '@opencrane/tools-catalogue/access-reads';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { grantStream, memberAuthorisation } from '@opencrane/authz';
 import { grantGivenDataSchema, grantRevokedDataSchema } from '@opencrane/events-grants';
@@ -436,7 +436,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';`,
   link: "import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';",
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';

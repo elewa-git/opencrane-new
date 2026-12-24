@@ -7,7 +7,7 @@ import {
   toolModeSchema,
 } from '@opencrane/events-tools-catalogue/modes';
 
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 type AccessMode = z.infer<typeof toolModeSchema>;
 const integer = z.int();

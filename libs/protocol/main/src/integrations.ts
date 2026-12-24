@@ -1,5 +1,5 @@
 /** @file Check integration settings and saved tool policies before the browser displays them. */
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { grantStateSchema } from '@opencrane/events-grants/changes';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { hostedImageCheckedSchema, mcpConfigurationObservationSchema } from '@opencrane/events';

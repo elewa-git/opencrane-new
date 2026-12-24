@@ -5,7 +5,7 @@ import type { tokenIssuer } from '@opencrane/auth';
 import type { EventStore } from '@opencrane/event-store';
 import { messagePostedDataSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolPolicy } from '@opencrane/models';
 import { envelope } from '@opencrane/event-store';
 import { history } from '@opencrane/event-store';

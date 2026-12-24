@@ -31,7 +31,7 @@ producers and readers.
 
 - [`envelope.ts`](envelope.ts) checks the shared fields wrapped around each change.
   Its `readEventFields` helper checks the fields a reader asks for.
-- [`ids.ts`](ids.ts) checks record identifiers for the Computer, Server and shared contracts.
+- [Common event fields](../../fields/src/ids.ts) check record identifiers for the Computer, Server and shared contracts.
 - [`legacy-identifier.ts`](legacy-identifier.ts) preserves old grant and team reference lookups.
 - [`recorded-context.ts`](recorded-context.ts) checks the saved facts a turn received.
 - [`registry.ts`](registry.ts) associates each event type with its definition.

@@ -925,14 +925,14 @@ const optInManifest = 'libs/models/main/package.json';
 const optInCommand = 'libs/tools/accounts/src/company/company-opt-in.ts';
 /** Keep each import path, alias and type binding explicit in the account split. */
 const optInFoldImports = `import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
 import type { EventEnvelope } from '@opencrane/events/envelope';`;
 const optInCommandImports = `import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema as id } from '@opencrane/events/ids';
+import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';
@@ -1020,7 +1020,7 @@ const optInErrors = [
   ['entry point', { target: './src/index.ts' }],
   ['original alias', { previous: previousImports.replace('as digest', 'as other') }],
   ['record identifier source', {
-    command: nextCommand.replace('@opencrane/events/ids', '@opencrane/events'),
+    command: nextCommand.replace('@opencrane/events-fields/ids', '@opencrane/events'),
   }],
   ['record identifier alias', {
     command: nextCommand.replace('recordIdSchema as id', 'recordIdSchema as other'),
@@ -1070,7 +1070,7 @@ import { z } from 'zod';
 import { readActiveMember } from '@opencrane/people';
 import type { GroupOptions } from '@opencrane/people';
 import { parameters, loadFacts } from '@opencrane/tools-catalogue/integration-facts';`,
-  readerImports: `import { recordIdSchema } from '@opencrane/events/ids';
+  readerImports: `import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { readToolPolicy } from '@opencrane/models';
 import { isToolPolicyAvailable, isToolReviewCurrent, readPublication } from '@opencrane/projections';
@@ -1553,7 +1553,7 @@ const removalTransfer = {
   packageName: '@opencrane/protocol',
   file: 'members.ts',
   ids: "import { welcomeStartedDataSchema } from '@opencrane/events';\n" +
-    "import { recordIdSchema } from '@opencrane/events/ids';",
+    "import { recordIdSchema } from '@opencrane/events-fields/ids';",
   schema: 'const removalBody = z.object({ commandId: recordIdSchema }).strict();',
   publish: 'export { removalBody as memberRemovalCommandSchema };',
   barrel: "export { memberRemovalCommandSchema, type MemberRemovalReceipt } from './members.ts';",
@@ -1651,7 +1651,8 @@ function refusesCommandTransfer(_case, edit)
 test.each(changedCommands)('refuses a command schema transfer with %s', refusesCommandTransfer);
 
 const changedRemovalCommands = [
-  ['a redirected ID check', { ids: removalTransfer.ids.replace('events/ids', 'other') }],
+  ['a redirected ID check', { ids: removalTransfer.ids.replace('events-fields/ids', 'other') }],
+  ['the former ID path', { ids: removalTransfer.ids.replace('events-fields', 'events') }],
   ['a replaced read', { reads: original.repeat(3) + "history(store, 'other');\n" }],
   ['the original reader left in place', { keepPrevious: true }],
   ['a changed validator', { schema: removalTransfer.schema.replace('.strict()', '') }],

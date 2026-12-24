@@ -1,5 +1,5 @@
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readToolModeChange } from '@opencrane/models';
 import { readIntegrationFacts } from './facts.ts';
 import { readCompanyOptIn } from './company-opt-in-read.ts';

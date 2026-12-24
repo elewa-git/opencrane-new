@@ -1,5 +1,5 @@
 import { logPersonalConnectionFailure } from './personal-connection-failure.ts';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { readOwnConnectionProfile } from '@opencrane/tools';

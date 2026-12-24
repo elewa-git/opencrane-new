@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { memberRoleChangedDataSchema } from '@opencrane/events-people-membership';
 import { ownershipTransferredSchema, ownershipConfirmedSchema } from '@opencrane/events/ownership';

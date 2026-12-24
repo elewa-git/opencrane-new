@@ -6,7 +6,8 @@ Check common event fields before saving or replaying a change.
 A price of 150 means €1.50. The same check protects a provider receipt,
 a budget reservation and a tool catalogue from fractional cents.
 A separate text check rejects characters that PostgreSQL cannot store
-when a worker rebuilds the chat history.
+when a worker rebuilds the chat history. The Computer and Server share
+the [record ID check](src/ids.ts) so that both accept the same upload references.
 
 ## Where it fits
 

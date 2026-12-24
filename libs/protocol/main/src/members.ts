@@ -3,7 +3,7 @@
 import { z } from 'zod';
 
 import { welcomeStartedDataSchema } from '@opencrane/events';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {
   MemberRole,
   memberRoleSchema,

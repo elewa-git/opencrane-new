@@ -1,5 +1,5 @@
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { mcpInstanceStartSchema, mcpInstanceObservedSchema } from '@opencrane/events';
 import type { EventEnvelope } from '@opencrane/events/envelope';

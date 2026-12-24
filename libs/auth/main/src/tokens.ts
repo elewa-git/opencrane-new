@@ -1,5 +1,5 @@
 import { memoryContextLifetimeMs } from '@opencrane/events/memory-recall';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { egressDestinationSchema } from '@opencrane/events';
 import { optionalProviderTurnBindingSchema } from '@opencrane/events/turn-binding';

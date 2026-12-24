@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/fields.ts",
     "./budget": "./src/budget.types.ts",
+    "./ids": "./src/ids.ts",
     "./storage-safe-text": "./src/storage-safe-text.ts"
   },
   "scripts": {

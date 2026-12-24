@@ -15,7 +15,7 @@ import {
 
 import { event } from '@opencrane/events-definitions';
 import type { EventEnvelope } from './envelope.ts';
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 const safeReference = recordIdSchema;
 /** Check a refused invitation or join request without saving the original input. */

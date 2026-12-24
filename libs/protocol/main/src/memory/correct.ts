@@ -1,5 +1,5 @@
 import { memoryWrittenDataSchema } from '@opencrane/events/memory';
-import { recordIdSchema as identifier } from '@opencrane/events/ids';
+import { recordIdSchema as identifier } from '@opencrane/events-fields/ids';
 import { memoryTextSchema } from '@opencrane/events/memory-text';
 import { z } from 'zod';
 

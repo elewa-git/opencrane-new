@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { AuthConfig } from '@opencrane/auth';
 import type { PersonalConnectionNeed as Hint } from '@opencrane/protocol';
 import type { GroupOptions } from './options.ts';

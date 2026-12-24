@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { StopExecution } from '@opencrane/computers';
 import { savePausing, savePaused, saveFailed } from '@opencrane/computers-viewing/pausing';
 import { pauseTimeRemaining } from '@opencrane/computers-viewing/pause-time';

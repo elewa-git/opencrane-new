@@ -6,7 +6,7 @@ import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
 import { sessionFor } from '@opencrane/auth/request-session';
 import { memberAuthorisation } from '@opencrane/authz';
 import { history, type StoredEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { GroupOptions } from '@opencrane/people/group-options';
 import { groupCommand, GroupConflict } from '@opencrane/people/groups';
 import {

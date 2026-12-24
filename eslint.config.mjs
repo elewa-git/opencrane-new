@@ -91,7 +91,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['libs/events/main/src/ids.ts'],
+    files: ['libs/events/fields/src/ids.ts'],
     rules: { 'no-restricted-syntax': ['error', serverSourceRestriction] },
   },
   {

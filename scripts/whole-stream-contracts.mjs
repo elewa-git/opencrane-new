@@ -36,7 +36,7 @@ const removal = {
   file: 'members.ts',
   ids: [
     "import { welcomeStartedDataSchema } from '@opencrane/events';",
-    "import { recordIdSchema } from '@opencrane/events/ids';",
+    "import { recordIdSchema } from '@opencrane/events-fields/ids';",
   ],
   publish: 'export { removalBody as memberRemovalCommandSchema };',
   exports: ['memberRemovalCommandSchema'],

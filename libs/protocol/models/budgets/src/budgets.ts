@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { budgetStopCauseSchema, budgetStopPeriodSchema } from '@opencrane/events-budgets/limits';
 import { centsSchema } from '@opencrane/events-fields';
 import { BudgetScope } from '@opencrane/events-fields/budget';

@@ -1,4 +1,4 @@
-import { recordIdPattern } from '@opencrane/events/ids';
+import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { isDeepStrictEqual } from 'node:util';
 import { foldRoutineHistory, type Binding } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';

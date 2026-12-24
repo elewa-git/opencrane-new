@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 
 export const assistantGrantSchema = z.discriminatedUnion('resourceType', [
   z.object({ resourceType: z.literal('model'),

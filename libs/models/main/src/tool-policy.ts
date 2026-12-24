@@ -1,6 +1,6 @@
 /** @file Check and save administrative tool reviews, publications and mode changes. */
 import { serverEvent } from '@opencrane/event-store';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { readCataloguePolicy, authorityFence } from '@opencrane/authz';
 import { publicationEntry, publicationDigest } from './publication.ts';
 import { currentMembership } from '@opencrane/people';

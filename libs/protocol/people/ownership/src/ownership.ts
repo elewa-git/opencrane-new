@@ -1,6 +1,6 @@
 /** @file Validate the owner list, proposed changes and saved receipts for People. */
 import { ownershipSteppedDownSchema, ownershipTransferredSchema } from '@opencrane/events/ownership';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 
 const memberId = recordIdSchema;

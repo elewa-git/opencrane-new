@@ -1,7 +1,7 @@
 /** @file Save an admin’s company account choice for the current service installation. */
 import { serverEvent } from '@opencrane/event-store';
 import { sha256HexOfJson as digest } from '@opencrane/events/digest';
-import { recordIdSchema as id } from '@opencrane/events/ids';
+import { recordIdSchema as id } from '@opencrane/events-fields/ids';
 import { type Binding, authorityFence } from '@opencrane/authz';
 import type { EventStore, StoredEvent } from '@opencrane/event-store';
 import { companyOptInSetDataSchema } from '@opencrane/events/connections';

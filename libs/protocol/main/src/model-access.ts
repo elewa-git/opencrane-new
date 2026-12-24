@@ -1,5 +1,5 @@
 /** @file Check model grants, recipient searches and access changes sent between Web and Server. */
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { grantEventTypeSchema, grantStateSchema } from '@opencrane/events-grants/changes';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';

@@ -213,7 +213,7 @@ is described in the [approval API](../../../docs/api/approvals.md).
 Import `@opencrane/protocol` through [src/index.ts](src/index.ts).
 Browser callers import `isRecordId` from
 [the identifier package](../record/ids/README.robot.md). Backend validators import
-`recordIdSchema` from `@opencrane/events/ids`. Other ID formats keep their own schemas.
+`recordIdSchema` from `@opencrane/events-fields/ids`. Other ID formats keep their own schemas.
 From the repository root:
 
 ```sh

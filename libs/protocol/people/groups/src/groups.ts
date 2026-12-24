@@ -1,7 +1,7 @@
 /** @file Check group members, access and the status of a change in the directory. */
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { hasNoNul } from '@opencrane/events-fields';
 import { membershipSourceSchema } from '@opencrane/events-people-membership';
 

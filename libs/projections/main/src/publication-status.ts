@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { gatewayConfigurationSchema, gatewayObservationSchema } from '@opencrane/events';
 import { getEventDefinition } from '@opencrane/events/event-lookup';

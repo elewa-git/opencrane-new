@@ -1,4 +1,4 @@
-import { recordIdPattern } from '@opencrane/events/ids';
+import { recordIdPattern } from '@opencrane/events-fields/ids';
 import { modelForTask } from '@opencrane/models/routing';
 import { record } from './http.ts';
 import { memoryTextSchema } from '@opencrane/events/memory-text';

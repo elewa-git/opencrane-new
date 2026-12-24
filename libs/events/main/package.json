@@ -17,7 +17,6 @@
     "./parse": "./src/parse.ts",
     "./registry": "./src/registry.ts",
     "./handlers": "./src/handlers.ts",
-    "./ids": "./src/ids.ts",
     "./digest": "./src/digest.ts",
     "./connections": "./src/connections.ts",
     "./memory": "./src/memory.ts",

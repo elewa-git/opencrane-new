@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { egressDestinationSchema } from './egress.ts';
 import { event } from '@opencrane/events-definitions';
 

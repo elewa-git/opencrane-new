@@ -24,6 +24,7 @@ async function copyPackagedEvents(directory: string) {
 async function prepareRuntime(directory: string) {
   await copyPackagedEvents(directory);
   await mkdir(join(directory, 'node_modules/@opencrane'), { recursive: true });
+  await symlink('../../libs/events/fields', join(directory, 'node_modules/@opencrane/events-fields'));
   await symlink('../../libs/events', join(directory, 'node_modules/@opencrane/events'));
   const zod = await realpath(join(root, 'node_modules/zod'));
   await symlink(zod, join(directory, 'node_modules/zod'));

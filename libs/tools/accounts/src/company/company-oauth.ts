@@ -1,4 +1,4 @@
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { type Binding, ownershipWriteAccess } from '@opencrane/authz';
 import type { EventStore } from '@opencrane/event-store';

@@ -1,5 +1,5 @@
 /** @file Check changes to personal and company accounts used to connect to tool servers. */
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import type { EventEnvelope } from './envelope.ts';
 

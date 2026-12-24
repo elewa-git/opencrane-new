@@ -5,7 +5,7 @@ import {
   agentToolCallFinishedDataSchema, agentToolCallStartedDataSchema, artifactListSchema,
   commandActivityLabelSchema,
 } from '@opencrane/events';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { ComputerReportType } from '@opencrane/events-conversations-reports';
 import { storageSafeTextSchema } from '@opencrane/events-fields/storage-safe-text';
 import { turnFailureReasons } from '@opencrane/events/bridge-failure-reason';

@@ -15,7 +15,7 @@ import {
   mcpServerUnpublishedDataSchema,
 } from '@opencrane/events-tools-catalogue/publication';
 import { personalToolChoiceDataSchema } from './tool-permissions.ts';
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import * as connections from './connections.ts';
 import { hostedImageCheckedSchema, hostedImageCheckRequestedSchema,

@@ -1,5 +1,5 @@
 /** @file Validate memory revisions, removal requests and nightly maintenance records. */
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 /// <reference lib="dom" />
 import { z } from 'zod';
 import { eventEnvelopeSchema } from './envelope.ts';

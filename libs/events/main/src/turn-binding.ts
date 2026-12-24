@@ -1,6 +1,6 @@
 /** @file Tie a provider to the exact saved selection used by a turn and its spending hold. */
 
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 
 /** Require both the provider ID and the saved position that selected it. */

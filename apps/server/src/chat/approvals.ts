@@ -14,7 +14,7 @@ import {
 } from '@opencrane/conversations/access';
 import { toolApprovalRequestedDataSchema } from '@opencrane/events';
 import { sha256Hex } from '@opencrane/events/digest';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import {
   approvalActivity,
   approvalCards,

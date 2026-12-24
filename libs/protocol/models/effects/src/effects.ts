@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { centsSchema, digestSchema } from '@opencrane/events-fields';
 import {
   EffectEvidenceKind, EffectReason, EffectState, ObservationOutcome,

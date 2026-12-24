@@ -13,7 +13,7 @@ Check references from the browser before they can identify a record in a request
 ## How it connects
 
 The [package guide](../README.md) shows how Web shares the stored identifier rule
-with [Events](../../../../events/main/src/ids.ts).
+with [Events](../../../../events/fields/src/ids.ts).
 
 ## How to run or test it
 

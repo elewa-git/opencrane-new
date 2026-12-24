@@ -1232,7 +1232,7 @@ can set another host address. The Pod image always uses `k3d-ocn-registry:5000`.
 
 `Turn.tools` is optional. Each entry has `key`, `serverId`, `connectionId`,
 optional `serverInfo` (`name`, `version`) and string `definitions`. Entries reject
-unknown fields. IDs use `recordIdPattern` from `@opencrane/events/ids`, matching
+unknown fields. IDs use `recordIdPattern` from `@opencrane/events-fields/ids`, matching
 `^[\w-]{1,200}$`; keys match `^oc_[a-f0-9]{10}$`. The image includes that module
 alongside its other selected event modules. The isolated runtime test reads the
 Dockerfile copy list and checks upload IDs and SHA-256 hex digests without the rest

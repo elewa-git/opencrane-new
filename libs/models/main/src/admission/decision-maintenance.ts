@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { childStartRoute } from './decision-child-start.ts';
 import type { ChildStartHandler, DecisionRouteContext, MaintenancePrepare }

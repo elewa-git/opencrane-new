@@ -1,4 +1,4 @@
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { event } from '@opencrane/events-definitions';
 

@@ -1,5 +1,5 @@
 /** @file Check access to saved Memory against the current member, assistant and grant records. */
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { granteeKindSchema } from '@opencrane/events-grants/recipients';
 import { z } from 'zod';
 import { memberAuthorisation, grantStream, type authorityFence } from '@opencrane/authz';

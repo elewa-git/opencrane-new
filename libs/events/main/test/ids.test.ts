@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { legacyIdentifierTextSchema, providerIdSchema } from '../src/index.ts';
-import { recordIdPattern, recordIdSchema } from '../src/ids.ts';
+import { recordIdPattern, recordIdSchema } from '@opencrane/events-fields/ids';
 import { assistantGrantSchema } from '../src/data.ts';
 
 const oldPatterns = [/^[\w-]{1,200}$/u, /^[A-Za-z0-9_-]{1,200}$/u];

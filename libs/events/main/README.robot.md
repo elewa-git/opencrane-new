@@ -344,7 +344,7 @@ The computer schemas use `task: native_descendant` for the separate native forma
 Native computer envelopes also require the matching server principal/source and computer subject.
 These checks validate records, not ancestry or access. Native execution stays disabled.
 
-Use `@opencrane/events/ids` for [record identifiers](src/ids.ts). Both the
+Use `@opencrane/events-fields/ids` for [record identifiers](../fields/src/ids.ts). Both the
 Computer and backend callers can check IDs without loading the registry.
 `recordIdPattern` accepts 1–200 ASCII letters, digits, underscores or hyphens.
 `recordIdSchema` checks a string against that pattern. `providerIdSchema`

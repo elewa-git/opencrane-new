@@ -1,5 +1,5 @@
 import { oauthRedirectUri } from './oauth-redirect.ts';
-import { recordIdSchema } from '@opencrane/events/ids';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { z } from 'zod';
 import { remoteEndpoint } from '@opencrane/isolation';
 import { exchangeRemote, prepareRemote, type RemoteNetwork } from '@opencrane/isolation';

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { digestSchema, id } from '@opencrane/events-fields';
 
-import { recordIdSchema } from './ids.ts';
+import { recordIdSchema } from '@opencrane/events-fields/ids';
 import { isToolCallText } from './tool-call.ts';
 
 /** Identify starts whose results only the remote HTTPS adapter can confirm. */
