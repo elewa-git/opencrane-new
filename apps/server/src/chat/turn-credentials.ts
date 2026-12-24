@@ -20,7 +20,8 @@ import type { TurnStartReport } from '@opencrane/conversations/admission';
 import { requireOpenConversation, turnContextFor, TurnContextUnavailable }
   from '@opencrane/conversations/turn-context';
 
-import type { AdmittedTurnInput, TurnCredentials } from './turn-credentials.types.ts';
+import type { AdmittedTurnInput, InitialReplyTurn } from '@opencrane/conversations';
+import type { TurnCredentials } from './turn-credentials.types.ts';
 
 const assistantKindFields = { kind: true } as const;
 const assistantKind = sessionAssistantSchema.pick(assistantKindFields);
@@ -153,8 +154,7 @@ function renderInitialInput(input: AdmittedTurnInput, block: string) {
     + '\n\nNew message:\n' + input.text;
 }
 
-function initialReply(turn: NonNullable<Awaited<ReturnType<typeof turnCommand>>> & {
-  assistantId: string; model: string }, rendered: string,
+function initialReply(turn: InitialReplyTurn, rendered: string,
   grant: { value: string; expiresAt: number }, acknowledgement: object, tools: object[] | undefined) {
   const completeFrame = { ...turn, id: turn.turnId, text: rendered, tools,
     token: grant.value, expiresAt: grant.expiresAt, taskKind: turn.task,

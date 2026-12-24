@@ -26,6 +26,7 @@ export { closeCommand, savedCloseMatches } from './participation/close.ts';
 export { canAdminCloseGroup } from './turns/group-close-access.ts';
 export { validChatSession } from './turns/session-auth.ts';
 export { chatDisplayData, hasDisplayText } from './turns/messages/display.ts';
+export type { AdmittedTurnInput, InitialReplyTurn } from './turns/history/initial-reply.types.ts';
 export type { HistoryOptions } from './turns/history/rows.types.ts';
 export type {
   PersonalModelSettings,

@@ -14,6 +14,8 @@ uses the same list and search.
 ## Main files
 
 - [turn-context.ts](turn-context.ts) chooses the permitted history before a computer gets its pass.
+- [Initial reply types](initial-reply.types.ts) describe the selected history,
+  thread and model for a turn.
 - [private-reply.ts](private-reply.ts) checks that a reply belongs to the original private
   turn and has one saved report without the text.
 - [private-reply.types.ts](private-reply.types.ts) identifies the turn, thread and computer

@@ -1,7 +1,4 @@
-import type { turnContextFor } from '@opencrane/conversations/turn-context';
-
-/** Use only the history selected for the admitted turn. */
-export type AdmittedTurnInput = NonNullable<Awaited<ReturnType<typeof turnContextFor>>>;
+import type { AdmittedTurnInput } from '@opencrane/conversations';
 
 /** Build the reply in steps as the turn passes admission and signing. */
 export type TurnCredentials = {
