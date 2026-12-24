@@ -23,6 +23,13 @@ import { retryChildRequest } from '@opencrane/conversations/children';
 import { startServer, parseJsonLines } from '../../../support/process.ts';
 import { summonFixture } from '../../../support/child-summon.ts';
 
+/** Include the retry fields omitted by a worker that only needs the next request. */
+type IndexedChild = ChildRecoveryRow & {
+  request_id: string;
+  failed_attempt: number | null;
+  failure_id: string | null;
+};
+
 let context: Awaited<ReturnType<typeof summonFixture>>;
 const eventSchema = eventEnvelopeSchema(savedEventFields);
 const logger = createLogger('child-recovery-test');
@@ -276,10 +283,12 @@ async function rebuildsWithoutEffects() {
   const unfinished = await savedRequest('message.posted');
   expect(await reference(unfinished.input.conversationId)).toBeDefined();
   const before = await context.nats.store.head();
-  const original = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
+  const original = await context.db.query<IndexedChild>(
+    'SELECT * FROM child_requests_v4 ORDER BY intent_position');
   expect(JSON.stringify(original.rows)).not.toContain('canary');
   await context.runner.rebuild(childRequests);
-  const rebuilt = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
+  const rebuilt = await context.db.query<IndexedChild>(
+    'SELECT * FROM child_requests_v4 ORDER BY intent_position');
   expect(rebuilt.rows).toEqual(original.rows);
   expect(await context.nats.store.head()).toBe(before);
 }
@@ -378,9 +387,11 @@ async function savesOneFailureAndStops() {
   const before = await context.nats.store.head(`conversation-${input.conversationId}`);
   expect((await context.request(input.conversationId, 'children', start)).statusCode).toBe(409);
   await context.runner.run(childRequests);
-  const indexed = await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position');
+  const indexed = await context.db.query<IndexedChild>(
+    'SELECT * FROM child_requests_v4 ORDER BY intent_position');
   await context.runner.rebuild(childRequests);
-  expect((await context.db.query('SELECT * FROM child_requests_v4 ORDER BY intent_position')).rows)
+  expect((await context.db.query<IndexedChild>(
+    'SELECT * FROM child_requests_v4 ORDER BY intent_position')).rows)
     .toEqual(indexed.rows);
   const reads = vi.spyOn(context.nats.store, 'readStream');
   const stop = worker();
@@ -676,14 +687,14 @@ async function storesExactAttemptAndDeletesCompletedRow() {
       intentEventId: intentEvent.id, childConversationId: failed.intent.childConversationId,
       attempt: 3, stage: 'create', reason: 'access_refused' } };
   await childRequests.apply(context.db, failure, 1);
-  const indexed = await context.db.query(
+  const indexed = await context.db.query<Pick<IndexedChild, 'failed_attempt'>>(
     'SELECT failed_attempt FROM child_requests_v4 WHERE intent_id = $1',
     [failedRow['intent_id']]);
   expect(indexed.rows).toEqual([{ failed_attempt: 3 }]);
   const completed = await savedRequest('conversation.created');
   await recoverChildRequest(context.options, await reference(completed.input.conversationId));
   await context.runner.run(childRequests);
-  const remaining = await context.db.query(
+  const remaining = await context.db.query<IndexedChild>(
     'SELECT * FROM child_requests_v4 WHERE child_id = $1', [completed.intent.childConversationId]);
   expect(remaining.rows).toEqual([]);
 }
