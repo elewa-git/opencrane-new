@@ -3,7 +3,8 @@ import { z } from 'zod';
 
 import { hostedImagePlatformSchema } from '@opencrane/events-tools-registration/platform';
 import {
-  blob, digest as imageDigestPattern, manifestFormat, maximumLayerBytes, maximumLayers,
+  blob, digest as imageDigestPattern, LayerFormat, manifestFormat, manifestVersion,
+  maximumLayerBytes, maximumLayers,
 } from '@opencrane/tools-images-contracts/settings';
 
 const text = z.string();
@@ -50,11 +51,7 @@ const critical = z.strictObject({
 export const claimsSchema = z.object({ critical });
 
 const configurationFormat = 'application/vnd.oci.image.config.v1+json';
-const layerFormats = [
-  'application/vnd.oci.image.layer.v1.tar',
-  'application/vnd.oci.image.layer.v1.tar+gzip',
-  'application/vnd.oci.image.layer.v1.tar+zstd',
-] as const;
+const layerFormats = Object.values(LayerFormat);
 const byteCount = integer.nonnegative();
 const descriptor = z.object({
   digest: text.regex(blob),
@@ -64,7 +61,6 @@ const descriptor = z.object({
 const configuration = descriptor.extend({ mediaType: z.literal(configurationFormat) });
 const layer = descriptor.extend({ mediaType: z.enum(layerFormats) });
 const layers = z.array(layer);
-const manifestVersion = 2;
 
 /** Check image type, configuration, layer formats and size limits. */
 export const manifestSchema = z.object({

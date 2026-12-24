@@ -30,6 +30,13 @@ Keep each output within `maximumScannerOutputBytes`
 (16 MiB), including the inventory passed to Grype. Both the inventory reader
 and the licence receipt use `syftVersion` to identify Syft 1.54.0.
 
+## Image layers
+
+The publisher verifier recognises the three `LayerFormat` media types.
+The malware walk reads only tar and gzip and refuses Zstandard. Both
+checks require version 2 of the image manifest. The walk and HTTPS
+client each enforce `maximumPartBytes` (20 MiB per extracted file).
+
 ## Input checks
 
 Import the validators from `@opencrane/tools-images-contracts/settings`.

@@ -61,6 +61,25 @@ export const scannerTimeoutMs = 60_000;
 /** Identify the Syft release whose inventory the licence receipt and Grype share. */
 export const syftVersion = '1.54.0';
 
+/**
+ * Name the layer formats a publisher can sign.
+ * Each scanner still chooses which formats it can open safely.
+ */
+export const LayerFormat = {
+  /** Store a tar archive without compression. */
+  Tar: 'application/vnd.oci.image.layer.v1.tar',
+  /** Store a tar archive with gzip compression. */
+  Gzip: 'application/vnd.oci.image.layer.v1.tar+gzip',
+  /** Recognise Zstandard in a signed manifest even though the malware check refuses it. */
+  Zstandard: 'application/vnd.oci.image.layer.v1.tar+zstd',
+} as const;
+
+/** Limit a single extracted file before it enters the private image scanner. */
+export const maximumPartBytes = 20 * 1024 * 1024;
+
+/** Require version 2 of the image manifest for both verification and scanning. */
+export const manifestVersion = 2;
+
 /** Require a manifest for one image when verifying it and when rebuilding the licence scan. */
 export const manifestFormat = 'application/vnd.oci.image.manifest.v1+json';
 
