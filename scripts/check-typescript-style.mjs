@@ -1,3 +1,4 @@
+/** @file Identify unchecked TypeScript contracts and literal decisions in repository source. */
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync } from 'node:fs';
 
@@ -111,22 +112,96 @@ function _isSchemaLiteral(parent)
   return method === 'literal' || method === 'enum';
 }
 
-/** Flag choices for a person to classify. The language itself owns the results of typeof. */
-function _literalUse(node)
+const defaults = new Set([
+  ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.QuestionQuestionEqualsToken,
+  ts.SyntaxKind.BarBarToken, ts.SyntaxKind.BarBarEqualsToken,
+]);
+const decisionNames = new Set([
+  'action', 'command', 'decision', 'kind', 'mode', 'operation', 'outcome', 'permission',
+  'phase', 'reason', 'role', 'scope', 'state', 'status', 'step', 'type',
+]);
+const httpMethods = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']);
+
+/** Keep assignment checks on decision fields so labels and ordinary text remain independent. */
+export function decisionField(name)
 {
-  const parent = node.parent;
-  if (ts.isCaseClause(parent) && parent.expression === node)
+  if (!name)
+    return false;
+  const lastWord = name.split(/(?=[A-Z])|_/u).at(-1);
+  return decisionNames.has(lastWord.toLowerCase());
+}
+
+/** Look through parentheses and literal assertions, keeping the actual assigned expression. */
+function _expression(node)
+{
+  let current = node;
+  while (ts.isParenthesizedExpression(current.parent) || ts.isAsExpression(current.parent) ||
+         ts.isSatisfiesExpression(current.parent))
+    current = current.parent;
+  return current;
+}
+
+/** Distinguish a decision from a language type tag or a standard HTTP method. */
+function _binaryLiteral(value, expression)
+{
+  const parent = expression.parent;
+  const operator = parent.operatorToken.kind;
+  if (parent.right === expression && defaults.has(operator))
+    return 'default';
+  if (parent.right === expression && operator === ts.SyntaxKind.EqualsToken)
+    return 'assignment';
+  if (!equality.has(operator))
+    return;
+  const other = parent.left === expression ? parent.right : parent.left;
+  if (ts.isTypeOfExpression(_withoutParentheses(other)))
+    return;
+  if (_method(other)?.text === 'method' && httpMethods.has(value))
+    return;
+  return 'comparison';
+}
+
+/** Find repeated choices in lists and schema defaults as well as individual comparisons. */
+function _callLiteral(parent)
+{
+  if (ts.isCallExpression(parent) && _method(parent.expression)?.text === 'default')
+    return 'default';
+  if (ts.isArrayLiteralExpression(parent) && _method(parent.parent)?.text === 'includes' &&
+      ts.isCallExpression(parent.parent.parent))
+    return 'comparison';
+}
+
+/** Recognise defaults and assignments separately from a documented list of allowed values. */
+function _assignedLiteral(expression)
+{
+  const parent = expression.parent;
+  if (parent.initializer !== expression)
+    return;
+  if (ts.isParameter(parent) || ts.isBindingElement(parent))
+    return 'default';
+  if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent) ||
+      ts.isPropertyDeclaration(parent))
+  {
+    if (decisionField(parent.name.text))
+      return 'assignment';
+  }
+}
+
+/** Classify the use of a string, including choices inside template substitutions. */
+export function decisionLiteral(node)
+{
+  const expression = _expression(node);
+  const parent = expression.parent;
+  if (ts.isCaseClause(parent) && parent.expression === expression)
     return 'case';
   if (ts.isLiteralTypeNode(parent) && ts.isUnionTypeNode(parent.parent))
     return 'union';
   if (_isSchemaLiteral(parent))
     return 'schema';
-  if (ts.isBinaryExpression(parent) && equality.has(parent.operatorToken.kind))
-  {
-    if (!ts.isTypeOfExpression(parent.left) && !ts.isTypeOfExpression(parent.right))
-      return 'comparison';
-  }
-  return undefined;
+  if (ts.isBinaryExpression(parent))
+    return _binaryLiteral(node.text, expression);
+  if (ts.isConditionalExpression(parent) && parent.condition !== expression)
+    return 'choice';
+  return _assignedLiteral(expression) ?? _callLiteral(parent);
 }
 
 /** Point to the exact line even in a multiline declaration. */
@@ -136,7 +211,35 @@ function _location(source, node)
   return `${source.fileName}:${position.line + 1}`;
 }
 
-/** Read the syntax tree so comments, identifiers and examples in strings cannot count as types. */
+/** Share the same checks between the full inventory and the comparison with Git. */
+export function inspectStyle(source, checker, audit, report)
+{
+  /** Visit nested type arguments, casts and defaults as well as direct annotations. */
+  function _visit(node)
+  {
+    if (node.kind === ts.SyntaxKind.AnyKeyword)
+      report(node, 'explicit', 'any');
+    if (node.kind === ts.SyntaxKind.UnknownKeyword)
+      report(node, 'explicit', 'unknown');
+    if (checker && ts.isCallExpression(node))
+    {
+      const schema = _openSchema(node.expression, checker);
+      if (schema)
+        report(schema.location, 'schema', schema.name);
+    }
+    if (audit && ts.isStringLiteralLike(node))
+    {
+      const use = decisionLiteral(node);
+      if (use)
+        report(node, 'literal', use);
+    }
+    ts.forEachChild(node, _visit);
+  }
+
+  _visit(source);
+}
+
+/** Keep the single-project audit readable while reporting every finding before failing. */
 function _inspect(path, audit, totals, program)
 {
   const checker = program?.getTypeChecker();
@@ -144,41 +247,29 @@ function _inspect(path, audit, totals, program)
     ? program.getSourceFile(path)
     : ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.Latest, true);
 
-  /** Visit nested type arguments, casts and defaults as well as direct annotations. */
-  function _visit(node)
+  /** Show values only in the requested local audit. */
+  function _report(node, kind, detail)
   {
-    if (node.kind === ts.SyntaxKind.AnyKeyword)
+    const where = _location(source, node);
+    if (kind === 'literal')
     {
-      console.error(`${_location(source, node)} explicit any. Validate the value at entry.`);
-      totals.any += 1;
+      console.log(`${where} ${detail} ${node.getText(source)}`);
+      return;
     }
-    if (node.kind === ts.SyntaxKind.UnknownKeyword)
+    if (kind === 'schema')
     {
-      if (checker)
-        console.error(`${_location(source, node)} explicit unknown. Supply a checked domain type.`);
-      totals.unknown += 1;
+      const type = detail === 'any' ? 'any' : 'unknown';
+      console.error(`${where} Zod ${detail}() exposes ${type}. Check the input shape.`);
+      totals.schemas += 1;
+      return;
     }
-    if (checker && ts.isCallExpression(node))
-    {
-      const schema = _openSchema(node.expression, checker);
-      if (schema)
-      {
-        const where = _location(source, schema.location);
-        const type = schema.name === 'any' ? 'any' : 'unknown';
-        console.error(`${where} Zod ${schema.name}() exposes ${type}. Check the input shape.`);
-        totals.schemas += 1;
-      }
-    }
-    if (audit && ts.isStringLiteralLike(node))
-    {
-      const use = _literalUse(node);
-      if (use)
-        console.log(`${_location(source, node)} ${use} ${node.getText(source)}`);
-    }
-    ts.forEachChild(node, _visit);
+    if (detail === 'any')
+      console.error(`${where} explicit any. Validate the value at entry.`);
+    else if (checker)
+      console.error(`${where} explicit unknown. Supply a checked domain type.`);
+    totals[detail] += 1;
   }
-
-  _visit(source);
+  inspectStyle(source, checker, audit, _report);
 }
 
 /** A selected directory is useful during a domain review. The root lint command checks all files. */
@@ -202,4 +293,5 @@ function _main(args)
     process.exitCode = 1;
 }
 
-_main(process.argv.slice(2));
+if (import.meta.main)
+  _main(process.argv.slice(2));

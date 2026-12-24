@@ -188,3 +188,40 @@ function _keepSyntaxCounts()
 test('reports open Zod factories at their calls, including imported aliases', _rejectOpenSchemas);
 test('allows checked fields, wire strings, unrelated calls and shadowed names', _allowCheckedSchemas);
 test('keeps Zod findings separate from syntax and the decision audit', _keepSyntaxCounts);
+
+function _auditDecisionValues()
+{
+  _write('policy.ts', [
+    "function apply(mode = 'manual') { state = 'approved'; }",
+    "const request = { action: 'approve', message: 'Choose' };",
+    "const next = previous ?? 'pending';",
+    "settings.role ||= 'reader';",
+    "const status = available ? 'open' : 'closed';",
+    "const description = 'Shown to the member';",
+    "const Role = { Reader: 'reader' } as const;",
+    "const body = `${enabled ? 'active' : 'paused'}`;",
+    "const fields = switcher.includes('ready');",
+    "const modes = ['active', 'paused'].includes(mode);",
+    "const answer = schema.default('allowed');",
+    "if (request.method === 'POST') save();",
+    "const { reason = 'revoked' } = options;",
+    "const event = { type: 'grant.given' as const };",
+  ].join('\n'));
+  const result = _check('--audit');
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stdout).toContain("policy.ts:1 default 'manual'");
+  expect(result.stdout).toContain("policy.ts:1 assignment 'approved'");
+  expect(result.stdout).toContain("policy.ts:2 assignment 'approve'");
+  expect(result.stdout).toContain("policy.ts:3 default 'pending'");
+  expect(result.stdout).toContain("policy.ts:4 default 'reader'");
+  expect(result.stdout).toContain("policy.ts:5 choice 'closed'");
+  expect(result.stdout).toContain("policy.ts:8 choice 'active'");
+  expect(result.stdout).toContain("policy.ts:10 comparison 'paused'");
+  expect(result.stdout).toContain("policy.ts:11 default 'allowed'");
+  expect(result.stdout).toContain("policy.ts:13 default 'revoked'");
+  expect(result.stdout).toContain("policy.ts:14 assignment 'grant.given'");
+  expect(result.stdout).not.toMatch(/policy\.ts:(6|7|9|12)\b|Choose/u);
+}
+
+test('audits defaults, assignments and template choices without flagging named values',
+  _auditDecisionValues);
