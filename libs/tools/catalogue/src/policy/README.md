@@ -28,7 +28,7 @@ remain distinguishable from a confirmed missing grant.
 The [Server route](../../../../../apps/server/src/integrations/explanation-routes.ts)
 checks the session and query. Only that route can ask Catalogue to check the
 viewer and load an explanation. [People](../../../../people/README.md) supplies
-the inventory. The [member routes](../../../../../apps/server/src/members/inventory-routes.ts)
+the inventory. The [member routes](../../../../../apps/server/src/members/directory/inventory-routes.ts)
 can include a limited list of explanations for each tool server.
 [Member review values](../../../../protocol/people/inventory/src/review-values.ts)
 give Catalogue and Web the same list limit and permission results.

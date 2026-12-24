@@ -1,3 +1,4 @@
+/** @file Serve role changes, reviewed removals and the receipts for either command. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isOrganisationSession, type AuthConfig } from '@opencrane/auth';
@@ -8,12 +9,14 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { removalCommand, removalStatus, RemovalConflict } from '@opencrane/people/removal';
 import { roleCommand, roleStatus, roleParams, RoleConflict } from '@opencrane/people/roles';
 
+/** Register changes to one member and the route that reads that member’s receipts. */
 export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   const routeOptions = { bodyLimit: 1024, errorHandler: invalidBody };
   app.post('/api/members/:memberId/role', routeOptions, handler);
   app.post('/api/members/:memberId/remove', routeOptions, handler);
   app.get('/api/members/:memberId/changes/:commandId', handler);
+  /** Identify the actor before delegating a change or reading its saved result. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -51,10 +54,12 @@ export function registerRoleRoutes(app: FastifyInstance, config: AuthConfig,
   }
 }
 
+/** Refuse malformed input without returning the request body to the browser. */
 function invalidBody(_error: unknown, _request: FastifyRequest, reply: FastifyReply) {
   return reply.header('cache-control', 'no-store').code(400).send({ status: 'refused' });
 }
 
+/** Require a trusted organisation and check the origin of a browser write. */
 function trustedRequest(request: FastifyRequest, config: AuthConfig,
   session: { orgId: string; sub: string }) {
   if (!isOrganisationSession(config, session)) return false;
@@ -62,6 +67,7 @@ function trustedRequest(request: FastifyRequest, config: AuthConfig,
   return request.headers.origin === new URL(config.redirectUri).origin;
 }
 
+/** Identify a stale access check or a conflict reported by the command. */
 function conflictReason(error: unknown) {
   if (error instanceof RoleConflict || error instanceof RemovalConflict) return error.message;
   if (isAuthorityChanged(error)) return 'concurrent_change';

@@ -230,7 +230,7 @@
       "count": 1
     }
   },
-  "apps/server/src/members/inventory-routes.ts": {
+  "apps/server/src/members/directory/inventory-routes.ts": {
     "max-params": {
       "count": 1
     }

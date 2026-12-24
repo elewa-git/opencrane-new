@@ -904,7 +904,7 @@ receipts, including changes saved in earlier attempts, before recording completi
 conditional memberaudit append after checking the member position again. Its bounded
 sections contain saved cleanup event ids, with at most 100 per section. A retry returns
 without writing if that completion is already saved. No subscription or retry setting changes.
-[Server](../server/src/members/role-routes.ts) reads the matching removal status
+[Server](../server/src/members/directory/role-routes.ts) reads the matching removal status
 through [People](../../libs/people/main/README.robot.md#roles-and-removal).
 The [handler upgrade procedure](#handler-subscription-upgrade) enables the new pair.
 Read-table rebuild runs no reactions.

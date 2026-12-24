@@ -10,7 +10,7 @@ import type { MemberAccount } from '@opencrane/people';
 import { memberCandidate } from '@opencrane/conversations/member-session';
 import { MemberRefusal } from '@opencrane/people/member-refusal';
 import { requireMember } from '../members/guard.ts';
-import { memberReadFailure } from '../members/read-failure.ts';
+import { memberReadFailure } from '../members/directory/read-failure.ts';
 import { sessionFor } from '@opencrane/auth/request-session';
 import {
   SurveyConflict,

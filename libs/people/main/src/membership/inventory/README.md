@@ -20,7 +20,7 @@ without exposing private chat content.
 
 ## How it connects
 
-[Server](../../../../../../apps/server/src/members/inventory-routes.ts)
+[Server](../../../../../../apps/server/src/members/directory/inventory-routes.ts)
 checks the caller and supplies a PostgreSQL connection. [Projections](../../../../../projections/README.md)
 finds related changes. People checks them through Event Store and asks
 Authz about permissions. [Protocol](../../../../../protocol/people/inventory/README.md)

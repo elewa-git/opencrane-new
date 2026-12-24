@@ -1,3 +1,4 @@
+/** @file Serve the access and departure reviews administrators read before a removal. */
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -11,10 +12,12 @@ import { sessionFor } from '@opencrane/auth/request-session';
 import { memberInventory, reviewedRevision } from '@opencrane/people/inventory';
 
 const parameters = z.object({ memberId: recordIdSchema }).strict();
+/** Register both administrative views of a member’s current access. */
 export function registerMemberInventory(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   app.get('/api/members/:memberId/access', handler);
   app.get('/api/members/:memberId/departure', handler);
+  /** Recheck the caller before exposing a completed review or reporting a missing member. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -46,8 +49,10 @@ export function registerMemberInventory(app: FastifyInstance, config: AuthConfig
   }
 }
 
+/** Limit preparation time and clear the timer when the review finishes. */
 async function prepareInventory(options: GroupOptions, memberId: string) {
   const expired = Promise.withResolvers<never>();
+  /** Reject a review that cannot finish within the request deadline. */
   function expire() { expired.reject(new Error('Inventory unavailable')); }
   const watchdog = setTimeout(expire, 10_000);
   try {
@@ -58,6 +63,7 @@ async function prepareInventory(options: GroupOptions, memberId: string) {
   }
 }
 
+/** Read the member’s current role, saved position and access with a common deadline. */
 async function loadInventory(options: GroupOptions, memberId: string) {
   const deadline = performance.now() + 10_000;
   const memberSequence = await options.store.head(`member-${memberId}`, deadline);
@@ -66,6 +72,7 @@ async function loadInventory(options: GroupOptions, memberId: string) {
   return { target, inventory, memberSequence };
 }
 
+/** Check tool availability for access or recheck membership before offering removal. */
 async function sendInventory(reply: FastifyReply, request: FastifyRequest, options: GroupOptions,
   memberId: string, target: Awaited<ReturnType<typeof currentMembership>>,
   inventory: Awaited<ReturnType<typeof memberInventory>>, memberSequence: number) {

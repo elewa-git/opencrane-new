@@ -104,9 +104,9 @@ The group route imports `GroupOptions` from `@opencrane/people/group-options`,
 `readActiveMember` from `@opencrane/people/member-authority` and
 `RequiredMemberPermission` from `@opencrane/people/member-permissions`.
 It checks the admin permission after loading the requested details.
-[Member reads](../../../apps/server/src/members/read-routes.ts) pass the wider
+[Member reads](../../../apps/server/src/members/directory/read-routes.ts) pass the wider
 [Tools settings](../../tools/accounts/src/options.ts) to
-[Inventory](../../../apps/server/src/members/inventory-routes.ts) to check tool access.
+[Inventory](../../../apps/server/src/members/directory/inventory-routes.ts) to check tool access.
 
 Import `groupCommand` directly from `@opencrane/people/groups` for creation, addition
 or removal. [The shared command](../../protocol/people/groups/src/group-command.ts)

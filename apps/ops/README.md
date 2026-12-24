@@ -68,7 +68,7 @@ Not built yet:
    removal and save each change. It ends that person's group memberships and
    personal grants, disables their assistant and asks Computers to pause its work.
    If the computer is busy or permissions are still changing, the job retries.
-   [Server](../server/src/members/role-routes.ts) reports progress to administrators.
+   [Server](../server/src/members/directory/role-routes.ts) reports progress to administrators.
 4. **A computer sits idle.** The watcher checks activity before pausing it. A new
    member's computer stays awake while they set up, for up to an hour after joining.
    Their first chat message ends that extra time, wherever they send it.

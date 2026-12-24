@@ -1,3 +1,4 @@
+/** @file Read the member directory and limit each detail reply to the caller’s access. */
 import { memberJoinedDataSchema } from '@opencrane/events-people-membership';
 import { recordIdSchema } from '@opencrane/events-fields/ids';
 import type { FastifyBaseLogger, FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
@@ -11,7 +12,7 @@ import {
   memberHeaderSchema, memberPageQuerySchema, memberDetailSchema, memberDirectorySchema,
   memberGroupLimit,
 } from '@opencrane/protocol-people-members';
-import { registerToolExplanation } from '../integrations/explanation-routes.ts';
+import { registerToolExplanation } from '../../integrations/explanation-routes.ts';
 import { readActiveIdentity, type MemberAccount } from '@opencrane/people';
 import { registerMemberInventory } from './inventory-routes.ts';
 import { memberCounts } from '@opencrane/people/read-counts';
@@ -22,6 +23,7 @@ import { sessionFor } from '@opencrane/auth/request-session';
 const parameters = z.object({ memberId: recordIdSchema.optional() });
 
 class InvalidMemberRequest extends Error {
+  /** Preserve the input validation error separately from a damaged saved record. */
   constructor(error: z.ZodError) {
     super('Invalid member request', { cause: error });
   }
@@ -29,6 +31,7 @@ class InvalidMemberRequest extends Error {
 
 class MemberAdmissionApplying extends Error {}
 class MemberPermissionsUnavailable extends Error {
+  /** Retain the permission service failure for a safe diagnostic. */
   constructor(cause: Error) {
     super('IAM unavailable', { cause });
   }
@@ -41,12 +44,14 @@ const permissionErrorCodes = new Set([
 
 type Membership = Awaited<ReturnType<typeof currentMembership>>;
 
+/** Register member listings and the related access and tool checks. */
 export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
   options?: GroupOptions) {
   registerMemberInventory(app, config, options);
   registerToolExplanation(app, config, options);
   app.get('/api/members', handler);
   app.get('/api/members/:memberId', handler);
+  /** Verify access before returning a page, header or detailed member record. */
   async function handler(request: FastifyRequest, reply: FastifyReply) {
     reply.header('cache-control', 'no-store');
     const session = sessionFor(request, config, new Date());
@@ -59,6 +64,7 @@ export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
       return reply.code(403).send({ status: 'refused' });
     }
     let stage = 'request';
+    /** End the request and log which read is still waiting. */
     function expire() {
       if (reply.sent) return;
       request.log.error({ stage, reason: 'deadline_exceeded' }, 'Member read unavailable');
@@ -99,6 +105,7 @@ export function registerMemberReads(app: FastifyInstance, config: AuthConfig,
   }
 }
 
+/** Check saved membership and applied permissions before disclosing member data. */
 async function authoriseRead(options: GroupOptions, account: MemberAccount,
   targetId: string | undefined) {
   const { store, db, silo, binding } = options;
@@ -129,8 +136,10 @@ async function authoriseRead(options: GroupOptions, account: MemberAccount,
   return { role, management };
 }
 
+/** Find a recent invitation acceptance or first owner claim that may still be applying. */
 function recentAdmission(membership: Membership, caller: string, now: Date) {
   const subject = `member-${caller}`;
+  /** Consider only changes to the member who is making the request. */
   function concernsCaller(row: Membership['facts'][number]) {
     return row.event.subject === subject;
   }
@@ -155,6 +164,7 @@ function recentAdmission(membership: Membership, caller: string, now: Date) {
   return undefined;
 }
 
+/** Confirm a recent admission and return its receipt check. */
 async function requireAdmissionApplied(options: GroupOptions,
   admission: ReturnType<typeof recentAdmission>) {
   if (!admission) {
@@ -165,6 +175,7 @@ async function requireAdmissionApplied(options: GroupOptions,
   await requireReceipt(auth, admissionId);
   const firstOwnerClaim = admission.event.type === 'silo.owner_bootstrapped';
 
+  /** Reuse the checked admission receipt and verify any separate ownership change. */
   async function applied(eventId: string, eventType: string) {
     // Reuse only this receipt. Ownership and other changes have their own receipts.
     if (eventId === admissionId) {
@@ -179,6 +190,7 @@ async function requireAdmissionApplied(options: GroupOptions,
   return applied;
 }
 
+/** Distinguish a pending permission update from an unavailable permission service. */
 async function requireReceipt(auth: ReturnType<typeof memberAuthorisation>, eventId: string) {
   const receipt = await auth.checkApplied(eventId);
   if (receipt.status === 'unavailable') {
@@ -190,6 +202,7 @@ async function requireReceipt(auth: ReturnType<typeof memberAuthorisation>, even
   return true;
 }
 
+/** Report only recognised network codes or HTTP statuses from a permission error. */
 function permissionDiagnostic(error: unknown) {
   if (!(error instanceof MemberPermissionsUnavailable)) {
     return {};
@@ -210,6 +223,7 @@ function permissionDiagnostic(error: unknown) {
   return { dependencyCode: 'unknown' };
 }
 
+/** Mark invalid browser input separately from invalid content in the read tables. */
 function parseRequest<T>(schema: z.ZodType<T>, input: unknown) {
   try {
     return schema.parse(input);
@@ -226,6 +240,7 @@ async function directoryRow(options: GroupOptions, memberId: string,
     'SELECT email, display_name FROM members WHERE silo = $1 AND member_id = $2',
     [options.silo, memberId]);
   const member = result.rows[0];
+  /** Use an accepted invitation or owner claim to establish when this member joined. */
   function isJoin(row: (typeof membership.facts)[number]) {
     return row.event.type === 'member.joined' || row.event.type === 'silo.owner_bootstrapped';
   }
@@ -243,6 +258,7 @@ async function directoryRow(options: GroupOptions, memberId: string,
     role: membership.role, status: 'joined' as const, joinedAt, groups: groups.rows };
 }
 
+/** List active members in the requested page and include current membership totals. */
 async function readDirectory(options: GroupOptions,
   input: z.infer<typeof memberPageQuerySchema> | undefined, logger: FastifyBaseLogger) {
   if (!input) throw new Error('Directory query was not parsed');
@@ -264,6 +280,7 @@ async function readDirectory(options: GroupOptions,
   return { rows, next, ...totals, checkedAt, permissions: { invite: true } };
 }
 
+/** Give ordinary readers a header and managers the details needed to review changes. */
 async function readHeader(options: GroupOptions, memberId: string,
   management: boolean, callerRole: string) {
   const target = await currentMembership(options.store, options.silo, memberId);
@@ -287,11 +304,13 @@ async function readHeader(options: GroupOptions, memberId: string,
   return { code: 200, body: memberDetailSchema.parse(detail) };
 }
 
+/** Require the configured organisation and a permission store for this silo. */
 function trustedRead(config: AuthConfig, options: GroupOptions,
   session: { sub: string; orgId: string }) {
   return isOrganisationSession(config, session) && options.silo === options.binding.silo;
 }
 
+/** Only owners and admins may read the full directory. */
 function isManager(role: string) {
   return role === 'owner' || role === 'admin';
 }

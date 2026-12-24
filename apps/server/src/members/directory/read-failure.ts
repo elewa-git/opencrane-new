@@ -1,3 +1,4 @@
+/** @file Classify failures for member and account reads without disclosing private data. */
 import { AuthorisationUnavailable } from '@opencrane/authz';
 import { isEventStoreUnavailable } from '@opencrane/event-store';
 import { AuthorityApplying } from '@opencrane/people';

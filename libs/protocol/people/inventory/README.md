@@ -10,7 +10,7 @@ not tell the reviewer whether a tool is available.
 ## Where it fits
 
 This [People](../README.md) package describes replies used by the
-[member routes](../../../../apps/server/src/members/inventory-routes.ts)
+[member routes](../../../../apps/server/src/members/directory/inventory-routes.ts)
 and the [member page](../../../../apps/web/state/people/members/README.md).
 [People](../../../people/main/src/membership/inventory/README.md) prepares
 the access review. [Tools](../../../tools/catalogue/src/policy/tool-explanation.ts)
