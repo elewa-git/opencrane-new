@@ -7,6 +7,7 @@ import type {
 import type { AppReply } from '../../test/support/app-reply.types';
 import { exampleAccount, idleAccountSocket } from '../../test/support/account-fixture';
 import { deferredReply } from '../../test/support/deferred-reply';
+import { fixtureElement as root } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';
 import { NAVIGATE } from './core/navigate';
 import { SOCKET_FACTORY } from '../../state/connection/socket-factory';
@@ -80,12 +81,6 @@ async function renderApp(): Promise<ComponentFixture<AppComponent>> {
   const fixture = TestBed.createComponent(AppComponent);
   fixture.detectChanges();
   return fixture;
-}
-
-function root(fixture: ComponentFixture<AppComponent>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected HTML root');
-  return element;
 }
 
 function button(rootElement: HTMLElement, label: string): HTMLButtonElement {

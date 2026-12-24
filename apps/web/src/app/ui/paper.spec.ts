@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { renderedFixture } from '../../../test/support/fixture-element';
 import { Crease } from './paper';
 
 @Component({ imports: [Crease], template: '<hr [ocCrease]="complete()" />' })
@@ -9,9 +10,7 @@ class CreaseHost {
 
 it('keeps restored completion static and animates only a new completion', () => {
   const fixture = TestBed.createComponent(CreaseHost);
-  fixture.detectChanges();
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Missing crease host');
+  const element = renderedFixture(fixture);
   const crease = element.querySelector('hr');
   expect(crease?.classList.contains('oc-crease-complete')).toBe(false);
   fixture.componentInstance.complete.set(false);

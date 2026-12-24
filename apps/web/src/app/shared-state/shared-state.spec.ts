@@ -1,4 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { fixtureElement as rootOf } from '../../../test/support/fixture-element';
 import { SharedState, type PresentationState } from './shared-state';
 
 function create(kind: PresentationState): ComponentFixture<SharedState> {
@@ -7,12 +8,6 @@ function create(kind: PresentationState): ComponentFixture<SharedState> {
   fixture.componentRef.setInput('message', 'Visible operation words');
   fixture.detectChanges();
   return fixture;
-}
-
-function rootOf(fixture: ComponentFixture<SharedState>): HTMLElement {
-  const element: unknown = fixture.nativeElement;
-  if (!(element instanceof HTMLElement)) throw new Error('Expected HTML root');
-  return element;
 }
 
 function actionText(fixture: ComponentFixture<SharedState>): string | undefined {

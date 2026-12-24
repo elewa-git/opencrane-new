@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { renderedFixture } from '../../test/support/fixture-element';
 import { AppComponent } from './app.component';
 
 afterEach(function restoreAddress() {
@@ -8,9 +9,7 @@ afterEach(function restoreAddress() {
 function changesPageOnBrowserNavigation(): void {
   history.replaceState(null, '', '/account/preferences');
   const fixture = TestBed.createComponent(AppComponent);
-  fixture.detectChanges();
-  const root: unknown = fixture.nativeElement;
-  if (!(root instanceof HTMLElement)) throw new Error('No app element');
+  const root = renderedFixture(fixture);
   expect(root.textContent).toContain('Personal preferences are not available yet.');
   history.pushState(null, '', '/account/assistant');
   window.dispatchEvent(new PopStateEvent('popstate'));

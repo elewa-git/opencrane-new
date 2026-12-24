@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { LiveView } from '../features/computers/live-view/live-view.component';
 import { TestBed } from '@angular/core/testing';
+import { fixtureElement } from '../../../test/support/fixture-element';
 import { HingeDrawer } from './hinge-drawer';
 import { ModalSheet } from './modal-sheet';
 
@@ -26,11 +27,6 @@ function mockDialog(root: HTMLElement): HTMLDialogElement {
   return dialog;
 }
 
-function rootElement(value: unknown): HTMLElement {
-  if (!(value instanceof HTMLElement)) throw new Error('Missing component root');
-  return value;
-}
-
 function restoreMocks(): void {
   vi.restoreAllMocks();
 }
@@ -43,7 +39,7 @@ async function checkCloseLifecycle(
   const fixture = TestBed.createComponent<HingeDrawer | ModalSheet>(component);
   fixture.componentRef.setInput('title', 'Review');
   await fixture.whenStable();
-  const root = rootElement(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   const dialog = mockDialog(root);
   const closed = vi.fn();
   fixture.componentInstance.closed.subscribe(closed);
@@ -76,7 +72,7 @@ async function checkDestruction(): Promise<void> {
   const fixture = TestBed.createComponent(ModalSheet);
   fixture.componentRef.setInput('title', 'Preview');
   await fixture.whenStable();
-  const root = rootElement(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   const dialog = mockDialog(root);
   const closed = vi.fn();
   fixture.componentInstance.closed.subscribe(closed);
@@ -103,7 +99,7 @@ async function checkNestedDismissal(): Promise<void> {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 403 }));
   const fixture = TestBed.createComponent(NestedViewerHost);
   await fixture.whenStable();
-  const root = rootElement(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   for (const dialog of root.querySelectorAll('dialog')) installDialogMethods(dialog);
   fixture.componentInstance.open = true;
   fixture.changeDetectorRef.markForCheck();
@@ -137,7 +133,7 @@ async function checkHeaderLabels(component: typeof HingeDrawer | typeof ModalShe
   fixture.componentRef.setInput('title', 'Review');
   fixture.componentRef.setInput('backLabel', 'Cancel');
   await fixture.whenStable();
-  const root = rootElement(fixture.nativeElement);
+  const root = fixtureElement(fixture);
   expect(root.querySelectorAll('header button')).toHaveLength(1);
   expect(root.querySelector('header button')?.textContent).toContain('Cancel');
   expect(root.querySelector('header button span')?.getAttribute('aria-hidden')).toBe('true');
