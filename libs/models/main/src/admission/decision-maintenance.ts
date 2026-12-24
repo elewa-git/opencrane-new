@@ -1,12 +1,12 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { childStartRoute } from './decision-child-start.ts';
 import type { ChildStartHandler, DecisionIssuer, MaintenancePrepare }
   from './decision-operations.types.ts';
 import { readBody } from './decision-request-body.ts';
 
-const identifier = z.string().regex(/^[\w-]+$/u).max(200);
-const preparation = z.strictObject({ scopeId: identifier, nightId: identifier });
+const preparation = z.strictObject({ scopeId: recordIdSchema, nightId: recordIdSchema });
 
 /** Ask the worker to retry when the outcome of a saved night is uncertain. */
 export async function maintenanceOrChildRoute(req: IncomingMessage, res: ServerResponse,

@@ -1,15 +1,20 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { computerTokenAudience, tokenVerifier } from '@opencrane/auth';
+import { recordIdSchema } from '@opencrane/events';
 import { z } from 'zod';
 import { readBody } from './decision-request-body.ts';
 import type { ChildStartHandler, DecisionIssuer } from './decision-operations.types.ts';
 
-const identifier = z.string().regex(/^[\w-]+$/u).max(200);
 const requestSchema = z.strictObject({
-  conversationId: identifier, turnId: identifier, threadId: identifier,
+  conversationId: recordIdSchema, turnId: recordIdSchema, threadId: recordIdSchema,
 });
-const computerSchema = z.object({ typ: z.literal('computer'), silo: identifier,
-  assistant: identifier, computer: identifier, generation: z.int().nonnegative() });
+const computerSchema = z.object({
+  typ: z.literal('computer'),
+  silo: recordIdSchema,
+  assistant: recordIdSchema,
+  computer: recordIdSchema,
+  generation: z.int().nonnegative(),
+});
 
 /** Trust the signed computer pass for the identity and generation of a child start. */
 export async function childStartRoute(req: IncomingMessage, res: ServerResponse,

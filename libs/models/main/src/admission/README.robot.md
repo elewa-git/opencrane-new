@@ -1362,7 +1362,8 @@ The [private listener](decision-maintenance.ts) accepts only `scopeId` and `nigh
 on `POST /maintenance/prepare`. The [worker](../../../../handlers/main/src/memory-prepare.ts)
 takes both ids from a saved maintenance event. Keep the response body empty of
 private data. Return `503` when the outcome is uncertain, the request is
-invalid or preparation is unavailable. A recorded refusal returns `200`
+invalid or preparation is unavailable. Both this route and the child start route
+use `recordIdSchema` from Events for each id. A recorded refusal returns `200`
 so the worker can stop retrying that night.
 
 ## Saved child start admission
